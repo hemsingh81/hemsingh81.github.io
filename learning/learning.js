@@ -865,19 +865,26 @@ const OVERLAPS = [
 ];
 
 (() => {
-  const V = "20261258a";
+  const V = "20261259a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
   // Chapters with a short film (film.js and films/<slug>.js are loaded when you open one)
-  const FILMS = { "atl-c08": "🐓", "atl-c09": "🪁", "atl-c10": "🚢", "atl-c14": "🐒", "atl-c16": "🦜", "lock-c01": "🚌", "lock-c03": "🧵", "lock-c08": "👟", "lock-c11": "🍪" };
+  const FILMS = { "atl-c08": "🐓", "atl-c09": "🪁", "atl-c10": "🚢", "atl-c14": "🐒", "atl-c16": "🦜", "lock-c01": "🚌", "lock-c03": "🧵", "lock-c08": "🗄️", "lock-c11": "🍪", "aic-c21": "🦜", "sc-s1-c1": "👟", "arch-cqrs": "🏟️", "sd-case-flash-sale": "🧥" };
+  // The row of films on the home page: one course at a time
+  const filmRow = (id) => {
+    const xs = Object.keys(FILMS).map((s) => bySlug.get(s)).filter(Boolean), ts = [...new Set(xs.map((x) => x.track))].sort((a, b) => TRACKS.indexOf(a) - TRACKS.indexOf(b)), on = ts.find((t) => t.id === id) || ts[0], name = (t) => esc(t.title.replace(/^The /, ""));
+    return `<div class="film-tabs">${ts.map((t) => `<button type="button" data-films="${t.id}" aria-pressed="${t === on}">${name(t)} <em>${xs.filter((x) => x.track === t).length}</em></button>`).join("")}</div>
+          <div class="film-row" tabindex="0" role="region" aria-label="Short films: ${name(on)}">${xs.filter((x) => x.track === on).sort((a, b) => on.topics.indexOf(a) - on.topics.indexOf(b)).map((x) => `<a class="film-card" href="#${x.slug}" data-film="${x.slug}"><i aria-hidden="true">${FILMS[x.slug]}</i><b>${esc(x.title.replace(/^(Ch(apter)?|Case( study)?) \d+ · /, ""))}</b><small>▶ 3 min · ${esc((x.title.match(/^(Ch(apter)?|Case( study)?) \d+/) || ["Film"])[0].replace(/^Ch /, "Chapter "))}</small></a>`).join("")}</div>`;
+  };
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-films]"); if (b) { const s = b.closest("section"), h = s.querySelector("h2").outerHTML + s.querySelector(".ov-sub").outerHTML; s.innerHTML = h + filmRow(b.dataset.films); s.querySelector(`[data-films="${b.dataset.films}"]`).focus({ preventScroll: true }); } });
   let filmNext = "";                                   // a film card on the home page: open the chapter, then its film
   const script = (src) => new Promise((ok, no) => { const s = document.createElement("script"); s.src = `${src}?v=${V}`; s.onload = ok; s.onerror = no; document.head.append(s); });
   document.addEventListener("click", (e) => { const a = e.target.closest(".film-card"); if (a) filmNext = a.dataset.film; });
   document.addEventListener("click", async (e) => {
     const b = e.target.closest(".film-btn"); if (!b || b.disabled) return;
     b.disabled = true;
-    try { if (!window.LabFilm) await script("film.js"); if (!window.LabFilm.films[b.dataset.slug]) await script(`films/${b.dataset.slug}.js`); window.LabFilm.open(b.dataset.slug); }
+    try { if (!window.LabFilm) await script("film.js"); if (!window.LabFilm.films[b.dataset.slug]) await script(`films/${b.dataset.slug}.js`); window.LabFilm.open(b.dataset.slug, (bySlug.get(b.dataset.slug) || {}).title); }
     catch (err) { b.querySelector("span").textContent = "The film couldn't be loaded. Please try again."; }
     b.disabled = false;
   });
@@ -1088,7 +1095,7 @@ const OVERLAPS = [
             <span class="cont-p"><i style="width:${Math.round(r.p * 100)}%"></i></span><em>${Math.round(r.p * 100)}% · Resume ›</em></a>`;
         }).join("")}</div></section>` : ""}
         <section class="ov-sec"><h2>Short films</h2><p class="ov-sub">A whole story in three minutes, with voices and one decision for you.</p>
-          <div class="film-row" tabindex="0" role="region" aria-label="Short films">${Object.keys(FILMS).map((s) => bySlug.get(s)).filter(Boolean).map((x) => `<a class="film-card" href="#${x.slug}" data-film="${x.slug}"><i aria-hidden="true">${FILMS[x.slug]}</i><b>${esc(x.title.replace(/^(Ch|Case) \d+ · /, ""))}</b><small>▶ 3 min · ${esc(x.track.title.replace(/^The /, ""))}</small></a>`).join("")}</div></section>
+          ${filmRow()}</section>
         <section class="ov-sec"><h2>Not sure where to start? Follow a path</h2>
           <p class="ov-sub">Short routes across tracks, in reading order. Your place is remembered in this browser.</p>
           <div class="ov-grid">${paths.map(pathCard).join("")}</div></section>

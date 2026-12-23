@@ -64,9 +64,11 @@
     <circle cx="6" cy="-30" r="25" fill="#fff" stroke="#155c3e" stroke-width="4"/><g stroke="#155c3e" stroke-width="3" stroke-linecap="round"><path d="M6 -50v4M6 -14v4M-14 -30h4M22 -30h4"/><path class="hand" d="M6 -30v-15"/><path d="M6 -30l10 6"/></g>`, { s, c });
   const clockFace = (x, y, r, col, k) => `<g transform="translate(${x} ${y})"><circle r="${r}" fill="#fffaf0" stroke="${col}" stroke-width="${r / 5}"/><g class="hands" style="--d:${-k * 3.7}s"><path d="M0 0V${-r * 0.62}" stroke="#333" stroke-width="${r / 11}" stroke-linecap="round"/></g><path d="M0 0L${r * 0.36} ${r * 0.18}" stroke="#333" stroke-width="${r / 8}" stroke-linecap="round"/><circle r="${r / 11}" fill="#c0392b"/></g>`;
   const places = new Map();                              // boxes and people of the picture: id → [x, y, half width, half height]
+  const drum = (id, x, y, label, { w = 124, h = 92, fill = "#dfe8f5", ink = "#1f2f45", c = "" } = {}) => { places.set(id, [x, y, w / 2, h / 2]); const a = w / 2, b = h / 2 - 12; return g(id, x, y, `<ellipse cx="2" cy="${b + 6}" rx="${a}" ry="13" fill="#0003"/><path d="M${-a} ${-b}V${b}C${-a} ${b + 16} ${a} ${b + 16} ${a} ${b}V${-b}Z" fill="${fill}"/><path d="M${-a} ${-b}V${b}C${-a} ${b + 16} ${a} ${b + 16} ${a} ${b}V${-b}Z" fill="url(#fl-down)" fill-opacity=".6"/><ellipse cy="${-b}" rx="${a}" ry="13" fill="#f7faff" stroke="#b9c8dd" stroke-width="2"/>${text(0, 14, label, { size: 18.5, w: 700, fill: ink })}`, { c: "node " + c }); };
+  const wallClock = (x, y, h, m, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><circle r="30" fill="#fffaf0" stroke="#7a4b2a" stroke-width="6"/>${[0, 90, 180, 270].map((a) => `<path d="M0 -24v5" transform="rotate(${a})" stroke="#7a6a5c" stroke-width="3"/>`).join("")}<path d="M0 0V-13" transform="rotate(${(h % 12) * 30 + m / 2})" stroke="#333" stroke-width="4.500" stroke-linecap="round"/><path d="M0 0V-20" transform="rotate(${m * 6})" stroke="#333" stroke-width="3" stroke-linecap="round"/><circle r="3" fill="#c0392b"/></g>`;
   const node = (id, x, y, label, { w = 124, h = 54, fill = "#f4f7fb", ink = "#1f2f45", icon = "", c = "" } = {}) => (places.set(id, [x, y, w / 2, h / 2]), 0) || g(id, x, y, `<rect x="${-w / 2 + 2}" y="${-h / 2 + 5}" width="${w - 4}" height="${h}" rx="13" fill="#0003"/><rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="12" fill="${fill}"/><rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="12" fill="url(#fl-down)" fill-opacity=".6"/>${icon ? `<text x="${-w / 2 + 21}" y="7" font-size="20" text-anchor="middle">${icon}</text>` : ""}${text(icon ? 14 : 0, 7, label, { size: 18.5, w: 700, fill: ink })}<circle class="lamp" cx="${w / 2 - 4}" cy="${-h / 2 + 4}" r="8" fill="#35c46a" stroke="#0f2138" stroke-width="3"/>`, { c: "node " + c });
   const wire = (id, x1, y1, x2, y2, c = "") => `<path data-id="${id}" class="wire ${c}" d="M${x1} ${y1}L${x2} ${y2}"/>`;
-  const bubble = (id, x, y, t, { fill = "#dff5e3", w = 0 } = {}) => { const W = w || t.length * 9.6 + 26; return g(id, x, y, `<path d="M${-W / 2 + 10} -18H${W / 2 - 10}Q${W / 2} -18 ${W / 2} -8V8Q${W / 2} 18 ${W / 2 - 10} 18H${-W / 2 + 26}L${-W / 2 + 8} 28L${-W / 2 + 12} 18H${-W / 2 + 10}Q${-W / 2} 18 ${-W / 2} 8V-8Q${-W / 2} -18 ${-W / 2 + 10} -18Z" fill="${fill}" stroke="#0002"/>${text(0, 6, t, { size: 17, w: 600 })}`, { c: "h" }); };
+  const bubble = (id, x, y, t, { fill = "#dff5e3", w = 0, c = "h" } = {}) => { const W = w || t.length * 9.6 + 26; return g(id, x, y, `<path d="M${-W / 2 + 10} -18H${W / 2 - 10}Q${W / 2} -18 ${W / 2} -8V8Q${W / 2} 18 ${W / 2 - 10} 18H${-W / 2 + 26}L${-W / 2 + 8} 28L${-W / 2 + 12} 18H${-W / 2 + 10}Q${-W / 2} 18 ${-W / 2} 8V-8Q${-W / 2} -18 ${-W / 2 + 10} -18Z" fill="${fill}" stroke="#0002"/>${text(0, 6, t, { size: 17, w: 600 })}`, { c }); };
   const bike = (id, x, y, s = 1) => g(id, x, y, `<circle cx="-26" cy="0" r="14" fill="none" stroke="#e8eef7" stroke-width="5"/><circle cx="28" cy="0" r="14" fill="none" stroke="#e8eef7" stroke-width="5"/><path d="M-26 0L-8 -22L16 -22L28 0M-8 -22L4 0L-26 0" stroke="#ff9f43" stroke-width="6" fill="none" stroke-linejoin="round"/><path d="M16 -22l-2 -14h10" stroke="#ff9f43" stroke-width="5" fill="none"/><path d="M-12 -26C-14 -50 0 -56 6 -46L14 -32" stroke="#ffd54a" stroke-width="14" fill="none" stroke-linecap="round"/><circle cx="6" cy="-64" r="11" fill="#b97a4b"/><path d="M-6 -66A12 12 0 0 1 18 -66Z" fill="#e5484d"/><rect x="-42" y="-44" width="24" height="22" rx="3" fill="#c48d4c"/>`, { s });
 
   // The people of the two story courses: always the same face and the same voice
@@ -96,8 +98,9 @@
   };
   // Everybody else gets a face and a voice from the number behind their name in explain/cast.json ("w12", "m5"): always the same
   const CLOTH = ["#3d6f8e", "#a6583c", "#4f7a55", "#7d5a94", "#b0812f", "#2f7f7c", "#94485f", "#5c6f9e", "#7c7a3e", "#8a5b3f", "#46698a", "#a0567a"], SKIN = ["#b97a4b", "#a96b3d", "#c58a5a", "#94592f", "#bd8050"], INK = ["#1f1b1a", "#2a211d", "#241a18", "#3a302b", "#1c1817"];
+  const fixed = new Set(Object.keys(team));
   const people = (list) => { Object.entries(list).forEach(([id, [code, name, more]]) => {
-    if (team[id]) return;
+    if (fixed.has(id)) return;
     const w = code[0] === "w", n = +code.slice(1), old = n % 11 === 7;
     const face = more && more.style ? more : { style: (w ? ["plait", "long", "knot", "bob", "bun"] : ["short", "side", "curly", "short", "old"])[n % 5].replace("bun", "knot"), hair: old || (!w && n % 5 === 4) ? "#a8a29c" : INK[n % 5], cloth: CLOTH[(n * 5 + (w ? 3 : 0)) % 12], skin: SKIN[(n * 3 + 1) % 5], glasses: n % 4 === 1, ...(w ? { bindi: n % 3 !== 1, shawl: n % 5 === 2 ? "#dcc48c" : "" } : { moustache: n % 3 === 0 ? (n % 5 === 4 ? "#d9d5d0" : INK[n % 5]) : "", beard: n % 7 === 5 ? INK[n % 5] : "" }), ...more };
     team[id] = { name, color: ["#ffd08a", "#a8dfff", "#b9e3b0", "#ffbfa8", "#d8c2ff", "#f6c6dd", "#a6e6dc"][n % 7], voice: (w ? ["af_heart", "af_sarah", "bf_emma", "af_kore", "af_aoede", "bf_isabella", "af_bella"] : ["am_michael", "am_fenrir", "bm_george", "am_puck", "bm_fable"])[n % (w ? 7 : 5)], like: w ? [W1, W2][n % 2] : [M1, M2][n % 2], pitch: [1, 1.12, 0.92, 1.05][n % 4], face };
@@ -186,6 +189,7 @@
     ira: ["w34", "Ira, technology head", {cloth: "#3d6f8e", skin: "#b97a4b", style: "knot", glasses: 1, hair: "#3a302b"}],
     sid: ["m40", "Sid, backend engineer", {cloth: "#7d5a94", skin: "#c58a5a", style: "side", hair: "#332a26", glasses: 1}]
   });
+  Object.keys(team).forEach((id) => fixed.add(id));
   const who = (id, x, y, s = 1.2, more = {}) => person(id, x, y, { ...team[id].face, s, ...more });
 
   /* Ready parts for scenes. T() measures a text roughly, so a sign is always wide enough */
@@ -211,12 +215,12 @@
   const lesson = (head, l1, l2, l3, thing = "") => `<rect width="640" height="400" fill="#f6e7cf"/>${table(318)}${thing}<g transform="translate(408 172)"><rect x="-206" y="-138" width="412" height="262" rx="12" fill="#fffdf6" stroke="#e2cfa8" stroke-width="3"/>${text(0, -96, head, { size: 22, w: 700, fill: "#8a6a3a" })}<path d="M-170 -80H170" stroke="#e2cfa8" stroke-width="2"/>${g("l1", 0, -26, [].concat(l1).map((l, k, a) => text(0, (k - (a.length - 1) / 2) * 30, l, { size: 24, w: 800 })).join(""), { c: "h" })}${g("l2", 0, 34, text(0, 0, l2, { size: 21, w: 700, fill: "#46586a" }), { c: "h" })}${g("l3", 0, 90, `<rect x="-190" y="-30" width="380" height="46" rx="10" fill="#ffd54a"/>${text(0, 0, l3, { size: 20, w: 800 })}`, { c: "h" })}</g>`;
   // A room of the story: wall, floor, window, and what you add on the wall
   const room = (wall = "#dfe7ea", floor = "#b9c6cc", { sky = "#bfe0f2", extra = "" } = {}) => `<rect width="640" height="400" fill="${wall}"/><path d="M0 250H640V400H0Z" fill="${floor}"/>${windowOf(500, 24, sky)}${extra}<rect width="640" height="400" fill="url(#fl-room)"/>`;
-  // People behind a table; one to four names. more: { name: { tired: true } }
-  const talk = (back, names, { more = {}, extra = "", tea = true, y = 326, col } = {}) => { const X = [[320], [210, 430], [130, 320, 510], [92, 244, 396, 548]][names.length - 1], s = [1.36, 1.3, 1.22, 1.1][names.length - 1]; return `${back}${names.map((n, k) => who(n, X[k], y - 66, s, more[n])).join("")}${table(y, col)}${tea ? cups(...X.slice(1).map((x, k) => (x + X[k]) / 2 - 11)) : ""}${extra}`; };
+  // People behind a table; one to six names. more: { name: { tired: true } }
+  const talk = (back, names, { more = {}, extra = "", tea = true, y = 326, col } = {}) => { const X = [[320], [210, 430], [130, 320, 510], [92, 244, 396, 548], [72, 196, 320, 444, 568], [58, 163, 268, 372, 477, 582]][names.length - 1], s = [1.36, 1.3, 1.22, 1.1, 0.92, 0.78][names.length - 1]; return `${back}${names.map((n, k) => who(n, X[k], y - 64 * Math.min(1, s), s, more[n])).join("")}${table(y, col)}${tea ? cups(...X.slice(1).map((x, k) => (x + X[k]) / 2 - 11)) : ""}${extra}`; };
   // Boxes in 4 columns and 4 rows, and lines between them: system({ pay: [1, 2, "Payments", "💳"] }, ["pay>pickup"]); a line has the id "pay-pickup"
   const system = (boxes, lines = [], extra = "", back = grid()) => {
-    const top = Object.entries(boxes).map(([id, [c, row, label, icon = "", o = {}]]) => node(id, 92 + (c - 1) * 152, 70 + (row - 1) * 88, label, { icon, w: Math.min(146, Math.max(96, T(label, 18.5) + (icon ? 58 : 34))), ...o })).join("");
-    const wires = lines.map((l) => { const [a, b] = l.split(">"), [x1, y1, w1, h1] = places.get(a), [x2, y2, w2, h2] = places.get(b), dx = x2 - x1, dy = y2 - y1, f = (w, h) => Math.min(dx ? w / Math.abs(dx) : 9, dy ? h / Math.abs(dy) : 9), p = f(w1, h1), q = f(w2, h2); return wire(`${a}-${b}`, x1 + dx * p, y1 + dy * p, x2 - dx * q, y2 - dy * q); }).join("");
+    const top = Object.entries(boxes).map(([id, [c, row, label, icon = "", o = {}]]) => (o.drum ? drum : node)(id, 92 + (c - 1) * 152, 70 + (row - 1) * 88, label, { icon, w: Math.min(146, Math.max(96, T(label, 18.5) + (icon ? 58 : 34))), ...o })).join("");
+    const wires = lines.map((l) => { const [a, b] = l.split(">"), [x1, y1, w1, h1] = places.get(a), [x2, y2, w2, h2] = places.get(b), dx = x2 - x1, dy = y2 - y1, f = (w, h) => Math.min(dx ? w / Math.abs(dx) : 9, dy ? h / Math.abs(dy) : 9), p = f(w1, h1), q = f(w2, h2); return wire(`${a}-${b}`, x1 + dx * p, y1 + dy * p, x2 - dx * q, y2 - dy * q, [a, b].some((x) => ((boxes[x] || [])[4] || {}).c === "h") ? "h" : "").replace("<path", `<path data-auto="${l}"`); }).join("");
     return back + wires + top + extra;
   };
   const num = (id, x, y, n, t, { fill = "#fffdf6", ink = "#22303c", c = "h" } = {}) => { const W = Math.max(T(n, 40), T(t, 18)) + 40; return g(id, x, y, `<rect x="${-W / 2 + 2}" y="-42" width="${W - 4}" height="92" rx="16" fill="#0003"/><rect x="${-W / 2}" y="-47" width="${W}" height="92" rx="15" fill="${fill}"/>${text(0, 0, n, { size: 40, w: 800, fill: ink })}${text(0, 29, t, { size: 18, w: 600, fill: ink })}`, { c }); };
@@ -225,15 +229,15 @@
   const then = (a, b, y = 352) => g("before", 170, y, `<rect x="-146" y="-26" width="292" height="52" rx="14" fill="#ffffff1c"/>${text(0, 7, a, { size: Math.min(22, 270 / (a.length * 0.56)), w: 800, fill: "#ffc4b8" })}`, { c: "h" }) + g("after", 470, y, `<rect x="-146" y="-26" width="292" height="52" rx="14" fill="#ffffff1c"/>${text(0, 7, b, { size: Math.min(22, 270 / (b.length * 0.56)), w: 800, fill: "#a9ecc4" })}`, { c: "h" });
   // Somebody without a face, for security stories
   const visitor = (id, x, y, s = 1.2, c = "h") => g(id, x, y, `<path d="M-66 70C-66 18 -52 -8 -20 -16C-40 -30 -40 -104 0 -106C40 -104 40 -30 20 -16C52 -8 66 18 66 70Z" fill="#56657a" fill-opacity=".55" stroke="#e8eef7" stroke-opacity=".7" stroke-width="3" stroke-dasharray="7 7"/>${text(0, -44, "?", { size: 42, w: 800, fill: "#f3f5fb" })}`, { s, c });
-  const draw = { room, talk, system, num, bars, then, visitor, g, text, person, who, parcel, crow, rooster, clockFace, node, wire, bubble, bike, esc, grid, sign, table, cups, naksha, tala, night, title, laptop, phone, lamp, page, stopwatch, rule, lesson };
+  const draw = { drum, wallClock, room, talk, system, num, bars, then, visitor, g, text, person, who, parcel, crow, rooster, clockFace, node, wire, bubble, bike, esc, grid, sign, table, cups, naksha, tala, night, title, laptop, phone, lamp, page, stopwatch, rule, lesson };
 
   /* ---------- 2. The stage ---------- */
   let box = null, film = null, cur = -1, scene = null, live = false, runs = 0, chosen = null, before = null;
   const $ = (s) => box.querySelector(s), it = (id) => box.querySelector(`.fl-svg [data-id="${id}"]`);
   const speed = () => { try { return JSON.parse(localStorage.getItem("lab-reader")).speed || 1; } catch (e) { return 1; } };
   const api = {
-    show: (...ids) => ids.forEach((id, k) => { const e = it(id); if (!e) return; e.style.transitionDelay = live ? `${k * 0.18}s` : ""; e.classList.remove("h"); }),
-    hide: (...ids) => ids.forEach((id) => { const e = it(id); if (e) { e.style.transitionDelay = ""; e.classList.add("h"); } }),
+    show: (...ids) => ids.forEach((id, k) => { const e = it(id); if (!e) return; e.style.transitionDelay = live ? `${k * 0.18}s` : ""; e.classList.remove("h"); lines(id); }),
+    hide: (...ids) => ids.forEach((id) => { const e = it(id); if (e) { e.style.transitionDelay = ""; e.classList.add("h"); lines(id); } }),
     on: (id, c) => it(id) && it(id).classList.add(c),
     off: (id, c) => it(id) && it(id).classList.remove(c),
     set: (id, t) => { const e = it(id); if (e) e.textContent = t; },
@@ -259,6 +263,8 @@
   };
 
   const spot = (id) => { if (places.has(id)) return places.get(id); const e = it(id), m = e && (e.parentNode.getAttribute("transform") || "").match(/translate\(([-\d.]+) ([-\d.]+)/); return m ? [+m[1], +m[2]] : null; };
+  // A line between two boxes ("pay-pickup") is there when both boxes are there
+  const lines = (id) => { if (places.has(id)) box.querySelectorAll('.fl-svg:not(.fl-old) .wire[data-auto]').forEach((w) => { const ends = w.dataset.auto.split(">"); if (ends.includes(id)) w.classList.toggle("h", ends.some((x) => { const e = it(x); return !e || e.classList.contains("h"); })); }); };
   const steps = () => film.steps;
   const setScene = (s, soft) => {
     scene = s; runs++;
@@ -309,14 +315,15 @@
     if (e.key === "Escape" && !document.fullscreenElement) { e.preventDefault(); leave(); }
     if (e.key === " " && !e.target.closest("button, select, input")) { e.preventDefault(); document.querySelector('.player [data-p="play"]').click(); }
   };
-  const open = (slug) => {
+  const open = (slug, name) => {
+    Object.assign(team, films[slug].cast);           // new people of this film, also when another film used the same short name
     const f = films[slug]; if (!f || box) return;
     before = document.querySelector(`.film-btn[data-slug="${slug}"]`); film = { ...f, steps: [] }; chosen = null;
     f.scenes.forEach((s) => s.lines.forEach((l) => film.steps.push({ ...l, gap: (l.gap || 0.4) + 0.12, scene: s, part: s.name })));
     film.steps.forEach((s, k) => { if (s.answers) lineOf(k, s.best); });
     box = document.createElement("section");
-    box.className = "film jump"; box.setAttribute("role", "region"); box.setAttribute("aria-label", `Film: ${f.title}`);
-    box.innerHTML = `<header><b>🎬 ${esc(f.title)}</b><button type="button" data-f="full" title="Full screen" aria-label="Full screen">⛶</button><button type="button" data-f="close" title="Close the film" aria-label="Close the film">✕</button></header>
+    box.className = "film jump"; box.setAttribute("role", "region"); box.setAttribute("aria-label", `Film: ${name || f.title}`);
+    box.innerHTML = `<header><b>🎬 ${esc(name || f.title)}</b><button type="button" data-f="full" title="Full screen" aria-label="Full screen">⛶</button><button type="button" data-f="close" title="Close the film" aria-label="Close the film">✕</button></header>
       <div class="fl-mid"><div class="fl-stage"><svg class="fl-svg" viewBox="0 0 640 400" aria-hidden="true"></svg><i class="fl-light"></i></div>
       <div class="fl-cap"><p><span class="fl-who"></span><span class="fl-say"></span></p><div class="fl-ask" hidden></div>
       <div class="fl-end" hidden><button type="button" data-f="again">Watch again</button><button type="button" data-f="read" class="main">Read the chapter</button></div></div></div>`;
