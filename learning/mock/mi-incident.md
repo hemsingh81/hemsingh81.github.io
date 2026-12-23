@@ -40,6 +40,9 @@ And I send one short message to support and the business: since eight o'clock, a
 
 I don't restart anything yet, because I don't know what I would destroy.
 
+### Many people say
+"I open the logs and search for the error." Every good developer wants to do this, and somebody must do it soon. But five minutes in the logs quickly become thirty. In this time, nobody else knows about the problem, and support hears about it from angry customers.
+
 ### Follow-up
 
 What if it is a false alarm and you woke up five people?
@@ -75,6 +78,9 @@ To the head of sales, I say: I understand that this costs us orders. I can't giv
 
 After that, he usually stops asking, because he knows when the news comes.
 
+### Many people say
+"I ask everybody to be quiet, and then I search with the database team." Quiet is a good start. But a person who reads queries doesn't hear the rest of the call. After two minutes, nobody leads any more, and the head of sales begins to call the engineers directly.
+
 ### Follow-up
 
 I, the CTO, join the call and tell the engineers to restart all the servers. What do you do?
@@ -107,6 +113,9 @@ I also think there can be a link. The database is quiet, but the shop waits for 
 Before the rollback, one person takes a dump from one server and saves the logs. Two minutes only.
 
 We do only this one change and watch the failed checkouts. If they don't go down in five minutes, the rollback was not the answer. The second idea is then a slow outside service that keeps connections open.
+
+### Many people say
+"The developer knows the code best. If they see no link, we search somewhere else first." It is polite, and their knowledge is important. But they know what the page does, not everything that it shares with others. While we discuss, one of three checkouts fails. The rollback costs much less than the discussion.
 
 ### Follow-up
 
@@ -143,6 +152,9 @@ Then the message. Support gets a clear text: what happened, from when to when, a
 
 Before we close, I name one person who watches tonight, and we block new releases until Monday. Our writer saves the timeline and the chat. Then I say thank you, and I close the incident officially.
 
+### Many people say
+"Yes, the errors are normal again. We write the report on Monday." People are tired, and most of them really can go. But the graph counts only failed checkouts. It doesn't show a customer whose money is gone and who has no order. This person will not wait until Monday.
+
 ### Follow-up
 
 Sales wants to write to all customers that everything is solved. Do you agree?
@@ -173,6 +185,9 @@ So I ask other questions. Why did the review and the tests not see it? Probably 
 From this, I take only a few actions. A load test for new pages in the pipeline. A release to a small group first. A separate pool or service for checkout. An alert when the pool is nearly full. Each one has an owner and a date.
 
 And there is one more reason not to blame. The developer told us honestly what he changed. If we punish him, next time people will stay silent, and the next incident will take three hours.
+
+### Many people say
+"I agree, and we add a point to the review checklist: always close the connection." This is better than "be careful", because it is written down. But a checklist also needs a person who is awake and has time. A test in the pipeline checks it for every change, also on a busy Friday.
 
 ### Follow-up
 

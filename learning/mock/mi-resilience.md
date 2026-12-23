@@ -35,6 +35,9 @@ I also start from the user. If the page must answer in two seconds, and I make t
 
 This is important because a slow service is worse than a dead one. A dead one gives an error at once. A slow one holds my requests, they collect, and soon my own service is down too.
 
+### Many people say
+"I set thirty seconds, so we are on the safe side." It is good that the candidate sets a value at all. But safe for whom? The user left long ago. With one hundred new requests per second, three thousand of them can be waiting after thirty seconds. A long timeout moves the danger into our own service.
+
 ### Follow-up
 
 The timeout is over. Did the other service do the work or not?
@@ -68,6 +71,9 @@ Then the way to retry. I wait longer each time, for example 200 milliseconds, th
 
 The big danger is that retries multiply. If three layers each make three tries, one click can become twenty-seven calls to the last service. So I retry in one layer only, and I also set a budget: retries may be at most, for example, ten percent of all calls.
 
+### Many people say
+"I use Polly with three retries." The tool is right for .NET, and three is a normal number. But the question was when, not how. If the order was saved and only the answer was lost, a retry creates a second order. First the kind of error and the kind of call must be clear.
+
 ### Follow-up
 
 Why do you need the random part in the waiting time?
@@ -99,6 +105,9 @@ The bulkhead is a fixed limit: at most twenty calls at the same time may go to t
 
 I use both, because the breaker needs some time to notice a problem. In that time, the bulkhead limits the damage, and the timeout frees the resources. In .NET, Polly gives me both.
 
+### Many people say
+"Both protect the system when another service fails." This is true, but it is also true for timeouts and retries. The difference is missing. A simple test helps: the review service is slow, but gives no errors. A breaker that counts only errors stays closed, and the limit on parallel calls still protects us.
+
 ### Follow-up
 
 The breaker is open. What does the user see?
@@ -129,6 +138,9 @@ Why did it happen? Each page waited for recommendations, maybe thirty seconds. T
 Later I change four things. The call gets a timeout of about 300 milliseconds. It gets a limit, so it can never use all connections. The page is shown first, and recommendations load after it, or not at all. And we make a list: which services must work for a sale, and which are optional?
 
 Then I prove it. In a test environment I make the recommendation service slow on purpose and look at the checkout. If the checkout does not notice it, we are done.
+
+### Many people say
+"I scale the recommendation service, because it is the slow one." It could help, if this service only needs more power. But people can't pay now, and scaling takes time and may not work. It also leaves the real fault in place: an optional part is able to stop the whole shop.
 
 ### Follow-up
 
@@ -162,6 +174,9 @@ It is worse if it is a liveness check in Kubernetes. Liveness means: if it fails
 So I separate them. Liveness checks only that the process can answer. Readiness checks that this instance has finished its start and can take traffic, for example that its settings are loaded.
 
 When the database is down, the application answers with a good error or with cached data, and the circuit breaker protects the database. The alert comes from our monitoring, and it goes to a human.
+
+### Many people say
+"Yes, without the database our service can't work, so it is honest to say unhealthy." It is honest, but we must think about who listens. The load balancer and Kubernetes react to this answer. They can't repair a database. They can only remove or restart our instances, and a restart changes nothing there.
 
 ### Follow-up
 

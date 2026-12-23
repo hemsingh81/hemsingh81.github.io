@@ -35,6 +35,9 @@ In the meeting, the client should talk about 70 percent of the time. I listen an
 
 At the end I want three things: the goal in one sentence that everyone agrees with, a list of what we don't know yet, and a next step with a date. The same day, I send this in a short email, so mistakes show early.
 
+### Many people say
+"I prepare slides about our company, our projects and a possible architecture." Some clients want to see this, so it's good to have it ready. But after forty slides, the hour is over, and we know as little as before. Many clients are also too polite to say that our picture doesn't fit.
+
 ### Follow-up
 
 After ten minutes the client says: "Stop the questions, show me what you can do." What do you do?
@@ -67,6 +70,9 @@ For example, an insurance client wanted an AI platform. We saw that people spent
 So we proposed one small thing: read one type of letter, with a person who checks the result. Eight weeks. Success means that 80 percent of letters need no correction. We also wrote what is not included.
 
 If it works, we add the next letter type.
+
+### Many people say
+"I organise a workshop and collect all the requirements." A workshop is useful, but a little later. This client can't say more than "AI platform" today. In the room, we'd get a long list of wishes, and each one is important to somebody. Still nobody has seen one user at work.
 
 ### Follow-up
 
@@ -101,6 +107,9 @@ Then I offer the next step: three weeks of discovery at a small fixed price. We 
 
 What I don't do is say three months because he looks unhappy. Then I am friendly for one day, and we have a problem for a year.
 
+### Many people say
+"I can't give a number before the requirements are clear." This is honest, and I understand it. But the client must tell somebody something tomorrow. Without our number, they invent one or take it from another company. People remember this first number, and our conditions are not written next to it.
+
 ### Follow-up
 
 He says: "Another company told me three months." What do you answer?
@@ -134,6 +143,9 @@ And I give an offer: "In release one, the price list and customer data can be re
 
 After the workshop, I talk to him alone, so he does not feel attacked. Then I send the agreement in writing to all.
 
+### Many people say
+"I say nothing in the workshop and talk to him alone later, to be polite." The intention is kind. But everybody leaves the room with a promise and tells their own teams. One private talk doesn't reach all these people. Later they remember that the architect was there and didn't disagree.
+
 ### Follow-up
 
 He gets angry and says: "Then you are the wrong partner for us." What now?
@@ -166,6 +178,9 @@ My recommendation is one application with clear modules. If one part must grow l
 Then it is his decision. He pays, and he may know something that I don't. If he still wants it, and it does no harm, I write down my advice and his decision, and then I do it as well as I can. I don't complain later.
 
 There is a border. If it is unsafe for users or against the law, I don't build it.
+
+### Many people say
+"The client pays, so we build what he wants." It's true that the decision is his. But he also pays for our advice. When the monthly cost surprises him in a year, he will ask, "Why did nobody tell me?" The answer "you wanted it" will not save the relationship.
 
 ### Follow-up
 

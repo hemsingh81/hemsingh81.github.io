@@ -36,6 +36,9 @@ I say no when almost every request asks for something different, because then we
 
 And I remember the price. A cache is one more system to run and to watch. It can be down, and it can be wrong. So for a small internal tool with fifty users I would normally not add one.
 
+### Many people say
+"When the application is slow, I put Redis in front of the database." Often it really gets faster, so many teams do it. But nobody asked why it was slow. The bad query is still there, and it comes back with every empty key. Now support must also explain why two pages show different prices.
+
 ### Follow-up
 
 The data changes every minute. Can a cache still help?
@@ -65,6 +68,9 @@ On a write, it changes the database first and then deletes the cache key. The ne
 Why delete and not update? Think of two writers. The first sets the price to 100, the second to 120. The database ends with 120. But their two cache updates can arrive in the other order, so the cache says 100, and it stays wrong. With a delete, the order does not matter.
 
 It is not perfect. A reader can miss the cache, read the old price, and then become slow. In this moment the writer changes the price and deletes the key. Now the reader puts the old price in the cache. So every key gets an end time, for example five minutes. That limits how long a mistake can live.
+
+### Many people say
+"On a write, I update the cache too, so it's always fresh." It sounds better, because the next reader finds the value at once. With one writer it even works, and so the tests pass. The mistake needs two writers in the same moment. It also fills the cache with values that nobody reads.
 
 ### Follow-up
 
@@ -100,6 +106,9 @@ Often I use two levels: memory first, then Redis. In .NET, HybridCache does this
 
 The biggest danger is private data. If a page with my orders lands in the CDN under a public key, the next person sees my orders. So personal answers get "no-store" or "private", and in Redis the user or tenant id is always in the key.
 
+### Many people say
+"Redis, because it's fast and all servers can use it." This is a good choice for shared data. But every read from Redis is still a call over the network. A small list that is the same for everybody can stay in the server, and a picture doesn't need to reach our servers at all.
+
 ### Follow-up
 
 You have ten servers with memory caches. How do you clear one value on all of them?
@@ -130,6 +139,9 @@ Then Redis came back, but empty. So every request still missed. Thousands of req
 To get out, I reduce the traffic. I let in maybe ten percent of the users, and the others see a friendly wait page. The database recovers, I load the most important keys, and then I open step by step.
 
 Later I change three things. Only one request may rebuild a key, and the others wait or get the old value. Calls to the database get a hard limit, so it gets slow for some users, but it never falls.
+
+### Many people say
+"Redis needs a replica, then this can't happen again." A replica is sensible, and the problem becomes rarer. But a cache can also be empty because somebody cleared it, or because a release changed all the key names. Then the same story starts again. And Kavita also asked how to get out now.
 
 ### Follow-up
 
@@ -162,6 +174,9 @@ Second, it is dangerous to look only at hits. The database feels the misses. If 
 Third, a hit can be wrong. If the cache gives an old price, it still counts as a hit.
 
 So I look at four things together: the slowest one percent of the requests, the load on the database, the miss ratio for each type of key, and how old the data is that we return. And I ask one simple question: if we remove this cache, what gets worse? For some caches the answer is "nothing", and then I delete them.
+
+### Many people say
+"No, everything above ninety percent is very good." Many people learned this as a rule. But one number mixes all the keys. A tiny setting that is read in every request can bring thousands of hits. Behind it, nobody sees that the product search almost always misses.
 
 ### Follow-up
 

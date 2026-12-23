@@ -35,6 +35,9 @@ A solution architect asks: is this a good solution for this project? I ask: is i
 
 For example, if your plan is to grow in online sales, I would show which five systems stop that today, and in which order we should change them.
 
+### Many people say
+"You would have no standards and no documentation, and every team would use a different technology." It may be true, but the CIO asked about a loss. Different technology is only the reason. The loss is what follows: we pay three times for the same thing, or a customer must tell us a new address four times.
+
 ### Follow-up
 
 How would I see after one year that you were useful?
@@ -66,6 +69,9 @@ Most rules should be automatic. A template for a new service already has logging
 
 And the board must answer in five working days, in writing. If it says no, it must say what would be a yes. In one example company, only 12 of 200 decisions needed the board after this change.
 
+### Many people say
+"We meet every week and not every month, and we invite the teams." That is friendlier and a bit faster. But forty teams still wait for one small group. Some teams will stop asking and decide in secret. Then the board sees only the harmless questions, and the dangerous ones pass by.
+
 ### Follow-up
 
 A team ignores a principle and is successful with it. What do you do?
@@ -96,6 +102,9 @@ An old system that nobody changes and that runs well can stay ugly. But a module
 Then I use two ways. Small repairs belong to normal work. Each team keeps about 15 to 20 percent of its time for this, and doesn't need to ask. Large repairs are investments. They go on the roadmap next to business projects, with a cost and a result.
 
 For example, one team wanted six months for a new order module. We found that only the price part caused 70 percent of the incidents. We repaired that part in seven weeks, and incidents fell from ten to three per month. We checked that number afterwards, so next time finance believes us.
+
+### Many people say
+"Every team gets twenty percent of its time for technical debt." For small repairs, a fixed part of the time is good. But it gives the same to a team without problems and to a team with ten incidents a month. And a large repair never gets finished on one day per week.
 
 ### Follow-up
 
@@ -130,6 +139,9 @@ At the same time we choose the target. We compare the three systems on function,
 
 After six months you have a roadmap: now, next, later. Now is the shared view. Next, the smallest company moves first, so we learn with low risk. Later, the second one. Each step has a switch-off date, because three systems plus a new one would be worse than today.
 
+### Many people say
+"We choose the best of the three systems and move all customers into it." It is a clear goal, and one system may be right at the end. But the same customer can be in all three lists, each time written differently. If we move first and match later, we get three copies in one system.
+
 ### Follow-up
 
 The people of one bought company fight against the change. What do you do?
@@ -159,6 +171,9 @@ So I ask how much better. If it is twenty percent faster and the standard still 
 Then I offer a trial. One service, three months, no critical data, and clear measures. The team also writes what running it would need.
 
 At the end we decide openly. Either it becomes an official choice, with support, so other teams can use it too. Or we remove it. What I don't accept is the middle: a trial that quietly becomes production and belongs to nobody.
+
+### Many people say
+"No, we have a standard. If I allow one exception, everybody will come." The fear is understandable, and standards save money. But today's standard was also new once. A company that never tests anything keeps old tools too long. And a team that only hears "no" may not ask the next time.
 
 ### Follow-up
 

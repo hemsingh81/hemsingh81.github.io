@@ -358,7 +358,8 @@
     document.body.append(box); document.body.classList.add("filming");
     document.querySelectorAll(REST).forEach((e) => { e.inert = true; });
     if (!document.documentElement.requestFullscreen) $('[data-f="full"]').hidden = true;
-    show(0); live = false;
+    let from = 0; try { const h = JSON.parse(localStorage.getItem("lab-film")); if (h && h.id === slug && h.k < film.steps.length) from = h.k; } catch (e) { /* from the start */ }
+    show(from); live = false;
     box.addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b) return;
       const f1 = b.dataset.f, l = b.dataset.pick;
@@ -370,7 +371,7 @@
     addEventListener("keydown", keys, true); addEventListener("hashchange", leave);
     $('[data-f="close"]').focus({ preventScroll: true });
     window.LabReader.film({
-      steps: film.steps, cast: film.cast, show, closed: close,
+      id: slug, from, steps: film.steps, cast: film.cast, show, closed: close,
       state: (s) => { if (!box) return; box.classList.toggle("quiet", s !== "play"); $(".fl-svg")[s === "play" && !still.matches ? "unpauseAnimations" : "pauseAnimations"](); $(".fl-svg").getAnimations({ subtree: true }).forEach((a) => { if (a.playState === "finished" || a instanceof CSSTransition) return; s === "play" ? a.play() : a.pause(); }); },
       ask: () => { const b = $(".fl-ask button"); if (b) b.focus({ preventScroll: true }); },
       end: () => { if (box) { $(".fl-end").hidden = false; $(".fl-end .main").focus({ preventScroll: true }); } },

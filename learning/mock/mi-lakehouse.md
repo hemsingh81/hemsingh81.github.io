@@ -30,6 +30,9 @@ seconds: 90
 
 Think of a company with a lot of paper. A data lake is a very large storage room. We put every paper in, as it came. It is cheap, and we never throw anything away. But without order, after two years nobody finds anything. A data warehouse is like a well-kept archive. A person has checked each paper and put it in the right folder. Your reports are fast, and you can trust them. But it takes work, and photos or sound recordings don't fit well. For years, companies had both, and copied data from one to the other. A lakehouse tries to be both in one place. We keep the big cheap room, but we add a register, clear folders, and rules about who can see what. So the reports and the data scientists use the same store. I have to be honest with you, though. A new room doesn't bring order by itself. We still have to decide who is responsible for each folder.
 
+### Many people say
+"A lake has unstructured data, a warehouse has structured data, and a lakehouse combines them with Delta tables." An engineer understands this, but a lake can hold tables too. The finance director doesn't know what "unstructured" means, and may not want to ask in front of others. They want to know what changes for their reports.
+
 ### Follow-up
 
 We already have a warehouse that works well. Should we change to a lakehouse?
@@ -54,6 +57,9 @@ seconds: 150
 ### Good answer
 
 I start with the questions of the business. For example, "how much did we sell of each product, by shop, by month?" Then the most important decision is the grain. This means: what is one row? I choose one row for each line of a receipt. It is the smallest detail, and from it I can always build totals. Now the fact table holds the numbers: quantity, price, discount and net amount, and keys to the dimensions. The dimensions around it describe the sale: product, customer, shop, date and channel. The channel says shop or online, so both go into one fact table. When we add stock or returns later, they get their own fact table, but they use the same product and date dimensions. So we can compare sales with stock. One detail: I don't store a margin in percent as the main number, because percents can't be added. I store amounts, and the report calculates the percent.
+
+### Many people say
+"I look at the tables in the source system and make facts and dimensions from them." It is a natural start for a developer. But these tables were made to save one sale quickly, and the shops and the website have different ones. So we easily get two models that nobody can compare.
 
 ### Follow-up
 
@@ -80,6 +86,9 @@ seconds: 120
 
 First I ask the business, because both answers can be right. For "how much did we sell in Jaipur last year?", the old sales must stay in Jaipur. For "where do our customers live now?", only Pune is interesting. If history isn't important, I overwrite the city. This is called type 1. It is simple, but last year's report will change silently, and somebody will ask why. If history is important, I use type 2. I close the Jaipur row with an end date, and I add a new row for Pune with a start date and a flag for "current". Each row has its own technical key. A sale from last year points to the Jaipur row, and a new sale points to the Pune row. So the old report stays the same for ever. But I don't use type 2 for every column. A corrected spelling of a name is not history. So for each column we decide together, and we write it down.
 
+### Many people say
+"I always use type 2, then we never lose history." It sounds safe, and for the city it can be right. But now one customer has several rows. Somebody counts the rows and reports more customers than we have. History has a price, and every person who writes a query must know about it.
+
 ### Follow-up
 
 We learn about the move three months late. What now?
@@ -105,6 +114,9 @@ seconds: 150
 
 Today, I take both numbers and explain the gap line by line. I expect that both are right, but they mean different things. Sales maybe counts orders on the day of the order, with tax. Finance counts invoices, without tax and minus returns. I make one small table: start with the sales number, take away the tax, take away the returns, and arrive at the finance number. You can show it to the CEO tomorrow, and the anger usually goes down. Then we repair the reason. We need one definition for revenue, and a person from the business owns it, I think finance. If sales needs another number, that's fine, but it gets another name, like "order value". Then the calculation goes to one shared place, a common model that all reports use. If each report has its own formula, the same thing will happen in three months. We mark those reports as trusted, and close old ones. I would begin with five important numbers, not with five hundred.
 
+### Many people say
+"Finance is right, because their numbers are official. Sales must correct the report." For the published accounts, finance does decide. But the sales number may answer another good question. If one department loses in front of the CEO, it will soon build its own secret report, and we have two numbers again.
+
 ### Follow-up
 
 The sales team says, "We have no time for your governance." What do you do?
@@ -129,6 +141,9 @@ seconds: 150
 ### Good answer
 
 I don't agree, but I understand the idea. Speed was one reason for the star schema, but the bigger reason is meaning. In the raw tables, status seven means "cancelled", some rows exist twice, and a test shop is included. Only two people know this. If fifty analysts work there, we get fifty ways to calculate revenue, and we are back in your board meeting. There is also the protection of data. Raw tables often have names, phone numbers and other things that most people shouldn't see. And it is not free. If each query cleans and joins the same data, we pay for that work again and again. So I keep layers. The raw layer is kept as it came. The middle layer is clean. The last layer is made for the business, and there a star schema is still a very good form. Data scientists can get controlled access to the clean layer, and sometimes to raw data, to discover new things.
+
+### Many people say
+"Yes, the engines are fast enough today, and everybody can write SQL." The first half is often true. But SQL calculates exactly what we ask, also when the question is wrong. If somebody forgets to remove the test shop, there is no error message. There is only a nice number that is too high.
 
 ### Follow-up
 

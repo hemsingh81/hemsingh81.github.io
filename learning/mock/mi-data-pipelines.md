@@ -30,6 +30,9 @@ seconds: 90
 
 I ask each team what they do with the data. Finance reads it at nine in the morning, so data from last night is enough. A batch job is simple. If it fails, I run it again. The fraud team must stop a payment in seconds, so for them I need streaming. That means a job that runs all the time, and somebody must look after it also at three in the morning. So I use streaming only where a late answer has a real cost. Both can start from the same place. The sales events arrive in one stream. The fraud job reads them directly, and the same events are also saved as raw files, and the night batch reads those. I don't want each team to connect to the sales system in its own way. One warning: if both calculate "net sale" with different code, the numbers will differ and people will stop trusting us. So the common rules live in one shared place, and we test them.
 
+### Many people say
+"One streaming pipeline for both, then we have only one system." One system sounds simpler, and the wish is good. But finance needs a finished day. A number that still moves while they read it isn't a report for them. And the simple report now depends on the most difficult part of the platform.
+
 ### Follow-up
 
 Finance now says "we also want real time". What do you do?
@@ -54,6 +57,9 @@ seconds: 120
 ### Good answer
 
 I design each job so that running it twice gives the same result as running it once. First, the job gets the date as a parameter. It never asks the clock for "today", because at one o'clock in the morning, today is a different day. Second, it doesn't simply add rows. For a daily table, it replaces the complete partition of that day. When I can't replace a whole day, I use a merge with a business key, like the order number and the line number. Existing rows are updated, and new ones are inserted. The source must have only one row for each key, so I remove duplicates before. Third, readers must not see a half-finished result. With a table format like Delta Lake, the write is one transaction. It is there completely, or not at all. And I always keep the raw data as it arrived. If my logic was wrong, I can calculate it again without asking the source system.
+
+### Many people say
+"Before the start, the job checks if it has already run today, and then it stops." This helps when somebody starts a finished job again. But here the job died in the middle. Half of the rows are written. If it stops, the other half is missing. If it runs, the first half comes twice.
 
 ### Follow-up
 
@@ -80,6 +86,9 @@ seconds: 150
 
 Each event has two times: when the delivery happened, and when we received it. I count by the first one, the event time. If I counted by arrival, a driver who leaves a tunnel at noon would move his morning deliveries to noon. Now the question is how long I wait. For this, streaming tools use a watermark. It says, "I believe that events older than this have arrived". If I set it to two hours, the count for ten o'clock can still change until about one o'clock. The tool keeps these open hours in memory, so a long wait costs more. I first measure how late events really are. Maybe ninety-nine percent come in ten minutes. Then I show an early number quickly, and I update it when late events come. Events that are later than the limit are not simply lost. I save the raw events, and a nightly batch counts the day again. The people who pay the drivers use this final number, not the live one.
 
+### Many people say
+"I use the time on our server, because the clocks of the phones can be wrong." The worry about the clocks is fair. But this counts messages that arrived, not parcels that were delivered. The hour after a network failure would then look like the best hour of the day.
+
 ### Follow-up
 
 A phone has a wrong clock and sends events from next year. What happens?
@@ -105,6 +114,9 @@ seconds: 150
 
 First I put a note on the dashboard, "yesterday is not complete". Then I go back through the pipeline. How many sales does the dashboard table have, the table before it, the raw files, and the source system? Where the number drops to half, there is my problem. I have seen a few usual reasons. One of two files came late, and the job ran without it. A join lost rows, because new products were not yet in the product table. Or half of the day is under another date, because of the time zone. All jobs are green, because green only says that the program ended without an error. When I know the reason, I repair it and run yesterday again. Then I add checks inside the pipeline. Is the number of rows near the normal value for this weekday? Is the newest record fresh? Do all products exist? If a check fails, we don't publish, and the users see older but correct data.
 
+### Many people say
+"I start all jobs again, then the numbers will be right." It works if a late file has arrived in the meantime. But if a join loses the rows, the second run loses them too. And the new run may overwrite the tables that could show us where the half disappeared.
+
 ### Follow-up
 
 A volume check gives a false alarm on every holiday. The team starts to ignore it. What do you change?
@@ -129,6 +141,9 @@ seconds: 150
 ### Good answer
 
 It sounds easy, but I see several traps. The first is history. If the job joins with the customer table of today, a sale from two years ago gets the customer's city of today. I need the lookup data as it was at that time. The second is the raw data. Perhaps we keep it for only one year. The third is the load. Seven hundred daily runs at the same time can block the night jobs and also the source system. I run them in groups, with a limit, or I write one job for a full month. The fourth is what comes after. Other tables, monthly totals and exports use this data and must be calculated again, in the right order. And the biggest one is not technical. Finance has already published these numbers. I can't change them silently. So I build the corrected data next to the old table, show the difference per month, let finance decide, and then switch.
+
+### Many people say
+"I test it with one day, and then I run everything at the weekend." A test and a quiet time are both good ideas. But most people test with a day from last week. The old days are the difficult ones, with other columns and other codes. And on Monday, finance finds new numbers without a warning.
 
 ### Follow-up
 

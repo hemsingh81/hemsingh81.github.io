@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>CV | Hem Singh</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230b1020'/><text x='32' y='43' font-family='Arial' font-weight='700' font-size='30' text-anchor='middle' fill='%23a78bfa'>HS</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+  <link rel="stylesheet" href="/assets/css/style.css?v=20261130f" />
+  <style>
+    .cv { min-height: 100vh; display: grid; place-items: center; padding: 40px 20px; }
+    .cv > div { width: min(440px, 100%); }
+    .cv h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); margin-bottom: 10px; }
+    .cv p { color: var(--muted); margin: 0 0 22px; }
+    .cv label { display: block; margin-bottom: 6px; font-weight: 600; }
+    .cv input { width: 100%; min-height: 48px; margin-bottom: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; font: 1rem var(--font); color: var(--text); background: var(--panel); }
+    .cv [role="alert"] { min-height: 1.6em; margin: 14px 0; }
+    .cv .cta-row { margin: 0; }
+    .cv [hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <div class="glow glow-1" aria-hidden="true"></div>
+  <div class="glow glow-2" aria-hidden="true"></div>
+  <main class="cv">
+    <div>
+      <h1>My CV</h1>
+      <p>It's locked with a password. If you don't have it, please <a href="/#contact">write to me</a>.</p>
+      <form><label for="word">Password</label><input id="word" type="password" autocomplete="current-password" required autofocus>
+        <button class="btn btn-primary">Open the CV</button></form>
+      <p role="alert"></p>
+      <div class="cta-row" id="ready" hidden><a class="btn btn-primary" target="_blank">Read it</a><a class="btn btn-ghost" download="Hem_Singh_CV.pdf">Download the PDF</a></div>
+      <p style="margin-top:22px"><a href="/">‹ Back to home</a></p>
+    </div>
+  </main>
+  <script src="/assets/js/lock.js?v=1"></script>
+  <script>
+    const form = document.querySelector("form"), msg = document.querySelector("[role=alert]"), ready = document.getElementById("ready");
+    const open = async (word) => {
+      const b = await CVLock.open("/assets/cv.lock", word); if (!b) return false;
+      const url = URL.createObjectURL(new Blob([b], { type: "application/pdf" }));
+      ready.querySelectorAll("a").forEach((a) => { a.href = url; }); form.hidden = true; ready.hidden = false; msg.textContent = "Unlocked. It's locked again when you close this tab.";
+      return true;
+    };
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault(); const b = form.querySelector("button"); b.disabled = true; msg.textContent = "Opening…";
+      try { if (!(await open(form.word.value))) { msg.textContent = "That password isn't right. Please try again."; form.word.select(); } }
+      catch (err) { msg.textContent = "The CV couldn't be loaded. Check your connection and try again."; }
+      b.disabled = false;
+    });
+    open().catch(() => {});                       // already unlocked in this tab
+  </script>
+  <script src="/assets/js/main.js?v=20261130f"></script>
+</body>
+</html>

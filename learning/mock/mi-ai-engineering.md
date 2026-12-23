@@ -35,6 +35,9 @@ So I have some habits. I give it the goal, the limits and an example. I read all
 
 Last month, it wrote a test that checked the wrong rule. I found it only because I read it.
 
+### Many people say
+"I use it for everything, and I'm twice as fast now." Perhaps it's true, but Vikram can't check it. He asked for honesty, and an answer without one bad example sounds like advertising. A short story about a wrong suggestion, and how they noticed it, says much more about the candidate.
+
 ### Follow-up
 
 Do you think junior developers should use it too?
@@ -67,6 +70,9 @@ Task: "Improve the order module" is a bad task. "Add a discount field to this AP
 Feedback is the most powerful part. If the agent can run the build and the tests, it sees its own mistakes and repairs them. In an old repository without tests, the first task is to write tests that describe what the code does today.
 
 And I start in a clean area.
+
+### Many people say
+"It needs more context, so we give it all our documentation." The direction is right. But in an old repository, the documents are often old too, and the agent believes them. A wrong page is worse than no page. And with all this text, it still can't notice its own mistakes.
 
 ### Follow-up
 
@@ -101,6 +107,9 @@ Third, I sort by risk. A change in a text needs one quick look. A change in paym
 
 Then I measure how long a pull request waits and how many bugs come through. If both are fine, the system works.
 
+### Many people say
+"Every team lead must plan one hour a day for reviews." Time for reviews is needed, so this isn't wrong. But if the tools write even more next month, the hour is full again. It also treats all changes the same, so a payment change waits behind ten small text changes.
+
 ### Follow-up
 
 Can the same agent write the code and also the tests?
@@ -131,6 +140,9 @@ Each reason needs its own answer. For access, I repair the process this week. Fo
 For the skills, I use the twenty. They show real tasks from our own code, thirty minutes a week, in each team. And people need time for it. For two weeks, we plan a little less work.
 
 I would not make a rule like "everybody must use it daily." After three months, I look at the teams: is their work faster, and is the quality the same?
+
+### Many people say
+"I ask the managers to set a goal: everybody uses it three times a week." The number will go up, and that is the problem. People open the tool, ask something small and work as before. The report looks good, and nobody tells us any more why the tool doesn't help them.
 
 ### Follow-up
 
@@ -164,6 +176,9 @@ I need a starting value from before the tool. If we don't have one, I compare te
 Then come the full costs: licences, tokens, training and the extra review work.
 
 A better sentence for the board is: small changes reach customers two days earlier, with the same number of bugs.
+
+### Many people say
+"I'd first ask how they measured the forty percent." A fair question. But even a perfectly measured number answers the wrong question, because the board wants to know what customers get from it. Without our own numbers, the vendor's chart stays the only number in the room.
 
 ### Follow-up
 

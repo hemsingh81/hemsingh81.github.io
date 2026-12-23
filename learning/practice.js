@@ -33,11 +33,15 @@ window.LabPractice = ((c) => {
   };
   let left = () => {};                              // stops timers and the microphone when you leave the page
   let turn = 0;
-  const enter = () => { left(); left = () => {}; return ++turn; };
+  const enter = () => { left(); left = away = () => {}; return ++turn; };
+  // Another tab or app: the clock and the recording stop until you press "Go on"
+  let away = () => {};
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { away(); detail.querySelectorAll(".px-pane audio").forEach((a) => a.pause()); } });
   window.addEventListener("hashchange", () => { if (!/^#(mock|labs)(\/|$)/.test(location.hash)) enter(); });
 
   /* ---------- The two lists ---------- */
   let mocks = store.get("lab-mock", {});            // id -> { t, p: last %, best, n: times }
+  let open = store.get("lab-mock-now", {});         // id -> { i: question, got, at: the points ticked now }: an interview that isn't finished
   let labs = store.get("lab-labs", {});             // id -> { t, ok: 1 } and the code you wrote in "lab-code"
   const pick = {};                                  // the topic chosen in each list
   const KIND = { js: "JavaScript", sql: "SQL", yaml: "YAML" };
@@ -53,7 +57,7 @@ window.LabPractice = ((c) => {
     const card = (x) => {
       const m = mocks[x.id], l = labs[x.id], ok = isDone(x);
       return `<a class="px-card${ok ? " ok" : ""}" href="#${kind}/${x.id}"><small>${esc(x.topic)} · ${esc(x.level)}</small><b>${esc(x.title)}</b><span>${esc(x.about)}</span>
-        <em>${mock ? `${x.n} questions · ${x.min} min · with ${esc(x.by)}, ${esc(x.role)}` : `${KIND[x.kind]} · ${x.min} min`}${ok ? ` · <i>✓ ${mock ? `${m.p}%` : "Done"}</i>` : !mock && l ? " · <i>Started</i>" : ""}</em></a>`;
+        <em>${mock ? `${x.n} questions · ${x.min} min · with ${esc(x.by)}, ${esc(x.role)}` : `${KIND[x.kind]} · ${x.min} min`}${ok ? ` · <i>✓ ${mock ? `${m.p}%` : "Done"}</i>` : !mock && l ? " · <i>Started</i>" : ""}${mock && open[x.id] ? ` · <i>Stopped at question ${open[x.id].i + 1}</i>` : ""}</em></a>`;
     };
     const easy = (x) => LEVELS.indexOf(x.level), next = done.length ? xs.find((x) => !isDone(x)) : [...xs].sort((a, b) => easy(a) - easy(b))[0];
     const pane = page(`<p class="crumb">${icon(mock ? "users" : "code")}${mock ? "Speak, don't only read" : "Do it yourself"}</p>
@@ -100,7 +104,8 @@ window.LabPractice = ((c) => {
     document.title = `${x.title} | Mock interview`;
     const N = s.qs.length, got = [];                // per question: { hit: [ticked points], sec }
     let voice = store.get("lab-mic", true), aloud = store.get("lab-ask", true), i = 0, rec = null, stream = null, clock = 0, urls = [];
-    const micOff = () => { clearInterval(clock); if (rec && rec.state !== "inactive") { rec.onstop = null; rec.stop(); } rec = null; if (stream) stream.getTracks().forEach((t) => t.stop()); stream = null; };
+    const micOff = () => { clearInterval(clock); if (rec && rec.state !== "inactive") { rec.onstop = null; rec.stop(); } rec = null; if (stream) stream.getTracks().forEach((t) => t.stop()); stream = null; away = () => {}; };
+    const keep = (at) => { if (i || at) open[id] = { i, got, at }; else delete open[id]; store.set("lab-mock-now", open); };
     left = () => { micOff(); quiet(); urls.forEach((u) => URL.revokeObjectURL(u)); urls = []; };
     const head = (sub) => `<p class="crumb"><a href="#mock">${icon("users")}Mock interviews</a></p><h1${sub ? "" : ` class="small"`}>${esc(x.title)}</h1>${sub}`;
     const dots = () => `<p class="prac-dots" role="img" aria-label="Question ${i + 1} of ${N}">${s.qs.map((_, n) => `<i class="${n < i ? (share(n) >= 60 ? "yes" : "no") : n === i ? "now" : ""}"></i>`).join("")}<span>Question ${i + 1} of ${N}</span></p>`;
@@ -108,22 +113,24 @@ window.LabPractice = ((c) => {
     const face = `<p class="mi-by"><i aria-hidden="true">${esc(x.by[0])}</i><span><b>${esc(x.by)}</b>${esc(x.role)}</span></p>`;
 
     const start = () => {
+      const was = open[id] && open[id].i < N && open[id];
       const can = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
       const pane = page(`${head(`<p class="lead">${esc(x.about)}</p>`)}
         <div class="lab-stats"><div><b>${N}</b>questions</div><div><b>${x.min}</b>minutes</div><div>${esc(x.level)}</div>${mocks[id] ? `<div><b>${mocks[id].best}%</b>your best</div>` : ""}</div>
         <div class="prac-card">${face}<div class="prose">${md(s.intro)}</div>
           <label class="px-opt"><input type="checkbox" data-o="mic"${voice && can ? " checked" : ""}${can ? "" : " disabled"}> <span><b>Record my voice</b>${can ? "You can listen to your answer. The recording stays on this device and is deleted when you leave the page." : "This browser can't record. You can still answer aloud."}</span></label>
           <label class="px-opt"><input type="checkbox" data-o="ask"${aloud ? " checked" : ""}> <span><b>Ask me the questions aloud</b>As in a real interview.</span></label>
-          <div class="prac-act"><button type="button" class="btn-go">Start the interview</button></div></div>
+          <div class="prac-act">${was ? `<button type="button" class="btn-go" data-a="on">Go on with question ${was.i + 1} of ${N} ›</button><button type="button" data-a="new">Start from the beginning</button>` : `<button type="button" class="btn-go" data-a="new">Start the interview</button>`}</div></div>
         <h2>Before you start</h2><div class="prose">${md(s.tips)}</div>
         <h2>Read about it first</h2><ul class="px-links">${chaptersOf(x)}</ul>`);
-      pane.querySelector(".btn-go").addEventListener("click", () => {
+      pane.querySelectorAll("[data-a]").forEach((b) => b.addEventListener("click", () => {
+        const on = b.dataset.a === "on"; i = on ? was.i : 0; got.length = 0; if (on) got.push(...was.got);
         if (can) store.set("lab-mic", voice = pane.querySelector('[data-o="mic"]').checked); else voice = false;
-        store.set("lab-ask", aloud = pane.querySelector('[data-o="ask"]').checked); ask();
-      });
+        store.set("lab-ask", aloud = pane.querySelector('[data-o="ask"]').checked); on && was.at ? check(null, was.at.sec, was.at.hit) : ask();
+      }));
     };
     const ask = () => {
-      micOff(); const z = s.qs[i];
+      micOff(); keep(); const z = s.qs[i];
       const pane = page(`${head("")}${dots()}<div class="prac-card">${face}<div class="prose" tabindex="-1"><p class="mi-q">${line(z.q)}</p></div>
         <p class="mi-aim">Aim for about ${mmss(z.sec)}. Think for a few seconds first; that's normal in an interview.</p>
         <div class="prac-act"><button type="button" class="btn-go" data-a="go">${voice ? "● Record my answer" : "Start my answer"}</button><button type="button" data-a="hear">🎧 Ask me aloud</button><button type="button" data-a="skip">I don't know this one</button></div></div>`);
@@ -145,16 +152,25 @@ window.LabPractice = ((c) => {
       }
       const t0 = Date.now(), R = 54, len = 2 * Math.PI * R;
       act.innerHTML = `<div class="mi-clock"><svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true"><circle cx="60" cy="60" r="${R}"/><circle class="go" cx="60" cy="60" r="${R}" stroke-dasharray="${len}"/></svg><b role="timer" aria-label="Time left">${mmss(z.sec)}</b></div>
-        <div class="mi-now"><p>${rec ? `<i class="mi-rec"></i>Recording. Speak now.` : esc(say || "Speak now.")}</p><button type="button" class="btn-go">I'm finished</button></div>`;
+        <div class="mi-now"><p>${rec ? `<i class="mi-rec"></i>Recording. Speak now.` : esc(say || "Speak now.")}</p><button type="button" class="btn-go" data-a="on" hidden>▶ Go on</button><button type="button" class="btn-go" data-a="fin">I'm finished</button></div>`;
       act.classList.add("mi-live");
-      const ring = act.querySelector(".go"), num = act.querySelector("b"), fin = act.querySelector("button");
-      const secs = () => (Date.now() - t0) / 1000;
+      const ring = act.querySelector(".go"), num = act.querySelector("b"), fin = act.querySelector('[data-a="fin"]'), on = act.querySelector('[data-a="on"]'), now = act.querySelector(".mi-now p"), told = now.innerHTML;
+      let gone = 0, held = 0;                       // time you were away; the moment you left
+      const secs = () => ((held || Date.now()) - t0 - gone) / 1000;
+      away = () => {
+        if (held) return; held = Date.now(); if (rec && rec.state === "recording") rec.pause();
+        now.textContent = "Paused while you were away."; on.hidden = false; fin.classList.remove("btn-go");
+      };
+      on.addEventListener("click", () => {
+        gone += Date.now() - held; held = 0; if (rec && rec.state === "paused") rec.resume();
+        now.innerHTML = told; on.hidden = true; fin.classList.add("btn-go"); fin.focus({ preventScroll: true });
+      });
       const done = () => {
-        const sec = Math.round(secs()); clearInterval(clock);
+        const sec = Math.round(secs()); clearInterval(clock); away = () => {};
         if (!rec) return check(null, sec);
         const r = rec; rec = null;
         r.onstop = () => { micOff(); if (me !== turn) return; const u = URL.createObjectURL(new Blob(chunks, { type: r.mimeType })); urls.push(u); check(u, sec); };
-        r.stop();
+        if (r.state === "inactive") r.onstop(); else r.stop();      // a phone may have stopped it while you were away
       };
       clock = setInterval(() => {
         const t = secs(), over = t - z.sec;
@@ -164,31 +180,34 @@ window.LabPractice = ((c) => {
         if (t > 300) done();                        // five minutes is enough for any answer
       }, 250);
       fin.focus({ preventScroll: true }); fin.addEventListener("click", done, { once: true });
+      if (document.hidden) away();                  // you left while the browser asked for the microphone
     };
-    const check = (url, sec) => {
+    const check = (url, sec, hit = []) => {
       const z = s.qs[i], gap = sec - z.sec;
       const pace = !sec ? "" : sec < z.sec * .4 ? "That was short. Add a reason and one example." : gap > 45 ? "That was long. Say the main point first, then stop earlier." : "Good length.";
       const pane = page(`${head("")}${dots()}<div class="prac-card"><p class="mi-q">${line(z.q)}</p>
         ${sec ? `<p class="mi-aim">You spoke for ${mmss(sec)}; the aim was ${mmss(z.sec)}. ${pace}</p>` : ""}
         ${url ? `<h3>1. Listen to yourself</h3><audio controls src="${url}"></audio>` : ""}
         <h3>${url ? "2. " : ""}${sec ? "Tick what you said" : "The points to say"}</h3>
-        <div class="mi-points">${z.points.map((v, n) => `<label><input type="checkbox" value="${n}"><span>${line(v)}</span></label>`).join("")}</div>
+        <div class="mi-points">${z.points.map((v, n) => `<label><input type="checkbox" value="${n}"${hit.includes(n) ? " checked" : ""}><span>${line(v)}</span></label>`).join("")}</div>
         <details class="mi-good"${sec ? "" : " open"}><summary>${url ? "3. " : ""}A good answer</summary><div class="prose">${md(z.good)}</div><button type="button" data-a="hear">🎧 Read it to me</button></details>
         ${z.many ? `<details class="mi-good"><summary>What many people say, and why it's weak</summary><div class="prose">${md(z.many)}</div></details>` : ""}
         <details class="mi-good"><summary>A follow-up question</summary><div class="prose"><p><strong>${line(z.fq)}</strong></p></div><details><summary>Show an answer</summary><div class="prose">${md(z.fa)}</div></details></details>
         <div class="prac-act"><button type="button" class="btn-go" data-a="next">${i + 1 < N ? "Next question ›" : "See my result ›"}</button><button type="button" data-a="again">Try this answer again</button></div></div>`);
+      const ticked = () => [...pane.querySelectorAll(".mi-points input:checked")].map((b) => +b.value), save = () => keep({ sec, hit: ticked() });
+      save(); pane.querySelector(".mi-points").addEventListener("change", save);
       pane.querySelector('[data-a="hear"]').addEventListener("click", () => read(pane.querySelector(".mi-good .prose")));
       const au = pane.querySelector("audio"); if (au) au.addEventListener("play", quiet);
       pane.querySelector('[data-a="again"]').addEventListener("click", () => { quiet(); ask(); });
       pane.querySelector('[data-a="next"]').addEventListener("click", () => {
-        quiet(); got[i] = { hit: [...pane.querySelectorAll(".mi-points input:checked")].map((b) => +b.value), sec };
+        quiet(); got[i] = { hit: ticked(), sec };
         if (++i < N) ask(); else end();
       });
       c.logDay(id);
     };
     const end = () => {
       const all = s.qs.reduce((n, z) => n + z.points.length, 0), hit = got.reduce((n, g) => n + g.hit.length, 0), pc = Math.round((hit / all) * 100), was = mocks[id];
-      mocks[id] = { t: Date.now(), p: pc, best: Math.max(pc, was ? was.best : 0), n: (was ? was.n : 0) + 1 }; store.set("lab-mock", mocks);
+      mocks[id] = { t: Date.now(), p: pc, best: Math.max(pc, was ? was.best : 0), n: (was ? was.n : 0) + 1 }; store.set("lab-mock", mocks); delete open[id]; store.set("lab-mock-now", open);
       const weak = s.qs.map((_, n) => n).filter((n) => share(n) < 60);
       weak.forEach((n) => c.comeBack(`${id}~${n + 1}`));
       const pane = page(`${head("")}<div class="prac-card prac-end"><h2 tabindex="-1">${pc >= 80 ? "Strong interview!" : pc >= 60 ? "Good. A few points are missing." : "A useful first try."} You said ${hit} of ${all} points (${pc}%).</h2>

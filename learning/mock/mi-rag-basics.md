@@ -35,6 +35,9 @@ It is like an exam with an open book. The student doesn't need to remember every
 
 There are two more advantages. We can show the source, so the user can check it. And when a document changes, we update the search index, and we don't train a model. But RAG only reduces wrong answers. If the search finds the wrong page, the answer will also be wrong.
 
+### Many people say
+"RAG means we connect the model to a vector database." This is a common way to build it, but it names a part and not the purpose. The new colleague still doesn't know why we do it. RAG also works with a simple keyword search. The important thing is that the text is found first.
+
 ### Follow-up
 
 Why don't we just train the model on our documents?
@@ -65,6 +68,9 @@ Here is an example. One user asks, "How many holidays do I get?" The document sa
 The search works like this. First, we make an embedding for each piece of our documents and store it in a vector index. When a question comes, we make an embedding for the question too. Then we ask the index for the nearest pieces. We must use the same embedding model for both sides, because numbers from two models can't be compared.
 
 There is a weakness: exact things, like the error code "E-4711" or a product number. There, a normal keyword search is often better, so many systems use both.
+
+### Many people say
+"An embedding converts text into a vector." It is correct, and many people stop here. But this says only the format, not the use. The interviewer waits for the word "near": two texts with the same meaning lie near each other. Without this, nobody understands how a search can work with numbers.
 
 ### Follow-up
 
@@ -97,6 +103,9 @@ I start with natural borders: headings, then paragraphs. A table should stay tog
 
 There is no perfect number for all documents. So I take a normal size, test it with twenty or thirty real questions, change it and compare the results.
 
+### Many people say
+"I use chunks of 500 tokens with an overlap of 50, that is the standard." As a first try, such values are fine. But there is no standard that fits every text. A price table, a contract and a chat need different cuts. The number sounds like experience, and the reason for it is missing.
+
 ### Follow-up
 
 Your documents are scanned PDF files with tables. What changes?
@@ -128,6 +137,9 @@ If the right paragraph is there, but the answer is wrong, I look at the prompt. 
 
 I repair the real cause, for example by removing the old version. Then I put this question and the correct answer into a small test set.
 
+### Many people say
+"I would improve the prompt and tell the bot to be more careful." It is quick to try, so many people begin there. But if the bot never got the right paragraph, no careful wording can create it. And a changed prompt also changes all the other answers, which were good until now.
+
 ### Follow-up
 
 The answer is not in any document. What should the bot say?
@@ -158,6 +170,9 @@ But the idea gives us a useful test. I look at the fifty results for the questio
 If the right chunk is there, but at place thirty, then the order is the problem. Then I use reranking. That means a second model reads the question together with each chunk and sorts them again. I get fifty, sort them, and send only the best five or so.
 
 And I compare both ways with the same test questions: correct answers, cost and time.
+
+### Many people say
+"Yes, today's models have a big context, so we can send more." The space is really there. But "it fits" and "it is used well" are two different things. The teammate also doesn't know why answers are missing. If the document was never loaded, five hundred chunks won't bring it back.
 
 ### Follow-up
 

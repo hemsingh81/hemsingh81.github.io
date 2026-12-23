@@ -38,6 +38,9 @@ Sixth, an owner in the business. If two policies say different things, no techno
 
 Then I start with one department, learn for a few weeks, and open it step by step.
 
+### Many people say
+"We must scale it: more servers, a load balancer and autoscaling." Ten thousand users need some capacity, that is true. But a RAG project rarely stops because of servers. It stops because somebody sees a secret file, or because nobody trusts the answers. The word "scale" hides these two harder problems.
+
 ### Follow-up
 
 You can finish only two of these before launch. Which two?
@@ -68,6 +71,9 @@ Hybrid search runs both at the same time. Their scores can't be compared directl
 Then comes reranking. The first search is fast but not so exact, because the question and the chunk were embedded separately. A reranker reads both together and gives a better score. This is slower, so I use it only for the first results, maybe fifty, and I send only the best few to the model.
 
 I add these steps one by one, and I measure each one with our test questions. If reranking gives no better result for our data, I leave it out.
+
+### Many people say
+"Hybrid search is always better, so I switch it on together with reranking." It is often better, but not always. If both come at once and the results change, nobody knows which part helped. The candidate also doesn't mention that users wait longer. A good answer names a question where vector search fails.
 
 ### Follow-up
 
@@ -100,6 +106,9 @@ The hard part is change. So I sync rights often, and I tell the business how lon
 
 I also look at side doors. A shared answer cache must include the rights in its key. Logs and chat history contain the same secret text, so they need the same protection. And I test it: two users, one question, different results.
 
+### Many people say
+"I write in the system prompt that the model must not show confidential documents." It sounds like a clear rule. But the model doesn't know who is allowed to see what, and a clever question can lead it around the rule. An access right should give the same result every time, and a model can't promise that.
+
 ### Follow-up
 
 Why not search first and remove forbidden results afterwards?
@@ -128,6 +137,9 @@ First, I reduce the damage. Support agents get a short note with the right rule,
 Then I take one wrong answer and read its trace. Which chunks came back, from which document and version? There are three usual cases. One: the new document never came into the index, because the job failed or the file has a new format. Two: the new one is there, but the old one is too, and the search picks the old one. Three: the search is right, but a cached answer from before Monday is still served.
 
 The fix depends on the case. But the design must also change. Each document gets a stable id, a version and a date from which it is valid. A new version replaces the old chunks, and clears the cached answers. I add an alert when the source is newer than the index for too long. And this question goes into our test set.
+
+### Many people say
+"I start the indexing job again, then the new rule is there." Maybe the answers are right after that. But a new run often only adds documents, so the old rule may still be in the index. And while the job runs, agents continue to give wrong information to customers. They need a message first.
 
 ### Follow-up
 
@@ -159,6 +171,9 @@ There are more reasons. The answer can be faithful, but miss the question: the u
 So I measure the parts separately. Did the search find the right chunks? Is the answer supported by them? Does it answer the question? And is it correct, compared with an answer that an expert approved? The last one is what the business means.
 
 Then I sit with the business and read fifty bad answers. We sort them by reason. Usually, two or three reasons explain most of them. Then I put real questions into the test set and report correctness first.
+
+### Many people say
+"Then the measurement is wrong, or the business only sees the bad cases." The second part can happen, because people report mistakes more than good answers. But the number is probably right. It just answers another question than the one the business asks. First, both sides should agree on what "wrong" means.
 
 ### Follow-up
 

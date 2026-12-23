@@ -35,6 +35,9 @@ Then comes the commit. React writes only the differences to the real page. The b
 
 So a render is not the same as a page update. For example, if a counter shows the same text again, the function ran, but nothing in the page was changed. That is why a render is often cheap, and why I measure before I worry about it.
 
+### Many people say
+"React updates the virtual DOM, and that is why it is fast." The words are known, but the steps are missing. The interviewer asked what happens after a click. This answer also can't explain a common surprise: directly after setting the state, a console log in the same handler still shows the old value.
+
 ### Follow-up
 
 I call set count with count plus one, three times. The number goes up by only one. Why?
@@ -67,6 +70,9 @@ The third case is a reset. When the user opens another profile, I give the form 
 
 And for loading data I prefer a library like TanStack Query or the framework. By hand, I must solve caching, errors and answers in the wrong order myself.
 
+### Many people say
+"We need an effect every time something must happen after a state change." It feels natural, because an effect really runs then. But with five such effects, one change starts the next one, and nobody can follow the order. In many cases, the value can be calculated, or the click handler can do the work.
+
 ### Follow-up
 
 In development my effect runs twice. Is that a bug in React?
@@ -94,6 +100,9 @@ A server component runs only on the server, or at build time. Its code never goe
 Server-side rendering is something else. It takes the components and makes HTML for the first view, so the user sees something quickly. Then the browser loads the JavaScript for the client components and connects it to this HTML. That step is called hydration.
 
 So one is about where a component lives, and the other is about how the first page is made. They work well together. On a product page, the description and the reviews are server components. The "add to cart" button and the photo gallery are client components. I try to keep the client parts small and low in the tree, because everything they import goes to the browser too.
+
+### Many people say
+"Server components are the new name for server-side rendering in Next.js." They often appear together, so the mix is easy to understand. But with server-side rendering alone, the browser still loads the code of all components for hydration. If the two were the same, the page would not become lighter.
 
 ### Follow-up
 
@@ -128,6 +137,9 @@ If our framework supports it, I move static parts to server components, so less 
 
 In an example project, we went from 900 to 350 kilobytes, and from six seconds to about two and a half. Then I add a size limit to the build, so it doesn't grow again.
 
+### Many people say
+"I use memo, useMemo and useCallback everywhere, to avoid renders." It is a React answer to a loading problem. In these six seconds, the phone mostly loads, reads and starts JavaScript. Fewer renders later don't shorten this time. On a fast laptop nobody sees it, so the test device is important.
+
 ### Follow-up
 
 The business says the chat tool and five tracking scripts must stay. What do you do?
@@ -157,6 +169,9 @@ Also, memo looks only at props. If the component has its own state, or reads a c
 To repair it, I use useMemo and useCallback for these props, or I pass simple values like an id. Often it is even better to move the state down, near the place that uses it.
 
 But first I ask: is this render slow at all? I look in the React Profiler. If it takes one millisecond, I leave it alone. memo also makes the code harder to read.
+
+### Many people say
+"Then memo doesn't work here, so I write my own compare function." A compare function can stop the renders. But if it forgets one prop, for example a click handler, the component keeps an old function and works with old data. Such a fault is harder to find than one render too many.
 
 ### Follow-up
 

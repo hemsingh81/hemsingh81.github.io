@@ -145,7 +145,7 @@ window.LabStudy = (() => {
       const saved = get("lab-part", {}); saved[x.slug] = k; set("lab-part", saved);
       drawCard(); press();
       if (scroll) { detail.scrollTop = 0; if (k) bar.scrollIntoView(); }
-      if (window.LabReader && play !== null) LabReader.quiet();      // the old part is gone, so the voice stops there
+      if (window.LabReader && (play !== null || !speaking())) LabReader.quiet();      // the old part is gone, so the voice stops there
       document.dispatchEvent(new Event("lab-mode"));
       if (play && window.LabReader) LabReader.open();
     };
@@ -197,7 +197,7 @@ window.LabStudy = (() => {
   const SIT = 25 * 60, WALK = 180;
   let sat = get("lab-sit", { s: 0, t: 0 }), moved = Date.now(), wait = 0;
   if (Date.now() - sat.t > 6e5) sat.s = 0;          // away for ten minutes: that was a break
-  const restDue = () => sat.s >= SIT + wait && !document.querySelector(".st-rest");
+  const restDue = () => get("lab-rest", 1) && sat.s >= SIT + wait && !document.querySelector(".st-rest");
   ["pointerdown", "keydown", "wheel", "touchmove"].forEach((e) => document.addEventListener(e, () => { moved = Date.now(); }, { passive: true }));
   const speaking = () => !!(window.LabReader && LabReader.playing && LabReader.playing());
   const busy = () => /^#(mock|labs)\/./.test(location.hash) || !!document.querySelector(".film:not([hidden]), dialog[open]");
@@ -225,8 +225,13 @@ window.LabStudy = (() => {
         if (!left) { clearInterval(timer); chime(); b.querySelector("p span").textContent = "Welcome back. Ready for the next part?"; b.querySelector("button").textContent = "Go on"; }
       }, 500);
     };
-    b.innerHTML = `<p><b aria-hidden="true">🚶</b><span><strong>You've been learning for ${Math.round(sat.s / 60)} minutes.</strong> Walk for 3 minutes, then go on fresh.</span></p><div><button type="button" class="btn-go" data-r="walk">Start 3 minutes</button><button type="button" data-r="later">In 10 minutes</button></div>`;
-    b.addEventListener("click", (e) => { const r = (e.target.closest("[data-r]") || { dataset: {} }).dataset.r; if (r === "walk") walk(); else if (r === "later") end(sat.s, sat.s - SIT + 600); else if (r === "end") end(0, 0); });
+    b.innerHTML = `<p><b aria-hidden="true">🚶</b><span><strong>You've been learning for ${Math.round(sat.s / 60)} minutes.</strong> Walk for 3 minutes, then go on fresh.</span></p><div><button type="button" class="btn-go" data-r="walk">Start 3 minutes</button><button type="button" data-r="later">In 10 minutes</button><button type="button" class="st-link" data-r="never">Don't remind me again</button></div><button type="button" class="st-x" data-r="close" aria-label="Close">✕</button>`;
+    b.addEventListener("click", (e) => { const r = (e.target.closest("[data-r]") || { dataset: {} }).dataset.r; if (r === "walk") walk(); else if (r === "later") end(sat.s, sat.s - SIT + 600); else if (r === "end" || r === "close") end(0, 0);
+      else if (r === "never") {
+        set("lab-rest", 0); end(0, 0);
+        b.innerHTML = `<p><b aria-hidden="true">✓</b><span>No more reminders. You can switch them on again in <a href="#me">My learning</a>.</span></p>`;
+        document.body.append(b); setTimeout(() => b.remove(), 7000);
+      } });
     document.body.append(b); if (now) walk();
   };
 

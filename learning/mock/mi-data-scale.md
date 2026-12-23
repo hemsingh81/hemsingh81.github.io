@@ -38,6 +38,9 @@ Step four is to move things out. Reports go to a separate system. Old orders go 
 
 Only when writes or storage are still too much for one machine, I shard. That means rows live on different servers. I lose easy joins, transactions over all data, and simple reports. It is very hard to go back, so I want to be sure.
 
+### Many people say
+"We move to a NoSQL database, because it scales by itself." Such databases can grow very far. But they also split the data by a key, so the difficult choice of the key is still there. On top, we must rewrite the application, and nobody has asked yet which limit we are close to.
+
 ### Follow-up
 
 Why not two primary databases that both accept writes? Then we have twice the write power.
@@ -71,6 +74,9 @@ But the seller page would now ask all shards. For that I keep a second copy of t
 
 I also do not connect customers to servers directly. I make, for example, 1,024 logical shards and put them on eight servers. When we grow, I move some logical shards to a new server.
 
+### Many people say
+"I take the order id, because it is unique and spreads the data evenly." Both reasons are true. But no customer asks for a random order id. The page "my orders" must now ask every shard and wait for the slowest one. An even load is only half of a good key.
+
 ### Follow-up
 
 One business customer now places a third of all orders. What do you do?
@@ -102,6 +108,9 @@ So I ask for each feature: what does it cost if someone sees a value that is thr
 
 There is also a useful middle way: a user always sees the own changes, and others see them a bit later.
 
+### Many people say
+"A bank needs strong consistency, and a social network can be eventual." This sorts companies, but the question is about parts of one shop. Even a bank has data that may be a little old, like the list of its branches. A product manager can't decide anything with this sentence.
+
 ### Follow-up
 
 People often say: consistency, availability, partition tolerance, choose two. Do you agree?
@@ -132,6 +141,9 @@ I prove it before I change anything. I compare the time of the tickets with the 
 The repair is "read your own writes". After a save, this user reads from the primary for, let us say, ten seconds. A more exact way is to remember the log position of the write and use a replica only when it has reached this position.
 
 Then I ask why the lag is there. Often it is a large batch update at a fixed time, or a long report on the replica. I cut the batch into small parts, and I add an alert on the lag.
+
+### Many people say
+"That is the browser cache. The customer should reload the page." It can be the cache, and it is quick to check. But be careful with the test. After a second reload, the address is often right, and this seems to prove the idea. Maybe the reload only gave a slow copy time to catch up.
 
 ### Follow-up
 
@@ -167,6 +179,9 @@ Second, a write reaches only one copy and then fails. The client gets an error, 
 And a quorum works for one key. "Take from account A and add to account B" is not safe with it.
 
 For money or unique names, I use a database with real transactions and a consensus protocol.
+
+### Many people say
+"Yes, two plus two is more than three. This is the quorum rule." The rule is remembered correctly. But it speaks about one finished write and then one read. Real users write at the same moment, and servers fail in the middle. A test with a single user would never show the problem.
 
 ### Follow-up
 

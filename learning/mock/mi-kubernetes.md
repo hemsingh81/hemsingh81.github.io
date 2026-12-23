@@ -35,6 +35,9 @@ I write a Deployment. In it I say, I want three copies of this image. Kubernetes
 
 The Deployment also helps with a new version. It starts new pods and stops the old ones step by step, so users can continue to work. For example, I change the image version in the file and apply it, and Kubernetes does the rest.
 
+### Many people say
+"A pod is just another word for a container." In many projects it looks like this, because each pod has only one. But one day the list of pods shows "2/2", and this person can't explain it. They also can't say who starts a new pod when a machine dies.
+
 ### Follow-up
 
 Would you put the web app and its database in the same pod?
@@ -66,6 +69,9 @@ How does the Service know its pods? By labels. My pods have a label, for example
 The traffic goes only to pods that say they are ready.
 
 One mistake is easy to make. If the label in the Service is written a little differently, the Service exists, but there is no pod behind it, and every call fails. So I check the endpoints of the Service first.
+
+### Many people say
+"I look up the address of the pod and write it into the settings." In a first test, this works. After the next release, the address is gone. It can even be worse: later, the same address may belong to a pod of a different application, and our calls go to a stranger.
 
 ### Follow-up
 
@@ -101,6 +107,9 @@ For example, our app loads a big list when it starts, and that needs forty secon
 
 One important rule: liveness should be very simple. It should not check the database. If the database is slow for one minute, a restart of all our pods does not help. It makes the problem bigger.
 
+### Many people say
+"All three check if the app is healthy, so I use the same address for all." It is easy to write, and many projects do it. But the results are very different. One check takes the traffic away for a while, another one restarts the container. A short problem shouldn't always end with a restart.
+
 ### Follow-up
 
 What happens if you don't write any probes?
@@ -133,6 +142,9 @@ Other reasons are rules about the machines, for example only GPU machines, or a 
 
 The old version is still running, because the Deployment waits for the new pod. So users are safe, and I have time. If I can't solve it, I ask a colleague and bring the exact message.
 
+### Many people say
+"I read the logs of the pod." With a running app, this is a good first step. Here the logs are empty, because nothing has started. Many people then search in their code for an hour. But the empty log is already a clue: the problem comes before our code.
+
 ### Follow-up
 
 Now the status is ImagePullBackOff. Is it the same problem?
@@ -164,6 +176,9 @@ Memory can't be taken back like that. If the container uses more than its memory
 There is one more pair of words: request and limit. The request is what I ask for. Kubernetes uses it to choose a machine with enough free space. The limit is the maximum when the pod is running.
 
 For example, my API normally needs two hundred megabytes and sometimes three hundred. I would request about three hundred and put the limit a little higher. I take these numbers from real measurements, not from a feeling.
+
+### Many people say
+"The container is killed, because it uses more than allowed." For memory, this is right. But with CPU, there is no kill, no restart and no error message. Somebody who waits for one of these signs doesn't see the real problem: the app is alive, and it is only slow.
 
 ### Follow-up
 

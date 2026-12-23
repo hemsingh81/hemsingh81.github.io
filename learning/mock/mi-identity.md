@@ -33,6 +33,9 @@ So the ID token is for the client application, and the access token is for the A
 
 Take a small example. A user opens our expense website and signs in with Entra ID. The website gets an ID token, so it can show, "Hello Neha." It also gets an access token for the expense API and sends it with every call. The API checks this access token. It is one login for the user, but two tokens with two different jobs.
 
+### Many people say
+"OAuth is authorization, and OpenID Connect is authentication." This is correct, and many candidates stop here. But the two words sound almost the same, and they don't show what can go wrong. An app that takes any access token as proof of login may accept a token that was made for a different app.
+
 ### Follow-up
 
 Can the website read the access token to show the user name?
@@ -61,6 +64,9 @@ I choose the authorisation code flow with PKCE. The old implicit flow should not
 PKCE solves this. The app makes a random value and keeps it. It sends only a hash of this value at the start. Later, when it exchanges the code for a token, it must show the original value. So a stolen code alone is useless.
 
 The next question is where the tokens live. If they are in the browser, an injected script can use them. For a normal internal app, I keep them in memory, with short lifetimes. For something sensitive, such as banking, I prefer a backend for frontend. That is a small server that keeps the tokens, and the browser gets only a secure, HttpOnly cookie. Then a script can't read a token, but I need protection against cross-site request forgery for the cookie.
+
+### Many people say
+"I save the token in local storage and send it in the header." Many tutorials do this, and it works. But every script on the page can read local storage, also one that comes with a package from outside. And the token stays there after the user has closed the tab.
 
 ### Follow-up
 
@@ -93,6 +99,9 @@ Then come the claims. The issuer must be my tenant. The audience must be my API,
 
 Now I know that the token is good, but not what the caller may do. So I check the scope or the role, for example, "Orders dot Read." At the end, I check the record itself: does this order belong to this user? Many teams forget this last step.
 
+### Many people say
+"I decode the token and check the user id and the expiry date." Both must be read, that is true. But decoding isn't checking. The content of a normal JWT is only encoded text, and anybody can write a token with any name in it. Without the signature, we believe a stranger.
+
 ### Follow-up
 
 A user leaves the company. The token is still valid for almost an hour. What do you do?
@@ -124,6 +133,9 @@ For GitHub Actions or another cloud, I use workload identity federation. The pip
 
 I start with one low-risk service, then payments, then the others. In the end, I delete the old secrets. If they stay, the risk stays too.
 
+### Many people say
+"I put all secrets into Key Vault." This is better than secrets in settings, because access is controlled and logged. But a secret in a vault still has the same expiry date. Payments would stop again. And each service now needs a way to log in to the vault, so the first question comes back.
+
 ### Follow-up
 
 System-assigned or user-assigned managed identity: which one do you take?
@@ -154,6 +166,9 @@ A job without a user should have its own identity. In OAuth, this is the client 
 The job gets only one small role, for example, "read closed invoices," and not admin. The API must check this role, because here we have no user to check.
 
 Last, I revoke the sessions of the admin, because the token was copied into a file. And I explain the reason to the developer.
+
+### Many people say
+"We create a technical user with a password that never expires." It is one step better, because the log no longer shows the name of the admin. But a job can't confirm a login on a phone, so somebody makes an exception in the security rules. Then we have an old password with weak protection.
 
 ### Follow-up
 

@@ -36,6 +36,9 @@ The second factor is the model. A large model can cost many times more than a sm
 
 So I don't only look at the price per call. I calculate the cost per solved task, for example per closed support ticket. A cheap model that solves only half of the tickets can be the expensive one in the end.
 
+### Many people say
+"It depends on the model, so we look at the price list and take a cheap one." The model matters a lot, that is true. But the list shows a price per token, not how many tokens we send. Two features on the same model can have very different costs, and Seema doesn't hear what we can control.
+
 ### Follow-up
 
 How do you estimate the monthly cost before the feature exists?
@@ -69,6 +72,9 @@ After that, I check the model size. For sorting a question into a topic, a small
 
 After each change, I run our test set. A fast wrong answer is no improvement.
 
+### Many people say
+"We take a smaller model and stream the answer." Both are good tools. But if the search before the model takes four seconds, the user still looks at an empty screen for four seconds. And nobody has checked if the smaller model still gives correct answers.
+
 ### Follow-up
 
 You must check the answer for harmful content before the user sees it. Does streaming still work?
@@ -97,6 +103,9 @@ With prompt caching, the provider keeps the work for the beginning of a prompt. 
 Semantic caching is on our side. We compare the new question with old questions. If the meaning is close enough, we return the old answer and don't call the model. This saves the most, but it is risky. "Can I cancel within ten days?" and "Can I cancel after ten days?" look very similar, but need different answers.
 
 So I use it only for general questions with stable answers, such as opening hours. Personal answers never go into a shared cache. The tenant and the rights are part of the key. Answers expire, and they are removed when the document behind them changes. And I check samples of the hits.
+
+### Many people say
+"Both save the answer, so the same question doesn't cost twice." This is true only for semantic caching. With prompt caching, the model writes a new answer each time. People who mix them up are afraid of the safe one, or they use the risky one for personal questions.
 
 ### Follow-up
 
@@ -131,6 +140,9 @@ If it is real success, then it is a business question. What does one answer cost
 
 And for the future, I set alerts for the daily cost.
 
+### Many people say
+"We set a hard limit for the month, so this can't happen again." A limit is useful, but it doesn't explain where the money went. Perhaps one customer's script uses most of it. With one common limit, the script uses everything again, and all the normal customers lose the feature.
+
 ### Follow-up
 
 Should the system stop automatically when the budget is reached?
@@ -161,6 +173,9 @@ So I do several things. I calculate the need: users at the busiest minute, times
 In the app, I split the work. A user in a chat goes first. Reports and summaries go to a queue and can wait. Retries wait longer each time, with a random part and a maximum.
 
 Then we do a load test with real text lengths. And we decide what users see when it is full, for example an honest message.
+
+### Many people say
+"They're forgetting the database, it doesn't grow as easily as the app." In many systems, this is the right place to look. Here, the narrow place is probably the model service. We can make our own database bigger ourselves. A higher quota is a decision of the provider, and we may have to wait for it.
 
 ### Follow-up
 

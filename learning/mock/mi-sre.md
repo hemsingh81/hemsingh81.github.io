@@ -39,6 +39,9 @@ For example, a checkout takes six seconds. The metric shows it, the trace says t
 
 I do it for the most important journey first, not for all services.
 
+### Many people say
+"I install Prometheus and Grafana and make good dashboards." Both are solid tools, but the question was what to measure and why. With these tools, the team can also draw more CPU graphs. A good test for each graph is: which question of a user or a colleague does it answer?
+
 ### Follow-up
 
 How do you keep the cost of all this data under control?
@@ -73,6 +76,9 @@ Now I turn it around. We allow 0.1 percent to fail. With one million checkouts, 
 I don't decide this alone. The product manager, the developers and operations must agree, and also agree on what we do when the budget is gone.
 
 I never choose one hundred percent. The last small part costs a lot.
+
+### Many people say
+"99.99 percent, because the checkout is our most important part." Important, yes. But four nines in thirty days allow only about four minutes of full failure. A person needs longer to wake up and open the laptop. So this number also decides how much must be repaired automatically, and who pays for it.
 
 ### Follow-up
 
@@ -109,6 +115,9 @@ If the budget goes slowly, over days, it becomes a ticket for the morning.
 
 And every alert has a short guide: what it means, what to check first, whom to call. After each night alert, we ask if it was useful. If not, we change it or delete it.
 
+### Many people say
+"When the CPU is over ninety percent or the disk is nearly full." The disk can be a good reason, if it will be full before the morning. High CPU alone may only mean that a job works well. The rule needs a question about time: what happens if we wait until eight?
+
 ### Follow-up
 
 The team gets sixty alerts a night and ignores most of them. How do you begin?
@@ -141,6 +150,9 @@ If we have a written rule, we follow it. Normally that means, until the budget i
 But I also try to help her. We can make the release safer. We put the feature behind a switch, give it to one percent of the users, and have the team ready to turn it off.
 
 If she still wants the full release, the head of the department decides, with the numbers in front of him. We write it down. It is a business risk, so a business person accepts it.
+
+### Many people say
+"The budget is used, so the release is not possible. That is the rule." A clear rule is good, and it protects the team. But the answer ends the talk too early. The product manager may have a law or a contract behind her date. And the rule should lead to repair work, not only to a stop.
 
 ### Follow-up
 
@@ -176,6 +188,9 @@ Then I split the numbers. Maybe only one country is slow, or only old phones, or
 Last, I check where we measure. The server counts its own work only. The user also waits for the network, the images and the scripts. So I add measurement in the browser.
 
 Then I would change our dashboard. It must show what the user feels.
+
+### Many people say
+"The dashboard is green, so I ask the users for a screenshot and their browser version." Details from users are useful. But the message to them is "prove it". Several people say the same thing, so this is already a signal. The faster way is to look at the slowest requests in our own data.
 
 ### Follow-up
 

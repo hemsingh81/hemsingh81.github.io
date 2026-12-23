@@ -36,6 +36,9 @@ Then I make it concrete. For fairness, we test the results for different groups 
 
 And there must always be a way out. A customer can reach a human and can ask for a new check of a decision. If nobody knows whom to call when the AI is wrong, then we are not responsible, whatever the poster says.
 
+### Many people say
+"We follow the principles of fairness, transparency, privacy and accountability." These are the right words. But Rekha asked about daily work, and she doesn't hear who does what, or who may stop a release. Principles are real only if a project once had to change something because of them.
+
 ### Follow-up
 
 The team says, "We are only ten people, we have no time for this." What is the minimum?
@@ -66,6 +69,9 @@ The strongest defence is to limit the damage. The dangerous mix is three things 
 Next, rights. It works only with the rights of the user, and only with the tools for this task. My code checks each tool call. A risky action needs a human, who sees exactly what will happen.
 
 Then come the additional layers. We mark outside text clearly as data. Filters look for known patterns at the input and the output. We block links and images to unknown addresses, because data can leave that way. We log everything, and we test with known attack cases before each release.
+
+### Many people say
+"We have a filter that finds sentences like 'ignore your instructions'." It stops the simplest attacks, so it's worth having. But the same order can come in another language or in very polite words. The bigger danger is trust: because of the filter, the team gives the assistant more rights than it needs.
 
 ### Follow-up
 
@@ -100,6 +106,9 @@ Fourth, our own side. People forget this. The same conversations land in our log
 
 And if a customer says, "Delete my data," we must find all of it. If we can answer these questions, I say yes, start with a small part, and write the decision down.
 
+### Many people say
+"The provider is certified and has servers in our region, so it's fine." Both points are good and must be checked. But they only say how well the provider protects the data. They don't say if we may send it. A customer who wrote to support perhaps never expected this.
+
 ### Follow-up
 
 Masking makes the answers a little worse. The team wants to skip it. What do you do?
@@ -133,6 +142,9 @@ Third, the message for the CEO. "We take this seriously. People now check each c
 
 Later, we repair the cause, contact customers who got bad advice, and test fairness before each release. An outside expert should check it too.
 
+### Many people say
+"First we do a full analysis of the training data, then we answer." This is serious work for the next weeks. But the CEO has two hours, and the assistant continues to give advice during the analysis. The reason may also be in our own prompt or documents, not in the training data.
+
 ### Follow-up
 
 We never store where the customers come from. Doesn't that prove we are fair?
@@ -163,6 +175,9 @@ So I ask some questions. How much time does the person have for one case? If it 
 Then I design the check. The screen shows the reason and the sources, not only a green field. For high-risk cases, the person writes an own opinion first and sees the AI result after that. Sometimes we mix in a case where we know that the AI is wrong, to see if anyone notices.
 
 And I measure it. If people change zero percent of the results, they are not checking. If they change forty percent, the AI is not ready.
+
+### Many people say
+"Yes, because the human has the final decision, and so also the responsibility." On paper, this looks clean. In real life, one tired person gets the blame for a system that they can't really check. A wrong result that looks finished is easy to accept, and saying no needs time and a good reason.
 
 ### Follow-up
 

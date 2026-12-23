@@ -37,6 +37,9 @@ What does the company get? A new project can start in days and not wait weeks fo
 
 We don't need to buy everything on the first day. I would start with a small base, move two teams, learn, and then grow.
 
+### Many people say
+"It's a set of management groups, subscriptions, policies and a hub network, as Microsoft recommends." All of this is correct. But for a finance director, these are four new words and no reason to pay. "Microsoft recommends it" only tells her that others do it. She wants to know what gets cheaper, faster or safer for us.
+
 ### Follow-up
 
 Why one subscription for each application and not one big subscription for all?
@@ -67,6 +70,9 @@ Each application lives in its own network. We call it a spoke. Every spoke has a
 Now the important part. Peering does not pass traffic on. If spoke A and spoke B are both connected to the hub, they still can't talk to each other. I add a route table in each spoke that sends this traffic to the firewall in the hub. The firewall checks the rule and passes it to the other spoke. So all traffic between teams goes through one control point, and we have one log.
 
 I also plan the address ranges at the start. Two networks with overlapping ranges can't be peered, and it is painful to change addresses later. This includes the ranges in our offices.
+
+### Many people say
+"The hub is in the middle, and the spokes talk to each other through it." The picture is right, so many people stop here. But peering alone doesn't do this. Later, a team finds that it doesn't work and connects two spokes directly. Then this traffic doesn't go through the firewall, and the central log doesn't show it.
 
 ### Follow-up
 
@@ -99,6 +105,9 @@ For smaller things, I let policy do the work. With a deploy-if-not-exists policy
 I assign the policies at management group level, so new subscriptions get them on the first day. The policies are code in Git, with review and a test environment, like any other software.
 
 Sometimes a team has a good reason to break a rule. Then it gets an exemption with an owner, a reason and an end date.
+
+### Many people say
+"We set all policies to deny, then nobody can break the rules." It looks safe. But teams can't release any more, and they ask for exemptions for everything. Deny also stops only new or changed resources. The old ones stay as they are, and somebody still needs a plan for them.
 
 ### Follow-up
 
@@ -133,6 +142,9 @@ So I put an Azure DNS Private Resolver in the hub, with an inbound endpoint. On 
 
 If the name gives the private address and it still fails, I check the VPN route and the firewall rules to that address.
 
+### Many people say
+"It's probably the firewall, so I ask the network team to open the port." It can be the firewall, and I'd check it later. But an open port doesn't help if the office computer goes to the wrong address. One name lookup takes a minute and shows which of the two it is.
+
 ### Follow-up
 
 How do you stop this problem for the next hundred private endpoints?
@@ -162,6 +174,9 @@ So I would check three things. First, what does the public access setting say? S
 Also, a private network is not permission. Every user and app still needs a proper identity with only the rights it needs. If one computer inside our network is attacked, the database must still say no.
 
 Then I add a policy, so the public door stays closed for new databases.
+
+### Many people say
+"Yes, because the database has a private IP address now, and the traffic stays in the Microsoft network." This is right for everybody who uses the new address. The question was about all the others. The danger is that everything works after the change, so nobody has a reason to look again.
 
 ### Follow-up
 

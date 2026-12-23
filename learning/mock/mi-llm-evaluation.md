@@ -35,6 +35,9 @@ For the model part, I use a set of examples and a score. For instance, one hundr
 
 There is one more difference. Quality can change although we changed nothing: the provider updates a model, or users begin to ask new things. So testing before the release is not enough. We also need to watch it in production.
 
+### Many people say
+"The model gives a different answer each time, so only people can check it." The first half is right. But people who try ten questions after every change get tired, and they ask other questions each time. So nobody can compare two versions. A fixed list of questions already makes a big difference.
+
 ### Follow-up
 
 Can't you set the temperature to zero and get the same answer every time?
@@ -66,6 +69,9 @@ For each case, an expert from support writes what a good answer must contain. I 
 
 Fifty to one hundred good cases are enough to start. A model can generate more, but a person checks them, because generated questions are often too clean. The set has versions, like code. And I keep a part hidden. If we tune the prompt on all the cases, we only learn the test by heart.
 
+### Many people say
+"I let a model write five hundred questions from our documents, so we have a big set quickly." It is fast, and the number looks good. But then every question has its answer in the documents. The set never tests what the assistant does when it should say, "I don't know."
+
 ### Follow-up
 
 When do you add new cases?
@@ -96,6 +102,9 @@ To make the judge better, I ask small and clear questions. Not "Is this a good a
 Judges have known weaknesses. They like long answers. When they compare two answers, the position can matter, so I change the order and ask again. They may also like their own style.
 
 When I change the judge model or its prompt, I repeat the comparison with people.
+
+### Many people say
+"I take the strongest model as the judge, then the scores are right." A strong model can help. But it doesn't know our own rules, for example that the assistant must never promise cash. It will give a clear score anyway. A number looks sure, also when nobody has checked it.
 
 ### Follow-up
 
@@ -130,6 +139,9 @@ And I read about fifty bad conversations myself.
 
 Then I fix the cause, add these cases to the test set, and set an alert per topic.
 
+### Many people say
+"The provider has changed the model, so I improve the prompt." The suspicion is fair, and it happens. But without a check, we now have a second change on top of the first. And if people ask about a new product that isn't in our documents, no prompt in the world can help.
+
 ### Follow-up
 
 How do you protect yourself against a silent change of the model?
@@ -160,6 +172,9 @@ Then I compare case by case. Maybe the new prompt repaired eight cases and broke
 I also look at cost and speed. If the new prompt is twice as long, the two points may not be worth it.
 
 If everything looks fine, I release to a small part of the users, for example five percent, and compare real feedback. The old prompt stays ready, so we can go back in minutes. And I would make the test set larger, because we want to see small differences.
+
+### Many people say
+"Yes, 87 is more than 85, and we decide with numbers." It is good that the team measures. But maybe they tried ten prompts and kept the best score. Then the winner was perhaps only the luckiest one. The more versions we try on the same questions, the less a small win means.
 
 ### Follow-up
 

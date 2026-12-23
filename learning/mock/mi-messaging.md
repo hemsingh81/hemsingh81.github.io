@@ -29,6 +29,9 @@ seconds: 90
 
 A queue gives each message to one worker. A topic gives a copy of each message to every subscription. In a shop, making the invoice PDF is a good job for a queue. I can start ten workers, they compete for the messages, and each invoice is made by one of them. "Order placed" is good for a topic. The stock service, the email service and the reporting team all want to know about it, and each one gets its own copy. If one of them is slow, the others are not affected. My simple rule is this. If I say "please do this", it is a command, it has one receiver, and I use a queue. If I say "this has happened", it is an event, and I use a topic, because I don't need to know who listens. Next month a new team can add a subscription, and I don't change my code.
 
+### Many people say
+"A queue is point to point, and a topic is publish and subscribe." These are the right names, but they don't show when to use which one. Think of the mistake: if stock and email read "order placed" from the same queue, each one gets only some of the orders, and nobody sees an error.
+
 ### Follow-up
 
 The email service was down for one hour. What happens to its copies of the messages?
@@ -53,6 +56,9 @@ seconds: 120
 ### Good answer
 
 I first ask what we do with the messages. If each message is a piece of work, like "charge this order", I choose Service Bus. It locks one message for one worker, tries again when the work fails, and moves a bad message to a dead-letter queue. I get this without writing it myself. If we have a very large stream of events, like clicks or prices, and many teams want to read it, I choose Kafka. Kafka is a log. Reading does not remove an event. It stays for the time we set, so a new team can start from the beginning and read it all again. I also look at the people. Kafka needs more knowledge about partitions, offsets and consumer groups, even when a cloud service runs it. For this order platform I would start with Service Bus, because orders are work items and the team is new. If analytics later needs a stream, I can add Event Hubs, which supports the Kafka protocol.
+
+### Many people say
+"Kafka, because it is faster and all the big companies use it." For very large streams, Kafka is a strong choice. But a new order platform seldom has a problem with the speed of its broker. It has problems with orders that fail, and there the team would have to build a lot itself.
 
 ### Follow-up
 
@@ -79,6 +85,9 @@ seconds: 120
 
 I don't need order for everything. I need order for each customer. So I group by customer and run the groups in parallel. In Kafka, I use the customer id as the key. All messages with the same key go to the same partition, and inside one consumer group only one consumer reads that partition. So one customer stays in order, and many partitions work at the same time. In Service Bus, I use sessions, with the customer id as the session id. One receiver holds the session, and other receivers take other customers. I also put a version number on each update. If version four arrives after version five, I ignore it. This protects me when a message is sent again. There is one danger. If one message of a customer fails again and again, the next ones must wait. In Kafka the whole partition waits, so other customers wait too. So I decide early what happens to a failed message.
 
+### Many people say
+"I use only one consumer, then the order is safe." This is correct for a small system. But all customers now wait for one slow message. And even one consumer doesn't always protect the order: if it puts a failed message back at the end of the queue, newer updates go first.
+
 ### Follow-up
 
 You add more partitions to the Kafka topic next year. What happens to the order?
@@ -104,6 +113,9 @@ seconds: 150
 
 First, I don't press "send everything back". If the cause is still there, all forty thousand will fail again. I look at the messages in groups. What is the error reason, which message type, and when did it start? Usually there are only two or three groups. Then I compare the start time with our releases and with the health of the services we call. Maybe a new field arrived on Saturday, and our code can't read it. At the same time, I tell the business which orders are waiting. Then I repair the cause and send back ten messages. If they work, I replay the rest slowly, so I don't overload the database. Before that, I check that the consumer is safe when the same message comes twice. Some messages are too old, for example a price offer from Saturday. I ask the business before I drop them. Finally, I add an alert on the number and age of dead letters. We should know on Saturday, not on Monday.
 
+### Many people say
+"I send them all back. Often it was only a short network problem." Sometimes this is really the reason, and then it works. But the normal orders of Monday morning would now wait behind forty thousand old messages. So even with a good reason, sending everything at once makes a second problem.
+
 ### Follow-up
 
 How do you decide which errors go to the dead-letter queue at once, and which ones you try again?
@@ -128,6 +140,9 @@ seconds: 120
 ### Good answer
 
 No, I don't agree. The promise is real, but it is smaller than people think. Kafka has transactions, and they work well when I read from Kafka and write back to Kafka. Service Bus can find duplicates that the sender sends twice, but only with the same message id and inside a time window. My own database and the payment company are outside these promises. Think about this case. My consumer saves the payment in the database. Then it crashes, before it tells the broker "I am done". The broker gives the message again, and that is correct behaviour. Now I pay twice. So I make the consumer idempotent, which means that running it twice gives the same result as once. I store the message id in a table, in the same transaction as the payment row. If the id is already there, I skip the work and confirm the message. So I plan for at-least-once delivery, and I make the result happen once.
+
+### Many people say
+"Yes, we only have to switch on duplicate detection in Service Bus." The setting is real, and it helps when a sender sends the same message twice. But if our consumer crashes before it confirms, the broker delivers the one message again. For the broker this is no duplicate, so the setting doesn't help.
 
 ### Follow-up
 

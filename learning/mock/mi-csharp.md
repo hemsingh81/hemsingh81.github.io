@@ -37,6 +37,9 @@ When the answer comes from the network, the rest of my method is put on the thre
 
 So async does not make one database call faster. It lets the same server handle more requests at the same time. For example, if a hundred requests each wait on the database, we don't need a hundred blocked threads.
 
+### Many people say
+"Await starts a new thread, and this thread runs the database call." Many people learn it like this. But during the call, no thread of ours is needed at all. The idea also leads to a second mistake: they put async on a heavy calculation and expect that it frees the thread. It doesn't.
+
 ### Follow-up
 
 Should I use Task.Run inside a web API to make it faster?
@@ -71,6 +74,9 @@ So what makes it slow? First, creating a lot of objects in busy code, because co
 For example, reading a whole file into one byte array for each request is bad. I would read it as a stream, or rent a buffer from the array pool.
 
 But I measure first. I look at the time spent in garbage collection with dotnet-counters. If it is two percent, I leave the code alone.
+
+### Many people say
+"There are three generations, and if the memory gets high, I call GC.Collect." The first half is right. But a forced collection often makes it worse. Objects that are still in use for a moment move to an older generation, and there they stay longer. The many new objects, the real reason, are still created.
 
 ### Follow-up
 
@@ -107,6 +113,9 @@ The repair is to make the outer service scoped as well, or pass the user as a me
 
 And one more rule: many requests use a singleton at the same time, so its data must be safe for many threads.
 
+### Many people say
+"Singleton is one object, scoped is one per request, transient is always new. The mistake is too many singletons." The definitions are correct. But the number of singletons is no problem, and one without any state is even a good choice. The danger is in what a singleton holds, and this answer doesn't look there.
+
 ### Follow-up
 
 How long does a transient service live if a singleton takes it in the constructor?
@@ -141,6 +150,9 @@ For example, a cache with the full search text as its key grows with every new s
 
 After the repair, I look at the same graph for some days. It must become flat.
 
+### Many people say
+"I give the container more memory and restart it every night." As a first help for this week, that is acceptable. But if something grows without end, double memory only means that the crash comes later, perhaps in the middle of the day. And after each restart, the interesting objects are gone.
+
 ### Follow-up
 
 The managed heap is flat, but the process memory still grows. What does this tell you?
@@ -170,6 +182,9 @@ But the second half is wrong. Dot Result blocks the thread until the work is fin
 From outside it looks strange. The CPU is low, the database is fine, but every request takes many seconds, even a simple health check.
 
 So the repair is to use await, and to make the caller async too, all the way up to the endpoint. If an old interface can't be async, I would first ask if we can change that interface.
+
+### Many people say
+"No, dot Result always makes a deadlock." The decision is right, but the reason is wrong here. The colleague has just explained why this deadlock doesn't happen, so he wins the discussion and keeps his code. A review needs the true reason: blocked threads under load.
 
 ### Follow-up
 

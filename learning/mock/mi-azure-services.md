@@ -35,6 +35,9 @@ I would choose Container Apps if we have many small services in containers, or i
 
 For example, one internal order API with steady office traffic goes on App Service. I would also write down what can change my mind. If we grow to fifteen services with queues between them, we look at Container Apps again. The app is in a container already, so the move is not very hard.
 
+### Many people say
+"AKS, because it's the standard today, and then we're ready for everything." Kubernetes can run this API, no doubt. But a team with one API now also plans cluster upgrades. And the candidate asked nothing about traffic or skills, so they would give the same answer for every application.
+
 ### Follow-up
 
 Why not put it in a container on Container Apps from the first day?
@@ -64,6 +67,9 @@ But managed does not mean no work. Azure runs the control plane. We still plan v
 So I stop a team of five people with four APIs and no Kubernetes experience. They would spend their time on the cluster and not on the product.
 
 For them I offer Container Apps. It runs containers, scales on events and can go to zero, and we never touch the cluster below. If they later need the Kubernetes API, the same container images can move to AKS.
+
+### Many people say
+"AKS for big systems, Container Apps for small ones." Size is a useful first sign, but it isn't the reason. A big system of simple APIs can run well on Container Apps, and a small one with a special operator can't. It's better to ask who will look after the cluster next year.
 
 ### Follow-up
 
@@ -99,6 +105,9 @@ For cost, I add lifecycle rules on the blobs. After some months, documents that 
 
 For access, our apps use a managed identity with a small role. I don't want account keys in configuration, because one key opens the whole account.
 
+### Many people say
+"I put everything in Blob Storage, because it's the cheapest." For the scans, this is right. But the old application wants to open a file on a drive, not call a web API. And "all open orders of this customer" is one short query in a database. With files, we'd have to build this search ourselves.
+
 ### Follow-up
 
 Can we put the old documents in the archive tier?
@@ -131,6 +140,9 @@ Because of retries, each piece must be safe to run two times. I use the file nam
 
 If the work can't be split, I move it to a Container Apps job or a plan without this short limit.
 
+### Many people say
+"I move it to the Premium plan, there it can run longer." This is true, and a good first help. But the file has grown once and will grow again. Azure can also stop a long run, for example during a platform update. The next run then starts from row one, and many rows may be imported twice.
+
 ### Follow-up
 
 After the change, the database is very slow at night. Why?
@@ -162,6 +174,9 @@ For an API that is busy all day and all night, it is different. We pay for every
 There is one more cost, and it is time. If the app goes to zero, the next user waits for a cold start. We can keep some instances ready, but then we pay for them all the time.
 
 So I take last month's real traffic, put it in the pricing calculator for both options, and then decide for each service, not for everything.
+
+### Many people say
+"Yes, because we pay nothing when nobody uses it." This is a good reason for test systems and night jobs. But it only tells us about the quiet hours. The developer said "everything" and "always", and a good candidate hears these two words. One API that is busy day and night is enough to show the mistake.
 
 ### Follow-up
 

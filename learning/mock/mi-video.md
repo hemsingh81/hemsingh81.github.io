@@ -36,6 +36,9 @@ Each part has a checksum, so we notice damaged data. When all parts are there, t
 
 Some creators never finish. So a clean-up rule must remove open parts after a few days, or we pay for them.
 
+### Many people say
+"I increase the upload limit and the timeout on the web server." Then the request is allowed to take an hour, but the network still breaks after ten minutes. For a file of twenty megabytes, this answer is fine. Here, the server also holds a connection for each creator during the whole upload.
+
 ### Follow-up
 
 How do you stop somebody from uploading a huge file, or something that is not a video?
@@ -69,6 +72,9 @@ Each piece is a separate job, and doing it twice gives the same result. So if on
 
 I publish the lower qualities as soon as they are ready, and add the high ones later.
 
+### Many people say
+"A background job converts the film to MP4, and then it is online." The background job is right. But one MP4 has one quality, so a phone on a weak network must load the same data as a television. And one job for a film of two hours starts again from zero after a crash.
+
 ### Follow-up
 
 How do you stop one creator with three hundred films from blocking all the others?
@@ -99,6 +105,9 @@ The player reads the manifest first. Then it loads piece after piece and measure
 Pieces are normal files over HTTP. A CDN can keep them near the viewer, and most requests never reach our storage.
 
 For paid films, the links or cookies are signed and end after some time, and the content is also encrypted with DRM if the film owner asks for it. I keep the signature out of the cache key, so all viewers still share the same cached piece.
+
+### Many people say
+"The CDN is fast, and the player has a buffer." Both help, and both are part of the answer. But a buffer only covers some seconds. If the network stays weak and the film stays in 1080p, the buffer gets empty and the film stops. Something must become smaller, and that is the quality.
 
 ### Follow-up
 
@@ -133,6 +142,9 @@ If it is encoding, I check if we encode the same films again, or make qualities 
 
 After the repair, I put "cost per hour watched" on a dashboard with an alert. Next time we know it in three days, not in three months.
 
+### Many people say
+"I would move to a cheaper CDN or ask for a discount." It can save money, and one day it is worth a talk. But the bill doubled at the same provider, so the price is probably not the reason. If a fault causes the extra traffic, we take the fault with us to the new provider.
+
 ### Follow-up
 
 Would you delete the original files after encoding, to save storage?
@@ -165,6 +177,9 @@ Second, an origin shield. This is one more cache layer. All edges ask the shield
 Third, I warm the cache. Before nine, I load the manifest and the first minutes in the common qualities to the main regions.
 
 Fourth, errors. If someone asks at 8:59 and gets "not found", the CDN may keep that answer. So I keep errors only for a second or two.
+
+### Many people say
+"Yes, that is why we pay for a CDN. And our storage scales automatically." On a normal evening this is right. But cloud storage also has a limit for one single file, and now everybody wants the same first pieces. When it answers with errors, the players try again, and the load grows even more.
 
 ### Follow-up
 

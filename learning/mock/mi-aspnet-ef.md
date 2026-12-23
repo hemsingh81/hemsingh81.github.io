@@ -37,6 +37,9 @@ Authentication must come before authorization. The first asks, who are you? The 
 
 A small example from daily work: if I put request logging at the very end, I never see the requests that were refused earlier. So I put it near the start, and it also measures the full time.
 
+### Many people say
+"The order matters because middleware runs from top to bottom." This is right, but it's only the way in. The response goes from bottom to top. Without the way back, a candidate can't explain why error handling at the top catches an error from the very end, or how one middleware measures the full time.
+
 ### Follow-up
 
 When would you use an endpoint filter and not a middleware?
@@ -70,6 +73,9 @@ If I need the full entities, because I will change them, I use Include for the c
 
 To find it early, I look at the SQL in the development log. In production, a trace shows it very clearly: many small database calls in one request. I also like a test that counts the queries for the important pages.
 
+### Many people say
+"I'd put the customers in a cache." The page gets faster, so it looks like a success. But the code still asks fifty times, now mostly the cache. When the cache is empty, all the queries are back. And we have a new question: how old may a customer name be?
+
 ### Follow-up
 
 You add Include for order lines and also Include for payments. Now it is one query, but slower. Why?
@@ -101,6 +107,9 @@ So for reading, I turn it off with AsNoTracking. If I select into a small class 
 I keep tracking on when I load something, change it and save it in the same request.
 
 One mistake I have seen: somebody loads a product with no tracking, changes the price, calls SaveChanges, and nothing happens. There is no error. EF Core simply did not know about this object. So I make the difference clear in the name of the method.
+
+### Many people say
+"I always use AsNoTracking, because it's faster." For lists and reports, this is a good habit. The word "always" is the problem, because a later change to such an object is not saved. And for a single row, the gain is tiny. The trip to the database costs much more than the tracking.
 
 ### Follow-up
 
@@ -135,6 +144,9 @@ Second, a background service reads these rows and sends the emails, or gives the
 
 An email can now go out two times after a crash. So I use the order number as a key and check it before sending.
 
+### Many people say
+"The mail server is not stable, so I add a try-catch and a retry inside the task." It helps when the mail server is slow. But the retry lives in the same memory and dies with the same restart. A simple check could show it: are the missing emails from the minutes around our deployments?
+
 ### Follow-up
 
 We have three instances of the app. How do you stop all three from sending the same email?
@@ -164,6 +176,9 @@ Look at the time. Both people read the product at ten o'clock. The first saves a
 The right tool is optimistic concurrency. I add a version column, for example rowversion in SQL Server, and send it to the browser with the product. When the user saves, the version comes back, and EF Core puts it in the where part of the update. If the version is different now, no row is updated, and EF Core throws a concurrency exception.
 
 Then I answer with a conflict. The page shows, somebody changed this product, here is the new data. The user decides.
+
+### Many people say
+"Yes, but we also need the isolation level Serializable." It sounds like expert knowledge, and this level does protect a read and a write inside one transaction. Here, the read happened minutes earlier, in another request. Even the strictest level can't protect a value that is already on somebody's screen.
 
 ### Follow-up
 

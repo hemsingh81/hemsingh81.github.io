@@ -39,14 +39,14 @@ const TRACKS = [
     icon: "building",
     shelf: "daily",
     title: "CV",
-    blurb: "Every project in full: context, role, architecture, outcomes and talking points.",
+    blurb: "Every project in full. Locked with a password.",
     topics: [
-      { title: "Career overview", desc: "Timeline, education and the 60-second introduction.", status: "done", md: "cv-career-overview" },
-      { title: "3Pillar · AI clinical documentation engine", desc: "Evidence-bound clinical AI for a US EHR platform (2026 → now).", status: "done", md: "cv-3pillar-clinical-ai" },
-      { title: "TCW · Investment reporting & Aladdin data", desc: "Daily reporting on BlackRock Aladdin data, landed before market open (2025–2026).", status: "done", md: "cv-tcw-reporting-platform" },
-      { title: "TCW · RAG support assistant", desc: "The firm's first production RAG app and AI reference architecture (2025–2026).", status: "done", md: "cv-tcw-rag-assistant" },
-      { title: "TengizChevroil · Construction completion", desc: "Four Azure apps, validated ETL and Power BI for completion and commissioning (2022–2025).", status: "done", md: "cv-tengizchevroil-completion" },
-      { title: "AI Astrologer (personal)", desc: "Multi-modal GenAI assistant: voice, text and image input.", status: "done", md: "cv-ai-astrologer" },
+      { title: "Career overview", desc: "Locked. It opens with the CV password.", status: "done", md: "cv-career-overview" },
+      { title: "3Pillar · AI clinical documentation engine", desc: "Locked. It opens with the CV password.", status: "done", md: "cv-3pillar-clinical-ai" },
+      { title: "TCW · Investment reporting & Aladdin data", desc: "Locked. It opens with the CV password.", status: "done", md: "cv-tcw-reporting-platform" },
+      { title: "TCW · RAG support assistant", desc: "Locked. It opens with the CV password.", status: "done", md: "cv-tcw-rag-assistant" },
+      { title: "TengizChevroil · Construction completion", desc: "Locked. It opens with the CV password.", status: "done", md: "cv-tengizchevroil-completion" },
+      { title: "AI Astrologer (personal)", desc: "Locked. It opens with the CV password.", status: "done", md: "cv-ai-astrologer" },
     ],
   },
   {
@@ -866,7 +866,7 @@ const OVERLAPS = [
 ];
 
 (() => {
-  const V = "20261322a";
+  const V = "20261323a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
@@ -963,10 +963,10 @@ const OVERLAPS = [
     markTree();
     syncDone();
   };
-  const touch = (slug, p, h) => {
+  const touch = (slug, p, h, f) => {
     const t = Date.now();
     recent = [{ s: slug, p, t }, ...recent.filter((r) => r.s !== slug)].slice(0, 8);
-    pos[slug] = { p, h, t };
+    pos[slug] = { p, h, f, t };                   // f: how far down in the open part
     logDay(slug);
     store.set("lab-recent", recent);
     store.set("lab-pos", pos);
@@ -1102,7 +1102,7 @@ const OVERLAPS = [
   const overview = () => {
     document.title = "Learning Lab | Hem Singh";
     const read = notes.filter((x) => isRead(x.slug)).length;
-    const cont = recent.filter((r) => bySlug.has(r.s) && !isRead(r.s)).slice(0, 3);
+    const cont = recent.filter((r) => bySlug.has(r.s) && !isRead(r.s)).slice(0, 3), last = store.get("lab-last", null);
     detail.innerHTML = `
       <div class="pane">
         <p class="kicker">Personal notebook</p>
@@ -1112,6 +1112,7 @@ const OVERLAPS = [
           <div><b>${TRACKS.length}</b>tracks</div><div><b>${notes.length}</b>pages</div>
           <div><b>${paths.length}</b>reading paths</div><a class="stat-link" href="#me"><b>${read}</b>chapters done ›</a>
         </div>
+        ${last && last.h ? `<a class="resume-here" href="${esc(last.h)}">▶ Go on where you stopped: <b>${esc(last.t)}</b></a>` : ""}
         ${cont.length ? `<section class="ov-sec"><h2>Continue reading</h2><div class="cont-list">${cont.map((r) => {
           const x = bySlug.get(r.s);
           return `<a class="cont" href="#${x.slug}" data-resume="${r.p}"><span class="cont-t">${icon(x.track.icon)}<span><small>${esc(x.track.title)}</small>${esc(x.title)}</span></span>
@@ -1504,7 +1505,8 @@ const OVERLAPS = [
         const x = queue.shift();
         let src = texts.get(x.md);
         if (src == null) {
-          try { const r = await fetch(`notes/${x.md}.md`); src = r.ok ? await r.text() : ""; } catch (e) { src = ""; }
+          if (isCv(x)) src = "";                    // locked: not searched
+          else try { const r = await fetch(`notes/${x.md}.md`); src = r.ok ? await r.text() : ""; } catch (e) { src = ""; }
           texts.set(x.md, src);
         }
         const hits = [];
@@ -1821,7 +1823,7 @@ const OVERLAPS = [
   rbar.className = "read-bar";
   rbar.innerHTML = "<span></span>";
   document.querySelector(".lab-top").append(rbar);
-  let touchT;
+  let touchT, mark = () => {};
   const onRead = () => {
     const max = detail.scrollHeight - detail.clientHeight;
     const pn = shown && detail.querySelector(".pane"), in1 = shown && max > 200 ? Math.min(1, detail.scrollTop / max) : 0, p = pn && pn.through ? pn.through(in1) : in1;
@@ -1829,17 +1831,29 @@ const OVERLAPS = [
     if (!shown || !detail.querySelector(".prose svg, .prose p:not(.note-loading)")) return;
     const slug = shown;
     clearTimeout(touchT);
-    touchT = setTimeout(() => {
+    mark = () => {
+      mark = () => {}; clearTimeout(touchT);
       if (slug !== shown || p <= 0.02) return;
       const top = detail.getBoundingClientRect().top + 140;
       let h = "";
       for (const el of detail.querySelectorAll(".prose h2, .prose h3")) { if (el.getBoundingClientRect().top > top) break; h = el.textContent.trim(); }
-      touch(slug, p, h);
-    }, 400);
+      touch(slug, p, h, in1);
+    };
+    touchT = setTimeout(() => mark(), 400);
   };
   detail.addEventListener("scroll", onRead, { passive: true });
   window.addEventListener("hashchange", () => setTimeout(onRead, 50));
   document.addEventListener("click", (e) => { if (e.target.closest("a[href^='#']")) { clearTimeout(saveT); saveY(); } }, true);
+
+  // You leave the tab, the app or the page: save the exact place now
+  const keepNow = () => {
+    clearTimeout(saveT); saveY(); onRead(); mark();
+    try { sessionStorage.setItem("lab-y", JSON.stringify({ h: location.hash, y: history.state.y, pt: history.state.pt })); } catch (e) { /* private mode */ }
+    if (/^#(mock|labs|practise)(\/|$)/.test(location.hash)) store.set("lab-last", { h: location.hash, t: document.title.split(" | ")[0], at: Date.now() });
+    else if (shown) store.set("lab-last", null);
+  };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) keepNow(); });
+  window.addEventListener("pagehide", keepNow);
 
   let loadId = 0;
   /* ---------- Story chapters: an early guess, a decision to click, a closed ending and a short story mode ----------
@@ -1987,6 +2001,24 @@ const OVERLAPS = [
 
   const studyKit = { logDay, isRead: (s) => isRead(s), questionsOf: (s) => questionsOf(s), practice, films, comeBack: (k) => { cards[k] = { b: 0, d: dayNo() + 1, t: Date.now() }; saveCards(); },
     openFilm: (f) => { const b = detail.querySelector(`.film-btn[data-slug="${f.id}"]`); if (b) b.click(); } };
+  /* ---------- The CV chapters are locked: notes/cv.lock holds them encrypted (assets/lock-cv.mjs makes it) ---------- */
+  const isCv = (x) => x.md.startsWith("cv-");
+  const cvNote = async (x, word) => {
+    if (!window.CVLock) await script("../assets/js/lock.js");
+    const b = await CVLock.open("notes/cv.lock", word);
+    return b && JSON.parse(new TextDecoder().decode(b))[x.md];
+  };
+  const askCv = (x, then) => {
+    const prose = detail.querySelector(".prose");
+    prose.innerHTML = `<form class="cv-lock"><label for="cv-word">🔒 This page is locked. Password:</label><input id="cv-word" type="password" autocomplete="current-password" required><button class="btn-go">Open the CV</button><p role="alert"></p></form>`;
+    const f = prose.firstChild, i = f.querySelector("input"), b = f.querySelector("button"), msg = f.querySelector("p"); i.focus({ preventScroll: true });
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault(); b.disabled = true; msg.textContent = "Opening…";
+      let ok = null; try { ok = await cvNote(x, i.value); msg.textContent = "That password isn't right. Please try again."; } catch (err) { msg.textContent = "The CV couldn't be loaded. Check your connection and try again."; }
+      if (ok) return then();
+      b.disabled = false; i.select();
+    });
+  };
   const showTopic = async (x, section, y, query) => {
     const id = ++loadId;
     const rp = resumeP; resumeP = null;
@@ -1995,10 +2027,11 @@ const OVERLAPS = [
     const jump = () => {
       if (id !== loadId) return;
       if (y != null) { detail.scrollTop = y; return; }
-      if (rp != null) { if (!detail.querySelector(".st-on")) detail.scrollTop = rp * (detail.scrollHeight - detail.clientHeight); return; }
+      if (rp != null) { goBack(rp); return; }
       const el = section && document.getElementById(section);
       if (el) { unfold(el); el.scrollIntoView(); }
     };
+    const goBack = (p) => { const f = (pos[x.slug] || {}).f; detail.scrollTop = (detail.querySelector(".st-on") ? f || 0 : p) * (detail.scrollHeight - detail.clientHeight); };
     shown = null;
     document.title = `${x.title} | Learning Lab`;
     const head = `
@@ -2024,9 +2057,12 @@ const OVERLAPS = [
     detail.querySelector(".read-btn").addEventListener("click", () => setRead(x.slug, !isRead(x.slug)));
     let src;
     try {
-      const res = await fetch(`notes/${x.md}.md`, { cache: "no-cache" });
-      if (!res.ok) throw new Error(res.status);
-      src = await res.text();
+      if (isCv(x)) { src = await cvNote(x); if (id === loadId && src == null) return askCv(x, () => { if (id === loadId) showTopic(x, section, y, query); }); }
+      else {
+        const res = await fetch(`notes/${x.md}.md`, { cache: "no-cache" });
+        if (!res.ok) throw new Error(res.status);
+        src = await res.text();
+      }
     } catch (e) {
       if (id === loadId) detail.querySelector(".prose").innerHTML = `<p class="note-loading">Couldn't load this note.</p>`;
       return;
@@ -2042,6 +2078,10 @@ const OVERLAPS = [
         if (m) meta[m[1].toLowerCase()] = m[2].trim();
       });
       src = src.slice(fm[0].length);
+    }
+    if (isCv(x)) {
+      detail.querySelector(".note-meta").insertAdjacentHTML("beforeend", `<button type="button" class="lock-btn" data-lock>🔒 Lock again</button>`);
+      detail.querySelector("[data-lock]").addEventListener("click", () => { CVLock.shut(); showTopic(x); });
     }
     if (meta.title) detail.querySelector("h1").textContent = meta.title;
     if (meta.summary) detail.querySelector(".lead").textContent = meta.summary;
@@ -2085,7 +2125,7 @@ const OVERLAPS = [
     const was = pos[x.slug];
     if (was && was.p > 0.05 && was.p < 0.97 && !isRead(x.slug) && y == null && rp == null && !section && !query) {
       pane.querySelector(".note-head").insertAdjacentHTML("afterend", `<button type="button" class="resume-here">↓ Continue where you stopped${was.h ? `: <b>${esc(was.h)}</b>` : ""} <em>${Math.round(was.p * 100)}%</em></button>`);
-      pane.querySelector(".resume-here").addEventListener("click", (e) => { e.currentTarget.remove(); detail.scrollTop = was.p * (detail.scrollHeight - detail.clientHeight); });
+      pane.querySelector(".resume-here").addEventListener("click", (e) => { e.currentTarget.remove(); goBack(was.p); });
     }
     searchBar(pane, prose, query, section);
     colourSections(prose);
@@ -2096,7 +2136,9 @@ const OVERLAPS = [
     filmButtons(x, pane, prose);
     // Short parts with a question after each (study.js). Search results show the whole chapter
     if (window.LabStudy && LabStudy.start(studyKit, x, pane, prose, { whole: !!query, section, resume: rp, mins })) {
-      if (pane.classList.contains("st-on")) { const r = pane.querySelector(".resume-here"); if (r) r.remove(); if (section || y != null) jump(); }
+      if (pane.classList.contains("st-on")) { const r = pane.querySelector(".resume-here"); if (r) r.remove(); 
+        // The same part is open again: go down to the line where you stopped
+        if (section || y != null || rp != null) jump(); else if (was && !isRead(x.slug) && !query && was.f > 0.02 && Math.floor(was.p * LabStudy.now().n + 0.001) === LabStudy.partNow()) goBack(was.p); }
     }
     practice().then((p) => p.forChapter(x.slug)).then((h) => { if (h && id === loadId) pane.querySelector(".done-box").insertAdjacentHTML("beforebegin", h); }).catch(() => {});
     if (!blocks.length) return;
@@ -2629,12 +2671,14 @@ const OVERLAPS = [
           const ps = rated.filter(([, r]) => r === v); return ps.length ? `<div><h3>${l} <em>${ps.length}</em></h3>${ps.map(([s]) => `<a href="#${s}">${esc(bySlug.get(s).title)}</a>`).join("")}</div>` : "";
         }).join("")}</div></section>` : ""}
         <section class="ov-sec"><h2>Highlights and notes</h2>${hls.length ? `<ul class="mark-list">${hls.slice().reverse().map(markItem).join("")}</ul>` : `<p class="empty-note">Select text in any note and choose Highlight or Note.</p>`}</section>
+        ${window.LabStudy ? `<section class="ov-sec"><h2>Reminders</h2><label class="px-opt"><input type="checkbox" data-rest${store.get("lab-rest", 1) ? " checked" : ""}> <span><b>Remind me to stand up</b>After 25 minutes of learning.</span></label></section>` : ""}
         <section class="ov-sec"><h2>Backup and other devices</h2>
           <p class="ov-sub">Export here and import on your phone or another browser. Importing merges; nothing is lost.</p>
           <div class="me-tools"><button type="button" data-a="export">Export my learning</button><label class="file-btn">Import<input type="file" accept="application/json" hidden></label></div></section>
       </div>`;
     const pane = detail.querySelector(".me-pane");
     wireTracker(pane);
+    const rm = pane.querySelector("[data-rest]"); if (rm) rm.addEventListener("change", () => store.set("lab-rest", rm.checked ? 1 : 0));
     practice().then((p) => p.counts()).then((n) => pane.querySelectorAll("[data-px]").forEach((e) => { const [a, b] = n[e.dataset.px]; e.textContent = ` ${a}/${b}`; })).catch(() => {});
     pane.querySelectorAll(".mark-list li button").forEach((b) => b.addEventListener("click", () => {
       const id = b.closest("li").dataset.id, m = marks.find((z) => z.id === id);
@@ -2754,6 +2798,7 @@ const OVERLAPS = [
   const asked = new Map();                        // slug -> its questions, once loaded
   const questionsOf = async (slug) => {
     if (!asked.has(slug) && isMock(slug)) asked.set(slug, await (await practice()).cardsOf(slug).catch((e) => { if (e.message === "404") return []; throw e; }));
+    if (!asked.has(slug) && isCv(bySlug.get(slug))) asked.set(slug, []);
     if (!asked.has(slug)) {
       const r = await fetch(`notes/${bySlug.get(slug).md}.md`, { cache: "no-cache" });
       if (!r.ok) throw new Error(r.status);
@@ -2941,5 +2986,7 @@ const OVERLAPS = [
   };
   window.addEventListener("hashchange", route);
   pracBadge();
+  // After a reload the browser may have forgotten the last scroll position
+  try { const l = JSON.parse(sessionStorage.getItem("lab-y")); if (l && l.h === location.hash && history.state && history.state.y != null) history.replaceState({ ...history.state, y: l.y, pt: l.pt }, ""); } catch (e) { /* start at the top */ }
   route();
 })();

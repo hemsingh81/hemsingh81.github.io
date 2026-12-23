@@ -33,6 +33,9 @@ I use it to build awareness. It is not a full security standard, so I never say,
 
 In my team, we use the list in two places. In design, we ask which of these risks fits the new feature. In code review, we have a few short questions, such as, "Where do we check that this user may see this order?" That one question has found more problems for us than any tool.
 
+### Many people say
+"It is a list of ten attacks, like SQL injection and XSS, and we follow it." The list has ten groups of risks, and both examples belong to the same group, injection. Many people forget access control, because it has no famous attack name. It belongs at the top. And "we follow it" needs an example from a real project.
+
 ### Follow-up
 
 Can a scanner find all of these risks for you?
@@ -62,6 +65,9 @@ The fix must be on the server and it must run on every request. Hiding a button 
 
 To fix it everywhere, I don't want each developer to remember it. I put the rule in one place, for example an authorisation policy in .NET or a query filter for the tenant. Then I add automatic tests: user B asks for the order of user A and must get 404. I also search all other endpoints that take an id.
 
+### Many people say
+"I encrypt the order number in the URL, so nobody can change it." Then guessing is hard, which is something. But a user can still share, copy or find a link of another person, and the server would open it. The number is not the secret. The missing question is: whose order is this?
+
 ### Follow-up
 
 Would it help to change the order numbers to random GUIDs?
@@ -90,6 +96,9 @@ Injection happens when input from outside becomes a part of a command. The main 
 An ORM such as Entity Framework Core uses parameters for normal queries, so it helps a lot. But it is not enough alone. Developers can still write raw SQL and join text inside it. So I look for that in reviews, and a code scanner looks for it in the pipeline. Some things can't be a parameter, for example a column name for sorting. There I use an allow list: only these four names are accepted.
 
 The same idea is true in the browser. For cross-site scripting, the framework encodes the output, and we avoid functions that insert raw HTML. A content security policy is a second layer. Last, the database account of the app has only the rights it needs. Then a mistake costs us less.
+
+### Many people say
+"We use Entity Framework, so SQL injection is not possible." For normal LINQ queries this is nearly true, so the team feels safe. Then one report needs a special query, and somebody writes the SQL as text. The question also said "injection", not only SQL: a shell command or an LDAP query has the same problem.
 
 ### Follow-up
 
@@ -122,6 +131,9 @@ At the same time, someone checks the database logs: logins from unknown addresse
 
 After that we clean the repository, and we talk about prevention without blaming the developer. We turn on secret scanning that stops a push. And the best answer is to have no password at all: a managed identity for the database.
 
+### Many people say
+"I delete the file, force-push, and make the repository private." It is a natural first wish, to make it disappear. But somebody who has copied the password can still log in. These steps take time, and they only feel like a solution. Only a changed password makes the copy useless, so it comes first.
+
 ### Follow-up
 
 Changing the password will stop orders for five minutes. The product manager says, "Wait until night." Your answer?
@@ -150,6 +162,9 @@ No, that is a common mistake. CORS is a rule for browsers. It decides if JavaScr
 So CORS is not a door lock. The real protection is on the server. Every call needs a valid token. Then the API checks what this user may do, and which records this user may see. For too many calls, I add rate limits, per user and also per client.
 
 I still set up CORS with care. I list the exact websites that we trust. A dangerous setting is when the server accepts every origin and also allows credentials such as cookies. Then a bad website can read data in the name of a user who is logged in. So a strict CORS list is good, but it is only one small part.
+
+### Many people say
+"Right, I tested it with another website, and the browser showed a CORS error." The test is real, and the error looks like a closed door. But the test used a browser, and the browser made the error. The same call from Postman gets an answer. A test should use the way a stranger would use.
 
 ### Follow-up
 

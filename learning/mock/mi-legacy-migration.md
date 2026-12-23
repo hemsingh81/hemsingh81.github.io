@@ -30,6 +30,9 @@ seconds: 90
 
 I would not do it, and I would say this clearly. First, an eighteen-year-old system has many rules that nobody wrote down. We find them only when something breaks. In a big rewrite, we find all of them on one night. Second, for one year you pay and see nothing. Third, the business will not wait. New tax rules will come, and then we must build them twice, in the old and in the new system. I would go step by step. We take one part, for example the invoice PDF, build it new, send a small number of customers to it, and compare. If it is bad, we go back in minutes. After three months you can see something real. A full rewrite can be right for a small system with few users and clear rules. Your billing system is not that. I would also ask why we want to replace it at all, because that decides which part comes first.
 
+### Many people say
+"Good idea. With new technology and clean code, we finally get rid of the old mistakes." Every developer understands this wish. But "one year" is a guess about a system that nobody knows completely. And while the best people build the new one, who looks after the old one that earns the money?
+
 ### Follow-up
 
 And if I ask, "Why not just leave it as it is"?
@@ -54,6 +57,9 @@ seconds: 120
 ### Good answer
 
 The name comes from a plant that grows around a tree. We build new parts around the old system, and piece by piece they take over, until the old one has nothing to do. First I put a layer in front, for example an API gateway or a reverse proxy. On the first day it sends everything to the old system. Nothing changes, but now we have a switch. Then I choose the first piece. It should be useful for the business, but have few connections. For you, maybe sending invoices by email. I don't start with the price calculation. It is the most dangerous part, and the team must first learn the way. The new part talks to the old system through a small translation layer, often called an anti-corruption layer. So the strange names and codes of the old system don't enter our new code. Then I move the users in groups: our own staff, then five percent, then more. If the errors go up, I switch back.
+
+### Many people say
+"We move the customer data first, because everything depends on it." It sounds like building a house from the ground. But "everything depends on it" is a reason against it. We must connect each old part to the new one before anybody sees a result. A first step should have few connections.
 
 ### Follow-up
 
@@ -80,6 +86,9 @@ seconds: 150
 
 My first rule is one owner. For each piece of data, only one system can change it at a time. At the beginning, the old system owns the customers. The new one has a copy that it only reads. I fill the copy once, and then I follow each change with change data capture, a tool that reads the database log. I don't let the application write into both databases. Second rule, I compare. Every night, a job checks counts and sums and also some full rows. Then I change the owner for this area. In a short planned window, we stop writes in the old system, wait until the last changes have arrived, and open writes in the new one. Now I copy in the other direction, so the old reports still work, and I have a way back. I try not to have two-way copying for the same field, because then two people can change the same thing.
 
+### Many people say
+"The application writes every change into both databases, so they are always the same." It is quick to build, and it works in the test. In real life, one write succeeds and the other one fails. An old nightly job also changes data without using our code. The two sides become different, and nobody gets an error.
+
 ### Follow-up
 
 We find thousands of customers with broken data, such as birth dates in the year 1900. Do you clean them during the move?
@@ -105,6 +114,9 @@ seconds: 150
 
 First, no wrong invoice goes out. I stop the sending, and I switch these customers back to the old system. We agreed on this limit before the night, so it is not a discussion at two o'clock. If some invoices were already sent, I tell you and finance immediately, with the list. Then we study the three percent. I group them. Maybe all have a discount and two tax rates. Often it is one or two reasons, such as rounding each line instead of rounding the total. Then comes the interesting question: who is right? It can be the new system, because the old one has a bug. I don't decide this alone. Finance decides which rule is correct, and we write it down as a test. The better way is a parallel run. For two months, both systems calculate each invoice, only the old one sends it, and a job compares them. We go live when we can explain every difference.
 
+### Many people say
+"Three percent is not much. We correct these by hand and continue." For a search page, this could be fine. But a wrong invoice goes to a customer, and it also enters the accounts. And this was only one night. At the end of the month, other kinds of invoices come, and we don't know their mistakes yet.
+
 ### Follow-up
 
 How do you explain the delay to the board next morning?
@@ -129,6 +141,9 @@ seconds: 120
 ### Good answer
 
 "Exactly the same" sounds safe, but it can be the most expensive answer. So I look at three groups. First, functions that nobody uses. In old systems, there are always some. I measure the real use for some months, including month end and year end, and then I ask to drop them. We don't build them again. Second, real business rules that only look strange. Maybe one customer gets invoices on the third day, because of a contract. We keep these, and now we write down why. Third, real bugs that others got used to. Perhaps another system subtracts one cent, because it knows about our bug. Here I keep the behaviour during the move, and I correct it later as a separate change. If I move and improve at the same time, I can't say why a number is different. For every strange thing, a person from the business decides, and we write it in a list. The developer shouldn't decide alone at his desk.
+
+### Many people say
+"Yes, exactly the same. Then nobody can complain, and we can compare both systems." Easy comparing is a real advantage. But the team would also rebuild screens that nobody has opened for years. At the end, the CTO asks what is better now, and the honest answer is "nothing yet".
 
 ### Follow-up
 

@@ -36,6 +36,9 @@ I use an agent when the path is really open. For example, "Find out why this del
 
 The price is that an agent is less predictable. It needs more calls, so it is slower and costs more. So I also ask, "What does a mistake cost, and can we undo it?"
 
+### Many people say
+"An agent is an LLM that can call tools." This is only half of it. A workflow can also have a model that calls a tool. The difference is who decides what comes next. Without this point, people build an agent for a process with three fixed steps, and then each run may take a different way.
+
 ### Follow-up
 
 Your manager wants the word "agent" in the project anyway. What do you say?
@@ -68,6 +71,9 @@ If the parameters are wrong, I make them strict. A status is a fixed list, not f
 When the check fails, I return a useful error: "The order id must have eight digits. Use search order first." The model can then repair its own call.
 
 Then I run the same set of cases before and after the change, and compare how often the right tool was used.
+
+### Many people say
+"I'd write a better system prompt and take a stronger model." Both can help a little. But if two tools are called "get order" and "find order", a strong model must also guess. And without reading the failed runs, nobody knows if the tool was wrong or only a date.
 
 ### Follow-up
 
@@ -102,6 +108,9 @@ Fourth, tools must be safe to repeat. An agent may try again after a timeout. Wi
 
 Last, each step is logged: the goal, the tool, the input, the result. And there is one switch that stops all runs.
 
+### Many people say
+"I write clear rules in the system prompt, and we test it well before the release." Both are needed. But tests show only the cases that we thought of, and a text from outside can bring a new one. The real question is what the agent can still do when it ignores the rules.
+
 ### Follow-up
 
 Users click "Approve" without reading. What now?
@@ -135,6 +144,9 @@ So the fix is in the tool, not in the prompt. Each refund gets a key made from t
 
 Then we go back slowly: first with human approval, later alone for small amounts.
 
+### Many people say
+"I go back to the last version of the prompt and test the agent again." Perhaps nobody changed the prompt, because it worked well for a month. While we test, the tool can still pay out money. And thirty is only the number that finance has found until now.
+
 ### Follow-up
 
 Someone suggests adding "never refund twice" to the prompt. Is that enough?
@@ -165,6 +177,9 @@ So I ask, "What is the problem with the one agent?" If it has forty tools, maybe
 There are good reasons for several agents. One is parallel work, for example five independent searches at the same time. Another is separate rights: one agent reads emails from outside, and a different one can write to the database. A third is a fresh view: a second agent checks the result of the first.
 
 If we do it, I like one leader that gives clear tasks to the others. And we compare both designs on the same cases: success, cost and time.
+
+### Many people say
+"Yes, it's like microservices: one job for each agent." The picture is nice. But between services, a contract fixes the form of the data. Between agents, there is often only free text, and a small misunderstanding grows from one to the next. Nobody has asked yet what is wrong with the single agent.
 
 ### Follow-up
 

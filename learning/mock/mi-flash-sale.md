@@ -38,6 +38,9 @@ I would ask you two things. How many phones can one customer buy? And how long c
 
 One more thought: 999,000 people will go home without a phone. So a quick and honest "sold out" is also a main feature, not an error case.
 
+### Many people say
+"The system must be fast, scalable and always available." Nobody will disagree, and this is the problem: it decides nothing. A very fast system that sells 1,200 phones has failed. A useful promise is one that a tester can check after the sale with yes or no.
+
 ### Follow-up
 
 Which of these promises is the most expensive one?
@@ -68,6 +71,9 @@ So I do it in one atomic step in the database: reduce the stock by one where the
 In the same transaction I write a reservation with the customer and an end time, ten minutes from now. If the payment succeeds, it becomes an order. If the time ends, a job gives the phone back.
 
 One hot row can be slow with very many buyers. So I put a counter in Redis in front. It counts down atomically, and when it is empty, people are refused at once. Only a little more than one thousand requests reach the database. The database has the final word.
+
+### Many people say
+"I put a lock around the code, so only one request can read the stock." On one server, this works. But a second server has its own lock and knows nothing about the first. A shared lock in Redis is better, but it can expire while its owner is still working.
 
 ### Follow-up
 
@@ -102,6 +108,9 @@ For bots I require an account that existed before the sale, limit one phone per 
 
 When all phones are reserved, I tell the people in the queue honestly: "All phones are held now. A few may come back." When they are paid, I say "sold out" and close the queue.
 
+### Many people say
+"First come, first served. Everybody knows this rule, so it is fair." In a real shop, it is fair. Online, hundreds of thousands press in the same second, and the order depends on the network. A script is always faster than a finger, so this rule gives the phones to the bots.
+
 ### Follow-up
 
 How do you keep the normal shop safe while this happens?
@@ -135,6 +144,9 @@ The waiting room lets fewer people in, because more payments only make the provi
 
 After the sale I compare our orders with the provider's report. If somebody paid but has no phone, we refund at once, and we tell the person before they call us.
 
+### Many people say
+"We try three times, and then we tell the customer that the payment failed." Trying again is fine with the same key. But the word "failed" is dangerous. The customer takes another card and pays again. For the provider this is a new payment with a new key, so nothing stops the double charge.
+
 ### Follow-up
 
 A payment succeeds after the reservation has ended, and the phone has gone to another person. What now?
@@ -164,6 +176,9 @@ In my design this is only a small problem. The gate is not the truth. Each of th
 If somebody uses Redis alone as the stock, this failover really sells three phones that do not exist.
 
 To repair it, I close the gate for a few seconds. I calculate the free number again from the database: total, minus sold, minus active reservations. I set the counter and open again. The Redis command WAIT can make the loss less likely, but it does not give a full guarantee.
+
+### Many people say
+"Nothing, this is why we have a replica." The replica does its job: the sale continues after a short break. But "it runs again" doesn't mean "it knows everything". The difficult part is that no error appears. The counter shows a normal number, and it is a little wrong.
 
 ### Follow-up
 

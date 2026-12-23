@@ -35,6 +35,9 @@ What I like most is to understand a problem, choose something simple, and explai
 
 That is why I am here. In your job description, you write about splitting an old booking system. I have done this once, with good parts and with mistakes, and I would like to do it again, better.
 
+### Many people say
+"I finished my engineering degree in 2012, then I joined my first company as a trainee, and after that..." Everything is true and in the right order. But the interviewer has this on paper. The best part, the work of today, comes after three minutes, when nobody listens well any more.
+
 ### Follow-up
 
 Good. Now the same in one sentence, please.
@@ -66,6 +69,9 @@ After ten weeks, paying took less than two seconds on Fridays, and only three pe
 
 What would I do differently? I added monitoring for the queue too late. Once it was stuck for four hours, and a customer told us.
 
+### Many people say
+"We built a platform with microservices, Kafka and Kubernetes, and we delivered on time." Saying "we" is polite, and it is often honest. But the company wants to hire one person and still doesn't know what this person did. And a list of tools doesn't tell us which problem was solved.
+
 ### Follow-up
 
 What would have happened without you?
@@ -95,6 +101,9 @@ The second: I stay calm when something breaks. In an incident, I ask what we kno
 A true weakness: I hand over work too late. When something is important, I like to do it myself. Last year this made me the slow point.
 
 Now I do it differently. At the start of each week, I look at my list and give at least one important thing to somebody else, with a clear result and a date. I check in the middle, not every day. It is better, but it is still not easy for me. If you see me doing too much alone, please tell me.
+
+### Many people say
+"I am a perfectionist, and I am a bit impatient when others are slow." Many candidates prepare this, because it feels safe. The interviewer has heard it many times and now asks what is hidden. A true weakness is better, if it isn't the main task of the new job.
 
 ### Follow-up
 
@@ -127,6 +136,9 @@ Second, in the first call, your colleague told me that architects here still wri
 Third, I can give something from the first month. I have done one change like this, and I know the difficult parts, for example old data.
 
 You asked about other offers: yes, I am talking to one other company. But if this conversation goes as I hope, this is my first choice.
+
+### Many people say
+"Your company is a leader in the market, and I am looking for new challenges." It is polite, and nothing is wrong. But try a small test: put the name of another company into the sentence. If it still fits, it says nothing about this job, and the interviewer notices that.
 
 ### Follow-up
 
@@ -161,6 +173,9 @@ And third, one for you: you are an architect here. When was the last time a deve
 I also have practical questions, about working from home and the contract, but I think those are better for the talk with the personnel department.
 
 And if I may, one last one: is there anything in my answers today where you still have a doubt? I would like to answer it now, while we are together.
+
+### Many people say
+"No, you have explained everything very well, thank you." People say this to be polite, or because they are tired. But it can sound like little interest. The candidate also loses something: they will perhaps spend years in this team, and they go home without knowing its biggest problem.
 
 ### Follow-up
 

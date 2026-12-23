@@ -18,7 +18,7 @@ A professional, visually rich personal site for Hem Singh (Solution Architect, A
 ## 3. Functional requirements
 
 ### 3.1 Home page (`/`)
-- **FR-1 Hero.** "Now" pill linking to the current role, name, title, rotating focus areas, photo, calls to action (Let's talk, Download CV, LinkedIn, GitHub), light/dark theme toggle.
+- **FR-1 Hero.** "Now" pill linking to the current role, name, title, rotating focus areas, photo, calls to action (Let's talk, CV, LinkedIn, GitHub), light/dark theme toggle.
 - **FR-2 Impact stats.** Animated counters: 20+ years, 60% manual effort cut, 25% fewer errors, 2× faster releases.
 - **FR-3 Key achievements.** The four headline achievements from the CV.
 - **FR-4 Signature work.** Tabbed case studies (3Pillar clinical AI engine, TCW data platform, TCW AI/RAG platform, TengizChevroil completion platform), each with challenge, design, outcomes, stack and its own architecture diagram.
@@ -28,7 +28,7 @@ A professional, visually rich personal site for Hem Singh (Solution Architect, A
 - **FR-7 Domains & geography.** Industries and client locations (US, UK, Kazakhstan, Canada).
 - **FR-8 Beyond work.** Personal projects (AI Astrologer), linked to GitHub.
 - **FR-9 Education.**
-- **FR-10 Contact.** Email, LinkedIn and a downloadable CV PDF. **The phone number is deliberately left off** the public site and the PDF.
+- **FR-10 Contact.** Email, LinkedIn and a CV PDF locked with a password. **The phone number is deliberately left off** the public site and the PDF.
 - **FR-10a 404 page.** Styled "page not found" with links home and to contact.
 
 ### 3.2 Learning section (`/learning/`)
@@ -45,7 +45,7 @@ A professional, visually rich personal site for Hem Singh (Solution Architect, A
 - **NFR-4 Responsive.** Works on phone, tablet and desktop.
 - **NFR-5 Accessibility.** Respects `prefers-reduced-motion`, semantic headings, alt text, visible keyboard focus, WCAG AA text contrast in both themes, and content stays visible if JavaScript fails.
 - **NFR-6 Performance.** No heavy libraries; small WebP photo; fonts from Google Fonts; the background animation starts after load, uses fewer particles on phones and pauses in hidden tabs.
-- **NFR-7 Privacy.** No phone number anywhere. The original CV PDF is not published; the downloadable CV is regenerated from `cv/index.html` without the phone number. Client names and internal details of current work are not published. Analytics (GoatCounter, cookie-free) is off until configured.
+- **NFR-7 Privacy.** No phone number anywhere. The original CV PDF is not published; the CV on the site is encrypted with a password (`cv.html`, `assets/lock-cv.mjs`) and has no phone number. Client names and internal details of current work are not published. Analytics (GoatCounter, cookie-free) is off until configured.
 - **NFR-8 SEO / sharing.** Title, description, canonical, Open Graph/Twitter tags with a 1200×630 share image, Person JSON-LD, `sitemap.xml` and `robots.txt` (neither mentions `/learning`).
 
 ## 5. URLs

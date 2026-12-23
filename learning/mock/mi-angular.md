@@ -33,13 +33,16 @@ A signal is also simpler for state. It always has a current value. I read it lik
 
 RxJS is still better for events over time: typing in a search box, a web socket, cancelling an old request. For example, in a cart I keep the items in a signal and the total in a computed. But the product search stays in RxJS. At the border I use toSignal.
 
+### Many people say
+"Signals are the new way, and they replace RxJS." They do replace many subjects that only held a value. But a signal holds only the value now. To wait until the user stops typing, or to cancel a request, we need something more: RxJS or, in new versions, the resource API. Without them, a team builds this by hand.
+
 ### Follow-up
 
 Can an Angular application run without Zone.js today?
 
 ### Follow-up answer
 
-Yes, that is called zoneless, and it is the direction of Angular. Then Angular updates the screen when a signal used in a template changes, a template event fires, or something calls markForCheck, as the async pipe does. Old code that changes a plain field in a timer will not update the screen.
+Yes, that is called zoneless. In new Angular versions it is the default for new projects, so check the docs of your version. Then Angular updates the screen when a signal used in a template changes, a template event fires, or something calls markForCheck, as the async pipe does. Old code that changes a plain field in a timer will not update the screen.
 
 ## Q2 · A parent adds an item to an array, and the OnPush child does not show it. Why?
 
@@ -62,6 +65,9 @@ There are other things that make an OnPush component check again. An event in it
 The fix is to make a new array: the old items plus the new one. I don't call detectChanges to repair it, because that hides the real mistake.
 
 With signals the rule is the same. If I update a signal and return the same array, the signal thinks nothing changed. So I always return a new array there too.
+
+### Many people say
+"OnPush has a problem with arrays, so I switch it off for this child." The item appears, and the bug looks solved. But OnPush does the same with every object, not only with arrays. The parent still changes data that others also hold, so the next OnPush component will show the same bug.
 
 ### Follow-up
 
@@ -92,6 +98,9 @@ I would make a stream from the input. First debounceTime, about 300 milliseconds
 One detail is important. I put catchError inside switchMap, on the inner request. If I put it outside, one failed request ends the whole stream, and the search box is dead until the page is loaded again.
 
 At the end I use toSignal for the template. But I would not use switchMap for saving. There, cancelling the old call can lose data. For saves I use concatMap, or exhaustMap for a submit button.
+
+### Many people say
+"I add debounceTime, then there is only one request." Debounce is useful, and the bug becomes rare. But a user can stop, wait a second and type again, and then two requests are on the way. Now the bug is harder to find: it works in our office, and fails for a customer with a slow network.
 
 ### Follow-up
 
@@ -124,6 +133,9 @@ Then I check the loop. It must track by the order id, so Angular reuses rows and
 
 Then I measure again. For example, in one project one key press went from 900 milliseconds to about 40. If the list grows more, I move the filter to the server.
 
+### Many people say
+"I set OnPush and use track in the loop." Both are good habits, and track helps when the list changes. But the page still holds five thousand rows, and the browser must calculate the place of each one. People who name tools before they measure can work for days in the wrong place.
+
 ### Follow-up
 
 Virtual scrolling is in, but users complain that the browser search does not find an order. What now?
@@ -151,6 +163,9 @@ No, I would not. It works in a demo, but it is the wrong tool. An effect does no
 The city depends on the country, but the user can also change it. So computed alone is not enough, because it is read-only. The right tool is linkedSignal. Its source is the country. When the country changes, the city goes back to empty. Between changes, the user can set it like a normal signal.
 
 I keep effects for the world outside of Angular state: writing to local storage, sending an analytics event, or updating a chart library. My simple rule is this: if an effect only sets another signal, I stop and look for computed or linkedSignal.
+
+### Many people say
+"Yes, an effect is made for this: when one signal changes, I do something." It sounds natural, because we'd describe the rule in the same way. But think of a saved address that is loaded into the form. Country and city are set together, then the effect runs and clears the correct city.
 
 ### Follow-up
 

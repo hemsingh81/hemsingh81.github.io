@@ -40,6 +40,9 @@ Then I ask, what changed? A new image, a config map, a secret, an expired passwo
 
 If the last release caused it, I roll back first and search later. For example, a new version expects a variable that exists only in the test system. I roll back, add the variable, and release again.
 
+### Many people say
+"I delete the pod, then Kubernetes creates a fresh one." It feels like a restart, and sometimes a restart helps. But Kubernetes is already restarting the container all the time. The new pod has the same image and the same settings. And with the old pod, we also lose the easy way to its last logs.
+
 ### Follow-up
 
 The previous logs are empty. What now?
@@ -72,6 +75,9 @@ If it is OOMKilled, then the graph hides something. One reason is time. The grap
 The other reason is what we measure. The developer may show the .NET heap only. But the limit counts everything: heap, threads, native libraries and buffers.
 
 So I look for a large request just before the kill. Then I make the peak smaller, for example read the export as a stream. If the need is real, I raise the limit with a measured number.
+
+### Many people say
+"The graph may be wrong, so I double the memory limit." Perhaps the kills stop, and everybody is happy. But if a failed health check was the reason, nothing changes. If it was one big export, we wait for a bigger one. The status of the container tells us which case it is, in one minute.
 
 ### Follow-up
 
@@ -108,6 +114,9 @@ Third, I use a smaller image, so the start is quicker.
 
 And for the first two minutes, we limit requests at the gateway, so the running pods survive.
 
+### Many people say
+"I set the CPU target lower, so it scales earlier." This really wins some seconds. But the new pods still have no machine to run on, and there we lose minutes. A lower target also means more pods during the whole day, and we pay for them. First write down how long each step takes.
+
 ### Follow-up
 
 After the peak, the number of pods goes up and down all the time. What do you change?
@@ -138,6 +147,9 @@ Tonight, I can start a second replica, and then the drain continues.
 The short errors: when a pod is removed, two things happen at the same time. The app gets the stop signal, and the pod is taken out of the load balancing. The second one needs a moment. If the app stops immediately, some requests still arrive and fail.
 
 So I add a short wait before the stop, some seconds. And the app must stop taking new work, finish the open requests, and then exit. ASP.NET Core can do this if we give it enough time.
+
+### Many people say
+"I delete the last pod by hand, so the upgrade can go on." The node becomes free, that is true. But if it was the only copy, its users have no app until a new pod is ready. At the next upgrade, we wait at the same place. And the short errors on the other nodes aren't explained.
 
 ### Follow-up
 
@@ -170,6 +182,9 @@ After that, the app is quiet for a while. So the average is low, but the user wa
 I don't guess. The container metrics have a counter for throttled periods. I put it on the same graph as the slow requests. If both go up together, we have the reason.
 
 Then I test with a higher limit on one Deployment and compare the slowest requests before and after. If nothing changes, I was wrong, and I look at the database calls next.
+
+### Many people say
+"Yes, sixty percent is free, so I look at the database." The database is often the reason, and it may be here too. But there is a trap. When the app itself is stopped for a moment, its own clock keeps running. Then its measurements show slow database calls, although the database answered quickly.
 
 ### Follow-up
 

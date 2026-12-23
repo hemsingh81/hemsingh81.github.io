@@ -37,6 +37,9 @@ And a spike test jumps suddenly, like when a notification goes to all users. It 
 
 I start with the load test, and I write the goal down before I run it. Without a goal, people look at the result and simply say it looks good.
 
+### Many people say
+"A load test has many users, a stress test has more users, and a soak test takes longer." Nothing here is wrong. But it says how we run them, not what we want to know. Then people read the wrong result. After a soak test, the average time is less interesting than the memory line.
+
 ### Follow-up
 
 Which of these would you run in the pipeline for every release?
@@ -66,6 +69,9 @@ What one instance can do, I take from a test, not from a guess. Let's say one in
 But 12 is the number with no reserve. If we run in three zones and one zone fails, the other two must carry everything. So I need 12 in two zones, that means 6 per zone, 18 in total. That also gives room for short peaks.
 
 Then I do the same for the database. If each request holds a connection for 20 milliseconds, 2,000 times 0.02 is 40 busy connections. That is fine. If it holds one for the full 300 milliseconds, it is 600, and that is a serious problem.
+
+### Many people say
+"We use autoscaling, so I don't need to calculate." Autoscaling is useful on a normal day. But somebody must still set the smallest and the largest number of instances, and that needs this calculation. It also adds only web servers. The database still allows the same number of connections as before.
 
 ### Follow-up
 
@@ -97,6 +103,9 @@ Then the data. If the test uses one user and one product, everything comes from 
 Then partners. I can't send load to a payment partner without their agreement. So I use a simulated one. But it must answer like the real one: usually 400 milliseconds, sometimes three seconds, sometimes an error.
 
 At the end I check the test itself. I repeat a normal Monday from production. If the CPU and response times are close, I trust it.
+
+### Many people say
+"I record one user and play it back a thousand times at the same moment." The tool is fine, but this is one person copied a thousand times. The result can be wrong in both directions: too fast, because the product is always in the cache, or too slow, because all of them change the same row.
 
 ### Follow-up
 
@@ -133,6 +142,9 @@ In week five we rehearse. We run the full load, and we stop one zone on purpose.
 
 In the last week, no risky releases. On the day, we scale up before the start, because autoscaling is too slow for the first minute.
 
+### Many people say
+"For this day, we take ten times more servers." It is simple, and it helps if the web servers are the limit. But ten times more servers also open many more database connections. And the payment partner doesn't become bigger because we do. The weakest part decides, and nobody has looked for it.
+
 ### Follow-up
 
 In week four the test shows we reach only six times. What do you tell the management?
@@ -163,6 +175,9 @@ This also hides bad numbers. Say the system stops for ten seconds. In the test, 
 So I use a test with a fixed arrival rate, for example 500 requests per second, whatever happens. Tools like k6 can do that. And I measure from the moment when the request should have started, not from when it was sent.
 
 I also check the test machine. If its CPU or network was full, we measured the test tool and not our system.
+
+### Many people say
+"The test environment is smaller than production, so the numbers are different." This is often true, and it is good to mention it. But look at the direction. Smaller machines should normally give worse numbers. Here the test looks much better than real life, so there must be another reason.
 
 ### Follow-up
 

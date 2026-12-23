@@ -37,6 +37,9 @@ After about two months, we counted. Before, nearly all design proposals came fro
 
 I learned that being fast is not the same as being helpful. And I now ask for feedback every three months. I don't wait until someone is brave enough.
 
+### Many people say
+"My manager said that I work too hard and should take more breaks." Many say this, because real criticism feels dangerous in an interview. But it's praise, and Divya notices it at once. She still doesn't know how they react to a hard sentence. A small true story is less risky than a perfect one.
+
 ### Follow-up
 
 And feedback that you think is wrong? What do you do then?
@@ -70,6 +73,9 @@ So he was right, and I said it in the next team meeting, by his name.
 
 I learned to agree on the measure first. After that we worked together very well.
 
+### Many people say
+"We discussed it, and in the end I convinced him with good arguments." It may be true, and it sounds strong. But we don't hear what the colleague wanted, or why. If the candidate is right in every story, the interviewer asks herself how it feels to work next to this person.
+
 ### Follow-up
 
 And what if the test had shown no clear winner?
@@ -101,6 +107,9 @@ When I saw the alarm, I told the team at once: "This is my change, I am stopping
 Every database change is now tested on a copy with realistic size, and the pipeline stops scripts that would lock a large table. In the next year we had more than 90 changes and no stop.
 
 I learned to take a question like that as help, not as an attack.
+
+### Many people say
+"One project was late because the requirements changed all the time." Perhaps it happened exactly like this. But then it's the fault of somebody else, and Divya asked for their own. She will ask, "When did you notice it, and whom did you tell?" Often the real story begins there.
 
 ### Follow-up
 
@@ -135,6 +144,9 @@ The second team came by itself. The third said, "next quarter". I asked their ma
 
 I learned that people follow a benefit that they can see, not a good argument.
 
+### Many people say
+"I escalated it to management, and then the teams had to do it." Sometimes this is necessary, and it can work once. But the teams do only the minimum, and next time they answer more slowly. The question asks what the candidate can reach without an order from above.
+
 ### Follow-up
 
 When do you go to the manager above, and how do you do it without making enemies?
@@ -167,6 +179,9 @@ We agreed on two things. He marks which comments must be repaired before the rel
 The comments fell from around twelve to three or four per change, and we released two days earlier on average. We did not become friends, and that is fine.
 
 I learned to ask "what is this person afraid of?" before I decide that someone is difficult.
+
+### Many people say
+"I get on well with everybody, I've never had a difficult colleague." It's meant to sound friendly. But after some years at work, hardly anybody believes it. Divya may think that they avoid problems or don't notice them. The question is less about the other person and more about the candidate.
 
 ### Follow-up
 

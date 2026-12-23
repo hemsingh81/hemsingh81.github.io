@@ -38,6 +38,9 @@ In the third month, I bring you two pages. What is good. The three largest risks
 
 What I will not do is come with the solution of my last company in the first week.
 
+### Many people say
+"I check the architecture, and then I bring in best practices and modern tools." It shows energy. But the plan is ready before the person has seen the company, so it would fit any company. The teams notice this quickly. Often there was a good reason for the thing that looks old.
+
 ### Follow-up
 
 And what if you find something really dangerous in the first week?
@@ -71,6 +74,9 @@ And I look at the exit. Can we take out all our data in a normal format?
 
 So my recommendation today is: buy, and build only the special price rules, if they really are our strength. If both products fail on the hard cases, I will change my mind.
 
+### Many people say
+"Buy, because we should never build what already exists." For billing, this is often the right result. But it is a general rule, and the team will answer with its special cases. Without a test of these cases, nobody can say if the product fits. The CTO also can't defend a rule in front of disappointed developers.
+
 ### Follow-up
 
 The team is disappointed, they were looking forward to building it. What do you tell them?
@@ -102,6 +108,9 @@ I did not want to see it for too long. After eight months, I showed the numbers.
 We put seven of the services back together into one application with clear modules. That took ten weeks. In total, the mistake cost us maybe five months of work.
 
 Today I decide for the size we have, not for the size we hope for. And when I make a large decision, I write down which sign would show me that I am wrong, and I check it after three months.
+
+### Many people say
+"Once I chose the wrong library, but we replaced it in two days." It is honest, but too small. The CTO wants to hear how somebody behaves when a mistake is expensive and has their name on it. A very small example gives the feeling that the person is hiding the real one.
 
 ### Follow-up
 
@@ -140,6 +149,9 @@ The main risk is old data. So we begin with exactly that."
 
 Then I stop and wait for questions.
 
+### Many people say
+"Our core system uses old technology without support, so we must move to a modern cloud architecture." Every word may be true. But the board hears a wish of the IT department. People who don't understand a word often don't ask. They simply say, "Let us decide next time."
+
 ### Follow-up
 
 A board member asks: "Can you guarantee that it will cost twelve crore?"
@@ -170,6 +182,9 @@ Some steps help two goals. Small, automatic releases are faster and also safer. 
 But then the goals start to fight. No incidents at all would need a second copy of everything and very slow, careful changes. That is expensive and slow. So I would not promise zero. I would ask: how many minutes per month can our customers accept? For payments perhaps five, for reports two hours. Then we spend money where it counts.
 
 My proposal: in the first quarter, automatic releases and tests for the two systems with the most incidents, and we clean up the cloud cost. After three months I show you the numbers for all three goals. Then you decide where the next money goes.
+
+### Many people say
+"Yes, with good automation and a strong team we can reach all three." It sounds positive, and automation really helps. But the plan names nothing that we give up. Then each team decides that alone, under pressure and without telling anybody. The CTO finds out at the end of the year.
 
 ### Follow-up
 

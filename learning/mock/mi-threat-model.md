@@ -36,6 +36,9 @@ Then we ask at each boundary, "What can go wrong?" STRIDE helps us not to forget
 
 After that we rank the risks by chance and damage, and we take the top five. Each one gets a decision: fix, reduce, move or accept. Each fix becomes a normal task in the backlog, with an owner and a date. Without that, the session was only a nice talk.
 
+### Many people say
+"I take the STRIDE list and go through all six points for every component." STRIDE is a good help, and this way is complete. But a new team with ten components has sixty boxes to fill. After one hour they are tired, and the important risk gets the same two minutes as a small one.
+
 ### Follow-up
 
 When do you repeat the session?
@@ -67,6 +70,9 @@ I would go in steps. Step one is identity: multi-factor login for everybody, fir
 
 And I show progress with numbers: how many admins have permanent rights, and how many systems are still open to the whole network.
 
+### Many people say
+"Zero trust means never trust, always verify." The sentence is known and correct, but the director has probably heard it from the seller too. It doesn't show what is missing in this company. One concrete question works better: if one laptop is stolen today, which systems can it reach?
+
 ### Follow-up
 
 Developers complain that all these checks slow them down. What do you do?
@@ -97,6 +103,9 @@ Then I look at the fixes, not only at the risks. Sometimes one fix closes four r
 For the others, I look for cheap temporary help: close a port, reduce some rights, add an alert. What stays is written in a risk list, with a short text in business language, an owner and a date to look again.
 
 Important: I don't accept the risk myself. The business owner signs it, because the business has the damage. My job is to make the choice clear.
+
+### Many people say
+"I sort by severity and fix the five highest." It is a clear method, and better than no order. But the severity of a scanner doesn't know our business. It can't see that one system holds only test data. And the candidate forgets fifteen risks, which are still there and need a decision.
 
 ### Follow-up
 
@@ -131,6 +140,9 @@ Emma gets honest facts: what we know, what we don't know, and when we call again
 
 After the fix, we test the same mistake in all other features. Then we do a review without blame, and the tenant check moves to one central place.
 
+### Many people say
+"I look into the code first, to find the bug and fix it quickly." A technical person wants to help in this way. But while they read code, the reports may still be visible to others. A quick fix can also overwrite traces that we need later. And nobody has talked to Emma since her call.
+
 ### Follow-up
 
 The sales manager asks you to tell Emma that no data was seen, to calm her. What do you say?
@@ -161,6 +173,9 @@ So I collect evidence from the systems, not from memory. The pipeline is the bes
 Then I show who has rights in production, and the records of our regular reviews. We remove rights when people change teams. For emergencies, there is a special access: it needs a reason, it ends after some hours, it is logged, and someone checks it the next day.
 
 If I find a gap, I don't hide it. I tell the auditor, together with a plan and a date. Later, I automate the evidence.
+
+### Many people say
+"Yes, and every employee has signed the policy." It is good to have this, and the auditor will ask for it. But a signature shows that people know the rule, not that they followed it. The auditor will choose one change from March and ask who approved it. The answer must already exist then.
 
 ### Follow-up
 

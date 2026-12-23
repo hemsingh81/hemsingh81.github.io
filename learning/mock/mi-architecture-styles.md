@@ -40,6 +40,9 @@ I keep the door open. Each module has its own tables and a small public interfac
 
 I would change my mind if one part has a very different need from the first day, like heavy video processing.
 
+### Many people say
+"Microservices, because then we can scale later." A monolith can scale too: we run more copies of it. This answer solves a problem that may come in some years, and pays for it in the first six months. A new product rarely fails because it has too many users on the first day.
+
 ### Follow-up
 
 The CEO says that the big internet companies all use microservices. What do you answer?
@@ -77,6 +80,9 @@ Then I look at the history. I take the last fifty changes and count how many mod
 
 And I ask who owns each module.
 
+### Many people say
+"I look at the structure: each module has its own folder and its own project." Separate projects are a good sign, because the compiler can stop some wrong calls. But the compiler doesn't look into the SQL. One report can join the tables of three modules, and nobody notices it until a column changes.
+
 ### Follow-up
 
 May two modules share one database transaction?
@@ -107,6 +113,9 @@ With the strangler fig idea, I go in small steps. First I clean the border insid
 The difficult part is the data. During the move, exactly one side owns it and accepts writes. The other side gets a copy through events. When all is stable, the service has its own database.
 
 The last step: delete the old code and the old tables.
+
+### Many people say
+"When a module gets too big, we rewrite it as a service and switch at the weekend." Size alone is no reason, because one team can work well with a big module. After one large switch, all mistakes appear on the same Monday. And by then, new data is already in the new service, so going back is hard.
 
 ### Follow-up
 
@@ -143,6 +152,9 @@ With twelve developers, I would expect maybe four to eight deployments at the en
 
 Features continue during this time. Each month I show you two numbers: how many services an average feature touches, and how many days it needs to reach the customer.
 
+### Many people say
+"We need better automation, so that all forty services are released with one click." This takes away some pain, and quickly. But each feature still changes five services, five APIs and five sets of tests. Good automation can even hide the wrong borders, and then nobody asks about them any more.
+
 ### Follow-up
 
 The developers are proud of these services. How do you win them for this?
@@ -175,6 +187,9 @@ And we have new kinds of failures: slow networks, timeouts, messages that arrive
 We win reliability only with extra work. Services talk through queues, so the order is accepted even if the invoice service is down. Each service has its own data. Each call has a timeout and a fallback. Then a failure really stays in one place.
 
 A monolith is also not one machine. I can run it on six servers in three zones. Its real weakness is different: one bad piece of code, like a memory leak, is on all six.
+
+### Many people say
+"Yes, if one service is down, the rest continues to work." This is true for parts that nobody waits for, such as product suggestions in a shop. A checkout that waits for the price service stops together with it. A better answer says what the user still gets when one part is missing.
 
 ### Follow-up
 

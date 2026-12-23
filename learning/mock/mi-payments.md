@@ -35,6 +35,9 @@ Entries are never changed and never deleted. If we made a mistake, we add a new 
 
 The balance is the sum of the entries. For speed, I also store a balance and update it in the same database transaction. But the entries are the truth, and a check compares both every day.
 
+### Many people say
+"One balance column is enough, and we write every change to a log file." The candidate feels that history is needed, which is good. But a log is written separately, so a line can be missing after a crash. Nothing forces the log and the balance to agree. For money, the history must be the main data.
+
 ### Follow-up
 
 Which data type would you use for the amounts?
@@ -68,6 +71,9 @@ Then I send a key to the payment partner as well, because our own retry could al
 
 Disabling the button in the app is nice for the user, but it's not protection. The phone can restart, or the network can repeat the request.
 
+### Many people say
+"Before I pay, I check if there is already a payment for this order." The idea is near the right one, and it works in every test with one user. In real life, both requests check at the same moment and both find nothing. The database must refuse the second one, not an "if" in the code.
+
 ### Follow-up
 
 The customer really wants to buy the same thing twice. Do you block him?
@@ -97,6 +103,9 @@ Other payment types are different. An instant bank transfer can reach the receiv
 For the design this means: "successful" is not one state. I have authorised, captured, settled, refunded, and failed. In the ledger, captured money first goes to an account like "receivable from the payment partner". Only when the bank file arrives, I move it to the bank account.
 
 If a team forgets this, the shop sees money that is not there yet, and pays it out too early. That is a real loss.
+
+### Many people say
+"Yes, because the bank confirmed the payment." The bank did confirm something, but only that the customer has the money and that it is held. A held amount can also be released again, if nobody captures it in time. So a shop can have a successful message and still never get the money.
 
 ### Follow-up
 
@@ -128,6 +137,9 @@ Say the bank has four payments that we don't. I look at the times. Close to midn
 The money is real, so I book it, but to a suspense account. That is an account for money we can't explain yet. The customers must also get their orders or their money back today, so support gets the list.
 
 When the reason is clear, we make a correcting entry, and a second person approves it. Then I repair the cause. For example, we ask the bank about every payment that stays open too long. And this matching runs automatically each morning, with an alert.
+
+### Many people say
+"I find the four missing payments and insert them into the ledger." Then the numbers are equal, and everybody is calm. But nobody knows why they were missing, so tomorrow there may be six. And if they arrive late by themselves, they are in the ledger twice. The reason comes before the correction.
 
 ### Follow-up
 
@@ -161,6 +173,9 @@ I also listen for the partner's message, but I don't depend on it, because messa
 The customer sees: "We are checking your payment. Please don't pay again." That is better than a wrong answer.
 
 And there must be an end. After a fixed time, for example 30 minutes, we cancel or refund, or a person looks at it. The daily reconciliation is the last safety net.
+
+### Many people say
+"After a timeout I retry three times, and then I set it to failed." This is a normal pattern for reading data. Here, each retry can be a new payment, if it has no key. And after three timeouts we still know nothing. "Failed" would be a guess, written down like a fact.
 
 ### Follow-up
 

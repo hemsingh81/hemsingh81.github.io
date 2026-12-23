@@ -35,6 +35,9 @@ Now the storage. In five years we have six billion links. If one row is five hun
 
 What do the numbers tell me? Writes are easy. The read path decides the design. Every read is a simple lookup: give me the long address for this code. So I need a store that is good at reading by key, and a cache in front of it. I would also ask you if the one hundred to one guess is right.
 
+### Many people say
+"One hundred million a month is a lot, so we need a sharded NoSQL database." The number sounds huge until it is divided by the seconds of a month. The candidate has chosen the most complex part before the easy calculation. They also don't ask about the clicks. That number is much bigger, and the question didn't give it.
+
 ### Follow-up
 
 Which of these numbers would change your design the most if it was wrong?
@@ -65,6 +68,9 @@ There are two good ways. The first is a counter. Every link gets a unique number
 The second is a random code. I make seven random characters and insert them with a unique constraint in the database. If the code already exists, I try again. With so many free codes, this happens rarely.
 
 The counter has one weakness. The codes come in order, so a person can guess the next link and read links of others. So I would choose random codes here. They are simple, they need no counter service, and the database guarantees that no code is used twice.
+
+### Many people say
+"I generate a GUID and take the first seven characters." A full GUID is practically unique, so this feels safe. But the cut part is not. It has only the digits and the letters a to f, so seven characters give about 268 million codes. With one hundred million links a month, doubles come very soon.
 
 ### Follow-up
 
@@ -97,6 +103,9 @@ If I find the long address, I answer with a redirect. There is a choice. 301 mea
 
 For the statistics I put a small click event on a queue. Another process counts it later. The user never waits for the counting. The whole answer should need only a few milliseconds in our servers.
 
+### Many people say
+"The server finds the long URL in the database and redirects the user." This is the correct core, in one sentence. But the interviewer said "follow one click", so they want the decisions on the way. Which redirect code? What if the link is unknown? The difference between 301 and 302 decides if we see later clicks.
+
 ### Follow-up
 
 Why not simply add one to a counter in the same database row on every click?
@@ -126,6 +135,9 @@ The quick repair is a small cache in the memory of every web server. A link almo
 The second step is the edge. The CDN can keep the redirect for a few seconds and answer close to the user. Then most clicks never reach us. But I must then take the click numbers from the CDN logs, or the statistics are wrong.
 
 After the change I check two things: the CPU of that Redis node, and the response time of all the other links, because they suffered too.
+
+### Many people say
+"I add read replicas for Redis." This is not wrong: if the clients read from replicas, the load is shared. But every click still makes a network call for a value that almost never changes. With the next star, we need more replicas again. A short copy in each web server needs no network call at all.
 
 ### Follow-up
 
@@ -158,6 +170,9 @@ Some people say: take a hash of the long address and use the first seven charact
 Also, to find duplicates I need an index on long addresses, and I pay for it on every write.
 
 What I would offer is reuse inside one account: "You already have a link for this address. Use it again?"
+
+### Many people say
+"Yes, the same address gives the same code, so we save storage." It is tidy, and developers don't like doubles. But one row is only some hundred bytes, so the saving is small. The candidate thinks about data, while the question is about people: who may change, stop or count this link?
 
 ### Follow-up
 

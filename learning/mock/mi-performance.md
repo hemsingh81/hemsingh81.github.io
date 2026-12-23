@@ -35,6 +35,9 @@ I also ask where we measure. The server may say 200 milliseconds, but the custom
 
 Then I split the numbers: by page, by region, by customer. For example, maybe only customers with very long order histories are slow. In one total number you never see that.
 
+### Many people say
+"The users are probably right, maybe their internet is slow." The first half is good. But the second half moves the problem away from us before anybody has looked. If it was the network, people with a bad connection would complain, and others not. This can be checked, so it shouldn't be guessed.
+
 ### Follow-up
 
 We have ten servers, each with its own p99. Can I take the average of them?
@@ -66,6 +69,9 @@ In parallel, the slowest one decides. If each of four calls is slow in one perce
 
 Then I set timeouts that fit, for example 200 milliseconds, not the default of many seconds. And I decide what may be missing. If recommendations are late, we show the page without them. If the price is late, we can't.
 
+### Many people say
+"Five services and 500 milliseconds, so each one gets 100." The calculation is easy and looks fair. But it leaves nothing for the network and our own code. It also treats all services the same, although one may only read a cache and another one calculates a price. A budget should follow the real work.
+
 ### Follow-up
 
 One team says they can never do it in 200 milliseconds. What do you do?
@@ -95,6 +101,9 @@ I start with a trace of one slow request. It shows if the time is in the databas
 I check the numbers for these pools, and I take a thread dump, which shows what every thread is doing. If a hundred threads wait on the same lock, I have my answer.
 
 One trap is containers. An average of twenty percent over a minute can hide short moments where the container hits its CPU limit and is stopped. So I also look at the throttling number.
+
+### Many people say
+"The CPU is low, so the server is fine, and the problem must be the network." The network is possible, but it is only one of many places to wait. The server can still be the problem with a quiet CPU. A request that stands in a queue uses no CPU at all.
 
 ### Follow-up
 
@@ -129,6 +138,9 @@ In one project, it was a finance report. It read the full order table, filled th
 
 But I want proof. So we moved the report to two o'clock for one day. The slow time moved too. Then we ran it on a read replica, a second copy for reading. The p95 at eleven fell from four seconds to 300 milliseconds. And we added a rule: no big report on the main database.
 
+### Many people say
+"At eleven we have many users, so I would scale out at that time." It could be true, and it is easy to check with the traffic numbers. But if the shared database is the narrow place, more application servers open more connections to it. Then the twenty minutes can become worse.
+
 ### Follow-up
 
 And if you find nothing that starts at eleven?
@@ -158,6 +170,9 @@ The reason is that requests don't arrive evenly. Sometimes three come together, 
 There is a simple formula for one server with random arrivals. The response time is the working time divided by the free part. Take ten milliseconds of work. At fifty percent it takes 20 milliseconds. At ninety percent, 100. At 99 percent, about one full second. So ten percent more traffic makes it ten times slower.
 
 Real systems have many cores, so the exact numbers are better, but the shape is the same. I plan for sixty to seventy percent at the normal peak. Then a failed server or a busy hour doesn't hurt us.
+
+### Many people say
+"Ninety plus ten is ninety-nine or a hundred, so it is close, but it works." The addition is fine for a bucket of water. Requests are not like water, because they come in groups. Also, ninety percent is an average, so there are already seconds today when the server is completely full.
 
 ### Follow-up
 

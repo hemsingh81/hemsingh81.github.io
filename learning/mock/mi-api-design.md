@@ -30,6 +30,9 @@ seconds: 120
 
 I begin with the partner, not with our tables. What do they do every day? They create an order, look at its state, and sometimes cancel it. From this I get the resources. I have "orders", and each order has "shipments". The addresses are nouns, and the HTTP methods say the action. POST creates an order, GET reads it, and PATCH changes a part of it. For cancel, I create a cancellation under the order, because it has its own rules and a reason. Then I write the contract as an OpenAPI file, before any code. The partner can read it, and can even test against a mock, which is a pretended server. If a name is not clear, a change costs five minutes now, and months later. I don't show our database columns, because then we can never change the database. In the same first version, I decide how partners sign in, how many calls they can make, and how an error looks. These are hard to add later.
 
+### Many people say
+"I make one endpoint for each table, with GET, POST, PUT and DELETE." It's quick to build and looks tidy. But now the partner must know which three calls make one order, and in which sequence. Our rules move into their code. If their second call fails, we have half an order.
+
 ### Follow-up
 
 Is the PUT method just another way to update, the same as PATCH?
@@ -54,6 +57,9 @@ seconds: 120
 ### Good answer
 
 First, there is always a limit. If the client doesn't give a page size, I choose one, and there is a maximum. The simple way is page number and offset. It is fine for a small admin screen. But for page one hundred thousand, the database must walk over all the rows before it, so it gets slower and slower. Also, if a new order arrives during reading, rows move, and the client can see one row twice or miss one. So for this list I use a cursor. The answer contains a "next" value, and it means "continue after this row". In the database, I sort by created date and id, and I ask for the rows after the last one. With a good index, page one thousand is as fast as page one. The id is important, because two orders can have the same date. If a partner really wants all five million, I offer an export file, and later only the changes.
+
+### Many people say
+"With page number and page size, and an index on the date." For the first pages this is fine, and the index helps with sorting. But the database must still walk past all the rows it skips, also with an index. A test with page one doesn't show the problem.
 
 ### Follow-up
 
@@ -80,6 +86,9 @@ seconds: 120
 
 The gateway is one front door for all our APIs. It does the work that is the same for everybody. It checks the token, limits the number of calls, routes to the right service, and ends the TLS connection. A backend for frontend, or BFF, is different. It serves one type of client. The mobile home page needs a small answer from four services. The mobile BFF calls these four, takes only the needed fields, and returns one answer. The frontend team usually owns it, so they can change a screen without waiting for others. Do we need both? Not always. With one web client and three services, a gateway is enough. When mobile and web pull the API in different directions, I add a BFF behind the gateway. In both, I refuse business rules. If the discount is calculated in the gateway, then a partner or a batch job that uses another way gets a different price.
 
+### Many people say
+"The gateway is for security, the BFF is for the frontend, and it's best practice to have both." The first part is roughly right. But every step on the way must be deployed, watched and repaired. With only one web client, a BFF often just passes the calls on and changes nothing.
+
 ### Follow-up
 
 Services behind the gateway: can they trust every call, because the gateway checked the token?
@@ -105,6 +114,9 @@ seconds: 150
 
 Now, I bring the old field back. Users see empty prices, so the discussion comes later. I roll back the release, or I return both names, the old and the new. I can't ask people to update the app, because many keep an old version for months. Then I look at how it could happen. For the future, we agree on a simple rule. Adding an optional field is fine. Renaming, removing or changing the meaning of a field is a breaking change. For a rename, we add the new field, keep the old one, tell the clients, and measure who still uses the old one. When the use is close to zero, we remove it on an announced date. If the change is really big, we make version two and run it next to version one. I also add a check in the pipeline. It compares the new OpenAPI file with the last one and stops the release when something is removed.
 
+### Many people say
+"The app team must use the new name and release a new version today." They will do it, but it helps only the people who install the update. The app stores usually check a new version first, too. And nobody has asked yet who else reads the old field, for example a partner.
+
 ### Follow-up
 
 Where do you put the version: in the address or in a header?
@@ -129,6 +141,9 @@ seconds: 120
 ### Good answer
 
 I understand the wish. But the status code is not only for the client developer. The gateway, the monitoring, the caches and the retry libraries all read it. If everything is 200, the dashboard is green while customers can't pay. A cache could even store an error as a good answer. And a retry library doesn't know that it should try again. So I use the codes with their normal meaning. Codes in the 400 group say "the request has a problem, change it". Codes in the 500 group say "we have a problem, maybe try later". And 429 says "too many calls, wait". The team's wish for one simple form is still good. So all errors use one format. There is a standard for it, called Problem Details. It has a type, a title and a status, and we add an error code that never changes, and a trace id. The support team can search with this id. The stack trace never goes out.
+
+### Many people say
+"It's wrong, because REST says that you must use the status codes." The result is right, but a rule doesn't convince this team. They had a real wish: errors that are easy to handle. Show them what hurts. Most HTTP libraries will treat their failed payment as a success, so their code for errors never runs.
 
 ### Follow-up
 

@@ -1,1 +1,3 @@
 .DS_Store
+# The open CV files stay on this computer; assets/lock-cv.mjs makes the locked copies
+/cv/

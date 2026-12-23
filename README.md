@@ -18,7 +18,7 @@ python3 -m http.server 8765
 | To change | Edit | Then run |
 |---|---|---|
 | Home page content | `index.html` | (nothing) |
-| Downloadable CV (no phone number) | `cv/index.html` | `./cv/build.sh` → `assets/Hem_Singh_CV.pdf` |
+| CV, locked with a password (no phone number) | `cv/` (only on my computer, not in git) | `./cv/build.sh`, then `node assets/lock-cv.mjs` → `assets/cv.lock` and `learning/notes/cv.lock`; opened by `cv.html` and the Learning Lab |
 | Link-preview image | `og/index.html` | `./og/build.sh` → `assets/img/og-card.jpg` |
 | Icons | `assets/img/icons.svg` | (nothing) |
 | Visitor counter | `GOATCOUNTER_CODE` in `assets/js/main.js` | (nothing) |

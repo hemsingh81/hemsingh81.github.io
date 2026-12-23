@@ -30,6 +30,9 @@ seconds: 120
 
 I ask four things. How much data do we have? How many reads and writes per second? Which exact queries do we need? And which data must change together? One relational database can carry a lot, more than most projects need. For a normal business system, my default is relational. I get joins, transactions, constraints, and I can ask new questions next year. NoSQL is a good choice when I know my queries, most of them go by a key, and the size or the write load is very big. It also helps when each item has a different form, such as a product catalogue. And NoSQL is not one thing. There are document, key-value, wide-column and graph databases. A shopping cart is good in a key-value store, but a graph is better for "friends of friends". In your app, I would keep payments relational, and maybe put the live order status into Cosmos DB. The price is one more system to run, so I need a real reason.
 
+### Many people say
+"NoSQL is faster and scales better than SQL, so I agree." Some NoSQL databases do scale very well, but only for queries that fit the key. The candidate accepts the reason of the colleague without asking how big the project is. Many projects never reach a size where this matters.
+
 ### Follow-up
 
 Can Cosmos DB do transactions?
@@ -54,6 +57,9 @@ seconds: 150
 ### Good answer
 
 I look at the queries first. Common ones are "show my orders" and "show this order" for a customer. So I choose customer id. There are very many customers, so the data and the load spread well. All orders of one customer are in one logical partition, and this list is a cheap read from one place. I say no to the order date, because all writes of today go to the same partition. I say no to the city or the status too. There are only a few values, and one big city would get most of the load. Also, one logical partition has a size limit, twenty gigabytes when I last checked, and a big city could reach it. Now the restaurants also want "my open orders". With customer id as the key, this query must ask all partitions. So I use the change feed to write a second container, with restaurant id as the key. The restaurant screen is maybe a second late.
+
+### Many people say
+"I take the order id, because it is unique and spreads perfectly." The spreading is really perfect, and reading one order is cheap. But "show my orders" is on the first screen of the app. With this key, that list must ask every partition. A good key serves the load and the queries.
 
 ### Follow-up
 
@@ -80,6 +86,9 @@ seconds: 120
 
 My rule is simple. Data that we read and change together goes together, if it stays small. An order has maybe five items. We always show them with the order, and they never live alone. So they go inside the order document. The reviews of a restaurant are different. There can be fifty thousand. If I put them inside the restaurant, the document grows without end. It will reach the size limit, and before that, every change gets more expensive, because the cost depends on the document size. So each review is its own document, with the restaurant id as partition key, and I read them page by page. In the restaurant, I keep only the average and the number. I also copy the restaurant name and the price into the order. This is not a mistake. The order must show the price of that day, also when the menu changes. But some copies must be updated later, so I write down which ones.
 
+### Many people say
+"In NoSQL we put everything into one document, because there are no joins." For the order and its items, this is right. For reviews it hurts in one more way: many customers write at the same time, and all of them change the same document. Then a save can fail with a conflict, or one review overwrites another.
+
 ### Follow-up
 
 The customer places an order, and the next page says "no orders". Which consistency level do you think of?
@@ -105,6 +114,9 @@ seconds: 150
 
 Thirty percent in total, but errors: that sounds like a hot partition. The throughput is divided between the physical partitions. If one partition gets most of the calls, it is full, while the others sleep. So I open the metrics and look at the use per partition, not at the average. Then I find the key value behind it. Maybe one very popular restaurant has half of all orders tonight. For this evening, I check that the client waits and tries again. The SDK does this normally. I can raise the throughput, but it is shared between all partitions, so most of it goes to the quiet ones. There is also a maximum for each physical partition. A cache for the menu of this restaurant probably helps more, if the reads are the problem. After the festival I repair the real cause. I can add a number to the key, so one big restaurant is spread over ten partitions.
 
+### Many people say
+"The errors say too many requests, so I increase the throughput." The message really sounds like that. But the second number in the question, thirty percent, doesn't fit. If capacity was the problem, the total would be near the limit. Two numbers that don't fit together are the best clue here.
+
 ### Follow-up
 
 How do you find such a problem before the next festival?
@@ -129,6 +141,9 @@ seconds: 120
 ### Good answer
 
 I would say that the schema has only moved. The database doesn't check it any more, so our code must do it. Imagine that last year the phone was one text, and today it is a list. The old documents still have the text. The mobile backend knows both, but the reporting job doesn't, and it fails at night. I put a schema version into each document. When the code reads an old version, it changes it to the new form in memory. When it saves, it writes the new form. For documents that nobody opens, a background job changes them in small groups. After that, I remove the old code, because if we never do, after three years we have seven forms. I also check documents before saving, with clear rules in the code. And there is a bigger migration. If the business wants a new query, the partition key can be wrong for it. Then I need a new container or a second copy.
+
+### Many people say
+"Yes, that is the big advantage, we just add a new field." Adding a field is really easy. The trouble comes when a field is renamed, split or gets a new meaning. Then no error appears in the database. A report simply shows wrong numbers, and somebody notices it weeks later.
 
 ### Follow-up
 

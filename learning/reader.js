@@ -804,10 +804,27 @@
     if (was === "play") go(i); else { state = "pause"; draw(); }
   };
   // The player is there from the start, with the length of the chapter; one press starts it
+  const held = {
+    get: (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+    set: (k, v) => { try { if (v) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); } catch (e) { /* private mode */ } },
+  };
+  const partNow = () => (window.LabStudy ? LabStudy.partNow() : null);      // the open part in study mode
+  const slugNow = () => location.hash.slice(1).split("/")[0];
+  const keepPlace = () => {
+    if (movie) return held.set("lab-film", i > 1 && i < items.length - 1 ? { id: movie.id, k: i } : null);
+    if (!pane || solo || fresh || !pane.isConnected || !pane.querySelector(".listen-btn")) return;
+    if (state !== "stop") { let k = i; while (k > 0 && items[k].say.length < 25) k--; held.set("lab-voice", { s: slugNow(), p: partNow(), say: items[k].say, i: k }); }
+    else if ((held.get("lab-voice") || {}).s === slugNow()) held.set("lab-voice", null);
+  };
+  // Another tab, another app or a locked phone: the voice and the film stop, and the place is kept
+  const away = () => { if (state === "play") { pause(); note = "Paused while you were away. Press play to go on"; draw(); } keepPlace(); };
   const greet = () => {
     const p = detail.querySelector(".pane");
     if (state !== "stop" || movie || startFilm || !p || !p.querySelector(".prose > :not(.note-loading)")) return draw();
     load(p); fresh = true;
+    // Stopped in the middle last time, also before a reload: the player waits at that sentence
+    const h = held.get("lab-voice"), at0 = h && h.s === slugNow() && h.p === partNow() ? items.reduce((a, x, k) => (x.say === h.say && (a < 0 || Math.abs(k - h.i) < Math.abs(a - h.i)) ? k : a), -1) : -1;
+    if (at0 > 0) { i = at0; state = "pause"; fresh = false; note = "Press play to go on where you stopped"; }
     if (box.hidden && !cfg.shut && p.querySelector(".listen-btn")) { box.hidden = false; fillVoices(); }
     draw(); if (!box.hidden) place(cfg.x, cfg.y);
   };
@@ -822,7 +839,7 @@
     }
     if (movie && !startAt && !startEx) {
       if (mode === "natural" && !worker) startWorker();
-      if (state !== "pause") return go(0);
+      if (state !== "pause") { const k = movie.from || 0; movie.from = 0; return go(k < items.length ? k : 0); }
       if (items[i].ask) return go(i);
     }
     if (startEx) {
@@ -994,7 +1011,7 @@
   const film = (m) => { unlock(); startAt = startEx = null; startFilm = m; box.classList.add("cinema"); open(); };
   const say = (k, text) => { if (!movie) return; if (text) { items[k].say = text; forget(); regroup(); } note = ""; go(k); };
   const explain = (h) => { unlock(); startAt = null; startEx = h; open(); };
-  const close = () => { const f = movie || startFilm; stop(); startAt = startEx = startFilm = null; if (movie) { const m = movie; movie = null; m.closed(); pane = null; items = []; i = 0; solo = false; forget(); clock(); draw(); } box.hidden = true; place(cfg.x, cfg.y); showSpeed(false); if (f) greet(); };
+  const close = () => { const f = movie || startFilm; if (movie) keepPlace(); stop(); startAt = startEx = startFilm = null; if (movie) { const m = movie; movie = null; m.closed(); pane = null; items = []; i = 0; solo = false; forget(); clock(); draw(); } box.hidden = true; place(cfg.x, cfg.y); showSpeed(false); if (f) greet(); };
   const showCast = (on) => {
     panel.hidden = !on; $('[data-p="cast"]').setAttribute("aria-expanded", on);
     if (!on) return;
@@ -1070,7 +1087,8 @@
     if (!box.hidden && state === "stop" && !startFilm && !detail.querySelector(".listen-btn, .prac-pane")) { box.hidden = true; place(cfg.x, cfg.y); }     // nothing to listen to here
   }).observe(detail, { childList: true });
   document.addEventListener("lab-mode", sync);
-  addEventListener("pagehide", () => synth && synth.cancel());
+  document.addEventListener("visibilitychange", () => { if (document.hidden) away(); });
+  addEventListener("pagehide", () => { away(); if (synth) synth.cancel(); });
   if (navigator.mediaSession) [["play", () => play()], ["pause", pause], ["stop", stop], ["previoustrack", () => part(-1)], ["nexttrack", () => part(1)], ["seekbackward", () => skip(-10)], ["seekforward", () => skip(10)]].forEach(([a, f]) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) { /* not supported */ } });
 
   if (!cfg.first) { cfg.first = 1; cfg.pin = true; save(); }        // pinned from the start; "Float" is remembered after that

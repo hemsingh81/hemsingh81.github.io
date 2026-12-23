@@ -35,6 +35,9 @@ There is a price. My servers now hold state, because each phone is connected to 
 
 So I use WebSocket for live messages, typing signs and read marks. I still use normal HTTP for things like login, old history and picture upload. And if WebSocket is blocked in some company network, long polling is a fallback: the server holds the request open until there is news. SignalR in .NET does this choice for us.
 
+### Many people say
+"We need WebSocket because it's faster than HTTP." There is some truth in it, because each message carries less extra data. But the main point is who may speak first. People who only think of speed also send big picture uploads through the WebSocket, where plain HTTP is simpler.
+
 ### Follow-up
 
 Does round robin in the load balancer still work well here?
@@ -66,6 +69,9 @@ Server one looks there and sends the message to server seven, through a broker s
 
 If the push gets lost on the way, nothing bad happens, because the message is already saved. When Usha's phone connects or notices a gap, it asks for everything it missed. So the live push is for speed, and the store is for safety.
 
+### Many people say
+"Every server listens to one Redis channel, and all messages go there." It's quick to build and works with a few servers. With a hundred servers, each one reads everything, mostly for phones that it doesn't have. And Redis pub/sub keeps nothing: if server seven is away for a second, the message is gone.
+
 ### Follow-up
 
 And if Usha is offline?
@@ -95,6 +101,9 @@ Now the doubles. A phone in a train sends a message, and the network breaks befo
 And nothing gets lost, because of the numbers. If the phone has 57 and now gets 59, it knows that 58 is missing. It asks: "Give me everything after 57."
 
 So we deliver at least once, and we remove doubles with the id. To the user it looks like exactly once.
+
+### Many people say
+"We use Kafka, it guarantees the order and exactly once." Kafka keeps the order, but only inside one partition. And its promises begin at our servers, not on the phone. When the phone in the train sends the same message again, Kafka sees a second, new message.
 
 ### Follow-up
 
@@ -129,6 +138,9 @@ The third is the release. Before a server stops, it drains: it takes no new phon
 
 I would also use smaller servers, so that one crash moves fewer phones.
 
+### Many people say
+"We make the login service bigger, so it can take two hundred thousand logins." More capacity helps today. But then we pay the whole year for one minute on release day, and with more users the minute gets worse. We make this wave ourselves, so we can also avoid it.
+
 ### Follow-up
 
 How do you decide how many connections one server should hold?
@@ -159,6 +171,9 @@ So the phone sends a small heartbeat, for example every thirty seconds. In Redis
 This means that the dot can be wrong for about a minute. That is fine.
 
 Now the cost. If Radha has five hundred contacts and I tell all of them about each change, one tunnel makes a thousand messages. With millions of users, presence would cost more than the chat itself. So I tell only people who have Radha's chat or her name on the screen now. All others get the state when they open the page.
+
+### Many people say
+"The phone sends a heartbeat every second, then the dot is always exact." A heartbeat is the right idea. But a signal every second uses a lot of battery, and millions of users make millions of messages per second for a small dot. Ask first how exact it must be. A dot that is a little late hurts nobody.
 
 ### Follow-up
 

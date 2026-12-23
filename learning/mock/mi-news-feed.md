@@ -38,6 +38,9 @@ This tells me one thing. Reading the feed must be very cheap. I can do more work
 
 One number is still missing: how many followers does a person have? If the average is two hundred, one hundred and twenty posts become twenty-four thousand feed entries per second. But the average hides a few people with millions of followers, and they will be the hard part.
 
+### Many people say
+"Fifty million users is very big, so we need microservices, Kafka and Redis." These tools may come later. But the question asked for reads and writes, and this answer has no number. Nobody can now say if a tool is too much or too little. Two rough guesses would already help.
+
 ### Follow-up
 
 Must a new post be visible to all followers immediately?
@@ -69,6 +72,9 @@ I store only the id, not the text. If the writer edits the post, I change one pl
 
 The other way is fan-out on read. We do nothing at post time, and collect the newest posts of all two hundred people when you open the feed. This saves writes, but each open is slow and heavy. With fifty reads for one write, I choose the first way.
 
+### Many people say
+"When a user opens the app, I select the newest posts of all the people they follow." It is correct, and for a small app it is even the best start. But here this query runs thousands of times per second at the peak. The same sorting work is done again and again.
+
 ### Follow-up
 
 Half of our users have not opened the app for months. Do you also fill their feeds?
@@ -98,6 +104,9 @@ So I use a mix. For normal people I keep fan-out on write. For very large accoun
 When you open your feed, I read your ready list, and then I check which stars you follow. I take their newest posts from the cache and merge them by time.
 
 This makes a read a little more expensive, but it saves thirty million writes. The star's posts are now read by many people at once, so I keep them in several cache copies and in the memory of the servers. The limit of one hundred thousand is only a start. I would tune it with real measurements.
+
+### Many people say
+"I add more workers, then the thirty million writes are faster." It works for one star. But when ten stars post during the same match, the work is there ten times. And most of these followers will not open the app in the next hour, so much of the writing helps nobody.
 
 ### Follow-up
 
@@ -130,6 +139,9 @@ I also give each message an end time. A score that is forty minutes old should b
 
 Now the doubles. The queue delivers at least once. A worker sends the push and crashes before it confirms, so another worker sends it again. I give each notification a unique id and save "sent" for person and id. On the phone, the same id can also replace the older one.
 
+### Many people say
+"We need more consumers on the queue." Sometimes this is right. But the answer comes before any look at the queue, and it says nothing about the doubles. Late and double can also be connected: a slow worker doesn't confirm in time, and the queue gives the message to a second one.
+
 ### Follow-up
 
 Can you promise that a push is shown exactly once?
@@ -153,13 +165,16 @@ seconds: 120
 
 ### Good answer
 
-Many people say: run the fan-out again, and remove the id from every list. It takes minutes, it can fail in the middle, and in this time people still see the post.
+The first idea is to run the fan-out again and remove the id from every list. That takes minutes, it can fail in the middle, and in this time people still see the post.
 
 My rule is: the list is only a suggestion. The truth is checked when we read. When you open the feed, I take the ids from your list and load the posts. A deleted post is not found or is marked as deleted, so I skip it. Then I check the block list, both ways, and the privacy setting. If the writer has blocked you, you do not see the post.
 
 The old ids in the lists do no harm. They fall out when newer posts arrive, or a slow job removes them at night.
 
 Two places are easy to forget. The post cache must be cleared for this post, and the picture must be removed from the CDN. And if a notification was already sent, opening it must run the same check.
+
+### Many people say
+"I set a deleted flag on the post, and the feed doesn't show it." For a delete, this is a good start. But a block is different. The post still exists and most people may see it. Only one person may not. A flag on the post can't say that, so the check needs both people.
 
 ### Follow-up
 
