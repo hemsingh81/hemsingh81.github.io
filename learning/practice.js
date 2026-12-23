@@ -34,7 +34,7 @@ window.LabPractice = ((c) => {
   let left = () => {};                              // stops timers and the microphone when you leave the page
   let turn = 0;
   const enter = () => { left(); left = () => {}; return ++turn; };
-  window.addEventListener("hashchange", () => { if (!/^#(mock|labs)\//.test(location.hash)) { enter(); } });
+  window.addEventListener("hashchange", () => { if (!/^#(mock|labs)(\/|$)/.test(location.hash)) enter(); });
 
   /* ---------- The two lists ---------- */
   let mocks = store.get("lab-mock", {});            // id -> { t, p: last %, best, n: times }
