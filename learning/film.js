@@ -237,10 +237,11 @@
   const room = (wall = "#dfe7ea", floor = "#b9c6cc", { sky = "#bfe0f2", extra = "" } = {}) => `<rect width="640" height="400" fill="${wall}"/><path d="M0 250H640V400H0Z" fill="${floor}"/>${sky ? windowOf(500, 24, sky) : ""}${extra}<rect width="640" height="400" fill="url(#fl-room)"/>`;
   // People behind a table; one to six names. more: { name: { tired: true } }
   const talk = (back, names, { more = {}, extra = "", tea = true, y = 326, col } = {}) => { const X = [[320], [210, 430], [130, 320, 510], [92, 244, 396, 548], [72, 196, 320, 444, 568], [58, 163, 268, 372, 477, 582]][names.length - 1], s = [1.36, 1.3, 1.22, 1.1, 0.92, 0.78][names.length - 1]; return `${back}${names.map((n, k) => who(n, X[k], y - 64 * Math.min(1, s), s, more[n])).join("")}${table(y, col)}${tea ? cups(...X.slice(1).map((x, k) => (x + X[k]) / 2 - 11)) : ""}${extra}`; };
+  const link = (l, later) => { const [a, b] = l.split(">"), [x1, y1, w1, h1] = places.get(a), [x2, y2, w2, h2] = places.get(b), dx = x2 - x1, dy = y2 - y1, f = (w, h) => Math.min(dx ? w / Math.abs(dx) : 9, dy ? h / Math.abs(dy) : 9), p = f(w1, h1), q = f(w2, h2); return wire(`${a}-${b}`, x1 + dx * p, y1 + dy * p, x2 - dx * q, y2 - dy * q, [a, b].some(later) ? "h" : "").replace("<path", `<path data-auto="${l}"`); };
   // Boxes in 4 columns and 4 rows, and lines between them: system({ pay: [1, 2, "Payments", "💳"] }, ["pay>pickup"]); a line has the id "pay-pickup"
   const system = (boxes, lines = [], extra = "", back = grid()) => {
     const top = Object.entries(boxes).map(([id, [c, row, label, icon = "", o = {}]]) => (o.drum ? drum : node)(id, 92 + (c - 1) * 152, 70 + (row - 1) * 88, label, { icon, w: Math.min(146, Math.max(96, T(label, 18.5) + (icon ? 58 : 34))), ...o })).join("");
-    const wires = lines.map((l) => { const [a, b] = l.split(">"), [x1, y1, w1, h1] = places.get(a), [x2, y2, w2, h2] = places.get(b), dx = x2 - x1, dy = y2 - y1, f = (w, h) => Math.min(dx ? w / Math.abs(dx) : 9, dy ? h / Math.abs(dy) : 9), p = f(w1, h1), q = f(w2, h2); return wire(`${a}-${b}`, x1 + dx * p, y1 + dy * p, x2 - dx * q, y2 - dy * q, [a, b].some((x) => ((boxes[x] || [])[4] || {}).c === "h") ? "h" : "").replace("<path", `<path data-auto="${l}"`); }).join("");
+    const wires = lines.map((l) => link(l, (x) => ((boxes[x] || [])[4] || {}).c === "h")).join("");
     return back + wires + top + extra;
   };
   const num = (id, x, y, n, t, { fill = "#fffdf6", ink = "#22303c", c = "h" } = {}) => { const W = Math.max(T(n, 40), T(t, 18)) + 40; return g(id, x, y, `<rect x="${-W / 2 + 2}" y="-42" width="${W - 4}" height="92" rx="16" fill="#0003"/><rect x="${-W / 2}" y="-47" width="${W}" height="92" rx="15" fill="${fill}"/>${text(0, 0, n, { size: 40, w: 800, fill: ink })}${text(0, 29, t, { size: 18, w: 600, fill: ink })}`, { c }); };
@@ -368,5 +369,80 @@
       end: () => { if (box) { $(".fl-end").hidden = false; $(".fl-end .main").focus({ preventScroll: true }); } },
     });
   };
-  window.LabFilm = { films, team, people, open };
+
+  /* ---------- 4. The kit: a film written as a short text (chapter-film skill) ----------
+     # slug | 🧳 | Title one / Title two       then scenes (@title, @stall, @place, @map, @compare, @decide, @lesson) with their lines:
+     "- spoken by the storyteller" or "r: / j: / p: spoken at the tea stall", each with {what changes in the picture}. */
+  const TRIO = ["raghunandan", "jyotsna", "phoolchand"], BY = { r: TRIO[0], j: TRIO[1], p: TRIO[2] };
+  const PAL = [["#e8e0ee", "#bcaec6"], ["#dfeae6", "#aec6bd"], ["#f0e3dc", "#cfae9f"], ["#e4e8f0", "#b6c0d2"], ["#efe8d8", "#c9b48f"], ["#e3ebe6", "#b9c9bf"], ["#f3e2c4", "#dcc095"], ["#e0e9ee", "#aabfcb"]];
+  const DARK = ["#5a2f4a", "#2f4a5a", "#3d3a66", "#35543f", "#5a3d2a"];
+  const emo = (e, x, y, size) => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle">${e}</text>`;
+  const isEmo = (w) => /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(w || "") && !/[a-z]/i.test(w);
+  const two = (s, n) => { if (s.length <= n || !s.includes(" ")) return [s]; const W = s.split(" "); let best = 1, d = 1e9; for (let k = 1; k < W.length; k++) { const x = Math.abs(W.slice(0, k).join(" ").length - W.slice(k).join(" ").length); if (x < d) { d = x; best = k; } } return [W.slice(0, best).join(" "), W.slice(best).join(" ")]; };
+  const card = (id, x, y, t, o = {}) => { const L = two(t, o.n || 30), size = Math.min(o.size || 23, (o.max || 560) / (Math.max(...L.map((l) => l.length)) * 0.56)); return sign(id, x, y, L, { fill: "#ffe08a", ...o, size, c: "h" }); };
+  const KIT = {
+    title: (h, S) => { const E = h.split(/\s+/), n = E.length, size = [150, 128, 104, 88][n - 1] || 80, X = E.map((_, k) => 320 + (k - (n - 1) / 2) * (size + 34)); return { X, y: 326, size, svg: () => `<rect width="640" height="400" fill="${S.pal[0]}"/><path d="M0 286C160 262 300 296 440 280S600 270 640 284V400H0Z" fill="${S.pal[1]}"/><rect width="640" height="400" fill="url(#fl-room)"/><rect x="60" y="14" width="520" height="116" rx="18" fill="${S.dark}"/>${S.t.map((l, k) => text(320, 60 + k * 46, l, { size: fit(l, 38, 480), w: 800, fill: k ? "#ffd54a" : "#fff", id: "t" + (k + 1) })).join("")}${things(E.map((e) => ({ e })), X, 326, size)}` }; },
+    stall: (h, S) => ({ svg: () => talk(stall(), TRIO, { extra: kettle() }), at: { y: 56 } }),
+    place: (h, S) => { const P = h.split("|").slice(1).map((x) => { const m = x.trim().match(/^(\+?)\s*(\S+)\s*(.*)$/); return { e: m[2], t: m[3], c: m[1] ? "h" : "" }; }), n = P.length, X = [[320], [190, 450], [125, 320, 515], [92, 244, 396, 548]][n - 1], size = [160, 150, 128, 108][n - 1]; if (n > 4) S.bad("at most 4 things"); return { X, y: 304, size, at: { y: 66 }, svg: () => room(S.pal[0], S.pal[1], { sky: "" }) + things(P, X, 304, size) }; },
+    map: (h, S) => {
+      const B = {}, W = []; h.split(";").forEach((ch) => { const ids = ch.split(">").map((x) => { const m = x.trim().match(/^(\+?)([a-z]\w*)\s*(\S*)\s*(.*)$/); if (!m) return S.bad(`box "${x}"`); if (!B[m[2]]) B[m[2]] = { e: isEmo(m[3]) ? m[3] : "", t: isEmo(m[3]) ? m[4] : `${m[3]} ${m[4]}`.trim(), c: m[1] ? "h" : "" }; return m[2]; }); ids.slice(1).forEach((b, k) => W.push(`${ids[k]}>${b}`)); });
+      const col = {}, ins = (id) => W.filter((w) => w.endsWith(">" + id)).map((w) => w.split(">")[0]), depth = (id, path = []) => { if (col[id] != null) return col[id]; const a = ins(id).filter((x) => !path.includes(x) && x !== id); const d = a.length ? Math.max(...a.map((x) => depth(x, [...path, id]))) + 1 : 0; if (!path.length) col[id] = d; return d; };
+      const ids = Object.keys(B); ids.forEach((id) => depth(id)); const most = Math.max(...ids.map((id) => col[id])), at = {};
+      if (most > 3) { if (ids.length > most + 1) S.bad("more than 4 boxes one after the other: only a simple chain can be so long"); ids.forEach((id) => { const d = col[id]; at[id] = [92 + (d < 4 ? d : 7 - d) * 152, d < 4 ? 104 : 232]; }); }
+      else ids.forEach((id) => { const same = ids.filter((x) => col[x] === col[id]), k = same.indexOf(id), n = same.length; if (n > 3) S.bad("more than 3 boxes under each other"); at[id] = [320 + (col[id] - most / 2) * [0, 240, 200, 152][most], [[176], [104, 224], [62, 158, 254]][n - 1 > 2 ? 2 : n - 1][k]]; });
+      return { ids: B, at: { y: 344 }, svg: () => { const w = most > 2 ? 136 : 156, bx = ids.map((id) => { const b = B[id], [x, y] = at[id], H = b.e ? 76 : 54; places.set(id, [x, y, w / 2, H / 2]); return g(id, x, y, `<rect data-id="hot-${id}" class="h" x="${-w / 2 - 7}" y="${-H / 2 - 7}" width="${w + 14}" height="${H + 14}" rx="18" fill="#ffd54a"/><rect x="${-w / 2 + 2}" y="${-H / 2 + 5}" width="${w - 4}" height="${H}" rx="13" fill="#0003"/><rect x="${-w / 2}" y="${-H / 2}" width="${w}" height="${H}" rx="12" fill="#f4f7fb"/><rect x="${-w / 2}" y="${-H / 2}" width="${w}" height="${H}" rx="12" fill="url(#fl-down)" fill-opacity=".6"/>${b.e ? emo(b.e, 0, -2, 30) : ""}${text(0, b.e ? 26 : 7, b.t, { size: fit(b.t, 18.5, w - 14), w: 700, fill: "#1f2f45" })}${mark(id, w / 2 - 8, -H / 2 + 14, 30)}`, { c: b.c }); }).join(""); return grid() + W.map((l) => link(l, (x) => B[x].c === "h")).join("") + bx; } };
+    },
+    compare: (h, S) => { const P = h.split("|").map((x) => x.trim().match(/^(\S+)\s+(.*)$/) || S.bad("compare needs: 🧱 Left | 🧩 Right")), row = { left: 0, right: 0 }; return { ids: { left: 1, right: 1 }, row, at: { y: 200 }, svg: () => room(S.pal[0], S.pal[1], { sky: "" }) + ["left", "right"].map((id, k) => g(id, 165 + k * 310, 200, `<rect data-id="hot-${id}" class="h" x="-153" y="-189" width="306" height="378" rx="24" fill="#ffd54a"/><rect x="-145" y="-181" width="290" height="362" rx="18" fill="#fffdf6" stroke="#0002" stroke-width="2"/>${emo(P[k][1], 0, -82, 84)}${text(0, -40, P[k][2], { size: fit(P[k][2], 25, 260), w: 800 })}<path d="M-110 -22H110" stroke="#e2cfa8" stroke-width="2"/>${mark(id, 108, -132, 46)}`)).join("") }; },
+    decide: (h, S) => { const [t, e] = h.split("|").map((x) => x.trim()); return { svg: () => room("#4a4470", "#3a3357", { sky: "#2a2350" }) + table(300, "#6d5140") + emo(e || S.icon, 320, 296, 120) + sign("ds", 320, 128, two(t, 26), { size: Math.min(30, 520 / (Math.max(...two(t, 26).map((l) => l.length)) * 0.56)), c: "", fill: "#fffdf6" }) }; },
+    lesson: (h, S) => { const [e, a, b, c] = h.split("|").map((x) => x.trim()); return { lesson: true, ids: { thing: 1 }, svg: () => lesson("Told at the tea stall", two(a, 25), b, c, g("thing", 102, 318, `<ellipse cy="4" rx="58" ry="9" fill="#0003"/>${emo(e, 0, -6, 120)}`)) }; },
+  };
+  const mark = (id, x, y, s) => `<g data-id="ok-${id}" class="h">${emo("✅", x, y + s * 0.35, s)}</g><g data-id="no-${id}" class="h">${emo("❌", x, y + s * 0.35, s)}</g>`;
+  const things = (P, X, y, size) => P.map((p, k) => `${g(`p${k + 1}`, X[k], y, `<circle data-id="hot-p${k + 1}" class="h" cy="${-size * 0.42}" r="${size * 0.72}" fill="#fff3b8"/><ellipse cy="4" rx="${size * 0.46}" ry="${size * 0.08}" fill="#0002"/>${emo(p.e, 0, -size * 0.08, size)}${p.t ? `<rect x="${-Math.min(146, T(p.t, 19) + 26) / 2}" y="24" width="${Math.min(146, T(p.t, 19) + 26)}" height="34" rx="10" fill="#fffdf6" stroke="#0002" stroke-width="2"/>${text(0, 48, p.t, { size: fit(p.t, 19, 132), w: 750 })}` : ""}${mark(`p${k + 1}`, size * 0.45, -size * 0.8, 44)}`, { c: p.c || "" })}`).join("");
+  const kit = (slug, src) => {
+    const problems = [], rows = src.trim().split("\n").map((x) => x.trim()).filter(Boolean), [id, icon, tt] = rows[0].replace(/^#\s*/, "").split("|").map((x) => x.trim()), code = [...slug.split("-")[0]].reduce((a, c) => a + c.charCodeAt(0), 0);
+    const say = (x) => { const v = window.LabReader && window.LabReader.speak ? window.LabReader.speak(x) : x; return v === x ? { say: x } : { say: v, cap: x }; };
+    const scenes = []; let sc = null;
+    rows.slice(1).forEach((l) => { const m = l.match(/^@(\w+)\s*(.*)$/); if (m) return scenes.push(sc = { type: m[1], head: m[2], rows: [] }); if (sc) sc.rows.push(l); });
+    const NAMES = { title: tt.replace(/ \/ /, " "), stall: "At the tea stall", place: "The story", map: "How it works", compare: "Side by side", decide: "You decide", lesson: "The lesson" };
+    films[slug] = { title: tt.replace(/ \/ /, " "), kit: true, problems, cast: { ...team }, scenes: scenes.map((q, si) => {
+      const S = { t: tt.split(" / "), icon, pal: PAL[(code + si) % PAL.length], dark: DARK[code % DARK.length], bad: (m) => { problems.push(`scene ${si + 1} @${q.type}: ${m}`); return []; } };
+      if (!KIT[q.type]) { S.bad("unknown kind of scene"); return null; }
+      const K = KIT[q.type](q.head, S), over = [], slot = {}, known = (x) => /^\d$/.test(x) ? (K.X && +x <= K.X.length ? "p" + x : S.bad(`{${x}}: no such thing`) && null) : K.ids && K.ids[x] ? x : S.bad(`"${x}": no such box`) && null;
+      const put = (kind, svg) => { const oid = `o${over.length}`; over.push(svg(oid)); const was = slot[kind]; slot[kind] = oid; return (s) => { if (was) s.hide(was); s.show(oid); }; };
+      const act1 = (tok, li) => {
+        let m = tok.match(/^(\w+)>(\w+)\s*(.*)$/); const mid = (K.at || {}).y || 60;
+        if (m) { const a = known(m[1]), b = known(m[2]), t = m[3]; return a && b ? (s) => K.X ? s.send([a, b].map((x) => [K.X[+x.slice(1) - 1], 250]), { t, ms: 1300 }) : s.go(a, b, { t }) : null; }
+        const [k, ...r] = tok.split(/\s+/), rest = r.join(" ");
+        if (k === "sign" || k === "think") { const e = isEmo(r[0]) ? r[0] : "", t = e ? r.slice(1).join(" ") : rest; if (!e) return put("top", (o) => card(o, 320, mid, t)); const L = [...new Intl.Segmenter().segment(e)].map((x) => x.segment), w = Math.max(L.length * 62, T(t, 18)) + 40, H = t ? 98 : 74, y = Math.max(H / 2 + 6, mid > 200 ? mid - 6 : mid); return put("top", (o) => g(o, 320, y, `<rect x="${-w / 2}" y="${-H / 2}" width="${w}" height="${H}" rx="16" fill="#fffdf6" stroke="#0002" stroke-width="2"/>${L.map((x, n) => emo(x, (n - (L.length - 1) / 2) * 62, t ? 10 : 18, 50)).join("")}${t ? text(0, H / 2 - 13, t, { size: 18, w: 700 }) : ""}`, { c: "h" })); }
+        if (k === "num") { const [a, b] = rest.split("|").map((x) => x.trim()); return put("top", (o) => num(o, 320, mid > 200 ? 340 : 62, a, b || "")); }
+        if (k === "before" || k === "after") return put(k, (o) => then(rest, rest, K.at && mid > 200 ? 346 : 56).split('<g transform').filter(Boolean)[k === "before" ? 0 : 1].replace(/^/, "<g transform").replace(/data-id="\w+"/, `data-id="${o}"`).replace("#ffffff1c", "#22303ce0"));
+        if (k === "bubble") { const x = K.X && K.X[+r[0] - 1]; if (!x) return S.bad(`{${tok}}: which thing speaks? 1 to 4`) && null; const t = r.slice(1).join(" "), W = t.length * 9.6 + 26; return put("bub", (o) => bubble(o, Math.max(W / 2 + 8, Math.min(632 - W / 2, x + 20)), K.y - K.size - 26, t, { fill: "#fffdf6" })); }
+        if (k === "table") { const L = [...new Intl.Segmenter().segment(rest.replace(/\s/g, ""))].map((x) => x.segment); return put("tab", (o) => g(o, 320, 386, L.map((x, n) => emo(x, (n - (L.length - 1) / 2) * 58, 0, 50)).join(""), { c: "h" })); }
+        if (k === "left" || k === "right") { const n = K.row ? K.row[k]++ : S.bad(`{${k}} only in @compare`) && 9; if (n > 3) return S.bad(`more than 4 {${k}}`) && null; return put(k + n, (o) => g(o, k === "left" ? 165 : 475, 206 + n * 46, `<rect x="-130" y="-19" width="260" height="38" rx="10" fill="#efe6d2"/>${text(0, 6, rest, { size: fit(rest, 19, 244), w: 700 })}`, { c: "h" })); }
+        if (k === "clear") { const all = Object.values(slot); return (s) => s.hide(...all); }
+        if (k === "rule") { const [a, b] = rest.split("|").map((x) => x.trim()); over.push(rule(a, b || "").replace(/font-size="30"/g, `font-size="${Math.min(30, 580 / (Math.max(a.length, (b || "").length) * 0.54))}"`)); return (s) => s.show("rule"); }
+        const ids = r.map(known).filter(Boolean);
+        if (k === "cut") { const w = rest.replace(">", "-").replace(/\s/g, ""); return (s) => { s.show(w); s.on(w, "dead"); }; }
+        if (!ids.length) return S.bad(`{${tok}}: I don't know this`) && null;
+        if (k === "show") return (s) => s.show(...ids); if (k === "hide") return (s) => s.hide(...ids);
+        if (k === "ok" || k === "no") return (s) => { ids.forEach((x) => s.hide(`${k === "ok" ? "no" : "ok"}-${x}`)); s.show(...ids.map((x) => `${k}-${x}`)); };
+        if (k === "hot") return (s) => s.show(...ids.map((x) => "hot-" + x)); if (k === "cool") return (s) => s.hide(...ids.map((x) => "hot-" + x));
+        if (k === "hop" || k === "shake") return (s) => ids.forEach((x) => s.on(x, k)); if (k === "still") return (s) => ids.forEach((x) => { s.off(x, "hop"); s.off(x, "shake"); });
+        if (k === "big") return (s) => ids.forEach((x) => s.move(x, 0, 0, 1.22)); if (k === "small") return (s) => ids.forEach((x) => s.move(x, 0, 0, 0.6));
+        if (k === "look") return (s) => s.look(ids[0], 1.35);
+        return S.bad(`{${tok}}: I don't know this`) && null;
+      };
+      const lines = [], ask = [], answers = {}; let best = "", nth = 0;
+      q.rows.forEach((l, li) => {
+        const o = l.match(/^([ABC])(\*?)[.:)]?\s+(.*?)\s*=\s*(.*)$/); if (q.type === "decide" && o) { ask.push({ l: o[1], t: o[3] }); const v = say(o[4]); answers[o[1]] = v.cap ? v : v.say; if (o[2]) best = o[1]; return; }
+        const m = l.match(/^(-|[rjp]:)\s*(.*)$/); if (!m) return S.bad(`line not understood: ${l.slice(0, 50)}`);
+        const by = BY[m[1][0]], toks = [...m[2].matchAll(/\{([^}]*)\}/g)].map((x) => x[1].trim()), acts = toks.map((t) => act1(t, li)).filter(Boolean), words = m[2].replace(/\{[^}]*\}/g, "").replace(/\s+/g, " ").trim(), n = ++nth, seen = Object.keys(slot).length, looks = toks.some((t) => /^look/.test(t));
+        if (by && !/stall|lesson/.test(q.type)) S.bad("people speak only in @stall and @lesson");
+        lines.push({ ...(by ? { by } : {}), ...say(words), gap: toks.some((t) => /^rule/.test(t)) ? 1.1 : /[?!]$/.test(words) ? 0.75 : 0.45, do: (s) => { if (!looks) q.type === "stall" && by && !toks.length && !seen ? s.look(by, 1.2) : s.cam(); if (K.lesson && n < 4) s.show("l" + n); acts.forEach((f) => f(s)); } });
+      });
+      if (q.type === "decide") { if (ask.length !== 3 || !best) S.bad("needs a question, then A, B, C, with * at the best one"); lines[lines.length - 1].ask = ask; lines[lines.length - 1].gap = 0.2; lines.push({ best, say: "", gap: 0.7, answers }); }
+      return { name: NAMES[q.type], draw: () => K.svg() + over.join(""), lines };
+    }).filter(Boolean) };
+  };
+  window.LabFilm = { films, team, people, open, kit };
 })();
