@@ -161,8 +161,10 @@
     if (list.length) list[list.length - 1].gap = Math.max(gap, list[list.length - 1].gap);
     return list;
   };
-  const explanation = (el, text, first, more) => [{ el, say: first, gap: 0.3, ex: true, top: true, brk: true, ...more }, ...talk(el, text, { gap: 0.9, ...more })];
-  const intro = (el, text) => talk(el, text, { gap: 0.8, pre: true });
+  // area: what is explained, the whole topic or one block; it gets a tinted background. move: go to its start
+  const TOPIC = { area: "topic", move: true };
+  const explanation = (el, text, first, more = TOPIC) => [{ el, say: first, gap: 0.3, ex: true, top: true, brk: true, ...more }, ...talk(el, text, { gap: 0.9, ...more })];
+  const intro = (el, text) => talk(el, text, { gap: 0.8, pre: true, area: "topic" });
   const build = (pane) => {
     const items = [], T = teacher(); let section = "", nList = 0;
     const add = (el, gap, { before = "", from = null, as = null, brk = false } = {}) => {
@@ -194,13 +196,13 @@
     };
     // The same for a diagram, a table or a list: a few words before it, a stop on the way, an example after it
     const blk = talks(pane), LAB = { fig: "the diagram", tab: "the table", list: "the list" };
-    const before = (el, b) => { if (b) items.push(...talk(el, b.b, { gap: 0.6, see: true, lab: LAB[b.type], fig: b.type === "fig" })); };
+    const before = (el, b) => { if (b) items.push(...talk(el, b.b, { gap: 0.6, see: true, area: "block", lab: LAB[b.type], fig: b.type === "fig" })); };
     const during = (el, b, n) => {
       if (!b || !b.s || !b.s[n]) return;
-      items.push(...talk(el, b.s[n], { gap: 0.6, think: 2.2, lab: LAB[b.type] })); const on = T.on();
-      if (on) items.push({ el, say: on, gap: 0.4, ex: true, lab: LAB[b.type] });
+      items.push(...talk(el, b.s[n], { gap: 0.6, think: 2.2, area: "block", lab: LAB[b.type] })); const on = T.on();
+      if (on) items.push({ el, say: on, gap: 0.4, ex: true, area: "block", lab: LAB[b.type] });
     };
-    const after = (el, b) => { if (b) items.push(...talk(el, b.a, { gap: 0.8, think: 1.6, see: b.type === "fig", lab: LAB[b.type], fig: b.type === "fig" })); };
+    const after = (el, b) => { if (b) items.push(...talk(el, b.a, { gap: 0.8, think: 1.6, see: b.type === "fig", area: "block", move: b.type !== "fig", lab: LAB[b.type], fig: b.type === "fig" })); };
     // A guess or a decision: wait until the listener has chosen
     const yours = (el) => { if (el.matches(".pick:not(.done)")) items.push({ el, say: el.dataset.kind === "guess" ? "What's your guess? Choose one now." : "What would you do? Choose one now, before we go on.", gap: 5, solo: true }); };
     const BLOCK = "p, ul, ol, pre, table, blockquote, details, figure, div, h1, h2, h3, h4, h5, h6";
@@ -314,22 +316,61 @@
     const box = el.querySelector(".mermaid.wide"), first = box && box.querySelector(".pointed");   // a wide drawing: bring that part into view
     if (first) { const r = first.getBoundingClientRect(), b = box.getBoundingClientRect(); if (r.left < b.left || r.right > b.right) box.scrollBy({ left: r.left + r.width / 2 - b.left - b.width / 2, behavior: "smooth" }); }
   };
-  const light = (it, force) => {
+  // While something is explained, its whole background has a soft colour: a topic from its heading to the next topic
+  const tint = document.createElement("div"); tint.className = "why-area"; tint.setAttribute("aria-hidden", "true");
+  let area = null, moved = null;                    // moved: the explanation that the page has gone to already
+  const areaRect = (it) => {
+    const r = document.createRange(), prose = it.el.closest(".prose"); r.selectNode(it.el);
+    if (it.area === "topic" && prose) {
+      const why = explains(pane), hs = [...prose.querySelectorAll("h2, h3")], n = +it.el.tagName[1];
+      const to = hs.slice(hs.indexOf(it.el) + 1).find((h) => +h.tagName[1] <= n || why.has(h)) || prose.querySelector(":scope > .done-box");
+      if (to) r.setEndBefore(to); else r.setEndAfter(prose.lastElementChild);
+    }
+    return r.getBoundingClientRect();
+  };
+  const fit = (it) => {
+    const p = tint.parentElement, a = areaRect(it), b = p.getBoundingClientRect(), w = it.el.closest(".prose").getBoundingClientRect();
+    tint.style.cssText = `top:${a.top - b.top - 12}px;height:${a.height + 24}px;left:${w.left - b.left - 14}px;width:${w.width + 28}px`;
+  };
+  const sizes = window.ResizeObserver && new ResizeObserver(() => { if (area && area.el.isConnected) fit(area); });       // a picture has arrived, or something was opened
+  const shade = (it) => {
+    const same = it && area && it.el === area.el && it.area === area.area;
+    area = it; tint.classList.toggle("on", !!it);
+    if (!it || same) return;
+    const p = it.el.closest(".pane"); if (tint.parentElement !== p) p.append(tint);
+    fit(it);
+    if (sizes) { sizes.disconnect(); sizes.observe(it.el.closest(".prose")); }
+  };
+  const calm = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+  const light = (it) => {
     unlight();
     if (it.step != null) return movie.show(it.step);
     for (let d = it.el.closest("details"); d; d = d.parentElement.closest("details")) if (it.el.tagName !== "SUMMARY" || d !== it.el.parentElement) d.open = true;
     const r = rangeOf(it);
     if (!it.ex && (it.s != null || it.el.tagName === "TR") && window.CSS && CSS.highlights) CSS.highlights.set("reading", new Highlight(r));
-    else { lit = it.el; lit.classList.add("reading-now"); }
+    else { lit = it.el; if (!it.area) lit.classList.add("reading-now"); }
     if (it.ex) lit.classList.add("explaining");
     if (it.fig) point(it.el, it.raw || "");
-    if (!force && ((it.ex && !it.see) || Date.now() < hold)) return;   // an explanation doesn't move the page, unless there is something to look at
+    shade(it.area ? it : null);
+    if (!it.move) moved = null;
+    if ((it.ex && !it.see && !it.move) || Date.now() < hold) return;
     const b = r.getBoundingClientRect(), box = detail.getBoundingClientRect();
+    if (it.move) {
+      // The explanation of a whole topic, table or list: show it from its start, once. After that you can look around in it
+      if (moved === it.el) return;
+      const a = areaRect(it), top = box.top + (pane.classList.contains("has-sbar") ? 104 : 34); moved = it.el;
+      if (a.top < top - 20 || a.bottom > box.bottom - 10) {
+        detail.scrollBy({ top: a.top - top, behavior: calm() });
+        // Pictures that are drawn on the way push the page down: look once more
+        setTimeout(() => { if (area && moved === it.el && Date.now() >= hold) { const y = areaRect(it).top - top; if (Math.abs(y) > 30) detail.scrollBy({ top: y, behavior: calm() }); } }, 1100);
+      }
+      return;
+    }
     // The lowest line that is comfortable to read, and not hidden behind the player
     const pl = player.getBoundingClientRect(), mid = box.top + box.height * 0.45;
     const low = Math.min(box.top + box.height * 0.68, pl.top > mid && pl.left < b.right ? pl.top - 12 : Infinity);
     if (b.top < box.top + 90 || b.bottom > low)
-      detail.scrollBy({ top: b.top - box.top - box.height * 0.28, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      detail.scrollBy({ top: b.top - box.top - box.height * 0.28, behavior: calm() });
   };
 
   /* ---------- 4. Voices ---------- */
@@ -558,7 +599,7 @@
     gapT = setTimeout(begin, ms);
   };
   const pause = () => { if (state !== "play") return; state = "pause"; quiet(); sleep(); draw(); };
-  const stop = () => { quiet(); sleep(); state = "stop"; unlight(); note = ""; draw(); };
+  const stop = () => { quiet(); sleep(); state = "stop"; unlight(); shade(null); note = ""; draw(); };
   const onScreen = () => {
     if (detail.scrollTop < 150) return 0;
     const top = detail.getBoundingClientRect().top + 70;
@@ -587,21 +628,30 @@
     return k + 1;
   };
   // solo: only one explanation is played, started from the bulb beside a heading
-  let solo = false, startEx = null, movie = null, startFilm = null;
+  let solo = false, startEx = null, movie = null, startFilm = null, fresh = false, wanted = false;   // fresh: made when the page opened, not played yet
   const load = (p) => {
     if (movie) { const m = movie; movie = null; m.closed(); }
-    quiet(); forget(); pane = p; solo = false; state = "stop"; i = 0;
+    quiet(); forget(); shade(null); moved = null; pane = p; solo = fresh = false; state = "stop"; i = 0;
     items = build(p).filter((x) => (cfg.ex !== false ? !x.plain : !x.ex)); regroup();
   };
   // Explanations were switched on or off (or have just arrived): keep the place
   const sync = () => {
-    if (!pane || solo) return draw();
+    if (!pane || state === "stop") return greet();
+    if (solo) return draw();
     const was = state, cur = items.slice(i).find((x) => !x.ex) || items[items.length - 1];
     load(pane);
-    if (was === "stop" || !cur) return draw();
+    if (!cur) return draw();
     i = items.findIndex((x) => !x.ex && x.el === cur.el && (cur.s == null || x.e > cur.s));
     if (i < 0) i = Math.max(0, items.findIndex((x) => x.el === cur.el || cur.el.compareDocumentPosition(x.el) & 4));
     if (was === "play") go(i); else { state = "pause"; draw(); }
+  };
+  // The player is there from the start, with the length of the chapter; one press starts it
+  const greet = () => {
+    const p = detail.querySelector(".pane");
+    if (state !== "stop" || movie || startFilm || !p || !p.querySelector(".prose > :not(.note-loading)")) return draw();
+    load(p); fresh = true;
+    if (box.hidden && !cfg.shut && p.querySelector(".listen-btn")) { box.hidden = false; fillVoices(); }
+    draw(); if (!box.hidden) place(cfg.x, cfg.y);
   };
   const play = () => {
     const p = detail.querySelector(".pane");
@@ -619,14 +669,14 @@
     }
     if (startEx) {
       const h = startEx, b = talks(p).get(h), text = b ? `${b.b}\n${b.a}` : explains(p).get(h); startEx = null;
-      if (text) { load(p); solo = true; items = explanation(h, text, "Let me explain this one.", b && { see: true, fig: b.type === "fig" }); regroup(); }
+      if (text) { load(p); solo = true; items = explanation(h, text, "Let me explain this one.", b ? { see: true, area: "block", fig: b.type === "fig" } : TOPIC); regroup(); }
       if (mode === "natural" && !worker) startWorker();
       return text ? go(0) : draw();
     }
-    if (p !== pane || (solo && (state === "stop" || startAt))) load(p);
+    if (p !== pane || fresh || (solo && (state === "stop" || startAt))) load(p);
     if (!items.length) return;
     if (mode === "natural" && !worker) startWorker();
-    hold = 0;
+    hold = 0; moved = null;
     if (startAt) {
       quiet();
       const k = seek(startAt); startAt = null;
@@ -643,7 +693,7 @@
     } else go(onScreen());
   };
   // Going somewhere else keeps a paused player paused
-  const jump = (k) => { if (!items.length) return; hold = 0; note = ""; const was = state; if (mode === "natural" && !worker) startWorker(); go(k); if (was === "pause") pause(); };
+  const jump = (k) => { if (!items.length) return; hold = 0; moved = null; note = ""; const was = state; if (mode === "natural" && !worker) startWorker(); go(k); if (was === "pause") pause(); };
   const skip = (secs) => { if (state === "stop") return; const k = itemAt(pos() + secs * cfg.speed); jump(secs > 0 ? Math.max(i + 1, k) : k); };
   const part = (d) => {
     if (state === "stop" || !parts.length) return;
@@ -697,7 +747,7 @@
     const on = state === "play", waiting = on && mode === "natural" && !here();
     const b = $('[data-p="play"]'), want = on ? "pause" : "play";
     if (b.dataset.i !== want) { b.dataset.i = want; b.innerHTML = ICO[want]; b.title = on ? "Pause" : "Play"; b.setAttribute("aria-label", b.title); }
-    const asking = canNatural && !cfg.asked;
+    const asking = canNatural && !cfg.asked && wanted;
     const ex = $('[data-p="ex"]'), pr = detail.querySelector(".prose"), some = !!(pr && (pr.why || pr.talk));
     ex.disabled = !some || !!movie; ex.setAttribute("aria-pressed", some && cfg.ex !== false);
     ex.title = some ? "Explain each topic, diagram, table and list, with examples" : "This page has no spoken explanations yet";
@@ -762,6 +812,7 @@
   range.addEventListener("change", () => { drag = false; jump(itemAt(+range.value)); });
   const open = async () => {
     await checked;
+    wanted = true; if (cfg.shut) { cfg.shut = false; save(); }
     box.hidden = false; fillVoices(); draw(); place(cfg.x, cfg.y);
     if (!canNatural || cfg.asked) play();
   };
@@ -770,19 +821,19 @@
   const film = (m) => { unlock(); startAt = startEx = null; startFilm = m; box.classList.add("cinema"); open(); };
   const say = (k, text) => { if (!movie) return; if (text) { items[k].say = text; forget(); regroup(); } note = ""; go(k); };
   const explain = (h) => { unlock(); startAt = null; startEx = h; open(); };
-  const close = () => { stop(); startAt = startEx = startFilm = null; if (movie) { const m = movie; movie = null; m.closed(); pane = null; items = []; i = 0; solo = false; forget(); clock(); draw(); } box.hidden = true; place(cfg.x, cfg.y); };
+  const close = () => { const f = movie || startFilm; stop(); startAt = startEx = startFilm = null; if (movie) { const m = movie; movie = null; m.closed(); pane = null; items = []; i = 0; solo = false; forget(); clock(); draw(); } box.hidden = true; place(cfg.x, cfg.y); if (f) greet(); };
   box.addEventListener("click", (e) => {
     const b = e.target.closest("[data-p]"); if (!b) return;
     unlock();
     const p = b.dataset.p;
-    if (p === "play") state === "play" ? pause() : play();
+    if (p === "play") state === "play" ? pause() : canNatural && !cfg.asked ? open() : play();
     else if (p === "stop") stop();
     else if (p === "back") skip(-10);
     else if (p === "fwd") skip(10);
     else if (p === "prev") part(-1);
     else if (p === "next") part(1);
     else if (p === "left") { cfg.total = !cfg.total; save(); times(); }
-    else if (p === "close") close();
+    else if (p === "close") { cfg.shut = true; save(); close(); }
     else if (p === "ex") { cfg.ex = cfg.ex === false; save(); sync(); }
     else if (p === "pin" || p === "float") { cfg.pin = p === "pin"; save(); place(cfg.x, cfg.y); }
     else { cfg.asked = true; mode = cfg.mode = p === "get" ? "natural" : "device"; save(); fillVoices(); play(); draw(); place(cfg.x, cfg.y); }
@@ -795,15 +846,18 @@
     if (!box.hidden && state === "play") pause(); else open();
   });
   // Leaving the page stops the reading
-  new MutationObserver(() => { if (pane && !pane.isConnected) { if (movie) return close(); stop(); forget(); pane = null; items = []; i = 0; clock(); draw(); } }).observe(detail, { childList: true });
+  new MutationObserver(() => { if (pane && !pane.isConnected) { if (movie) return close(); stop(); forget(); pane = null; items = []; i = 0; clock(); draw(); }
+    if (!box.hidden && state === "stop" && !startFilm && !detail.querySelector(".listen-btn, .prac-pane")) { box.hidden = true; place(cfg.x, cfg.y); }     // nothing to listen to here
+  }).observe(detail, { childList: true });
   document.addEventListener("lab-mode", sync);
   if (synth) synth.addEventListener?.("voiceschanged", () => { if (!box.hidden) fillVoices(); });
   addEventListener("pagehide", () => synth && synth.cancel());
   if (navigator.mediaSession) [["play", () => play()], ["pause", pause], ["stop", stop], ["previoustrack", () => part(-1)], ["nexttrack", () => part(1)], ["seekbackward", () => skip(-10)], ["seekforward", () => skip(10)]].forEach(([a, f]) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) { /* not supported */ } });
 
+  if (!cfg.first) { cfg.first = 1; cfg.pin = true; save(); }        // pinned from the start; "Float" is remembered after that
   cfg.speed = cfg.speed || 1;
   cfg.voice = NATURAL.some(([v]) => v === cfg.voice) ? cfg.voice : "af_heart";
   $('[data-s="speed"]').value = cfg.speed;
   checked.then(() => { if (canNatural && cfg.mode === "natural") mode = "natural"; });
-  window.LabReader = { from, explain, film, say, close, sync, explains, talks, build, speak, splits };       // from, explain, sync, explains: used by learning.js; the rest: checks from the console
+  window.LabReader = { from, explain, film, say, close, sync, greet, explains, talks, build, speak, splits };       // from, explain, sync, explains: used by learning.js; the rest: checks from the console
 })();

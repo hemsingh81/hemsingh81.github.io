@@ -833,7 +833,7 @@ const OVERLAPS = [
 ];
 
 (() => {
-  const V = "20261254a";
+  const V = "20261255a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
@@ -2278,6 +2278,7 @@ const OVERLAPS = [
   detail.addEventListener("scroll", () => { tip.hidden = true; }, { passive: true });
   const explainLayer = async (x, prose) => {
     tip.hidden = true;
+    if (window.LabReader) LabReader.greet();
     if (!window.LabReader || x.slug.startsWith("cv-")) return;
     const get = (f) => fetch(`explain/${f}.json?v=${V}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const [why, talk] = await Promise.all([get(x.slug), get(x.slug + ".blocks")]);

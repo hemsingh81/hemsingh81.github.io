@@ -597,6 +597,11 @@ button.tick[aria-pressed="true"] { opacity: 1; background: #1f8a70; border-color
 /* ---------- Listen: reading aloud, the sentence being read and the floating player ---------- */
 ::highlight(reading) { background-color: #ffe08a; color: #1f2a3d; }
 [data-theme="dark"] ::highlight(reading) { background-color: #f4c95d; color: #141b29; }
+.pane { position: relative; }
+.why-area { position: absolute; z-index: 1; pointer-events: none; border-radius: 4px 14px 14px 4px; border-left: 4px solid #e3b341; background: rgba(247, 200, 80, .15); opacity: 0; transition: opacity .45s; }
+.why-area.on { opacity: 1; }
+[data-theme="dark"] .why-area { background: rgba(244, 201, 93, .1); }
+@media print { .why-area { display: none; } }
 .reading-now { outline: 3px solid #f4c95d; outline-offset: 6px; border-radius: 8px; }
 .note-meta .listen-btn { margin-left: auto; font: 600 .8rem var(--font); padding: 5px 14px; border-radius: 999px; cursor: pointer; color: #fff; background: #2b6cb0; border: 1px solid #2b6cb0; }
 .note-meta .listen-btn:hover { background: #245a94; }
@@ -665,6 +670,7 @@ button.tick[aria-pressed="true"] { opacity: 1; background: #1f8a70; border-color
   .player.pinned:not([hidden]) { padding-left: 12px; padding-right: 12px; }
   .player.pinned .pl-main:not([hidden]), .player.pinned .pl-get:not([hidden]) { order: 4; width: 100%; }
   .player.pinned .pl-main { justify-content: space-between; gap: 10px; }
+  .player.pinned .pl-msg { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .player.pinned .pl-opts { flex-shrink: 0; display: flex; gap: 6px; }
   .player.pinned [data-s="voice"] { display: none; }            /* no room here: floating, the player has it */
   .player.pinned [data-s="speed"] { width: 58px; padding: 0 4px; }
