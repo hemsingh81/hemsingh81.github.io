@@ -16,7 +16,7 @@
 
   window.LabFilm.films["lock-c03"] = {
     title: "The invoice with the right logo",
-    cast: { ...T, tin: { name: "The tin", color: "#ffb3b5", voice: "bm_fable", like: /daniel|george|arthur/i, pitch: 1.4 }, asker: { name: "The colleague who asked back", color: "#b9e6b4", voice: "am_michael", like: /rishi|aman|alex/i, pitch: 1.08 } },
+    cast: { ...T, tin: { name: "The tin", color: "#ffb3b5", voice: "am_fenrir", like: /daniel|george|arthur/i, pitch: 1.4 }, asker: { name: "The colleague who asked back", color: "#b9e6b4", voice: "am_michael", like: /rishi|aman|alex/i, pitch: 1.08 } },
     scenes: [
       { name: "Two tins", draw: (d) => `${d.night()}${thread("thr", "M190 280Q320 350 450 280")}${tin(d, "tin", 510, 280, 1.3)}${tin(d, "tin1", 130, 280, 1.3, true)}${d.title("The invoice", "with the right logo")}
           ${d.bubble("q", 164, 190, "Is it really you?")}${d.crow("yes", 480, 182, "Yes! It's me!", 1.1)}${d.sign("six", 320, 366, "6,000,000 rupees", { fill: "#e5484d", ink: "#fff", size: 30 })}`,

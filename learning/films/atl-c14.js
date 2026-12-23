@@ -29,7 +29,7 @@
   window.LabFilm.films["atl-c14"] = {
     title: "No signal in the valley",
     cast: { ...T,
-      older: { name: "The older guard", color: "#d7e0a0", voice: "bm_george", like: /daniel|george|arthur/i, pitch: 0.85 },
+      older: { name: "The older guard", color: "#d7e0a0", voice: "am_fenrir", like: /daniel|george|arthur/i, pitch: 0.85 },
       younger: { name: "The younger guard", color: "#9fe0b0", voice: "am_puck", like: /rishi|aman|alex/i, pitch: 1.2 },
       monkey: { name: "The Inspector", color: "#ffdf57", voice: "bm_fable", like: /daniel|george|arthur/i, pitch: 1.5 } },
     scenes: [

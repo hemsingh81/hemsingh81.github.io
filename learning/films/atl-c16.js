@@ -18,7 +18,7 @@
     title: "Two truths about Tuesday",
     cast: { ...T,
       parrot1: { name: "The first parrot", color: "#8df5b4", voice: "af_bella", like: /samantha|tessa|karen/i, pitch: 1.6 },
-      parrot2: { name: "The second parrot", color: "#ffdf57", voice: "am_puck", like: /rishi|aman|alex/i, pitch: 1.6 } },
+      parrot2: { name: "The second parrot", color: "#ffdf57", voice: "am_fenrir", like: /rishi|aman|alex/i, pitch: 1.6 } },
     scenes: [
       { name: "Two parrots", draw: (d) => `${d.night()}<path d="M0 150Q320 176 640 150" stroke="#d9b45a" stroke-width="4" fill="none"/>
           ${parrot(d, "p1", 210, 280, { s: 1.1, flip: -1 })}${parrot(d, "p2", 430, 280, { s: 1.1 })}${d.bubble("b1", 130, 186, "Welcome!", { fill: "#dff5e3" })}${d.bubble("b2", 530, 186, "Goodbye!", { fill: "#fff1cf" })}${d.title("Two truths", "about Tuesday")}`,

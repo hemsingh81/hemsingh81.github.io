@@ -3,9 +3,10 @@
   const T = window.LabFilm.people({
     architect: ["w83", "The architect", { style: "long", hair: "#211a18", bindi: 1, cloth: "#2f7f7c", skin: "#b97a4b" }],
     engineer: ["m88", "The engineer", { style: "curly", hair: "#221b19", glasses: 1, cloth: "#b0812f", skin: "#a96b3d" }],
-    manager: ["w84", "The delivery manager", { style: "bob", hair: "#4a413d", glasses: 1, cloth: "#94485f", skin: "#c58a5a" }],
+    manager: ["w87", "The delivery manager", { style: "bob", hair: "#4a413d", glasses: 1, cloth: "#94485f", skin: "#c58a5a" }],
     sponsor: ["m87", "The sponsor", { style: "side", hair: "#7a736e", moustache: "#7a736e", cloth: "#46698a", skin: "#b97a4b" }],
     director: ["m90", "The IT director"], clinical: ["w86", "The clinical manager"] });
+  T.clinical.voice = "af_aoede";                        // not the voice of the storyteller
   const room = (d, o = {}) => d.room("#efe8d8", "#c9b48f", o);
   const cup = (d, id, x, y, s = 1) => d.g(id, x, y, `<ellipse cy="34" rx="46" ry="8" fill="#fff" stroke="#c9bda8" stroke-width="2"/><path d="M26 -14C52 -18 52 18 24 18" stroke="#3f74a8" stroke-width="8" fill="none"/><path d="M-32 -26H32L26 24Q24 34 12 34H-12Q-24 34 -26 24Z" fill="#4f8ac0"/><ellipse cy="-26" rx="32" ry="7" fill="#a85f2c" stroke="#fff" stroke-width="3"/>`, { s });
   const steam = (d, id, x, y, s = 1, c = "") => d.g(id, x, y, `<g stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" opacity=".95"><path d="M-14 0q-12 -16 0 -30t0 -30M4 -4q-12 -18 0 -34t0 -32M22 0q-12 -16 0 -30t0 -30"/></g>`, { s, c });

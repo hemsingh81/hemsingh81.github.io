@@ -1,7 +1,7 @@
 /* The film of Chapter 9 of the AI Chronicles: the student who pleased everyone */
 (() => {
   const T = window.LabFilm.people({
-    badri: ["m21", "Badri, a farmer", { style: "short", hair: "#1f1b1a", moustache: "#1f1b1a", cloth: "#e7e2d6", trim: "#b9a88a", skin: "#a96b3d" }],
+    badri: ["m20", "Badri, a farmer", { style: "short", hair: "#1f1b1a", moustache: "#1f1b1a", cloth: "#e7e2d6", trim: "#b9a88a", skin: "#a96b3d" }],
     sarju: ["m22", "Sarju, his brother", { style: "short", hair: "#1f1b1a", moustache: "#1f1b1a", cloth: "#d9c9a0", trim: "#8a5b3f", skin: "#a96b3d" }] });
   const room = (d) => d.room("#e3ebe6", "#b9c9bf");
   const turban = (svg, col, line) => svg.replace('<g class="smile">', `<path d="M-37 -84C-46 -136 46 -136 37 -84C18 -97 -18 -97 -37 -84Z" fill="${col}"/><path d="M-32 -102Q0 -124 30 -104M-24 -94Q6 -112 34 -92" stroke="${line}" stroke-width="3" fill="none"/><g class="smile">`);

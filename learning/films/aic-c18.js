@@ -1,8 +1,8 @@
 /* The film of Chapter 18 of the AI Chronicles: the prompt that wrote itself */
 (() => {
   const T = window.LabFilm.people({
-    bholanath: ["m54", "Bholanath, helper at desk 12", { style: "short", hair: "#1f1b1a", moustache: "#1f1b1a", cloth: "#eadfc2", trim: "#b9925a", skin: "#b97a4b" }],
-    kusum: ["w49", "Kusum, a visitor", { style: "knot", hair: "#e4e4e4", cloth: "#3b6ea5", shawl: "#9dc3e6", bindi: 1, skin: "#a96b3d" }] });
+    bholanath: ["m53", "Bholanath, helper at desk 12", { style: "short", hair: "#1f1b1a", moustache: "#1f1b1a", cloth: "#eadfc2", trim: "#b9925a", skin: "#b97a4b" }],
+    kusum: ["w47", "Kusum, a visitor", { style: "knot", hair: "#e4e4e4", cloth: "#3b6ea5", shawl: "#9dc3e6", bindi: 1, skin: "#a96b3d" }] });
   const laddoo = (x, y, r = 15) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#eaa624"/><circle cx="${x - r * 0.3}" cy="${y - r * 0.3}" r="${r * 0.3}" fill="#ffd36a"/><circle cx="${x + r * 0.35}" cy="${y + r * 0.2}" r="${r * 0.14}" fill="#c97f10"/>`;
   const plate = (x, y, rows = [5, 4, 3, 2, 1]) => `<ellipse cx="${x}" cy="${y + 12}" rx="92" ry="13" fill="#cfd8df"/>${rows.map((n, r) => Array.from({ length: n }, (_, k) => laddoo(x + (k - (n - 1) / 2) * 29, y - r * 24)).join("")).join("")}`;
   const waves = `<g stroke="#2f7f7c" stroke-width="5" fill="none" stroke-linecap="round"><path d="M-22 -10v20M-8 -24v48M6 -16v32M20 -6v12"/></g>`;

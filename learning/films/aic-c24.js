@@ -1,7 +1,7 @@
 /* The film of Chapter 24 of the AI Chronicles: the new brain that listened too well */
 (() => {
   const T = window.LabFilm.people({
-    dwarka: ["m58", "Dwarka, a retired postman", { style: "short", hair: "#9b958d", moustache: "#9b958d", cloth: "#9a8a52", trim: "#d9cc99", skin: "#a96b3d" }] });
+    dwarka: ["m59", "Dwarka, a retired postman", { style: "short", hair: "#9b958d", moustache: "#9b958d", cloth: "#9a8a52", trim: "#d9cc99", skin: "#a96b3d" }] });
   const room = (d) => d.room("#e3ebe6", "#b9c9bf");
   const office = (d, extra = "") => d.room("#e3ebe6", "#b9c9bf", { extra: `<g fill="#96643c"><rect x="24" y="44" width="190" height="10"/><rect x="24" y="116" width="190" height="10"/></g>${Array.from({ length: 22 }, (_, k) => `<rect x="${30 + (k % 11) * 16}" y="${k < 11 ? 12 : 82}" width="12" height="${k < 11 ? 32 : 34}" fill="${["#c2574b", "#d9b45a", "#4f7a55"][k % 3]}"/>`).join("")}${extra}` });
   const screen = (d, x, y, inner = "") => d.g("saarthi", x, y, `<path d="M0 50V80M-50 84H50" stroke="#4d5661" stroke-width="10" stroke-linecap="round"/><rect x="-92" y="-64" width="184" height="116" rx="12" fill="#39434f"/><rect x="-82" y="-54" width="164" height="96" rx="6" fill="#20303f"/><g stroke="#7fe0d8" stroke-width="6" fill="none" stroke-linecap="round"><path d="M-36 -14v16M-18 -28v44M0 -20v28M18 -34v56M36 -14v16"/></g>${inner}`);

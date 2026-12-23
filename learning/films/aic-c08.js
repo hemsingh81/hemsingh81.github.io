@@ -1,6 +1,6 @@
 /* The film of Chapter 8 of the AI Chronicles: the buffalo on the wire */
 (() => {
-  const T = window.LabFilm.people({ ramdhari: ["m20", "Ramdhari, a farmer", { style: "short", hair: "#e4e4e4", moustache: "#f4f4f4", cloth: "#e7e2d6", trim: "#b9a88a", skin: "#a96b3d" }] });
+  const T = window.LabFilm.people({ ramdhari: ["m24", "Ramdhari, a farmer", { style: "short", hair: "#e4e4e4", moustache: "#f4f4f4", cloth: "#e7e2d6", trim: "#b9a88a", skin: "#a96b3d" }] });
   const room = (d) => d.room("#e3ebe6", "#b9c9bf");
   const turban = (svg) => svg.replace('<g class="smile">', '<path d="M-37 -84C-46 -136 46 -136 37 -84C18 -97 -18 -97 -37 -84Z" fill="#e8842c"/><path d="M-32 -102Q0 -124 30 -104M-24 -94Q6 -112 34 -92" stroke="#b85f14" stroke-width="3" fill="none"/><g class="smile">');
   // The buffalo sits: its origin is the place where it touches the wire or the grass

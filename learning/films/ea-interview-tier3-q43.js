@@ -2,7 +2,7 @@
 (() => {
   const T = window.LabFilm.people({
     nitin: ["m65", "Nitin, leader of the commerce team", { style: "side", hair: "#c4c2bf", cloth: "#8a2f45", skin: "#b97a4b" }],
-    mohit: ["m56", "Mohit, leader of the other team", { style: "short", hair: "#231d1b", beard: "#231d1b", glasses: true, cloth: "#c99a2e", skin: "#c08a5a" }] });
+    mohit: ["m58", "Mohit, leader of the other team", { style: "short", hair: "#231d1b", beard: "#231d1b", glasses: true, cloth: "#c99a2e", skin: "#c08a5a" }] });
   // The interview room: the same in every interview film
   const plant = `<g transform="translate(46 300)"><path d="M0 -40C-34 -60 -36 -100 -20 -112C-6 -90 0 -70 0 -40C0 -82 8 -110 24 -124C36 -100 26 -62 0 -40C16 -62 34 -74 44 -70C40 -50 22 -40 0 -40Z" fill="#4f8a5b"/><path d="M-20 -42H20L15 28H-15Z" fill="#b8694a"/></g>`;
   const iv = (d, extra = "") => `${d.room("#e8e4ee", "#bcaec6", { extra: plant })}${d.who("madhavi", 180, 262, 1.3)}${d.who("tanay", 462, 262, 1.3)}${d.table()}${d.cups(276, 350)}${extra}`;

@@ -1,6 +1,6 @@
 /* The film of Case 4 of The Security Case Files: the number that opened every drawer */
 (() => {
-  const T = window.LabFilm.people({ teacher: ["m40", "The music teacher", { style: "side", hair: "#eeeeee", cloth: "#e9dfc4", trim: "#b9a88a", skin: "#b97a4b", glasses: true }] });
+  const T = window.LabFilm.people({ teacher: ["m42", "The music teacher", { style: "side", hair: "#eeeeee", cloth: "#e9dfc4", trim: "#b9a88a", skin: "#b97a4b", glasses: true }] });
   const NUMS = ["05", "06", "07", "08", "09", "10", "67", "68", "69", "70", "71", "72", "85", "86", "87", "88", "89", "90"];
   const wall = (d, blank = []) => `<rect width="640" height="400" fill="#5a3a26"/>` + NUMS.map((n, k) => { const x = 62 + (k % 6) * 103, y = 70 + Math.floor(k / 6) * 76;
     return `<rect x="${x - 46}" y="${y - 32}" width="92" height="66" rx="6" fill="#a9713f"/><rect x="${x - 46}" y="${y - 32}" width="92" height="66" rx="6" fill="url(#fl-down)"/><rect x="${x - 22}" y="${y - 20}" width="44" height="22" rx="4" fill="#e8c56a"/>${d.text(x, y - 3, blank.includes(n) ? "" : n, { size: 17, w: 800, fill: "#4a2f10" })}<circle cx="${x}" cy="${y + 17}" r="6" fill="#e8c56a"/>`; }).join("");

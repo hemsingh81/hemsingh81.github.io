@@ -1,7 +1,7 @@
 /* The film of the chat case: one pair of sneakers, three parcels */
 (() => {
   const T = window.LabFilm.people({
-    gauri: ["w9", "Gauri, network engineer", { style: "bob", bindi: true, hair: "#1f1b1a", cloth: "#e2703a", skin: "#bd8050" }],
+    gauri: ["w6", "Gauri, network engineer", { style: "bob", bindi: true, hair: "#1f1b1a", cloth: "#e2703a", skin: "#bd8050" }],
   });
   const room = (d, extra = "") => d.room("#e4e8f0", "#b6c0d2", { extra });
   const parcel = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-38" y="-30" width="76" height="60" rx="5" fill="#b8844a"/><path d="M-38 -30h76v14h-76Z" fill="#d09f62"/><path d="M-6 -30h12v60h-12Z" fill="#e8d3a6"/></g>`;

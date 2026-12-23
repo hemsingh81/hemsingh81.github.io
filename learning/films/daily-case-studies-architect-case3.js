@@ -3,9 +3,10 @@
   const T = window.LabFilm.people({
     architect: ["w83", "The architect", { style: "long", hair: "#211a18", bindi: 1, cloth: "#2f7f7c", skin: "#b97a4b" }],
     engineer: ["m88", "The engineer", { style: "curly", hair: "#221b19", glasses: 1, cloth: "#b0812f", skin: "#a96b3d" }],
-    manager: ["w84", "The delivery manager", { style: "bob", hair: "#4a413d", glasses: 1, cloth: "#94485f", skin: "#c58a5a" }],
+    manager: ["w87", "The delivery manager", { style: "bob", hair: "#4a413d", glasses: 1, cloth: "#94485f", skin: "#c58a5a" }],
     sponsor: ["m87", "The sponsor", { style: "side", hair: "#7a736e", moustache: "#7a736e", cloth: "#46698a", skin: "#b97a4b" }],
     careful: ["w87", "The careful engineer"], client: ["m91", "The client"] });
+  T.careful.voice = "af_aoede";                         // not the voice of the manager
   const room = (d, o = {}) => d.room("#efe8d8", "#c9b48f", o);
   // the knife lies flat; blade to the left, blue handle to the right
   const knife = (d, id, x, y, s = 1, c = "") => d.g(id, x, y, `<path d="M20 -16H-70Q-108 -8 -118 14Q-60 22 20 12Z" fill="#e4ebf2" stroke="#8a96a3" stroke-width="3"/><path d="M-96 10Q-50 14 16 6" stroke="#fff" stroke-width="3" fill="none"/><rect x="18" y="-18" width="96" height="32" rx="12" fill="#2f6fd0"/><circle cx="42" cy="-2" r="4" fill="#dfe8f5"/><circle cx="92" cy="-2" r="4" fill="#dfe8f5"/>`, { s, c });

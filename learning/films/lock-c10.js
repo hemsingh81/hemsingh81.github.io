@@ -1,6 +1,6 @@
 /* The film of Case 10 of The Security Case Files: the yellow sock that said brrrp */
 (() => {
-  const T = window.LabFilm.people({ analyst: ["m5", "The analyst on duty", { style: "short", hair: "#1f1b1a", cloth: "#8fbf8a", skin: "#a96b3d" }] });
+  const T = window.LabFilm.people({ analyst: ["m6", "The analyst on duty", { style: "short", hair: "#1f1b1a", cloth: "#8fbf8a", skin: "#a96b3d" }] });
   const sock = (x, y) => `<path d="M${x - 16} ${y - 52}h30v34q0 8 10 12q20 8 12 22q-10 14 -34 2q-20 -10 -18 -28z" fill="#f2c14e"/><path d="M${x - 16} ${y - 44}h30M${x - 16} ${y - 36}h30" stroke="#c9922a" stroke-width="4"/>`;
   // The jam jar with the sock. x, y = its bottom
   const jar = (d, id, x, y, s = 1) => d.g(id, x, y, `<ellipse cx="0" cy="2" rx="52" ry="6" fill="#0004"/>${sock(0, -34)}<rect x="-46" y="-108" width="92" height="108" rx="20" fill="#bfe6f04d" stroke="#d9f1f7" stroke-width="4"/><rect x="-36" y="-122" width="72" height="18" rx="5" fill="#c0533a"/><path d="M-32 -86v56" stroke="#fff8" stroke-width="6" stroke-linecap="round"/>`, { s });

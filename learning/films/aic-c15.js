@@ -1,6 +1,6 @@
 /* The film of chapter 15 of The AI Chronicles: the guard that went stale */
 (() => {
-  const T = window.LabFilm.people({ officer: ["w51", "An officer from the state health office", { style: "short", hair: "#9a9690", cloth: "#3f6fb0", skin: "#a96b3d" }] });
+  const T = window.LabFilm.people({ officer: ["w54", "An officer from the state health office", { style: "short", hair: "#9a9690", cloth: "#3f6fb0", skin: "#a96b3d" }] });
   const lock = `<rect x="-24" y="-30" width="48" height="60" rx="10" fill="#c9d2da" stroke="#59616d" stroke-width="4"/><g fill="none" stroke="#59616d" stroke-width="2.5"><ellipse cy="6" rx="14" ry="17"/><ellipse cy="6" rx="8" ry="10"/><ellipse cy="6" rx="3" ry="4"/></g><circle cy="-18" r="5" fill="#8d97a3"/>`;
   const sys = (d, extra = "") => d.system({ q: [1, 2, "Question"], guard: [2, 2, "Guard"], exc: [3, 2, "Exceptions"], ans: [4, 2, "Answer"], model: [2, 3, "Rented model"] }, ["q>guard", "model>guard", "guard>exc", "exc>ans"], extra);
   const stamp = (d, x, y, c = "") => d.g("stamp", x, y, `<g transform="rotate(-6)"><rect x="-70" y="-20" width="140" height="40" rx="8" fill="#fff" stroke="#c23b3b" stroke-width="4"/>${d.text(0, 7, "Always yes", { size: 19, w: 800, fill: "#c23b3b" })}</g>`, { c });

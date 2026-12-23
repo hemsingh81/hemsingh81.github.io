@@ -3,7 +3,7 @@
   const T = window.LabFilm.people({
     architect: ["w83", "The architect", { style: "long", hair: "#211a18", bindi: 1, cloth: "#2f7f7c", skin: "#b97a4b" }],
     engineer: ["m88", "The engineer", { style: "curly", hair: "#221b19", glasses: 1, cloth: "#b0812f", skin: "#a96b3d" }],
-    manager: ["w84", "The delivery manager", { style: "bob", hair: "#4a413d", glasses: 1, cloth: "#94485f", skin: "#c58a5a" }] });
+    manager: ["w87", "The delivery manager", { style: "bob", hair: "#4a413d", glasses: 1, cloth: "#94485f", skin: "#c58a5a" }] });
   const room = (d, o) => d.room("#efe8d8", "#c9b48f", o);
   // one hanging lamp: the shade at (0,0); on = warm, else old and dusty
   const bulb = (on) => on

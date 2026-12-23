@@ -1,6 +1,6 @@
 /* The film of Case 9 of The Security Case Files: the mug with the blue duck */
 (() => {
-  const T = window.LabFilm.people({ supervisor: ["w5", "The night supervisor", { style: "long", hair: "#1f1b1a", cloth: "#a8443a", skin: "#b97a4b" }] });
+  const T = window.LabFilm.people({ supervisor: ["w1", "The night supervisor", { style: "long", hair: "#1f1b1a", cloth: "#a8443a", skin: "#b97a4b" }] });
   const duck = `<path d="M-26 2Q-28 26 0 26Q28 26 30 0Q18 10 8 4Q18 -2 16 -14Q12 -26 -2 -24Q-16 -22 -12 -6Q-22 -6 -26 2Z" fill="#3b78c2"/><path d="M-12 -16l-14 4l13 6z" fill="#f2a33a"/><circle cx="-2" cy="-16" r="2.6" fill="#fff"/>`;
   // The white mug. x, y = its bottom; 120 wide and 130 high
   const mug = (d, id, x, y, s = 1, extra = "", num = true) => d.g(id, x, y, `<ellipse cx="0" cy="2" rx="70" ry="8" fill="#0003"/><path d="M58 -108q50 8 6 70" stroke="#eef2f6" stroke-width="16" fill="none"/><path d="M-60 -130H60V-16Q60 0 40 0H-40Q-60 0 -60 -16Z" fill="#fbfcfd"/><ellipse cx="0" cy="-130" rx="60" ry="9" fill="#d7dfe7"/><g transform="translate(0 -84) scale(1.2)">${duck}</g>${num ? d.text(0, -20, "0417", { size: 28, w: 800, fill: "#2a5b99" }) : ""}${extra}`, { s });

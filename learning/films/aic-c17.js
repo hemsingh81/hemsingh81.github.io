@@ -1,6 +1,6 @@
 /* The film of Chapter 17 of the AI Chronicles: the rumour that became a fact */
 (() => {
-  const T = window.LabFilm.people({ dinanath: ["m55", "Dinanath, keeper of Bridge 3", { style: "side", hair: "#8d8681", moustache: "#8d8681", cloth: "#b3a06a", trim: "#7a6a3a", skin: "#a96b3d" }] });
+  const T = window.LabFilm.people({ dinanath: ["m59", "Dinanath, keeper of Bridge 3", { style: "side", hair: "#8d8681", moustache: "#8d8681", cloth: "#b3a06a", trim: "#7a6a3a", skin: "#a96b3d" }] });
   const room = (d) => d.room("#e3ebe6", "#b9c9bf");
   const capped = (svg) => svg.replace('<g class="smile">', `<path d="M-35 -88C-36 -126 36 -126 35 -88Z" fill="#4f7a55"/><path d="M-37 -90Q0 -100 46 -88L44 -83Q0 -92 -37 -84Z" fill="#3b5e40"/><g class="smile">`);
   const waves = `<g stroke="#2f7f7c" stroke-width="5" fill="none" stroke-linecap="round"><path d="M-22 -10v20M-8 -24v48M6 -16v32M20 -6v12"/></g>`;

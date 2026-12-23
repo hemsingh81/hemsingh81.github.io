@@ -1,8 +1,8 @@
 /* The film of Chapter 3 of The AI Chronicles: fourteen bots, one bill */
 (() => {
   const T = window.LabFilm.people({
-    flowerbot: ["w9", "The flower bot", { style: "bob", hair: "#d98a2b", cloth: "#c2723b", skin: "#b97a4b" }],
-    tentbot: ["m9", "The tent bot", { style: "short", hair: "#3d6f8e", cloth: "#5c6f9e", skin: "#b97a4b" }] });
+    flowerbot: ["w12", "The flower bot", { style: "bob", hair: "#d98a2b", cloth: "#c2723b", skin: "#b97a4b" }],
+    tentbot: ["m7", "The tent bot", { style: "short", hair: "#3d6f8e", cloth: "#5c6f9e", skin: "#b97a4b" }] });
   const marigold = (x, y, r = 9) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#ee9326"/><circle cx="${x}" cy="${y}" r="${r * 0.55}" fill="#ffbe3d"/>`;
   const sack = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-48 0Q-60 -44 -34 -64H34Q60 -44 48 0Z" fill="#b8905f"/><path d="M-48 0Q-60 -44 -34 -64H34Q60 -44 48 0Z" fill="url(#fl-cloth)"/>${[[-26, -66], [-8, -74], [12, -68], [28, -64], [0, -62], [-16, -60]].map(([a, b]) => marigold(a, b, 12)).join("")}</g>`;
   // The two bots: small polite speaker boxes, one with a marigold on top, one with a striped tent

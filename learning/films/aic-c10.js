@@ -1,6 +1,6 @@
 /* The film of Chapter 10 of AI Chronicles: one polite sentence and seven doors */
 (() => {
-  const T = window.LabFilm.people({ pupil: ["w23", "The student", { style: "plait", hair: "#1f1b1a", cloth: "#3b6ea5", skin: "#b97a4b" }] });
+  const T = window.LabFilm.people({ pupil: ["w25", "The student", { style: "plait", hair: "#1f1b1a", cloth: "#3b6ea5", skin: "#b97a4b" }] });
   const INK = "#22303c";
   const wall = (d, extra = "") => d.room("#e3ebe6", "#b9c9bf", { extra });
   // the student has two plaits: the second one is the first, mirrored

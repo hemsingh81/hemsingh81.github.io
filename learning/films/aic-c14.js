@@ -1,6 +1,6 @@
 /* The film of chapter 14 of The AI Chronicles: one guard, nine languages */
 (() => {
-  const T = window.LabFilm.people({ charulata: ["w50", "Charulata, a student", { style: "plait", hair: "#1d1716", cloth: "#e0b12e", skin: "#bd8050", bindi: true }] });
+  const T = window.LabFilm.people({ charulata: ["w54", "Charulata, a student", { style: "plait", hair: "#1d1716", cloth: "#e0b12e", skin: "#bd8050", bindi: true }] });
   const book = (d, id, x, y, s = 1, inner = "", c = "") => d.g(id, x, y, `<rect x="-124" y="-74" width="248" height="148" rx="10" fill="#7a4b2a"/><rect x="-112" y="-64" width="108" height="128" rx="3" fill="#fffdf6"/><rect x="4" y="-64" width="108" height="128" rx="3" fill="#fffdf6"/><path d="M0 -70V70" stroke="#5a3418" stroke-width="5"/>${inner}`, { s, c });
   const sys = (d, extra = "", o = {}) => d.system({ student: [1, 2, "Student", "", o], guards: [2, 2, "Guards", "", o], search: [3, 2, "Search", "", o], saarthi: [4, 2, "Saarthi", "", o], last: [4, 3, "Last guard", "", o] }, ["student>guards", "guards>search", "search>saarthi", "saarthi>last"], extra);
   const tag = (svg, t, id) => svg.replace(`class="">${t}<`, `data-id="${id}" class="">${t}<`);

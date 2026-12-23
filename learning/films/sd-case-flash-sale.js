@@ -3,7 +3,7 @@
   // new people go through LabFilm.people, so d.who and d.talk can draw them
   const T = window.LabFilm.people({
     tanvi: ["w5", "Tanvi, database engineer", { style: "plait", glasses: true, bindi: true, hair: "#1f1b1a", cloth: "#2f8f6b", skin: "#bd8050" }],
-    nikhil: ["m5", "Nikhil, keeps the site running", { style: "short", hair: "#1f1b1a", beard: "#2a211d", cloth: "#2f5d8c", skin: "#a96b3d" }],
+    nikhil: ["m8", "Nikhil, keeps the site running", { style: "short", hair: "#1f1b1a", beard: "#2a211d", cloth: "#2f5d8c", skin: "#a96b3d" }],
   });
   T.nikhil.color = "#a8dfff";
   const room = (d, extra = "") => d.room("#e4e8f0", "#b6c0d2", { extra });

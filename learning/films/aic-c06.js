@@ -1,6 +1,6 @@
 /* The film of Chapter 6 of AI Chronicles: green dashboard, cold food */
 (() => {
-  const T = window.LabFilm.people({ customer: ["m41", "A customer", { style: "short", hair: "#1f1b1a", cloth: "#8db6d9", skin: "#b97a4b", tired: true }] });
+  const T = window.LabFilm.people({ customer: ["m43", "A customer", { style: "short", hair: "#1f1b1a", cloth: "#8db6d9", skin: "#b97a4b", tired: true }] });
   const INK = "#22303c";
   const wall = (d) => d.room("#e3ebe6", "#b9c9bf");
   const waves = `<circle r="13" fill="#3b7d8c"/><path d="M-26 -22Q-36 0 -26 22M26 -22Q36 0 26 22M-35 -32Q-49 0 -35 32M35 -32Q49 0 35 32" stroke="#3b7d8c" stroke-width="4" fill="none" stroke-linecap="round"/>`;

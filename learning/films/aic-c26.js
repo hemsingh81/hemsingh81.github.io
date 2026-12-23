@@ -1,7 +1,7 @@
 /* The film of Chapter 26 of the AI Chronicles: eleven thousand hours, and nobody can find one */
 (() => {
   const T = window.LabFilm.people({
-    nirupama: ["w66", "Nirupama, head of the approval desk", { style: "knot", hair: "#2a211d", glasses: true, bindi: true, cloth: "#2f5d8c", shawl: "#7fa6cf", skin: "#bd8050" }] });
+    nirupama: ["w69", "Nirupama, head of the approval desk", { style: "knot", hair: "#2a211d", glasses: true, bindi: true, cloth: "#2f5d8c", shawl: "#7fa6cf", skin: "#bd8050" }] });
   const room = (d) => d.room("#e3ebe6", "#b9c9bf");
   const slip = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-12" y="-9" width="24" height="18" rx="2" fill="#fffdf6" stroke="#b9a87a"/><path d="M-7 -3h14M-7 3h9" stroke="#b0a78e" stroke-width="2"/></g>`;
   const jar = (d, x, y, s = 1, papers = "") => d.g("jar", x, y, `<rect x="-58" y="-58" width="116" height="120" rx="26" fill="#cfe8f5aa" stroke="#6f93a8" stroke-width="5"/><rect x="-44" y="-78" width="88" height="22" rx="6" fill="#b5623c"/><path d="M-40 -36v66" stroke="#fff9" stroke-width="7" stroke-linecap="round"/>${papers}`, { s });

@@ -21,7 +21,7 @@
 
   window.LabFilm.films["lock-c11"] = {
     title: "The morning every file had the same ending",
-    cast: { ...T, colleague: { name: "The colleague from the plate room", color: "#ffe3b8", voice: "bf_isabella", like: /moira|tessa/i, pitch: 0.85 } },
+    cast: { ...T, colleague: { name: "The colleague from the plate room", color: "#ffe3b8", voice: "af_sarah", like: /moira|tessa/i, pitch: 0.85 } },
     scenes: [
       { name: "The night", draw: (d) => `${d.night()}${[["Book", "#2f8f6b"], ["Invoice", "#3b6ea5"], ["Photo", "#b8651f"], ["Letter", "#7a3fa0"]].map(([n, c], k) => file(d, k, 110 + k * 140, 268, n, c)).join("")}
           ${[0, 1, 2, 3].map((k) => ending(d, k, 110 + k * 140, 352)).join("")}${[0, 1, 2, 3].map((k) => lock(d, "k" + k, 110 + k * 140, 262, 1.7)).join("")}
