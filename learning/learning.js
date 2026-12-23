@@ -47,6 +47,12 @@ const TRACKS = [
       { title: "TCW · RAG support assistant", desc: "Locked. It opens with the CV password.", status: "done", md: "cv-tcw-rag-assistant" },
       { title: "TengizChevroil · Construction completion", desc: "Locked. It opens with the CV password.", status: "done", md: "cv-tengizchevroil-completion" },
       { title: "AI Astrologer (personal)", desc: "Locked. It opens with the CV password.", status: "done", md: "cv-ai-astrologer" },
+      { title: "My work stories · how to use them", desc: "Locked. It opens with the CV password.", status: "done", md: "cv-work-start" },
+      { title: "Work story · Energy project with many vendors", desc: "Locked. It opens with the CV password.", status: "done", md: "cv-work-energy" },
+      { title: "Work story · Asset manager, two time zones", desc: "Locked. It opens with the CV password.", status: "done", md: "cv-work-asset" },
+      { title: "Work story · AI product for clinics", desc: "Locked. It opens with the CV password.", status: "done", md: "cv-work-health" },
+      { title: "Work story · How I find new work", desc: "Locked. It opens with the CV password.", status: "done", md: "cv-work-opportunity" },
+      { title: "Practice · an RFP and an estimate", desc: "Locked. It opens with the CV password.", status: "done", md: "cv-work-rfp" },
     ],
   },
   {
@@ -929,7 +935,7 @@ const OVERLAPS = [
 ];
 
 (() => {
-  const V = "20261324a";
+  const V = "20261325a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
