@@ -367,7 +367,31 @@
       else { g.b = k; g.len += n; }
       it.g = groups.length - 1;
     });
+    clock();
   };
+  // How long it takes. Nobody can know before it is spoken, so it's worked out from the length of the text and the
+  // voice's own pace (characters a second), which is measured while it speaks. All times here are for speed 1
+  let at = [0], parts = [], spokenAt = 0, heardC = 0, heardT = 0, pace = 14;
+  const clock = () => {
+    const c = cfg.pace && cfg.pace[mode]; pace = c > 6 && c < 30 ? c : 14;
+    at = [0]; items.forEach((it, k) => at.push(at[k] + size(it.say) / pace + (it.gap || 0) + (it.wait || 0)));
+    parts = [];
+    items.forEach((it, k) => { const h = it.el.closest("h2"); if (h && (!parts.length || parts[parts.length - 1].h !== h)) parts.push({ k, h, name: h.textContent.trim().replace(/^\d+ · /, "") }); });
+  };
+  const learn = (chars, secs) => {
+    heardC += chars; heardT += secs;
+    if (heardT < 20) return;
+    const was = pace, now = heardC / heardT; heardC /= 2; heardT /= 2;
+    cfg.pace = { ...cfg.pace, [mode]: +(cfg.pace && cfg.pace[mode] ? (was + now) / 2 : now).toFixed(2) }; save();
+    if (Math.abs(cfg.pace[mode] / was - 1) > 0.03) { clock(); marks(); }
+  };
+  const pos = () => {
+    if (!items.length || state === "stop") return 0;
+    const m = mode === "natural" && here(), x = early ? 0 : m ? (audio.src === m.url ? audio.currentTime - (m.t[i - groups[items[i].g].a] || 0) : 0) : state === "play" && spokenAt ? (performance.now() - spokenAt) / 1000 * cfg.speed : 0;
+    return at[i] + Math.max(0, Math.min(at[i + 1] - at[i], x));
+  };
+  const itemAt = (s) => { let a = 0, b = items.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (at[m] <= s + 0.01) a = m; else b = m - 1; } return a; };
+  const partAt = (k) => { let n = -1; parts.forEach((q, j) => { if (q.k <= k) n = j; }); return n; };
   const here = () => (items[i] ? made.get(items[i].g) : null);
 
   // Where does each sentence end inside a group? Pick the pauses that are long and close to where the text says they should be
@@ -413,6 +437,7 @@
     v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, len * 2, true);
     let o = 44;
     parts.forEach(([p, q, more]) => { for (let k = p; k < q; k++, o += 2) v.setInt16(o, Math.max(-1, Math.min(1, x[k])) * 32767, true); o += more * 2; });
+    if (x.length > rate * 0.5) learn(its.reduce((n, it) => n + size(it.say), 0), len / rate - its.reduce((n, it) => n + it.gap, 0));
     return { url: URL.createObjectURL(new Blob([buf], { type: "audio/wav" })), t };
   };
   // Keep the next few sentences ready, so there is no wait between them
@@ -495,7 +520,7 @@
   });
   let utter = null, dud = 0;                       // utter is kept, or Chrome may drop it before it ends
   const go = (k) => {
-    quiet();
+    quiet(); spokenAt = 0;
     i = Math.max(0, Math.min(items.length - 1, k)); state = "play";
     const it = items[i], my = token;
     const begin = () => {
@@ -506,11 +531,13 @@
       const v = deviceVoices().find((x) => x.voiceURI === cfg.device) || deviceVoices()[0];
       if (v) { utter.voice = v; utter.lang = v.lang; }
       utter.rate = cfg.speed;
-      const t0 = performance.now();
+      const t0 = spokenAt = performance.now();
       utter.onend = utter.onerror = (e) => {
         if (my !== token) return;
         // "Finished" at once means nothing was spoken: stop, don't race through the page
-        dud = performance.now() - t0 < 80 ? dud + 1 : 0;
+        const took = (performance.now() - t0) / 1000;
+        dud = took < 0.08 ? dud + 1 : 0;
+        if (e.type === "end" && took > 1) learn(size(it.say), took * cfg.speed);
         if (dud > 1) { dud = 0; pause(); note = "This voice isn't working here. Please choose another one."; return draw(); }
         if (e.type === "error" && e.error === "not-allowed") return pause();
         gapT = setTimeout(() => { if (my === token) next(); }, it.gap * 1000 / cfg.speed);
@@ -556,7 +583,7 @@
   // solo: only one explanation is played, started from the bulb beside a heading
   let solo = false, startEx = null;
   const load = (p) => {
-    quiet(); forget(); pane = p; solo = false; state = "stop";
+    quiet(); forget(); pane = p; solo = false; state = "stop"; i = 0;
     items = build(p).filter((x) => (cfg.ex !== false ? !x.plain : !x.ex)); regroup();
   };
   // Explanations were switched on or off (or have just arrived): keep the place
@@ -598,26 +625,57 @@
       } else go(i);
     } else go(onScreen());
   };
-  const jump = (d) => { if (!items.length || state === "stop") return; hold = 0; const was = state; go(i + d); if (was === "pause") pause(); };
+  // Going somewhere else keeps a paused player paused
+  const jump = (k) => { if (!items.length) return; hold = 0; note = ""; const was = state; if (mode === "natural" && !worker) startWorker(); go(k); if (was === "pause") pause(); };
+  const skip = (secs) => { if (state === "stop") return; const k = itemAt(pos() + secs * cfg.speed); jump(secs > 0 ? Math.max(i + 1, k) : k); };
+  const part = (d) => {
+    if (state === "stop" || !parts.length) return;
+    const n = partAt(i);
+    // Like on a music player: "previous" first goes back to the start of this part
+    if (d < 0) jump(n < 0 ? 0 : pos() - at[parts[n].k] > 4 * cfg.speed ? parts[n].k : n ? parts[n - 1].k : 0);
+    else if (parts[n + 1]) jump(parts[n + 1].k);
+  };
 
   /* ---------- 6. The floating player ---------- */
   const S = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${d}</svg>`;
-  const ICO = { play: S('<path d="M7 4.5v15l13-7.5z"/>'), pause: S('<path d="M6 4.5h4.2v15H6zM13.8 4.5H18v15h-4.2z"/>'), stop: S('<rect x="5.5" y="5.5" width="13" height="13" rx="2"/>'), back: S('<path d="M11.5 5v14L2.5 12zM21.5 5v14l-9-7z"/>'), fwd: S('<path d="M12.5 5v14l9-7zM2.5 5v14l9-7z"/>') };
+  const TEN = (tip, right) => `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${right ? "M19.3 9A8 8 0 1 0 20 12.8" : "M4.7 9A8 8 0 1 1 4 12.8"}"/><path d="${tip}"/><text x="12" y="15.6" text-anchor="middle" font-size="7.6" font-weight="700" fill="currentColor" stroke="none">10</text></svg>`;
+  const ICO = { play: S('<path d="M7 4.5v15l13-7.5z"/>'), pause: S('<path d="M6 4.5h4.2v15H6zM13.8 4.5H18v15h-4.2z"/>'), stop: S('<rect x="5.5" y="5.5" width="13" height="13" rx="2"/>'), prev: S('<path d="M6 5h2.4v14H6zM19 5v14L9.5 12z"/>'), nxt: S('<path d="M15.6 5H18v14h-2.4zM5 5l9.5 7L5 19z"/>'), back: TEN("M4.2 4.6v4.6h4.6"), fwd: TEN("M19.8 4.6v4.6h-4.6", true) };
   const box = player;
   box.className = "player"; box.hidden = true; box.setAttribute("aria-label", "Listen to this chapter");
   box.innerHTML = `
     <header title="Drag to move"><i class="pl-grip" aria-hidden="true"></i><span class="pl-msg" role="status"></span><span class="pl-seg" role="group" aria-label="Where the player sits"><button type="button" data-p="float" title="Float: drag it anywhere">Float</button><button type="button" data-p="pin" title="Pin: fixed at the bottom of the page">📌 Pin</button></span><button type="button" data-p="close" aria-label="Close the player" title="Close">✕</button></header>
-    <div class="pl-bar"><span></span></div>
+    <div class="pl-seek"><span class="pl-now" title="Time done">0:00</span><span class="pl-line"><i class="pl-marks" aria-hidden="true"></i><input type="range" min="0" max="1" value="0" step="1" aria-label="Place in this chapter"></span><button type="button" data-p="left" class="pl-left"></button></div>
     <div class="pl-get" hidden><p><b>Want a voice that sounds like a real person?</b> It is a free, one-time download of 326 MB and stays on this computer.</p>
       <div><button type="button" data-p="get" class="pl-pri">Get the natural voice</button><button type="button" data-p="basic">Use the basic voice</button></div></div>
     <div class="pl-main"><div class="pl-btns">
-      <button type="button" data-p="back" aria-label="Rewind one sentence" title="Rewind one sentence">${ICO.back}</button>
+      <button type="button" data-p="prev" aria-label="Previous part" title="Previous part">${ICO.prev}</button>
+      <button type="button" data-p="back" aria-label="Back 10 seconds" title="Back 10 seconds">${ICO.back}</button>
       <button type="button" data-p="play" class="pl-pri"></button>
-      <button type="button" data-p="stop" aria-label="Stop" title="Stop">${ICO.stop}</button>
-      <button type="button" data-p="fwd" aria-label="Forward one sentence" title="Forward one sentence">${ICO.fwd}</button></div>
+      <button type="button" data-p="fwd" aria-label="Forward 10 seconds" title="Forward 10 seconds">${ICO.fwd}</button>
+      <button type="button" data-p="next" aria-label="Next part" title="Next part">${ICO.nxt}</button>
+      <button type="button" data-p="stop" aria-label="Stop" title="Stop">${ICO.stop}</button></div>
       <div class="pl-opts"><select data-s="speed" aria-label="Reading speed">${[0.75, 0.85, 1, 1.15, 1.3, 1.5, 1.75, 2].map((n) => `<option value="${n}">${n}×</option>`).join("")}</select><select data-s="voice" aria-label="Voice"></select><button type="button" data-p="ex" aria-label="Explain each topic">💡<span> Explain</span></button></div></div>`;
   document.body.append(box);
   const $ = (s) => box.querySelector(s);
+  const range = $(".pl-seek input"), hms = (s) => { s = Math.max(0, Math.round(s)); const h = s / 3600 | 0, m = (s % 3600) / 60 | 0, x = String(s % 60).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`; };
+  const inWords = (s) => { const m = Math.round(s / 60); return m < 1 ? "less than a minute" : m === 1 ? "1 minute" : `${m} minutes`; };
+  const put = (s, x) => { const e = $(s); if (e.textContent !== x) e.textContent = x; };
+  const total = () => at[at.length - 1];
+  let drag = false, marksOf = null;
+  const times = () => {
+    const all = total() / cfg.speed, now = (drag ? +range.value : pos()) / cfg.speed, left = $(".pl-left");
+    put(".pl-now", hms(now)); put(".pl-left", cfg.total ? hms(all) : "−" + hms(Math.max(0, Math.round(all) - Math.round(now))));
+    left.title = cfg.total ? "The whole time. Press to see the time left" : "Time left. Press to see the whole time";
+    left.setAttribute("aria-label", cfg.total ? `Whole time ${inWords(all)}` : `${inWords(all - now)} left`);
+    if (!drag) { range.max = Math.max(1, Math.round(total())); range.value = Math.round(pos()); }
+    range.disabled = !items.length;
+    range.style.setProperty("--done", `${total() ? (now * cfg.speed / total()) * 100 : 0}%`);
+    range.setAttribute("aria-valuetext", `${inWords(now)} of ${inWords(all)}`);
+    if (navigator.mediaSession && navigator.mediaSession.setPositionState && state !== "stop" && all > 0) try { navigator.mediaSession.setPositionState({ duration: all, position: Math.min(all, now), playbackRate: 1 }); } catch (e) { /* not supported */ }
+  };
+  const marks = () => { $(".pl-marks").innerHTML = parts.map((q) => `<b style="left:${(at[q.k] / total()) * 100}%"></b>`).join(""); times(); };
+  const partName = (k) => { const n = partAt(k); return n < 0 ? "" : " · " + parts[n].name; };
+  setInterval(() => { if (state === "play" && !box.hidden) times(); }, 500);
   const draw = () => {
     const on = state === "play", waiting = on && mode === "natural" && !here();
     const b = $('[data-p="play"]'), want = on ? "pause" : "play";
@@ -627,10 +685,11 @@
     ex.disabled = !some; ex.setAttribute("aria-pressed", some && cfg.ex !== false);
     ex.title = some ? "Explain each topic, diagram, table and list, with examples" : "This page has no spoken explanations yet";
     $(".pl-get").hidden = !asking; $(".pl-main").hidden = asking;
-    $('[data-p="stop"]').disabled = $('[data-p="back"]').disabled = $('[data-p="fwd"]').disabled = state === "stop";
-    const msg = note || (loading ? (prog < 1 && !cfg.got ? `Downloading the voice… ${Math.round(prog * 100)}%` : "Getting the voice ready…") : waiting ? "One moment…" : state === "stop" ? "Listen to this chapter" : `${!on ? "Paused" : items[i] && items[i].pre ? "🎯 What you'll learn" : items[i] && items[i].ex ? "💡 Explaining" + (items[i].lab ? " " + items[i].lab : "") : "Reading"} · ${i + 1} of ${items.length}`);
-    if ($(".pl-msg").textContent !== msg) $(".pl-msg").textContent = msg;
-    $(".pl-bar span").style.width = `${loading ? prog * 100 : state === "stop" || !items.length ? 0 : ((i + 1) / items.length) * 100}%`;
+    ["stop", "back", "fwd"].forEach((p) => { $(`[data-p="${p}"]`).disabled = state === "stop"; });
+    $('[data-p="prev"]').disabled = state === "stop" || !parts.length; $('[data-p="next"]').disabled = state === "stop" || !parts[partAt(i) + 1];
+    const msg = note || (loading ? (prog < 1 && !cfg.got ? `Downloading the voice… ${Math.round(prog * 100)}%` : "Getting the voice ready…") : waiting ? "One moment…" : state === "stop" ? "Listen to this chapter" : `${!on ? "Paused" : items[i] && items[i].pre ? "🎯 What you'll learn" : items[i] && items[i].ex ? "💡 Explaining" + (items[i].lab ? " " + items[i].lab : "") : "Reading"}${drag ? partName(itemAt(+range.value)) : partName(i)}`);
+    put(".pl-msg", msg); $(".pl-msg").title = msg;
+    if (marksOf !== at) { marksOf = at; marks(); } else times();
     document.querySelectorAll(".listen-btn").forEach((l) => l.classList.toggle("on", on));
     if (navigator.mediaSession) navigator.mediaSession.playbackState = on ? "playing" : state === "pause" ? "paused" : "none";
   };
@@ -673,11 +732,14 @@
   const unlock = () => { if (unlocked) return; unlocked = true; audio.src = wav(new Float32Array(1), 24000, [{ gap: 0.2, say: "" }]).url; audio.play().catch(() => {}); };
   const pick = (v) => {
     const was = state;
-    quiet(); forget(); note = "";
+    quiet(); forget(); note = ""; heardC = heardT = 0;
     if (v.startsWith("n:")) { mode = "natural"; cfg.voice = v.slice(2); cfg.mode = "natural"; startWorker(); } else { mode = "device"; cfg.device = v.slice(2); cfg.mode = "device"; }
-    save();
+    save(); clock();
     if (was === "play") go(i); else { if (was === "pause") state = "pause"; draw(); }
   };
+  range.addEventListener("input", () => { drag = true; draw(); });
+  range.addEventListener("keydown", (e) => { const d = { ArrowLeft: -10, ArrowDown: -10, ArrowRight: 10, ArrowUp: 10 }[e.key]; if (d) { e.preventDefault(); skip(d); } });
+  range.addEventListener("change", () => { drag = false; jump(itemAt(+range.value)); });
   const open = async () => {
     await checked;
     box.hidden = false; fillVoices(); draw(); place(cfg.x, cfg.y);
@@ -692,14 +754,17 @@
     const p = b.dataset.p;
     if (p === "play") state === "play" ? pause() : play();
     else if (p === "stop") stop();
-    else if (p === "back") jump(-1);
-    else if (p === "fwd") jump(1);
+    else if (p === "back") skip(-10);
+    else if (p === "fwd") skip(10);
+    else if (p === "prev") part(-1);
+    else if (p === "next") part(1);
+    else if (p === "left") { cfg.total = !cfg.total; save(); times(); }
     else if (p === "close") close();
     else if (p === "ex") { cfg.ex = cfg.ex === false; save(); sync(); }
     else if (p === "pin" || p === "float") { cfg.pin = p === "pin"; save(); place(cfg.x, cfg.y); }
     else { cfg.asked = true; mode = cfg.mode = p === "get" ? "natural" : "device"; save(); fillVoices(); play(); draw(); place(cfg.x, cfg.y); }
   });
-  $('[data-s="speed"]').addEventListener("change", (e) => { cfg.speed = +e.target.value; save(); audio.playbackRate = cfg.speed; if (state === "play" && mode === "device") go(i); });
+  $('[data-s="speed"]').addEventListener("change", (e) => { cfg.speed = +e.target.value; save(); audio.playbackRate = cfg.speed; if (state === "play" && mode === "device") go(i); else times(); });
   $('[data-s="voice"]').addEventListener("change", (e) => pick(e.target.value));
   document.addEventListener("click", (e) => {
     if (!e.target.closest(".listen-btn")) return;
@@ -707,11 +772,11 @@
     if (!box.hidden && state === "play") pause(); else open();
   });
   // Leaving the page stops the reading
-  new MutationObserver(() => { if (pane && !pane.isConnected) { stop(); forget(); pane = null; items = []; draw(); } }).observe(detail, { childList: true });
+  new MutationObserver(() => { if (pane && !pane.isConnected) { stop(); forget(); pane = null; items = []; i = 0; clock(); draw(); } }).observe(detail, { childList: true });
   document.addEventListener("lab-mode", sync);
   if (synth) synth.addEventListener?.("voiceschanged", () => { if (!box.hidden) fillVoices(); });
   addEventListener("pagehide", () => synth && synth.cancel());
-  if (navigator.mediaSession) [["play", () => play()], ["pause", pause], ["stop", stop], ["previoustrack", () => jump(-1)], ["nexttrack", () => jump(1)]].forEach(([a, f]) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) { /* not supported */ } });
+  if (navigator.mediaSession) [["play", () => play()], ["pause", pause], ["stop", stop], ["previoustrack", () => part(-1)], ["nexttrack", () => part(1)], ["seekbackward", () => skip(-10)], ["seekforward", () => skip(10)]].forEach(([a, f]) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) { /* not supported */ } });
 
   cfg.speed = cfg.speed || 1;
   cfg.voice = NATURAL.some(([v]) => v === cfg.voice) ? cfg.voice : "af_heart";
