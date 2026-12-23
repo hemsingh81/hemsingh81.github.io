@@ -866,7 +866,7 @@ const OVERLAPS = [
 ];
 
 (() => {
-  const V = "20261318a";
+  const V = "20261319a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
@@ -897,6 +897,12 @@ const OVERLAPS = [
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-films]"); if (b) { const s = b.closest("section"), h = s.querySelector("h2").outerHTML + s.querySelector(".ov-sub").outerHTML; s.innerHTML = h + filmRow(b.dataset.films); s.querySelector(`[data-films="${b.dataset.films}"]`).focus({ preventScroll: true }); } });
   let filmNext = "";                                   // a film card on the home page: open the chapter, then its film
   const script = (src) => new Promise((ok, no) => { const s = document.createElement("script"); s.src = `${src}?v=${V}`; s.onload = ok; s.onerror = no; document.head.append(s); });
+  // Mock interviews and labs (practice.js) are loaded when a page needs them
+  let practiceP = null;
+  const practice = () => practiceP || (practiceP = (async () => {
+    window.LabPracticeKit = { esc, icon, store, detail, bySlug, V, logDay, comeBack: (k) => { cards[k] = { b: 0, d: dayNo() + 1, t: Date.now() }; saveCards(); } };
+    await script("practice.js"); return window.LabPractice;
+  })().catch((e) => { practiceP = null; throw e; }));
   document.addEventListener("click", (e) => { const a = e.target.closest(".film-card"); if (a) filmNext = a.dataset.film; });
   document.addEventListener("click", async (e) => {
     const b = e.target.closest(".film-btn"); if (!b || b.disabled) return;
@@ -999,7 +1005,7 @@ const OVERLAPS = [
       <summary>${icon(t.icon)}<span>${esc(t.title)}</span><em>${t.topics.length}</em></summary>
       <ul>${items(t)}</ul>
     </details>`;
-  tree.innerHTML = `<a class="home-link" href="#">${icon("layers")}Home · reading paths</a><a class="home-link me-link" href="#me">${icon("cap")}My learning<em id="me-badge"></em></a><a class="home-link prac-link" href="#practise">${icon("cycle")}Practise today<em id="prac-badge"></em></a>` + SHELVES.map((sh) => {
+  tree.innerHTML = `<a class="home-link" href="#">${icon("layers")}Home · reading paths</a><a class="home-link me-link" href="#me">${icon("cap")}My learning<em id="me-badge"></em></a><a class="home-link prac-link" href="#practise">${icon("cycle")}Practise today<em id="prac-badge"></em></a><a class="home-link px-link" href="#mock">${icon("users")}Mock interviews</a><a class="home-link px-link" href="#labs">${icon("code")}Hands-on labs</a>` + SHELVES.map((sh) => {
     const ts = TRACKS.filter((t) => t.shelf === sh.id);
     return ts.length ? `<div class="shelf" data-shelf="${sh.id}"><p class="shelf-h">${esc(sh.title)}</p>${ts.map(grp).join("")}</div>` : "";
   }).join("") + TRACKS.filter((t) => !SHELVES.some((sh) => sh.id === t.shelf)).map(grp).join("");
@@ -1111,6 +1117,9 @@ const OVERLAPS = [
           return `<a class="cont" href="#${x.slug}" data-resume="${r.p}"><span class="cont-t">${icon(x.track.icon)}<span><small>${esc(x.track.title)}</small>${esc(x.title)}</span></span>
             <span class="cont-p"><i style="width:${Math.round(r.p * 100)}%"></i></span><em>${Math.round(r.p * 100)}% · Resume ›</em></a>`;
         }).join("")}</div></section>` : ""}
+        <section class="ov-sec"><h2>Speak and build</h2><p class="ov-sub">You remember what you say and do, not only what you read.</p>
+          <div class="ov-grid px-two"><a class="px-card" href="#mock"><b>${icon("users")}Mock interviews</b><span>An interviewer asks, you answer aloud against the clock, then you compare with a good answer.</span></a>
+            <a class="px-card" href="#labs"><b>${icon("code")}Hands-on labs</b><span>Repair real code, SQL and configuration in the browser. The page checks your work.</span></a></div></section>
         <section class="ov-sec"><h2>Short films</h2><p class="ov-sub">A whole story in three minutes, with voices and one decision for you.</p>
           ${filmRow()}</section>
         <section class="ov-sec"><h2>Not sure where to start? Follow a path</h2>
@@ -2079,6 +2088,7 @@ const OVERLAPS = [
     storyTools(x, pane, prose, meta, mins, section || query);
     jump();
     filmButtons(x, pane, prose);
+    practice().then((p) => p.forChapter(x.slug)).then((h) => { if (h && id === loadId) pane.querySelector(".done-box").insertAdjacentHTML("beforebegin", h); }).catch(() => {});
     if (!blocks.length) return;
     try {
       const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs");
@@ -2596,6 +2606,8 @@ const OVERLAPS = [
         <section class="ov-sec"><h2>Continue learning</h2>${continueHtml()}</section>
         <section class="ov-sec"><h2>Practise today</h2><p class="ov-sub">${dueCards().length ? `${plural(dueCards().length, "question")} to repeat today.` : read.length ? "Five questions from chapters you've done." : "Five questions from any module you choose."} It takes about 10 minutes.</p>
           <div class="me-tools"><a class="btn-go" href="#practise">Practise ›</a></div></section>
+        <section class="ov-sec"><h2>Speak and build</h2><p class="ov-sub">Answer an interviewer aloud, or repair something in the browser.</p>
+          <div class="me-tools"><a class="btn-go" href="#mock">Mock interviews<span data-px="mock"></span> ›</a><a class="btn-go" href="#labs">Hands-on labs<span data-px="labs"></span> ›</a></div></section>
         <section class="ov-sec"><h2>Your modules</h2><p class="ov-sub">Open a module and tick each chapter you finish.</p>${trackerHtml()}</section>
         <section class="ov-sec"><h2>Last 12 weeks</h2><div class="heat">${cells.join("")}</div></section>
         <section class="ov-sec" id="asks"><h2>Needs more explanation</h2>
@@ -2613,6 +2625,7 @@ const OVERLAPS = [
       </div>`;
     const pane = detail.querySelector(".me-pane");
     wireTracker(pane);
+    practice().then((p) => p.counts()).then((n) => pane.querySelectorAll("[data-px]").forEach((e) => { const [a, b] = n[e.dataset.px]; e.textContent = ` ${a}/${b}`; })).catch(() => {});
     pane.querySelectorAll(".mark-list li button").forEach((b) => b.addEventListener("click", () => {
       const id = b.closest("li").dataset.id, m = marks.find((z) => z.id === id);
       if (!m) return;
@@ -2621,8 +2634,9 @@ const OVERLAPS = [
     }));
     const cp = pane.querySelector('[data-a="copy"]');
     if (cp) cp.addEventListener("click", async () => flash((await copyText(claudeText(openAsks()))) ? "Copied. Paste it into a chat with Claude." : "Couldn't copy; try again."));
-    pane.querySelector('[data-a="export"]').addEventListener("click", () => {
-      const data = { v: 1, at: new Date().toISOString(), read: readSet, pos, recent, marks, rates, days, picks, cards, path: store.get("lab-path", null) };
+    pane.querySelector('[data-a="export"]').addEventListener("click", async () => {
+      const practised = await practice().then((p) => p.backup()).catch(() => undefined);
+      const data = { v: 1, practised, at: new Date().toISOString(), read: readSet, pos, recent, marks, rates, days, picks, cards, path: store.get("lab-path", null) };
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
       a.download = `learning-lab-${dayKey()}.json`; a.click();
@@ -2640,6 +2654,7 @@ const OVERLAPS = [
         const ids = new Set(marks.map((m) => m.id)); (d.marks || []).forEach((m) => { if (m && m.id && m.s && !ids.has(m.id)) marks.push(m); });
         Object.entries(d.rates || {}).forEach(([k, v]) => { if (!(k in rates)) rates[k] = v; });
         Object.entries(d.days || {}).forEach(([k, v]) => { days[k] = [...new Set([...(days[k] || []), ...v])]; });
+        if (d.practised) (await practice()).merge(d.practised);
         store.set("lab-read", readSet); store.set("lab-rate", rates); store.set("lab-days", days); saveMarks(); markTree();
         flash("Imported and merged."); showMe();
       } catch (err) { flash("That file isn't a Learning Lab export."); }
@@ -2655,6 +2670,7 @@ const OVERLAPS = [
   let pracId = 0;
   const dayNo = () => { const d = new Date(); return Math.floor((d - d.getTimezoneOffset() * 6e4) / 864e5); };
   const slugOf = (k) => k.split("~")[0];
+  const isMock = (s) => s.startsWith("mi-");       // a question from a mock interview, not from a chapter
   const inDays = (n) => (n === 1 ? "tomorrow" : `in ${n} days`);
   const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
   const sources = {
@@ -2665,7 +2681,7 @@ const OVERLAPS = [
   const pool = (src) => (sources[src] ? sources[src]() : notes.filter((x) => x.track.id === src));
   const dueCards = (src = "done") => {
     const inSrc = src === "done" ? null : new Set(pool(src).map((x) => x.slug));
-    return Object.entries(cards).filter(([k, c]) => c.d <= dayNo() && bySlug.has(slugOf(k)) && (!inSrc || inSrc.has(slugOf(k)))).sort((a, b) => a[1].d - b[1].d).map(([k]) => k);
+    return Object.entries(cards).filter(([k, c]) => c.d <= dayNo() && (isMock(slugOf(k)) ? !inSrc || src === "all" : bySlug.has(slugOf(k)) && (!inSrc || inSrc.has(slugOf(k))))).sort((a, b) => a[1].d - b[1].d).map(([k]) => k);
   };
   const pracBadge = () => { const b = document.getElementById("prac-badge"), n = dueCards().length; if (b) b.textContent = n ? `${n} to repeat` : ""; };
   const saveCards = () => { store.set("lab-cards", cards); pracBadge(); };
@@ -2727,6 +2743,7 @@ const OVERLAPS = [
   };
   const asked = new Map();                        // slug -> its questions, once loaded
   const questionsOf = async (slug) => {
+    if (!asked.has(slug) && isMock(slug)) asked.set(slug, await (await practice()).cardsOf(slug).catch((e) => { if (e.message === "404") return []; throw e; }));
     if (!asked.has(slug)) {
       const r = await fetch(`notes/${bySlug.get(slug).md}.md`, { cache: "no-cache" });
       if (!r.ok) throw new Error(r.status);
@@ -2793,7 +2810,7 @@ const OVERLAPS = [
     }
     if (!live()) return;
     if (!card) return void pracEnd(page, again);
-    const x = bySlug.get(card.slug), was = cards[card.key], step = was ? Math.min(was.b + 1, BACK.length - 1) : 1;
+    const x = bySlug.get(card.slug) || { track: { icon: "users", title: "Mock interview" }, title: await (await practice()).title(card.slug) }, was = cards[card.key], step = was ? Math.min(was.b + 1, BACK.length - 1) : 1;
     const pane = page(`
       <p class="prac-dots" role="img" aria-label="Question ${run.i + 1} of ${run.keys.length}">${run.keys.map((k, n) => `<i class="${n < run.i ? (run.ok[n] ? "yes" : "no") : n === run.i ? "now" : ""}"></i>`).join("")}<span>Question ${run.i + 1} of ${run.keys.length}${was ? " · you've seen this one before" : ""}</span></p>
       <div class="prac-card">
@@ -2815,7 +2832,7 @@ const OVERLAPS = [
       a.innerHTML = `<h4>Answer</h4>${card.a}`;
       prose.append(a); tidyUp(a);
       act.innerHTML = `<p>Did you know it?</p><button type="button" data-ok="1">✓ I knew it <small>back ${inDays(BACK[step])}</small></button><button type="button" data-ok="0">↺ Not yet <small>back tomorrow</small></button>
-        <span class="prac-more"><button type="button" data-read>🎧 Read the answer</button><a href="#${card.slug}${card.sec ? "/" + card.sec : ""}">${card.full ? "Full answer" : "Open the chapter"} ›</a></span>`;
+        <span class="prac-more"><button type="button" data-read>🎧 Read the answer</button><a href="#${isMock(card.slug) ? "mock/" : ""}${card.slug}${card.sec ? "/" + card.sec : ""}">${isMock(card.slug) ? "Open the interview" : card.full ? "Full answer" : "Open the chapter"} ›</a></span>`;
       a.focus({ preventScroll: true });
       act.querySelector("[data-read]").addEventListener("click", () => read(a));
       act.querySelectorAll("[data-ok]").forEach((b) => b.addEventListener("click", () => {
@@ -2833,7 +2850,7 @@ const OVERLAPS = [
     const pane = page(`<div class="prac-card prac-end">
         <h2 tabindex="-1">${ok === n ? "All of them. Very good!" : `You knew ${ok} of ${n}.`}</h2>
         <p>${no.length ? `${no.length === 1 ? "One question comes" : `${no.length} questions come`} back tomorrow. Read about ${no.length === 1 ? "it" : "them"} again:` : "They'll come back later, to check that you still know them."}</p>
-        ${no.length ? `<ul>${[...new Set(no.map(slugOf))].map((s) => `<li><a href="#${s}">${esc(bySlug.get(s).title)}</a></li>`).join("")}</ul>` : ""}
+        ${no.length ? `<ul>${[...new Set(no.map(slugOf))].map((s) => (bySlug.has(s) ? `<li><a href="#${s}">${esc(bySlug.get(s).title)}</a></li>` : `<li><a href="#mock/${s}">The mock interview</a></li>`)).join("")}</ul>` : ""}
         <div class="prac-act"><button type="button" class="btn-go" data-more>Five more</button><a href="#me">My learning ›</a></div>
         <p class="prac-sum">You've practised ${plural(total, "question")} so far. Tomorrow: ${due} to repeat.</p>
       </div>`);
@@ -2863,6 +2880,13 @@ const OVERLAPS = [
       tree.querySelectorAll("a.on").forEach((a) => { a.classList.remove("on"); a.removeAttribute("aria-current"); });
       const pr = tree.querySelector(".prac-link"); pr.classList.add("on"); pr.setAttribute("aria-current", "page");
       showPractise(); setSide(false); return;
+    }
+    if (/^(mock|labs)(\/[\w-]+)?$/.test(raw)) {
+      tree.querySelectorAll("a.on").forEach((a) => { a.classList.remove("on"); a.removeAttribute("aria-current"); });
+      const a = tree.querySelector(`.px-link[href="#${raw.split("/")[0]}"]`); a.classList.add("on"); a.setAttribute("aria-current", "page");
+      loadId++; shown = null; hideBar(); setSide(false);
+      practice().then((p) => { if (location.hash === "#" + raw) return p.show(raw); }).catch(() => { detail.innerHTML = `<div class="pane"><p class="note-loading">This page couldn't be loaded. Check your connection and reload.</p></div>`; });
+      return;
     }
     if (raw.startsWith("path/")) {
       const p = pathById.get(raw.slice(5));
