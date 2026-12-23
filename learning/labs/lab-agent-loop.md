@@ -31,15 +31,14 @@ Repair `runAgent({ model, tools, approve, maxSteps, question })`.
 async function runAgent({ model, tools, approve, maxSteps, question }) {
   const messages = [{ role: "user", content: question }];
 
-  while (true) { // Problem 1: this can go on for ever.
+  while (true) { // Work here
     const reply = await model(messages);
 
     if (reply.type === "answer") {
       return { status: "done", answer: reply.text };
     }
 
-    // Problem 2: what if this tool doesn't exist?
-    // Problem 3: what if this tool is risky?
+    // Work here
     const tool = tools[reply.tool];
     const content = await tool.run(reply.input);
 

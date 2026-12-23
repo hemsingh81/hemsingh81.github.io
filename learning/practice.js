@@ -41,30 +41,46 @@ window.LabPractice = ((c) => {
   let labs = store.get("lab-labs", {});             // id -> { t, ok: 1 } and the code you wrote in "lab-code"
   const pick = {};                                  // the topic chosen in each list
   const KIND = { js: "JavaScript", sql: "SQL", yaml: "YAML" };
+  const LEVELS = ["Easy", "Junior", "Medium", "Senior", "Hard", "Architect"];
   const showList = async (kind) => {
     const id = enter(), mock = kind === "mock"; let xs;
     document.title = `${mock ? "Mock interviews" : "Hands-on labs"} | Learning Lab`;
     try { xs = await list(kind); } catch (e) { return void lost(() => showList(kind)); }
     if (id !== turn) return;
-    const done = xs.filter((x) => (mock ? mocks[x.id] : labs[x.id] && labs[x.id].ok)), topics = [...new Set(xs.map((x) => x.topic))], on = topics.includes(pick[kind]) ? pick[kind] : "";
+    const isDone = (x) => (mock ? !!mocks[x.id] : !!(labs[x.id] && labs[x.id].ok)), done = xs.filter(isDone), topics = [...new Set(xs.map((x) => x.topic))], levels = [...new Set(xs.map((x) => x.level))].sort((a, b) => LEVELS.indexOf(a) - LEVELS.indexOf(b));
+    const f = pick[kind] = { topic: "", level: "", open: false, q: "", ...pick[kind] };
+    const fits = (x, skip) => (skip === "topic" || !f.topic || x.topic === f.topic) && (!f.level || x.level === f.level) && (!f.open || !isDone(x)) && f.q.toLowerCase().split(/\s+/).every((w) => `${x.title} ${x.about} ${x.topic} ${KIND[x.kind] || ""}`.toLowerCase().includes(w));
     const card = (x) => {
-      const m = mocks[x.id], l = labs[x.id], ok = mock ? !!m : !!(l && l.ok);
+      const m = mocks[x.id], l = labs[x.id], ok = isDone(x);
       return `<a class="px-card${ok ? " ok" : ""}" href="#${kind}/${x.id}"><small>${esc(x.topic)} · ${esc(x.level)}</small><b>${esc(x.title)}</b><span>${esc(x.about)}</span>
         <em>${mock ? `${x.n} questions · ${x.min} min · with ${esc(x.by)}, ${esc(x.role)}` : `${KIND[x.kind]} · ${x.min} min`}${ok ? ` · <i>✓ ${mock ? `${m.p}%` : "Done"}</i>` : !mock && l ? " · <i>Started</i>" : ""}</em></a>`;
     };
-    const next = xs.find((x) => !done.includes(x) && (!on || x.topic === on));
+    const easy = (x) => LEVELS.indexOf(x.level), next = done.length ? xs.find((x) => !isDone(x)) : [...xs].sort((a, b) => easy(a) - easy(b))[0];
     const pane = page(`<p class="crumb">${icon(mock ? "users" : "code")}${mock ? "Speak, don't only read" : "Do it yourself"}</p>
       <h1>${mock ? "Mock interviews" : "Hands-on labs"}</h1>
       <p class="lead">${mock ? "An interviewer asks, you answer aloud against the clock. Then you hear yourself, compare with a good answer and tick what you said. What you missed comes back in Practise today."
         : "Small tasks of 15 to 30 minutes. You repair real code, SQL or configuration here in the browser, and the page checks your work. There's nothing to install."}</p>
-      <div class="lab-stats"><div><b>${done.length}</b>of ${xs.length} done</div>${mock && done.length ? `<div><b>${Math.round(done.reduce((n, x) => n + mocks[x.id].p, 0) / done.length)}%</b>average result</div>` : ""}</div>
-      ${next ? `<p class="px-next"><a class="btn-go" href="#${kind}/${next.id}">${done.length ? "Next" : "Start"}: ${esc(next.title)} ›</a></p>` : ""}
-      <div class="film-tabs" role="group" aria-label="Topic">${["", ...topics].map((t) => `<button type="button" data-t="${esc(t)}" aria-pressed="${t === on}">${esc(t || "All")} <em>${xs.filter((x) => !t || x.topic === t).length}</em></button>`).join("")}</div>
-      <div class="px-grid">${xs.filter((x) => !on || x.topic === on).map(card).join("")}</div>`);
-    pane.querySelectorAll("[data-t]").forEach((b) => b.addEventListener("click", async () => {
-      const y = detail.scrollTop; pick[kind] = b.dataset.t; await showList(kind); detail.scrollTop = y;
-      const same = [...detail.querySelectorAll("[data-t]")].find((z) => z.dataset.t === pick[kind]); if (same) same.focus({ preventScroll: true });
-    }));
+      <div class="lab-stats"><div><b>${done.length}</b>of ${xs.length} done</div>${mock ? `<div><b>${xs.reduce((n, x) => n + x.n, 0)}</b>questions</div>` : ""}${mock && done.length ? `<div><b>${Math.round(done.reduce((n, x) => n + mocks[x.id].p, 0) / done.length)}%</b>average result</div>` : ""}</div>
+      <p class="px-next">${next ? `<a class="btn-go" href="#${kind}/${next.id}">${done.length ? "Next" : "Start"}: ${esc(next.title)} ›</a>` : ""}<button type="button" data-a="any">🎲 Choose one for me</button></p>
+      <div class="px-find"><input type="search" placeholder="Search ${mock ? "interviews" : "labs"}" aria-label="Search ${mock ? "interviews" : "labs"}" value="${esc(f.q)}">
+        <select aria-label="Level"><option value="">All levels</option>${levels.map((l) => `<option${l === f.level ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>
+        <label><input type="checkbox"${f.open ? " checked" : ""}> Not done yet</label></div>
+      <div class="film-tabs" role="group" aria-label="Topic"></div><p class="px-count" role="status"></p><div class="px-grid"></div>`);
+    const tabs = pane.querySelector(".film-tabs"), grid = pane.querySelector(".px-grid");
+    const draw = () => {
+      const now = xs.filter((x) => fits(x));
+      tabs.innerHTML = ["", ...topics].map((t) => `<button type="button" data-t="${esc(t)}" aria-pressed="${t === f.topic}">${esc(t || "All")} <em>${xs.filter((x) => (!t || x.topic === t) && fits(x, "topic")).length}</em></button>`).join("");
+      grid.innerHTML = now.map(card).join("");
+      pane.querySelector(".px-count").textContent = now.length === xs.length ? "" : now.length ? `${plural(now.length, mock ? "interview" : "lab")} found` : "Nothing found. Try another word, level or topic.";
+      pane.querySelector('[data-a="any"]').disabled = !now.length;
+    };
+    draw();
+    tabs.addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (!b) return; f.topic = b.dataset.t; draw(); const same = [...tabs.children].find((z) => z.dataset.t === f.topic); if (same) same.focus({ preventScroll: true }); });
+    pane.querySelector('[type="search"]').addEventListener("input", (e) => { f.q = e.target.value.trim(); draw(); });
+    pane.querySelector("select").addEventListener("change", (e) => { f.level = e.target.value; draw(); });
+    pane.querySelector('[type="checkbox"]').addEventListener("change", (e) => { f.open = e.target.checked; draw(); });
+    // From what you have chosen above, first those you haven't done
+    pane.querySelector('[data-a="any"]').addEventListener("click", () => { const now = xs.filter((x) => fits(x)), left = now.filter((x) => !isDone(x)), from = left.length ? left : now; if (from.length) location.hash = `#${kind}/${from[Math.floor(Math.random() * from.length)].id}`; });
   };
 
   /* ---------- A mock interview ---------- */
@@ -72,7 +88,7 @@ window.LabPractice = ((c) => {
     const p = parts(await text("mock", id));
     return { intro: p.Intro, tips: p.Tips, qs: Object.entries(p).filter(([k]) => /^Q\d+ · /.test(k)).map(([k, v]) => {
       const s = parts(v, "### ");
-      return { q: k.replace(/^Q\d+ · /, ""), sec: +(v.match(/^seconds: (\d+)/m) || [0, 120])[1], points: s.Points.split("\n").filter((l) => /^- /.test(l)).map((l) => l.slice(2)), good: s["Good answer"], fq: s["Follow-up"], fa: s["Follow-up answer"] };
+      return { q: k.replace(/^Q\d+ · /, ""), sec: +(v.match(/^seconds: (\d+)/m) || [0, 120])[1], points: s.Points.split("\n").filter((l) => /^- /.test(l)).map((l) => l.slice(2)), good: s["Good answer"], many: s["Many people say"], fq: s["Follow-up"], fa: s["Follow-up answer"] };
     }) };
   };
   // For "Practise today": the questions of a session as cards
@@ -158,6 +174,7 @@ window.LabPractice = ((c) => {
         <h3>${url ? "2. " : ""}${sec ? "Tick what you said" : "The points to say"}</h3>
         <div class="mi-points">${z.points.map((v, n) => `<label><input type="checkbox" value="${n}"><span>${line(v)}</span></label>`).join("")}</div>
         <details class="mi-good"${sec ? "" : " open"}><summary>${url ? "3. " : ""}A good answer</summary><div class="prose">${md(z.good)}</div><button type="button" data-a="hear">🎧 Read it to me</button></details>
+        ${z.many ? `<details class="mi-good"><summary>What many people say, and why it's weak</summary><div class="prose">${md(z.many)}</div></details>` : ""}
         <details class="mi-good"><summary>A follow-up question</summary><div class="prose"><p><strong>${line(z.fq)}</strong></p></div><details><summary>Show an answer</summary><div class="prose">${md(z.fa)}</div></details></details>
         <div class="prac-act"><button type="button" class="btn-go" data-a="next">${i + 1 < N ? "Next question ›" : "See my result ›"}</button><button type="button" data-a="again">Try this answer again</button></div></div>`);
       pane.querySelector('[data-a="hear"]').addEventListener("click", () => read(pane.querySelector(".mi-good .prose")));

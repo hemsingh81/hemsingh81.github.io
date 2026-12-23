@@ -34,7 +34,7 @@ function fitMessages(messages, maxTokens) {
   const kept = [];
   let used = 0;
 
-  // This part hurt us: it starts with the oldest message.
+  // Work here
   for (const message of messages) {
     const tokens = countTokens(message);
     if (used + tokens > maxTokens) break;

@@ -26,11 +26,11 @@ Repair `cleanLine(line)`. It returns the clean text.
 ```js
 function cleanLine(line) {
   return line
-    // Finds only the first email in a line.
+    // Work here
     .replace(/[\w.+-]+@[\w.-]+\w/, "[email]")
-    // Finds only 16 digits without spaces.
+    // Work here
     .replace(/\d{16}/, "[card]");
-    // The token is still missing.
+    // Work here
 }
 
 // This is a well-known test card number, not a real card.

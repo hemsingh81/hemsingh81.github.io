@@ -36,8 +36,7 @@ async function runSaga(steps) {
     }
     return { ok: true, failedAt: null, notUndone };
   } catch (error) {
-    // FAULT: this undoes all steps, also those that never ran, in the wrong order.
-    // FAULT: one undo with an error stops everything.
+    // Work here
     for (const step of steps) {
       await step.undo();
     }

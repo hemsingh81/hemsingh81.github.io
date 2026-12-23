@@ -25,17 +25,17 @@ Suresh is on call. The payment service wakes him up 11 times in one night, each 
 
 ```js
 function errorBudget(slo, total) {
-  // Fault: this is the number of good requests that we promised.
+  // Work here
   return total * slo;
 }
 
 function budgetLeft(slo, total, failed) {
-  // Fault: this doesn't use the budget.
+  // Work here
   return 1 - failed / total;
 }
 
 function burnRate(slo, total, failed) {
-  // Not finished: this is only the real error rate.
+  // Work here
   return failed / total;
 }
 

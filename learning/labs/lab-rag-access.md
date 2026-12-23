@@ -30,7 +30,7 @@ function mayRead(user, doc) {
 }
 
 function search({ user, question, docs, k, score }) {
-  // This order hurt us: rank, cut, and only then filter.
+  // Work here
   const best = docs
     .map((doc) => ({ doc, points: score(question, doc) }))
     .sort((a, b) => b.points - a.points)

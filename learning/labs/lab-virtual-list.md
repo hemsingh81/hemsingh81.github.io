@@ -25,8 +25,7 @@ Repair `visibleRange({ scrollTop, viewHeight, rowHeight, total, extra })`. All s
 
 ```js
 function visibleRange({ scrollTop, viewHeight, rowHeight, total, extra }) {
-  // Faults: half visible rows are missing, "extra" isn't used,
-  // and the numbers can go out of the list.
+  // Work here
   const start = Math.floor(scrollTop / rowHeight);
   const end = start + Math.floor(viewHeight / rowHeight);
 

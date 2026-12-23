@@ -31,7 +31,7 @@ function getOrder(request, orders) {
     return { status: 404, body: { error: "This order doesn't exist" } };
   }
 
-  // This part hurt us: request.query comes from the browser.
+  // Work here
   if (request.query.customerId !== order.customerId) {
     return { status: 403, body: { error: "This order belongs to " + order.name } };
   }

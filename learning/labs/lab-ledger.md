@@ -26,7 +26,7 @@ The ledger has a list `entries`. An entry is `{ transferId, account, paise }`. T
 
 ```js
 function toPaise(rupees) {
-  // Fault: 4.35 * 100 is 434.99999999999994 in JavaScript.
+  // Work here
   return Math.trunc(rupees * 100);
 }
 
@@ -42,7 +42,7 @@ class Ledger {
   }
 
   transfer(id, from, to, paise) {
-    // This order hurt us. And any amount is accepted, also -500 or 10.5.
+    // Work here
     this.entries.push({ transferId: id, account: to, paise: paise });
 
     if (from !== "outside" && this.balance(from) < paise) {

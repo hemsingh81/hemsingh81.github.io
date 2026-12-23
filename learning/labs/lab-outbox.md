@@ -42,7 +42,7 @@ class Db {
 
 async function placeOrder(db, order, broker) {
   db.insert("orders", order);
-  // FAULT: if the broker is down here, the order is saved but the event is lost
+  // Work here
   await broker.send({ id: "event-" + order.id, type: "OrderPlaced", orderId: order.id });
 }
 
@@ -50,7 +50,7 @@ async function placeOrder(db, order, broker) {
 async function relay(db, broker) {
   for (const row of db.outbox) {
     if (row.sent) continue;
-    row.sent = true;               // FAULT: what if the next line fails?
+    row.sent = true;               // Work here
     await broker.send(row.event);
   }
 }

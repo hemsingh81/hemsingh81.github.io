@@ -29,8 +29,7 @@ You can trust that the overlap and one new word always fit into `maxChars`.
 function chunkText(text, maxChars, overlapWords) {
   const chunks = [];
 
-  // This part hurt us: it cuts after a fixed number of characters.
-  // Work with a list of words instead, and use overlapWords.
+  // Work here
   for (let start = 0; start < text.length; start += maxChars) {
     chunks.push(text.slice(start, start + maxChars));
   }

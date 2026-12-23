@@ -36,7 +36,7 @@ function createCache(load) {
     async get(key) {
       if (values.has(key)) return values.get(key);
 
-      // FAULT: while we wait here, 999 others come to this line too
+      // Work here
       const value = await load(key);
 
       values.set(key, value);

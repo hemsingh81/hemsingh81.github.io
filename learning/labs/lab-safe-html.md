@@ -23,8 +23,7 @@ Pooja shows customer reviews on a shop page. Lata writes, `Good for <b>small</b>
 
 ```js
 function escapeHtml(value) {
-  // Three faults: only the first place is changed, the order is wrong,
-  // and the two kinds of quotes are missing.
+  // Work here
   return value
     .replace("<", "&lt;")
     .replace(">", "&gt;")

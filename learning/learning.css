@@ -1049,3 +1049,11 @@ button.tick[aria-pressed="true"] { opacity: 1; background: #1f8a70; border-color
   .dock .dk-cur { max-width: 104px; }
 }
 @media print { .prose > .st-off { display: revert !important; } .st-card, .st-bar { display: none !important; } }
+.px-next { display: flex; flex-wrap: wrap; gap: 10px; }
+.px-next button { min-height: 42px; padding: 9px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: 600 .92rem var(--font); cursor: pointer; }
+.px-find { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 22px 0 14px; }
+.px-find [type="search"] { flex: 1 1 220px; min-width: 0; }
+.px-find [type="search"], .px-find select { min-height: 42px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: 400 1rem var(--font); }
+.px-find label { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; color: var(--text); cursor: pointer; }
+.px-count { margin: 10px 0; color: var(--muted); }
+.px-count:empty { display: none; }

@@ -37,7 +37,7 @@ function newestFirst(a, b) {
 function getPage(posts, { cursor, size }) {
   const sorted = [...posts].sort(newestFirst);
 
-  // FAULT: the cursor is a number of posts to skip. It is wrong when the list changes.
+  // Work here
   const start = cursor || 0;
   const items = sorted.slice(start, start + size);
   const end = start + size;

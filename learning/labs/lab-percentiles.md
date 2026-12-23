@@ -23,8 +23,7 @@ The dashboard is green. The average answer time of the ticket shop is 385 ms, an
 
 ```js
 function percentile(times, p) {
-  // Two faults: look at the order of the sorted numbers,
-  // and look at what happens to the list of the caller.
+  // Work here
   times.sort();
 
   // Is this the right place in the list? Remember that an index starts at 0.

@@ -38,11 +38,11 @@ class CircuitBreaker {
 
   async call(action) {
     if (this.openedAt !== null) {
-      // FAULT: nobody looks at the time, so it stays open for ever
+      // Work here
       throw new Error("Circuit is open");
     }
     try {
-      // FAULT: a good call changes nothing here
+      // Work here
       return await action();
     } catch (error) {
       this.failures++;

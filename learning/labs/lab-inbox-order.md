@@ -39,8 +39,7 @@ class Inbox {
     const { orderId, version, status } = message;
     const last = this.done.get(orderId) || 0;
 
-    // FAULT: a repeat of the last message still goes through
-    // FAULT: version 2 is lost for ever when version 3 comes first
+    // Work here
     if (version < last) return;
 
     this.apply(orderId, status);

@@ -45,16 +45,16 @@ Repair the function `plan(app)`. It must return these five numbers:
 function plan(app) {
   const averagePerSecond = (app.usersPerDay * app.requestsPerUser) / 86400;
 
-  // FAULT: this is not the busiest time
+  // Work here
   const peakPerSecond = averagePerSecond;
 
-  // FAULT: a server at 100% is slow, and there is no spare one
+  // Work here
   const servers = Math.round(peakPerSecond / app.requestsPerServer);
 
-  // FAULT: something is missing here
+  // Work here
   const storageTB = (app.photosPerDay * app.photoMB * 365) / 1000000;
 
-  // FAULT: this gives gigabytes, not gigabits
+  // Work here
   const networkGbps = (peakPerSecond * app.responseKB) / 1000000;
 
   return { averagePerSecond, peakPerSecond, servers, storageTB, networkGbps };

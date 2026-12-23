@@ -29,7 +29,7 @@ async function loadOrderPage(api) {
   const rows = [];
 
   for (const order of orders) {
-    // This line hurt us: one call for every order.
+    // Work here
     const customer = await api.getCustomer(order.customerId);
     rows.push({ orderId: order.id, customer: customer ? customer.name : "Unknown" });
   }

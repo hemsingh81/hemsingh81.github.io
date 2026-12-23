@@ -43,7 +43,7 @@ class HashRing {
   }
 
   serverFor(key) {
-    // FAULT: with one more server, almost every key gets a new answer
+    // Work here
     return this.servers[hash(key) % this.servers.length];
     // TODO: start at hash(key) and take the next point on the ring
   }

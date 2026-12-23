@@ -30,7 +30,7 @@ Repair `callWithRetry(call, options)`. The options are `tries`, `baseMs`, `maxMs
 // random: gives a number from 0 to 1, like Math.random
 
 function canHelp(error) {
-  // FAULT: a wrong card number (status 400) is repeated too
+  // Work here
   return true;
 }
 
@@ -39,7 +39,7 @@ async function callWithRetry(call, { tries, baseMs, maxMs, sleep, random }) {
     try {
       return await call();
     } catch (error) {
-      // FAULT: always the same wait, and the last error is lost
+      // Work here
       await sleep(baseMs);
     }
   }

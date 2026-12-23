@@ -36,13 +36,13 @@ class LruCache {
 
   get(key) {
     const value = this.map.get(key);
-    if (!value) return undefined;   // FAULT: what happens with the value 0?
-    // FAULT: this song was used now, but the cache doesn't notice
+    if (!value) return undefined;   // Work here
+    // Work here
     return value;
   }
 
   set(key, value) {
-    // FAULT: removes a song even when the key is already there
+    // Work here
     if (this.map.size >= this.max) {
       const firstKey = this.map.keys().next().value;
       this.map.delete(firstKey);

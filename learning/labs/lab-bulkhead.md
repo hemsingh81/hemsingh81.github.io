@@ -42,7 +42,7 @@ class Bulkhead {
 
     this.running++;
     const result = await action();
-    this.running--;   // FAULT: this line doesn't run when the action fails
+    this.running--;   // Work here
     // TODO: wake up the next one
     return result;
   }
@@ -52,10 +52,12 @@ class Bulkhead {
 ## Check
 
 ```js
+// Many short waits: on a slow device, this limit grows with everything else
+const longWait = async () => { for (let i = 0; i < 40; i++) await wait(4); };
 // Waits for a promise, but not for ever, so that a hanging call can't stop the checks
 const endSoon = (promise) => Promise.race([
   promise.then((value) => ({ value }), (error) => ({ error })),
-  wait(150).then(() => ({ hangs: true })),
+  longWait().then(() => ({ hangs: true })),
 ]);
 // An action that ends only when you say so
 function slowAction() {

@@ -30,7 +30,7 @@ function fuse(lists, k = 60) {
   for (const list of lists) {
     for (const item of list) {
       const before = points.get(item.id) ?? 0;
-      // This part hurt us: the two scores have different scales.
+      // Work here
       points.set(item.id, before + item.score);
     }
   }

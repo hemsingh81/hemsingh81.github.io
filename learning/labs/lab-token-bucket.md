@@ -42,7 +42,7 @@ class RateLimiter {
       this.buckets.set(customer, bucket);
     }
 
-    // FAULT: after one second the bucket is full again, all at once
+    // Work here
     if (time - bucket.lastTime >= 1000) {
       bucket.tokens = this.capacity;
       bucket.lastTime = time;

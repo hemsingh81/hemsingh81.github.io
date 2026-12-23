@@ -44,7 +44,7 @@ function createPageCache({ load, freshMs, maxMs, now }) {
       const age = now() - savedAt;
       if (page !== null && age <= freshMs) return page;
 
-      // FAULT: every reader waits here, also when we have a page that is only a little old
+      // Work here
       return await refresh();
     },
   };

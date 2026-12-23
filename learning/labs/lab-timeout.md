@@ -32,7 +32,7 @@ Repair `withTimeout(work, ms)`. `work` is a function that gets an abort signal a
 async function withTimeout(work, ms) {
   const controller = new AbortController(); // like CancellationTokenSource
 
-  // FAULT: this timer only writes a line. The caller still waits.
+  // Work here
   const timer = setTimeout(() => {
     console.log("This call is slow");
   }, ms);

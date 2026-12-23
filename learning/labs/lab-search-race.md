@@ -27,7 +27,7 @@ function createSearch({ load, show, showError }) {
   return async function search(text) {
     try {
       const results = await load(text);
-      // This part hurt us: maybe there is a newer search by now.
+      // Work here
       show(results);
     } catch (error) {
       showError(error);

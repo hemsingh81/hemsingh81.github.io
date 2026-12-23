@@ -26,10 +26,10 @@ A state is `{ balance, version }`. An event is `{ version, type, amount }`.
 
 ```js
 function applyEvent(state, event) {
-  // FAULT: this changes the old state, and a snapshot is a state too
+  // Work here
   if (event.type === "MoneyAdded") state.balance += event.amount;
   if (event.type === "MoneySpent") state.balance -= event.amount;
-  // FAULT: one type of event is missing
+  // Work here
   state.version = event.version;
   return state;
 }
@@ -37,7 +37,7 @@ function applyEvent(state, event) {
 function loadWallet(events, snapshot) {
   let state = snapshot || { balance: 0, version: 0 };
   for (const event of events) {
-    // FAULT: the snapshot has the old events inside already
+    // Work here
     state = applyEvent(state, event);
   }
   return state;

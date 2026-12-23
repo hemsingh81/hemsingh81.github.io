@@ -4,11 +4,11 @@ import glob, json, os, re, sys
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 js = open("learning.js", encoding="utf-8").read()
 slugs = set(re.findall(r'\bmd: "([^"]+)"', js))
-names = "Rajesh Sunita Vikram Meera Sandeep Anita Arjun Kavita Amit Anjali Vivek Karan Pooja Rohan Neha Manoj Ritu Suresh Kiran Sanjay Shweta Rahul Nisha Nikhil Mohan Divya Deepak Swati Ashok Seema Prakash Rekha Pankaj Kavya Simran".split()
+names = "Rajesh Sunita Vikram Meera Sandeep Anita Arjun Kavita Amit Anjali Vivek Karan Pooja Rohan Neha Manoj Ritu Suresh Kiran Sanjay Shweta Rahul Nisha Nikhil Mohan Divya Deepak Swati Ashok Seema Prakash Rekha Pankaj Kavya Simran Robert Sarah".split()
 BAN = re.compile(r"3Pillar|\bTCW\b|Chevron|Sculptor|\bBain\b|Bupa|\bNHS\b|Unilever|\bVale\b|\bAIRE\b|\bBAA\b|pacEHR|[£]|(?<![\w{`'\"])\$\d\d")
 TOPICS = ["Resilience", "System design", "Architecture", "Data", "Azure and .NET", "Operations", "Security", "AI", "Frontend", "Performance", "Domain", "Leadership"]
 LEVELS = ["Easy", "Junior", "Medium", "Senior", "Hard", "Architect"]
-want, bad = set(sys.argv[1:]), []
+want, bad, asked = set(sys.argv[1:]), [], []
 def read(f):
     t = open(f, encoding="utf-8").read(); m = re.match(r"---\n(.*?)\n---\n", t, re.S)
     if not m: return {}, t
@@ -58,10 +58,21 @@ def mock(meta, body, err, row):
     for n, q in enumerate(qs[1:], 1):
         if not re.search(r"^seconds: (60|90|120|150|180)$", q, re.M): err.append(f"Q{n} seconds")
         p = dict((a.strip(), b) for a, b in re.findall(r"^### (.+?)\n(.*?)(?=^### |^## |\Z)", q, re.S | re.M))
+        many = p.pop("Many people say", None)
+        if many and not 18 <= words(many) <= 75: err.append(f"Q{n} many people say: {words(many)} words")
+        title = q.split("\n")[0].strip(); asked.append((row["id"], n, title))
+        if words(title) > 55: err.append(f"Q{n} question has {words(title)} words")
         if list(p) != ["Points", "Good answer", "Follow-up", "Follow-up answer"]: err.append(f"Q{n} parts {list(p)}"); continue
         c = len(re.findall(r"^- ", p["Points"], re.M))
         if not 4 <= c <= 6: err.append(f"Q{n} {c} points")
         w = words(p["Good answer"])
         if not 80 <= w <= 200: err.append(f"Q{n} answer {w} words")
 a, b = out("labs", lab), out("mock", mock)
-print("\n".join(bad)); print(f"{a} labs, {b} interviews, {len(bad)} problems")
+# The same question twice? Compares the words that carry the meaning
+small = set("a an the and or but of to in on for with is are was were do does did you your we our they it its this that these those how what why when which who can could would should have has had be been not no one two at by from as if so i me my us tell say says explain between".split())
+bag = [(i, n, t, {w for w in re.findall(r"[a-z]{3,}", t.lower()) if w not in small}) for i, n, t in asked]
+for x in range(len(bag)):
+    for y in range(x + 1, len(bag)):
+        i, n, t, s = bag[x]; j, m, u, r = bag[y]
+        if s and r and len(s & r) / len(s | r) > 0.5 and (not want or {i, j} & want): bad.append(f"mock: nearly the same question: {i} Q{n} and {j} Q{m}: {t[:70]}")
+print("\n".join(bad)); print(f"{a} labs, {b} interviews, {len(asked)} questions, {len(bad)} problems")

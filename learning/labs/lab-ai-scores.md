@@ -51,7 +51,7 @@ function scores(rows) {
 function pickBest(checkers) {
   let best = checkers[0];
   for (const checker of checkers) {
-    // This line hurt us.
+    // Work here
     if (scores(checker.rows).accuracy > scores(best.rows).accuracy) best = checker;
   }
   return best.name;

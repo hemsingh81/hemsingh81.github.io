@@ -29,12 +29,12 @@ function cosineSimilarity(a, b) {
     dot += a[i] * b[i];
   }
 
-  // Something is missing here: big vectors get a big score.
+  // Work here
   return dot;
 }
 
 function topK(queryVector, docs, k) {
-  // Two problems: no scores in the result, and "docs" itself gets sorted.
+  // Work here
   docs.sort((x, y) => cosineSimilarity(queryVector, y.vector) - cosineSimilarity(queryVector, x.vector));
   return docs.slice(0, k);
 }

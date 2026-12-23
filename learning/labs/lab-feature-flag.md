@@ -41,8 +41,7 @@ function hash(text) {
 
 function isOn(flag, userId, percent) {
   // Each user gets a number from 0 to 99. The feature is on when the number is small enough.
-  // FAULT 1: what happens to this number when percent changes?
-  // FAULT 2: is this number different for another flag?
+  // Work here
   const number = hash(userId + "/" + percent) % 100;
   return number < percent;
 }

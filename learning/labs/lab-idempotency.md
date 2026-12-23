@@ -33,10 +33,10 @@ function createPayments(charge) {
 
   return {
     async pay(key, amount) {
-      // FAULT: nobody looks at the amount
+      // Work here
       if (done.has(key)) return done.get(key).receipt;
 
-      // FAULT: while we wait for the bank, a second call with this key comes to this line too
+      // Work here
       const receipt = await charge(amount);
 
       done.set(key, { amount, receipt });
