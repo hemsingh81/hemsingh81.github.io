@@ -470,7 +470,7 @@
     token++; early = false; clearTimeout(gapT); audio.pause();
     if (synth && (synth.speaking || synth.pending)) { synth.cancel(); cutAt = performance.now(); }
   };
-  const next = () => { if (i + 1 < items.length) go(i + 1); else { stop(); note = solo ? "That was the explanation." : "End of the chapter."; draw(); } };
+  const next = () => { if (i + 1 < items.length) go(i + 1); else { stop(); note = solo ? "That was the explanation." : pane && pane.matches(".prac-pane") ? "That is all of it." : "End of the chapter."; draw(); } };
   const sound = (resume) => {
     const m = here();
     if (!m) return draw();

@@ -253,7 +253,7 @@ A young company sells payroll software to 900 small firms. The largest has 400 e
 - **Pick.** Multi-tenant and shared: one application, one database, a tenant key on every row, and a queue for pay runs.
 - **Why.** The price for each firm is small, so the running cost must be small too. Six people can upgrade one system, not 900. Firms of this size won't disturb each other much, if the queue is fair.
 - **Not.** 900 copies. If each upgrade takes only 10 minutes of attention, one release costs 150 hours. The privacy that customers want comes from strict row rules and tests.
-- **First step.** Turn on row-level security, so the database itself refuses rows of another tenant. Write a test that tries to break it.
+- **First step.** Turn on row-level security, so the database itself refuses rows of another tenant. The application mustn't log in as a superuser or as the owner of the tables. PostgreSQL normally doesn't stop those two. Write a test that tries to break it.
 - **Look again when** one firm causes more than 20% of the month-end work, or a customer pays enough for its own stamp.
 - **Read more:** [Chapter 11 · The noisy neighbour upstairs](#atl-c11).
 
@@ -392,7 +392,7 @@ A marketplace has 280 developers in 34 teams, and 8 million orders a month. All 
 
 - **Pick.** Microservices, cut by business area, taken out of the old application one by one. Each service has one owning team and its own data.
 - **Why.** 34 teams must release alone, and the load of the parts differs a lot. This company can pay for a platform team, tracing and people on call.
-- **Not.** Only stricter rules in the monolith. That's right for 30 developers. A few large companies manage it too, with strong tools and many releases a day. Here one release takes a weekend, so the release itself is the queue.
+- **Not.** Only stricter rules in the monolith. That's right for 30 developers. A few large companies manage it too, with strong tools. In 2023, GitHub wrote that over 1,000 engineers work on its one main application, with up to 20 releases a day. Here one release takes a weekend, so the release itself is the queue.
 - **First step.** Build the road before the cars: one template with pipeline, logs and alarms. Then move search out, because it changes often and needs its own scale.
 - **Look again when** a normal feature needs more than two services released together. Then a boundary is wrong, so merge the two.
 - **Read more:** [Chapter 7 · Forty services, eleven people](#atl-c07).
@@ -591,6 +591,8 @@ The situations and their numbers are made up. These pages stand behind the shape
 - Jimmy Bogard, vertical slice architecture: https://www.jimmybogard.com/vertical-slice-architecture/
 - Deployment stamps pattern: https://learn.microsoft.com/azure/architecture/patterns/deployment-stamp
 - Tenancy models: https://learn.microsoft.com/en-us/azure/architecture/guide/multitenant/considerations/tenancy-models
+- GitHub, its large Rails application (2023): https://github.blog/engineering/architecture-optimization/building-github-with-ruby-and-rails/
+- Data in memory, saved to a database later: https://docs.gigaspaces.com/16.3/overview/the-in-memory-data-grid.html
 - Space-based architecture: https://docs.gigaspaces.com/16.3/overview/space-based-architecture.html
 - Rendering on the web: https://web.dev/articles/rendering-on-the-web
 - Enterprise application integration: https://www.ibm.com/think/topics/enterprise-application-integration

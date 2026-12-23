@@ -136,9 +136,9 @@ Maitreyi Joshi, who looks after quality, asks her usual question. "How will we k
 
 ## 2 · The shape, drawn slowly
 
-There's a kind of fig tree that begins its life high on another tree. It sends its roots down around the old trunk. Years later, the fig stands alone, and the old tree is gone. At no moment was there a hole in the forest.
+There's a kind of fig tree that begins its life high on another tree. It sends its roots down around the old trunk. Years later, the fig can stand alone, and the old tree may be gone. At no moment was there a hole in the forest.
 
-Martin Fowler gave this name to a way of replacing software. He writes that simple full replacements usually go wrong. A serious system takes years to replace, users can't wait that long, and its real behaviour is hard to write down.
+Martin Fowler gave this name to a way of replacing software. He writes that simple full replacements usually go wrong. A serious system takes a long time to replace, users can't wait for new features, and nobody knows exactly what the old one does.
 
 This is the **strangler fig** in one drawing.
 
@@ -336,8 +336,8 @@ Lopamudra takes the gap-year rule. In the old portal, she finds it in one stored
 
 ```sql
 -- old portal, procedure decide_renewal, changed on 11 June last year
-IF gap_years <= CASE WHEN course_type IN ('nursing', 'apprentice')
-                     THEN 1 ELSE 0 END
+IF gap_years <= (CASE WHEN course_type IN ('nursing', 'apprentice')
+                      THEN 1 ELSE 0 END)
 ```
 
 Then she looks for it on the new side. There's an email from the same week, a ticket, and a label: *after go-live*. She does this for all 46 changes. 29 arrived in the new portal, and **17 didn't**.
@@ -472,7 +472,7 @@ server {
 
 **3. Let the new rules work in the shadow.**
 
-This function always gives the old answer. The new one is only compared. GitHub made this idea popular with a small library called Scientist, which it used for critical code of its own.
+This function always gives the old answer. The new one is only compared. GitHub published a small library for this, called Scientist. It used it for critical code of its own.
 
 ```python
 import random
@@ -819,7 +819,7 @@ These tools can help. Names and features change, so check the current docs.
 | Need | Azure | Open source | The plain option |
 |---|---|---|---|
 | Front door | Application Gateway, Front Door, API Management | nginx, Envoy, YARP | A routing rule in the old application |
-| Switch for a small share | App Configuration feature flags | Unleash, OpenFeature | A table with district and yes or no |
+| Switch for a small share | App Configuration feature flags | Unleash | A table with district and yes or no |
 | Compare two answers | Your own code with Application Insights | Scientist and its ports to other languages | Two files and a compare script |
 | Copy data all the time | Data Factory, change feeds | Debezium | A job every minute, with a count check |
 
@@ -959,4 +959,4 @@ A system gets the communication structure of the organisation that builds it. Fo
 - Team Topologies, key concepts for shaping teams: https://teamtopologies.com/key-concepts
 - Martin Fowler, Technical debt quadrant: https://martinfowler.com/bliki/TechnicalDebtQuadrant.html
 - Fitness functions for architecture (InfoQ): https://www.infoq.com/articles/fitness-functions-architecture/
-- Segment, why they moved a part back together: https://segment.com/blog/goodbye-microservices
+- Segment, why they joined over 140 services into one: https://www.twilio.com/en-us/blog/developers/best-practices/goodbye-microservices/

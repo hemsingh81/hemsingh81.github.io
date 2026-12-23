@@ -833,7 +833,7 @@ const OVERLAPS = [
 ];
 
 (() => {
-  const V = "20261251a";
+  const V = "20261252a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
@@ -931,7 +931,7 @@ const OVERLAPS = [
       <summary>${icon(t.icon)}<span>${esc(t.title)}</span><em>${t.topics.length}</em></summary>
       <ul>${items(t)}</ul>
     </details>`;
-  tree.innerHTML = `<a class="home-link" href="#">${icon("layers")}Home · reading paths</a><a class="home-link me-link" href="#me">${icon("cap")}My learning<em id="me-badge"></em></a>` + SHELVES.map((sh) => {
+  tree.innerHTML = `<a class="home-link" href="#">${icon("layers")}Home · reading paths</a><a class="home-link me-link" href="#me">${icon("cap")}My learning<em id="me-badge"></em></a><a class="home-link prac-link" href="#practise">${icon("cycle")}Practise today<em id="prac-badge"></em></a>` + SHELVES.map((sh) => {
     const ts = TRACKS.filter((t) => t.shelf === sh.id);
     return ts.length ? `<div class="shelf" data-shelf="${sh.id}"><p class="shelf-h">${esc(sh.title)}</p>${ts.map(grp).join("")}</div>` : "";
   }).join("") + TRACKS.filter((t) => !SHELVES.some((sh) => sh.id === t.shelf)).map(grp).join("");
@@ -2515,6 +2515,8 @@ const OVERLAPS = [
         </div>
         <div class="me-total"><i><b style="width:${share(read.length, notes.length)}%"></b></i><em>${read.length && !share(read.length, notes.length) ? "&lt;1" : share(read.length, notes.length)}% of everything</em></div>
         <section class="ov-sec"><h2>Continue learning</h2>${continueHtml()}</section>
+        <section class="ov-sec"><h2>Practise today</h2><p class="ov-sub">${dueCards().length ? `${plural(dueCards().length, "question")} to repeat today.` : read.length ? "Five questions from chapters you've done." : "Five questions from any module you choose."} It takes about 10 minutes.</p>
+          <div class="me-tools"><a class="btn-go" href="#practise">Practise ›</a></div></section>
         <section class="ov-sec"><h2>Your modules</h2><p class="ov-sub">Open a module and tick each chapter you finish.</p>${trackerHtml()}</section>
         <section class="ov-sec"><h2>Last 12 weeks</h2><div class="heat">${cells.join("")}</div></section>
         <section class="ov-sec" id="asks"><h2>Needs more explanation</h2>
@@ -2541,7 +2543,7 @@ const OVERLAPS = [
     const cp = pane.querySelector('[data-a="copy"]');
     if (cp) cp.addEventListener("click", async () => flash((await copyText(claudeText(openAsks()))) ? "Copied. Paste it into a chat with Claude." : "Couldn't copy; try again."));
     pane.querySelector('[data-a="export"]').addEventListener("click", () => {
-      const data = { v: 1, at: new Date().toISOString(), read: readSet, pos, recent, marks, rates, days, picks, path: store.get("lab-path", null) };
+      const data = { v: 1, at: new Date().toISOString(), read: readSet, pos, recent, marks, rates, days, picks, cards, path: store.get("lab-path", null) };
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
       a.download = `learning-lab-${dayKey()}.json`; a.click();
@@ -2555,6 +2557,7 @@ const OVERLAPS = [
         Object.entries(d.pos || {}).forEach(([k, v]) => { if (v && (!pos[k] || v.t > pos[k].t)) pos[k] = v; });
         store.set("lab-pos", pos);
         picks = { ...(d.picks || {}), ...picks }; store.set("lab-picks", picks);
+        Object.entries(d.cards || {}).forEach(([k, v]) => { if (v && v.t && (!cards[k] || v.t > cards[k].t)) cards[k] = v; }); saveCards();
         const ids = new Set(marks.map((m) => m.id)); (d.marks || []).forEach((m) => { if (m && m.id && m.s && !ids.has(m.id)) marks.push(m); });
         Object.entries(d.rates || {}).forEach(([k, v]) => { if (!(k in rates)) rates[k] = v; });
         Object.entries(d.days || {}).forEach(([k, v]) => { days[k] = [...new Set([...(days[k] || []), ...v])]; });
@@ -2562,6 +2565,201 @@ const OVERLAPS = [
         flash("Imported and merged."); showMe();
       } catch (err) { flash("That file isn't a Learning Lab export."); }
     });
+  };
+
+  /* ---------- Practise today: five questions, and the hard ones come back ----------
+     The questions are read straight from the notes: quiz questions, mini-challenges, scenarios and
+     interview questions. Only your results are stored: "slug~id" -> { b: step, d: day it comes back, t: time }. */
+  const BACK = [1, 3, 7, 16, 35, 90];             // days until a question returns, by step
+  let cards = store.get("lab-cards", {});
+  let run = store.get("lab-run", null);           // today's set: { day, src, keys, i, ok: [1 or 0] }
+  let pracId = 0;
+  const dayNo = () => { const d = new Date(); return Math.floor((d - d.getTimezoneOffset() * 6e4) / 864e5); };
+  const slugOf = (k) => k.split("~")[0];
+  const inDays = (n) => (n === 1 ? "tomorrow" : `in ${n} days`);
+  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const sources = {
+    done: () => notes.filter((x) => isRead(x.slug)),
+    open: () => notes.filter((x) => stateOf(x) === "doing"),
+    all: () => notes,
+  };
+  const pool = (src) => (sources[src] ? sources[src]() : notes.filter((x) => x.track.id === src));
+  const dueCards = (src = "done") => {
+    const inSrc = src === "done" ? null : new Set(pool(src).map((x) => x.slug));
+    return Object.entries(cards).filter(([k, c]) => c.d <= dayNo() && bySlug.has(slugOf(k)) && (!inSrc || inSrc.has(slugOf(k)))).sort((a, b) => a[1].d - b[1].d).map(([k]) => k);
+  };
+  const pracBadge = () => { const b = document.getElementById("prac-badge"), n = dueCards().length; if (b) b.textContent = n ? `${n} to repeat` : ""; };
+  const saveCards = () => { store.set("lab-cards", cards); pracBadge(); };
+
+  const startsQ = (e) => e.tagName === "OL" || (e.tagName === "P" && /^\d+[.)]\s/.test(e.textContent)) || (e.tagName === "BLOCKQUOTE" && /mini-challenge|your turn|try this/i.test(e.textContent.slice(0, 40)));
+  const questionsIn = (slug, md) => {
+    const doc = new DOMParser().parseFromString(marked.parse(md.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, ""), { gfm: true }), "text/html").body;
+    const out = [], ids = new Set(); let head = null, inQ = false;
+    const add = (q, a, sec, full) => {
+      const text = q.map((e) => e.textContent).join(" "), html = (els) => els.map((e) => e.outerHTML).join("");
+      if (text.trim().length < 12 || !a.length || !a.map((e) => e.textContent).join("").trim()) return;
+      let h = 2166136261;
+      for (const c of text.toLowerCase().replace(/[^a-z0-9]/g, "")) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+      const id = h.toString(36);
+      if (ids.has(id)) return;
+      ids.add(id); out.push({ key: `${slug}~${id}`, slug, sec, full, q: html(q), a: html(a) });
+    };
+    const div = (html) => { const d = doc.ownerDocument.createElement("div"); d.innerHTML = html; return d; };
+    doc.querySelectorAll("pre code.language-mermaid").forEach((c) => c.parentElement.replaceWith(div("<p><em>There's a diagram here. You'll find it in the chapter.</em></p>")));
+    doc.querySelectorAll('a[href^="#h-"]').forEach((a) => a.setAttribute("href", `#${slug}/${a.getAttribute("href").slice(1)}`));
+    doc.querySelectorAll("h2, h3, details").forEach((e) => {
+      if (e.tagName !== "DETAILS") {
+        head = { id: "h-" + (kebab(e.textContent) || "section"), text: e.textContent };
+        inQ = e.tagName === "H3" && /^Q\d+\.\s/.test(head.text);
+        if (!inQ) return;
+        // An interview question: the title and its scenario. The answer is the idea and the short answer
+        const q = [div(`<p><strong>${esc(head.text.replace(/^Q\d+\.\s*/, ""))}</strong></p>`)], a = [];
+        const rest = []; let short = false;
+        for (let n = e.nextElementSibling; n && !/^H[1-4]$/.test(n.tagName); n = n.nextElementSibling) {
+          const t = n.textContent.trim();
+          if (n.tagName === "BLOCKQUOTE" && /^Scenario\b/.test(t)) q.push(n);
+          else if (n.tagName === "BLOCKQUOTE" && /^The idea\b/.test(t)) a.push(n);
+          else if (/^(Short answer|In plain English)\b/i.test(t)) { short = true; a.push(n); }
+          else if (n.tagName === "P" && /^[A-Z][\w ]{2,30}:/.test(t) && n.firstElementChild && n.firstElementChild.tagName === "STRONG" && t.startsWith(n.firstElementChild.textContent.trim())) short = false;
+          else if (short) a.push(n);
+          else rest.push(n);
+        }
+        add(q, a.length ? a : rest, head.id, true);
+        return;
+      }
+      const sum = e.querySelector("summary"), label = sum ? sum.textContent.trim() : "", pick = /^our pick/i.test(label);
+      if (inQ || !(pick || /^(show )?answer$/i.test(label)) || e.parentElement.closest("details")) return;
+      let q = [];
+      if (e.parentElement.tagName === "LI") {
+        const d = div(""); for (let n = e.previousSibling; n; n = n.previousSibling) d.prepend(n.cloneNode(true)); q = [d];
+      } else {
+        for (let n = e.previousElementSibling, k = 0; n && k < 9 && !/^(H[1-6]|DETAILS|HR)$/.test(n.tagName); n = n.previousElementSibling, k++) { q.unshift(n); if (!pick && startsQ(n)) break; }
+        if (!pick && q.length && !startsQ(q[0])) q = q.slice(-1);
+        q = q.map((n) => (n.tagName === "OL" ? div(n.lastElementChild.innerHTML) : n.cloneNode(true)));
+        if (pick && head) q.unshift(div(`<p><strong>${esc(head.text.replace(/^\d+ · /, ""))}</strong></p>`));
+        // "3." belongs to the page, not to the question
+        const first = q[0] && document.createTreeWalker(q[0], 4).nextNode();
+        if (first && !pick) first.data = first.data.replace(/^\s*\d+[.)]\s*/, "");
+      }
+      const a = e.cloneNode(true); a.querySelector("summary").remove();
+      add(q, [div(a.innerHTML)], head && !/^check your/i.test(head.text) ? head.id : "", false);
+    });
+    return out;
+  };
+  const asked = new Map();                        // slug -> its questions, once loaded
+  const questionsOf = async (slug) => {
+    if (!asked.has(slug)) {
+      const r = await fetch(`notes/${bySlug.get(slug).md}.md`, { cache: "no-cache" });
+      if (!r.ok) throw new Error(r.status);
+      asked.set(slug, questionsIn(slug, await r.text()));
+    }
+    return asked.get(slug);
+  };
+  const findCard = async (k) => (await questionsOf(slugOf(k))).find((c) => c.key === k);
+  // Old questions first, then new ones from different chapters
+  const newRun = async (src) => {
+    const keys = [];
+    for (const k of dueCards(src)) {
+      if (keys.length === 5) break;
+      if (await findCard(k)) keys.push(k); else { delete cards[k]; saveCards(); }   // the question was changed or removed
+    }
+    const list = pool(src).map((x) => [Math.random(), x.slug]).sort((a, b) => a[0] - b[0]).map((v) => v[1]);
+    for (let round = 0, more = true; keys.length < 5 && more && round < 5; round++) {
+      more = false;
+      for (const s of list) {
+        if (keys.length === 5) break;
+        const fresh = (await questionsOf(s)).filter((c) => !cards[c.key] && !keys.includes(c.key));
+        if (fresh.length) { keys.push(fresh[Math.floor(Math.random() * fresh.length)].key); more = true; }
+      }
+    }
+    return { day: dayNo(), src, keys, i: 0, ok: [] };
+  };
+  const showPractise = async (src) => {
+    const id = ++pracId, live = () => id === pracId && location.hash === "#practise";
+    shown = null; hideBar();
+    document.title = "Practise today | Learning Lab";
+    const want = src || store.get("lab-prac-src", "done");
+    const opt = (v, l) => { const n = pool(v).length; return `<option value="${v}"${v === want ? " selected" : ""}>${esc(l)} (${n})</option>`; };
+    const page = (inner) => {
+      detail.innerHTML = `<div class="pane prac-pane">
+        <p class="crumb">${icon("cycle")}10 minutes a day</p>
+        <h1>Practise today</h1>
+        <p class="lead">Five questions. Answer first, aloud if you can. Then open the solution.</p>
+        <label class="prac-src">Questions from <select>${opt("done", "Chapters I've done")}${opt("open", "Chapters I've started")}${opt("all", "All chapters")}
+          ${SHELVES.map((sh) => `<optgroup label="${esc(sh.title)}">${TRACKS.filter((t) => t.shelf === sh.id && t.id !== "cv" && chapters(t).length).map((t) => opt(t.id, t.title)).join("")}</optgroup>`).join("")}</select></label>
+        ${inner}</div>`;
+      detail.scrollTop = 0;
+      detail.querySelector(".prac-src select").addEventListener("change", (e) => { store.set("lab-prac-src", e.target.value); run = null; showPractise(e.target.value); });
+      return detail.querySelector(".pane");
+    };
+    const again = (pane) => pane.querySelectorAll("[data-more]").forEach((b) => b.addEventListener("click", () => { run = null; showPractise(); }));
+    if (!pool(want).length && !dueCards(want).length) {
+      page(`<div class="prac-card"><p>${want === "open" ? "You have no half-read chapters." : "You haven't marked a chapter as done yet."} Choose a module in the list above, or take questions from everywhere.</p>
+        <div class="prac-act"><button type="button" class="btn-go">Use all chapters</button></div></div>`)
+        .querySelector(".prac-act button").addEventListener("click", () => { store.set("lab-prac-src", "all"); run = null; showPractise("all"); });
+      return;
+    }
+    let card;
+    try {
+      if (!run || run.day !== dayNo() || run.src !== want || !run.keys.length) {
+        page(`<p class="note-loading">Choosing your questions…</p>`);
+        const r = await newRun(want);
+        if (!live()) return;
+        run = r; store.set("lab-run", run);
+      }
+      while (run.i < run.keys.length && !(card = await findCard(run.keys[run.i]))) run.keys.splice(run.i, 1);
+    } catch (e) {
+      if (live()) again(page(`<div class="prac-card"><p>The questions couldn't be loaded. Check your connection and try again.</p><div class="prac-act"><button type="button" class="btn-go" data-more>Try again</button></div></div>`));
+      return;
+    }
+    if (!live()) return;
+    if (!card) return void pracEnd(page, again);
+    const x = bySlug.get(card.slug), was = cards[card.key], step = was ? Math.min(was.b + 1, BACK.length - 1) : 1;
+    const pane = page(`
+      <p class="prac-dots" role="img" aria-label="Question ${run.i + 1} of ${run.keys.length}">${run.keys.map((k, n) => `<i class="${n < run.i ? (run.ok[n] ? "yes" : "no") : n === run.i ? "now" : ""}"></i>`).join("")}<span>Question ${run.i + 1} of ${run.keys.length}${was ? " · you've seen this one before" : ""}</span></p>
+      <div class="prac-card">
+        <p class="prac-from">${icon(x.track.icon)}<span>${esc(x.track.title)} · ${esc(x.title)}</span></p>
+        <div class="prose" tabindex="-1"><div class="prac-q">${card.q}</div></div>
+        <div class="prac-act"><button type="button" class="btn-go" data-show>Show the answer</button><button type="button" data-read>🎧 Read it to me</button></div>
+      </div>`);
+    const prose = pane.querySelector(".prose"), act = pane.querySelector(".prac-act");
+    const tidyUp = (el) => {
+      if (window.hljs) el.querySelectorAll("pre code").forEach((c) => hljs.highlightElement(c));
+      el.querySelectorAll("a[href^='http']").forEach((a) => { a.target = "_blank"; a.rel = "noopener"; });
+    };
+    const read = (el) => { if (!window.LabReader) return; const r = document.createRange(), t = document.createTreeWalker(el, 4); let n = t.nextNode(); while (n && !n.data.trim()) n = t.nextNode(); if (!n) return; r.selectNodeContents(n); LabReader.sync(); LabReader.from(r); };
+    tidyUp(prose);
+    if (run.i) prose.focus({ preventScroll: true });
+    act.querySelector("[data-read]").addEventListener("click", () => read(prose));
+    act.querySelector("[data-show]").addEventListener("click", () => {
+      const a = document.createElement("div"); a.className = "prac-a"; a.tabIndex = -1;
+      a.innerHTML = `<h4>Answer</h4>${card.a}`;
+      prose.append(a); tidyUp(a);
+      act.innerHTML = `<p>Did you know it?</p><button type="button" data-ok="1">✓ I knew it <small>back ${inDays(BACK[step])}</small></button><button type="button" data-ok="0">↺ Not yet <small>back tomorrow</small></button>
+        <span class="prac-more"><button type="button" data-read>🎧 Read the answer</button><a href="#${card.slug}${card.sec ? "/" + card.sec : ""}">${card.full ? "Full answer" : "Open the chapter"} ›</a></span>`;
+      a.focus({ preventScroll: true });
+      act.querySelector("[data-read]").addEventListener("click", () => read(a));
+      act.querySelectorAll("[data-ok]").forEach((b) => b.addEventListener("click", () => {
+        const ok = +b.dataset.ok, n = ok ? step : 0;
+        cards[card.key] = { b: n, d: dayNo() + BACK[n], t: Date.now() };
+        run.ok[run.i++] = ok; store.set("lab-run", run); saveCards(); logDay(card.slug);
+        showPractise();
+      }));
+    });
+  };
+  const pracEnd = (page, again) => {
+    const n = run.keys.length, ok = run.ok.filter(Boolean).length, no = run.keys.filter((k, i) => !run.ok[i]);
+    if (!n) return void again(page(`<div class="prac-card"><p>There are no new questions here. You've seen them all, and none has to be repeated today. Choose another module in the list above.</p></div>`));
+    const total = Object.keys(cards).length, due = Object.values(cards).filter((c) => c.d === dayNo() + 1).length;
+    const pane = page(`<div class="prac-card prac-end">
+        <h2 tabindex="-1">${ok === n ? "All of them. Very good!" : `You knew ${ok} of ${n}.`}</h2>
+        <p>${no.length ? `${no.length === 1 ? "One question comes" : `${no.length} questions come`} back tomorrow. Read about ${no.length === 1 ? "it" : "them"} again:` : "They'll come back later, to check that you still know them."}</p>
+        ${no.length ? `<ul>${[...new Set(no.map(slugOf))].map((s) => `<li><a href="#${s}">${esc(bySlug.get(s).title)}</a></li>`).join("")}</ul>` : ""}
+        <div class="prac-act"><button type="button" class="btn-go" data-more>Five more</button><a href="#me">My learning ›</a></div>
+        <p class="prac-sum">You've practised ${plural(total, "question")} so far. Tomorrow: ${due} to repeat.</p>
+      </div>`);
+    again(pane);
+    pane.querySelector("h2").focus({ preventScroll: true });
   };
 
   /* ---------- Routing: /learning/#<slug> ---------- */
@@ -2581,6 +2779,11 @@ const OVERLAPS = [
       tree.querySelectorAll("a.on").forEach((a) => { a.classList.remove("on"); a.removeAttribute("aria-current"); });
       const me = tree.querySelector(".me-link"); me.classList.add("on"); me.setAttribute("aria-current", "page");
       showMe(); detail.scrollTop = st.y || 0; setSide(false); return;
+    }
+    if (raw === "practise") {
+      tree.querySelectorAll("a.on").forEach((a) => { a.classList.remove("on"); a.removeAttribute("aria-current"); });
+      const pr = tree.querySelector(".prac-link"); pr.classList.add("on"); pr.setAttribute("aria-current", "page");
+      showPractise(); setSide(false); return;
     }
     if (raw.startsWith("path/")) {
       const p = pathById.get(raw.slice(5));
@@ -2602,7 +2805,7 @@ const OVERLAPS = [
     pendingQ = null;
     if (x && (st.q !== query || !!st.fromSearch !== fromSearch)) history.replaceState({ ...st, q: query, fromSearch }, "");
     tree.querySelectorAll("a").forEach((a) => {
-      const on = x ? a.dataset.slug === slug : a.classList.contains("home-link");
+      const on = x ? a.dataset.slug === slug : a.matches('.home-link[href="#"]');
       a.classList.toggle("on", on);
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
@@ -2624,5 +2827,6 @@ const OVERLAPS = [
     setSide(false);
   };
   window.addEventListener("hashchange", route);
+  pracBadge();
   route();
 })();

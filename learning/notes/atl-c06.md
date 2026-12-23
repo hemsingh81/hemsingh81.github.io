@@ -509,7 +509,7 @@ def run_step(step, version, inputs, settings, work):
 ```
 
 - `inputs` holds tickets, not films. That's the claim check again.
-- The rename at the end means that nobody ever reads half a file. Blob storage has no such rename, but a finished upload appears in one move too.
+- The rename at the end means that nobody ever reads half a file. Normal blob storage has no such rename, but a finished upload appears in one move too.
 - If two workers do the same step at once, the second result replaces an equal one. Nothing breaks.
 - When you improve the renderer, raise `version`. Then only the render steps run again, not the conversion.
 
@@ -532,7 +532,7 @@ rules:
   max_delivery_count: 5
 ```
 
-Many queues allow only a short lock, such as five minutes. Then a living worker renews it, here for up to 20 minutes in all. That's even better: after a crash, the job is free again in minutes.
+Some queues allow only a short lock (Azure Service Bus: five minutes at most). Then a living worker renews it, here for up to 20 minutes in all. That's even better: after a crash, the job is free again in minutes.
 
 **4. Put each step where it fits.**
 
@@ -633,7 +633,7 @@ What got worse?
 - **More messages.** 900 films were 900 messages. Now they're 900 × 24 = 21,600. Without the progress table, nobody could answer "where's my film?"
 - **More storage.** Each step leaves a file behind. A rule deletes them after 14 days.
 - **Seams.** In the first test, the music jumped a little at each scene change. The join step now also mixes the sound of the whole film.
-- **More machines isn't always faster.** One film can't be faster than its longest chain, which is 11 minutes, even with a thousand machines. For this, see [Amdahl's law](https://en.wikipedia.org/wiki/Amdahl%27s_law).
+- **More machines isn't always faster.** One film can't be faster than its longest chain, which is 11 minutes, even with a thousand machines. It's called the [critical path](https://en.wikipedia.org/wiki/Analysis_of_parallel_algorithms).
 
 ## 6 · Same shape, five other places
 
@@ -687,7 +687,7 @@ The steps are right, but the queues are wrong. The channel allows a delay of abo
 
 The better choice is **one streaming process** that keeps all steps in memory, with a second copy ready to take over. Amazon's Prime Video published a similar story in 2023. Its team moved a stream-checking tool from separate serverless steps into one process. They reported 90% lower running cost. Moving frames through storage was one of the expensive parts.
 
-Watch the lesson: they kept the *steps*. They only removed the distance between them.
+The lesson: the *steps* can stay. What goes is the distance between them.
 
 ## 7 · A new page in the Atlas
 
@@ -814,7 +814,7 @@ These tools fit the shape. Products change, so check the current docs.
 | Queue | Service Bus, Storage Queues | RabbitMQ | A table with a `status` column and `SKIP LOCKED` |
 | Workers | Container Apps jobs, App Service | Kubernetes jobs with KEDA | One program on one machine |
 | Big compute | Azure Batch | Slurm, Argo Workflows | A script and a big machine for one night |
-| Small steps | Azure Functions | Knative, OpenFaaS | A timer and a script |
+| Small steps | Azure Functions | Knative | A timer and a script |
 | Step results | Blob Storage | An S3-compatible store | A folder with good names |
 | Steps with memory | Durable Functions | Temporal, Airflow | A progress table |
 

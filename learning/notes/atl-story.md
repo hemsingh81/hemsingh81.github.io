@@ -305,7 +305,7 @@ The course makes four promises.
 3. **Each shape gets a fair hearing.** You always learn what it costs, and where a simpler shape is better. No shape is "modern" or "old".
 4. **Nobody is the bad person.** The team asks, "Why did the design allow this?" It never asks, "Who did this?" Each mistake looked right on the day when it was made.
 
-Two short laws from Mark Richards and Neal Ford go through the whole course. Everything in software architecture is a trade-off. And *why* is more important than *how*.
+Two of the laws from Mark Richards and Neal Ford go through the whole course. Everything in software architecture is a trade-off. And *why* is more important than *how*.
 
 **→ Start: [Chapter 1 · The jar of it depends](#atl-c01)**
 
@@ -356,7 +356,7 @@ Two questions for your team:
 
 ## Sources
 
-- Richards and Ford, Fundamentals of Software Architecture, 2nd edition, with the two laws: https://nealford.com/books/SAF2e.html
+- Richards and Ford, Fundamentals of Software Architecture, 2nd edition, which has a chapter on the laws: https://nealford.com/books/SAF2e.html
 - Azure Architecture Center, architecture styles: https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/
 - Fitness functions for architecture (InfoQ): https://www.infoq.com/articles/fitness-functions-architecture/
 - Each chapter lists its own sources for the facts that it uses.

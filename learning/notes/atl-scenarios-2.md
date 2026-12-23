@@ -430,7 +430,7 @@ A company makes an editor for music notes. Users beg for extra functions: guitar
 <details><summary>Our pick, and why</summary>
 
 - **Pick.** Plug-in shape. The core stays small. Extensions run in a separate process, talk through a versioned contract, and must ask before they touch files or the network.
-- **Why.** You need strangers' ideas without strangers' faults. A separate process can hang, and the editor still plays. VS Code also [runs extensions in a separate process](https://code.visualstudio.com/api/advanced-topics/extension-host).
+- **Why.** You need strangers' ideas without strangers' faults. A separate process can hang, and the editor still plays. VS Code on the desktop also [runs extensions in a process of their own](https://code.visualstudio.com/blogs/2022/11/28/vscode-sandbox), away from the screen.
 - **Not.** Every wish in the core. After two years, 200 functions depend on each other, and nobody dares to remove the church signs.
 - **First step.** Rebuild two of your own functions as extensions, using only the public contract. You'll find the missing parts before strangers do.
 - **Look again when** more than half of the extensions break with a new version. Then the contract shows too much of the inside.
@@ -600,5 +600,5 @@ The situations and their numbers are made up. These pages stand behind the shape
 - Cell-based architecture: https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/what-is-a-cell-based-architecture.html
 - Jay Kreps on one path for data: https://www.oreilly.com/radar/questioning-the-lambda-architecture/
 - Data mesh principles: https://martinfowler.com/articles/data-mesh-principles.html
-- Extension host in VS Code: https://code.visualstudio.com/api/advanced-topics/extension-host
+- Extension host in VS Code: https://code.visualstudio.com/blogs/2022/11/28/vscode-sandbox
 - AI agent design patterns: https://learn.microsoft.com/azure/architecture/ai-ml/guide/ai-agent-design-patterns

@@ -938,7 +938,7 @@ Two questions for your team:
 - Martin Fowler, Microservice Premium: https://martinfowler.com/bliki/MicroservicePremium.html
 - Martin Fowler, MonolithFirst: https://martinfowler.com/bliki/MonolithFirst.html
 - DORA, loosely coupled teams: https://dora.dev/capabilities/loosely-coupled-teams/
-- Segment, Goodbye Microservices: https://segment.com/blog/goodbye-microservices
+- Segment, Goodbye Microservices: https://www.twilio.com/en-us/blog/developers/best-practices/goodbye-microservices/
 - InfoQ on Segment's way back: https://www.infoq.com/news/2020/04/microservices-back-again
 - Uber, Domain-Oriented Microservice Architecture: https://www.uber.com/en-US/blog/microservice-architecture/
 - CodeScene docs on change coupling: https://codescene.io/docs/guides/technical/change-coupling.html

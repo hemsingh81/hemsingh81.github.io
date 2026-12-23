@@ -831,7 +831,7 @@ These tools fit the shape. Check the current docs, because products change.
 |---|---|---|---|
 | Topic with subscriptions | Service Bus, Event Grid | RabbitMQ, NATS | An outbox table that several programs read |
 | Event log | Event Hubs | Kafka | A table that only grows, with a number for each row |
-| Conductor with a memory | Durable Functions, Logic Apps | Temporal, Camunda | One table and one timer, as in this chapter |
+| Conductor with a memory | Durable Functions, Logic Apps | Temporal | One table and one timer, as in this chapter |
 | See the flow | Application Insights | OpenTelemetry with Jaeger | A page that lists all events of one parcel |
 | List of event types | Schema Registry in Event Hubs | AsyncAPI, Apicurio | A folder with examples, checked in the build |
 
@@ -862,7 +862,7 @@ And this is what an interviewer notices.
 | Red flag | Strong answer |
 |---|---|
 | "Events make everything loosely coupled" | "The senders are free, but the form of the event and its meaning still couple us" |
-| "The dead-letter queue is empty, so all is fine" | "It only shows messages that arrived and failed. I also look for steps that never began" |
+| "The dead-letter queue is empty, so all is fine" | "It only shows messages that arrived and then failed or got too old. I also look for steps that never began" |
 | "We have exactly-once delivery" | "I make the effect happen once, with an ID and a transaction" |
 | "We use event sourcing, because we use Kafka" | "Those are two decisions. One is about talking, one is about storing" |
 | "The conductor is a single point of failure, so never" | "It runs in copies with its state in a database, and it conducts only what must happen" |
@@ -887,7 +887,7 @@ It's a command: it says what should happen, and someone must do it. If you publi
 
 <details><summary>Answer</summary>
 
-The events never entered Pickup's subscription, because the filter didn't match. A dead-letter queue holds messages that arrived and failed. A message that wasn't wanted leaves no trace there.
+The events never entered Pickup's subscription, because the filter didn't match. A dead-letter queue holds messages that arrived and then failed or got too old. A message that wasn't wanted leaves no trace there.
 
 </details>
 

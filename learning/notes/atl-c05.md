@@ -746,7 +746,7 @@ Here are tools for the main needs. Products change, so check the current docs.
 |---|---|---|---|
 | A closed box for small calculations | WebAssembly inside your own container | Wasmtime, Extism | A table of rules in place of code |
 | A separate process or container | Container Apps, or a sidecar (a helper container next to the app) | Podman, Docker, systemd limits | A child process with a timeout |
-| Switches by region | Azure App Configuration with feature flags | OpenFeature, Unleash | A settings file that each client fetches |
+| Switches by region | Azure App Configuration with feature flags | Unleash | A settings file that each client fetches |
 | Registry and signed packages | Azure Container Registry | An OCI registry and Sigstore | A folder with checksums and a list |
 
 ## In plain English
@@ -885,7 +885,7 @@ The map of all shapes is on the [Atlas overview](#atl-story).
 ## Sources
 
 - Fundamentals of Software Architecture, second edition (2025), with a chapter on the microkernel style: https://nealford.com/books/SAF2e.html
-- Visual Studio Code, extension host: https://code.visualstudio.com/api/advanced-topics/extension-host
+- Visual Studio Code, extension host: https://code.visualstudio.com/blogs/2022/11/28/vscode-sandbox
 - Microsoft Learn, create a .NET application with plug-ins: https://learn.microsoft.com/en-us/dotnet/core/tutorials/creating-app-with-plugin-support
 - Wasmtime, security: https://docs.wasmtime.dev/security.html
 - Wasmtime, interrupting a running program: https://docs.wasmtime.dev/examples-interrupting-wasm.html

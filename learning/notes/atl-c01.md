@@ -143,7 +143,7 @@ Maitreyi has listened for ten minutes. Now she turns four wishes into first draf
 
 First, a word that everybody uses and few people explain.
 
-**Software architecture** is the set of decisions that are hard to change later. Which big parts are there? How do they talk? Who owns which data? Richards and Ford state two laws about it. Everything in software architecture is a trade-off. And *why* is more important than *how*.
+**Software architecture** is the set of decisions that are hard to change later. Which big parts are there? How do they talk? Who owns which data? Two laws from Richards and Ford help here. Everything in software architecture is a trade-off. And *why* is more important than *how*.
 
 If there's always a trade-off, you can't choose a good design before you know what you'd give up. So the method starts with wishes, not with boxes.
 
@@ -496,7 +496,7 @@ A sum isn't a decision. It's the start of a good quarrel. So they do a **light A
 
 **5. Sort the doors.**
 
-A **one-way door** is a decision that's very hard to take back. A **two-way door** can be undone cheaply. Amazon's 2015 letter to shareholders made these words popular. It warns large companies: they use the slow process for everything, also for the easy doors.
+A **one-way door** is a decision that's very hard to take back. A **two-way door** can be undone cheaply. Amazon's 2015 letter to shareholders made these words popular. It warns that growing companies often use the slow process for most decisions, also for easy doors.
 
 | Decision | Door | So they... |
 |---|---|---|
@@ -914,7 +914,7 @@ The button is a two-way door. One person decides today, and you look at the resu
 - ISO/IEC 25010:2023, product quality model: https://www.iso.org/standard/78176.html
 - arc42 quality model, what changed in the 2023 edition: https://quality.arc42.org/articles/iso-25010-update-2023
 - Quality attribute scenarios and utility trees (InfoQ): https://www.infoq.com/articles/atam-quality-attributes
-- Software Engineering Institute, material on ATAM: https://www.sei.cmu.edu/documents/654/2001_005_001_13868.pdf
+- Software Engineering Institute, ATAM report (2000): https://www.sei.cmu.edu/documents/629/2000_005_001_13706.pdf
 - Michael Nygard, Documenting architecture decisions (2011): https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions
 - Amazon, 2015 letter to shareholders, on one-way and two-way doors: https://www.sec.gov/Archives/edgar/data/1018724/000119312516530910/d168744dex991.htm
 - Microsoft, Maintain an architecture decision record: https://learn.microsoft.com/en-us/azure/well-architected/architect-role/architecture-decision-record
