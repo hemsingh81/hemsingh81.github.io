@@ -61,5 +61,6 @@
 "tone:exceptions-with-an-expiry-date": "s",
 "tone:templates-and-artefacts": "c",
 "tone:the-microsoft-and-azure-ecosystem": "n",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "In one week at NexaCorp, an auditor arrived, card data turned up where it shouldn't, and old debts had no owner. How do rules stay true every day?\nA checklist only shows what someone said once. Rules built into the platform show what's true all the time. Most should be automatic limits that act in seconds, with human approval kept for rare cases.\nSo every team gets a ready, safe home in the cloud, fast. The rules are kept like code and released in stages. One control can satisfy many standards. And the best protection for card numbers is never touching them.\nRules need exceptions, but each must have an end date. Old shortcuts cost more over time, so you record them, rank them and give people time to repay them. The board decides which risks to keep.\nMatch the weight to your size. Too many rules slow people, and passing an audit on paper only helps nobody.\nFor example, a swimming pool has a fence, not just a sign. A lifeguard still approves the deep-end diving. A temporary pass runs out on Friday.\nAnd when you've forgotten the rest, keep these three. Automate the rules. Give exceptions an end. And make debt visible.\nSo here's one for you. Why block gently at first before blocking hard? Because a sudden block can stop honest work, like the month-end run."
 }

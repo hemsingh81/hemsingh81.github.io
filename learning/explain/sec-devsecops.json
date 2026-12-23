@@ -76,5 +76,6 @@
 "tone:communication-and-notification-who-must-be-told-and-when": "s",
 "tone:forensics-basics-don-t-wipe-the-crime-scene": "s",
 "tone:microsoft-entra-and-azure-implementation": "n",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "Most of VaultPay's code was written by other people. In month seven, a poisoned package ran on the build server and stole a token. Which images held it?\nNobody could say, and the response was a muddle. Packages, base images and pipeline steps are all doors in. Each needs an owner and a control.\nPut gates along the way. Scanners find known flaws, but not tomorrow's bad release. So lock versions, don't run install scripts, and wait before taking new releases.\nKeep secrets out of builds, and split the jobs. Then a bad script has nothing to steal. List the ingredients of each image, sign it with a separate identity, record how it was built, and refuse unsigned ones.\nWhen something does happen, give clear roles and use one private channel. Keep the evidence, find how far it spread, then contain it all at once. Afterwards, fix the system, not the person.\nFor instance, a bakery finds a bad sack of flour. With batch labels, it pulls only the affected loaves, and keeps the sack for testing.\nSo keep three things in your head. Control what goes in. Seal what comes out. And practise the response.\nNow you try. Why isn't a signature proof that an image is safe? Because it shows who signed it, not that the contents are harmless."
 }

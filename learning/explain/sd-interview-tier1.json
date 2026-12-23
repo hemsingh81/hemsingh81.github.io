@@ -52,5 +52,6 @@
 "tone:q5-compare-load-balancing-algorithms-when-would-you-use-each": "c",
 "tone:q11-how-does-a-database-index-work-and-what-does-it-cost": "c",
 "tone:q17-why-do-we-rate-limit-and-how-does-it-work-at-a-basic-level": "c",
-"tone:estimation": "w"
+"tone:estimation": "w",
+"recap:page": "These are the core interview questions, the building blocks every senior round starts with. Easy-looking questions can go very deep, so your basics need to be strong.\nThe habit comes first. Give a short answer you can say quickly, then add detail if asked. Then comes the path of a request, from name lookup to servers close to users, then your own machines.\nIn front of your servers, something spreads the load. Know how much each kind reads, and how it picks the next server. If servers keep no user data, you can simply add more.\nNext is data. Choose a store by how you read and write. An index speeds up reads, but it costs something. A cache raises two questions: who fills it, and what gets thrown out.\nThen copies and splitting data, the trade when the network breaks, and limiting how often someone can call you. Finally, estimates, always with your assumptions said aloud.\nFor example, opening a shopping page finds the address, gets pictures from nearby, reaches one of many servers, and reads from a cache.\nThree things to take home with you. Short answer first. Follow the request. And say your assumptions.\nLet's see if it stayed with you. Why do stateless servers make growth easier? Because any server can handle any request, so you just add another."
 }

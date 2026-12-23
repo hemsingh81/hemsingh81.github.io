@@ -34,5 +34,6 @@
 "tone:phase-a-stop-the-pain": "t",
 "tone:phase-b-change-the-shape": "c",
 "tone:use-it-in-your-own-project": "w",
-"tone:in-plain-english": "k"
+"tone:in-plain-english": "k",
+"recap:page": "At a cooperative bank, many systems were wired straight to each other. One team made a name field longer. All its tests passed. Next morning, many systems broke and salaries came late. Why?\nBecause other systems were reading the insides of the customer system, and nobody had them on a list. Your inside should never be your outside. So they brought back the old shape first. Then logs showed who really came visiting, which drawings had forgotten.\nNext they built a thin layer in the middle, with clear contracts, the agreed shape of what's shared. You can ask for an answer now, tell many listeners, or move a big pile. The middle holds no business rules. An old system that works can stay, behind a translator.\nAnd when you change something, keep the old shape beside the new one until the last reader leaves. The move takes months, a few links at a time. The size of the layer must fit the place, since a small team may need very little.\nFor example, neighbours once walked into your kitchen to borrow spices. Move one shelf, and everyone's lost. Hand things over at the door instead.\nSo keep three things in your head. Share only the contract. Find your real readers. And keep old and new side by side.\nLet's see if it stayed with you. Why didn't all those passing tests protect the bank? They checked one system, not the others that secretly depended on its inside."
 }

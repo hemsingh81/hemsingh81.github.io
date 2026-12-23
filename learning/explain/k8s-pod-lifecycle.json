@@ -67,5 +67,6 @@
 "tone:net-in-containers-gc-settings-that-matter": "n",
 "tone:aks-vs-azure-container-apps-lens": "c",
 "tone:production-yaml-and-commands": "k",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "A database switches over, and CloudCart's services start failing in odd ways. Then the basket service runs out of memory at night. Most of this comes from how a pod lives and dies.\nA pod is a small group of containers that share an address and a fate, like people sharing a flat. You scale by adding pods. Helpers can start first and leave last.\nHealth checks come next. One gives slow apps time, one controls traffic, and one restarts. If the restart check looks at the database, one blink restarts everything.\nWhen you release a new version, two settings decide how many extra or missing pods are allowed. And while a pod shuts down, traffic may still arrive. So pause briefly, finish open work and allow enough time.\nThen resources. A request is a booked table, and a limit is the most you get. Too much memory gets you killed. Too much processor slows you, even on a quiet machine. Measure first, and remember your runtime may need settings.\nFor example, a shop closing for the night stops letting people in, serves those inside, and only then locks up.\nThree things to take home with you. Restart checks look inward. Shutting down takes time. And measure before you size.\nAnd now it's your turn to explain. Why pause before stopping a pod? Because it takes a moment for others to stop sending it traffic."
 }

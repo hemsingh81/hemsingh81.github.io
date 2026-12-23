@@ -34,5 +34,6 @@
 "tone:phase-a-stop-the-pain": "s",
 "tone:phase-b-change-the-shape": "c",
 "tone:use-it-in-your-own-project": "w",
-"tone:in-plain-english": "k"
+"tone:in-plain-english": "k",
+"recap:page": "Musafir Stays had forty services and a small team. One new fee needed several of them released together, and guests couldn't book for a while. Was the network at fault?\nNot really. The release history told the story. The services were cut by type of technical work, so one part of the business, like booking, became five. Every change crossed all of them. That's called a distributed monolith, many pieces that can only move together.\nA good border keeps a change on one side. So you cut by part of the business, like a cake from top to bottom. And if two services must always ship together, they're really one. Hiring more people wouldn't have changed that.\nSo they eased the pain first, then merged, a little at a time, down to a few. Each separate service costs something every month. It needs a reason to live alone, such as its own team, load, risk or speed. Merging isn't failure. It's learning.\nFor instance, a small restaurant splits one dish among five cooks, one for washing, one for cutting, and so on. Changing the dish means a meeting of all five.\nWhat should stay with you? Three things. Cut by business, not by layer. Services that ship together are one. And every service costs money.\nOne question, before we finish. When are many small services worth the price? When separate teams are waiting for each other, and each part can change on its own."
 }

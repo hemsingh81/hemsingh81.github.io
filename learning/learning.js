@@ -865,7 +865,7 @@ const OVERLAPS = [
 ];
 
 (() => {
-  const V = "20261271a";
+  const V = "20261272a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
@@ -2344,6 +2344,12 @@ const OVERLAPS = [
     LabReader.setCast(who);
     if (!(why || talk) || !prose.isConnected) return;
     prose.why = why; prose.talk = talk;
+    // The recap of the whole chapter is only spoken: the page shows a button for it, not the text
+    const recap = why && why["recap:page"], done = prose.parentElement.querySelector(".done-box");
+    if (recap && done) {
+      done.insertAdjacentHTML("beforebegin", `<div class="recap-box"><p><b>Quick recap</b> The whole chapter again, in ${Math.max(1, Math.round(recap.split(/\s+/).length / 140))} minutes. Only to listen to.</p><button type="button">🎧 Listen to the recap</button></div>`);
+      const box = done.previousElementSibling; box.querySelector("button").addEventListener("click", () => LabReader.explain(box));
+    }
     // Diagrams get a bulb too, in the corner of the picture
     const all = [...LabReader.explains(prose.parentElement), ...[...LabReader.talks(prose.parentElement)].filter(([, t]) => t.type === "fig").map(([el, t]) => [el, `${t.b}\n${t.a}`])];
     all.forEach(([h, text]) => {

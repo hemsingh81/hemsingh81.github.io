@@ -97,5 +97,6 @@
 "tone:7-bicep-the-azure-monitor-workspace-and-managed-grafana": "c",
 "tone:8-the-results-month-3-to-month-5": "l",
 "tone:production-checklist": "k",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "At PulsePay, the monitoring bill had grown. A quick fix to shrink it then left an important alert silent in the night. How do you save money without going blind?\nFirst, know the parts. Azure Monitor is several stores behind one screen. Logs and app data share one kind of store, numbers over time have another, and rules in front decide what gets in.\nThe cheapest data is data you never store. So you trim noise in the app and on the way in. Then you pick a plan for each table by how it's read. A cheaper plan can switch off its alerts, and you can't change it back right away.\nThat's why every table needs an owner and a purpose. You find what's costing money, fix it, and add a rule so it stays fixed.\nAnd you watch the watchers, with a check before changes and an alarm when settings or data volumes move. Clean up before you commit to a discount.\nFor instance, you tidy the garage to pay less for storage. You throw out old boxes, but check first that the fire alarm isn't in one.\nIf you remember only three things, take these. Cut before you store. Ask who reads each table. Guard the alerts.\nOne question, before we finish. Why ask about alerts before moving a table somewhere cheaper? Because the move may stop them without you noticing."
 }

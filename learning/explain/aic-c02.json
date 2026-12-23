@@ -31,5 +31,6 @@
 "tone:saarthi-s-diary": "l",
 "tone:use-it-in-your-own-project": "n",
 "tone:in-plain-english": "k",
-"tone:edge-cases-and-exceptions": "s"
+"tone:edge-cases-and-exceptions": "s",
+"recap:page": "One festival night, families sent Saarthi a flood of questions and the model started refusing calls. Balram had tested many requests. What had nobody counted?\nTokens, which are pieces of words. The provider limits them by the minute. Each question carried a long prompt, so the need was about twice the limit. More servers didn't help, because they weren't the problem.\nThen it got worse. Several layers retried the same failed call, so one question became many calls. So now only one layer tries again, with a deadline, a random wait and a budget.\nThe quick fix was a cache, a saved answer to reuse. But a groom got another groom's hall, because the key didn't name whose wedding it was. A quick fix needs one calm question: who gets hurt if it's wrong?\nThe lasting design answers simple lookups without the large model. Urgent work gets its own lane. And the team decides early what people see when the model is full.\nFor instance, a post office on the day before a festival counts parcel weight, not just people. Stamps are sold at a side table, and urgent letters get their own window.\nThree things to take home with you. Plan in tokens. Retry in one place. Cache keys need the owner.\nAnd now it's your turn to explain. Why can more retries make an outage worse? Because every retry adds load while the system is already full."
 }

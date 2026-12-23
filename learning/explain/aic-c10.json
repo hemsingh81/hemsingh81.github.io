@@ -37,5 +37,6 @@
 "tone:saarthi-s-diary": "l",
 "tone:use-it-in-your-own-project": "n",
 "tone:in-plain-english": "k",
-"tone:edge-cases-and-exceptions": "s"
+"tone:edge-cases-and-exceptions": "s",
+"recap:page": "Pathshala Plus runs homework help for many schools, and its tutor must give hints, not answers. The only protection was one polite line in the instructions. Then a week brought seven kinds of trouble.\nStudents asked twice, nicely, and got full answers. The search even showed a teacher's answer key. A sentence in the prompt is only a request. A guard is a check outside the model that can really stop something.\nSo the team measured each hole and drew the whole path on a board. There are gates for what comes in, what's searched, the model, what goes out, actions, cost and people. Each gate uses the cheapest checker that works, whether a rule, a small model or a person.\nFor every guard, decide early whether it opens or closes when it breaks. Count the harm that gets through and the honest students who get blocked. And test the second and third request, because real users ask again.\nFor example, a school asks children nicely not to run. A closed gate by the road works even when a child forgets.\nHere are the three things I'd write on a small card. A prompt asks. A guard enforces. Count both kinds of mistake.\nAnd now it's your turn to explain. Why test a second and third request? Because a student who's refused once will simply ask again."
 }

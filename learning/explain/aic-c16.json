@@ -37,5 +37,6 @@
 "tone:saarthi-s-diary": "l",
 "tone:use-it-in-your-own-project": "n",
 "tone:in-plain-english": "k",
-"tone:edge-cases-and-exceptions": "s"
+"tone:edge-cases-and-exceptions": "s",
+"recap:page": "A river fair was coming, and Saarthi would answer visitors about trains and bridges. The team gave it small healers that fix faults alone. So why did it give old train times for days?\nThe railway changed its file format. Every new file looked broken, so one healer kept using the last good copy. It did that thousands of times, and each repair made old data look fresh. Healing without a record is just hiding.\nThe model didn't invent anything. The team proved it by checking against the station board and asking how old the data really was. Stronger models checking the same data would only agree.\nSo now the source sets the time stamp, and healers can't touch it. Every heal is written down and counted. Too many in a row means a person must know. Checks come from outside. When data is too old, Saarthi says it doesn't know. And the team breaks things on purpose to practise.\nFor instance, someone puts a bucket under a leaking roof and empties it quietly. The floor stays dry, so nobody hears the roof is rotting.\nHere are the three things I'd write on a small card. Record every repair. Old data must look old. Tell a person when fixes pile up.\nSo here's one for you. Why is \"I don't know\" better than old times? Because a visitor might miss a train by trusting them."
 }

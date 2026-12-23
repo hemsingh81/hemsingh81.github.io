@@ -85,5 +85,6 @@
 "tone:7-the-az-cli-deploy-inspect-and-suppress": "l",
 "tone:9-the-results-before-and-after": "n",
 "tone:production-checklist": "s",
-"tone:war-stories": "k"
+"tone:war-stories": "k",
+"recap:page": "Anjali was on call at PulsePay, buried in alerts, and the one that mattered got lost in a muted channel. How do you wake people only when it counts?\nAsk whether users are being hurt fast enough to break your promise to them. That promise allows a certain amount of failure. Burn rate is how fast you're spending it. Busy processors don't page anyone; failed checkouts do.\nOne measure isn't enough. A long time window shows the problem's real, and a short one shows it's still happening. Fast and slow damage call a person. A small leak just opens a task.\nQuiet services need care, or a single failure wakes someone. So you group them, send test traffic, or ask for a minimum number of failures.\nThen every page needs an action, written steps and an owner. You review alerts each week, keep them as code, and prove they fire before trusting them.\nFor instance, a slow drip from a tap goes on the weekend list. A burst pipe gets you out of bed. Both use water, at very different speeds.\nThree things to take home with you. Page on what users feel. Check two time windows. Every page needs an action.\nOne question, before we finish. The processor is very busy but checkouts succeed. Should you page someone? No, because users aren't being hurt, so it can wait for a dashboard or a task."
 }

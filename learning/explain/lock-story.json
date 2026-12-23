@@ -25,5 +25,6 @@
 "tone:all-twelve-cases": "n",
 "tone:from-your-worry-to-a-case": "w",
 "tone:practise-with-cards-and-situations": "w",
-"tone:words-you-ll-meet": "n"
+"tone:words-you-ll-meet": "n",
+"recap:page": "These are the case files of a small security team over one year. Each client calls about trouble that makes no sense, like two people holding one seat ticket. What ties them together?\nOne question runs through the course: what did we trust, and who checked it? Each of the twelve monthly cases shows a different kind of quiet trust. The same six people work on all of them.\nA case walks from the phone call to the repair. You make your own guess and decision before reading on, because that's where the learning happens. Then you follow the clues to the cause.\nEvery case looks for guards that stop, notice and limit damage. Each guard costs something for people who just want to work, so you say that aloud. And nobody inside is the bad person. The design is what gets fixed.\nYou can read alone, with your team, or in a few minutes a day. Developers, architects and managers each get their own path.\nFor instance, a clinic's shared printer account prints patient letters. You ask who trusts it, find nobody checks, and give it a narrow right and an owner.\nThree things to take home with you. Ask what was trusted. Decide before you see the ending. And repair the design, not the person.\nAnd now it's your turn to explain. Why guess before you read the ending? Because choosing with missing facts is what you'll face at work."
 }

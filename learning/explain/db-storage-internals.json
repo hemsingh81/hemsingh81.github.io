@@ -64,5 +64,6 @@
 "tone:postgresql-heaps-tuples-and-wal": "c",
 "tone:cosmos-db-no-pages-to-tune": "c",
 "tone:scripts-and-azure-tuning": "c",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "A flash sale pushes ShopScale's database to its limit, and nobody can say why. What is the machine really doing underneath?\nIt moves fixed-size pages between slow, safe storage and fast memory. A table is either a loose pile of rows or a sorted tree. Pages in memory save trips to disk. But first, every change goes into the log, and a commit waits for that.\nThat's where the key matters. A random one makes rows land in the middle, so full pages split. That floods the log, leaves half-empty pages that waste memory, and makes every other index bigger. A short key that always grows avoids much of this.\nSo read what the database is waiting for before buying a bigger one. The way you host it also decides where pages and log live, which changes your limits. PostgreSQL and Cosmos DB solve the same problem differently. And don't start this deep when only one query is slow.\nFor instance, a kitchen keeps busy ingredients on the counter and writes every order in a notebook first. If the notebook queue is slow, more shelves won't help.\nAnd when you've forgotten the rest, keep these three. Everything is pages. The log comes first. And measure waits before spending.\nSo here's one for you. Why did random keys hurt the sale so much? Because inserts split pages, which adds log work just when the log is busiest."
 }

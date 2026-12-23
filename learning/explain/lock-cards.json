@@ -49,5 +49,6 @@
 "tone:the-flood-and-the-open-wallet": "c",
 "tone:cards-for-noticing-and-recovering": "n",
 "tone:pairs-that-people-mix-up": "w",
-"tone:use-the-cards-with-your-team": "k"
+"tone:use-the-cards-with-your-team": "k",
+"recap:page": "Tricks on people and systems can sound very alike. This page puts two dozen of them on cards. How should you use them without reading everything?\nFirst mark the tricks that could happen to you. For each, ask what was trusted, and whether you trust that too. Most tricks use something that works just as designed.\nThe cards cover sign-ins and people, secrets and keys, your own code, borrowed software and builds, cloud and data, and noticing and recovering. Some bind a sign-in to the real site. Others keep data apart from orders, even for AI.\nEvery card has three guards: one stops, one notices and one limits the damage. Usually one is missing. So check you have each kind, do the cheapest step this week, and plan the rest. Cancel leaked access first, and tidy later.\nFor instance, your sports club shares one admin password. You read that card, and notice nothing would tell you who used it. This week, each person gets their own.\nAnd when you've forgotten the rest, keep these three. Ask what was trusted. Look for three guards. And a small step now beats a perfect plan later.\nNow you try. What's the difference between deleting a key and revoking it? A deleted key may still open the door, while a revoked one can't."
 }

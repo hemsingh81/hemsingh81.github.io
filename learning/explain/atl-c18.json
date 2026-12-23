@@ -28,5 +28,6 @@
 "tone:4-finding-the-cause": "s",
 "tone:5-the-better-shape": "c",
 "tone:use-it-in-your-own-project": "w",
-"tone:in-plain-english": "k"
+"tone:in-plain-english": "k",
+"recap:page": "A state rewrote its scholarship portal. It was long overdue and nearly finished, and no student had ever used it. On the big day, many were wrongly told they weren't eligible. Why?\nThe plan had one big switch. So nothing could be used or learned before it. Meanwhile, the old rules kept changing, and many changes never reached the new portal. A finished percentage told nobody that. The old code looked messy, but that wasn't the root.\nSo they went back to the old portal and moved in parts. A front door sends each request to old or new. The first part was popular and couldn't hurt anyone. New rules ran beside old ones, and answers were compared, because the old system holds every rule.\nEach part needs a tested way back, or it's only a hope. Count what's really used and what's been deleted. Teams must change along with the parts. And sometimes a single jump, a bought product or leaving things alone is wiser.\nFor example, a family moves house one room at a time. They cook in the old kitchen until the new stove has made a few good meals.\nSo keep three things in your head. Move in small parts. Compare old and new. And test the way back.\nOne question, before we finish. Why is one big launch day so risky? Because nothing has been truly tested by real users until it's too late to learn gently."
 }

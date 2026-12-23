@@ -82,5 +82,6 @@
 "tone:production-guardrails": "n",
 "tone:hands-on-lab": "n",
 "tone:production-war-stories": "k",
-"tone:epilogue-quickcart-a-year-later": "s"
+"tone:epilogue-quickcart-a-year-later": "s",
+"recap:page": "It's a busy Black Friday night, and several things are going wrong at once. Building the system was half the job. How do you run it at three in the morning?\nWatch the trend, not just the size of the pile. How long to clear it, and the age of the oldest message, say more. Check the result too: is data arriving? A service marked as running can still hide a problem.\nA backlog has different shapes, and each needs its own fix. A failed-message pile above zero is never normal, so give it an owner. Wake people only when they must act, and link every alert to written steps.\nThen plan for losing a region. Know what really gets copied, because waiting messages may be lost. Saving messages in your own database protects you. Practise failover before you need it.\nWatch costs, shrink capacity after peaks, and end temporary changes on a date. Review incidents without blame.\nFor instance, a parcel tracker shows every service green, but no updates arrive. An alert on missing updates wakes someone who has clear steps.\nIf you remember only three things, take these. Alert on trends and results. Own every failed pile. And test your recovery.\nAnd now it's your turn to explain. Why is queue size alone a weak alarm? Because it doesn't tell you whether you're catching up."
 }

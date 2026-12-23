@@ -49,5 +49,6 @@
 "tone:the-internal-load-balancer": "n",
 "tone:aks-vs-azure-container-apps-lens": "n",
 "tone:production-yaml-and-commands": "n",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "At two in the morning, Indira's phone rings. Order workers are stuck waiting, though the cluster is half empty. The problem isn't processor power. They've run out of addresses.\nThe promise is that every pod gets its own address and can reach every other. A plug-in keeps that promise, and your choice decides where addresses come from. The flat style takes real network addresses for every pod, so they go fast.\nThe overlay style gives real addresses only to machines. That's usually the better choice, and where old setups should move. Another option can filter and show traffic more cleverly.\nPods come and go, so a service gives a stable name in front of them. It's a rule on each machine, not a box. It spreads connections, not single requests. Name lookups can also multiply quietly, so tidy those.\nLast, plan ranges with the wider company network so nothing clashes, and control how traffic leaves and enters. Some choices are hard to change later.\nFor instance, a hotel gives every guest a private room number. Only the building needs a street address, so it never runs out.\nThree things to take home with you. Addresses run out quietly. Overlay saves them. And plan for upgrades.\nNow you try. Why can a half-empty cluster refuse new pods? Because it has no addresses left to give them."
 }

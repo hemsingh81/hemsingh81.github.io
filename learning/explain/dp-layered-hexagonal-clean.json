@@ -46,5 +46,6 @@
 "tone:azure-and-c-implementation~3": "c",
 "tone:how-these-patterns-combine": "n",
 "tone:production-guardrails": "s",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "At NexusCommerce, only a couple of months in, changing and testing the code had become hard. The fix starts with one question. Which way do your dependencies point?\nThe oldest style stacks the code in layers, and each one uses the layer below. It's simple and everyone knows it. But the business rules end up leaning on the database.\nSo the next idea turns it around. The rules sit in the middle and ask for what they need through small openings, called ports. Plug-in pieces connect the outside world. Then a change at a payment company stays in a few files.\nClean architecture goes a step further and arranges the inside in rings that point inward. It pays off when rules are rich and change often. For simple data screens, it's just extra work. So one codebase can mix styles, if you choose on purpose and write it down.\nFor example, a lamp uses a plug, not wires soldered into the wall. You can change the power source without rebuilding the lamp. But a candle doesn't need a socket at all.\nAnd when you've forgotten the rest, keep these three. Point dependencies at the rules. Speak your own language at the edges. And keep simple parts simple.\nAnd now it's your turn to explain. Why is a port that returns a vendor's own types useless? Because the vendor's changes still reach straight into your rules."
 }

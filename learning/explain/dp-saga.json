@@ -82,5 +82,6 @@
 "tone:azure-and-c-implementation~5": "c",
 "tone:how-these-patterns-combine": "k",
 "tone:production-guardrails": "s",
-"tone:war-stories": "l"
+"tone:war-stories": "l",
+"recap:page": "Trisha's company was charged, yet the order failed, and nobody heard the warning. When one action spans several services, how do you keep it whole?\nYou can't use one big database step. So a saga chains small steps, and each has an action that undoes it. Undoing is a business action, like a refund, not a magic rewind.\nOrder matters. Steps you can undo come first. Then comes the point of no return, as late as possible. After it, you keep trying until the rest is done. It's kinder to reserve things than to commit them early.\nThere are two ways to run it. Services can react to each other's events, which suits short, straight flows. Or one coordinator tells each what to do, which suits money and deadlines. But the coordinator shouldn't take over their rules.\nOne catch remains. Others can see half-finished work, so you mark it as pending or check again before changing it. And if the data sits in one database, you may not need any of this.\nFor instance, you plan a trip. You hold a flight, then a room, then pay. If the room is gone, the held flight is released.\nThree things to take home with you. Every step needs an undo plan. Put the point of no return late. And watch half-finished work.\nAnd now it's your turn to explain. Why hold the money instead of taking it at once? Because releasing a hold is cheap and hardly anyone notices."
 }

@@ -52,5 +52,6 @@
 "tone:azure-and-c-implementation~3": "c",
 "tone:how-these-patterns-combine": "k",
 "tone:production-guardrails": "s",
-"tone:war-stories": "l"
+"tone:war-stories": "l",
+"recap:page": "On a busy Monday at NexusCommerce, the database began turning requests away. The split that once worked no longer fitted. Where should your data live?\nWhen one store can't keep up, you split the data into many parts. A chosen key decides where each item goes. It makes some questions cheap and others costly. New questions appear over time, so watch for them.\nFor those costly questions, you keep a second copy under a different key. It turns a search across every part into a direct lookup. But it lags a little, so read from it and act on the source.\nThen there are pictures and documents. Your app shouldn't act as a file server. Put them in storage, close to users. Give changed files new names. Private files need extra care and shouldn't be cached for everyone.\nFor example, a library shelves books by author. A small card list by subject finds them another way. And leaflets sit at the door, so nobody asks the librarian.\nThree things to take home with you. Your key shapes your questions. A second index is a copy. And don't make your app carry files.\nOne question, before we finish. Why is a status with only a few values a bad index key? Because everything piles into a few places and they get overloaded."
 }

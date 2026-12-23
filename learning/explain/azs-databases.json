@@ -28,5 +28,6 @@
 "tone:azure-database-for-mysql-flexible-server": "n",
 "tone:nosql": "c",
 "tone:caching": "c",
-"tone:decision-matrix-for-this-chapter": "n"
+"tone:decision-matrix-for-this-chapter": "n",
+"recap:page": "It's month five, the spring sale is on, and HorizonCloud's database struggles. There are many databases to choose from, so how do you decide?\nAsk in order. What shape is the data, and how do you read it? What does the team or the application already use? Then, how much do you want to manage yourself?\nRelated rows with transactions go to a relational database. The SQL Server family comes as a simple service, a fuller managed server, or a machine you look after. Each step gives control and adds work.\nOpen-source code points to PostgreSQL or MySQL. With PostgreSQL, share connections before adding more app copies. Documents at huge scale across regions suit Cosmos DB, but only with a good key for spreading them.\nThen a fast shared memory, Redis, sits in front for values you can rebuild. Whatever you pick, write down the reason and check a list before real users arrive.\nFor instance, an online shop keeps orders in a relational database. Product pictures and prices that people view often are cached. If the cache empties, you rebuild it.\nIf you remember only three things, take these. Shape of data first. A cache isn't the truth. Choose keys carefully.\nNow, a small question for you. Why does a poor key hurt a spread-out database? Because one part gets most of the work, while others sit idle."
 }

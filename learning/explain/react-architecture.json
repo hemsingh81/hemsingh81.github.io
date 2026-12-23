@@ -46,5 +46,6 @@
 "tone:11-react-18-to-19-the-upgrade-path": "c",
 "tone:12-adopting-the-react-compiler-safely": "c",
 "tone:the-production-code": "n",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "After four years at PulseStream, the hardest problem wasn't React. It was people: many teams, several repositories and old versions of the same parts. How do you grow without breaking each other?\nCode tends to copy how teams talk. So you decide owners and borders together. One shared repository works well, with a few apps that are each kept tidy inside.\nBuilds get slow, so a task tool remembers finished work and rebuilds only what changed. Rules about who may import what are checked by machines, because good intentions fade.\nSplitting one screen into separately released parts helps teams work alone. But users pay for it in speed and complexity. So do it only where teams really are independent.\nThen you move the old code, a slice at a time, never all at once. One page goes to the new setup, you prove it works, and everyone can see what's left. Big upgrades go in two safe steps.\nFor instance, a hotel chain replaces its booking site. First the search page moves, while payment stays where it is. After a calm week, the next page follows.\nIf you remember only three things, take these. Teams shape code. Let tools guard the borders. Migrate in small steps.\nNow, a small question for you. Why not simply rewrite everything from scratch? Because new features stop, and the old app keeps changing while you chase it."
 }

@@ -31,5 +31,6 @@
 "tone:saarthi-s-diary": "s",
 "tone:use-it-in-your-own-project": "l",
 "tone:in-plain-english": "c",
-"tone:edge-cases-and-exceptions": "s"
+"tone:edge-cases-and-exceptions": "s",
+"recap:page": "Hara Khet gives farmers advice by phone and chat. The team trained a model, Khet-1, on its advice sheets. Then a sheet changed, and Khet-1 kept giving the old amount for days.\nIt even said it was using the latest sheet. The nightly test stayed green, because its answers came from the same old sheets. A test has an age too. A claimed source means nothing until code checks it.\nThe team first stopped the harm by switching off amounts. Then they looked closely. The new sheet had arrived, so copying wasn't the problem. Facts that change were stored inside the model, where you can't change them one by one.\nSo facts moved outside. A search finds the current sheet and hands it to the model. There you can update, delete, cite and check it. Fine-tuning is for teaching habits, not for changing one number. And start by asking what's missing: an instruction, a fact, a habit or a lower cost.\nFor instance, a shop helper learns to greet people warmly. But today's prices stay on a board, where anyone can wipe and rewrite them.\nHere are the three things I'd write on a small card. Changing facts live outside. Check the sources in code. Tests can get old too.\nSo here's one for you. Why not retrain every night? Because training is a slow, unsure way to change a fact, while updating a sheet is direct."
 }

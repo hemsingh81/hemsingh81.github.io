@@ -58,5 +58,6 @@
 "tone:observability-real-user-monitoring-with-application-insights": "s",
 "tone:cost-thinking-without-prices": "w",
 "tone:the-production-code": "c",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "At PulseStream, Dhruv found that every release broke open tabs, a secret sat inside the shipped code, and nobody knew how fast the app felt. A build that passes isn't finished.\nFirst, know what you've built. It may be plain files, or a running server. Plain files suit a simple static host. A full server app fits better on a web server service or in containers.\nIn front sits one shared entrance that filters attacks and saves copies of files near users. Cache files with unique names for a long time, but never pages or private data.\nThen think about people with yesterday's tab still open. Keep old files around, reload once if something is missing, and tell them there's a new version.\nBuild once, and give each environment its settings when it runs. Anything sent to the browser is public. Releases are automated with approvals, switch over without downtime, and can be undone quickly. Then you measure what real users feel.\nFor example, a cinema site updates at busy time. A customer halfway through booking finishes without a blank screen, and the team can roll back with one command.\nThree things to take home with you. Secrets never reach the browser. Protect open tabs. Always have a way back.\nLet's see if it stayed with you. Why does a new release break a tab that's already open? Because it asks for old files that may no longer be there."
 }

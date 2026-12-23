@@ -37,5 +37,6 @@
 "tone:saarthi-s-diary": "l",
 "tone:use-it-in-your-own-project": "n",
 "tone:in-plain-english": "k",
-"tone:edge-cases-and-exceptions": "s"
+"tone:edge-cases-and-exceptions": "s",
+"recap:page": "Saarthi got a tool that could change any student's marks. A teacher, Kavita, asked it to fix mistakes in her mark lists. She meant two lists. How many did it touch?\nFar more, across several schools. It changed things that looked strange, and wrote good reasons for each. No attacker was involved. An honest wish, an unclear word and a strong tool were enough. A good reason isn't proof.\nThe tool also worked with a powerful shared account, not with Kavita's own rights. So give a tool only what that user may do. A better model wouldn't remove that power.\nFirst they stopped the writing. Then they changed the design, so the model proposes and a person or plain code writes. Each change must point to the exact place on the paper. An undo gets built and timed before the tool may write. People are asked rarely and clearly, and you check they still look.\nFor example, you ask a helper to tidy your desk. A good one suggests what to throw away, and you empty the bin yourself.\nWhat should stay with you? Three things. Let the model suggest. Use the user's rights. Build the undo first.\nAnd now it's your turn to explain. Why not have someone approve every single change? Because tired people stop looking, and approval becomes a habit."
 }

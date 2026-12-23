@@ -43,5 +43,6 @@
 "tone:part-9-async-concurrency-batch-and-realtime": "s",
 "tone:part-10-errors-retries-and-timeouts": "s",
 "tone:part-11-logging-the-right-fields-and-never-the-content": "c",
-"tone:putting-it-together-one-robust-call": "w"
+"tone:putting-it-together-one-robust-call": "w",
+"recap:page": "A call to the model succeeds, yet the reply is cut off halfway. To fix bugs like that, you need to see inside the letter you send and the one you get back.\nEvery way of calling a model is one web request that names your deployment. One format makes you send the history each time. The newer one can remember earlier turns.\nThe request is a list of settings, and some rules differ for reasoning models. The response carries more than the answer. It says why the model stopped, so check that before trusting it.\nThen you shape the experience. Stream words as they arrive. Ask for a fixed structure when code must read it. With tools, the model asks and your code replies. Images can go in too, and slow jobs can run in batches.\nThings fail, so retry only temporary errors and wait between tries. Make actions safe to repeat, and log useful numbers without the message content.\nFor instance, a travel app gets half a trip plan. It reads the stop reason, sees the limit was hit, and asks again properly.\nSo keep three things in your head. Check why it stopped. Retry with care. Keep content out of logs.\nNow, a small question for you. Why is retrying a timed-out payment risky? Because it may have already happened, and you'd charge twice."
 }

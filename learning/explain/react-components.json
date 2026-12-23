@@ -40,5 +40,6 @@
 "tone:9-container-and-presentational-in-a-hooks-world": "c",
 "tone:10-styling-why-the-timer-turned-red": "c",
 "tone:the-production-code": "l",
-"tone:war-stories": "w"
+"tone:war-stories": "w",
+"recap:page": "PulseStream ended up with many cards that looked almost the same, and one with twenty-three yes-or-no switches. How do you build a part that stays small while the product grows?\nA component is just a function that turns inputs into screen. The inputs are read-only, and you describe them with types, so the editor can catch mistakes.\nEvery new switch doubles the possible versions, and many make no sense. So use one named list of versions instead. For optional pieces, let the user of your component pass them in.\nSome parts work as a family, like a menu and its options, sharing state quietly. When you only need shared logic, a custom hook is usually enough. And decide on purpose who owns a value, the parent or the part itself.\nThen there's styling. A rule meant for one card can leak and paint something else. So keep styles local, and leave only basic resets and shared colours global.\nFor instance, a hotel room card gets a named style, deal or normal, and an empty space for a button. A new offer needs no new switch.\nWhat should stay with you? Three things. Inputs are a contract. Choose named versions over switches. Keep styles local.\nNow you try. Why is passing in a piece often better than adding a switch? Because the caller decides what appears, and your part stays simple."
 }

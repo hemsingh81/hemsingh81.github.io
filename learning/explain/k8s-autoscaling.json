@@ -52,5 +52,6 @@
 "tone:a-full-spike-from-metric-to-pod-to-node": "c",
 "tone:aks-vs-azure-container-apps-lens": "n",
 "tone:production-yaml-and-commands": "c",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "A sale message goes out on a Friday evening, and CloudCart's traffic leaps within seconds. The scaling that looked fine can't keep up. So what really happens when you need more room?\nThere are three loops at different speeds. You can make each copy bigger, add more copies, or add more machines. Think of a supermarket: faster tills, more tills, or a bigger shop.\nAdding copies follows a simple sum based on what each copy asked for. So wrong requests make wrong decisions. And for queue workers, processor use misleads, so you watch the number of waiting messages. That can even wake a service from zero.\nNew machines take minutes. Better tools pick better ones, but don't start them faster. So you keep spare room, or warm up before a planned sale.\nGoing down is where work gets lost. Scale up fast, down slowly, and let each copy finish its job. Set a maximum by what your database can take.\nFor example, a pizza shop knows about a match night. It calls extra cooks early, and stops at what the ovens can hold.\nIf you remember only three things, take these. Ask for the right amounts. Plan for slow machines. And protect whatever comes after you.\nNow you try. Why set a maximum number of workers? Because too many would flood the database behind them."
 }

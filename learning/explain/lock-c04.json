@@ -28,5 +28,6 @@
 "tone:5-the-repair": "c",
 "tone:which-guard-when": "n",
 "tone:use-it-in-your-own-project": "w",
-"tone:in-plain-english": "c"
+"tone:in-plain-english": "c",
+"recap:page": "A retired teacher at Swasth Lab swapped two digits of his report number and saw a stranger's report. The app knew who he was. So why did it let him in?\nSigning in and being allowed are two different questions. The list page showed only your own reports, so everyone believed the rule existed. But the path that opened one report never checked it.\nThe logs showed it was worse than one mistake. Another account had counted through many numbers in one night. A tempting theory blamed a new cache, but the missing check was the real cause.\nThe fix is one place that answers, \"May this person read this?\" The answer is no unless something says yes. Test every route with two users, because one user can't see the hole. Long random numbers help, but links leak, so they're no lock.\nAlso send and accept only the fields you've named, and count refusals. And keep kind exceptions, like helpers and emergencies, that leave a trace.\nFor instance, a parent changes a number in a school report link. The server checks whether that child is theirs. It says no, and notes the try.\nThree things to take home with you. Signed in isn't allowed. Put the rule in one place. And test with two different users.\nAnd now it's your turn to explain. Why isn't hiding other reports from the list enough? Because someone can still ask for one directly by its number."
 }

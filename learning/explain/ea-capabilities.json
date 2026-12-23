@@ -49,5 +49,6 @@
 "tone:template-4-the-team-topology-map": "n",
 "tone:template-5-the-capability-one-pager": "c",
 "tone:the-microsoft-and-azure-ecosystem": "s",
-"tone:war-stories": "l"
+"tone:war-stories": "l",
+"recap:page": "At NexaCorp, a board question showed two teams doing the same payment job. How do you see that before someone asks?\nYou list what the business does, such as collecting payment, without saying who does it or how. Those things change slowly, even when teams and software don't. A few levels of detail are enough.\nThen you follow the customer's journey, from wanting something to getting it. It crosses many of those jobs. Put systems, teams and spending on top, and colour them. Double work and weak spots start to show.\nNow you can invest in gaps, linked to goals, not just in favourite projects. But teams shape systems, so one payment platform needs one owning team. And that team mustn't carry more than it can handle.\nA map in slides gets old. So you link it to cloud labels and costs, and draw it only where it helps a decision.\nFor example, a school lists \"teach\", \"feed\" and \"transport\". It finds two groups ordering food separately. Now the head can choose one owner.\nIf you remember only three things, take these. Name what, not how. Colour one thing at a time. And teams shape systems.\nNow you try. Why is a capability map better than an org chart? Because it stays the same when teams are reshuffled."
 }

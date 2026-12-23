@@ -34,5 +34,6 @@
 "tone:phase-a-stop-the-pain": "t",
 "tone:phase-b-change-the-shape": "c",
 "tone:use-it-in-your-own-project": "w",
-"tone:in-plain-english": "k"
+"tone:in-plain-english": "k",
+"recap:page": "Kathputli Studio makes puppet films in many languages, and hundreds were due by Friday. A queue and ten machines worked well for over a day. Then all ten got stuck on one film. How?\nFirst, the web page had been doing long film work inside one click, so the browser gave up. A waiting line for jobs fixed that. But a worker could hold a job only for an hour. One film needed far longer. So the line kept handing it to another machine.\nThe machines looked busy, but nothing was coming out. Buying more wouldn't help. The real trouble was that tiny and huge jobs shared one line, and a half-done step couldn't safely be reused.\nSo they took the long film out, then redesigned. Work is cut into steps that can be repeated alone. Each result is saved under a name made from its input. Big and small jobs get separate lanes, and cheap machines do small pieces, so losing one costs only minutes.\nFor example, a tailor before a wedding shouldn't let one heavy coat block twenty quick hems. Give the coat its own table, and keep the hems moving.\nThree things to take home with you. Do long work in the back. Ask about the biggest job. And watch what comes out.\nOne question, before we finish. Why didn't ten busy machines mean good progress? Because they were all repeating the same job, so nothing new got finished."
 }

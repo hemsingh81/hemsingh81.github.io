@@ -25,5 +25,6 @@
 "tone:the-growth-timeline-and-crisis-map": "n",
 "tone:what-modern-react-means-in-december-2026": "n",
 "tone:your-lab-kit": "w",
-"tone:the-master-table-of-contents": "w"
+"tone:the-master-table-of-contents": "w",
+"recap:page": "PulseStream, a shopping and social app, had just survived launch week, and its comments panel had shown wrong data. You join as its lead frontend architect. How do you grow a rough start safely?\nIra's early version is one large pile of code. It grows into two apps. The public one must load fast on cheap phones. The creators' dashboard must show correct numbers after sign-in.\nReact turns your data into screens. But you still choose routing, data fetching, forms and much else. Sometimes another tool is the better choice, like for a page that hardly changes.\nThe apps and teams grow over four years. Each change answers a real problem, so nothing is added just because it's new.\nEvery chapter starts with a crisis, explains how React works and ends with typed code. There are reading paths for beginners, older React users, Angular people and interview preparation.\nFor instance, a small bakery site starts as one file. It's split only when a real pain appears, like slow pages on phones.\nThree things to take home with you. Each chapter solves a real failure. React is only part. Change things one at a time.\nLet's see if it stayed with you. Why not add every popular tool on the first day? Because each one costs effort, and you may not have that problem."
 }

@@ -37,5 +37,6 @@
 "tone:saarthi-s-diary": "l",
 "tone:use-it-in-your-own-project": "n",
 "tone:in-plain-english": "k",
-"tone:edge-cases-and-exceptions": "s"
+"tone:edge-cases-and-exceptions": "s",
+"recap:page": "Gullak Bank's clerks accept letters that Saarthi drafts. A green tick said it was very sure. So why did experienced clerks send so many wrong letters?\nThe screen taught them to stop looking. This is called automation bias. The sureness was the model's own opinion, never compared with real results. And the same tick appeared on a simple letter and on a very serious one.\nThe team proved it with the logs. Time spent on risky drafts kept shrinking, and mistakes were rare enough that hands learned to click. The clerks weren't lazy, and the model hadn't got worse.\nSo the number went away, and the harm now decides the effort. Easy letters take one click, while risky ones ask a question. The screen shows the customer's sentence and says what wasn't checked. \"I don't know\" comes with a way to a person. Planted mistakes check that the checking still happens.\nFor example, a mother packs a school bag so well that her son never looks. One day a book is missing.\nThree things to take home with you. Never let a model mark itself. Show evidence, not percentages. Test the checker.\nAnd now it's your turn to explain. Why not show a more accurate percentage? Because even a true high number tempts people to stop reading."
 }

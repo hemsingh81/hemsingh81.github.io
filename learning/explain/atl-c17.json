@@ -34,5 +34,6 @@
 "tone:phase-a-stop-the-pain": "c",
 "tone:phase-b-change-the-shape": "c",
 "tone:use-it-in-your-own-project": "s",
-"tone:in-plain-english": "k"
+"tone:in-plain-english": "k",
+"recap:page": "A mother asked Nagrik Mitra how to fix one letter in a name. Nine AI agents worked on it, slowly, and the fee came out differently when asked again. What was wrong with that design?\nThe steps of this job were always known, but nobody had written them down. So the agents made them up afresh each time, and the fee rule lived nowhere. Better wording for the model couldn't fix that, and turning down randomness wasn't the answer either.\nSo the team built a fixed workflow. A small model reads the question. A table with owners and dates decides the fee and papers. Another step explains it simply. Models read and explain, while rules decide. Only the open part is left to an agent.\nA free agent suits work where you can't list the steps in advance. Then limit its calls, time, money and tools, and put a person at the end. Sometimes the best answer is a plain form with no AI at all.\nFor example, you don't call nine relatives each time to bake the family cake. You write the recipe on a card, and phone one aunt only when something's odd.\nAnd when you've forgotten the rest, keep these three. Known steps become code. Rules decide the facts. And test the same question many times.\nOne question, before we finish. Why is a long chain of good agents still risky? Because small mistakes add up at each step, along with the delay and the bill."
 }

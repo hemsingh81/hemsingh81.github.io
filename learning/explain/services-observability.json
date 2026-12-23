@@ -73,5 +73,6 @@
 "tone:monolith-vs-microservices": "n",
 "tone:step-7-kql-queries-for-the-war-room": "c",
 "tone:pros-cons-and-trade-offs": "c",
-"tone:production-war-stories": "s"
+"tone:production-war-stories": "s",
+"recap:page": "One Saturday evening, a customer's order failed at SwiftBite, and the team couldn't follow what had happened. The story was scattered across many logs.\nThe cure is one shared ID, given at the front door and passed to every service. Then each log line and each step carries it. Add useful facts too, like an order number, but no personal details.\nMaking the ID is easy. Passing it on is the hard part. It gets lost in queues, background jobs and home-made clients, so you test every way of sending.\nWith that in place, the tools can draw a map and show one request from start to end. Look for the first step that failed, not the noisiest service.\nThen set alarms on what customers feel, not on every busy moment. Let the platform ask two things: is the app alive, and is it ready? And keep only as much data as you can afford.\nFor instance, a parcel keeps one tracking number from shop to door. If it's late, you find the first place it stopped. You don't question every driver.\nWhat should stay with you? Three things. One ID travels everywhere. Find the first failure. Alert on what hurts users.\nNow, a small question for you. Your trace stops at a queue. What would you suspect? The ID wasn't passed along with the message, so the next service started a new story."
 }

@@ -46,5 +46,6 @@
 "tone:azure-and-c-implementation~3": "c",
 "tone:how-these-patterns-combine": "k",
 "tone:production-guardrails": "s",
-"tone:war-stories": "l"
+"tone:war-stories": "l",
+"recap:page": "At NexusCommerce, a supplier uploaded a huge catalogue file, and another team waited minutes for a price list. What do you do with things too big or too slow?\nThe big file first. You don't push it through a message. You store it, and send a small ticket that points to it. That's called a claim check. But now the file needs an owner, a lifetime and a cleanup.\nThe slow job comes next. You don't keep the caller waiting. You accept the job, give back an address to check, and answer later. Asking for that status must be cheap, and only the owner may see it. Asking twice mustn't start two jobs.\nThen the bill for moving data through your own servers. So you give the caller a small key for one file. It lasts a few minutes and allows very little. That's a valet key, and the data goes straight to storage.\nFor example, at a dry cleaner you hand in a coat and get a numbered slip. You don't stand waiting. You check later, and the slip gets your coat back.\nThree things to take home with you. Send a pointer, not the load. Answer slow work later. And give the smallest key for the shortest time.\nOne question, before we finish. Why should you save the file before sending the ticket? Because otherwise someone may follow the ticket and find nothing there."
 }

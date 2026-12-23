@@ -64,5 +64,6 @@
 "tone:red-and-use-two-checklists-for-two-kinds-of-thing": "n",
 "tone:wide-events-one-rich-record-per-unit-of-work": "c",
 "tone:azure-and-code-implementation": "l",
-"tone:war-stories": "k"
+"tone:war-stories": "k",
+"recap:page": "Early one morning, PulsePay went down during a merchant's flash sale, with fifteen people on a call and no answers. Why couldn't their screens explain it?\nMonitoring only answers questions you thought of before, like warning lights in a car. Observability lets you ask new ones, like a flight recorder with a good investigator.\nThere are four kinds of signal. Numbers over time tell you something's wrong. A trace shows where. Logs explain what happened. Profiles point to the code that's using the time.\nTheir costs differ. A number is cheap until you label it with endless values, because the combinations multiply. So unique IDs belong on traces.\nFor each service, watch requests, errors and time. For each resource, including a queue for connections, watch how full it is. When processors are idle but things are slow, something's waiting. Then tie all the signals together with the trace ID.\nFor instance, a coffee shop has a short till line but a long wait. The staff aren't busy. Everyone's queuing for the only coffee machine.\nSo keep three things in your head. Each signal has a job. Watch what's waiting. Join them with one ID.\nSo here's one for you. Why not add the customer's ID as a label on a number? Because each new customer creates more stored series, and the cost explodes."
 }

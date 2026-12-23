@@ -52,5 +52,6 @@
 "tone:the-architectural-cost-levers": "s",
 "tone:when-to-use-it": "n",
 "tone:the-microsoft-and-azure-ecosystem": "n",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "At NexaCorp, one chart of cloud spending landed by email, and everyone blamed someone else. How do you turn that argument into good choices?\nFirst make the spending visible, then give it owners, and only then cut it. FinOps is that habit. You see the bill, improve it, and keep the good behaviour going. Without that last part, savings fade.\nThe number that helps most is the cost of one piece of business, such as one payment. A big total might be fine if the business grew. You split costs mostly by where things run, and labels help too.\nThen show teams their own costs before you charge them. Warnings go to people who can act. You can promise steady use for a discount, but only for what you're sure to need.\nThe biggest savings come from design, though. Size machines properly, let test systems sleep and store old data cheaply. And don't cut so deep that you lose your safety spare.\nFor instance, a shared flat gets a high electricity bill. You find which room uses what, then the cost per person. After that, someone fixes the heater left on all night.\nWhat should stay with you? Three things. Owners before cuts. Watch the cost of one unit. And design beats discounts.\nLet's see if it stayed with you. Why can a rising bill be good news? Because if each unit got cheaper, the business simply did more work."
 }

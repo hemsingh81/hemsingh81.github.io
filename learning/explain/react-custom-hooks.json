@@ -55,5 +55,6 @@
 "tone:13-hooks-and-the-react-compiler": "c",
 "tone:14-testing-hooks-with-renderhook": "c",
 "tone:the-production-code": "w",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "Before a big launch, PulseStream had eleven copies of the same three ideas, each with its own bug. How can you write that logic once and share it safely?\nA custom hook is a function starting with \"use\" that calls other hooks. It shares the logic, not the data. Every part that calls it gets its own copy.\nReact remembers hook data by call order, so the order must never change. And since other people will use your hook, give it simple inputs and steady outputs.\nThen come useful examples. Waiting until typing stops before acting. Reading browser storage or screen size by subscribing to it properly. Watching the screen and always removing the watcher when you're done.\nFor fetching data, stop writing your own. A proper library handles saving results, retries and requests that arrive in the wrong order. Test your hooks by what they do, including broken input. And if no hooks are inside, write a normal function.\nFor instance, a recipe site has a hook that remembers your serving size. Two pages use it, each with its own copy, and one fix helps both.\nHere are the three things I'd write on a small card. Logic is shared, data isn't. Keep the call order. Always clean up.\nOne question, before we finish. Two parts use the same counter hook. Why don't their numbers match? Because each call keeps its own separate state."
 }

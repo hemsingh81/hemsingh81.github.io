@@ -70,5 +70,6 @@
 "tone:feature-flags-and-deploy-ordering": "s",
 "tone:cross-engine-comparison": "n",
 "tone:scripts-and-azure-tuning": "c",
-"tone:war-stories": "l"
+"tone:war-stories": "l",
+"recap:page": "A one-line change to a table stops writes for minutes, and it doesn't even finish. How can something so small cause so much harm?\nThe danger is the lock. Changing a table usually needs the strongest one. While it waits behind a long query, everyone after it queues too. So ask two questions. What lock does it need, and does it touch every row while holding it? Then set a time limit for waiting, and retry.\nFor big tables, don't swap old for new at once. Add the new shape, write to both, copy old data in small batches, then remove the old one later. Each step can be undone except the last. And old and new app versions must both work.\nBuild indexes while the table stays usable, and check for half-finished ones. Run changes as a reviewed pipeline step, not by hand. Cosmos DB has a shape too, kept in your code, so give items versions. Small, quiet tables don't need all this care.\nFor example, a shop changes its price labels. New labels go up beside the old ones, staff switch shelf by shelf, and only then come the old ones down.\nSo keep three things in your head. Fear the lock, not the size. Change in small steps. And keep a way back.\nOne question, before we finish. Why can a change that takes an instant still cause an outage? Because it can wait for its lock, and everyone else waits behind it."
 }

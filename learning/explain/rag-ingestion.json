@@ -52,5 +52,6 @@
 "tone:integrated-vectorization-with-the-document-layout-skill": "c",
 "tone:quality-checks-on-parsed-output": "c",
 "tone:python-c-and-azure-implementation": "n",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "An answer at DocuMind had a real citation and still gave the wrong price. It came from another year. The mistake happened when the file was first read, long before the model.\nA PDF is really a drawing. It says where letters go, not what's a column or a table. Scans have no text at all, so a tool must read the pictures first.\nThat's why you detect the layout: headings, reading order, tables and figures. Charts need words written about them. And tables need care, so that every row keeps its labels.\nLoading then becomes a pipeline that's safe to run again. Each file has a record, a fixed identity and versions. Deleted files must leave the index too, and failures go to a separate queue.\nFinally, \"no error\" isn't success. You check the output, and a file with nothing in it counts as failed. Heavy tools are for messy files, not plain simple text.\nFor instance, a scanned menu arrives. If the price column slides down one line, the soup costs as much as the steak. A quick check of the rows catches it.\nThree things to take home with you. Search can't fix bad loading. Keep tables with their labels. Check what comes out.\nNow you try. Why doesn't a citation prove the answer right? Because the cited text may itself have been read wrongly."
 }

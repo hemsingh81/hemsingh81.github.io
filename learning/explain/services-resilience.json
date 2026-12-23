@@ -73,5 +73,6 @@
 "tone:monolith-vs-microservices": "c",
 "tone:ananya-s-double-charge-fixed-end-to-end": "l",
 "tone:pros-cons-and-trade-offs": "n",
-"tone:production-war-stories": "s"
+"tone:production-war-stories": "s",
+"recap:page": "Ananya placed one order and got hit twice. How can one tap do that? A network call can succeed without you ever hearing about it.\nSo silence doesn't mean failure. It means you don't know. Retrying helps, but only if doing it twice does no harm. The app makes one key for each action, and the server refuses to do the same key again.\nRetries also need manners. Try only for passing faults, wait longer each time, and add some randomness. Set time limits, and stop calling a service that's clearly down. Messages that always fail go to a side queue that someone watches.\nWith separate databases, one big save isn't possible. So you use a chain of small steps, each with a way to undo it. You save the outgoing message with the data, so neither gets lost.\nAnd for money, you still compare records afterwards. Meanwhile, the screen should say honestly that things are in progress.\nFor example, you press a lift button five times. One lift still comes. A payment should behave just like that button.\nWhat should stay with you? Three things. A timeout means unknown. Make repeats harmless. Every step needs an undo.\nAnd now it's your turn to explain. Why not let every layer retry, to be safe? Because the retries multiply, and a struggling service gets buried."
 }

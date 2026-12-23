@@ -49,5 +49,6 @@
 "tone:12-404s-redirects-and-old-urls": "n",
 "tone:13-accessibility-when-the-page-changes-without-a-page-load": "s",
 "tone:the-production-code": "c",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "At PulseStream, users kept losing their filters, and support calls grew. The fix starts with a simple thought. Isn't the web address also a place to keep information?\nA router turns addresses into screens and back. The address survives Back, refresh, new tabs and sharing. But anyone can type into it, so check it and use sensible defaults.\nLayered routes keep a list on screen while details open. Data for a page starts loading as soon as the address is known, all at once, not one thing after another.\nDecide who may see a page before drawing it, though the server makes the real decision. Load each page's code when needed, maybe a little early when someone's about to click.\nThen pick the router that fits your app. Remember old links, missing pages, and returning to the same spot. And when the page changes, tell people using screen readers.\nFor example, a shop keeps colour and size in the address. You send the link to a friend, and she sees the same shoes.\nWhat should stay with you? Three things. Shareable views belong in the address. Check what's in it. Announce page changes.\nSo here's one for you. Why isn't hiding a page in the browser real security? Because someone can still call the server directly."
 }

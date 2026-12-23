@@ -19,5 +19,6 @@
 "tone:a-minimal-langchain-version": "c",
 "tone:grounding-the-answer": "s",
 "tone:evaluating-it": "n",
-"tone:running-it-on-azure": "n"
+"tone:running-it-on-azure": "n",
+"recap:page": "Picture a chat assistant that knows plenty, but nothing about your own product. How can it answer your customers from your own documents instead of guessing?\nThe idea is called RAG. When a question arrives, you find the useful pieces of your content and hand them to the model. Then it answers from those, not from memory.\nIt has two halves. Before any question, you load your documents, cut them into pieces and store them by meaning. While the user waits, you find the right pieces and write the answer.\nThe size of those pieces matters a lot. Small ones match well but lose the surrounding text. Big ones keep it but blur the match. So you tune on real questions.\nThen you keep the answer honest. Ask for sources, let the model say it doesn't know, and test with questions that have known answers. Also remember, a simple design may not check who's asking.\nFor instance, a school office loads its handbook. A parent asks about the uniform. The helper finds that page, answers, and shows where it came from.\nThree things to take home with you. Prepare first, then answer. Show your sources. Test with real questions.\nSo here's one for you. Why should the assistant be allowed to say it doesn't know? Because an honest gap is safer than a confident guess."
 }

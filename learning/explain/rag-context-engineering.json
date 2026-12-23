@@ -52,5 +52,6 @@
 "tone:prompt-versioning-prompts-are-code-with-a-strange-runtime": "n",
 "tone:prompt-injection-in-one-page": "s",
 "tone:python-c-and-azure-implementation": "n",
-"tone:war-stories": "k"
+"tone:war-stories": "k",
+"recap:page": "DocuMind's contract tool cited a clause that didn't exist, only five weeks after launch. Adding \"never invent things\" to the prompt sounds tempting. What really protects you?\nThe answer is to treat the prompt as something a program builds each time. It decides what goes in, in which order, and within what budget. Your rules sit in one trusted place, while user and document text is only data.\nOrder matters for money too. Put the parts that never change first, so they can be reused. Examples can be picked to fit each request. Extra reasoning helps hard tasks, but it can't supply missing evidence.\nThen you check what comes back. A strict output shape keeps the format right, but not the facts. So your code checks values, and checks each quote against its source. One repair is allowed, then \"I don't know\".\nAnd because prompts change behaviour, you version and test them like any release. A new model counts as a change too.\nFor instance, a travel helper quotes a refund rule. Your code looks for those exact words in the policy. If they aren't there, the customer never sees that claim.\nSo keep three things in your head. Build the prompt in code. Treat outside text as data. Check every citation.\nNow you try. The reply matches your format perfectly. Why check it anyway? Because a correct shape can still hold wrong values."
 }

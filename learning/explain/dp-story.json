@@ -43,5 +43,6 @@
 "tone:decomposition-and-legacy": "c",
 "tone:edge-platform-and-operations": "n",
 "tone:global-scale": "n",
-"tone:master-table-of-contents": "n"
+"tone:master-table-of-contents": "n",
+"recap:page": "Meet NexusCommerce, a wholesale platform where shops order from suppliers. You're its lead architect, and one pricing rule has taken weeks to release. What went wrong?\nThe business has many rules, which makes it a good place to learn design. Each pattern arrives only when a real problem needs it. And each one has a limit that says when it stops helping.\nThe system grows in four stages. It starts as one app with one database. Then it gets clean modules inside one app. Only after that, a few services move out, one at a time.\nFinally it spreads across regions as full copies of the system. The same people appear all the way, each caring about something different. Every chapter follows the same five steps, and some topics link to other parts of the site.\nFor example, a family kitchen grows into a catering business. You don't buy a second kitchen on day one. You first sort the shelves, then add a station where orders pile up.\nSo keep three things in your head. A crisis comes first. Change one part at a time. And every pattern has a price.\nAnd now it's your turn to explain. Why not start with many services on day one? Because there's no measured problem yet, only extra parts to run."
 }

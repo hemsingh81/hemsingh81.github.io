@@ -43,5 +43,6 @@
 "tone:the-first-15-minutes": "s",
 "tone:on-call-health-and-handover": "w",
 "tone:the-chaos-fault-catalogue": "n",
-"tone:rules-of-thumb": "k"
+"tone:rules-of-thumb": "k",
+"recap:page": "This is the page PulsePay's on-call engineers keep open. It isn't here to teach you. It helps you decide quickly, when something's on fire at night.\nIt starts with choosing a signal. A number over time, a log, or a request's trail each answer different questions. Watch the labels on numbers, because every combination adds cost.\nThen it covers collecting that data and choosing what to keep. After that comes the failure you're allowed. Seeing how little time a very high target leaves often changes the talk about it.\nNext, a few alerts tied to how fast that allowance is going can replace hundreds of fixed limits. There are ready queries too, grouped by the question you're asking.\nLast come the people. There are clear incident roles, how serious each kind of trouble is, what to do in the first minutes, and reviews that blame no one.\nFor example, a pilot has a short card for emergencies. She learned the reasons in training. In the air, she just needs the right step, fast.\nIf you remember only three things, take these. Measure what customers feel. Spend your failure allowance wisely. Give everyone a clear role.\nSo here's one for you. Why talk about allowed failure before agreeing a target? Because people see what a stricter promise really demands of them."
 }

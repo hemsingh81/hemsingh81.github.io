@@ -164,6 +164,13 @@
   // area: what is explained, the whole topic or one block; it gets a tinted background. move: go to its start
   const TOPIC = { area: "topic", move: true };
   const explanation = (el, text, first, more = TOPIC) => [{ el, say: first, gap: 0.3, ex: true, top: true, brk: true, ...more }, ...talk(el, text, { gap: 0.9, ...more })];
+  // The whole chapter once more, in short ("recap:page", made by the chapter-recap skill). Only heard: the page shows just a button for it
+  const RECAPS = ["Before you go, let's look back at the whole chapter. It takes about two minutes.", "Now, a quick recap. Sit back and listen, and I'll go through the whole chapter once more.", "Let's put it all together. Here's the whole chapter again, in short.", "One last thing. Let me tell you the whole chapter again, in a few words."];
+  const recap = (p) => {
+    const el = p.querySelector(".recap-box"), text = el && p.querySelector(".prose").why["recap:page"]; if (!text) return [];
+    const list = [{ el, say: RECAPS[text.length % RECAPS.length], gap: 0.6, ex: true, top: true, brk: true }, ...talk(el, text, { gap: 1, think: 2.8 })];
+    return list.map((x) => ({ ...x, part: "Quick recap", tone: cue(x.say) || "w", force: 0.5 }));
+  };
   const intro = (el, text) => talk(el, text, { gap: 0.8, pre: true, area: "topic" });
   /* Tone: how a sentence is said. A teacher slows down for the main point, lowers the voice for a danger and lifts it for a
      question. The topic's own tone comes from the page's texts ("tone:<topic>", made by the voice-tone skill) and is used at
@@ -376,6 +383,7 @@
     flush();
     items.forEach((x) => { x.say = tidy(x.say); });
     setTones(pane, items);
+    items.push(...recap(pane));
     const end = pane.querySelector(".done-box");
     if (end) items.push({ el: end, say: "And that's the end of this chapter. Well done! If it's clear to you, mark it as done, and I'll see you in the next one.", gap: 0.3, brk: true });
     return items;
@@ -668,7 +676,7 @@
   const next = () => {
     if (items[i] && items[i].ask) { pause(); note = "Your turn: choose A, B or C"; draw(); return movie.ask(); }     // a film waits for your answer
     if (i + 1 < items.length) return go(i + 1);
-    const m = movie; stop(); note = m ? "The end" : items[i] && items[i].demo ? "Those were the voices" : solo ? "That was the explanation." : pane && pane.matches(".prac-pane") ? "That is all of it." : "End of the chapter."; draw(); if (m) m.end(); };
+    const m = movie; stop(); note = m ? "The end" : items[i] && items[i].demo ? "Those were the voices" : solo ? (items[i] && items[i].part ? "That was the recap." : "That was the explanation.") : pane && pane.matches(".prac-pane") ? "That is all of it." : "End of the chapter."; draw(); if (m) m.end(); };
   const sound = (resume) => {
     const m = here();
     if (!m) return draw();
@@ -795,10 +803,11 @@
       if (items[i].ask) return go(i);
     }
     if (startEx) {
-      const h = startEx, b = talks(p).get(h), text = b ? `${b.b}\n${b.a}` : explains(p).get(h); startEx = null;
-      if (text) { load(p); solo = true; items = explanation(h, text, "Let me explain this one.", b ? { see: true, area: "block", fig: b.type === "fig" } : TOPIC); setTones(p, items); regroup(); }
+      const h = startEx, again = h.matches(".recap-box") ? recap(p) : null, b = talks(p).get(h), text = b ? `${b.b}\n${b.a}` : explains(p).get(h); startEx = null;
+      if (again) { load(p); solo = true; items = again; regroup(); }
+      else if (text) { load(p); solo = true; items = explanation(h, text, "Let me explain this one.", b ? { see: true, area: "block", fig: b.type === "fig" } : TOPIC); setTones(p, items); regroup(); }
       if (mode === "natural" && !worker) startWorker();
-      return text ? go(0) : draw();
+      return text || again ? go(0) : draw();
     }
     if (p !== pane || fresh || (solo && (state === "stop" || startAt))) load(p);
     if (!items.length) return;

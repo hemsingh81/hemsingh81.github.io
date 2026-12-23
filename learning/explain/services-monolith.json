@@ -49,5 +49,6 @@
 "tone:app-service-settings-that-save-you-at-2-a-m": "c",
 "tone:pros-cons-and-trade-offs-of-the-monolith-on-azure": "n",
 "tone:production-war-stories": "s",
-"tone:what-happens-next": "k"
+"tone:what-happens-next": "k",
+"recap:page": "SwiftBite began as one app with one database, and that was a smart choice. Then, at the busiest hour of the week, a report froze the whole site.\nA monolith just means everything's released together. Early on you don't know where the natural borders are, so it's a cheap way to learn. But it still needs order, so you group code by business feature.\nWhy did Friday happen? Everything was shared. The slow report held a lock on the orders, so new orders waited behind it. The fix was to limit the damage: time limits, a read copy of the database, and slow work moved to the background.\nAnd one app can grow a long way. You add more servers, keep popular data close, and set up identity, code-described setup and monitoring from day one.\nWhen should you split it? Not because it feels slow. You score it with facts, and fix the specific problems first.\nFor instance, a small restaurant has one kitchen. A long stock count blocks the stove at dinner. Count in the morning instead, and you needn't build a second kitchen.\nAnd when you've forgotten the rest, keep these three. Start simple. Shared things fail together. Split only with proof.\nOne question, before we finish. Would many services have automatically prevented Friday? Not if they still shared that database, because the report would've blocked them too."
 }

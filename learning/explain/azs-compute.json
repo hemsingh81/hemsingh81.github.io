@@ -40,5 +40,6 @@
 "tone:azure-container-instances": "n",
 "tone:azure-container-registry": "c",
 "tone:the-master-compute-decision-matrix": "k",
-"tone:production-checklist": "c"
+"tone:production-checklist": "c",
+"recap:page": "In your first week at HorizonCloud, seven prototypes live in seven different homes, and a bill has a red circle on it. Where should each piece of code run?\nThink of a ladder. At the bottom you rent a whole machine and do everything. Higher up, Azure does more and you control less. So put each job as high as it can go, and name what pushes it down.\nFull machines suit special systems or vendor software, and groups of them suit big batches. For ordinary websites, App Service is the usual choice. Plan its outgoing connections early, or you can run out.\nSmall pieces that react to events suit Functions, but limit growth to what the database can take. Several small services suit Container Apps, which can shrink to nothing. A full cluster needs a real reason and a team.\nA single short container job can run alone. Your images live in one private, scanned store. And a comparison table ends the arguments, with a written standard for everyone.\nFor example, think of travel. You own a car when you need it daily and like fixing it. Otherwise you take a taxi, and pay only for the ride.\nWhat should stay with you? Three things. Climb as high as you can. Name what holds you back. Don't adopt a cluster without owners.\nNow, a small question for you. Why limit how far a function can grow? Because the database behind it can't take unlimited calls."
 }

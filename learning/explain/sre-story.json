@@ -64,5 +64,6 @@
 "tone:azure-infrastructure": "c",
 "tone:databases": "c",
 "tone:llmops-data-and-ai-operations": "w",
-"tone:master-table-of-contents": "n"
+"tone:master-table-of-contents": "n",
+"recap:page": "PulsePay, a payments company, lost checkouts for a long stretch while every screen stayed green. You've just started as its reliability lead. How can that happen?\nIt began with a tiny change in the middle of the night, during a shop's busy sale. Many engineers joined the call, but they had no map. The problem wasn't too little monitoring. It was too little useful information.\nSo the course follows that night. You learn to measure what merchants feel, not what servers feel. You follow one request from start to end with a single trail. Then you agree what reliable means, and wake people only when it matters.\nAfter that, you read the data in a crisis, run the response calmly, and learn without blaming anyone. Mandar is one of the people involved, and the aim is to add safety controls. Other parts of the site hold much of the detailed code.\nFor example, a shop's alarm panel glows green while the back door's stuck shut. The owner starts counting who actually gets in, and fixes the door check.\nWhat should stay with you? Three things. Measure the customer's view. Follow each request fully. Fix controls, not people.\nNow you try. Every server looks healthy, but shoppers can't pay. What are you measuring wrong? The machines instead of whether payments actually succeed."
 }

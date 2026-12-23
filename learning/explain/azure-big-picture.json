@@ -34,5 +34,6 @@
 "tone:the-azure-ai-service-map": "n",
 "tone:how-a-request-actually-flows": "c",
 "tone:part-1-the-core-ten": "w",
-"tone:part-2-five-more-for-search-agents-and-chat": "c"
+"tone:part-2-five-more-for-search-agents-and-chat": "c",
+"recap:page": "It's two minutes past nine on a Monday, and a small online store has too many support tickets. You can already build a backend, so how do you give it a brain?\nA demo is quick to make. Going live is the hard part, because you need security, checks and records. Azure helps with those, using the controls your company already trusts.\nThe brain can do three main things. It answers from your own knowledge and says where it found it. It takes actions. And it can look at photos and hear calls.\nYou build one product through the playbook, a support helper for AirPure, and it grows chapter by chapter. Product names change a lot, so check current ones before trusting an old tutorial.\nThe most important rule is that the model is only one step. Your code runs before and after it, and decides what is true. Who the user is comes from their sign-in, never from the model. Then pick the reading path that fits your role.\nFor example, a shop helper drafts a reply about a late parcel. The code checks who's asking and looks up the real order first.\nIf you remember only three things, take these. Going live is the real work. Your code decides truth. Identity comes from sign-in.\nNow you try. Why isn't a good demo enough to launch? Because it hasn't faced security, checking or record keeping."
 }

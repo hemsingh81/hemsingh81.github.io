@@ -43,5 +43,6 @@
 "tone:phase-a-stop-the-bleeding": "t",
 "tone:phase-b-the-permanent-fix": "c",
 "tone:in-plain-english": "l",
-"tone:edge-cases-and-exceptions": "n"
+"tone:edge-cases-and-exceptions": "n",
+"recap:page": "Sangam had grown to millions of users when a comedian with five million followers posted from her live TV show. Why did a few posts nearly break every feed?\nEach new post was copied into every follower's ready-made feed. That's fine for small accounts. But for her, each post became thousands of database jobs, and each batch ran slower than the last.\nMore workers started as the queue grew. But the real limit was the database behind them. They took almost all its connections, so ordinary readers couldn't get one.\nA very busy cache key shouted loudest, but it wasn't the biggest cause. The team ranked errors by type, then paused fan-out for very big authors and separated the limits.\nLater they mixed two methods. Small authors' posts are still pushed to followers. The few huge ones are fetched when you open your feed. Every kind of work got its own pool and limits.\nFor example, a school sends notes home with each child. A town-wide notice goes on one board instead, and parents read it there.\nHere are the three things I'd write on a small card. Cost is posts times followers. Limit parallel work. And scale by the real bottleneck.\nNow you try. Why did adding more workers make things worse? Because they all pushed on the same database, which was already full."
 }

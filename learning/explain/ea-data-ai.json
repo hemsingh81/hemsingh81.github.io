@@ -82,5 +82,6 @@
 "tone:choosing-the-data-operating-model": "c",
 "tone:templates-and-artefacts": "n",
 "tone:the-microsoft-and-azure-ecosystem": "n",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "At NexaCorp, one support ticket uncovered many AI trials running on customer data. Nobody had approved them. How do you govern this without always saying no?\nIt starts with data. Every important set gets a named business owner. You pack it for others to use, with a written promise about its shape and meaning. Key records like the customer need one shared identity.\nThen you label how sensitive data is, and trace where it flows. That tells you which AI saw what. A written promise checked automatically breaks the build loudly, instead of breaking reports quietly.\nNow AI gets a front door. A short form sorts each idea by risk, and safe ones get a quick answer. Every model goes into a register, with test results, human oversight and a way to switch it off.\nLaw and standards guide you, and dates can change, so check the latest text. Privacy questions come early. A ready platform makes the safe way the easy way, and you watch the cost of each useful result.\nFor example, a clinic wants a tool to draft appointment letters. Someone owns the patient list, a nurse checks each letter, and anyone can stop it.\nSo keep three things in your head. Data needs an owner first. Match care to risk. And keep a record of every model.\nLet's see if it stayed with you. Why can't you govern AI on data nobody owns? Because nobody can say whether that use is allowed."
 }

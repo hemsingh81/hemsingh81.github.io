@@ -49,5 +49,6 @@
 "tone:saarthi-s-diary": "w",
 "tone:use-it-in-your-own-project": "c",
 "tone:in-plain-english": "l",
-"tone:edge-cases-and-exceptions": "k"
+"tone:edge-cases-and-exceptions": "k",
+"recap:page": "Sakhi Line answers questions about women's health. Its Medical Lead set every guard to strict, to be safe. Then honest questions started getting blocked, right on Women's Day.\nA guard gives each message a harm score, and the threshold is where blocking starts. But harmful messages are rare. So even a good guard catches many innocent ones. A blocked honest question is harm too, only a quiet one.\nThe team didn't guess at an attack. They looked at the share of blocks, read what was blocked, and counted both mistakes. Then they followed what blocked women did next, and tried every threshold on labelled messages. The real cause was a setting copied from another product.\nFirst they opened the door that same day. Then they chose a line from the cost of each mistake, which the risk owner decides. If no line is good enough, improve the guard. Test with honest questions that sound unsafe, and keep reading what you block.\nFor instance, a railway guard who stops every bag with a lunch box catches little and delays almost everyone.\nAnd when you've forgotten the rest, keep these three. Strict isn't always safe. Count both mistakes. Read what you block.\nAnd now it's your turn to explain. Why can a good guard still be wrong most of the time it blocks? Because harm is very rare."
 }

@@ -49,5 +49,6 @@
 "tone:autoscaler-comparison": "n",
 "tone:secrets-identity-and-storage-quick-picks": "n",
 "tone:aks-vs-aca-quick-matrix": "n",
-"tone:rules-of-thumb": "k"
+"tone:rules-of-thumb": "k",
+"recap:page": "It's late, something's broken, and you're on call at CloudCart. This is the page kept open in a second tab. It doesn't teach. It helps you find the fault and make a choice.\nMost trouble starts with a pod that isn't well. So you look at it, read its details, check the logs from before the crash, then the events. Often you've found the cause by then.\nThe status tells you a lot. Perhaps it keeps crashing, ran out of memory, can't fetch its image or has nowhere to run. Some exit numbers mean something outside killed it.\nThen come rules to stop trouble. Health checks each ask a different thing. Requests reserve room, and limits cap use. A pod needs time to finish while it shuts down, or connections drop.\nThe rest helps you choose networking, traffic entry, scaling and safe storage of secrets. And check which cluster your commands go to, before you delete anything.\nFor instance, a payment service keeps restarting. You check the earlier logs, see it ran out of memory, and fix its limit, not its code.\nThree things to take home with you. Look before you change. Read the earlier logs. And know which cluster you're on.\nNow you try. Why can a manual rollback vanish on this cluster? Because the tool that follows Git puts the Git version back."
 }

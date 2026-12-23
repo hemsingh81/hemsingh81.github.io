@@ -31,5 +31,6 @@
 "tone:phase-a-stop-the-bleeding": "t",
 "tone:phase-b-the-permanent-fix": "c",
 "tone:in-plain-english": "k",
-"tone:edge-cases-and-exceptions": "n"
+"tone:edge-cases-and-exceptions": "n",
+"recap:page": "On Haat's first Black Friday, every page showed one golden sneaker. So every request asked for the same saved item. That item lived on one part of the cache, which ran out of power.\nThat alone would've made the site slow. It became an outage because everyone tried to help. Three layers each retried a few times, so one slow call turned into many. Three tries, three times over, is twenty-seven.\nBhavani first asked whether there were more people or just the same people asking again. Then the team followed the calls, layer by layer. A delayed event queue on one graph turned out to be a false clue.\nSo they stopped the multiplying first. Later they planned retries properly, with one layer, random waits, a budget and a deadline. The very popular item is now kept close, inside the app.\nThey also split the data by user, sent events reliably, and made checkout steps safe to repeat. And they wrote down which data must be exact and which can lag.\nFor example, a train enquiry desk is slow. If every caller redials three times, and every clerk asks thrice, the line never clears.\nIf you remember only three things, take these. A popular item can't be fixed by size alone. Retry in one place. And give up in time.\nNow you try. Why add random waiting between retries? Because otherwise everybody comes back at the same moment and hits again."
 }

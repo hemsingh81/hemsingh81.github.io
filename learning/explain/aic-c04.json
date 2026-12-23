@@ -37,5 +37,6 @@
 "tone:saarthi-s-diary": "l",
 "tone:use-it-in-your-own-project": "n",
 "tone:in-plain-english": "k",
-"tone:edge-cases-and-exceptions": "s"
+"tone:edge-cases-and-exceptions": "s",
+"recap:page": "Dabba Junction's old bot scored almost full marks on its exam, yet customers rated it badly. Trilok needed to know why. So Saarthi Labs investigated the exam, not only the bot.\nThe paper had three faults. It was easy, mostly about plans and prices that few customers asked about. It had leaked, because many questions sat inside the bot's prompt with answers. And it was old, so some right answers weren't right any more.\nSo the team took real questions and had people mark them without knowing who wrote the answers. The score dropped a lot. Then they read every wrong answer, which is the cheapest way to improve. The food and the move to a gateway weren't the cause.\nThe new exam has three boxes. One is for practice, one decides what ships, and fresh ones keep it honest. It matches the live mix, shows each group's score with its count, and gives every number a range. Each case has a rule version and a review date.\nFor example, a driving student practises one route and passes it perfectly. A new road with a cow on it shows what she really knows.\nAnd when you've forgotten the rest, keep these three. Check the questions behind a score. Keep exam questions out of prompts. Refresh old answers.\nAnd now it's your turn to explain. Why must markers not know which bot answered? Because knowing can tilt their judgement, even when they mean well."
 }

@@ -106,5 +106,6 @@
 "tone:the-maturity-ladder": "n",
 "tone:decision-guide-symptom-pattern": "c",
 "tone:measuring-every-stage": "c",
-"tone:the-airpure-journey-from-naive-to-graphrag": "l"
+"tone:the-airpure-journey-from-naive-to-graphrag": "l",
+"recap:page": "A support bot passed its demo and then failed on a Tuesday. There are about thirty ways to improve a search-and-answer system, so which should you add?\nStart with the simplest version and test it. Add something only for a problem you've measured. First find out which stage failed, the search or the answer.\nSome fixes work before the search, by rewriting or splitting unclear questions. Others change how you store text, such as small pieces linked to larger ones. After the search, you can reorder results, remove repeats and check every source.\nThen there are smarter styles. One chats across turns, one decides when to search, and one checks its own work. A graph answers questions about many documents at once. Some questions need a database query instead.\nYou can also search pictures and other languages, respect who may see what, and pull in fresh data. Sometimes you need no search at all. Climb one step at a time, and measure each stage.\nFor instance, a garage's helper misses part codes. The test shows search failed, so they add exact word matching, and nothing else.\nSo keep three things in your head. Start simple. Find the failing stage. Change one thing.\nNow you try. Why not add every clever pattern at once? Because you pay for each and can't tell which helped."
 }

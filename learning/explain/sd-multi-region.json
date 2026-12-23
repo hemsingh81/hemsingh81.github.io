@@ -58,5 +58,6 @@
 "tone:storage-redundancy-at-a-glance": "c",
 "tone:production-guardrails": "s",
 "tone:back-of-the-envelope": "n",
-"tone:production-war-stories": "s"
+"tone:production-war-stories": "s",
+"recap:page": "A whole region stopped answering during a sale at PulseStream, and the backup wasn't ready. How do you survive losing one region?\nFirst, name the disaster. Separate buildings in one region cover most failures, so start there. Then ask two questions for each feature. How fast must it return, and how much data may you lose?\nNext, pick how ready your spare should be. It runs from stored backups to every region serving at once. Each step costs more. Then send users to a healthy region, ideally deciding on every request.\nData is the hard part, because distance takes time. Waiting for a far copy is slow, so do it only where loss isn't acceptable. Give each record one home for writing. If two places write, keeping the latest change can silently lose one.\nStop two leaders with one source of truth, and decide who presses the switch. Coming back is a planned move. Practise until it's boring.\nFor instance, a restaurant keeps a spare kitchen. Recipes alone are cheap but slow. A kitchen already cooking is fast but expensive.\nWhat should stay with you? Three things. Buildings first, regions second. Targets for each feature. And an untested plan is only hope.\nNow you try. Why is last change wins risky? Because one person's change disappears quietly, and clocks may not agree on which came last."
 }

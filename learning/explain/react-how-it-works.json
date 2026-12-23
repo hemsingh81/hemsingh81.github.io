@@ -43,5 +43,6 @@
 "tone:10-concurrent-rendering-and-the-300-ms-freeze": "s",
 "tone:11-react-vs-angular-vue-svelte-and-solid": "n",
 "tone:the-production-code": "c",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "Something went wrong for PulseStream on launch night, and the days after. To understand bugs like that, you need one idea. The screen is simply a result of your data.\nYou don't change the page step by step. You describe what it should look like now. So keep only the smallest set of data, place it low down, and work out the rest.\nYour markup becomes plain objects. React builds a new picture of the screen in small pieces, compares it with the old one, and then changes the page in one go.\nMatching is where surprises come from. Same kind in the same place keeps its memory. In lists, a key is a name tag, so use a fixed one from your data, never the position.\nDrawing must stay free of side effects, because React may pause or repeat it. Some updates can wait, which keeps typing smooth. That doesn't make the work smaller, though.\nFor example, a queue of patients is shown on a screen. Each card is named by patient number, so a half-written note stays with the right person.\nIf you remember only three things, take these. Describe, don't patch. Keys are identity. Keep drawing pure.\nLet's see if it stayed with you. Why can the wrong key move your typed text to another row? Because React thinks it's still the same item."
 }

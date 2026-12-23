@@ -58,5 +58,6 @@
 "tone:16-server-rendering-hydration-and-where-rsc-fits": "c",
 "tone:17-correlation-ids-auth-and-typed-errors-in-one-fetch-wrapper": "c",
 "tone:the-production-code": "k",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "PulseStream's creator dashboard loaded slowly, in jumps, with forty hand-written data requests. Here's the key idea. Data from a server isn't really yours. It's a copy that gets old.\nFetching by hand in every part means building a poor cache each time. So use one shared cache, where each saved answer has a name. Many parts asking for the same thing share one request.\nThen you set two timers. One says when to ask again, the other how long to keep unused copies. Choose by how often the data really changes.\nWaiting in a chain is a design problem, so start requests early and together. After you change something, tell the cache what's old, or hand it the new answer.\nYou can show a change before the server agrees, but you need a way to undo it. And one shared request tool adds a tracking number to every failure.\nFor example, a like button lights up at once. If saving fails, it goes back, and the error carries a number support can search.\nIf you remember only three things, take these. Server data is a copy. Name it and share it. Plan the undo.\nLet's see if it stayed with you. Why not copy fetched data into your own state? Because then you have two versions, and one goes stale."
 }

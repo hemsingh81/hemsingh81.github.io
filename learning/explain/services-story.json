@@ -22,5 +22,6 @@
 "tone:why-a-story": "w",
 "tone:the-growth-timeline": "c",
 "tone:a-preview-of-the-destination": "n",
-"tone:the-master-table-of-contents": "n"
+"tone:the-master-table-of-contents": "n",
+"recap:page": "You join SwiftBite, a food delivery company, on launch day, as its founding architect. The big question is simple. What should we build?\nThe course starts with a problem, not a list of patterns. That's because a pattern only makes sense once you feel the pain it removes. Each chapter opens with a crisis, explains the idea simply, compares one big app with small services, and shows the Azure answer.\nSwiftBite grows from a tiny start to millions of users. It begins as one app, which is then tidied into clear parts, and only later split. Not everything becomes a small service.\nYou'll work with people who care about different things, and Maya, a co-founder, wants to release fast without wasting money. That's why there's rarely an always or a never. People choose under pressure, without all the facts, and sometimes they're wrong.\nHere's one example. A street food seller starts with one cart. When the queue grows, she adds a second counter for the slow dish, not a whole new restaurant.\nHere are the three things I'd write on a small card. Let problems choose the pattern. Grow in steps. Every choice has a price.\nLet's see if it stayed with you. Why not build many small services on launch day? Because you don't yet know where the borders are, and you'd pay the costs too early."
 }

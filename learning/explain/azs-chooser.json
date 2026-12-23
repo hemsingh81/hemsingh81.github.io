@@ -55,5 +55,6 @@
 "tone:pairs-people-confuse": "c",
 "tone:don-t-start-here-in-december-2026": "s",
 "tone:mangesh-s-early-choices-run-through-the-chooser": "l",
-"tone:rules-of-thumb": "k"
+"tone:rules-of-thumb": "k",
+"recap:page": "Three people in a meeting suggest three different homes for one new piece of code. How do you pick a service on purpose, instead of guessing?\nBegin with the need in plain words, then ask the five questions that remove options. Only after that do you look at the table of common needs, or the decision charts.\nThe charts walk through where code runs, which database to use, and where to keep files. Messages have their own question. Is it a job someone must do, or news that something happened?\nThen you handle the edges. Traffic choice depends on web or not, and global or not. Outgoing internet access must be planned. For identity, use a managed one first and a stored secret last.\nWhatever you pick, name the second choice and why it lost. Pick the size along with the service. Avoid anything retiring, and check limits, regions and your team's skills yourself.\nFor instance, a team needs to receive partner messages. They choose a small function, write down why not a whole cluster, and check the region before starting.\nSo keep three things in your head. Questions before tables. Name the runner-up. Never start on something retiring.\nSo here's one for you. Why write down the choice that lost? Because it shows you compared, and helps when the needs change."
 }

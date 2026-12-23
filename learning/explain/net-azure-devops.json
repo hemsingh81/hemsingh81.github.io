@@ -79,5 +79,6 @@
 "tone:hard-boundaries-and-costs": "c",
 "tone:templates-checklists-and-yaml": "n",
 "tone:azure-and-code-implementation": "c",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "At ParcelPath, a freeze before peak lived only in a calendar invite. Then a change reached production by a fast lane. How do you make the rules actually hold?\nA pipeline is a promise about how code reaches production. Old release setups can be quietly changed. So you keep the steps in Git, reviewed like code, and the gates on the protected places. Only their owners can change those.\nFast checks run first, before anyone is asked to approve. A shared required template gives many pipelines one thing to review. And a freeze becomes a real check, with an emergency path that's recorded.\nThen identity. Don't store secrets for deployments. Each service in each environment gets its own limited identity. Use hosted build machines by default, and don't trust hidden secret values too much.\nThe team closed the risky road first, and planned the big move for after peak. A large change right before a freeze is its own danger.\nFor example, a ticket shop blocks releases during a big sale. The pipeline asks a small service, which says no. An urgent fix needs named approvers.\nAnd when you've forgotten the rest, keep these three. Put gates on resources. Share one reviewed template. And store no deployment secrets.\nNow you try. Why shouldn't the approval live inside the pipeline file? Because whoever edits the pipeline could simply remove it."
 }

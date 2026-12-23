@@ -70,5 +70,6 @@
 "tone:local-development-identity": "n",
 "tone:templates-checklists-and-commands": "c",
 "tone:azure-and-code-implementation": "n",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "At ParcelPath, new copies of a service took far too long to start, just before peak. And one identity turned out not to be a service at all. How does code sign in safely?\nThe Azure libraries share one core, so you learn it once. Build each client once and share it. Every call passes through steps for retries, sign-in and logging. Retries are already on, so don't add another layer.\nA handy default credential tries several ways, one after another. That's fine on a laptop. In a running service, name the exact identity. Otherwise, leftover settings can win, or a slow start can cause trouble.\nSettings load before the rest of the app is wired, so build the credential first and reuse it. Keep secrets in a vault and switches in the settings store.\nFinally, go without passwords, then switch off key sign-in. Only that makes a leaked key useless. Grant roles early, because saved tokens delay changes.\nFor instance, a school's report service works on a developer's laptop. In the cloud, it names its own identity. Old leftover settings can't take over.\nIf you remember only three things, take these. Build once and share. Name the identity in production. And turn keys off.\nOne question, before we finish. Why not use the try-everything credential in production? Because you can't be sure which identity it'll pick."
 }

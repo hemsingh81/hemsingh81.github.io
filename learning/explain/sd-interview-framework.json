@@ -43,5 +43,6 @@
 "tone:handling-what-if-follow-ups": "w",
 "tone:talking-about-azure-without-sounding-vendor-locked": "n",
 "tone:every-classic-question-has-one-make-or-break-deep-dive": "k",
-"tone:a-three-week-preparation-plan": "w"
+"tone:a-three-week-preparation-plan": "w",
+"recap:page": "A system design interview has no single right answer. Someone watches how you think for about three quarters of an hour. So how do you use that time well?\nFirst, know what's being judged. Do you ask good questions, find the size with numbers, draw something sensible and talk honestly about costs? The bar rises with the job level.\nThen follow the steps, each with a time limit. Start by asking about requirements, never by drawing. Estimate the size in round numbers, sketch the calls and the data, and draw the main paths.\nThe deep dives get the most time, because that's where most of the score is. After that, look for weak points and failures, and sum up briefly. A mock round on trending tags shows it all in action.\nLead the talk, but follow when the interviewer turns. Name the idea before the product. Avoid common bad habits, and practise aloud for a few weeks.\nFor example, asked to design a parcel tracker, you'd first ask who checks it and how often. Then you'd estimate, sketch, and dig into the hardest part.\nSo keep three things in your head. Ask before you draw. Watch the clock. And explain your trade-offs.\nSo here's one for you. Why estimate before designing? Because the size tells you which parts are hard, and what you can keep simple."
 }

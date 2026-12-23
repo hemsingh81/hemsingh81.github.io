@@ -64,5 +64,6 @@
 "tone:the-ci-pipeline-and-sensible-coverage-goals": "k",
 "tone:modern-vs-legacy-and-the-trade-offs": "n",
 "tone:the-production-code": "c",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "At QuickCart, thousands of tests passed, yet shoppers couldn't use a coupon box. Any of them would've found it in seconds. What were those tests really checking?\nA test is useful when it fails for real bugs and passes for working code. Tests that fake everything just repeat what the developer believed. So check what users see, and what goes over the network.\nThen you choose the mix. Code checks sit at the bottom, then small tests for plain logic. Most are tests of real parts working together, with only the network faked. A few full journeys in a real browser go on top.\nThe newer test setup waits for the screen to settle. Find things the way users do, by their role. And test the agreement with the backend, because the coupon bug was a disagreement about data.\nFinally, tests must be fast and steady to be trusted. Run the cheap ones first. Give each journey its own data. A test that passes and fails on the same code gets set aside and fixed.\nFor instance, picture checking a new car. Testing each part on a table isn't enough. You also start it and drive round the block.\nWhat should stay with you? Three things. Aim for confidence, not numbers. Fake only the edges. And don't ignore flaky tests.\nLet's see if it stayed with you. Why can a fake backend hide a real bug? Because it answers the way you expect, not the way the real one does."
 }

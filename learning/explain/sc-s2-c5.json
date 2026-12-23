@@ -31,5 +31,6 @@
 "tone:phase-a-stop-the-bleeding": "t",
 "tone:phase-b-the-permanent-fix": "c",
 "tone:in-plain-english": "l",
-"tone:edge-cases-and-exceptions": "n"
+"tone:edge-cases-and-exceptions": "n",
+"recap:page": "It's the kabaddi final, Chitra's biggest night, with about 27 million people watching. The video plan works. Then a thrilling raid sends the chat wild.\nVideo and chat grow in different ways. Video serves the same bytes to many, so caching does the work. Chat holds a live connection for every person. On one chat server, recent messages filled memory with huge blocks.\nThat server stopped to clean up its memory, for almost ten seconds. Its phones thought they'd been dropped and all tried to come back. A shared login check then carried the trouble further.\nThe team worked from logs while the match ran. A network fault and an attack were false clues. With little time, they changed only settings.\nLater they rebuilt it. Memory buffers stay small and fixed, apps wait a random time before reconnecting, and tickets are checked locally. Lowering quality is planned before the event, with an owner.\nFor example, a stadium's gate lights blink off for a moment. If everyone rushes to one help desk, the small fault becomes a jam.\nThree things to take home with you. Keep video and chat apart. Avoid long pauses. And plan how clients retry.\nNow you try. Why should reconnecting apps wait a random time first? Because it spreads the rush, so the servers aren't hit all at once."
 }

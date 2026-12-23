@@ -55,5 +55,6 @@
 "tone:rollback-by-git-revert": "s",
 "tone:aks-vs-azure-container-apps-lens": "n",
 "tone:production-yaml-and-commands": "n",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "A fixed timeout comes back at CloudCart. Later a developer applies files straight from a laptop, and nobody can say what's really running. Mahesh wants that to end.\nThe rule is simple. The wanted state lives in Git, and an agent inside the cluster keeps making the cluster match it. Think of a butler who keeps checking the cupboards, not a courier who delivers once and leaves.\nBecause the agent pulls, your build system no longer holds keys to the cluster. Manual changes get noticed or undone. But now the settings repository is as precious as production, so protect it.\nThen organise it. Set up the shared foundations before apps, and keep environment differences short. Give each setting one owner, or two will fight. New versions arrive through a change in Git.\nReleases can try a little traffic first and judge the numbers, though that won't protect your database. To go back, you undo the change in Git.\nFor instance, someone quietly raises a limit at night. Minutes later the agent puts it back, and the team sees it happened.\nIf you remember only three things, take these. Only the agent writes. Git is production. And undoing a change is your way back.\nLet's see if it stayed with you. Why leave the copy count out of Git for autoscaled apps? Because Git and the scaler would keep overwriting each other."
 }

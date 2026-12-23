@@ -52,5 +52,6 @@
 "tone:12-integrating-imperative-libraries-the-recipe": "c",
 "tone:14-how-angular-and-vue-do-it": "n",
 "tone:the-production-code": "c",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "React draws the screen from your data. But some jobs don't fit, like putting the cursor in a box, measuring something, or playing and pausing a video. How do you step outside safely?\nYou use a ref, a box React keeps but doesn't watch. Changing it doesn't redraw. So anything you see on screen still belongs in state.\nA ref can hold a real page element, but only after React has put it there. So you focus and measure in the right places, not while drawing.\nA parent can get the element, or better, just a few commands. When measuring must happen before you see the screen, there's a special effect for that. A portal places something elsewhere on the page, yet it still behaves as part of its parent.\nAnd outside libraries work if you create them in an effect and destroy them on the way out. The double run in development finds leaks.\nFor instance, a map library is added to a delivery page. You create it once, update it when the address changes, and remove it when you leave.\nHere are the three things I'd write on a small card. Refs don't redraw. Wait for the element. Always clean up.\nAnd now it's your turn to explain. Why not store a visible counter in a ref? Because the screen wouldn't update when it changes."
 }

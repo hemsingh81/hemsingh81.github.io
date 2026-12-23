@@ -88,5 +88,6 @@
 "tone:proving-it-metrics-azure-load-testing-and-chaos-studio": "n",
 "tone:with-the-patterns-from-earlier-chapters": "c",
 "tone:production-guardrails": "s",
-"tone:war-stories": "l"
+"tone:war-stories": "l",
+"recap:page": "At NexusCommerce, a delivery company's system turned slow one morning, and checkout stopped. Why can slow be worse than dead?\nA dead service fails fast. A slow one holds your connections while you wait, until none are left. So first you limit waiting. And a timeout means you don't know the result, not that it failed.\nThen you may try again. But wait longer each time, add some randomness, and set a limit. Retrying at every layer multiplies calls. Only repeat work that is safe to repeat.\nIf trouble lasts, a breaker stops the calls for a while. A bulkhead gives each dependency its own limited share. So one problem can't take everything. A fallback shows an honest, simpler answer, and a second copy of a safe read can cut long waits.\nAll of these work in a chosen order. And you only know they work after you've added delays in a test and watched.\nFor example, a café card machine is slow. You wait a short time, try once more, then offer cash. Other customers keep getting coffee from a second queue.\nHere are the three things I'd write on a small card. Limit waiting first. Retry carefully. And keep one failure from spreading.\nLet's see if it stayed with you. Why can retries hurt a struggling service? Because they add more load just when it has the least room."
 }

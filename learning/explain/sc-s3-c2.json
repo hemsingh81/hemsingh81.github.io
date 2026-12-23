@@ -25,5 +25,6 @@
 "tone:4-live-debugging": "q",
 "tone:5-the-two-phase-fix": "c",
 "tone:in-plain-english": "w",
-"tone:edge-cases-and-exceptions": "n"
+"tone:edge-cases-and-exceptions": "n",
+"recap:page": "At a college festival, students posted to Sangam and then couldn't find their own posts. So they posted again, and duplicates appeared everywhere.\nSangam had copies of its database just for reading. One copy had been made smaller to save money. It couldn't keep up and ran seconds behind. Reads went to each copy in turn.\nSo an author opening their profile could land on the late copy. The first warning was a product number, not a server graph. The new cache looked guilty, but it was innocent.\nAsking who couldn't see the post led to the real cause. A quick guard came first: just after posting, your reads go to the main database.\nThe lasting fix proves a copy is fresh enough before using it. The app also sends a key with each new post, so trying twice creates it once. Slow copies now get removed automatically.\nFor instance, you book a doctor's visit, and the next screen shows nothing. You book again. A fresh read would've stopped you.\nIf you remember only three things, take these. Copies run behind. Show people their own changes. And make creating safe to repeat.\nNow you try. Why isn't reading your own writes enough to stop all duplicates? Because a retry after a lost reply can still create a second post."
 }

@@ -52,5 +52,6 @@
 "tone:the-operations-raci-who-owns-what": "n",
 "tone:az-305-decision-matrix": "c",
 "tone:infrastructure-as-code": "n",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "By month eight the platform looks finished. Then nobody can say which servers need patches, a restore test finds missing backups, and an auditor asks about Leeds.\nThe real gap is that nobody owns daily operations. So you treat them as a product that every server gets on day one. An agent collects what you need, sends it to a few shared log stores, and policy installs it.\nNext comes patching and backup. Tags decide when machines are updated, and copies that must stay running are updated at different times. Backups need protection against being deleted or changed, not only a schedule.\nAzure can't see Leeds by itself. Arc gives those servers an identity in Azure, without moving them. Now the same rules, security checks and patching reach them.\nFinally, a signed table says who does each job. And when you automate a habit, you turn every old safety step into a rule. Otherwise a pipeline may remove protection quietly.\nFor example, a clinic buys a new computer. It's updated, backed up and watched from the first day, without anyone remembering. A simple report proves it.\nAnd when you've forgotten the rest, keep these three. Protection should be on by default. Prove it with a query. Every job needs an owner.\nNow you try. Why isn't a backup policy enough without protection against deletion? Because an attacker or a mistake can remove the copies themselves."
 }

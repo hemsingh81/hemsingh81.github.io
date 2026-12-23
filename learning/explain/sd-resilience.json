@@ -79,5 +79,6 @@
 "tone:trade-offs-and-alternatives": "s",
 "tone:the-azure-blueprint-and-code": "n",
 "tone:back-of-the-envelope": "c",
-"tone:production-war-stories": "s"
+"tone:production-war-stories": "s",
+"recap:page": "PulseStream caused its own outage during a big headphone sale. Every system has a top speed. How do you stop one slow part breaking everything?\nFirst, the front door. A limit decides who gets in and how fast. There are several counting methods, some allowing short bursts and some keeping a smooth flow. Servers sharing a limit need one shared counter.\nSet limits in layers, from floods at the edge to costly work inside. Tell refused callers when to try again. Serious bots need more than limits.\nThen, inside. Every call needs a time limit. Retries help, but can multiply load badly. So retry in one place, with random waits, and only when repeating is safe.\nA breaker stops calls to a failing service. Separate compartments keep its trouble contained. When you're overloaded, drop the least important work or give a simpler answer. And tell the sender to slow down.\nFor example, a busy clinic lets in emergencies first, asks others to return at a set time, and doesn't let one slow desk block everyone.\nAnd when you've forgotten the rest, keep these three. Limit at the door. Give every call a time limit. And retry carefully.\nLet's see if it stayed with you. Why add randomness between retries? Because otherwise all the callers come back at the same moment and knock it down again."
 }

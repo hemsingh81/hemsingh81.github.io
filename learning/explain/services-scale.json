@@ -79,5 +79,6 @@
 "tone:11-the-well-architected-review": "k",
 "tone:the-cricket-final-replayed": "l",
 "tone:production-war-stories": "s",
-"tone:epilogue-swiftbite-at-10-million": "k"
+"tone:epilogue-swiftbite-at-10-million": "k",
+"recap:page": "It was a cricket final. At the break, orders flooded SwiftBite, and later a whole cloud region failed. How do you get through a night like that?\nFirst, do rough sums, from users to requests in the busiest minute. The database usually gives way first. So you keep its connections within limits and take read work off it.\nThen you take pressure away. Keep popular data close. Let queues soak up the rush. If something must give, stop browsing before checkout, and switch off extras in a planned order.\nA lost region is a bigger design. For each kind of data, you decide how long you can be down and how much you can lose. You agree a reliability target, and you practise failures before they happen.\nLast comes money. Extra machines cost money, so you watch the cost of each order and shrink what you don't need.\nFor instance, a stadium food stall expects the break. It cooks popular snacks early, shortens the menu, and keeps the payment line moving.\nAnd when you've forgotten the rest, keep these three. Find the limit before customers do. Protect checkout first. Rehearse failure.\nSo here's one for you. Why not simply add many more app copies? Because they all lean on the same database, which may break even sooner."
 }

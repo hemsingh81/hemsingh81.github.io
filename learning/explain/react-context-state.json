@@ -49,5 +49,6 @@
 "tone:12-jotai-and-signals-briefly": "n",
 "tone:13-how-angular-does-it": "n",
 "tone:the-production-code": "c",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "At PulseStream, one early shortcut grew into one giant shared box of data. Another page passed values down through ten layers. Where should each piece of data really live?\nFirst, sort your data into kinds. Some belongs to one part, some is shared in the browser, and some comes from the server, the address bar or a form. Each has a natural home.\nBefore reaching for a shared box, try passing whole components down instead of data. That removes most of the passing through. It's simple, and nothing new to learn.\nContext, React's way to offer a value to everything below, isn't a store. When the value changes, every reader draws again. So split it by how often things change, and reuse the same object when nothing changed.\nFor shared data that changes fast, use a small outside store where each part picks only what it needs. A bigger structure with history suits large teams, when you choose it on purpose.\nFor example, a music app keeps your login in one shared box, and the playing time in a small store. The ticking clock redraws only the progress bar.\nThree things to take home with you. Sort before choosing tools. Try composing first. Fast changes need selective reading.\nSo here's one for you. Why does one big shared box slow things down? Because every reader redraws when any part of it changes."
 }

@@ -76,5 +76,6 @@
 "tone:monitoring-the-alerts-that-would-have-caught-both-crises": "s",
 "tone:production-guardrails": "s",
 "tone:hands-on-lab": "l",
-"tone:production-war-stories": "s"
+"tone:production-war-stories": "s",
+"recap:page": "QuickCart added many more workers, and nothing got faster. Two days later, every publisher at the newly bought logistics firm stopped. What had gone wrong?\nRabbitMQ works like a post office with a sorting room. Senders hand letters to an exchange, and rules decide which queues get copies. So new readers can join without changing the sender.\nTo keep messages safe, the queue and the message must survive restarts, and the broker must confirm receipt. Ask to be told when no queue matches, or a message vanishes. Choose replicated queues for what matters.\nThen the traps. Limit how many unfinished messages each worker holds, or extra workers stay idle. Cap each queue's size, or one forgotten pile stops everyone. A queue isn't an archive.\nDon't send failures straight back endlessly. Wait, retry, then park them and find the cause. On Azure you run it yourself, so restart one server at a time.\nFor instance, a printing shop's label queue fills over a weekend. With a size limit, new labels get refused clearly. The other queues keep working.\nAnd when you've forgotten the rest, keep these three. Routing is its strength. Limit what workers hold. And cap every queue.\nSo here's one for you. Why might adding workers change nothing? Because one worker may already be holding the whole backlog."
 }

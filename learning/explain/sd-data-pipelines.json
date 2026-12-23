@@ -22,5 +22,6 @@
 "tone:trade-offs-and-alternatives": "n",
 "tone:the-azure-blueprint-and-code": "c",
 "tone:back-of-the-envelope": "l",
-"tone:production-war-stories": "k"
+"tone:production-war-stories": "k",
+"recap:page": "PulseStream sent everything through its API into the database. Then a huge video upload, a dead search box and late dashboards showed that this can't last.\nBig files should skip your API. The app gets a short permission to write one file, and sends it straight to storage in pieces. An interrupted upload can resume. An event then starts the processing, which is safe to repeat.\nOnly processed versions reach viewers. You choose storage levels by how often files are read, and protect against mistakes.\nSearch is a different job. You build a list of words and where each one appears, clean the words, and rank the matches. Your database keeps it updated, and a new one is built beside the old.\nLast is analysis. Work in large batches when you need complete answers, and on a stream when you need fresh ones. Count by when things happened, decide how long to wait for late ones, and keep this away from checkout.\nFor instance, a shop doesn't stack delivery boxes at the till. They go to the storeroom, a slip records them, and the stock list updates later.\nWhat should stay with you? Three things. Big files skip the API. Search needs its own index. And reports mustn't slow sales.\nSo here's one for you. Why is a plain text match in the database a poor search? Because it reads everything and doesn't understand language."
 }

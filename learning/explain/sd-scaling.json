@@ -49,5 +49,6 @@
 "tone:app-service-affinity-off-health-check-on-autoscale-that-scales-out-fast": "c",
 "tone:production-guardrails": "c",
 "tone:back-of-the-envelope": "s",
-"tone:production-war-stories": "l"
+"tone:production-war-stories": "l",
+"recap:page": "PulseStream switched on automatic scaling, and a viral video still caused trouble. Adding servers only helps if any server can handle any request.\nThat's called being stateless. It doesn't mean there's no data. It means nothing you'd miss lives in one server's memory. Sessions, counters, files, timers and live connections can all hide there, so move them to shared places.\nPinning a user to one server is a short fix, not a design. The database or a lock is often the part that limits you, however many servers you add.\nThen comes automatic scaling, like a room's temperature control. Grow fast and in big steps, shrink slowly. Plan ahead for known events, and set a ceiling that protects the database.\nServers must also leave politely. They stop taking new work, finish what they hold, then exit. And you never fix one by hand. You replace it.\nFor instance, a ticket hall adds more counters before a match. Any clerk can serve you, because your booking is on a shared screen.\nIf you remember only three things, take these. Share anything you'd miss. Grow fast, shrink slowly. And never let one server be special.\nNow you try. Why might adding more web servers not help? Because they all wait on the same database or lock behind them."
 }

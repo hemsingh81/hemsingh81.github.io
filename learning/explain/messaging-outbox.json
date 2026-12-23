@@ -73,5 +73,6 @@
 "tone:11-monitor-the-outbox-like-a-queue": "s",
 "tone:production-guardrails": "n",
 "tone:hands-on-lab": "l",
-"tone:production-war-stories": "s"
+"tone:production-war-stories": "s",
+"recap:page": "One spring day, some orders were saved but no later service ever heard of them. Nothing raised an error. How can saving and announcing disagree?\nWriting to a database and sending a message are two separate systems. If one works and the other fails, you lose news. Swap the order and you announce orders that don't exist. Retries only make the gap smaller.\nThe fix is to make it one write. Save the order and the message together, in your own database. This waiting table is called an outbox. A separate sender delivers from it later, so a broker outage only delays the news.\nThe sender may send twice after a crash. So give each message a fixed identity, and let the receiver remember what it handled. Keep order with a running number and one active sender per group.\nFinally, watch the outbox like any queue. Keep sent rows for a while, so you can replay them.\nFor example, a gym saves a new member and a welcome note together. The mail service is down. The note waits, then goes out, once the service returns.\nHere are the three things I'd write on a small card. Two separate writes can disagree. Put the message in the same transaction. And expect duplicates.\nAnd now it's your turn to explain. Why doesn't retrying the send solve it? Because the program can crash before the retry ever happens."
 }

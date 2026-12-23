@@ -49,5 +49,6 @@
 "tone:boundary-note-event-carried-state-transfer-vs-event-notification": "c",
 "tone:how-these-patterns-combine": "k",
 "tone:production-guardrails": "s",
-"tone:war-stories": "l"
+"tone:war-stories": "l",
+"recap:page": "At NexusCommerce, a supplier dashboard was slowing down checkout each morning. Then an auditor asked about history. Do you need two models, or a full diary?\nThe slowness had two causes. One was a simple bug, and one was a design that asked too much. Fix the bug first. Then you can use separate code for reading and writing, even on one database.\nNext, you can prepare answers ahead of time. It's like a ready-made summary shaped for the reader. But it's a copy, so you need a way to rebuild it. And look at it, but don't approve money from it.\nThen someone wanted to store every change as an event. That gives a perfect record of history. But old event shapes, slow rebuilds and hard learning come with it. So NexusCommerce used it for one thing only, the credit records.\nFor instance, a sports club keeps a ledger of every fee paid. A notice board shows each member's balance. If the board is wrong, you work it out again from the ledger.\nSo keep three things in your head. Separate reading from writing only as far as needed. A view is a copy. And store events only where history matters most.\nOne question, before we finish. Why shouldn't a credit approval read the dashboard view? Because the view may be behind, so the decision could be wrong."
 }

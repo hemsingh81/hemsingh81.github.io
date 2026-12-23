@@ -31,5 +31,6 @@
 "tone:saarthi-s-diary": "l",
 "tone:use-it-in-your-own-project": "w",
 "tone:in-plain-english": "l",
-"tone:edge-cases-and-exceptions": "s"
+"tone:edge-cases-and-exceptions": "s",
+"recap:page": "Saarthi was a success, so every department of Baraat Brothers built its own bot. After a year there were many, with a big bill. Then two of them began confirming orders to each other.\nThe flower agent asked the tent agent to confirm, and round it went all weekend. Each bot followed its own rules perfectly. But the group had no design. The model may suggest stopping, yet code must decide it, with limits on steps, tokens, time and repeats.\nNext, who spent the money? Many bots shared one key, so nobody could say. That's why every bot needs a name, a key and an owner. One shared gateway shows the whole cost and spreads each lesson to everyone.\nStopping the loop came first. Then a small platform team built the shared parts, while each team kept its own purpose. You measure the cost of a solved task, because the smallest bill had the worst value. Once a month you keep, merge or stop.\nHere's one example. In a shared house, two cousins keep asking each other to lock the door. A house rule says ask twice, then fetch an adult.\nWhat should stay with you? Three things. Code decides when to stop. Every bot has an owner. Judge value, not just the bill.\nAnd now it's your turn to explain. Why not just write \"stop after a while\" in the prompt? Because a model can ignore it, while a limit in code can't be ignored."
 }

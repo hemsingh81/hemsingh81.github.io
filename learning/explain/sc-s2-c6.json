@@ -40,5 +40,6 @@
 "tone:phase-a-stop-the-bleeding": "t",
 "tone:phase-b-the-permanent-fix": "c",
 "tone:in-plain-english": "l",
-"tone:edge-cases-and-exceptions": "n"
+"tone:edge-cases-and-exceptions": "n",
+"recap:page": "After the big final, Chitra's team met in Coorg to write down what the system had allowed. They didn't ask who broke what. Then they tested their plan on the live system.\nThe written review lists causes, each with an action and an owner. Blame only makes people hide the next near miss. Sharada also put all six chapters on one page.\nThe test was small and careful. They wrote what they expected, limited who was affected, agreed when to stop and practised the undo. Then one video delivery network vanished for a few viewers.\nMoving viewers to another network worked. But a forgotten fallback sent some of them straight to storage. That shared storage account got overloaded and refused requests from others too.\nSo they stopped the test. Then they found every path from real data, not diagrams, and gave each an owner. Fallbacks now go sideways, never down to the source.\nFor instance, a cinema tests its fire exits. The marked doors work, but a forgotten side door leads through the kitchen.\nWhat should stay with you? Three things. Find causes, not culprits. Test in small steps. And give every path an owner.\nNow you try. Why search logs for paths instead of reading the diagram? Because the diagram only shows what people remembered to draw."
 }

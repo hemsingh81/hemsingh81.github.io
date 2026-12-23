@@ -37,5 +37,6 @@
 "tone:scoring-profiles-and-filters": "c",
 "tone:measuring-the-gains-a-small-golden-set": "n",
 "tone:python-c-and-azure-implementation": "c",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "DocuMind's support bot couldn't find the one article about a certain error code, and customers lost drafts. The article was there all along. Why did search miss it?\nSearching by meaning is great with different wording, but weak with codes and short forms. Word search is good at exactly those. So first, you make sure each code stays one whole word.\nNext, you run both searches together. Their scores aren't comparable, so you combine them by position in each list. A document that ranks well in both rises.\nSometimes the question itself is the problem. You can pull out codes with simple rules, or rewrite a vague follow-up. Use fancier rewrites only where you've measured a gain.\nThen a slower, careful reranker reads the top candidates and picks the best few. Filters remove what someone mustn't see, while boosts only prefer. And you test on real failures, within your time limit.\nFor example, a garage customer types a part number. Word search catches it exactly, meaning search adds related advice, and the careful second look puts the right sheet first.\nThree things to take home with you. Meaning and words need each other. Rerank the best candidates. Measure every change.\nNow, a small question for you. Why won't a reranker save a page the first search never found? Because it only reorders what it's given."
 }

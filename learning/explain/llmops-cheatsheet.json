@@ -49,5 +49,6 @@
 "tone:guardrail-layers": "c",
 "tone:finops-levers": "s",
 "tone:the-governance-mapping-table": "n",
-"tone:rules-of-thumb": "k"
+"tone:rules-of-thumb": "k",
+"recap:page": "This is the page FinPulse's AI engineers keep open. It doesn't teach. It helps you work out a number and decide whether a change is good enough to release.\nBegin with search. You ask whether the right pieces of text were found, and how near the top. Then judge the written answer. Is it supported by those pieces, and does it really answer the question?\nIf a model does the judging, check that it agrees with people, beyond luck, and watch for habits like favouring long answers. For agents, you score the steps and the final state.\nThen come safety, speed and money. How often do attacks work? How long until the first word? What does each solved conversation cost? And because a test set is limited, a small change may just be chance.\nFinally, the release gate stops weak versions. A careful rollout tests on today's questions, and several layers of filters guard the live system.\nFor instance, a new version sounds better. You run the fixed test cases, find support for its answers has slipped, and hold it back.\nWhat should stay with you? Three things. Use the cheapest check that works. Name your test set. And gate before release.\nAnd now it's your turn to explain. Why check the judge before trusting its scores? Because it's a measuring tool, and it can be biased."
 }

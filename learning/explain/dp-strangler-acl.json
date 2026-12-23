@@ -52,5 +52,6 @@
 "tone:azure-and-c-implementation~3": "c",
 "tone:how-these-patterns-combine": "k",
 "tone:production-guardrails": "c",
-"tone:war-stories": "l"
+"tone:war-stories": "l",
+"recap:page": "NexusCommerce relied on LedgerPro, a fifteen-year-old accounting system that couldn't be switched off. One new status code stopped many jobs. How do you leave safely?\nA full rewrite had been tried before and struggled. So now you move one slice at a time. A front door sends each request to the old system or the new one.\nInside the code, you put an interface between callers and the part you're replacing. Old and new sit behind it, with a switch. Running both side by side reveals rules that nobody wrote down.\nThen you guard your own language. A translator at the border turns strange old codes into your words. It never makes decisions. An unknown code goes to a person for review.\nEach item has one owner, and you don't write to both systems directly. You also decide when to stop, and write down why.\nFor instance, a town replaces an old bridge one lane at a time. Signs send some cars onto the new lane. A problem shows up early, while the old lane still works.\nSo keep three things in your head. Move in slices. One owner per item. And translate at the border.\nNow you try. Why run old and new calculations side by side? Because the differences show you rules you didn't know existed."
 }

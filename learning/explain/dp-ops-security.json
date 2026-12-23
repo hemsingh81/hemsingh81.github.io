@@ -82,5 +82,6 @@
 "tone:azure-and-c-implementation~6": "n",
 "tone:how-these-patterns-combine": "k",
 "tone:production-guardrails": "s",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "A big new customer and a security test arrived at NexusCommerce. How do you make a system people can trust and run?\nAt the front, a guard layer checks requests before trusted parts see them. It holds no secrets, and the services still check again. Customers sign in with their own company accounts, so they remove people who leave.\nNext, the system must tell the truth about its health. Only report failure if there's somewhere better to send traffic. Settings move into one controlled place. But a setting can break things like code, so test and release it carefully. Secrets get their own vault.\nThen you protect one customer from another by limiting use, judged by real cost. That can't shrink a true peak, though. And uploaded files wait in a separate place until they're checked. If checking fails, they stay locked out.\nFor instance, an office building has a front desk, visitor badges and a mail room. A parcel isn't passed upstairs until it's been checked. And the desk doesn't keep the office keys.\nWhat should stay with you? Three things. Check at the gate and again inside. Treat settings like code. And never use a file before checking it.\nLet's see if it stayed with you. Why shouldn't every health check test a shared database? Because all copies would fail together, with nowhere else to go."
 }

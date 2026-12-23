@@ -64,5 +64,6 @@
 "tone:least-privilege-and-blast-radius": "c",
 "tone:defence-in-depth-layers-not-a-single-wall": "s",
 "tone:monolith-vs-microservices": "n",
-"tone:production-war-stories": "s"
+"tone:production-war-stories": "s",
+"recap:page": "In one bad week at SwiftBite, a database password ended up in public, and rider documents were open to the internet. How do you stop that happening again?\nFirst stop the damage. Then change the thinking. A request isn't safe just because it's inside your network. So you check every one, give the least access needed, and assume something will break.\nA password works for whoever holds it. So give apps and pipelines identities instead, one for each service. The few secrets left go into a locked store and get changed safely.\nNext, take data stores off the internet, making sure private name lookup works first. Limit what can leave. Services still prove who they are, and each request checks who owns the thing asked for.\nPeople need rules too: a second proof at sign-in, and admin rights only when needed. And automatic rules stop mistakes before release, better than a tired reviewer can.\nFor example, a hotel gives each guest a card for one room. It expires at checkout. Nobody carries one key that opens everything.\nIf you remember only three things, take these. No secret beats a hidden secret. Keep access small. Let guardrails catch mistakes.\nAnd now it's your turn to explain. Why give each service its own identity, not one shared one? So one broken service can only reach what that service needed."
 }

@@ -58,5 +58,6 @@
 "tone:15-when-to-graduate-from-usestate-to-usereducer": "c",
 "tone:16-how-other-frameworks-think-about-state": "n",
 "tone:the-production-code": "k",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "During PulseStream's biggest sale, a simple plus button stopped counting properly. The reason is something many people miss. What does your code actually see when it runs?\nEach draw of the screen gets a fixed photo of the data. Asking for a change just requests a new draw. So to build on the last value, you pass a small function. Several changes from one click are grouped together.\nReact notices a change when it gets a new object. So never edit the old one; make a fresh copy. And don't save anything you can work out, like a total from the items.\nKeep data close to where it's used, and move it up only when others need it. Keep one true copy. A new key wipes a part's memory on purpose.\nWhen many yes-or-no switches allow impossible screens, list the few real situations instead. One function then handles each change. It only calculates, so it's easy to test, and outside actions stay in the click handlers.\nFor example, a coffee order moves from choosing, to paying, to done. It can never show \"paying\" and \"done\" together, because only one is true.\nIf you remember only three things, take these. State is a photo. Copy, don't edit. Work out what you can.\nOne question, before we finish. Why does a value still look old right after you set it? Because this draw keeps its photo, and the new one comes next."
 }

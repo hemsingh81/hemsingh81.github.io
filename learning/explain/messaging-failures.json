@@ -82,5 +82,6 @@
 "tone:8-other-orchestration-options-on-azure": "c",
 "tone:production-guardrails": "n",
 "tone:hands-on-lab": "s",
-"tone:production-war-stories": "l"
+"tone:production-war-stories": "l",
+"recap:page": "It was QuickCart's first full Black Friday. A warehouse worker wouldn't die, one Kafka partition stopped, and Harish paid for a laptop that didn't exist. What do you do with messages that fail?\nSome messages will never work, so first you sort the failure. A short problem gets a retry after a wait. A lasting one goes to a side queue. A broken setting means you pause.\nRetries can multiply across layers, so you count them all and add a little randomness. When a service you depend on is down, stop receiving. The broker is the safest place to wait.\nA side queue needs an alert, an owner, a reason on every message and a careful, slow replay. Kafka doesn't give you one, so you build it.\nThen there's Harish. One business action crosses several services, so you undo earlier steps when a later one fails. That plan is called a saga. Put the step you can't undo last, and give money flows one coordinator.\nFor example, a travel site books a flight, then a hotel fails. It cancels the flight and tells the guest. The broken message waits where someone will see it.\nHere are the three things I'd write on a small card. Sort before you retry. Watch the side queue. And plan how to undo each step.\nLet's see if it stayed with you. Why stop receiving when a dependency is down? Because retrying only burns effort, while messages wait safely in the broker."
 }

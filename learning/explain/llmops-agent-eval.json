@@ -82,5 +82,6 @@
 "tone:gates-for-pulse-agent": "n",
 "tone:a-rubric-for-judge-based-trajectory-review": "c",
 "tone:azure-and-code-implementation": "n",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "Pulse Agent has been live for weeks, and it says the job worked. But it acted on the wrong card. So how do you test a model that takes actions?\nA chatbot gives you one answer to grade. An agent gives you a whole route: picking a tool, filling in details, reading the result and deciding again. Its final message is only a claim. The tool calls are the receipts.\nSo you check the real system to see what changed. Then you score the steps. Were the tools and details right? Did it take too many moves or go in circles? Did it understand everything the customer wanted?\nSafety is about what it did, so forbidden actions must be zero. Code checks those first, and a model judge comes second, checked against people.\nAnd you test it in a pretend world with fake tools, plus pretend customers who talk back. When it fails, look at the tool descriptions before you rewrite the instructions.\nFor example, a travel assistant says your seat's changed. You look at the booking system, and it moved your colleague's seat instead.\nSo keep three things in your head. Grade the route. Trust the records. And test where nothing real can break.\nOne question, before we finish. Why not just ask a judge whether it succeeded? Because the records show what happened, and words can be wrong."
 }

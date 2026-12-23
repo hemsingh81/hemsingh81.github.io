@@ -55,5 +55,6 @@
 "tone:azure-and-c-implementation~3": "n",
 "tone:how-these-patterns-combine": "k",
 "tone:production-guardrails": "s",
-"tone:war-stories": "l"
+"tone:war-stories": "l",
+"recap:page": "NexusCommerce ran in one region. A big store's order rush slowed others, and then the whole region went dark. When one copy can't cope, what kind of copies do you make?\nThe first kind is a stamp. It's a full copy of the system that serves its own group of customers. So one customer's rush stays in one place, and data can stay in its own area. Stamps must keep working even when the central controller is down.\nThe second kind is a geode. Every copy holds the same data, so any one can serve any user. That suits shared data that isn't personal, like a product catalogue.\nThen comes writing in many places at once. The team turned it on in a hurry. But two writes can collide, and the latest one simply wins, so changes get lost. So each record should have one writer, even when every region is busy.\nFinally, check what stays shared, because a shared part can sink everyone. More regions don't protect you from bad data, so you still need backups. And every copy costs money.\nFor example, a bank gives each town its own branch with its own accounts. Leaflets are the same everywhere. But one branch is in charge of each account.\nSo keep three things in your head. Stamps split data. Geodes copy it. And each record needs one writer.\nNow, a small question for you. Why won't a second live region save you from a wrong update? Because the mistake gets copied there too."
 }

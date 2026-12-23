@@ -58,5 +58,6 @@
 "tone:the-azure-blueprint": "n",
 "tone:the-drop-day-runbook": "s",
 "tone:trade-offs-we-chose": "n",
-"tone:interviewer-follow-ups": "w"
+"tone:interviewer-follow-ups": "w",
+"recap:page": "Millions of people arrive at one second, and there are only a few thousand items. You mustn't sell even one extra. How do you design that?\nThe main idea is to make losing cheap, because almost everyone will lose. A fixed page sits on servers near users, and people register days early. So the crowd hardly touches your system.\nNext comes a waiting room with a random draw among early joiners. It's fairer, it removes the rush at opening time, and fast bots gain little. A quick check in memory turns most people away.\nThe real stock lives in the database as a fixed set of numbered places. Each buyer claims one, so selling too many can't happen. The memory check is only a gate, never the truth.\nPayment is the tricky part. If it times out, you don't know the answer, so don't release the item. Then plan for a failed memory store, check all the records afterwards, practise the day, and keep a stop switch.\nFor instance, a theatre has a fixed set of numbered seats. People draw lots outside, winners come in, and each takes one numbered ticket.\nAnd when you've forgotten the rest, keep these three. Turn losers away early. Trust only the database for stock. And a timeout means unknown.\nNow you try. Why use a random draw instead of first come, first served? Because it spreads the rush and stops speed from deciding the winner."
 }

@@ -79,5 +79,6 @@
 "tone:cloud-native-and-scale": "s",
 "tone:the-review-checklist": "c",
 "tone:complexity-budget": "k",
-"tone:war-stories": "l"
+"tone:war-stories": "l",
+"recap:page": "One morning, NexusCommerce's platform was drawn as a poster full of boxes, with a list of incidents beside it. How do you choose only the patterns you need?\nYou begin with the problem, never the pattern. A big table lists problems, and for each one, what a pattern costs and where it breaks. If your problem isn't there, you probably need nothing new.\nThen you climb gently. Try a simple cache before prepared views, and a bigger machine before splitting data. Real designs combine several patterns, and each gets one job at one place.\nSome pairs fight. Retries at many layers can flood a service. Separate reading copies can hide a user's own change. Shared services can spoil isolated copies of the system.\nFinally, most bad designs are good patterns used where they don't belong. So you review hard choices, write them down with a date to revisit, and limit how many parts you carry. Removing one counts as success.\nFor instance, a small bakery's order page is slow. You add a short-lived copy of the menu first. You don't build a second database or split the system.\nThree things to take home with you. Start from the problem. Every pattern pays rent. And take the smallest step that works.\nAnd now it's your turn to explain. Why can two safety retries be worse than one? Because each layer repeats the other's attempts, and calls multiply."
 }

@@ -49,5 +49,6 @@
 "tone:q3-explain-caching-what-is-cache-aside-and-what-can-go-wrong": "c",
 "tone:gateways-and-apis": "n",
 "tone:deployments": "c",
-"tone:scale-and-cost": "n"
+"tone:scale-and-cost": "n",
+"recap:page": "These first interview questions check the basics of building services, using SwiftBite's story. A good answer is short, then gives an example and a price you pay.\nIt opens with the big choice between one app and many small ones. Then comes data. Copies can lag behind, so you accept that only where it does no harm.\nNext, things fail across a network. A request may have worked even though you never heard back. So repeating it must be safe. You wait longer between tries, set aside messages that keep failing, and tag each request so you can trace it.\nServices also need ways to talk. You call directly when you need the answer now, and send a message otherwise. One front door keeps clients from knowing what's behind it.\nFinally, there's running it all: where code lives, releasing without stopping, growing with bigger or more machines, and using identities instead of stored passwords.\nFor instance, you tap pay and the screen freezes. You tap again. A well-built shop charges you once, and its logs can follow both taps.\nSo keep three things in your head. Answer, show, then weigh the cost. Make repeats safe. Don't store passwords you can avoid.\nSo here's one for you. A payment call times out. Why is trying again risky? Because the first try may have succeeded, so you might charge twice unless repeats are safe."
 }

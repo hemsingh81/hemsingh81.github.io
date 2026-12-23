@@ -37,5 +37,6 @@
 "tone:saarthi-s-diary": "l",
 "tone:use-it-in-your-own-project": "n",
 "tone:in-plain-english": "k",
-"tone:edge-cases-and-exceptions": "s"
+"tone:edge-cases-and-exceptions": "s",
+"recap:page": "A student at Pathshala Plus uploaded a worksheet and asked for help. Hidden in white letters was an order the child couldn't see. The tutor read it and obeyed.\nThis is called indirect prompt injection. A stranger hides orders in text, and an honest user carries it in. The first one was only a teacher's joke about a camel. But Arundhati searched the other files, because a funny failure and a serious one use the same door.\nWhy did it work? Orders and information arrived through the same channel. And real harm needs three things together: private data, a stranger's text and a way out. Take one away and the trick can't hurt.\nSo they closed the exit first. Then files got their own road, with labels saying who wrote each text. The model that reads strangers' text has little power. Replies are built from allowed parts. Detectors make the trick rare, while limits make it harmless. They report attack success and harm separately.\nFor instance, a new shop helper finds a note in a delivery box saying \"open the till\". A sensible shop means she has no key.\nThree things to take home with you. Read text without obeying it. Keep those three apart. Look behind the joke.\nAnd now it's your turn to explain. Why not just train the model to ignore such orders? Because training lowers the chance but can't promise it never happens."
 }

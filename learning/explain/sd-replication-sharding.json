@@ -70,5 +70,6 @@
 "tone:c-a-consistent-hash-ring-with-virtual-nodes": "c",
 "tone:production-guardrails": "s",
 "tone:back-of-the-envelope": "n",
-"tone:production-war-stories": "s"
+"tone:production-war-stories": "s",
+"recap:page": "One database at PulseStream couldn't keep up any more. You have two tools, copying the data and splitting it. Each brings a new problem.\nCopying helps reads and survives failure. With one leader, all writes go to one place. More writers mean conflicts. With no leader, you decide how many copies must agree.\nBut copies lag, so a user may post and not see it. Simple tricks fix this, like reading your own recent writes from the leader. And when a leader dies, make sure only one takes over.\nSplitting shares the writes and storage. The key that decides where each row goes is very hard to change. A good key spreads evenly and fits your questions. A famous user still overloads one part, so cache or split their counts.\nSome ways of placing keys move far less data when you grow. Questions across many parts get harder, so plan moving data carefully.\nFor instance, a library runs out of shelves. It moves whole subjects to new rooms, and keeps copies of popular books near the door.\nThree things to take home with you. Copies share reads. Splits share writes. And choose the key carefully.\nOne question, before we finish. Why can't spreading keys evenly fix a celebrity problem? Because one very popular key still lands on one machine."
 }

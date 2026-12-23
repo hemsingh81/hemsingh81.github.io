@@ -28,5 +28,6 @@
 "tone:4-finding-the-cause": "c",
 "tone:5-the-better-shape": "c",
 "tone:use-it-in-your-own-project": "w",
-"tone:in-plain-english": "k"
+"tone:in-plain-english": "k",
+"recap:page": "Vidya Loans changed its rule for late fees, yet many students were still charged wrongly. Bhargavi had to answer for it. The rule lived in four places. Why did one get missed?\nNobody chose to copy it four times. It just grew, on the screen, in the service, in the database and in a night job. That job used a different word, so a search missed it. And its tests passed, because they still checked the old belief.\nSo the team first gave the money back. Then the rule got one home, a small piece of code that knows nothing about screens or storage. Everything else asks it. The arrows of dependency point towards the rule, and never away from it.\nBut that protected shape costs files and patience. So they didn't use it everywhere. Parts with many tricky rules get it. Parts that simply follow one request can be cut by feature, and a plain list stays plain. You choose for each part, by how many rules it has and how often they change.\nFor instance, your family's lentil recipe is written on three scraps of paper. Grandma changes the salt on two. Keep one card, and let everybody read that.\nSo keep three things in your head. One rule, one home. Search for its numbers, not its name. And spend effort where mistakes hurt.\nLet's see if it stayed with you. Why can passing tests still hide a wrong rule? Because tests check what their author believed, and that belief may be old."
 }

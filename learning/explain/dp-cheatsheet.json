@@ -31,5 +31,6 @@
 "tone:boundary-pairs-people-confuse": "c",
 "tone:decision-trees": "c",
 "tone:complexity-budget": "c",
-"tone:the-10-questions-before-adding-any-pattern": "q"
+"tone:the-10-questions-before-adding-any-pattern": "q",
+"recap:page": "Picture a design meeting where somebody wants to add a clever new pattern. How do you know whether it's worth it? This page helps you decide.\nFirst, every pattern gets one line. You see the problem it solves, when to use it and when not to. The most useful part is its hard limit. That's where it stops being worth it. They're grouped, from the inside of your code to failures between services.\nThen come the pairs that people mix up. A retry helps when trouble is short. A breaker stops calling when trouble lasts. A bulkhead keeps damage in one place. Knowing these differences saves you in reviews.\nDecision trees then lead you to a choice, question by question. But every pattern adds parts to run and understand. Your team can only carry so many. So you also check the common bad designs, and ask ten questions before adding anything.\nFor instance, a small shop team wants to split one app into many services. You ask what problem that solves today. Nobody can name one, so you keep it simple and only add a timeout on the payment call.\nThree things to take home with you. Look for the limit first. Similar names can solve different problems. And every pattern has a running cost.\nNow, a small question for you. Why should you not retry when a service stays broken? Because the extra calls add load and keep failing."
 }

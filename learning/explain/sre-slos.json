@@ -55,5 +55,6 @@
 "tone:the-error-budget-policy-freeze-rules-release-gating-and-exceptions": "c",
 "tone:the-payouts-slo-counting-what-never-arrives": "k",
 "tone:azure-and-code-implementation": "c",
-"tone:war-stories": "l"
+"tone:war-stories": "l",
+"recap:page": "At PulsePay, one team said the platform was fine, and another said it was on fire. Both had true numbers. What does reliable actually mean?\nFirst, measure what users feel, as good events out of all real events. Measure close to where they feel it. Averages hide the slow ones, so count how many finish fast enough.\nThen set a target over a period. Each extra nine leaves far less room for failure and costs much more. And your written promise to customers should be looser than your own target.\nNeeds add up, too. If checkout needs several things to work, their failures combine. So some of them should have a tested backup plan.\nThe failure you're allowed is a budget. An agreed rule says what happens when it runs low, and everyone signs it first. For things that never arrive, like a missing payout, you count from when it started.\nFor example, a train company promises most trains on time, not every one. When too many run late, it pauses new timetables and fixes the track.\nHere are the three things I'd write on a small card. Measure what users feel. Leave room to fail. Agree the rule early.\nOne question, before we finish. Why not simply promise the highest number of nines? Because it leaves no time for a person to respond, and costs far more."
 }

@@ -58,5 +58,6 @@
 "tone:5-azure-managed-redis-for-buying-power-with-care-for-consistency": "s",
 "tone:6-the-platform-on-azure": "s",
 "tone:production-checklist": "s",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "One setting stays switched on, a junior trader types, and the price suddenly jumps. A trade has dangerous moments before it leaves you and after it happens. How do you guard both?\nStart before the order goes out. Once it fills, you can't take it back. So every order needs a worst price and a worst size, and the law expects your own limits to block bad ones. The checks sit in memory, in a sensible order, with a stop switch first.\nNext, the market has its own safety belts. It can pause one stock, or all trading, while your order is half done. Only a message from the market ends an order, so the money stays reserved while you wait.\nAfter the trade, shares and cash must really change hands. With just a day to do it, the evening of the trade is busy. A central clearing house stands in the middle and asks for money, and failed deliveries cost you.\nSo you track each state with a deadline, handle one account's events in order, and check your records daily.\nFor example, a ticket agent holds your money while the venue checks. A delay doesn't release it. Only the venue's answer does.\nThree things to take home with you. Limit every order. Silence doesn't end it. And chase settlement the same evening.\nNow, a small question for you. Why keep the money reserved during a pause? Because the order can still fill when trading starts again."
 }

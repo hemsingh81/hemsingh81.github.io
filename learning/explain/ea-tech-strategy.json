@@ -46,5 +46,6 @@
 "tone:template-3-time-assessment": "n",
 "tone:template-4-modernisation-wave-plan": "c",
 "tone:the-microsoft-and-azure-ecosystem": "n",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "At NexaCorp, someone showed a slide full of logos, and a roadmap that nobody believed. What makes a real technology strategy?\nIt's a set of choices, including what you'll stop doing. You name the problem, pick one way to deal with it, and line up actions that support each other. It fits on a page.\nThen you make the standard way the easy way. Teams may leave it with a written reason. A radar shows what to adopt, try, watch or hold. Holding something needs a plan and time to move away.\nNext you sort the old applications by value and condition. Remove what you can first, then choose how much change each one needs. Moving it unchanged is only a first step.\nFinally, the roadmap promises results, firm for now and looser later. You check people and dependencies first, and protect time for the upgrades.\nFor instance, a school decides on one homework system. It stops paying for two others, and gives teachers until summer to move.\nIf you remember only three things, take these. Strategy means choosing. Make the good path easy. And promise results, not features.\nAnd now it's your turn to explain. Why does a list of many approved tools fail as strategy? Because it doesn't tell anyone what to stop or what to pick."
 }

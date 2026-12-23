@@ -67,5 +67,6 @@
 "tone:the-well-architected-lens": "n",
 "tone:az-305-decision-matrix": "s",
 "tone:infrastructure-as-code": "n",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "A planner in Rotterdam says the portal is slow. The quick fixes that follow only stack one tool on another, so which one belongs where?\nTwo questions sort it out. Is it for the whole world or one region? And can it read web requests, or only addresses and ports? Each service fits one box, and that removes most of the confusion.\nFor web users everywhere, a global front door sits near them, caches pages and blocks attacks. A traffic manager only answers name lookups, so it never carries traffic. Regional web routing suits internal apps, and a plain balancer handles other protocols.\nBut the pieces must be joined well. Test checks should be cheap and check the server itself. Encrypt every step. Lock the back door, so nobody can skip the front one.\nAnd don't inspect attacks twice. One owner, one rule set, first watching and then blocking. Finally, remember that a fast front door can't fix slow data behind it.\nFor example, a hotel chain has one main reception for guests worldwide. Each building has its own desk. Deliveries use a separate gate, because they aren't guests.\nHere are the three things I'd write on a small card. Ask global or regional. Ask what it can read. Protect the back entrance.\nLet's see if it stayed with you. Why is a name-based traffic manager a poor web router? Because it only hands out addresses and never sees the request."
 }

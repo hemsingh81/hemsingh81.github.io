@@ -61,5 +61,6 @@
 "tone:template-2-an-madr-style-adr-from-an-rfc": "n",
 "tone:template-5-the-decision-log-index": "n",
 "tone:the-microsoft-and-azure-ecosystem": "s",
-"tone:war-stories": "k"
+"tone:war-stories": "k",
+"recap:page": "At NexaCorp, the same database argument came round for the third time. Nobody could say what had been decided, or why. How does a company remember?\nThe first habit is a short note for each big choice, kept beside the code. It says what you decided, why, and what you gave up. You never edit an accepted note. You write a new one that replaces it.\nBut not every choice needs that. Some are easy to undo, so decide them quickly. The hard ones deserve care. For those, you share a written proposal first, with a closing date and one person who decides.\nA review group helps when it clears the way. It reads written work, answers on time and only advises on choices that can be undone. Writing without blame matters too, so a stranger can understand the pressures you faced. And each note links to the work it caused.\nFor example, a family argues every year about where to spend the holiday. This time they write down the choice and the reason. Next year, they check what changed.\nHere are the three things I'd write on a small card. Write the why. Match the effort to how hard it is to undo. And name one decider.\nNow you try. Why not quietly edit an old decision when things change? Because you'd lose the history of what you knew then."
 }

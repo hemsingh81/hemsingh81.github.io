@@ -34,5 +34,6 @@
 "tone:phase-a-stop-the-pain": "c",
 "tone:phase-b-change-the-shape": "c",
 "tone:use-it-in-your-own-project": "w",
-"tone:in-plain-english": "k"
+"tone:in-plain-english": "k",
+"recap:page": "It's the week of Holi, and shop queues reach the street. Ganak's billing program waits on every bill for each plug-in, an add-on made to extend it. One of them had gone quiet. Who's to blame?\nThe add-on asked a tax server that was switched off, and it just kept waiting. So every bill waited too. But the real fault was in the core. It had set no time limit, no contract and no wall between itself and a stranger's code.\nTo find this, the team compared states and read one bill against the clock. The first fix was to switch the add-on off from far away. Then add-ons moved out of the core, with a few milliseconds to answer and a fallback if they don't.\nAnd the add-on only gets a copy and makes a suggestion. The core checks it and decides. It must still print a bill with no add-ons at all. To your customer, any failure inside your product is yours. But if one team writes every part, you don't need this.\nFor instance, a wedding cook asks a neighbour to bring the sweets. If they're late, dinner still starts on time, and the guests get fruit instead.\nHere are the three things I'd write on a small card. The core works alone. Every guest gets a time limit. And the core has the last word.\nLet's see if it stayed with you. Why is a silent add-on so dangerous? Because silence isn't an error, so without a time limit, you simply wait."
 }

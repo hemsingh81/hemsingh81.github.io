@@ -91,5 +91,6 @@
 "tone:13-monitoring-you-can-t-look-inside-so-instrument-around-it": "n",
 "tone:production-guardrails": "n",
 "tone:hands-on-lab": "l",
-"tone:production-war-stories": "w"
+"tone:production-war-stories": "w",
+"recap:page": "A customer called Ishita got four invoices for one order. Most outages with this service start the same way. What did somebody forget?\nService Bus is like a job board with loans. A worker takes a job and gets a lock for a short time. The job is removed only when the worker says it's done. If the time runs out, someone else gets it.\nSo renew the lock for slow work, and be careful about fetching jobs ahead. End every message yourself: complete it, give it back, set it aside or park it.\nTopics copy messages to subscribers, but check the default rule that matches everything. Sessions keep order for one customer, at the price of less parallel work. Duplicate checks and transactions help, but only within limits.\nThere's no replay, so add a log if you may need it. Recovery copies setup, not always waiting messages. You can't look inside, so turn on monitoring early.\nFor instance, a photo shop's slow printing job loses its lock. Another worker prints it too. Renewing the lock, and checking the order number, stops that.\nIf you remember only three things, take these. A lock expires. Settle every message. And make repeats harmless.\nNow you try. Why isn't duplicate detection enough by itself? Because it remembers only for a while, and work can still repeat."
 }

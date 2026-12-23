@@ -22,5 +22,6 @@
 "tone:meet-melapass": "l",
 "tone:the-growth-timeline": "c",
 "tone:the-pattern-map": "n",
-"tone:how-this-track-connects-to-the-rest-of-the-lab": "n"
+"tone:how-this-track-connects-to-the-rest-of-the-lab": "n",
+"recap:page": "This is where the journey begins. It's two minutes before a big ticket sale at MelaPass, a small UK company, and it's your third day. Why are ticket sales so hard on software?\nBecause a huge crowd arrives at once, all wanting the same thing. The company starts with one app and one database, and that was the right first choice. Over time it grows into a platform that survives tens of thousands of fans in one minute.\nBut you don't add every pattern on day one. Each arrives only when a real problem asks for it. Each comes with an everyday picture, the trouble it solves, and how to build it on Azure. You'll also hear from people with different jobs, so you see many sides.\nBy the end, you can follow one fan buying one ticket through the whole system. You can read in order or pick your own path. And you'll rarely hear always or never. The honest answer depends on something, and you learn to say what.\nFor example, a tea stall doesn't need a second counter on a quiet morning. It adds one when the line reaches the road, and then has another person to manage.\nWhat should stay with you? Three things. Start simple. Add only for a real problem. And every gain has a cost.\nNow you try. Why not build the big final platform from the start? Because you'd pay all its costs before you had the problems it solves."
 }

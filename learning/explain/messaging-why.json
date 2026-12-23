@@ -67,5 +67,6 @@
 "tone:how-service-bus-kafka-and-rabbitmq-handle-it": "n",
 "tone:production-guardrails": "n",
 "tone:hands-on-lab": "l",
-"tone:production-war-stories": "s"
+"tone:production-war-stories": "s",
+"recap:page": "One lunchtime, a popular blog sent crowds to QuickCart. The email service was slow, and the whole shop went down. Why would email stop people buying?\nWhile checkout waited for the email, each request held its threads and connections. They piled up until nothing was left. So a slow service can be worse than a dead one. Retries only add more load.\nEvery service you wait for also lowers your chance of being up. So instead of saying \"do this now\", you say \"this happened, deal with it when you can\". The broker accepts, holds and delivers.\nIt comes in three shapes. A queue gives each job to one worker. A topic gives each subscriber a copy. A stream is a log you can read again. Commands go to queues, events to topics or logs, and questions stay direct.\nA queue turns an outage into a delay, but it can fill up. And sometimes you need no broker, because a database table does fine at low volume. Saving and then publishing is still a gap, fixed later.\nFor instance, a clinic books an appointment straight away. The reminder text goes into a queue. If the text service sleeps, bookings carry on.\nThree things to take home with you. Don't wait for what the customer isn't waiting for. Pick the right shape. And queues have limits.\nSo here's one for you. Why is a slow dependency so dangerous? Because it quietly holds resources that everything else needs."
 }

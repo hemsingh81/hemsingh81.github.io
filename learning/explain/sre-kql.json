@@ -67,5 +67,6 @@
 "tone:3-the-on-call-board-in-azure-managed-grafana": "c",
 "tone:4-running-kql-from-code-and-the-cli": "n",
 "tone:production-checklist": "k",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "A big ticket sale was running when PulsePay's checkout started failing in the night. In an outage, fifteen people can guess, or three can read the answer.\nThe language for asking your logs questions is KQL. You use it like a funnel. How bad is it? Which service? Which system that it calls? What changed? Then you check one real trace, and stop when you can act.\nSome traps give wrong numbers quietly. Only some requests are kept, so each stored record stands for several, and you add those up instead of counting rows. Averages hide slow requests. And when you connect two tables, say exactly how.\nTo find the real slow spot, look at the last link in the chain. Slow leaks show up when you compare over several repeating cycles.\nAfterwards, save the queries for everyone. Leaders get a small board that answers whether merchants can take money. The person on call gets one laid out like the funnel.\nFor instance, a leak at home. You check how wet it is, which room, which pipe, and who touched it last. Then you turn the right tap.\nIf you remember only three things, take these. Narrow step by step. Count what sampling left out. Stop when you can fix.\nNow you try. Why can counting rows mislead you? Because sampling keeps only some requests, so the real number is much bigger."
 }

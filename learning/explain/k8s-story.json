@@ -40,5 +40,6 @@
 "tone:identity-zero-trust-and-supply-chain": "n",
 "tone:scaling-resilience-and-patterns": "c",
 "tone:databases": "n",
-"tone:master-table-of-contents": "n"
+"tone:master-table-of-contents": "n",
+"recap:page": "This track follows CloudCart, an online grocery market in the UK, as it moves thirty services to Kubernetes on Azure. You've just joined, and the trouble starts on day one.\nYour first week sets the tone. Images are full of known weak spots, a sale causes a sudden rush, and there's a scare about a container escape. On Friday, you explain to all the engineers what a container really is.\nFrom there, you climb upward. You learn how the cluster decides things, how pods start and stop, how traffic moves and gets in, and how secrets and data are kept.\nThen you lock it down, scale it quickly and let Git keep it in order. Each chapter starts with a real problem and follows the same five steps. Some dates, when old tools retire, matter as much as traffic.\nAnd the story stays honest. Full control means making every choice yourself. Sometimes the simpler Container Apps would do the job with less effort.\nFor instance, you might jump to networking because your pods can't get addresses. You start there, then follow the links back.\nSo keep three things in your head. Learn from problems. Control costs effort. And watch the dates.\nLet's see if it stayed with you. Why question Kubernetes in a Kubernetes course? Because a good architect also knows when not to use it."
 }

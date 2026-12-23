@@ -28,5 +28,6 @@
 "tone:4-finding-the-cause": "c",
 "tone:5-the-better-shape": "n",
 "tone:use-it-in-your-own-project": "w",
-"tone:in-plain-english": "k"
+"tone:in-plain-english": "k",
+"recap:page": "Picture a farmer at the Sehore market, checking a price on a cheap phone. The new page was beautiful, but the number took ages to appear. So farmers rang the helpline. What made it so slow?\nThe phone had to download a heap of script and then run it, before showing anything. Four teams had each brought their own screen toolbox. The servers were quick, and the village network wasn't the cause. A weak phone pays most for running all that code.\nSo first they put a plain page in front, ready-made by the server, with the price in the first answer. Then they asked, for each type of page, who should make it and when. One product can easily use more than one shape.\nSplitting screens between teams helps the teams, but the user carries the weight. So someone must own the total size, and an automatic check guards it. Above all, you test on your user's phone, where your user stands.\nFor example, you ask a shopkeeper the price of onions. Don't make him unpack four boxes of tools first. Let him say the number, then show the rest.\nIf you remember only three things, take these. Send what people came for first. Code costs twice. And test on their phone.\nLet's see if it stayed with you. Why can a page feel fast in the office and slow in the market? Because the office has strong phones, while a cheap one struggles to run the code."
 }

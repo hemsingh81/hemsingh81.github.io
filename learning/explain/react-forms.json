@@ -55,5 +55,6 @@
 "tone:14-multi-step-wizards": "c",
 "tone:15-dirty-tracking-and-unsaved-changes": "s",
 "tone:the-production-code": "n",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "PulseStream had a very long form that had to work before an important deadline. A form is like a tiny database that people edit by hand. Who holds the text, and who owns the rules?\nEither React keeps every typed letter, or the browser does. Keeping everything at the top means one key press redraws the whole form. So big forms let the browser hold the text.\nFor small forms, React's built-in actions are enough. For big ones, a form library helps, and each small part listens only to what it needs.\nThen you write the rules once, as one description of valid data, and share it. But the server still has the last word, and its errors should land next to the right fields.\nEveryone must be able to use it. Label each field, explain errors, and move people to a summary. Don't disable the button while things are still wrong. Guard unsaved changes, and send large files straight to storage.\nFor instance, a clinic booking form checks the date as you go. The server then says that slot is taken, right beside the date field.\nIf you remember only three things, take these. Redraw only what's needed. Share one set of rules. Trust the server last.\nNow you try. Why check again on the server? Because anyone can skip your browser checks, and only the server knows what's free."
 }

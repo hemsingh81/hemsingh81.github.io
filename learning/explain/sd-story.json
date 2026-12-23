@@ -31,5 +31,6 @@
 "tone:a-preview-of-the-destination": "n",
 "tone:the-master-table-of-contents": "n",
 "tone:how-to-study-this-section": "w",
-"tone:the-azure-services-you-ll-meet": "n"
+"tone:the-azure-services-you-ll-meet": "n",
+"recap:page": "How do you learn to design systems? Here you follow PulseStream, a social and shopping app, from one small machine to a system used worldwide.\nIt begins at launch, with three people and one server already struggling. The app lets people share and shop, so each new feature brings a new kind of load.\nEvery chapter opens with a crisis, so you feel why an idea is needed. Then the idea is explained simply, the options are compared, and it's built on Microsoft's cloud. A fixed cast of people appears throughout.\nA timeline shows how users, team and design grow, ending in a large picture. Don't worry if that picture means little at first.\nYou can learn from the start, prepare for interviews, or refresh cloud knowledge. It helps to know one server language. And there's a promise: no part is added without a problem you can name.\nFor instance, you don't buy a second oven on opening day. You buy it when the queue shows that one oven isn't enough.\nThree things to take home with you. Problem first. Compare the choices. And add nothing without a reason.\nAnd now it's your turn to explain. Why start each chapter with a crisis? Because a problem you've felt makes the idea easier to remember and to defend."
 }

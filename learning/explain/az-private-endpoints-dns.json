@@ -52,5 +52,6 @@
 "tone:boundaries-and-the-well-architected-lens": "c",
 "tone:az-305-decision-matrix": "n",
 "tone:infrastructure-as-code": "n",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "On a Monday morning, Lalit makes a tidy change to the database. An hour later, everything that talks to it stops, and everyone blames the private connection.\nThe connection itself is easy. A service gets a private address inside your network. The hard part is the name, because applications still use the public one. It has to give a private answer inside, and a public answer elsewhere.\nThat's why the answer depends on who's asking. Joining networks doesn't share these name records. You can link the records to every network, or you can let one central resolver in the hub answer everybody.\nThe central way also reaches your own datacentre, which forwards those questions to Azure. Policy fills in the records, so people don't have to remember. Private routes and firewall rules have traps, so check them.\nThen order matters. Fix names first, add the connection, prove it from every place, and only then close public access.\nFor example, a company moves reception to a back door. First they update every map. Then they check each visitor can find it. Only then do they lock the front.\nWhat should stay with you? Three things. The name is the hard part. Resolve it in one place. Close the old way last.\nNow you try. Why can the same name work from one network and fail from another? Because each network asks for itself and may not see the private record."
 }

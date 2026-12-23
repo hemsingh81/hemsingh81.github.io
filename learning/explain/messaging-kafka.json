@@ -91,5 +91,6 @@
 "tone:9-monitoring-lag-the-way-that-actually-helps": "n",
 "tone:production-guardrails": "l",
 "tone:hands-on-lab": "l",
-"tone:production-war-stories": "s"
+"tone:production-war-stories": "s",
+"recap:page": "An ordinary queue forgets a job once it's done. But what if you need to go back and read old events again, after a bad release?\nKafka is like a ship's logbook. Events are written in order and kept, and each reader has its own bookmark. That gives replay, many readers cheaply, and speed. You lose features for single messages.\nThe log is split into parts. Each part keeps order and limits how many can work at once. So pick the smallest thing that needs order as the key. Plan room ahead, since adding parts later moves keys.\nSafety needs several copies and waiting for them to confirm. Readers save their place only after the work, so repeats must be harmless. Retry a few times, then set the message aside. Slow work can trigger endless reshuffling, so take smaller batches.\nOn Azure, you can use a managed log that speaks Kafka, a full managed Kafka, or run it yourself if you have a platform team.\nFor example, a music app's suggestions are spoiled by a bug. Engineers fix it, move the bookmark back, and process yesterday's plays again.\nIf you remember only three things, take these. Reading doesn't delete. Your key decides the order. And confirm work only after doing it.\nSo here's one for you. Why can't a group go faster just by adding members? Because each part of the log has only one reader in the group."
 }

@@ -52,5 +52,6 @@
 "tone:step-7-bottlenecks-failure-modes-and-scaling-to-10": "s",
 "tone:the-azure-blueprint": "n",
 "tone:trade-offs-we-chose": "n",
-"tone:interviewer-follow-ups": "w"
+"tone:interviewer-follow-ups": "w",
+"recap:page": "An app has to show what's near you. It sounds like one database query. But for a hundred million users, finding things by location fast becomes hard.\nA database searches well along one direction, and a map has two. So you cut the map into named cells, keeping neighbours close. Some cells are a fixed size, others shrink in crowded places, and some are six-sided.\nYou look in your cell and the ones around it first. Only then do you measure exact distance. Then you rank with a simple score, and ask for travel time only for the best few.\nFixed shops and moving sellers are different. Shops sit in a lasting index. Sellers change often, so keep them in memory and accept that you can lose them. Saving likely results per cell absorbs festival crowds.\nThen choose the store by what else you need, like text search or areas. Check the order of the two map numbers. And protect people's location, with consent and no history.\nFor instance, looking for a friend at a fair, you check your section and the ones beside it. Then you see who's closest.\nHere are the three things I'd write on a small card. Cells first, distance second. Moving things live in memory. And location is private.\nNow, a small question for you. Why look in neighbouring cells too? Because something just across a cell's edge can be the closest one of all."
 }

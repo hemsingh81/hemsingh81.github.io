@@ -85,5 +85,6 @@
 "tone:azure-and-c-implementation~4": "c",
 "tone:how-these-patterns-combine": "s",
 "tone:production-guardrails": "k",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "At NexusCommerce, one phone screen needed many calls before it could draw. Where should that work live, at the front door of your system?\nThere are four different jobs at that door. Routing gives one address and sends each request to the right place. It reads the label on the envelope, never the letter inside.\nGathering comes next. One call from the phone becomes several calls behind. That saves trips on a slow network. But more calls mean more chances to fail, so you decide which parts matter and return the rest honestly.\nThen shared chores, such as checking identity and limiting heavy users, move to the edge. Services still check who may see which data. Finally, each kind of app gets its own small backend, owned by its team.\nOne warning covers them all. If business rules pile up at the door, it becomes one giant service that does everything. Push those rules back inside.\nFor example, a hotel reception gives one desk to every guest. It checks your booking and brings your bags and keys together. It doesn't decide the room prices.\nHere are the three things I'd write on a small card. These are four jobs, not one box. Plan for partial failure. And keep business rules out.\nLet's see if it stayed with you. Why must services still check permission if the edge checked identity? Because knowing who you are doesn't mean you may see that record."
 }

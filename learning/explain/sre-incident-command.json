@@ -73,5 +73,6 @@
 "tone:5-measuring-the-alert-budget-kql": "c",
 "tone:6-azure-sre-agent-a-cautious-rollout": "c",
 "tone:production-checklist": "k",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "One Friday, a card network at PulsePay slowed down. It went on for over an hour, with lots of people and nobody in charge. How do you stay calm?\nAn incident needs a small, temporary team. One commander decides and doesn't debug. A tech lead runs the investigation, one person writes the updates, and another keeps the record.\nHow big is it? A person judges the harm to customers and money, and should declare early. The first minutes follow a script. Then updates go out on a clock, because silence hurts more than bad news.\nLong incidents need clear handovers, spoken and written. The people on call matter too. Too many night alerts wear them out, so you limit alerts and rest people.\nThen remove the dull repeat work, and automate it in careful steps with approvals and records. An AI helper can gather evidence quickly, but it mostly just reads.\nFor instance, a kitchen catches fire. One person leads, one fights the flames, one keeps the diners informed. Twenty people don't all grab the same bucket.\nThree things to take home with you. One person decides. Updates follow the clock. Tired people are a system problem.\nOne question, before we finish. Why shouldn't the commander debug, if they know the system best? Because once they're deep in the problem, nobody is watching the whole incident."
 }

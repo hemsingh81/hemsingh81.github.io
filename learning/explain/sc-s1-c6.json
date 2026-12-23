@@ -52,5 +52,6 @@
 "tone:phase-b-the-permanent-fix": "c",
 "tone:the-journey-in-one-table": "k",
 "tone:in-plain-english": "n",
-"tone:edge-cases-and-exceptions": "c"
+"tone:edge-cases-and-exceptions": "c",
+"recap:page": "Haat's team chose a normal Thursday to switch off a whole region on purpose. The move worked, but it woke a forgotten service called compat-bridge. That old temporary bridge wrote to the stock records.\nThe plan was sound. Say what normal looks like, predict the result, limit the damage and agree when to stop. The bridge lost its saved position when it moved. So it replayed days of old imports.\nBhavani asked who had written to the records, and the others traced why. Kanchana's upload and a return of the two-leader problem turned out to be false clues. The real fault was a second writer that had lived for 23 months.\nIt set full values on a shared count, instead of adding changes. A safety check could be skipped, and checks that compare a system with itself missed it.\nSo they stopped the test, repaired the damage and left one writer, forced by database permissions. Janaki then turned the season's lessons into a list of design rules, without blaming anyone.\nFor example, a club moves its accounts to new software. An old spreadsheet macro still overwrites the balance every Friday, until someone removes its access.\nThree things to take home with you. List every writer. Let only one write. And make every safety skip loud.\nNow you try. Why is writing a full total riskier than adding a change? Because an old total can wipe out newer sales."
 }

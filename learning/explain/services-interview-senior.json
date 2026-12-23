@@ -58,5 +58,6 @@
 "tone:q33-how-would-you-design-a-backend-for-frontend-bff": "c",
 "tone:q34-design-rate-limiting-for-a-public-api": "c",
 "tone:compute": "c",
-"tone:scale-and-cost": "c"
+"tone:scale-and-cost": "c",
+"recap:page": "A senior interview doesn't stop at what something is. It asks how you'd design it, what you'd give up, and what happens when it breaks. SwiftBite gives the setting.\nFirst, ask what's needed before you name a pattern. To split a system, keep things that change together in one place, then replace the old piece by piece.\nWith separate data, answering one question can involve many services. So you might keep a copy shaped for reading, and accept that it needs refreshing.\nThen plan for trouble. No single save covers everything, so each step has a way to undo it. Saving data and sending a message can split apart, so you record both together first. The same request may arrive twice, and a failing service should be left alone for a while.\nFinally, change things gently. Other teams read your events, and old code runs beside new. So you add before you remove, and try releases on a few users.\nFor instance, a ticket shop takes money, then fails to reserve the seat. It refunds you, and a repeated click doesn't charge again.\nAnd when you've forgotten the rest, keep these three. Requirements come first. Expect repeats and failures. Change in safe steps.\nAnd now it's your turn to explain. Why not save the order and then send the message separately? Because a crash between them leaves an order nobody else hears about."
 }

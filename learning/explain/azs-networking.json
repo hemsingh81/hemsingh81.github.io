@@ -49,5 +49,6 @@
 "tone:expressroute": "c",
 "tone:load-balancing-decision-matrix": "c",
 "tone:hybrid-connectivity-decision-matrix": "n",
-"tone:production-checklist": "s"
+"tone:production-checklist": "s",
+"recap:page": "Networking is the part that's costly to change later. HorizonCloud built its first network without a plan, and fixing that can eat a whole weekend.\nBegin with addresses, planned centrally, so they never clash with your own sites. New subnets are private, so you give each one a chosen way out. Filters control who talks to whom, and admins use one controlled door.\nThen you share traffic. Ask whether it's web traffic, and whether it's global. A plain balancer doesn't read requests. A regional gateway does, and a global front door sits near users. A name-based service just hands out addresses.\nA central firewall sees names and logs traffic. Private addresses for services need names that resolve correctly. Busy outgoing traffic can run out of ports, so reuse connections first.\nFinally, link your own sites with an encrypted tunnel or a private line. And watch the retirement dates for older services.\nFor example, think of a new estate. You plan house numbers first, give one guarded exit, and put a sign at the entrance for visitors.\nAnd when you've forgotten the rest, keep these three. Plan addresses early. Give every subnet a way out. Pick balancers with two questions.\nSo here's one for you. Why fix connection reuse before adding more public addresses? Because wasted connections will use up the new ports too."
 }

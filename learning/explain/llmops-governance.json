@@ -55,5 +55,6 @@
 "tone:the-evidence-pack": "n",
 "tone:metrics-datasets-and-thresholds": "c",
 "tone:azure-and-code-implementation": "n",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "A long questionnaire arrives from a bank, and FinPulse can't prove how its system behaves. One question asks them to rebuild a single past answer. What does it take to show your work?\nThink of a flight recorder. You save which model, instructions and documents made each answer, who approved them and what they saw. It's written automatically at the time, and nobody can quietly change it.\nThere are several official rule books. One gives words for risk, another describes how to manage it, and the European law sets duties with dates. One set of controls can serve them all. Deciding your legal class is a job for lawyers.\nThen sort systems by how much harm they could do. Riskier ones get stronger checks and act less on their own, especially when decisions affect people.\nKeep personal details out of logs and test data. Fix versions of documents, or you can't trace an answer later. Before each release, gather the proof into a sealed pack. No pack, no release.\nFor instance, a pharmacy can trace any box by its batch number, and see who checked it before it left.\nHere are the three things I'd write on a small card. Record as you go. Match controls to harm. And no proof, no release.\nNow, a small question for you. Why not apply the strictest checks to everything? Because low-risk tools would stall under rules they don't need."
 }

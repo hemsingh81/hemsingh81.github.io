@@ -28,5 +28,6 @@
 "tone:4-finding-the-cause": "s",
 "tone:5-the-better-shape": "c",
 "tone:use-it-in-your-own-project": "w",
-"tone:in-plain-english": "k"
+"tone:in-plain-english": "k",
+"recap:page": "Kirana Cart serves thousands of grocers with one program. One small change, and many shops were told there was nothing to order. The team blamed its size. Were they right?\nNo. One module moved its data, and another had been quietly reading the old table. Modules read and wrote each other's tables all over. So every table was an open door, and you can't safely change what you can't see being used.\nSplitting into small services wouldn't remove those hidden links. It would only put a network between them. So first they stopped the pain. Then they built real walls inside the program. Each table got one owner, each module got one door, and the build fails on a new hole.\nThe old holes are written down, and their number may only fall. A part can move out later, if it has a real reason, like heavy load or its own release rhythm. A few larger services may be enough, and you might never need more.\nFor example, four families share a kitchen. If anyone can open any jar, someone's sugar vanishes. Give each family a locked shelf before you think of building new houses.\nIf you remember only three things, take these. Each table has one owner. Each module has one door. And a check guards both.\nLet's see if it stayed with you. Why won't cutting a tangled program into services fix it? Because the same secret links remain, and now they cross a slower, riskier network."
 }

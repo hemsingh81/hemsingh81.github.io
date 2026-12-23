@@ -34,5 +34,6 @@
 "tone:phase-b-close-the-door-for-good": "c",
 "tone:which-guard-when": "n",
 "tone:use-it-in-your-own-project": "w",
-"tone:in-plain-english": "c"
+"tone:in-plain-english": "c",
+"recap:page": "One Tuesday at Gaadi Seva, a bot updated a small, friendly-named helper package. A visitor had changed it that morning. An hour later, they signed in to production. How?\nWhen the package was installed, it ran a script on the build machine. That same machine held the production key for the whole job. So the script simply read it.\nNobody made a mistake that day. The setup did. Package code can run during installation, tests and building. So you split the work. One job builds and holds no key. Another deploys and runs no strangers' code.\nOn the day, you stop, cancel the key, and replace everything it could read. Cleaning comes after. Short-lived passes are better than stored keys, because a copy is soon useless.\nAlso let new versions wait a few days, but keep a fast lane for security fixes. Lists of what you have are useful, but they don't prove it's good. A green build only means it works.\nFor example, a game studio's build machine tests a new library. It has nothing to steal there. The signing key lives in a separate step.\nSo keep three things in your head. Strangers' code gets no keys. Cancel leaked keys first. And green doesn't mean honest.\nSo here's one for you. Why wait a few days before taking a new version? Because a harmful change may be noticed before you install it."
 }

@@ -52,5 +52,6 @@
 "tone:metrics-before-sampling": "c",
 "tone:getting-it-into-azure-the-distros-sdk-3-x-and-direct-otlp": "n",
 "tone:azure-and-code-implementation": "s",
-"tone:war-stories": "l"
+"tone:war-stories": "l",
+"recap:page": "One night at PulsePay, the screen simply showed no new data. The team had tried to keep every trace, and hit a daily limit. How do you collect the right amount?\nOpenTelemetry is one shared standard for this. Your code calls a simple interface, and the app's owner sets up the engine behind it. Every record says which service sent it, and one common header carries the trace across services.\nSome extra notes travel along too, so you keep personal data out of them. And everyone uses the same names for the same things.\nThen a middle program called the Collector receives everything and cleans it. It can wait until a request ends, then keep all errors and slow ones, plus a tiny share of the rest.\nBut count before you throw data away, or the numbers will be wrong. And don't guard a live system with a hard daily cap, because it blinds you.\nFor instance, a post office sorts all parcels in one room. It photographs every damaged one, and only a few good ones, but counts them all.\nIf you remember only three things, take these. One standard everywhere. Keep what's unusual. Count before you sample.\nNow, a small question for you. Why not just decide at the start which requests to keep? Because you can't yet know which one will fail or turn slow."
 }

@@ -76,5 +76,6 @@
 "tone:networking-and-the-edge": "c",
 "tone:storage-and-databases": "c",
 "tone:operations-ai-and-data": "n",
-"tone:master-table-of-contents": "n"
+"tone:master-table-of-contents": "n",
+"recap:page": "It's your first week as HorizonCloud's new architect. You meet an invoice, a subnet that can't reach anything, a failed network link and a security scan.\nThe company is a young one with an office in Manchester, building three products at once. Whoever opened the portal first chose each service. So nobody is to blame, but there was never a shared standard.\nThat's why this track is a catalogue told as one story. For each service it says what it's for, and when not to use it. It tells you which tier to start with, and how to run it safely for real users. It covers a lot, and links elsewhere for deep detail.\nOver the story, the estate moves from the first thing that worked to a standard for every box. Every service gets the same kind of checks, such as network, identity, scale and cost. Names and tags show what's running. Services with end dates go on a watch list, and you can follow one order from start to finish.\nFor instance, a new cook finds jars without labels and food gone bad. She doesn't blame anyone. She writes one rule for labels, shelves and dates, and everybody follows it.\nHere are the three things I'd write on a small card. Set a standard. Don't trust default settings. Check end dates before choosing.\nNow you try. Why can a default setting be risky? Because it's chosen to get you started, not to protect real users."
 }

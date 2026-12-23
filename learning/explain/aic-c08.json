@@ -31,5 +31,6 @@
 "tone:saarthi-s-diary": "w",
 "tone:use-it-in-your-own-project": "w",
 "tone:in-plain-english": "k",
-"tone:edge-cases-and-exceptions": "s"
+"tone:edge-cases-and-exceptions": "s",
+"recap:page": "Hara Khet wanted a short, warm, local voice for farmers. So the team trained on a huge pile of call notes. Why did the new model, Boli-1, turn out rude?\nThe notes weren't answers to farmers. They were hurried notes about them, so Boli-1 learned to sound like that. Nobody had read them. One hour with printed notes taught more than hours of training. So ask who the text was written for.\nThe scores had looked excellent, because the same notes sat on both sides of the test. The model also lost general skills and safety manners. That's why every trained model needs a full check, including privacy and refusals.\nThey switched the add-on off, and the trouble ended in seconds. Then they spent weeks mostly reading. A small, clean and steady set of letters won over the large, mixed pile. Copies were removed and people were split properly. Making good examples took far longer than training.\nFor example, a restaurant wants a new cook to learn its style. Handing over scribbled shopping lists won't work. A few good cooked dishes will.\nThree things to take home with you. Read your data. Quality beats size. Check everything after training.\nSo here's one for you. Why split by person before testing? Because otherwise the model is scored on what it has already memorised."
 }

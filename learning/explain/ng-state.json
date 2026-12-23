@@ -55,5 +55,6 @@
 "tone:the-url-is-state": "q",
 "tone:modern-vs-legacy-and-the-trade-offs": "n",
 "tone:the-production-code": "c",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "One Saturday, a QuickCart shopper saw three different numbers for the same cart. How many copies of the truth were hiding in that app?\nFirst, ask who owns each fact. Data from the server, screen settings, form input, the page address and sign-in details each have a different home. Keep one copy, with one owner and many readers.\nThen make changes move one way. Data flows down, and requests to change it go up. Make a new copy instead of editing the old one. Keep a value close to where it's used, and move it up only when others need it.\nFor most apps, a simple service that holds signals is enough. Bigger tools earn their place when you need history or a strict team-wide pattern. And remember, server data is only a borrowed copy.\nThe last step is making it feel quick and survive. Show a change at once, and undo it if the server says no. Save the cart in the browser, but don't trust old prices. Keep open tabs in step, and put filters in the address.\nFor example, think of one departures board at a station. Everybody reads it, only the control room changes it, and nobody keeps a private version.\nAnd when you've forgotten the rest, keep these three. One fact, one owner. Don't edit in place. And start as simple as you can.\nSo here's one for you. Why put search filters in the page address? Because people can then bookmark and share them, with no extra store."
 }

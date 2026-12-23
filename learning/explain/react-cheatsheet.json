@@ -25,5 +25,6 @@
 "tone:rules-of-thumb": "w",
 "tone:performance-checklist": "c",
 "tone:accessibility-checklist": "w",
-"tone:react-19-3-at-a-glance": "n"
+"tone:react-19-3-at-a-glance": "n",
+"recap:page": "Keep this one open in a second tab while you work. It squeezes the whole React track into tables, short notes, choice diagrams and checklists. When you need the reasons, it sends you to the chapter.\nIt begins by putting old code next to the new way. That helps because most code you take over is older than the code you'll write. Then each tool gets one line, so you can find the right one fast.\nNext come the choices and the rules. You follow a few questions to an answer. Hooks, the special functions that keep state, must be called in the same order every time. The newer compiler expects clean rules too.\nThen it helps you lay out folders, by feature and not by file type. It also lists what to check when a screen is slow. Measure first, on the real production build, before you change anything.\nLast, you check safety and access, then look up commands and versions. Remember that a server function can be called by anyone, so always check who's asking.\nFor example, a reviewer sees an old pattern in new code. She looks it up, finds the modern way, and measures the slow page before touching it.\nSo keep three things in your head. Look up, then read the chapter. Measure before fixing. Check every server call.\nNow you try. Why shouldn't you use a list position as its key? Because reordering or deleting can mix up which item is which."
 }

@@ -55,5 +55,6 @@
 "tone:azure-sql-isolation-and-replication": "c",
 "tone:production-guardrails": "s",
 "tone:back-of-the-envelope": "n",
-"tone:production-war-stories": "s"
+"tone:production-war-stories": "s",
+"recap:page": "PulseStream ran in two regions, and sold sneakers it didn't have. The two copies of its data disagreed. How should you choose when copies can differ?\nOnce data lives in two places, the network between them can break. From inside one server, slow and dead look the same. During that break you either refuse some requests, or answer with possibly old data.\nEven on a good day there's a trade. Waiting for other copies makes answers fresher but slower. And there's a whole range between strictly up to date and eventually the same.\nDon't confuse that with how separate changes in one database see each other. And overlapping majorities of copies help, but don't promise perfect freshness.\nSo choose for each piece of data, not the whole product. Stock and money need the strict kind, with a conditional write in one place. Likes and views can lag. On Azure, session level is a good start. What you show may be old, but what you decide must be current.\nFor instance, a cinema's poster can say seats are available when they're nearly gone. The ticket counter must check the live list.\nWhat should stay with you? Three things. Breaks will happen. Choose per feature. And decisions need fresh data.\nNow you try. Why not make everything strictly consistent? Because every request would wait longer, and some would be refused during a break."
 }

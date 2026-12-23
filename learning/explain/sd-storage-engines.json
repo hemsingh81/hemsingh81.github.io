@@ -64,5 +64,6 @@
 "tone:taming-azure-sql-for-the-ledger": "s",
 "tone:production-guardrails": "n",
 "tone:back-of-the-envelope": "n",
-"tone:production-war-stories": "s"
+"tone:production-war-stories": "s",
+"recap:page": "One night too many kinds of work landed on one database at PulseStream. Every database is good at some things and weak at others. Which do you pick?\nStart from how you use the data, not from a brand. Tables are great for correct data and flexible questions, so money and stock belong there. Other shapes give something up to be excellent at one job.\nThen look inside. Saves go to a log first, so they survive a crash. One design changes data in place, which suits reading. The other only adds and tidies later, which suits heavy writing.\nEvery index speeds some reads but costs on every write. A small memory trick can say something is surely not there. One busy row becomes a queue, so split or batch it.\nThen give heavy event streams their own store, so they can't take down your sales. Add another database only for real pain, with a named owner.\nHere's one example. A kitchen keeps milk in the cold room, spices on a shelf, and orders on a spike by the door.\nIf you remember only three things, take these. Choose by use. Every index has a price. And keep floods away from money.\nSo here's one for you. Why not put all the click events in the sales database? Because they share its insides, so a flood of clicks can stop sales."
 }

@@ -31,5 +31,6 @@
 "tone:azure-table-storage": "c",
 "tone:azure-managed-disks": "c",
 "tone:azure-elastic-san": "c",
-"tone:decision-matrix-for-this-chapter": "k"
+"tone:decision-matrix-for-this-chapter": "k",
+"recap:page": "A storage bill at HorizonCloud doubled, and the team met in Manchester on a Monday to find out why. How you store data matters.\nA storage account is one front door for files, shared folders, queues and simple lookups. Copies, network rules and sign-in are set for the whole account. So split accounts by purpose and by how sensitive the data is.\nThen choose how many copies and how far apart. Spreading across zones is the normal start, and another region helps in a bigger disaster. Rarely read files can move to cheaper tiers, but reading them costs more.\nSome records must never change, so lock them, after testing. Sign in with identities, not shared keys. Use shared folders when a drive is needed, and queues for simple to-do notes.\nVirtual machines need disks of their own, or a shared pool. And before anything goes live, it passes a checklist with safe settings.\nFor instance, a studio keeps this week's videos close at hand. Old ones move to a cheaper shelf by rule, and contracts go in a sealed box.\nHere are the three things I'd write on a small card. Split accounts by purpose. Match copies to the failure. Move old data by rule.\nSo here's one for you. Why can the cheapest tier surprise you? Because getting data back costs money and takes time."
 }

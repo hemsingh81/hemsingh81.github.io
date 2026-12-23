@@ -46,5 +46,6 @@
 "tone:the-framework": "k",
 "tone:round-1-pulsestream-live-chat-for-a-mega-drop": "l",
 "tone:round-2-pulseboard-s-analytics-dashboard": "c",
-"tone:round-3-a-news-feed-with-infinite-scroll": "c"
+"tone:round-3-a-news-feed-with-infinite-scroll": "c",
+"recap:page": "Other questions test what you know. These test what you can build, fix and design while the clock is running. Nobody expects perfect code, so what do interviewers listen for?\nThey want your decisions out loud, in order. First the shape of the data, then the normal path. Then late answers, errors, and people using a keyboard or screen reader.\nThe building tasks are small parts of a real app, like search, a popup or an endless feed. Most bugs there are about timing. So cancel old requests, and work out values instead of storing copies.\nIn the debugging cases, you start from what you see. You guess, gather proof, find the cause, fix it and stop it coming back. And never trust what the browser sends to a server function.\nThe design rounds are about the browser side. Think about real phones, who holds the data, safety, and how you'd know something's wrong.\nFor instance, you're asked for a live score box. You name the data, show the normal case, then explain what happens when the connection drops.\nThree things to take home with you. Talk in a clear order. Suspect timing. Accessibility is part of working.\nNow you try. Why shouldn't you jump straight into typing code? Because the interviewer is scoring your choices, and they can't see silent ones."
 }

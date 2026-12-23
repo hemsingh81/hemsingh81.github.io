@@ -34,5 +34,6 @@
 "tone:phase-a-stop-the-pain": "c",
 "tone:phase-b-change-the-shape": "l",
 "tone:use-it-in-your-own-project": "w",
-"tone:in-plain-english": "k"
+"tone:in-plain-english": "k",
+"recap:page": "Tring Pay's little speaker boxes announce payments in shops. They had spare servers and even a second region. Then one settings file silenced every box in the country. Why didn't the copies help?\nBecause every copy read the same file. A copy just repeats the mistake, and only a wall can stop it. To see that, the team lined up the server failures, asked what each safety measure really covered, and marked every shared part.\nSo they cut the platform into cells. Each cell is a complete little system for a limited number of shops, with its own queue, database and settings. A thin router knows where each shop lives. Shops that break together should live together.\nChanges now walk. One cell first, then a few, then the rest, with a rule that halts them. When a cell is full, you build another. But walls cost money every day. A cheap start is keeping the last good settings on disk.\nFor example, a big family sleeps in one hall, and one cough keeps everyone up. Give them separate rooms, and only one room has a bad night.\nWhat should stay with you? Three things. Copies don't stop shared mistakes. Walls limit the damage. And roll changes out slowly.\nLet's see if it stayed with you. You have two regions, so why can one change still stop both? Because both can receive the same bad file, and share the same weakness."
 }

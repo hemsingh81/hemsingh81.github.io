@@ -40,5 +40,6 @@
 "tone:trade-offs-and-alternatives": "n",
 "tone:the-azure-blueprint-and-code": "c",
 "tone:back-of-the-envelope": "n",
-"tone:production-war-stories": "s"
+"tone:production-war-stories": "s",
+"recap:page": "PulseStream had one server just before a big live sale. With two or more, something must decide who gets each request. How should it choose?\nThat part is a load balancer, and it also stops sending work to sick servers. One kind sees only addresses, so it's fast and simple. The other reads the request, so it can route by path and add protection.\nThen comes the choosing rule. Taking turns suits short, similar requests. Fewest connections suits long ones. But a connection that stays open is placed only once, so load can end up uneven.\nSo the balancer needs good health checks. Keep them local, or one shared problem marks every server as dead. Let requests finish during releases. Keep user data off the servers, so anyone can serve anyone.\nEncrypt again behind the balancer, and watch certificate dates. The balancer mustn't be a single point of failure either. One service picks the region, and another picks the server.\nFor example, at a supermarket, a helper sends shoppers to the shortest line. A closed till gets nobody, and two helpers cover each other.\nWhat should stay with you? Three things. Never depend on one. Match the rule to the traffic. And check health locally.\nNow, a small question for you. Why can taking turns fail with live connections? Because it only chooses at the start, and some connections stay busy for hours."
 }

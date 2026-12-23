@@ -40,5 +40,6 @@
 "tone:8-next-js-16-app-router-essentials": "n",
 "tone:9-react-19-document-metadata-and-resource-preloading": "n",
 "tone:the-production-code": "k",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "A shared profile link at PulseStream showed a weak spot. The app sent an empty page and a big file, and cheap phones had to build everything. Could the server do more?\nYes, you can send real page content first. Then the browser brings it to life, so both sides must produce the same thing. Times and random values often break that.\nYou can also send pieces as they're ready. And parts that only show things can run on the server and send no code at all. Only the small tappable parts need to reach the phone.\nA button can call the server directly. That's handy, but it's a public door, so check everything inside. Newer hooks handle waiting, errors and instant updates for you.\nThen you decide what to save and when to refresh it. And not everything belongs on the server. The creators' dashboard stays in the browser, and that's right.\nFor instance, a restaurant page arrives with its menu already there. The reviews follow a moment later, and only the booking button carries code.\nWhat should stay with you? Three things. Choose per part, not per app. Keep browser code small. Guard every server function.\nOne question, before we finish. Why might a clock on the page cause an error? Because the server and browser draw different times."
 }

@@ -25,5 +25,6 @@
 "tone:azure-monitor-managed-service-for-prometheus": "n",
 "tone:azure-chaos-studio": "s",
 "tone:delivery-platform-services": "n",
-"tone:decision-matrix-for-this-chapter": "k"
+"tone:decision-matrix-for-this-chapter": "k",
+"recap:page": "One Thursday night in Manchester, a load test slows down and nobody can tell which service is to blame. Good data has to be there before the trouble.\nSo first you watch. A central log store holds what you send, and your choices there drive the bill. Application tracing follows one request with a single ID. Metrics are numbers over time, and shared dashboards show them.\nWatching isn't enough, so you also break things on purpose, carefully, on a quiet day. That shows how the system fails. Settings and on-off switches live in one place, while secrets stay in the vault.\nThen you release changes. Both pipeline tools can do it, and the right one depends on where your code and planning live. Either way, use trust instead of passwords, ask for approvals, and give each environment its own identity.\nFinally, check which question each service answers. You rarely pick only one.\nFor instance, a shop's checkout gets slow. A trace shows the delay is in the payment call. A switch turns off a heavy new feature, with no release.\nWhat should stay with you? Three things. Collect data before you need it. Practise failure safely. Release with approvals and no passwords.\nNow, a small question for you. Why not label numbers with each user's ID? Because it creates far too many separate series."
 }

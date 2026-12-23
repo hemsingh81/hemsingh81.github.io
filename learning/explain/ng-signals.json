@@ -58,5 +58,6 @@
 "tone:debugging-signals": "w",
 "tone:modern-vs-legacy-and-the-trade-offs": "n",
 "tone:the-production-code": "k",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "QuickCart's warehouse dashboard froze whenever someone moved the mouse. Gopal needed it all day. Why was so much work happening for so little change?\nA signal is a value that remembers who reads it, like a cell in a spreadsheet. When it changes, only the things that depend on it are touched. First they're just marked as old. The new value is worked out when somebody asks, and only once.\nThat means you need to be honest about changes. If you edit a list in place, the signal can't tell. So make a new one. For values worked out from other values, use a computed. It should be your first choice.\nWhen the user needs to change a worked-out value, there's a writable version. Effects come last. They send things outside, such as saving or measuring, and shouldn't copy one value into another.\nBecause the screen reads signals too, Angular refreshes only the parts that changed. So the work depends on what moved, not on how big the page is.\nFor example, picture a shopping bill in a spreadsheet. Change one quantity, and only that line and the total change. You never retype the total yourself.\nThree things to take home with you. Replace, don't edit. Calculate, don't copy. And save effects for the outside world.\nSo here's one for you. Why is copying a value with an effect risky? Because now there are two copies, and they can disagree for a moment or longer."
 }

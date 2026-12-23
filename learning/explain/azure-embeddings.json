@@ -40,5 +40,6 @@
 "tone:9-changing-models-re-embedding-without-downtime": "s",
 "tone:10-evaluating-embeddings-trust-your-data-not-the-leaderboard": "s",
 "tone:11-beyond-rag-everything-else-embeddings-can-do": "l",
-"tone:where-the-airpure-support-copilot-stands-now": "k"
+"tone:where-the-airpure-support-copilot-stands-now": "k",
+"recap:page": "Forty thousand old tickets sit unread. How could a computer find the ones that mean the same thing, even when people use different words?\nAn embedding turns text into a list of numbers that holds its meaning. Close meanings give close numbers. Use the same model for documents and questions, or the numbers won't match.\nStart with a sensible cheap model and change only if your own tests say so. You can keep fewer numbers, or squeeze them, to save space. But measure the quality, and check the best matches again if needed.\nWith lots of text, send it in groups, retry politely and remember answers so you don't pay twice. What you choose to put in matters most. A new model means building a new index beside the old one.\nAnd search is just the start. You can group tickets, find duplicates, sort by type and reuse answers. Very similar still isn't the same.\nFor example, a library sorts complaints this way. \"The lift is stuck\" lands next to \"the elevator won't move\", though the words differ.\nSo keep three things in your head. Same model both sides. Test on your data. Rebuild safely when changing.\nSo here's one for you. Why can't you mix old and new model numbers? Because each model has its own map, so distances mean nothing."
 }

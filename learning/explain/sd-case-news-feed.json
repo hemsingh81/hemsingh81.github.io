@@ -64,5 +64,6 @@
 "tone:step-7-bottlenecks-failure-modes-and-scaling-to-10": "s",
 "tone:the-azure-blueprint": "n",
 "tone:trade-offs-we-chose": "n",
-"tone:interviewer-follow-ups": "w"
+"tone:interviewer-follow-ups": "w",
+"recap:page": "A feed and notifications look like one feature, but they're two. One asks what you should see now. The other asks whether to disturb you at all.\nA feed is read far more than it's written. For normal creators, a new post is copied into followers' lists early. A huge star's posts are added when you open the app instead. The choice depends on cost, not a fixed follower number.\nThose lists are only hints. When you read, the system checks for deletes, blocks and privacy. A marker shows where you stopped, so you don't see repeats. Ranking gets a time limit and a simple backup.\nNotifications are mostly about not sending. You respect settings and quiet hours, group messages, and limit how many go out. Urgent alerts get their own queue. Each send is checked against repeats, so a crash can't send it three times.\nAnd spread out big blasts, because your own message can bring everyone in at once. Grow the reading side first.\nFor example, a school shouldn't message parents for every small mark. It sends one evening summary, but a safety alert goes at once.\nThree things to take home with you. Split the cost of posting. Check the truth when reading. And send less.\nLet's see if it stayed with you. Why not copy a star's post to every follower? Because that's millions of writes for one post, and it delays everyone else."
 }

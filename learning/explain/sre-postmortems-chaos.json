@@ -103,5 +103,6 @@
 "tone:8-automatic-abort-alert-action-group-function-cancel": "s",
 "tone:9-tag-experiment-traffic-with-opentelemetry": "n",
 "tone:production-checklist": "k",
-"tone:war-stories": "l"
+"tone:war-stories": "l",
+"recap:page": "At PulsePay, a written review blamed one person, and soon someone fixed a problem and didn't report it. How do you learn from trouble without losing the truth?\nBlame makes people hide what they saw. So you ask what made the action look sensible at the time. That isn't dropping responsibility. It's finding the facts.\nThere's rarely one cause. Something allowed it, something made it bigger, and something slowed you down. So the best fixes remove the danger or block it. Training comes last. Every action has an owner and a date, and you check it's done.\nThen, instead of waiting, you break things on purpose. You say what healthy looks like for users, guess what'll happen and why, keep it small, and agree when to stop.\nTeam practice days test people and alarms too. Start somewhere safe, and keep each experiment written down as code.\nFor instance, a school holds a fire drill. One exit turns out to be locked. Nobody shouts at the caretaker; they change how doors get checked.\nThree things to take home with you. Ask what, not who. Fix the system. Test with a way to stop.\nNow you try. A review ends with human error. Why isn't that the end? Because you still don't know what made the mistake easy, so it can happen again."
 }

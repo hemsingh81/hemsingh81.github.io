@@ -28,5 +28,6 @@
 "tone:4-finding-the-cause": "c",
 "tone:5-the-better-shape": "l",
 "tone:use-it-in-your-own-project": "w",
-"tone:in-plain-english": "k"
+"tone:in-plain-english": "k",
+"recap:page": "Forest guards count trees in pairs, where there's hardly any signal. In the evening both send their work, and one half disappears. The server still says success. Where did the trees go?\nThe app sent a whole plot as one piece, and the later phone simply replaced the earlier one. So last one wins really meant someone's work is forgotten. Wrong clocks and weak signal looked guilty, but neither was the reason.\nFirst they saved everything the server received. Then they changed the shape. Each phone keeps its own database and works without any line. It sends small changes, not whole documents, so people clash less. The business chooses the rule for each field.\nBut copies matching doesn't mean they're right. Deleted things need a marker, so they don't come back. Lost phones need a plan. If only one person can have something, one place must decide. And people should know exactly what a tick means.\nFor instance, two sisters plan a dinner in two notebooks. If one notebook replaces the other, the sweets vanish. If they copy line by line, both lists survive.\nHere are the three things I'd write on a small card. Work on the device first. Send small changes. And choose who wins, field by field.\nLet's see if it stayed with you. Why does sending the whole plot lose work? Because the second upload covers everything, including parts that only the first guard had changed."
 }

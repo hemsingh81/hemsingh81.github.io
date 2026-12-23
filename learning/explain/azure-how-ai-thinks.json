@@ -49,5 +49,6 @@
 "tone:prompt-caching-put-the-fixed-stuff-first": "c",
 "tone:7-structured-output-from-please-answer-in-json-to-you-must": "c",
 "tone:8-embeddings-a-map-of-meaning": "k",
-"tone:9-hallucinations-why-confident-nonsense-happens": "s"
+"tone:9-hallucinations-why-confident-nonsense-happens": "s",
+"recap:page": "A model replies with confidence and gives a number that isn't in the document. How can something so fluent be so wrong?\nA language model predicts the next small piece of text, again and again, from patterns it learned. So it writes smoothly, but it doesn't check what's true. Newer reasoning ones think before answering.\nThose small pieces are tokens, and they decide cost, speed and memory. The model only sees what fits in one request, like things on a desk. A creativity setting controls how much answers vary.\nSo you talk to it carefully. Give it clear instructions and your own facts, with the fixed parts first. When code must read the answer, require a set shape.\nTo search by meaning, you turn text into numbers that place similar ideas close together. Exact codes still need word search. And when you want more, try the simple tools before training your own.\nFor example, a new helper in a shop sounds sure about a return date. Hand them the written policy, and they stop guessing.\nIf you remember only three things, take these. It predicts words. Give it your facts. Check what it says.\nNow you try. Why does a confident answer still need checking? Because the model produces likely words, not verified facts."
 }

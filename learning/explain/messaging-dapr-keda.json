@@ -73,5 +73,6 @@
 "tone:11-graceful-scale-in-in-net": "n",
 "tone:production-guardrails": "s",
 "tone:hands-on-lab": "w",
-"tone:production-war-stories": "s"
+"tone:production-war-stories": "s",
+"recap:page": "QuickCart had dozens of services and three brokers, all tracked in a spreadsheet. Then autoscaling worked perfectly and overwhelmed the database. What can these helpers really do?\nDapr is a helper running beside each service. It offers one way to publish and receive, and a settings file picks the broker. You get retries, failed-message piles and tracing for free.\nBut it offers only what all brokers share. So you can lose replay, sessions or clever routing. Use it only when the reasons you picked your broker still hold. Agree the message wrapper early, and always answer with success, retry or drop.\nKEDA adds or removes copies based on the work waiting, even down to none. But that only moves the slow point. Partitions, sessions and especially database connections set the real limit.\nSo cap connections in code, scale up fast and down slowly, warm up before known peaks, and shut down gently.\nFor instance, a ticket site adds many workers when a concert opens. Each holds database connections, so they set a maximum. The queue waits safely.\nWhat should stay with you? Three things. One common way costs special features. Scaling follows waiting work. And the database often decides your limit.\nNow you try. Why can adding more consumers make things worse? Because they can swamp the database behind them."
 }

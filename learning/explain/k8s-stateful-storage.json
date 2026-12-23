@@ -70,5 +70,6 @@
 "tone:hard-boundaries-and-costs": "n",
 "tone:aks-vs-azure-container-apps-lens": "c",
 "tone:production-yaml-and-commands": "k",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "It's Saturday morning, after an ordinary maintenance window, and a support agent reports trouble. Every step did exactly what it was told. So why did CloudCart lose its footing?\nA container's own files vanish when it's replaced. Think of a hotel room wiped after each guest. To keep data, you ask for storage that outlives the pod. A fixed name alone doesn't make data safe.\nWatch what happens when the request is deleted. By default the disk can go too, so keep important ones. Some disks live in one zone, which ties the pod there. Plan space, or copy across zones.\nChoose block storage for databases and shared files for shared content. A snapshot beside the original isn't a backup until it's stored elsewhere and you've restored it.\nAnd often the best answer is a managed database, so someone else carries the load. Never delete a storage request just to unstick a pod.\nFor example, a photo shop keeps customer pictures on the till. The till is swapped, and they're gone. A separate, copied store would have saved them.\nAnd when you've forgotten the rest, keep these three. Pods are temporary. Keep the disk. And test your restore.\nOne question, before we finish. Why might a pod refuse to start in another zone? Because its disk only exists in the first one."
 }

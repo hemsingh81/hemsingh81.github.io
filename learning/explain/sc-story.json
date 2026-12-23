@@ -28,5 +28,6 @@
 "tone:the-master-table-of-contents": "n",
 "tone:where-each-idea-appears": "n",
 "tone:reading-paths": "w",
-"tone:how-this-track-fits-with-the-others": "n"
+"tone:how-this-track-fits-with-the-others": "n",
+"recap:page": "How do you learn system design so it stays with you? This series teaches it through outages, the times when systems fail.\nThere are five seasons, and each follows one made-up company. They cover shopping sales, video, a social network, stock trading and banking. Each begins as a simple app and grows very large.\nEvery season has six chapters, with traffic climbing at each step. So you can see how different businesses react to the same pressure. In each chapter something real breaks. There's a war room, where the team gathers, and a clue that leads the wrong way.\nThen the team fixes it twice. The quick fix stops the damage, and the redesign stops it coming back. Reviews don't blame any person. They ask what the system allowed.\nAll chapters use the same headings, so you can jump to what you need. The seasons stand alone, and you can pick a reading path or look up one idea.\nFor example, a double sale of the last item and a seat given to two people teach the same lesson. You meet it in one season, and recognise it in another.\nHere are the three things I'd write on a small card. Learn ideas through failures. Fix fast, then fix properly. And blame the system, not people.\nAnd now it's your turn to explain. Why does each story need two fixes? Because stopping today's harm doesn't stop the same thing from happening again."
 }

@@ -61,5 +61,6 @@
 "tone:supply-chain-node-modules-is-part-of-your-page": "s",
 "tone:clickjacking-open-redirects-and-the-other-headers": "s",
 "tone:the-production-code": "w",
-"tone:war-stories": "s"
+"tone:war-stories": "s",
+"recap:page": "PulseStream was attacked three times in one month. A profile bio ran code, a bad package stole login keys, and a serious framework flaw appeared. Where are you really exposed?\nReact treats your text as words, not code, so you're safe by default. The risk is in what you switch off or add yourself, like raw page markup or unchecked links.\nThen add walls. A strict rule list tells the browser which scripts may run and where data may go. Any script on your page can read what scripts can read, so keep login keys out of its reach.\nAnything a server function accepts can be called by anyone. So check who's asking, what they sent and whether they may touch that item.\nYour packages and framework are part of your page too. Watch them, and patch quickly, sometimes more than once. Stop other sites from framing you. No single defence is enough.\nFor example, a club site lets members write profiles. You keep them as plain text, check who's editing, and block any script the list doesn't allow.\nHere are the three things I'd write on a small card. Don't switch off protection. Keep keys out of scripts. Check every server call.\nNow you try. Why is storing a login key in browser storage risky? Because any code that runs on your page can read it."
 }
