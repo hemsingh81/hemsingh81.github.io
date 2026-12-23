@@ -30,5 +30,21 @@
 "pre:production-guardrails": "Here you'll hear a checklist to run before large files reach real users. You'll learn what a safe setup should already have. Picture your own upload feature as you listen.",
 "production-guardrails": "A checklist catches the things people forget when they're busy. No large bodies through the API, narrow short keys, no keys in logs, checks before processing, and tickets that point to a checked file. Missing one can leave a quiet hole that shows up much later.\nFor example, a pilot runs through a list before every flight, even after years of flying. It isn't because they've forgotten how. It's because one skipped item can matter a lot, and memory is weak on a busy day. Your release checklist works the same way.\nLet's take another example. Let's say your team is ready to launch document uploads on Friday. Someone runs the list. The keys expire in a week, much too long. An old endpoint still accepts large bodies. And the worker trusts any file it's told about. Each one is small to fix now. After launch, the same problems could mean a leak, a crash or a bad file in your database. So you fix them, then add automated tests for the ones that can be tested.\nSo treat the list as a gate, not a suggestion. If a box can't be ticked, say why and who accepts that risk.",
 "pre:war-stories": "To finish, you'll hear stories about forgotten files and links that lived too long. You'll learn what each one teaches. Listen for the words, we'll clean up later.",
-"war-stories": "Things you create in storage don't disappear on their own. Without rules, imports, failed uploads and test files pile up and cost money. Some may hold data you shouldn't keep. A link that lives too long causes a different problem, because it keeps working after you've forgotten it.\nFor example, think about a garage where you put anything you might need one day. Old paint, broken chairs, a box of cables. Each was easy to leave there. Years later there's no room for the car, and you don't know what's safe to throw out.\nHere's another example. Suppose your team launches an import without any deletion rules. Testing also writes into the live storage, by mistake. A year later, a cost review finds huge amounts of old files. Nobody can tell which are needed. You add tags such as imported or rejected, then rules that delete by tag and age. A nightly check finds files with no tag. You also give each environment its own account, so test files can't mix in again. And agree how long to keep originals, in case of a dispute.\nSo decide when a file dies at the moment you create it. Then check monthly that it actually did."
+"war-stories": "Things you create in storage don't disappear on their own. Without rules, imports, failed uploads and test files pile up and cost money. Some may hold data you shouldn't keep. A link that lives too long causes a different problem, because it keeps working after you've forgotten it.\nFor example, think about a garage where you put anything you might need one day. Old paint, broken chairs, a box of cables. Each was easy to leave there. Years later there's no room for the car, and you don't know what's safe to throw out.\nHere's another example. Suppose your team launches an import without any deletion rules. Testing also writes into the live storage, by mistake. A year later, a cost review finds huge amounts of old files. Nobody can tell which are needed. You add tags such as imported or rejected, then rules that delete by tag and age. A nightly check finds files with no tag. You also give each environment its own account, so test files can't mix in again. And agree how long to keep originals, in case of a dispute.\nSo decide when a file dies at the moment you create it. Then check monthly that it actually did.",
+"tone:the-architectural-crisis": "q",
+"tone:the-core-mechanics": "c",
+"tone:pattern-boundaries": "s",
+"tone:monolith-vs-distributed": "c",
+"tone:azure-and-c-implementation": "c",
+"tone:the-core-mechanics~2": "c",
+"tone:pattern-boundaries~2": "s",
+"tone:monolith-vs-distributed~2": "s",
+"tone:azure-and-c-implementation~2": "c",
+"tone:the-core-mechanics~3": "c",
+"tone:pattern-boundaries~3": "c",
+"tone:monolith-vs-distributed~3": "s",
+"tone:azure-and-c-implementation~3": "c",
+"tone:how-these-patterns-combine": "k",
+"tone:production-guardrails": "s",
+"tone:war-stories": "l"
 }

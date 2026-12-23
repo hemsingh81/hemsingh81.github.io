@@ -30,5 +30,21 @@
 "pre:in-plain-english": "Now you'll hear the problem as a simple story about a gate and a guard. You'll see what a real block needs in everyday terms. Where does a story like that stop being enough?",
 "in-plain-english": "A rule only protects you where it's checked, and only if the checker has today's version. A change written somewhere else doesn't help at the door. That's the heart of this whole chapter.\nFor example, you tell your gym's front desk that your lost membership card must be refused. The clerk notes it in a diary. The side entrance has its own machine and hasn't heard. Someone walks in with your card while the diary sits safely at the desk.\nHere's another example. Suppose a new teammate asks why blocks were slow. You can explain that the news travelled with a huge pile of clean-up work. So it reached the checkpoints late. The fix is to check at every entrance, send the news right away and mark each copy with a version. Then a checker knows if its copy is old. Your teammate may ask if one entrance is enough. It isn't, because replies, mentions and alerts are all separate doors. Every one needs the same list.\nWhen you explain a safety rule, name each door and say how it learns of a change. A door you forget is a door left open.",
 "pre:edge-cases-and-exceptions": "Finally, you'll see what the new design still can't do, and what can go wrong with it. You'll look at old alerts, new accounts and more than one region. Which gaps need more than code?",
-"edge-cases-and-exceptions": "Every promise has a boundary, and you should say it honestly. A block starts from now, so it can't undo the past. And some abuse needs product rules, not faster messages.\nFor example, a shop bans a troublemaker, and the staff are very strict about it. That can't erase what he shouted yesterday. It also won't stop him sending a friend instead. The ban is still useful, but the shop needs other rules too.\nNow, another example, from work. Suppose you keep a version mark for blocked users, so servers know when their copies are old. One day, those marks are lost. Every server plays safe and reloads at once. That keeps users protected, but it can swamp the service holding the blocks. So you limit how fast servers reload, and let some ask about single pairs meanwhile. Later, you add a second region. Now a block made in one place must hold in the other, and distance makes that harder. Every one of these cases is easier to handle if you've written it down before someone's harmed by it.\nSay clearly where your promise begins and ends. Then ask what happens if your helper data disappears, and whether the safe fallback can survive the load."
+"edge-cases-and-exceptions": "Every promise has a boundary, and you should say it honestly. A block starts from now, so it can't undo the past. And some abuse needs product rules, not faster messages.\nFor example, a shop bans a troublemaker, and the staff are very strict about it. That can't erase what he shouted yesterday. It also won't stop him sending a friend instead. The ban is still useful, but the shop needs other rules too.\nNow, another example, from work. Suppose you keep a version mark for blocked users, so servers know when their copies are old. One day, those marks are lost. Every server plays safe and reloads at once. That keeps users protected, but it can swamp the service holding the blocks. So you limit how fast servers reload, and let some ask about single pairs meanwhile. Later, you add a second region. Now a block made in one place must hold in the other, and distance makes that harder. Every one of these cases is easier to handle if you've written it down before someone's harmed by it.\nSay clearly where your promise begins and ends. Then ask what happens if your helper data disappears, and whether the safe fallback can survive the load.",
+"tone:1-the-scene-and-the-scale-numbers": "l",
+"tone:2-the-architecture-before-it-breaks": "c",
+"tone:step-1-reproduce-the-broken-promise": "c",
+"tone:step-2-consumer-lag-per-partition": "c",
+"tone:step-4-how-late-were-blocks-and-for-whom": "c",
+"tone:the-root-cause": "k",
+"tone:the-architecture-after-the-fix": "c",
+"tone:the-maths-step-by-step": "c",
+"tone:previously-on-sangam": "n",
+"tone:3-the-mistake-and-the-war-room": "c",
+"tone:step-5-why-her-and-why-healthy-partitions-leaked-too": "c",
+"tone:red-herring-the-trending-hot-key": "q",
+"tone:phase-a-stop-the-bleeding": "t",
+"tone:phase-b-the-permanent-fix": "c",
+"tone:in-plain-english": "k",
+"tone:edge-cases-and-exceptions": "n"
 }

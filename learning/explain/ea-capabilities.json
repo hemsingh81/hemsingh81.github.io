@@ -32,5 +32,22 @@
 "pre:the-microsoft-and-azure-ecosystem": "A map kept only in slides soon drifts away from the truth. You'll learn how linking it to everyday Azure tools can keep it alive and turn boxes into cost figures.",
 "the-microsoft-and-azure-ecosystem": "If nobody touches the map in daily work, it goes stale. So you connect each ability to the systems and teams that serve it. Tags on cloud resources are one way. A tag is a small label you attach to a resource.\nFor example, luggage at a coach station works this way. Each bag gets a label with a destination. Staff can then count all the bags for one town, even on different coaches. A bag with no label can't be counted anywhere, so it sits in a corner.\nAnd another example. Say finance asks what order tracking costs at your company. Your resources are tagged with the ability, the application and the team. So a cost report can group spending by the ability tag, and you get a real figure. Some resources have no tag, and some shared ones serve many abilities. You say that openly, and estimate the shared part by a simple rule. To stop the gap growing, you add a policy that checks new resources for tags. You also keep the list of allowed names short, so people spell them the same way.\nSo pick a few tags, make them required, and check monthly which spending still has no name.",
 "pre:war-stories": "Here are some stories of maps that went wrong. You'll learn one simple test for your own map, and why a colour on a slide can upset people.",
-"war-stories": "If your top boxes are department names, you've drawn the org chart. It breaks at the next reshuffle, and nobody bothers to fix it. A capability map should survive people moving desks.\nHere's an example. A supermarket puts signs like bread, dairy and cleaning above its aisles. New managers can arrive every year and the signs stay. If the signs showed each manager's name, shoppers would be lost after every staff change. Bread stays bread, whoever is in charge of it.\nLet's take another example. Suppose you colour a health map and mark one team's area red, then send it to all leaders. The manager there sees it first in a big meeting. He feels attacked and questions your numbers instead of the problem. You could have shown him first, explained the scoring and asked what you missed. He might know about a fix already planned. Then the red box becomes a shared request for help. The facts stay the same, but the reaction is very different. People help fix a picture they had a chance to check.\nSo test your map with one question, would it still be right after a reorganisation? And never surprise an owner with a red box."
+"war-stories": "If your top boxes are department names, you've drawn the org chart. It breaks at the next reshuffle, and nobody bothers to fix it. A capability map should survive people moving desks.\nHere's an example. A supermarket puts signs like bread, dairy and cleaning above its aisles. New managers can arrive every year and the signs stay. If the signs showed each manager's name, shoppers would be lost after every staff change. Bread stays bread, whoever is in charge of it.\nLet's take another example. Suppose you colour a health map and mark one team's area red, then send it to all leaders. The manager there sees it first in a big meeting. He feels attacked and questions your numbers instead of the problem. You could have shown him first, explained the scoring and asked what you missed. He might know about a fix already planned. Then the red box becomes a shared request for help. The facts stay the same, but the reaction is very different. People help fix a picture they had a chance to check.\nSo test your map with one question, would it still be right after a reorganisation? And never surprise an owner with a red box.",
+"tone:boundaries-trade-offs-and-anti-patterns": "s",
+"tone:the-organisational-crisis": "l",
+"tone:what-a-capability-is-and-what-it-isn-t": "c",
+"tone:levels-l1-l2-l3": "n",
+"tone:core-supporting-and-generic-not-all-capabilities-are-equal": "c",
+"tone:value-streams-how-the-blocks-line-up-for-a-customer": "n",
+"tone:mapping-capabilities-to-applications": "c",
+"tone:heatmaps-colouring-the-map": "n",
+"tone:capability-based-planning-and-investment-decisions": "c",
+"tone:conway-s-law-your-systems-copy-your-org-chart": "c",
+"tone:team-topologies-in-one-page": "n",
+"tone:aligning-nexacorp-s-22-teams-to-value-streams": "n",
+"tone:template-1-the-nexacorp-capability-map-l1-to-l3": "c",
+"tone:template-4-the-team-topology-map": "n",
+"tone:template-5-the-capability-one-pager": "c",
+"tone:the-microsoft-and-azure-ecosystem": "s",
+"tone:war-stories": "l"
 }

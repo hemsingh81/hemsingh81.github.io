@@ -32,5 +32,22 @@
 "pre:aks-vs-aca-quick-matrix": "Now comes a quick comparison of two ways to run containers on Azure. You'll learn which questions decide between them, and why more control isn't automatically better.",
 "aks-vs-aca-quick-matrix": "One gives you the full Kubernetes system, with its power and its chores. The other gives you apps and versions, and Azure does the upkeep. So the real question is what you need that only the first can give.\nFor example, renting a serviced flat, the cleaning and repairs are done for you. You can't knock down a wall. Owning a house, you can change anything, and you also fix the roof yourself. Neither is better until you know what you'll actually do there.\nNow, another example, from work. A three person team builds an internal expenses tool with a web page and a background worker. The managed platform does both, with scaling to zero at night. They'd spend their weeks on features. Another company needs a custom operator, special network rules and its own machine types. Only full Kubernetes gives that, so they accept the upgrades and staff it needs. Picking it just for a career badge would be a costly mistake. You can also mix them, if you have a good reason. Some parts run on the simple platform, and one special part runs on the cluster. Just remember that you'll then have two ways of working, and your team has to learn and watch both.\nList the features you truly need. If none requires full Kubernetes, choose the simpler platform.",
 "pre:rules-of-thumb": "To finish, there's a set of short habits to check before a design or a release. You'll learn the thinking behind the main ones, so you can apply them to cases no list covers.",
-"rules-of-thumb": "Good habits protect you when you're tired or in a hurry. Most of them shrink what can go wrong: smaller images, less power for the app, copies spread apart. A rule you understand is one you won't skip.\nFor example, a pilot reads a checklist before every flight, even after years. It's not that she's forgotten how to fly. It's that one missed switch can matter a lot, and a list never gets tired. Your release list works the same way.\nHere's a second example. Before launch, a team runs three copies of its login service and feels safe. A check asks where they are, and all sit in one zone. A zone problem would take them all down, so they spread them out. The same review finds an image with a shell and many tools inside, running as root. They switch to a slimmer one. It starts faster, and an attacker finds much less to use. You won't remember every line, and you don't need to. Keep the list near your release steps, and add to it after each incident. When a rule no longer fits your system, talk about it openly and change it, instead of quietly skipping it.\nFor each habit, ask what bad day it prevents. If you can't answer, find out before you skip it."
+"rules-of-thumb": "Good habits protect you when you're tired or in a hurry. Most of them shrink what can go wrong: smaller images, less power for the app, copies spread apart. A rule you understand is one you won't skip.\nFor example, a pilot reads a checklist before every flight, even after years. It's not that she's forgotten how to fly. It's that one missed switch can matter a lot, and a list never gets tired. Your release list works the same way.\nHere's a second example. Before launch, a team runs three copies of its login service and feels safe. A check asks where they are, and all sit in one zone. A zone problem would take them all down, so they spread them out. The same review finds an image with a shell and many tools inside, running as root. They switch to a slimmer one. It starts faster, and an attacker finds much less to use. You won't remember every line, and you don't need to. Keep the list near your release steps, and add to it after each incident. When a rule no longer fits your system, talk about it openly and change it, instead of quietly skipping it.\nFor each habit, ask what bad day it prevents. If you can't answer, find out before you skip it.",
+"tone:pod-security-admission-levels": "s",
+"tone:versions-tiers-and-dates": "n",
+"tone:kubectl-by-task": "c",
+"tone:az-aks-commands": "n",
+"tone:pod-status-decoder": "n",
+"tone:exit-codes": "c",
+"tone:pending-reasons": "n",
+"tone:evictions-and-preemption": "s",
+"tone:probe-rules": "c",
+"tone:resource-rules": "c",
+"tone:the-termination-sequence": "s",
+"tone:cni-chooser": "n",
+"tone:ingress-and-gateway-chooser": "n",
+"tone:autoscaler-comparison": "n",
+"tone:secrets-identity-and-storage-quick-picks": "n",
+"tone:aks-vs-aca-quick-matrix": "n",
+"tone:rules-of-thumb": "k"
 }

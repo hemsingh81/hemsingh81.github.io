@@ -32,5 +32,22 @@
 "pre:azure-infrastructure-security-and-governance": "Next, you'll see the cloud groundwork around a database, such as private networking and recovery after disaster. It can seem far from tables and queries. You'll learn why a move to a new database depends on it.",
 "azure-infrastructure-security-and-governance": "A database can be perfectly designed and still be unreachable. The network has to find it, the right identities need access, and you need a plan for failure. Without these, a clean migration can stop on the day of the switch.\nFor instance, think about moving your shop to a new building. The shelves may be ready and neatly filled. But if the post office still has your old address, deliveries go to an empty room. Finding the address is like the name lookup your network does, which turns a server name into a location.\nNow, another example, from work. Suppose you move your app to a new database and close its public door. In testing from your laptop, it looked fine. After the switch, the app can't connect. Its server still gets the old public answer for the database name, not the private one. So you check what that name returns from the app's own network before you lock anything. You also write down how to go back. Going back can be hard, because new data has already arrived.\nBefore any switch, test the connection from where the app really runs, and know your way back.",
 "pre:master-table-of-contents": "Finally, you'll get the list of all the pages in this track. You'll learn how the chapters build on each other, and how to choose your path. You don't have to read it like a novel.",
-"master-table-of-contents": "A contents list is a tool for deciding where to start. The early chapters explain how data sits on disk and how indexes work. Later ones lean on those ideas. If you skip the base, a later fix can look like magic.\nFor example, in a hospital, the signs at the entrance don't ask you to visit every ward. You read them, find the room you need, and go there. But a new nurse walks the whole building once, so nothing surprises her later. You can use this list in both ways. Pick your room, or take the full tour.\nHere's a second example. Suppose you're on call, and users report that checkout hangs now and then. You find blocked transactions piling up. So you jump to the chapter on locking and deadlocks, where two tasks wait on each other. If a word there puzzles you, step back to the storage chapter. And if you're simply new to databases, start at the first chapter and go in order. Keep the cheat sheet open for quick facts.\nStart with the problem you have today, but go back to the basics whenever a fix doesn't make sense."
+"master-table-of-contents": "A contents list is a tool for deciding where to start. The early chapters explain how data sits on disk and how indexes work. Later ones lean on those ideas. If you skip the base, a later fix can look like magic.\nFor example, in a hospital, the signs at the entrance don't ask you to visit every ward. You read them, find the room you need, and go there. But a new nurse walks the whole building once, so nothing surprises her later. You can use this list in both ways. Pick your room, or take the full tour.\nHere's a second example. Suppose you're on call, and users report that checkout hangs now and then. You find blocked transactions piling up. So you jump to the chapter on locking and deadlocks, where two tasks wait on each other. If a word there puzzles you, step back to the storage chapter. And if you're simply new to databases, start at the first chapter and go in order. Keep the cheat sheet open for quick facts.\nStart with the problem you have today, but go back to the basics whenever a fix doesn't make sense.",
+"tone:sunday-what-you-write-in-the-incident-review": "t",
+"tone:azure-infrastructure-security-and-governance": "s",
+"tone:friday-19-50-it-s-only-a-sale": "l",
+"tone:20-03-one-hundred-per-cent-log-io": "t",
+"tone:saturday-09-00-the-questions-nobody-could-answer": "q",
+"tone:the-premise": "c",
+"tone:the-crisis-map": "l",
+"tone:before-four-engines-chosen-one-crisis-at-a-time": "l",
+"tone:after-the-same-four-jobs-each-on-a-shape-that-fits": "l",
+"tone:the-order-model-as-data": "c",
+"tone:where-the-50-billion-rows-live": "c",
+"tone:the-5-step-loop": "c",
+"tone:the-cross-link-map": "c",
+"tone:storage-engine-and-data-model-foundations": "n",
+"tone:consistency-replication-and-sharding": "n",
+"tone:services-messaging-and-change-data-capture": "n",
+"tone:master-table-of-contents": "n"
 }

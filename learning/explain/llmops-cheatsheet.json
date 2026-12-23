@@ -32,5 +32,22 @@
 "pre:the-governance-mapping-table": "Auditors may ask about several rule sets at once. You'll learn how one control can serve three of them, and what kind of proof you should keep for it.",
 "the-governance-mapping-table": "Three names come up often. One is a risk framework, one a certifiable management standard and one a law in the European Union. They ask overlapping things. So you describe each control once, map it to all three, and keep evidence. The legal duties depend on how risky the system is. The easy trap is to prepare for each audit separately. Then the same work is done three times, and the three stories slowly stop matching each other.\nFor instance, you keep one folder of vaccine records for your child. The school, the travel clinic and the doctor each ask different questions. You don't create three folders. You show the right page to each, and it must be kept up to date.\nHere's another example. A company lists every AI system it runs, with an owner and a risk level. That single register helps with mapping and managing risk. It supports the standard's planning work. For a high-risk system, it feeds the technical documents the law requires. Without it, each audit becomes a hunt through emails. But a register nobody updates is worse than it looks, because it claims control you don't have.\nMap each control once, and name its owner and evidence. Ask legal experts which duties apply to your system.",
 "pre:rules-of-thumb": "To finish, here are short rules to use in any review. You'll learn why a few hand-tried prompts prove little, and why a small change in a score may mean nothing at all.",
-"rules-of-thumb": "These rules guard against fooling yourself. Know which test set a release passed. Use exact matching only for exact things, like amounts and dates. Remember that scores have noise. With a few hundred cases, a one point change can be pure chance, so compare versions on the same cases. Also, look at the pass rate as well as the average, because the average can hide the few customers who get the worst answers.\nFor example, you weigh yourself on two mornings and see a tiny change. You don't start a new diet. Scales wobble, and so do scores. You look for a change bigger than the wobble, measured on the same scale.\nNow, another example, from work. In a release meeting, someone says they tried twenty prompts and the new one is clearly better. You ask which test set and version it passed. There isn't one yet. So you run both versions on several hundred saved cases, including real, generated and attack cases. You compare them case by case, and you keep those cases out of the prompt. Otherwise the model has seen the exam in advance.\nBefore you believe an improvement, ask how many cases, which version, and whether the difference is bigger than the noise."
+"rules-of-thumb": "These rules guard against fooling yourself. Know which test set a release passed. Use exact matching only for exact things, like amounts and dates. Remember that scores have noise. With a few hundred cases, a one point change can be pure chance, so compare versions on the same cases. Also, look at the pass rate as well as the average, because the average can hide the few customers who get the worst answers.\nFor example, you weigh yourself on two mornings and see a tiny change. You don't start a new diet. Scales wobble, and so do scores. You look for a change bigger than the wobble, measured on the same scale.\nNow, another example, from work. In a release meeting, someone says they tried twenty prompts and the new one is clearly better. You ask which test set and version it passed. There isn't one yet. So you run both versions on several hundred saved cases, including real, generated and attack cases. You compare them case by case, and you keep those cases out of the prompt. Otherwise the model has seen the exam in advance.\nBefore you believe an improvement, ask how many cases, which version, and whether the difference is bigger than the noise.",
+"tone:retrieval-metrics": "n",
+"tone:generation-and-rag-metrics": "n",
+"tone:cohen-s-kappa": "c",
+"tone:judge-bias-mitigations": "n",
+"tone:agent-metrics": "n",
+"tone:safety-metrics": "s",
+"tone:latency-metrics": "n",
+"tone:cost-metrics": "n",
+"tone:drift-and-statistics": "n",
+"tone:the-evaluator-chooser": "n",
+"tone:gate-thresholds": "n",
+"tone:rollout-patterns": "n",
+"tone:the-otel-genai-attribute-table": "n",
+"tone:guardrail-layers": "c",
+"tone:finops-levers": "s",
+"tone:the-governance-mapping-table": "n",
+"tone:rules-of-thumb": "k"
 }

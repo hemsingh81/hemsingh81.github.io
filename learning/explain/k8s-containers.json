@@ -32,5 +32,22 @@
 "pre:production-yaml-and-commands": "It's time to see how the ideas so far turn into real files and checks. You won't need to remember the syntax. Listen for why the safe way should also be the easy way for every developer.",
 "production-yaml-and-commands": "Good settings help only if every service uses them. So you put them in a template, with a slim image, a normal user and a fixed image fingerprint. Then a new service starts safe by default, without each person having to remember.\nLet's take an example. A hospital keeps a prepared kit for taking blood. The clean needle, the label and the gloves are all inside. A tired nurse doesn't gather them one by one. The kit is your service template.\nAnd another example. A new developer creates a shipping service by copying the standard template. It already runs as a normal user, sets resource requests and uses a private registry. She changes only the app name and code. A colleague then deploys using a tag, and a later push changes what that tag means. The template's checks catch it, because it expects the fingerprint. But copying blindly has a limit. Settings tuned for small services may not suit a big one, so you measure first. You should also review the template from time to time. Base images get fixes and advice changes. Then one careful change to the template can improve every service. You won't need to chase each team.\nPut the safe choices in the template, check them automatically, and adjust only with a measured reason.",
 "pre:war-stories": "To finish, you'll hear short stories about two easy mistakes. One made every update drop requests, and the other broke image downloads. Listen for the small detail that caused each one.",
-"war-stories": "When a container stops, the signal goes to the first process. If that's a shell script that doesn't pass it on, your app never hears it and gets killed later. And when you lock a network door, check that every user of it still has a way in.\nFor example, a school calls the end of the day by telling one monitor, who's meant to tell the class. If the monitor just sits there, the pupils keep working until the caretaker switches off the lights. The monitor is the shell script.\nLet's take another example. A team wraps its start command in a little script to set a few values. Every update then takes much longer, and some requests fail. You'd blame the app, but it never received the stop message. Letting the script hand over to the app, or setting values in the pod file, fixes it. In the other story, a private connection was added for one network only, and another network could no longer pull. Running pods looked fine, until a new one was needed.\nCheck that your app is the one that gets the stop signal, and test a fresh pull after network changes."
+"war-stories": "When a container stops, the signal goes to the first process. If that's a shell script that doesn't pass it on, your app never hears it and gets killed later. And when you lock a network door, check that every user of it still has a way in.\nFor example, a school calls the end of the day by telling one monitor, who's meant to tell the class. If the monitor just sits there, the pupils keep working until the caretaker switches off the lights. The monitor is the shell script.\nLet's take another example. A team wraps its start command in a little script to set a few values. Every update then takes much longer, and some requests fail. You'd blame the app, but it never received the stop message. Letting the script hand over to the app, or setting values in the pod file, fixes it. In the other story, a private connection was added for one network only, and another network could no longer pull. Running pods looked fine, until a new one was needed.\nCheck that your app is the one that gets the stop signal, and test a fresh pull after network changes.",
+"tone:boundaries-trade-offs-and-anti-patterns": "s",
+"tone:the-cluster-crisis": "l",
+"tone:a-container-is-a-process-in-a-costume": "c",
+"tone:linux-namespaces-what-a-process-can-see": "c",
+"tone:cgroups-v2-what-a-process-can-use": "c",
+"tone:overlayfs-how-layers-become-a-root-filesystem": "c",
+"tone:oci-the-three-specs-that-made-containers-portable": "c",
+"tone:containerd-the-shim-and-runc-who-actually-starts-your-process": "c",
+"tone:containers-vs-virtual-machines": "n",
+"tone:root-in-a-container-vs-a-real-breakout": "s",
+"tone:building-small-images-multi-stage-net-10": "c",
+"tone:chiseled-and-distroless-images": "c",
+"tone:image-scanning-what-it-finds-and-what-it-misses": "s",
+"tone:azure-container-registry-for-cloudcart": "n",
+"tone:aks-vs-azure-container-apps-lens": "n",
+"tone:production-yaml-and-commands": "c",
+"tone:war-stories": "s"
 }

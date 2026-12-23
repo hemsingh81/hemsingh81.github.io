@@ -165,12 +165,100 @@
   const TOPIC = { area: "topic", move: true };
   const explanation = (el, text, first, more = TOPIC) => [{ el, say: first, gap: 0.3, ex: true, top: true, brk: true, ...more }, ...talk(el, text, { gap: 0.9, ...more })];
   const intro = (el, text) => talk(el, text, { gap: 0.8, pre: true, area: "topic" });
+  /* Tone: how a sentence is said. A teacher slows down for the main point, lowers the voice for a danger and lifts it for a
+     question. The topic's own tone comes from the page's texts ("tone:<topic>", made by the voice-tone skill) and is used at
+     half strength; a sentence that shows its tone itself comes first.
+     mix: which voice's melody is mixed in, for women's and men's voices; the voice itself stays the same person */
+  const TONES = {
+    w: { name: "warm", f: ["af_heart", 0.4], m: ["bm_fable", 0.35], pace: 0.98, rate: 0.98, pitch: 1.04 },
+    l: { name: "lively", f: ["af_sarah", 0.5], m: ["am_fenrir", 0.5], pace: 1.03, rate: 1.04, pitch: 1.1 },
+    q: { name: "curious", f: ["af_sarah", 0.4], m: ["am_puck", 0.45], pace: 0.98, rate: 0.98, pitch: 1.1, gap: 0.25 },
+    t: { name: "tense", f: ["af_kore", 0.5], m: ["am_fenrir", 0.55], pace: 1.05, rate: 1.06, pitch: 0.97 },
+    c: { name: "calm", f: ["af_nicole", 0.25], m: ["am_onyx", 0.3], pace: 0.97, rate: 0.94, pitch: 0.98 },
+    s: { name: "serious", f: ["af_nicole", 0.4], m: ["am_onyx", 0.5], pace: 1, rate: 0.92, pitch: 0.9, wait: 0.25 },
+    k: { name: "main point", f: ["af_nicole", 0.3], m: ["am_onyx", 0.35], pace: 0.93, rate: 0.9, pitch: 0.95, wait: 0.35, gap: 0.3 },
+  };
+  const CUES = [
+    ["q", /\?["”')]*$/],
+    ["k", /^(so,? |and |but |now,? )?(please )?(remember|keep this|the (main|key|most important|important|big) (point|idea|thing|lesson|message)|in (one|a single) sentence|in short|the lesson|that's the (cause|root|lesson|whole idea|main)|here's the (point|key))\b/i],
+    ["s", /^(but |so,? |and )?(be careful|careful|be warned|watch out|warning|caution|danger|the (danger|risk|trap)|never |don't ever|a common mistake|this is dangerous)|\b(very dangerous|must never)\b/i],
+    ["l", /^(so,? |now,? |and )?(imagine|picture (a|an|the|this|your)|think of|for (example|instance)|let's (say|imagine|play)|suppose|here's (an|a|another) (example|story|picture))\b|!["”')]*$/i],
+    ["w", /^(hello|welcome|well done|great|good (work|job)|don't worry|that's (normal|fine|okay)|take a short break|you can do)\b|\bwell done\b/i],
+  ];
+  const cue = (say) => (CUES.find(([, r]) => r.test(say)) || [])[0];
+  const setTones = (pane, items) => {
+    const moods = new Map(), prose = pane.querySelector(".prose"), seen = {}, why = (prose && prose.why) || {}; let up = "n";
+    if (prose) prose.querySelectorAll("h2, h3").forEach((h) => {
+      const n = seen[h.id] = (seen[h.id] || 0) + 1, own = why["tone:" + h.id.replace(/^h-/, "") + (n > 1 ? "~" + n : "")];
+      if (h.tagName === "H2") up = own || "n";
+      moods.set(h, own || up);
+    });
+    let mood = "n", n = 0;
+    items.forEach((it) => {
+      const m = moods.get(it.el);
+      if (m && !it.ex) { mood = m; n = 0; }
+      if (mood === "q" && !it.ex && n++ > 1) mood = "n";              // curious for the question, not for the whole answer
+      const c = cue(it.say), base = it.ex ? (m === "q" ? "n" : m || mood) : mood;
+      it.tone = c || (base !== "n" ? base : ""); it.force = c ? 1 : 0.5;
+      const t = c && TONES[c];
+      if (t && t.wait && it.top) it.wait = (it.wait || 0) + t.wait;
+      if (t && t.gap && it.gap < 1) it.gap += t.gap;
+    });
+  };
+  // Who speaks? In a story, words in quotation marks get the voice of the person who says them.
+  // cast: name → "w3" or "m1", a woman's or a man's voice and its number (explain/cast.json, made by the voice-tone skill)
+  let cast = {};
+  const SAYS = "(?:says|asks|said|asked|whispers|writes|answers|shouts|adds|laughs|calls|reads|replies|explains|repeats|murmurs|sighs|wrote|answered|begins|admits|agrees|suggests|offers|thinks)";
+  const AFTER = new RegExp(`^\\s*(?:${SAYS}\\s+(?:(?:the|an?|his|her|Dr)\\s+)?(\\p{L}+)|(?:the\\s+)?(\\p{L}+)\\s+${SAYS}\\b)`, "u"), BEFORE = new RegExp(`(\\p{L}+)\\s+${SAYS}(?:\\s+[\\p{L}]+){0,4}[,:]?\\s*$`, "u");
+  const lastOf = {};
+  const speech = (text) => {
+    const out = []; let who = null, m, told = 0;
+    if (cfg.people === false) return out;
+    // "He says" means the man that the story named last: "Narottam closes his eyes. '…,' he says."
+    const names = (s) => { for (const x of s.matchAll(/(?:^|[.!?"”]\s+)(?:The\s+)?(\p{L}+)/gu)) { const n = x[1].toLowerCase(); if (cast[n]) lastOf[cast[n][0]] = n; } };
+    if (!text.includes('"')) { names(text); return out; }
+    const re = /"[^"]{4,}"/g;
+    const known = (n) => { if (!n) return null; n = n.toLowerCase(); if (n === "he" || n === "she") return lastOf[n === "he" ? "m" : "w"] || null; return cast[n] ? n : null; };
+    while ((m = re.exec(text))) {
+      names(text.slice(told, m.index)); told = m.index + m[0].length;
+      if (!/[.,!?…:]"$/.test(m[0])) continue;                          // only a word in quotation marks, not speech
+      const end = m.index + m[0].length, a = text.slice(end, end + 70).match(AFTER), b = text.slice(Math.max(0, m.index - 70), m.index).match(BEFORE);
+      who = known(a && (a[1] || a[2])) || known(b && b[1]) || who;
+      if (!who) continue;
+      lastOf[cast[who][0]] = who; out.push([m.index, end, who]);
+    }
+    names(text.slice(told));
+    return out;
+  };
+  // A chat of the team in a story: one message after the other, each in its own voice
+  const LEADS = ["Let's read what the team writes.", "And this is the chat of the team.", "Here's what they write to each other."];
+  const chat = (el, nth) => {
+    const text = nodesOf(el).map((n) => n.data).join(""), msgs = []; let at = 0;
+    text.split("\n").forEach((l) => {
+      const m = l.match(/^([a-z][\w.-]*)(\s+\d{1,2}:\d\d\s+)(\S.*)$/), last = msgs[msgs.length - 1];
+      if (m) msgs.push({ who: m[1].split(".")[0].toLowerCase(), n: [at, at + m[1].length], s: at + m[1].length + m[2].length, e: at + l.length });
+      else if (last && last.e === at - 1 && /^\s{6,}\S/.test(l)) last.e = at + l.length;
+      at += l.length + 1;
+    });
+    if (msgs.length < 4) return null;
+    const met = new Set(), out = [{ el, say: LEADS[nth % LEADS.length], gap: 0.6, solo: true }];
+    msgs.forEach((x) => {
+      const say = tidy(speak(text.slice(x.s, x.e).replace(/\s+/g, " ").trim()));
+      if (!/[\p{L}\p{N}]/u.test(say)) return;
+      if (!met.has(x.who)) out.push({ el, s: x.n[0], e: x.n[1], say: x.who[0].toUpperCase() + x.who.slice(1) + ".", gap: 0.15, top: true });
+      met.add(x.who);
+      out.push({ el, s: x.s, e: x.e, say: /[.!?]$/.test(say) ? say : say + ".", gap: 0.4, top: true, who: x.who });
+    });
+    return out;
+  };
   const build = (pane) => {
-    const items = [], T = teacher(); let section = "", nList = 0;
+    const items = [], T = teacher(); let section = "", nList = 0, nChat = 0; lastOf.w = lastOf.m = null;
     const add = (el, gap, { before = "", from = null, as = null, brk = false } = {}) => {
       const text = (from || nodesOf(el)).map((n) => n.data).join("");
       const off = from && from.length ? nodesOf(el).slice(0, nodesOf(el).indexOf(from[0])).reduce((a, n) => a + n.data.length, 0) : 0;
-      const parts = cut(text).map(([s, e]) => ({ s: s + off, e: e + off, say: speak(text.slice(s, e)) })).filter((x) => /[\p{L}\p{N}]/u.test(x.say));
+      let from0 = 0; const ranges = [], piece = (s, e, who) => { if (e > s) cut(text.slice(s, e)).forEach(([a, b]) => ranges.push([a + s, b + s, who])); };
+      speech(text).forEach(([s, e, who]) => { piece(from0, s); piece(s, e, who); from0 = e; }); piece(from0, text.length);
+      const parts = ranges.map(([s, e, who]) => ({ s: s + off, e: e + off, who, say: speak(text.slice(s, e)) })).filter((x) => /[\p{L}\p{N}]/u.test(x.say));
       parts.forEach((x, i) => {
         if (!i) { x.say = as ? as(x.say) : run(LABELS, x.say); x.top = true; x.brk = brk; }
         if (!i && before) x.say = join(before, x.say);
@@ -209,7 +297,7 @@
     const walk = (el) => {
       if (el.matches(NOT_TEXT) || el.hidden) return;
       const t = el.tagName;
-      if (/^H[1-6]$/.test(t)) flush(el);
+      if (/^H[1-6]$/.test(t)) { flush(el); lastOf.w = lastOf.m = null; }
       if (why.has(el)) due = el;
       if (/^H[1-6]$/.test(t)) {
         add(el, 0.65, { brk: true, as: (x) => heading(x, t === "H2", T) });
@@ -217,6 +305,9 @@
         return;
       }
       if (t === "P") return el.querySelector("figure") ? [...el.children].forEach(walk) : add(el, 0.45);
+      if (t === "PRE") {
+        const c = chat(el, nChat); if (c) { nChat++; return void items.push(...c); }
+      }
       if (t === "PRE") return void items.push({ el, say: T.code(), gap: 1.2, solo: true });
       if (t === "FIGURE" || el.matches(".figure")) {
         const b = blk.get(el);
@@ -284,6 +375,7 @@
     });
     flush();
     items.forEach((x) => { x.say = tidy(x.say); });
+    setTones(pane, items);
     const end = pane.querySelector(".done-box");
     if (end) items.push({ el: end, say: "And that's the end of this chapter. Well done! If it's clear to you, mark it as done, and I'll see you in the next one.", gap: 0.3, brk: true });
     return items;
@@ -345,6 +437,7 @@
   const light = (it) => {
     unlight();
     if (it.step != null) return movie.show(it.step);
+    if (it.demo) return shade(null);
     for (let d = it.el.closest("details"); d; d = d.parentElement.closest("details")) if (it.el.tagName !== "SUMMARY" || d !== it.el.parentElement) d.open = true;
     const r = rangeOf(it);
     if (!it.ex && (it.s != null || it.el.tagName === "TR") && window.CSS && CSS.highlights) CSS.highlights.set("reading", new Highlight(r));
@@ -399,13 +492,39 @@
   // instead of starting again each time. The model sounds best at this length
   let groups = [];
   const size = (t) => t.length + 4 * (t.match(/\d/g) || []).length;       // a number takes longer to say than to write
+  // Which voice says it: you choose one for the page and one for the explanations; people in stories get their own
+  const WOMEN = ["af_heart", "af_sarah", "bf_emma", "af_kore", "af_aoede", "bf_isabella", "af_bella"], MEN = ["am_michael", "am_fenrir", "bm_george", "am_puck", "bm_fable"];
+  const teachN = () => (cfg.teach === "same" ? cfg.voice : cfg.teach || (cfg.voice === "bf_emma" ? "af_heart" : "bf_emma"));
+  const HE = /\b(daniel|rishi|aman|alex|arthur|fred|oliver|tom|male|guy|ryan|david|mark|george|james)\b/i;
+  const mainD = () => { const all = deviceVoices(); return all.find((x) => x.voiceURI === cfg.device) || all[0]; };
+  const teachD = () => { const all = deviceVoices(), m = mainD(); if (!m || cfg.teachD === "same") return m; return all.find((x) => x.voiceURI === cfg.teachD) || all.find((x) => x !== m && HE.test(x.name) !== HE.test(m.name)) || m; };
+  const personOf = (who) => { const c = cast[who] || (who.length % 2 ? "w" : "m") + who.charCodeAt(0) % 5; return [c[0], +c.slice(1) || 0]; };
+  const dress = () => items.forEach((it) => {
+    const t = cfg.tone !== false && TONES[it.tone], who = cfg.people !== false && it.who;
+    if (who) { const [k, n] = personOf(who), pool = (k === "w" ? WOMEN : MEN).filter((v) => v !== cfg.voice && v !== teachN()); it.nv = pool[n % pool.length]; }
+    else it.nv = it.voice || (it.ex ? teachN() : cfg.voice);
+    const mix = t && (/^.m/.test(it.nv) ? t.m : t.f);
+    it.mix = mix && mix[0] !== it.nv ? [mix[0], mix[1] * it.force] : null; it.pace = t ? 1 + (t.pace - 1) * it.force : 1;
+    it.vk = `${it.nv}|${it.mix || ""}|${it.pace}`;
+  });
+  // The same for the voices of this device: they can change their pitch and pace
+  const deviceFor = (it) => {
+    const all = deviceVoices(), t = cfg.tone !== false && TONES[it.tone], f = it.force || 0; let v = it.ex ? teachD() : mainD(), pitch = it.pitch || 1;
+    if (it.like) v = all.find((x) => it.like.test(x.name)) || v;
+    else if (cfg.people !== false && it.who) {
+      const [k, n] = personOf(it.who), pool = all.filter((x) => HE.test(x.name) === (k === "m")), rest = pool.filter((x) => x !== mainD());
+      const from = rest.length ? rest : pool.length ? pool : all; v = from[n % from.length]; pitch = [1, 1.14, 0.88, 1.06, 0.94][n % 5];
+    }
+    return { v, pitch: pitch * (t ? 1 + (t.pitch - 1) * f : 1), rate: t ? 1 + (t.rate - 1) * f : 1 };
+  };
   const regroup = () => {
+    dress();
     groups = [];
     items.forEach((it, k) => {
       const g = groups[groups.length - 1], p = items[k - 1], n = size(it.say) + 1;
       // A long sentence that was cut in parts stays together when it can
       const most = p && !it.top && !/[.!?:]["”')]*$/.test(p.say) ? 400 : 270;
-      if (!g || it.brk || it.wait || it.solo || p.solo || g.len + n > most || (it.top && g.len > 140)) groups.push({ a: k, b: k, len: n });
+      if (!g || it.brk || it.wait || it.vk !== p.vk || it.solo || p.solo || g.len + n > most || (it.top && g.len > 140)) groups.push({ a: k, b: k, len: n });
       else { g.b = k; g.len += n; }
       it.g = groups.length - 1;
     });
@@ -486,9 +605,9 @@
   const pump = () => {
     if (!ready || busy || mode !== "natural") return;
     const g = items[i].g;
-    for (const [k, m] of made) if (k < g - 3 || k > g + 6) { URL.revokeObjectURL(m.url); made.delete(k); }
-    for (let k = g; k < Math.min(groups.length, g + 4); k++) if (!made.has(k)) {
-      busy = true; worker.postMessage({ type: "say", id: k, gen, text: items.slice(groups[k].a, groups[k].b + 1).map((it) => it.say).join(" "), voice: items[groups[k].a].voice || cfg.voice }); return;
+    for (const [k, m] of made) if (k < g - 3 || k > g + 10) { URL.revokeObjectURL(m.url); made.delete(k); }
+    for (let k = g; k < Math.min(groups.length, g + 7); k++) if (!made.has(k)) {
+      busy = true; worker.postMessage({ type: "say", id: k, gen, text: items.slice(groups[k].a, groups[k].b + 1).map((it) => it.say).join(" "), voice: items[groups[k].a].nv, mix: items[groups[k].a].mix, pace: items[groups[k].a].pace }); return;
     }
   };
   const startWorker = () => {
@@ -540,7 +659,7 @@
   const next = () => {
     if (items[i] && items[i].ask) { pause(); note = "Your turn: choose A, B or C"; draw(); return movie.ask(); }     // a film waits for your answer
     if (i + 1 < items.length) return go(i + 1);
-    const m = movie; stop(); note = m ? "The end" : solo ? "That was the explanation." : pane && pane.matches(".prac-pane") ? "That is all of it." : "End of the chapter."; draw(); if (m) m.end(); };
+    const m = movie; stop(); note = m ? "The end" : items[i] && items[i].demo ? "Those were the voices" : solo ? "That was the explanation." : pane && pane.matches(".prac-pane") ? "That is all of it." : "End of the chapter."; draw(); if (m) m.end(); };
   const sound = (resume) => {
     const m = here();
     if (!m) return draw();
@@ -573,11 +692,10 @@
       early = false;
       if (mode === "natural") { sound(); pump(); return; }
       utter = new SpeechSynthesisUtterance(it.say);
-      const all = deviceVoices(), mine = all.find((x) => x.voiceURI === cfg.device) || all[0];
-      const v = (it.like && all.find((x) => it.like.test(x.name))) || mine;     // in a film, each person has an own voice
-      if (it.pitch) utter.pitch = it.pitch;
+      const { v, pitch, rate } = deviceFor(it);
+      utter.pitch = pitch;
       if (v) { utter.voice = v; utter.lang = v.lang; }
-      utter.rate = cfg.speed;
+      utter.rate = cfg.speed * rate;
       const t0 = spokenAt = performance.now();
       utter.onend = utter.onerror = (e) => {
         if (my !== token) return;
@@ -659,7 +777,7 @@
     note = "";
     if (startFilm) {
       const m = startFilm; startFilm = null; load(p); solo = true; movie = m;
-      items = m.steps.map((s, k) => { const c = m.cast[s.by] || {}; return { el: p, step: k, say: s.say, gap: s.gap, ask: s.ask, part: s.part, voice: c.voice, like: c.like, pitch: c.pitch, brk: true, top: true }; });
+      items = m.steps.map((s, k) => { const c = m.cast[s.by] || {}; return { el: p, step: k, say: s.say, gap: s.gap, ask: s.ask, part: s.part, tone: s.tone || cue(s.say), force: 1, voice: c.voice, like: c.like, pitch: c.pitch, brk: true, top: true }; });
       regroup();
     }
     if (movie && !startAt && !startEx) {
@@ -669,7 +787,7 @@
     }
     if (startEx) {
       const h = startEx, b = talks(p).get(h), text = b ? `${b.b}\n${b.a}` : explains(p).get(h); startEx = null;
-      if (text) { load(p); solo = true; items = explanation(h, text, "Let me explain this one.", b ? { see: true, area: "block", fig: b.type === "fig" } : TOPIC); regroup(); }
+      if (text) { load(p); solo = true; items = explanation(h, text, "Let me explain this one.", b ? { see: true, area: "block", fig: b.type === "fig" } : TOPIC); setTones(p, items); regroup(); }
       if (mode === "natural" && !worker) startWorker();
       return text ? go(0) : draw();
     }
@@ -721,8 +839,17 @@
       <button type="button" data-p="fwd" aria-label="Forward 10 seconds" title="Forward 10 seconds">${ICO.fwd}</button>
       <button type="button" data-p="next" aria-label="Next part" title="Next part">${ICO.nxt}</button>
       <button type="button" data-p="stop" aria-label="Stop" title="Stop">${ICO.stop}</button></div>
-      <div class="pl-opts"><select data-s="speed" aria-label="Reading speed">${[0.75, 0.85, 1, 1.15, 1.3, 1.5, 1.75, 2].map((n) => `<option value="${n}">${n}×</option>`).join("")}</select><select data-s="voice" aria-label="Voice"></select><button type="button" data-p="ex" aria-label="Explain each topic">💡<span> Explain</span></button></div></div>`;
+      <div class="pl-opts"><select data-s="speed" aria-label="Reading speed">${[0.75, 0.85, 1, 1.15, 1.3, 1.5, 1.75, 2].map((n) => `<option value="${n}">${n}×</option>`).join("")}</select><select data-s="voice" aria-label="Voice"></select><button type="button" data-p="ex" aria-label="Explain each topic">💡<span> Explain</span></button><button type="button" data-p="cast" aria-expanded="false" aria-controls="pl-cast" title="Voices and tone">🎭<span> Voices</span></button></div></div>`;
   document.body.append(box);
+  const panel = document.createElement("div");
+  panel.className = "pl-cast"; panel.id = "pl-cast"; panel.hidden = true; panel.setAttribute("role", "group"); panel.setAttribute("aria-label", "Voices and tone");
+  panel.innerHTML = `<p><b>Voices and tone</b><button type="button" data-c="close" aria-label="Close">✕</button></p>
+    <label>Reads the page <select data-c="read"></select></label>
+    <label>Explains it <select data-c="teach"></select></label>
+    <label class="on"><input type="checkbox" data-c="people"> People in the stories have their own voices</label>
+    <label class="on"><input type="checkbox" data-c="tone"> The tone changes with the topic</label>
+    <button type="button" data-c="try" class="try">▶ Hear the voices and tones</button>`;
+  document.body.append(panel);
   const $ = (s) => box.querySelector(s);
   const range = $(".pl-seek input"), hms = (s) => { s = Math.max(0, Math.round(s)); const h = s / 3600 | 0, m = (s % 3600) / 60 | 0, x = String(s % 60).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`; };
   const inWords = (s) => { const m = Math.round(s / 60); return m < 1 ? "less than a minute" : m === 1 ? "1 minute" : `${m} minutes`; };
@@ -754,7 +881,7 @@
     $(".pl-get").hidden = !asking; $(".pl-main").hidden = asking;
     ["stop", "back", "fwd"].forEach((p) => { $(`[data-p="${p}"]`).disabled = state === "stop"; });
     $('[data-p="prev"]').disabled = state === "stop" || !parts.length; $('[data-p="next"]').disabled = state === "stop" || !parts[partAt(i) + 1];
-    const msg = note || (loading ? (prog < 1 && !cfg.got ? `Downloading the voice… ${Math.round(prog * 100)}%` : "Getting the voice ready…") : waiting ? "One moment…" : state === "stop" ? (movie ? "Press play to watch" : "Listen to this chapter") : `${!on ? "Paused" : movie ? "🎬 Film" : items[i] && items[i].pre ? "🎯 What you'll learn" : items[i] && items[i].ex ? "💡 Explaining" + (items[i].lab ? " " + items[i].lab : "") : "Reading"}${drag ? partName(itemAt(+range.value)) : partName(i)}`);
+    const msg = note || (loading ? (prog < 1 && !cfg.got ? `Downloading the voice… ${Math.round(prog * 100)}%` : "Getting the voice ready…") : waiting ? "One moment…" : state === "stop" ? (movie ? "Press play to watch" : "Listen to this chapter") : `${!on ? "Paused" : movie ? "🎬 Film" : items[i] && items[i].demo ? "🎭 " + (items[i].tone ? "Tone: " + TONES[items[i].tone].name : items[i].who ? "A person in a story" : "The page") : items[i] && items[i].who ? "🗣 " + items[i].who[0].toUpperCase() + items[i].who.slice(1): items[i] && items[i].pre ? "🎯 What you'll learn" : items[i] && items[i].ex ? "💡 Explaining" + (items[i].lab ? " " + items[i].lab : "") : "Reading"}${drag ? partName(itemAt(+range.value)) : partName(i)}`);
     put(".pl-msg", msg); $(".pl-msg").title = msg;
     if (marksOf !== at) { marksOf = at; marks(); } else times();
     document.querySelectorAll(".listen-btn").forEach((l) => l.classList.toggle("on", on && !movie));
@@ -768,6 +895,11 @@
     if (canNatural) group("Natural voices", NATURAL.map(([v, l]) => opt("n:" + v, l)));
     group("Voices on this device", dev.map((v) => opt("d:" + v.voiceURI, v.name)));
     sel.value = mode === "natural" ? "n:" + cfg.voice : "d:" + (dev.some((v) => v.voiceURI === cfg.device) ? cfg.device : (dev[0] || {}).voiceURI);
+    const read = panel.querySelector('[data-c="read"]'), teach = panel.querySelector('[data-c="teach"]'), nat = mode === "natural";
+    read.innerHTML = sel.innerHTML; read.value = sel.value;
+    teach.textContent = ""; teach.append(opt("", "Chosen for you"), opt("same", "The same voice"), ...(nat ? NATURAL.map(([v, l]) => opt(v, l)) : dev.map((v) => opt(v.voiceURI, v.name))));
+    teach.value = (nat ? cfg.teach : cfg.teachD) || "";
+    panel.querySelector('[data-c="people"]').checked = cfg.people !== false; panel.querySelector('[data-c="tone"]').checked = cfg.tone !== false;
   };
   // Pinned: a bar along the bottom that takes its own space. Floating: stay inside the window, wherever it was dragged
   const place = (x, y) => {
@@ -804,7 +936,7 @@
     const was = state;
     quiet(); forget(); note = ""; heardC = heardT = 0;
     if (v.startsWith("n:")) { mode = "natural"; cfg.voice = v.slice(2); cfg.mode = "natural"; startWorker(); } else { mode = "device"; cfg.device = v.slice(2); cfg.mode = "device"; }
-    save(); clock();
+    save(); regroup();
     if (was === "play") go(i); else { if (was === "pause") state = "pause"; draw(); }
   };
   range.addEventListener("input", () => { drag = true; draw(); });
@@ -822,6 +954,31 @@
   const say = (k, text) => { if (!movie) return; if (text) { items[k].say = text; forget(); regroup(); } note = ""; go(k); };
   const explain = (h) => { unlock(); startAt = null; startEx = h; open(); };
   const close = () => { const f = movie || startFilm; stop(); startAt = startEx = startFilm = null; if (movie) { const m = movie; movie = null; m.closed(); pane = null; items = []; i = 0; solo = false; forget(); clock(); draw(); } box.hidden = true; place(cfg.x, cfg.y); if (f) greet(); };
+  const showCast = (on) => {
+    panel.hidden = !on; $('[data-p="cast"]').setAttribute("aria-expanded", on);
+    if (!on) return;
+    fillVoices(); const r = box.getBoundingClientRect(), up = r.top > panel.offsetHeight + 16;
+    panel.style.right = Math.max(10, innerWidth - r.right + 14) + "px"; panel.style.top = (up ? r.top - panel.offsetHeight - 8 : Math.min(r.bottom + 8, innerHeight - panel.offsetHeight - 8)) + "px";
+  };
+  // Say it again in the new way, from the same sentence
+  const again = () => { save(); const was = state; quiet(); forget(); regroup(); if (was === "play") go(i); else { state = was; draw(); } };
+  const TRY = [["", "This is the voice that reads the page to you."], ["w", "And I'm the one who explains it. Welcome!", 1], ["l", "Imagine a parcel that crows like a rooster!", 1], ["q", "Now, who would notice if nothing happens?", 1], ["c", "Let's go through this slowly, one step at a time.", 1], ["t", "Monday, twenty past four. The payment is taken, and nobody comes."], ["s", "Be careful. A missing step makes no noise.", 1], ["k", "Remember this: somebody must notice the silence.", 1], ["", "Hello! I'm a person in one of the stories.", 0, "w1"], ["", "And so am I. We all sound a little different.", 0, "m1"]];
+  const tryOut = () => {
+    const p = detail.querySelector(".pane"); if (!p) return;
+    unlock(); if (movie) return; quiet(); load(p); solo = true; panel.hidden = false;
+    items = TRY.map(([tone, say, ex, who]) => { if (who) cast["try-" + who] = who; return { el: p, demo: true, say, tone, force: 1, ex: !!ex, who: who && "try-" + who, gap: 0.6, top: true, brk: true }; });
+    regroup(); if (mode === "natural" && !worker) startWorker(); note = ""; go(0);
+  };
+  panel.addEventListener("click", (e) => { const c = (e.target.closest("button") || { dataset: {} }).dataset.c; if (c === "close") showCast(false); else if (c === "try") tryOut(); });
+  panel.addEventListener("change", (e) => {
+    const c = e.target.dataset.c, v = e.target.value;
+    if (c === "read") return pick(v), fillVoices();
+    if (c === "teach") cfg[mode === "natural" ? "teach" : "teachD"] = v; else cfg[c] = e.target.checked;
+    if (c === "people" && pane && !solo) { save(); return sync(); }
+    again();
+  });
+  document.addEventListener("pointerdown", (e) => { if (!panel.hidden && !e.target.closest(".pl-cast, .player")) showCast(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !panel.hidden) showCast(false); });
   box.addEventListener("click", (e) => {
     const b = e.target.closest("[data-p]"); if (!b) return;
     unlock();
@@ -832,6 +989,7 @@
     else if (p === "fwd") skip(10);
     else if (p === "prev") part(-1);
     else if (p === "next") part(1);
+    else if (p === "cast") showCast(panel.hidden);
     else if (p === "left") { cfg.total = !cfg.total; save(); times(); }
     else if (p === "close") { cfg.shut = true; save(); close(); }
     else if (p === "ex") { cfg.ex = cfg.ex === false; save(); sync(); }
@@ -859,5 +1017,5 @@
   cfg.voice = NATURAL.some(([v]) => v === cfg.voice) ? cfg.voice : "af_heart";
   $('[data-s="speed"]').value = cfg.speed;
   checked.then(() => { if (canNatural && cfg.mode === "natural") mode = "natural"; });
-  window.LabReader = { from, explain, film, say, close, sync, greet, explains, talks, build, speak, splits };       // from, explain, sync, explains: used by learning.js; the rest: checks from the console
+  window.LabReader = { setCast: (c) => { cast = c || {}; }, from, explain, film, say, close, sync, greet, explains, talks, build, speak, splits };       // from, explain, sync, explains: used by learning.js; the rest: checks from the console
 })();

@@ -30,5 +30,21 @@
 "pre:current-names-old-name-to-new-name": "Next, you'll catch up on products and features that changed their names. You'll learn why this matters when you search for help or read older code.",
 "current-names-old-name-to-new-name": "Data tools rename things often. If you only know the old name, you may miss new documents or think two names are two products. Some changes are just labels, while others retire old behaviour. Knowing which is which tells you whether you need to act.\nHere's an example. A street in your town gets a new name. Old letters still arrive for a while, and neighbours keep using the old one. But one day the map only shows the new name. If you also learn that one bridge closed, that's a real change, not a label.\nLet's take another example. You're fixing an old pipeline and search for its error. Most new answers use the newer product name, so you search both. Old code still imports the earlier module and runs, which is fine for today. Then you find a trigger setting marked as deprecated, meaning it's on the way out. That one you should replace now. You also meet an older layout method that still works, though new tables should use liquid clustering. So you list what only changed name and what needs real work.\nWhen a name changes, ask whether it's only the label or the behaviour, and check the current documents.",
 "pre:rules-of-thumb": "Finally, you'll hear the short rules that guide this whole way of working. You'll learn to use them as quick tests, and to remember the reason behind each.",
-"rules-of-thumb": "A rule of thumb is a shortcut earned from past mistakes. It helps when you're tired or rushed. But a rule without its reason gets followed blindly or dropped at the first excuse. So tie each one to the failure it prevents, such as duplicates or lost rows.\nFor instance, your parents probably taught you to look both ways before crossing. You don't study traffic each time. Still, you know why, so you even look on a quiet one way street when something feels odd.\nHere's another example. A new colleague writes a load that reads columns by their position. It works for weeks. Then the source adds a column in the middle, and phone numbers land in the postcode field. Reading by name would have avoided that. In the same review, you ask whether the load can run twice, and when its progress marker moves. Two quick questions catch two serious bugs before release. You also ask what one row means, so nobody adds up repeated rows. None of this takes long, and it's far cheaper than cleaning wrong reports afterwards.\nKeep a few of these beside your code review, and say the reason aloud each time you use one."
+"rules-of-thumb": "A rule of thumb is a shortcut earned from past mistakes. It helps when you're tired or rushed. But a rule without its reason gets followed blindly or dropped at the first excuse. So tie each one to the failure it prevents, such as duplicates or lost rows.\nFor instance, your parents probably taught you to look both ways before crossing. You don't study traffic each time. Still, you know why, so you even look on a quiet one way street when something feels odd.\nHere's another example. A new colleague writes a load that reads columns by their position. It works for weeks. Then the source adds a column in the middle, and phone numbers land in the postcode field. Reading by name would have avoided that. In the same review, you ask whether the load can run twice, and when its progress marker moves. Two quick questions catch two serious bugs before release. You also ask what one row means, so nobody adds up repeated rows. None of this takes long, and it's far cheaper than cleaning wrong reports afterwards.\nKeep a few of these beside your code review, and say the reason aloud each time you use one.",
+"tone:etl-vs-elt": "n",
+"tone:medallion-layer-rules": "c",
+"tone:idempotency-patterns": "s",
+"tone:watermark-vs-cdc-vs-change-tracking": "c",
+"tone:adf-activity-and-trigger-chooser": "c",
+"tone:orchestrator-chooser": "n",
+"tone:the-four-spark-killers": "s",
+"tone:delta-commands": "c",
+"tone:streaming-semantics": "n",
+"tone:platform-chooser-databricks-vs-snowflake-vs-fabric": "c",
+"tone:vector-sync-patterns": "n",
+"tone:data-contract-fields-odcs": "s",
+"tone:quality-check-types": "n",
+"tone:finops-levers": "n",
+"tone:current-names-old-name-to-new-name": "n",
+"tone:rules-of-thumb": "k"
 }

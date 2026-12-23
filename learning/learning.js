@@ -833,7 +833,7 @@ const OVERLAPS = [
 ];
 
 (() => {
-  const V = "20261255a";
+  const V = "20261256a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
@@ -2269,7 +2269,7 @@ const OVERLAPS = [
   const tip = document.createElement("div");
   tip.className = "ex-tip"; tip.hidden = true; tip.setAttribute("role", "tooltip"); tip.id = "ex-tip";
   document.body.append(tip);
-  let tipT;
+  let tipT, castMap = null;                          // castMap: the people in the stories and their voices
   const hideTip = (ms = 0) => { clearTimeout(tipT); tipT = setTimeout(() => { tip.hidden = true; }, ms); };
   tip.addEventListener("pointerenter", () => clearTimeout(tipT));
   tip.addEventListener("pointerleave", () => hideTip(200));
@@ -2281,7 +2281,8 @@ const OVERLAPS = [
     if (window.LabReader) LabReader.greet();
     if (!window.LabReader || x.slug.startsWith("cv-")) return;
     const get = (f) => fetch(`explain/${f}.json?v=${V}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    const [why, talk] = await Promise.all([get(x.slug), get(x.slug + ".blocks")]);
+    const [why, talk, who] = await Promise.all([get(x.slug), get(x.slug + ".blocks"), castMap = castMap || get("cast")]);
+    LabReader.setCast(who);
     if (!(why || talk) || !prose.isConnected) return;
     prose.why = why; prose.talk = talk;
     // Diagrams get a bulb too, in the corner of the picture

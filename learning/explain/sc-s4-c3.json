@@ -30,5 +30,21 @@
 "pre:in-plain-english": "Now you'll hear the problem as a story about a kitchen where dirty plates pile up. It shows why everything stops and then rushes. What changes if plates are washed as they go?",
 "in-plain-english": "Batching all the cleaning gives you long silences followed by a flood. Reusing things steadily avoids the big stop. And an open-ended order during a delay can get something you never expected.\nFor example, if you let a week of laundry pile up, one whole day disappears into washing. Nothing else gets done. If you wash a little as you go, there's never a day when the house stops.\nNow, another example, from work. Let's say a friend asks why a trading app would freeze. You explain that the program kept making temporary items and throwing them away. When the space ran out, it stopped everything to clean. Orders waited, then rushed through together. The new design reuses the same items, so there's no big clean-up. It also puts a price boundary on open orders. So a delayed buyer doesn't pay wildly more. Your friend might ask what happens if the order can't fill, and it simply waits or lapses. Then you can add that nothing here needs a bigger machine. It needs less mess and a sensible limit.\nSpread housekeeping out, or avoid creating the mess. And never let a delayed request accept any result at all.",
 "pre:edge-cases-and-exceptions": "Finally, you'll see the limits of the new design. You'll think about fixed pools, a full queue and a busy processor core. What should happen when a hard limit is reached?",
-"edge-cases-and-exceptions": "Fixed sizes keep the system predictable, but they can be used up. It's better to refuse clearly than to grow until you crash. Someone has to decide what customers see when that happens.\nFor example, a theatre has a fixed number of seats. When they're gone, the box office says so politely. It doesn't squeeze extra people into the aisles. A clear \"sold out\" is better than a dangerous crush.\nHere's a second example. At work, suppose your service uses a fixed pool of objects and a fixed-size queue. A sudden flood fills both. New requests are rejected with a clear message, and clients know they can try later. You make sure one greedy customer can't take every slot from others. The fastest thread also spins while waiting, using a whole core, which you accept only for that job. And one hot item still shares its thread with neighbours, so you watch where items are placed. You'd also write down who can change each limit, so nobody raises it in a panic without thinking about memory.\nFor every fixed limit, choose the rejection message and the fairness rule in advance. Then test what happens at the limit, not just below it."
+"edge-cases-and-exceptions": "Fixed sizes keep the system predictable, but they can be used up. It's better to refuse clearly than to grow until you crash. Someone has to decide what customers see when that happens.\nFor example, a theatre has a fixed number of seats. When they're gone, the box office says so politely. It doesn't squeeze extra people into the aisles. A clear \"sold out\" is better than a dangerous crush.\nHere's a second example. At work, suppose your service uses a fixed pool of objects and a fixed-size queue. A sudden flood fills both. New requests are rejected with a clear message, and clients know they can try later. You make sure one greedy customer can't take every slot from others. The fastest thread also spins while waiting, using a whole core, which you accept only for that job. And one hot item still shares its thread with neighbours, so you watch where items are placed. You'd also write down who can change each limit, so nobody raises it in a panic without thinking about memory.\nFor every fixed limit, choose the rejection message and the fairness rule in advance. Then test what happens at the limit, not just below it.",
+"tone:1-the-scene-and-the-scale-numbers": "l",
+"tone:2-the-architecture-before-it-breaks": "c",
+"tone:step-2-the-garbage-collection-log": "c",
+"tone:step-3-where-the-garbage-comes-from": "c",
+"tone:step-5-dhara-s-lock": "c",
+"tone:the-root-cause": "k",
+"tone:the-architecture-after-the-fix": "c",
+"tone:the-maths-step-by-step": "c",
+"tone:previously-on-tvara": "w",
+"tone:3-the-mistake-and-the-war-room": "c",
+"tone:step-6-did-anyone-get-a-stale-fill": "c",
+"tone:red-herring-the-09-05-deploy": "q",
+"tone:phase-a-stop-the-bleeding": "t",
+"tone:phase-b-the-permanent-fix": "c",
+"tone:in-plain-english": "l",
+"tone:edge-cases-and-exceptions": "n"
 }

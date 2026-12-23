@@ -32,5 +32,22 @@
 "pre:hybrid-connectivity-decision-matrix": "Connecting offices to Azure can be done in several ways. You'll learn how each need points to one option. Listen for how your choice changes when a whole location could fail.",
 "hybrid-connectivity-decision-matrix": "Match the link to the need. A VPN works this week. A private circuit gives steady performance. A VPN behind a circuit is the cheap backup. To survive losing a whole provider site, use circuits in two locations. Each extra path costs more, so justify it.\nFor example, a shop owner keeps a second key with a neighbour as a cheap backup. A hospital keeps a second power supply fed from another station. Both have backups, but they protect against different sizes of problem.\nLet's take another example. Suppose your new site must go live on Monday. You set up a VPN, because it only needs internet and a compatible device. Later, traffic grows, so you add a private circuit and keep the VPN behind it. A manager asks what happens if the provider's building goes dark. A backup VPN may cover you, but it's slower. For critical systems, a second circuit elsewhere is stronger. You agree which failures you'll survive and write them down. Then you test the switch, because an untested backup may not carry traffic at all.\nName the failure you want to survive, then buy the path that survives it.",
 "pre:production-checklist": "Finally, a one-page checklist for every design review. You'll hear what must be true in production across the network. Listen for how one list saves arguments.",
-"production-checklist": "A checklist turns good habits into questions with yes or no answers. It covers planned address ranges, private subnets, rules on each subnet, no open login ports, zone spread and health checks. It catches the quiet mistakes that only show up in an outage.\nLet's take an example. A pilot checks fuel, doors and controls before every flight, even after many years. Nobody trusts memory, because one missed switch can matter a lot. The list takes minutes and saves hours.\nHere's another example. Let's say your team is about to launch a new service. In review, you walk the list. The network range overlaps with an office, so you change it now, while nothing runs there. One server still has a public address for logins, so you remove it and use secure access instead. A health check is missing on the balancer. Without it, traffic would go to a dead server. You also confirm alerts exist for running out of outgoing ports. Each gap gets an owner and a date, so nothing simply gets ignored.\nCheck every design against the same list. A gap without an owner will still be there next year."
+"production-checklist": "A checklist turns good habits into questions with yes or no answers. It covers planned address ranges, private subnets, rules on each subnet, no open login ports, zone spread and health checks. It catches the quiet mistakes that only show up in an outage.\nLet's take an example. A pilot checks fuel, doors and controls before every flight, even after many years. Nobody trusts memory, because one missed switch can matter a lot. The list takes minutes and saves hours.\nHere's another example. Let's say your team is about to launch a new service. In review, you walk the list. The network range overlaps with an office, so you change it now, while nothing runs there. One server still has a public address for logins, so you remove it and use secure access instead. A health check is missing on the balancer. Without it, traffic would go to a dead server. You also confirm alerts exist for running out of outgoing ports. Each gap gets an owner and a date, so nothing simply gets ignored.\nCheck every design against the same list. A gap without an owner will still be there next year.",
+"tone:the-business-problem": "s",
+"tone:virtual-network-and-subnets": "c",
+"tone:nsgs-and-asgs": "s",
+"tone:nat-gateway": "c",
+"tone:azure-bastion": "c",
+"tone:load-balancer": "c",
+"tone:application-gateway-with-waf": "c",
+"tone:azure-front-door-with-waf": "c",
+"tone:traffic-manager": "c",
+"tone:azure-firewall": "c",
+"tone:private-link-and-private-endpoints": "c",
+"tone:azure-dns-and-dns-private-resolver": "c",
+"tone:vpn-gateway": "c",
+"tone:expressroute": "c",
+"tone:load-balancing-decision-matrix": "c",
+"tone:hybrid-connectivity-decision-matrix": "n",
+"tone:production-checklist": "s"
 }

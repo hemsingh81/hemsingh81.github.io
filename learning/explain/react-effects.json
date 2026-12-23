@@ -30,5 +30,21 @@
 "pre:the-production-code": "It's time to fix real code. You'll learn how changing the shape of a component can remove a bug, instead of just covering it.",
 "the-production-code": "Good fixes don't just patch a bug. They change the shape of the code so the bug can't happen. That's why deleting an effect often helps more than improving it.\nFor example, in one kitchen, people keep tripping over a cable. You could put up a warning sign. Better, you move the socket, so there's no cable to trip on. Removing the effect is moving the socket.\nAnd another example. Let's say a comment form keeps showing the previous post's draft when you open another post. One approach is an effect that clears the box when the post changes. It draws the old text first, then clears it. Instead, you give the form a key based on the post. React then builds a fresh form for each post. No effect, no flash. For search, you keep the effect, since the network is outside React, but you cancel the old request in cleanup.\nBefore fixing an effect, ask whether rendering, a handler or a key could do the job. Don't silence warnings to make it pass.",
 "pre:war-stories": "These stories come from real kinds of failures. You'll learn how small effect mistakes show up in production, and how you can catch them first.",
-"war-stories": "Effect mistakes usually look fine on your own machine. They show up with real traffic, long sessions and quick clicking. Learning from them is cheaper than meeting them at night.\nFor example, you might find a small leak under your sink. On the first day, you see nothing. After a month, the floor is rotten. A missing cleanup drips the same way, a little with every page visit.\nLet's take another example. Suppose a dashboard asks the server for new numbers every few seconds. Nothing stops the old timer when the user changes project. After an hour of browsing, dozens of timers are asking at once, for projects nobody is viewing. The server team sees heavy load and suspects an attack. The cure is a single line that clears the timer. Another classic is a message list that keeps only the newest item. There, an old function read an old list, and passing an update function fixes it.\nTest by moving back and forth between screens many times. Then watch how many requests are still running."
+"war-stories": "Effect mistakes usually look fine on your own machine. They show up with real traffic, long sessions and quick clicking. Learning from them is cheaper than meeting them at night.\nFor example, you might find a small leak under your sink. On the first day, you see nothing. After a month, the floor is rotten. A missing cleanup drips the same way, a little with every page visit.\nLet's take another example. Suppose a dashboard asks the server for new numbers every few seconds. Nothing stops the old timer when the user changes project. After an hour of browsing, dozens of timers are asking at once, for projects nobody is viewing. The server team sees heavy load and suspects an attack. The cure is a single line that clears the timer. Another classic is a message list that keeps only the newest item. There, an old function read an old list, and passing an update function fixes it.\nTest by moving back and forth between screens many times. Then watch how many requests are still running.",
+"tone:2-the-lifecycle-of-one-effect-setup-cleanup-setup": "c",
+"tone:5-cleanup-undo-whatever-setup-did": "c",
+"tone:trade-offs-and-anti-patterns": "s",
+"tone:the-crisis": "s",
+"tone:1-an-effect-synchronises-it-doesn-t-happen-after": "c",
+"tone:3-dependencies-the-values-your-effect-reacts-to": "c",
+"tone:4-why-objects-and-functions-in-dependencies-re-run-effects": "c",
+"tone:6-race-conditions-the-search-bug": "s",
+"tone:7-stale-closures-the-screen-says-hi-the-effect-reads": "s",
+"tone:8-useeffectevent-separating-react-to-this-from-read-this": "c",
+"tone:9-strict-mode-s-double-run-is-a-feature": "s",
+"tone:10-uselayouteffect-and-useinsertioneffect-briefly": "l",
+"tone:11-subscribing-to-external-stores-usesyncexternalstore": "c",
+"tone:12-you-might-not-need-an-effect": "c",
+"tone:the-production-code": "n",
+"tone:war-stories": "s"
 }
