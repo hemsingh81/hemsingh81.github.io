@@ -865,7 +865,7 @@ const OVERLAPS = [
 ];
 
 (() => {
-  const V = "20261266a";
+  const V = "20261267a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
@@ -1945,9 +1945,6 @@ const OVERLAPS = [
     bar.className = "mode-bar"; bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "How much to read");
     bar.innerHTML = `<button type="button" data-m="story">Story only <em>${Math.max(1, Math.round(n / 220))} min</em></button><button type="button" data-m="full">Full chapter <em>${mins} min</em></button>`;
     pane.querySelector(".note-head").after(bar);
-    if (FILMS[x.slug]) bar.insertAdjacentHTML("beforebegin", `<button type="button" class="film-btn" data-slug="${x.slug}"><i aria-hidden="true">▶</i><b>Watch the film <em>3 min</em></b><span>The whole story, with one decision for you. It shows the ending.</span></button>`);
-    if (filmNext === x.slug && FILMS[x.slug]) pane.querySelector(".film-btn").click();
-    filmNext = "";
     const show = (story) => {
       pane.classList.toggle("story-mode", story);
       bar.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", (b.dataset.m === "story") === story));
@@ -2063,6 +2060,9 @@ const OVERLAPS = [
     callouts(prose);
     learnLayer(x, pane, prose);
     storyTools(x, pane, prose, meta, mins, section || query);
+    if (FILMS[x.slug]) pane.querySelector(".note-head").insertAdjacentHTML("afterend", `<button type="button" class="film-btn" data-slug="${x.slug}"><i aria-hidden="true">▶</i><b>Watch the film <em>3 min</em></b><span>The whole story, with one decision for you. It shows the ending.</span></button>`);
+    if (filmNext === x.slug && FILMS[x.slug]) pane.querySelector(".film-btn").click();
+    filmNext = "";
     jump();
     if (!blocks.length) return;
     try {

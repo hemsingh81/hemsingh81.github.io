@@ -243,7 +243,7 @@
 
   /* ---------- 2. The stage ---------- */
   let box = null, film = null, cur = -1, scene = null, live = false, runs = 0, chosen = null, before = null;
-  const $ = (s) => box.querySelector(s), it = (id) => box.querySelector(`.fl-svg [data-id="${id}"]`);
+  const $ = (s) => box.querySelector(s), it = (id) => box && box.querySelector(`.fl-svg [data-id="${id}"]`);
   const speed = () => { try { return JSON.parse(localStorage.getItem("lab-reader")).speed || 1; } catch (e) { return 1; } };
   const api = {
     show: (...ids) => ids.forEach((id, k) => { const e = it(id); if (!e) return; e.style.transitionDelay = live ? `${k * 0.18}s` : ""; e.classList.remove("h"); lines(id); }),
@@ -253,13 +253,13 @@
     set: (id, t) => { const e = it(id); if (e) e.textContent = t; },
     move: (id, x, y, s = 1) => { const e = it(id); if (e) e.style.transform = `translate(${x}px, ${y}px) scale(${s})`; },
     // The camera looks at a point, closer or further away
-    cam: (x = 320, y = 200, z = 1) => { x = Math.max(320 / z, Math.min(640 - 320 / z, x)); y = Math.max(200 / z, Math.min(400 - 200 / z, y)); $(".fl-cam").style.transform = `translate(${320 - x * z}px, ${200 - y * z}px) scale(${z})`; },
+    cam: (x = 320, y = 200, z = 1) => { if (!box) return; x = Math.max(320 / z, Math.min(640 - 320 / z, x)); y = Math.max(200 / z, Math.min(400 - 200 / z, y)); $(".fl-cam").style.transform = `translate(${320 - x * z}px, ${200 - y * z}px) scale(${z})`; },
     // The camera goes to a box or a person; go("pay", "pickup") sends something from one box to another
     look: (id, z = 1.3) => { const p = spot(id); if (p) api.cam(p[0], p[1] - (p[2] ? 0 : 40), z); },
     go: (a, b, o = {}) => { const p = spot(a), q = spot(b); return p && q ? api.send([p, q].map((x) => x.slice(0, 2)), { ms: 1300, ...o }) : null; },
     // Something travels along a line of points. Only when the film really plays this moment
     send: async (points, { t = "", fill = "#ffd54a", wait = 0, ms = 750, stop = false, w = 0 } = {}) => {
-      if (!live || still.matches) return;
+      if (!box || !live || still.matches) return;
       const my = runs, e = document.createElementNS(NS, "g"), W = w || Math.max(34, t.length * 10 + 18);
       e.innerHTML = `<rect x="${-W / 2}" y="-14" width="${W}" height="28" rx="7" fill="${fill}" stroke="#0004" stroke-width="2"/>${t ? text(0, 6, t, { size: 16, w: 700 }) : `<path d="M${-W / 2 + 3} -11L0 3L${W / 2 - 3} -11" fill="none" stroke="#0006" stroke-width="2.5"/>`}`;
       e.style.opacity = 0; $(".fl-fx").append(e);
