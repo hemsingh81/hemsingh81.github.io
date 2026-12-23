@@ -26,5 +26,14 @@
 "tone:spread-the-knowledge-before-you-need-it": "s",
 "tone:make-it-safe-to-speak": "w",
 "tone:talk-to-each-person-and-keep-good-people": "w",
-"tone:say-it-in-an-interview": "w"
+"tone:say-it-in-an-interview": "w",
+"chat:the-story": "S: Amit repairs it in ten minutes. If the others learn it, they'll be slower. Isn't that worse for the client?\nE: On a normal day, yes. But the client also lives through the days when he isn't there.\nS: So we pay a little time while he can help, or a lot when he can't.",
+"chat:choose-people-by-the-work": "S: What if my list shows a gap, and nobody can fill it? Then the list was a waste of time.\nE: You still know something early. You can ask for training or a few expert days, and warn the client if it affects them.\nS: So the list doesn't find people by magic. It stops the gap from surprising us.",
+"chat:give-the-team-a-clear-start": "S: I'm the leader, so I'll write the working agreement myself. It saves the team a meeting.\nE: Then it's your set of orders. People keep a rule better when they argued about it and chose it.\nS: So the talking is part of the agreement, not time lost before it.",
+"chat:spread-the-knowledge-before-you-need-it": "S: I watched our expert fix the printer server twice. So I can give myself a two, right?\nE: A two means you can do it alone. Watching can't show that. Try it while the expert keeps quiet.\nS: And if I get stuck, we've just found the step that isn't written down.\nT: Yes. That's a good reason for the learner to write the notes.",
+"chat:make-it-safe-to-speak": "S: If mistakes are welcome, won't people get careless? Why check anything if nobody gets blamed?\nE: Safe to report isn't the same as fine to repeat. You still look for the cause and change something.\nS: So the person is safe, but the problem doesn't get to stay.",
+"chat:talk-to-each-person-and-keep-good-people": "S: In my one-to-one I'd ask how the tasks are going. That fills the half hour nicely.\nE: That's a status meeting with one person. You'll hear about tickets, and nothing about being bored or tired.\nS: Then I should ask what costs them energy, and give them time to answer.",
+"chat:a-worked-example": "S: The table shows that two critical tasks depend on one man. Why not just show the whole team at once?\nE: He may read it as a list of his faults. A private talk first lets him ask questions without an audience.\nS: Then he can arrive at the team meeting as a helper, not as the problem.",
+"chat:what-goes-wrong": "S: We praise the person who saves the release at night. That's just being fair, isn't it?\nE: Thank them, yes. But if only rescues get praise, teaching and preventing look like they're worth nothing.\nS: So the quiet one who wrote good notes should hear thanks too.",
+"chat:say-it-in-an-interview": "S: If the key person resigns, I'd say, \"I ask them to write everything down before they go.\"\nE: Documents help, but a long one written in a hurry may miss the hard steps. Who has actually done the work?\nS: So I'd say, \"The next person does the real tasks while the expert watches.\""
 }

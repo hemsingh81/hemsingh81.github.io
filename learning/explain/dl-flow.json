@@ -26,5 +26,14 @@
 "tone:give-urgent-a-rule": "s",
 "tone:reserve-places-for-support-and-for-the-project": "c",
 "tone:use-four-measures-every-day": "n",
-"tone:say-it-in-an-interview": "w"
+"tone:say-it-in-an-interview": "w",
+"chat:the-story": "S: If everyone has three cards, at least something is always moving. With one card, I'd sit idle when it's stuck.\nE: Something moves, but little finishes. And each time you come back, you have to find your place again.\nS: So a stuck card is a reason to unstick it, before I reach for another one.",
+"chat:show-the-real-work-on-one-board": "S: What if I add a column for waiting on review? Doesn't that just make the board look messy?\nE: A bit busier. But if work really waits there and you can't see it, nobody will fix it.\nS: So the board should look like our week, even the parts we aren't proud of.",
+"chat:limit-what-is-open": "S: If I halve the open cards, we'll finish twice as much. That's what the law says, right?\nE: No. It links averages. With fewer cards, each one tends to take less time, if you keep finishing at the same speed.\nS: So the first gain is shorter waiting. More output isn't promised, and I shouldn't sell it that way.",
+"chat:give-urgent-a-rule": "S: My example: my manager says a slide is urgent. Can I ask what happens if it comes tomorrow, or is that rude?\nE: Ask it politely, as a real question. The answer tells you both where it belongs.\nS: And if the meeting is tomorrow morning, then it's a date I can't move, so I start early enough today.",
+"chat:reserve-places-for-support-and-for-the-project": "S: One doubt. If only one person reads support requests, that person is stuck with the boring week.\nE: It can feel heavy. That's why the role moves to someone else each week.\nS: So one tired person for a week, instead of all of us interrupted every day. And we all learn the support side.",
+"chat:use-four-measures-every-day": "S: So if one developer's cards take longest, he's our slowest. The numbers say so.\nE: The numbers say those cards took long. Maybe they were hard, or blocked by someone else.\nS: And if I blame him, everyone will pick easy cards. I'd ask what the old card needs.",
+"chat:a-worked-example": "S: A client wants one date. I'd take the middle case and just say that week. A range sounds unsure.\nE: The work is unsure. If you give only the middle, she may plan as if it's certain.\nT: Give the range, say which is most likely, and say what makes it longer. Then she can decide what to move.",
+"chat:what-goes-wrong": "S: Moving a blocked card to a side column seems tidy. It isn't my fault that it's waiting.\nE: It may not be your fault. But outside the limit it gets forgotten, and you start something new.\nS: So it stays and takes up a place. That annoys us enough to go and chase it.",
+"chat:say-it-in-an-interview": "S: For support and project in one team, I'd say, \"I stay late and do both.\"\nE: That shows effort. It doesn't show how you stop one from eating the other.\nS: Then: \"One board, fixed places for each, and a rule for real emergencies. When something new comes in, something waits.\""
 }

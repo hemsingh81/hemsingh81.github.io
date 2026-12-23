@@ -26,5 +26,14 @@
 "tone:give-every-connection-one-page": "s",
 "tone:name-one-integration-owner": "n",
 "tone:trust-across-borders": "w",
-"tone:say-it-in-an-interview": "w"
+"tone:say-it-in-an-interview": "w",
+"chat:the-story": "S: If my logs are green, I've done my job. Why should I join a long call about someone else's error?\nE: Green logs show what left your box. The person waiting cares whether it arrived.\nS: So \"not my error\" can be true and useless. I'd offer to trace one record with them.",
+"chat:know-your-shared-hours": "S: My own case. My mentor sits in the same time zone, but at another company. Answers still take three days.\nE: Then the clock isn't your problem, so moving meeting times won't help.\nS: I'd ask what has to happen on their side before they can answer. Maybe someone there must approve it.",
+"chat:write-so-that-nobody-has-to-wait": "S: Writing what I'll do without an answer sounds pushy. It's like deciding over their head.\nE: It can be, if the step can't be undone. So pick something you can still change, and say until when.\nS: Then it's polite after all. They can stay quiet if they agree, and stop me if they don't.",
+"chat:give-every-connection-one-page": "S: What if both sides test fine today and nobody touches anything? Then the page is only paperwork.\nE: Somebody will touch something one day. The page says who hears about it first.\nS: And if the deputy and the notice line are empty, we'd find that gap on the bad day.",
+"chat:name-one-integration-owner": "S: So the integration owner is the person who fixes whatever breaks between the companies.\nE: Not quite. That person finds where it broke and gets the right owner to act.\nT: And to do that they need written rights, for example to ask for logs. A title without them only sends polite mails.",
+"chat:trust-across-borders": "S: At the end of a call I ask, \"Is everyone okay with this?\" Nobody objects, so we're agreed.\nE: Silence can mean they didn't follow, or didn't want to disagree in front of others.\nS: Then I'll ask each one for their next step in their own words. A wrong picture shows up at once.",
+"chat:a-worked-example": "S: Why admit we could have caught it? The other vendor changed the format. They'll blame us now.\nE: They might. But our check really was missing, and saying it first makes it safer for others to speak.\nS: So owning my small part isn't taking all the blame. It gets the call moving to the fix.",
+"chat:what-goes-wrong": "S: What if every vendor tests very carefully? Five careful tests should be as good as one big one.\nE: Each test stops at that vendor's door. A format that one side changes can still pass both tests.\nS: So careful isn't the same as joined up. Something has to travel the whole way.",
+"chat:say-it-in-an-interview": "S: For vendors blaming each other, I'd say, \"I escalate to the client and let them decide who's wrong.\"\nE: The client still has no facts, and now the vendors are defending themselves even harder.\nS: Better: \"I follow one real record with them, admit our part first, and then ask who owns the whole path.\""
 }

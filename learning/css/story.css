@@ -1,0 +1,39 @@
+/* ---------- Story chapters: how much to read, a guess, a decision, a closed ending ---------- */
+.mode-bar { display: flex; flex-wrap: wrap; gap: 6px; width: fit-content; max-width: 100%; margin: -8px 0 26px; padding: 5px; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--line); }
+.mode-bar button { font: 600 .92rem var(--font); color: var(--muted); background: none; border: 0; border-radius: 10px; padding: 9px 16px; cursor: pointer; }
+.mode-bar button em { font: 500 .82rem var(--font); margin-left: 6px; opacity: .85; }
+.mode-bar button:hover { color: var(--strong); }
+.mode-bar button[aria-pressed="true"] { background: var(--pri); color: #fff; }
+.story-mode .prose > .long-only, .story-mode .toc-list a.long-only, .pane:not(.story-mode) .skipped { display: none !important; }
+.prose .skipped { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 22px 0; padding: 10px 16px; border: 1px dashed var(--line); border-radius: 12px; font-size: .92rem; color: var(--muted); }
+.skipped button, .pick-again, .spoil-btn { font: 600 .84rem var(--font); color: var(--strong); background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 6px 13px; cursor: pointer; }
+.skipped button:hover, .pick-again:hover, .spoil-btn:hover { border-color: var(--h1); }
+.prose .guess-q { margin-top: 28px; font-size: 1.06em; }
+.prose ul.pick { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 10px; }
+.prose ul.pick > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 0; padding: 13px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); cursor: pointer; }
+.prose ul.pick > li::before, .prose ul.pick > li::marker { content: none; }
+.prose ul.pick:not(.done) > li:hover { border-color: var(--h1); background: color-mix(in srgb, var(--h1) 8%, transparent); }
+.prose ul.pick.done > li { cursor: default; }
+.prose ul.pick.done > li:not(.mine):not(.best) { opacity: .72; }
+.pick > li > .pick-text { flex: 1 1 240px; min-width: 0; }
+.pick-btn { font: 600 .86rem var(--font); color: #fff; background: var(--pri); border: 0; border-radius: 999px; padding: 8px 16px; cursor: pointer; white-space: nowrap; }
+.pick.done .pick-btn { display: none; }
+.prose ul.pick > li.mine { border: 2px solid var(--h3); background: color-mix(in srgb, var(--h3) 10%, transparent); }
+.prose ul.pick[data-kind="guess"] > li.mine { border-color: var(--pri); background: color-mix(in srgb, var(--pri) 12%, transparent); }
+.prose ul.pick > li.best { border: 2px solid var(--pri); background: color-mix(in srgb, var(--pri) 12%, transparent); }
+.pick > li.best::after, .pick > li.mine:not(.best)::after { font: 600 .82rem var(--font); color: var(--strong); }
+.pick > li.best::after { content: "✓ Best choice"; }
+.pick > li.mine:not(.best)::after { content: "Your choice"; }
+.pick[data-kind="guess"] > li.mine::after { content: "Your guess"; }
+.pick-msg p { margin: 0 0 6px; }
+.pick-msg .pick-again { margin-left: 8px; }
+.pick-msg .pick-score { font: 500 .82rem var(--font); color: var(--muted); margin-bottom: 16px; }
+.prose details.reveal > p.best { border-left: 4px solid var(--pri); padding-left: 12px; }
+.prose details.reveal > p.mine:not(.best) { border-left: 4px solid var(--h3); padding-left: 12px; }
+.guess-card { margin: 18px 0; padding: 14px 18px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--pri) 45%, transparent); background: color-mix(in srgb, var(--pri) 10%, transparent); }
+.guess-card[hidden], .spoil[hidden] { display: none; }
+@media (max-width: 480px) {
+  .mode-bar { width: 100%; flex-wrap: nowrap; }
+  .mode-bar button { flex: 1; padding: 8px 6px; }
+  .mode-bar button em { display: block; margin: 2px 0 0; }
+}

@@ -29,5 +29,15 @@
 "tone:case-6-carepetal-how-to-leave": "w",
 "tone:what-the-six-cases-share": "k",
 "tone:template-your-own-case-card": "n",
-"tone:say-it-in-an-interview": "s"
+"tone:say-it-in-an-interview": "s",
+"chat:case-1-steppestar-energy-the-signature-that-nobody-could-give": "S: A manager says, \"Your system is slow.\" Shouldn't the team first make the system faster? That's what he asked.\nE: He described what he sees, which is waiting. He doesn't know yet where the time goes.\nS: So \"slow\" is the symptom. I have to find the place where the work stops.",
+"chat:case-2-steppestar-energy-14-000-pieces-of-paper": "S: Why take a sample? Looking at a few papers feels like guessing about all the others.\nE: It's an estimate, yes. But it rests on real pages, picked at random, so you can show how you got it.\nS: And picking only the clean, easy ones on top would make it far too hopeful.",
+"chat:case-3-harbor-pine-yesterday-s-numbers-with-today-s-date": "S: Nobody traded on the old numbers. So can't we just fix it quietly?\nE: The reader can't know which days were right unless you tell them. Silence makes every report doubtful.\nS: Then the written note is part of the fix. It gives her trust in the other reports back.",
+"chat:case-4-harbor-pine-23-keys-for-6-people": "S: But we did sign secrecy agreements. Leaving that out seems unfair to our own team.\nE: It's true, and you can give it if she asks. It doesn't tell her how many people need access.\nS: So a true sentence can still be the wrong reply.",
+"chat:case-5-carepetal-the-clinic-that-wrote-every-day": "S: The clinic that writes every day is our best partner. Surely their wish deserves to go first?\nE: Their messages are useful. They just can't tell you what stops the clinics that don't write.\nS: So I keep listening to them, and I also go and find the silent ones.",
+"chat:case-6-carepetal-how-to-leave": "S: If they're leaving anyway, why work so hard on the handover? We won't earn from them again.\nE: The work you promised is still owed. And your team learns from how you treat this ending.\nS: So the handover is also how we show what our promises are worth.",
+"chat:what-the-six-cases-share": "S: So the lesson is that the client's first idea is always wrong, right?\nE: No. Sometimes it's just what's needed. The question is how you find out before you build.\nS: Then I check the fact behind it, and if the idea fits, I simply do it.",
+"chat:template-your-own-case-card": "S: I did the work, so I'll remember it. Why write a card?\nE: You'll remember the ending. The wrong first idea fades fast, because you now think you always knew.\nS: And that wrong idea is the part that shows how I learned.",
+"chat:what-goes-wrong": "S: I always say \"we\", because saying \"I\" sounds like I'm taking all the credit.\nE: You can do both. Say which part was yours, and then what the others did.\nS: \"I counted who was waiting, and our project manager took it to the client.\"",
+"chat:say-it-in-an-interview": "S: For the audit question I'll say, \"We promised to be more careful.\"\nE: A promise is easy to forget in a busy week. What did you change that works even when people are tired?\nS: Better to say, \"Access now ends by itself unless somebody renews it.\""
 }

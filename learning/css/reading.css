@@ -1,0 +1,67 @@
+/* ---------- Right panel ---------- */
+.detail { overflow-y: auto; outline: none; width: auto; margin: 0; min-width: 0; }
+.pane { padding: 40px clamp(20px, 4vw, 64px) 80px; }
+.pane > h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); letter-spacing: -.03em; margin: 8px 0 10px; }
+.lab-stats { display: flex; gap: 12px; flex-wrap: wrap; margin: 22px 0 30px; }
+.lab-stats div { padding: 10px 16px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); font-size: .85rem; color: var(--muted); }
+.lab-stats b { font-family: var(--display); font-size: 1.3rem; margin-right: 6px; color: var(--strong); }
+.ov-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.ov-card { display: flex; flex-direction: column; gap: 6px; padding: 18px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); transition: border-color .2s, transform .2s; }
+.ov-card:hover { border-color: color-mix(in srgb, var(--h1) 50%, transparent); transform: translateY(-2px); }
+.ov-card .ti { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; color: var(--c2); background: var(--panel-2); border: 1px solid var(--line); margin-bottom: 4px; }
+.ov-card h2, .ov-card h3, .path-card h3 { font-size: 1.05rem; margin: 0; }
+.ov-card p { color: var(--muted); font-size: .88rem; flex: 1; }
+.ov-card .bar { height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; margin-top: 6px; }
+.ov-card .bar span { display: block; height: 100%; background: var(--grad); }
+.ov-card small { font: .82rem var(--font); color: var(--dim); }
+
+.crumb { display: flex; align-items: center; gap: 8px; font: 500 .8rem var(--font); color: var(--dim); }
+.crumb .ic { color: var(--c2); }
+.note-head { margin-bottom: 30px; padding-bottom: 22px; border-bottom: 1px solid var(--line); }
+.note-head h1 { font-size: clamp(2rem, 4.5vw, 3rem); letter-spacing: -.02em; margin: 10px 0; }
+.note-head .lead { margin: 0 0 14px; }
+.note-meta { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-family: var(--font); font-size: .82rem; color: var(--dim); }
+.note-loading { color: var(--muted); }
+.status { padding: 3px 9px; border-radius: 6px; border: 1px solid; margin-right: 6px; }
+.status.done { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); background: color-mix(in srgb, var(--ok) 10%, transparent); }
+.status.progress { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, transparent); background: color-mix(in srgb, var(--warn) 10%, transparent); }
+.status.planned { color: var(--dim); border-color: color-mix(in srgb, var(--dim) 40%, transparent); }
+.soon { display: flex; align-items: center; gap: 14px; padding: 22px; border-radius: 14px; border: 1px dashed var(--line); color: var(--muted); }
+.soon .ic { color: var(--c2); width: 24px; height: 24px; flex-shrink: 0; }
+
+.prose { font-size: 1.03rem; color: var(--soft); }
+.prose > * + * { margin-top: 1.05em; }
+.prose h2 { font-size: 1.55rem; color: var(--text); margin-top: 2em; scroll-margin-top: 20px; }
+.prose h3 { font-size: 1.18rem; color: var(--text); margin-top: 1.6em; scroll-margin-top: 20px; }
+.prose a { color: var(--c1); text-decoration: underline; text-underline-offset: 3px; }
+.prose strong { color: var(--strong); }
+.prose ul, .prose ol { padding-left: 1.4em; }
+.prose li + li { margin-top: .35em; }
+.prose li::marker { color: var(--c2); }
+.prose blockquote { border-left: 3px solid var(--c2); padding: 10px 18px; background: var(--panel); border-radius: 0 12px 12px 0; color: var(--text); }
+.prose :not(pre) > code { font-family: var(--mono); font-size: .86em; padding: 2px 6px; border-radius: 6px; background: var(--panel-2); color: var(--c3); }
+.prose pre { border-radius: 12px; border: 1px solid var(--line); overflow-x: auto; background: #0d1117; }
+.prose pre code { font-family: var(--mono); font-size: .86rem; line-height: 1.6; display: block; padding: 16px 18px; background: none; color: #e6edf3; }
+/* Built-in token colours (GitHub dark), so code stays readable even if the highlight.js stylesheet fails to load */
+.prose pre code .hljs-comment, .prose pre code .hljs-code, .prose pre code .hljs-formula { color: #9da7b3; font-style: italic; }
+.prose pre code .hljs-keyword, .prose pre code .hljs-doctag, .prose pre code .hljs-template-tag, .prose pre code .hljs-template-variable, .prose pre code .hljs-type, .prose pre code .hljs-variable.language_ { color: #ff7b72; }
+.prose pre code .hljs-title, .prose pre code .hljs-title.class_, .prose pre code .hljs-title.function_ { color: #d2a8ff; }
+.prose pre code .hljs-attr, .prose pre code .hljs-attribute, .prose pre code .hljs-literal, .prose pre code .hljs-meta, .prose pre code .hljs-number, .prose pre code .hljs-operator, .prose pre code .hljs-variable, .prose pre code .hljs-selector-attr, .prose pre code .hljs-selector-class, .prose pre code .hljs-selector-id { color: #79c0ff; }
+.prose pre code .hljs-string, .prose pre code .hljs-regexp, .prose pre code .hljs-meta .hljs-string { color: #a5d6ff; }
+.prose pre code .hljs-built_in, .prose pre code .hljs-symbol { color: #ffa657; }
+.prose pre code .hljs-name, .prose pre code .hljs-quote, .prose pre code .hljs-selector-tag, .prose pre code .hljs-selector-pseudo { color: #7ee787; }
+.prose pre code .hljs-section { color: #79c0ff; font-weight: 700; }
+.prose pre code .hljs-bullet { color: #f2cc60; }
+.prose pre code .hljs-subst, .prose pre code .hljs-params { color: #e6edf3; }
+.prose pre code .hljs-addition { color: #aff5b4; background: #033a16; }
+.prose pre code .hljs-deletion { color: #ffdcd7; background: #67060c; }
+.prose table { width: 100%; border-collapse: collapse; font-size: .94rem; display: block; overflow-x: auto; }
+.prose th, .prose td { border: 1px solid var(--line); padding: 9px 12px; text-align: left; }
+.prose th { background: var(--panel-2); color: var(--text); }
+.prose img { border-radius: 12px; border: 1px solid var(--line); }
+.prose hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+
+[data-theme="light"] .status.done { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); background: color-mix(in srgb, var(--ok) 10%, transparent); }
+[data-theme="light"] .status.progress { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, transparent); background: color-mix(in srgb, var(--warn) 10%, transparent); }
+[data-theme="light"] .dot-s.done { background: var(--ok); }
+[data-theme="light"] .dot-s.progress { background: #d97706; }

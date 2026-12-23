@@ -27,14 +27,17 @@ Both build scripts use Google Chrome (headless); the OG script also needs Python
 
 ## Notes
 
-Notes are Markdown files rendered in the browser. Copy `learning/notes/TEMPLATE.md` to start one; the template explains how to wire it into the topic list in `learning/learning.js`.
+Notes are Markdown files rendered in the browser. Copy `learning/notes/TEMPLATE.md` to start one; the template explains how to wire it into the topic list in `learning/js/data/courses.js`.
 
 After adding or changing any note, rebuild the search index (headings, summaries and technical terms of every section, loaded the first time someone searches):
 
 ```bash
-python3 learning/build-search-index.py
+python3 learning/tools/build-search-index.py
+python3 learning/tools/build-lessons.py      # cuts every chapter into lessons of 10 to 15 minutes
 ```
 
 Search results live at `learning/#search/<words>`, so a result can be opened and Back returns to the list.
 
-After changing any CSS or JS file, bump the `?v=` tag on its `<link>`/`<script>` in the HTML pages so visitors don't get a stale cached copy (GitHub Pages caches files for 10 minutes).
+To publish the Learning Lab with a new version number: `learning/tools/publish.sh "what changed"`.
+
+After changing any other CSS or JS file, bump the `?v=` tag on its `<link>`/`<script>` in the HTML pages so visitors don't get a stale cached copy (GitHub Pages caches files for 10 minutes).

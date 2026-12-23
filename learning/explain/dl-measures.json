@@ -23,5 +23,13 @@
 "tone:start-with-the-question": "q",
 "tone:measure-if-the-project-gives-value": "n",
 "tone:review-people-fairly": "w",
-"tone:say-it-in-an-interview": "w"
+"tone:say-it-in-an-interview": "w",
+"chat:the-story": "S: Nobody at SteppeStar lied. They really had been modest with points. So where's the harm?\nE: The table went up, but the old and new points can't be compared now. And the boss thinks the project moved.\nS: So the worst part isn't the bigger number. It's that he stopped looking for the real problem.",
+"chat:start-with-the-question": "S: An example. I count the hours I study each week. If it goes down, I'll study more. Good number?\nE: It passes the first test. But you could sit for hours and learn little. What's your second number?\nS: How many practice questions I get right without my notes.",
+"chat:measure-how-the-team-works": "S: What if two teams agree to use the same size for one point? Then we can compare them.\nE: They'd have to judge every new task the same way, and they don't. The work and the people differ.\nS: So even a shared rule drifts. Better to compare each team with its own past.",
+"chat:measure-if-the-project-gives-value": "S: We can ask users after go-live if it's faster now. Then we don't need to measure before.\nE: People remember the old way badly. Some recall the worst day, others the best one.\nS: So their answer is a feeling about then and now, not two measurements.\nT: Ask them anyway, but take the count of the old way before you change it.",
+"chat:review-people-fairly": "S: I'd use examples only, no counts. Then my review is fair, because I remember what people did.\nE: Memory keeps the loud and recent things. Without dated notes, a quiet person's good spring may vanish.\nS: Then examples are only fair if I write them down when they happen.",
+"chat:a-worked-example": "S: The team has spent less than the planned value. So at least the money is fine, isn't it?\nE: That compares spending with plans, not with results. Look at what the finished work is worth.\nS: Right. We spent less than planned for today, but we got even less work for it.",
+"chat:what-goes-wrong": "S: Forty numbers can't hurt. Anyone who doesn't need one can just skip it, I think.\nE: Someone still collects each one. And when the important one turns bad, it looks like all the others.\nS: So an extra number costs work and attention, even when nobody reads it.",
+"chat:say-it-in-an-interview": "S: For that ranking question, I'll say, \"I refuse, because ranking is wrong.\"\nE: Your boss may have a real need, such as sharing a bonus fairly. A refusal leaves that need open.\nS: So first I ask what the ranking is for, and then I offer another way to get it."
 }

@@ -20,5 +20,12 @@
 "tone:where-to-start": "n",
 "tone:how-a-chapter-helps-you": "n",
 "tone:two-rules-for-the-whole-track": "s",
-"tone:the-other-track": "k"
+"tone:the-other-track": "k",
+"chat:the-company-neemtree-digital": "S: I'm the junior here. If I say I don't understand in a meeting, won't people think I'm slow?\nE: Some might, for a minute. But if you stay quiet, the gap stays hidden in your work, and it shows up later when it costs more.\nS: So the awkward minute is the cheap one. I'll ask while the thing is still only talk.",
+"chat:the-three-clients": "S: My own example. My cousin wants a website for her shop before a festival. Is her favourite question \"Will it be ready?\"\nE: Sounds like it. A fixed day can't move, so plan the dates first.\nS: But if it also took card payments, I'd have a second worry: can she trust it?\nT: Yes. One client can carry two difficulties, so name both before you choose how to work.",
+"chat:the-crisis-of-each-chapter": "S: If I only read the chapter for my own crisis, won't the other troubles catch me by surprise?\nE: They might. That's why the list shows each crisis in one line. Read those lines now, even if you open only one chapter.\nS: So the list is like a map of warnings. I can spot a trouble before it's mine.",
+"chat:where-to-start": "S: What if my project is red and I also became responsible for two people this week? Do I read both paths?\nE: Not together. Ask which one hurts someone first, and start there.\nS: Then the late project, because the two people are inside it too. The people chapters come right after.\nT: And keep one new idea at a time, even when two things are urgent.",
+"chat:how-a-chapter-helps-you": "S: So the limit notes are the small print. I can skip them when I'm in a hurry?\nE: That's the risky part to skip. They tell you when the advice doesn't fit your case.\nS: Then I could follow every step correctly and still do the wrong thing.\nT: Yes. The steps say how. The limit says whether to do it at all.",
+"chat:two-rules-for-the-whole-track": "S: One doubt. If advice isn't law, can't I just ignore any tip I don't like?\nE: You can leave it, but give a reason. Say what your contract or your client needs instead. Not liking it isn't a reason.\nS: So I test it, and if I drop it, I know what protects me in its place.",
+"chat:the-other-track": "S: So selling is another team's job. My part starts on the first day of delivery, and what happened before isn't my problem.\nE: The selling may not be your job. The promises still land on your desk, so you need to know them.\nS: Then on day one I ask: what did we promise, and to whom?"
 }

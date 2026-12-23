@@ -1,0 +1,14 @@
+/* Which voices this computer or phone has */
+/* ---------- 4. Voices ---------- */
+export const NATURAL = [["af_heart", "Heart · woman, US (best)"], ["af_bella", "Bella · woman, US"], ["bf_emma", "Emma · woman, UK"], ["am_michael", "Michael · man, US"], ["am_fenrir", "Fenrir · man, US"], ["bm_george", "George · man, UK"]];
+export const synth = window.speechSynthesis;
+const FUN = /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|ralph|kathy|eddy|flo\b|grandma|grandpa|reed|rocko|sandy|shelley/i;
+const rank = (v) => (/natural|premium|siri/i.test(v.name) ? 0 : /enhanced|neural/i.test(v.name) ? 1 : /^google/i.test(v.name) ? 2 : /samantha|daniel|karen|rishi|aman|moira|ava|zoe/i.test(v.name) ? 3 : 4);
+// Only for phones and browsers that can't run the natural voices: they speak with their own voice, there is nothing to choose
+export const deviceVoices = () => (synth ? synth.getVoices().filter((v) => /^en/i.test(v.lang) && !FUN.test(v.name)).sort((a, b) => rank(a) - rank(b)).slice(0, 10) : []);
+export let canNatural = false;
+export const phone = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+export const checked = (async () => {
+  if (phone || !navigator.gpu || !navigator.storage || !navigator.storage.getDirectory) return;
+  try { canNatural = !!(await navigator.gpu.requestAdapter()); } catch (e) { /* no usable graphics chip */ }
+})();

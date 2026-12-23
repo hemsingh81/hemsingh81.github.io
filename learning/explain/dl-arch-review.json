@@ -23,5 +23,13 @@
 "tone:choose-the-size-of-the-review": "n",
 "tone:the-cycle-in-ten-working-days": "c",
 "tone:lead-the-60-minutes": "c",
-"tone:say-it-in-an-interview": "w"
+"tone:say-it-in-an-interview": "w",
+"chat:the-story": "S: The compliance person should've spoken up earlier. She sat through all those slides with that question.\nE: When was she first asked? If the first invitation came after five weeks, she couldn't be earlier.\nS: So it's on us to fetch that question. I'd ask her before the first line of code.",
+"chat:choose-the-size-of-the-review": "S: What if a change is tiny in code, like one line, but it deletes old data every night?\nE: Then the size of the code tells you nothing. Ask whether you can get the data back.\nS: You can't. So one line can need a written page, while a large renaming may only need one colleague.",
+"chat:the-cycle-in-ten-working-days": "S: One doubt. I wrote the design, so I know it best. Why shouldn't I run the meeting too?\nE: You'd have to watch the clock, ask quiet people and answer attacks, all at once.\nS: And I'd probably give my own weak spot less time. Someone else can hold me on it.",
+"chat:turn-wishes-into-scenarios": "S: My try: \"When many users log in, the app stays fast.\" That's a scenario now, isn't it?\nE: It has a moment, which helps. But how many is many, and how fast is fast?\nS: Without numbers we could both say yes and test different things. I'll ask the client for them.",
+"chat:lead-the-60-minutes": "S: If I see a big hole before the meeting, I'd save it for the room. Everyone learns from it.\nE: The author learns it in front of people, maybe in front of the client, and starts defending.\nS: I'll tell them alone first. Then they can come in with a better plan, and we all still learn.",
+"chat:a-worked-example": "S: The reports can be ready in time with saved steps, so the design is safe. Can we stop there?\nE: That was with one break and a file that came in time. Also ask how late the file may be.\nS: So a good calculation gives me a limit to watch, and not only a yes.",
+"chat:what-goes-wrong": "S: So if we argue for the whole hour and everyone speaks, that was a good review.\nE: It's better than slides only. But on Monday, what does the team do?\nS: If nobody can tell me, we'll have the same argument again. Someone has to say yes, no or not yet.",
+"chat:say-it-in-an-interview": "S: \"Do you need an architecture board?\" I'd say yes, every decision should pass one, to be safe.\nE: Then small choices wait in a queue, and you can't show that the waiting made anything safer.\nS: So: \"A board for the few big, shared or costly things. For daily ones, ask those affected, decide and write it down.\""
 }

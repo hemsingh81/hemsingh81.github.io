@@ -29,5 +29,15 @@
 "tone:group-6-clients-and-governance": "w",
 "tone:group-7-teams-and-people": "w",
 "tone:group-8-measures-and-rescue": "c",
-"tone:what-the-weak-answers-have-in-common": "k"
+"tone:what-the-weak-answers-have-in-common": "k",
+"chat:how-to-use-these-answers": "S: I'll learn the model answers by heart. Then I can't go wrong.\nE: The next question will be about your details. A learned story has none behind it.\nS: So I keep the shape, and fill it with something I really did, even if it's small.",
+"chat:group-1-project-life-and-methods": "S: If they ask how I start a project, I'll say, \"I write the full plan first.\"\nE: A plan needs a goal and facts. What would you still not know on the first day?\nS: Then I'd say, \"I find the biggest unknown and test it early, and I plan the rest as we learn.\"",
+"chat:group-2-scrum-and-the-backlog": "S: When we miss a sprint, I'd answer, \"We just add a few days and finish.\"\nE: That keeps the date on the sprint, but hides why you missed. What would you look for?\nS: \"I check whether we reached the goal, find the cause with the team, and change one thing.\"",
+"chat:group-3-flow-distance-and-many-vendors": "S: For a finish date, I'd say, \"About two weeks, I'm fairly sure.\"\nE: The client can't see what \"fairly sure\" rests on. Have you finished similar work before?\nS: \"Most similar items took this long or less, so I'd give that time and how often it held.\"",
+"chat:group-4-reviews": "S: My answer for slow reviews is, \"I'll ask everyone to review faster.\"\nE: Asking doesn't show where the time goes. Is it waiting for the first look, or many rounds?\nS: So I'd say, \"I measure that first, and then we keep changes small and review before new work.\"",
+"chat:group-5-quality-and-release": "S: If the client wants no testing, I'll say, \"That's not allowed. We test everything.\"\nE: You're protecting quality, but you've left them no choice. What could keep their date?\nS: \"We can release fewer functions, fully tested, or start with a few users. You choose.\"",
+"chat:group-6-clients-and-governance": "S: For saying no, my answer is, \"I explain all my reasons until they agree.\"\nE: A long list sounds like a defence. Give one clear reason, and then what you can offer.\nS: \"We can't add it to this release, but it can replace another item. Which helps you more?\"",
+"chat:group-7-teams-and-people": "S: One person doesn't deliver, so I'd say, \"I raise it in the team meeting.\"\nE: In front of others, he'll defend himself. And you still won't know what's in the way.\nS: \"I talk to him alone and soon, bring facts, and listen before we agree on help.\"",
+"chat:group-8-measures-and-rescue": "S: My manager wants tickets per developer, so I'd answer, \"Sure, I'll count them.\"\nE: Then people may split tickets to look good. What does the manager really want to find out?\nS: \"I ask that first. If it's who needs help, regular talks with examples will show more.\"",
+"chat:what-the-weak-answers-have-in-common": "S: An example of mine. I'd tell them, \"I always communicate well with everyone.\"\nE: They can't picture that. \"Always\" also invites them to look for the one time you didn't.\nS: \"I send a short note after each decision. In a crisis, I call first.\""
 }

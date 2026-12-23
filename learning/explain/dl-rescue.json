@@ -26,5 +26,14 @@
 "tone:week-2-look-at-evidence-not-opinions": "c",
 "tone:week-3-choose-and-get-a-new-baseline": "n",
 "tone:weeks-4-to-10-deliver-prove-hold-the-line": "c",
-"tone:say-it-in-an-interview": "w"
+"tone:say-it-in-an-interview": "w",
+"chat:the-story": "S: The report said how many were built, and that was true. So what was wrong with it?\nE: A true number can answer the wrong question. The client wanted to know what he could use.\nS: So before I pick a number, I should ask what the reader will think it means.",
+"chat:week-1-say-it-and-stop-the-damage": "S: I'd stop all the bad news until I know everything. A half picture will only scare the client.\nE: The client is already guessing. Say what you know, what you don't, and when you'll write again.\nS: So \"we don't know yet\" can go in the message, if a day for the answer comes with it.",
+"chat:week-2-look-at-evidence-not-opinions": "S: What if the developer is very experienced and says it works? Asking for a log sounds like I don't trust him.\nE: Ask everyone the same questions, about every item. Then it's a method, not a doubt about one person.\nS: And he may gain from it too, because a log ends the argument for him.",
+"chat:week-3-choose-and-get-a-new-baseline": "S: A range sounds like we don't know our own job. Why not give the middle date?\nE: People hear one date as a promise. The middle one can easily be missed, even when nothing new goes wrong.\nS: So the range tells them honestly how much our pace moves up and down.",
+"chat:compare-with-two-public-failures": "S: Those are huge government systems. My project is small, so these problems can't happen to me.\nE: Size changes the damage, not the pattern. Can your small team have a warning that nobody owns?\nS: It can. My friend mentioned a risk at lunch, and we all agreed and then did nothing.",
+"chat:a-worked-example": "S: Why write warning signs into the plan? We've just fixed the problem, so it sounds gloomy.\nE: A new plan can fail too. If you agree the signs now, nobody has to argue later about whether it's bad.\nS: So it's permission to speak up, given in advance.",
+"chat:what-goes-wrong": "S: To save the date, we could drop a few small reports and not make noise about it.\nE: Small to you may matter a lot to someone. What happens when they look for it and it isn't there?\nS: Then they'll wonder what else we dropped. I'd list the cut and get a yes.",
+"chat:say-it-in-an-interview": "S: If they ask when I'd stop a project, I'll say, \"Never. A good lead always finds a way.\"\nE: That sounds brave, but it means you'd keep spending when the goal isn't worth it any more.\nS: Then I'd say, \"I compare what's still needed with what we'd still gain, and I say it openly.\"",
+"chat:weeks-4-to-10-deliver-prove-hold-the-line": "S: Say the last bad morning was only a tiny bit late. Counting all the mornings again feels like punishment.\nE: The rule asks for good mornings in a row. If we excuse this one, what will we excuse next?\nS: Then the rule was written for the day when we'd most like to bend it.\nT: Yes. That's why you agree it while everybody is calm."
 }

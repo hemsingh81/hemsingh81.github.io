@@ -1,0 +1,32 @@
+/* ---------- Diagrams and images: readable in place, and full screen on demand ---------- */
+.figure { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+.prose .mermaid { text-align: center; overflow-x: auto; }
+.prose .mermaid svg { height: auto; }
+.prose .mermaid.wide { text-align: left; padding-bottom: 6px; }
+.figure:has(> .wide)::after { content: "↔ Wide drawing: move it sideways, or use Enlarge"; display: block; margin-top: 8px; text-align: center; font-size: .82rem; color: var(--dim); }
+.prose .figure img { display: block; margin: 0 auto; border: 0; cursor: zoom-in; }
+.zoom-btn {
+  position: absolute; top: 10px; right: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 6px;
+  font: 500 .8rem var(--font); color: var(--text); padding: 6px 11px; border-radius: 8px; cursor: pointer;
+  background: var(--glass-2); border: 1px solid var(--line); backdrop-filter: blur(6px);
+}
+.zoom-btn:hover { border-color: var(--c1); color: var(--strong); }
+.zoom-btn svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
+.viewer { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; background: var(--bg); }
+.viewer[hidden] { display: none; }
+.viewer-bar { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.viewer-bar .title { flex: 1; font: 600 .95rem var(--display); color: var(--strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.viewer-bar button { min-width: 38px; height: 36px; padding: 0 12px; border-radius: 8px; cursor: pointer; font: 500 .9rem var(--font); color: var(--text); background: var(--panel-2); border: 1px solid var(--line); }
+.viewer-bar button:hover { border-color: var(--c1); }
+.viewer-bar .pct { font: .8rem var(--mono); color: var(--dim); min-width: 48px; text-align: center; }
+.viewer-stage { flex: 1; overflow: auto; cursor: grab; }
+.viewer-stage.drag { cursor: grabbing; }
+.viewer-inner { padding: 24px; display: flex; min-width: min-content; min-height: 100%; }
+.viewer-inner > * { margin: auto; flex-shrink: 0; }
+.viewer-inner svg, .viewer-inner img { display: block; max-width: none !important; height: auto; }
+.viewer-hint { padding: 6px 16px 10px; font-size: .82rem; color: var(--dim); text-align: center; }
+
+/* Azure icons inside diagram boxes: always 40 x 40, in the page and in the full-screen viewer
+   (Mermaid gives label images width:100%, which would stretch them) */
+.prose .mermaid svg img, .viewer-inner svg img { width: 40px !important; height: 40px !important; max-width: 40px !important; display: block !important; margin: 0 auto !important; border: 0 !important; border-radius: 0 !important; cursor: inherit; }

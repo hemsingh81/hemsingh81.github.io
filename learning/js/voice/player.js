@@ -1,0 +1,596 @@
+/* The player: speaks the page, a film or one explanation */
+import { shared } from "lab/voice-state";
+import { detail, V, cfg, save } from "lab/voice-settings";
+import { speak } from "lab/speech-text";
+import { TONES, cue, setTones } from "lab/tones";
+import { nodesOf, explains, talks, TOPIC, explanation, recap, build, rangeOf } from "lab/page-script";
+import { unlight, shade, light } from "lab/follow";
+import { NATURAL, synth, deviceVoices, canNatural, phone, checked } from "lab/voices";
+import { splits, soften } from "lab/sound";
+import { ROLES, roleOf } from "lab/conversation";
+import { LabStudy } from "lab/lesson-page";
+
+/* ---------- 5. Playing ---------- */
+export const player = document.createElement("section");  // filled in part 6
+const audio = new Audio();
+audio.preservesPitch = true;
+export let items = [], pane = null, i = 0, state = "stop";   // stop | play | pause
+let mode = "device", token = 0, gapT = 0;
+let worker = null, ready = false, loading = false, gen = 0, busy = false;
+const made = new Map();                          // group number -> { url, t: when each of its sentences starts }
+const forget = () => { made.forEach((m) => URL.revokeObjectURL(m.url)); made.clear(); gen++; busy = false; };
+// Sentences are spoken in groups of about a paragraph, so the voice flows from one to the next
+// instead of starting again each time. The model sounds best at this length
+let groups = [];
+const size = (t) => t.length + 4 * (t.match(/\d/g) || []).length;       // a number takes longer to say than to write
+// Which voice says it: you choose one for the page and one for the explanations; people in stories get their own
+const WOMEN = ["af_heart", "af_sarah", "bf_emma", "af_kore", "af_aoede", "bf_isabella", "af_bella"], MEN = ["am_michael", "am_fenrir", "bm_george", "am_puck", "bm_fable"];
+const teachN = () => (cfg.teach === "same" ? cfg.voice : cfg.teach || (cfg.voice === "bf_emma" ? "af_heart" : "bf_emma"));
+// The student: a young voice that is neither the teacher nor the explainer
+const studentN = () => { const taken = [cfg.voice, teachN()], man = taken.filter((v) => /^.m/.test(v)).length; return cfg.student || (man > 1 ? ["af_bella", "af_sarah"] : ["am_puck", "am_fenrir", "am_michael"]).find((v) => !taken.includes(v)); };
+const HE = /\b(daniel|rishi|aman|alex|arthur|fred|oliver|tom|male|guy|ryan|david|mark|george|james)\b/i;
+const mainD = () => deviceVoices()[0];
+const teachD = () => { const all = deviceVoices(), m = mainD(); return m && all.find((x) => x !== m && HE.test(x.name) !== HE.test(m.name)) || m; };
+const unasked = () => canNatural && mode !== "natural";        // the download of the voices needs a yes first
+const personOf = (who) => { const c = shared.cast[who] || (who.length % 2 ? "w" : "m") + who.charCodeAt(0) % 5; return [c[0], +c.slice(1) || 0]; };
+// Two people on one page or in one film never share a voice. Everybody keeps the own voice if it's free, whoever
+// speaks most comes first; the others take the next free one. key(k, n, j): the voice of try j, "" if there is none
+const SPARE = { w: ["af_nova", "af_alloy", "af_sky"], m: ["bm_lewis", "am_onyx", "am_echo", "am_eric"] };
+const seats = (key, taken = []) => {
+  const said = {}, used = new Set(taken), at = {};
+  items.forEach((it) => { if (it.who) said[it.who] = (said[it.who] || 0) + 1; });
+  const all = Object.keys(said).sort((a, b) => said[b] - said[a]);
+  const sit = (who, j) => { const v = key(...personOf(who), j); if (!v || used.has(v)) return false; used.add(v); at[who] = j; return true; };
+  all.filter((who) => !sit(who, 0)).forEach((who) => { let j = 1; while (j < 40 && !sit(who, j)) j++; });
+  return at;                                                    // nobody here: more people than voices, so the own voice
+};
+const natural = (k, n, j) => { const pool = (k === "w" ? WOMEN : MEN).filter((v) => v !== cfg.voice && v !== teachN() && (cfg.talk === false || v !== studentN())); return j ? [...pool, ...SPARE[k]][j - 1] : pool[n % pool.length]; };
+// "Livelier": the plain and the calm sentences get more life, and everything is a little faster. Films keep their own way
+const lively = () => cfg.live !== false && !movie, awake = (it) => lively() && !it.who && !it.demo && (!it.tone || /[cw]/.test(it.tone)) && TONES.l;
+const dress = () => { const at = seats(natural, items.map((it) => !it.who && it.voice).filter(Boolean)); items.forEach((it) => {
+  const up = awake(it), t = up || (cfg.tone !== false && TONES[it.tone]), f = up ? 0.7 : it.force, who = cfg.people !== false && it.who;
+  if (who) it.nv = natural(...personOf(who), at[who] || 0);
+  else it.nv = it.voice || { S: studentN, E: teachN, T: () => cfg.voice }[roleOf(it)]();
+  const mix = t && (/^.m/.test(it.nv) ? t.m : t.f);
+  it.mix = mix && mix[0] !== it.nv ? [mix[0], mix[1] * f] : null; it.pace = (t ? 1 + (t.pace - 1) * f : 1) * (it.film ? 0.96 : lively() ? 1.05 : 1);
+  it.vk = `${it.nv}|${it.mix || ""}|${it.pace}`;
+}); };
+// The same for the voices of this device: they can change their pitch and pace
+const deviceFor = (it) => {
+  const all = deviceVoices(), t = cfg.tone !== false && TONES[it.tone], f = it.force || 0; const role = roleOf(it);
+  let v = role === "E" ? teachD() : mainD(), pitch = it.pitch || 1;
+  if (role === "S") { v = all.find((x) => x !== mainD() && x !== teachD()) || mainD(); pitch = 1.22; }
+  if (it.like) v = all.find((x) => it.like.test(x.name)) || v;
+  else if (cfg.people !== false && it.who) {
+    const PITCH = [1, 1.14, 0.88, 1.06, 0.94], pools = {};
+    const from = (k) => { if (!pools[k]) { const pool = all.filter((x) => HE.test(x.name) === (k === "m")), rest = pool.filter((x) => x !== mainD()); pools[k] = rest.length ? rest : pool.length ? pool : all; } return pools[k]; };
+    const pick = (k, n, j) => { const L = from(k).length, more = j - 5 * L; return more < 0 ? [from(k)[(n + j) % L], PITCH[(n + j + Math.floor(j / 5)) % 5]] : [from(k)[n % L], [1.22, 0.8, 1.3, 0.74][more % 4]]; };      // many people, few voices: a wider range
+    const at = seats((k, n, j) => { const [x, p] = pick(k, n, j); return x ? x.voiceURI + p : ""; });
+    [v, pitch] = pick(...personOf(it.who), at[it.who] || 0);
+  }
+  return { v, pitch: pitch * (t ? 1 + (t.pitch - 1) * f : 1), rate: (t ? 1 + (t.rate - 1) * f : 1) * (lively() ? 1.05 : 1) };
+};
+const regroup = () => {
+  dress();
+  groups = [];
+  items.forEach((it, k) => {
+    const g = groups[groups.length - 1], p = items[k - 1], n = size(it.say) + 1;
+    // A long sentence that was cut in parts stays together when it can
+    const most = p && !it.top && !/[.!?:]["”')]*$/.test(p.say) ? 400 : 270;
+    if (!g || it.brk || it.wait || it.vk !== p.vk || it.solo || p.solo || g.len + n > most || (it.top && g.len > 140)) groups.push({ a: k, b: k, len: n });
+    else { g.b = k; g.len += n; }
+    it.g = groups.length - 1;
+  });
+  clock();
+};
+// How long it takes. Nobody can know before it is spoken, so it's worked out from the length of the text and the
+// voice's own pace (characters a second), which is measured while it speaks. All times here are for speed 1
+let at = [0], parts = [], spokenAt = 0, heardC = 0, heardT = 0, pace = 14;
+const clock = () => {
+  const c = cfg.pace && cfg.pace[mode]; pace = c > 6 && c < 30 ? c : 14;
+  at = [0]; items.forEach((it, k) => at.push(at[k] + size(it.say) / pace + (it.gap || 0) + (it.wait || 0)));
+  parts = [];
+  items.forEach((it, k) => { const h = it.part || it.el.closest("h2"); if (h && (!parts.length || parts[parts.length - 1].h !== h)) parts.push({ k, h, name: (it.part || h.textContent).trim().replace(/^\d+ · /, "") }); });
+};
+const learn = (chars, secs) => {
+  heardC += chars; heardT += secs;
+  if (heardT < 20) return;
+  const was = pace, now = heardC / heardT; heardC /= 2; heardT /= 2;
+  cfg.pace = { ...cfg.pace, [mode]: +(cfg.pace && cfg.pace[mode] ? (was + now) / 2 : now).toFixed(2) }; save();
+  if (Math.abs(cfg.pace[mode] / was - 1) > 0.03) { clock(); marks(); }
+};
+const pos = () => {
+  if (!items.length || state === "stop") return 0;
+  const m = mode === "natural" && here(), x = early ? 0 : m ? (audio.src === m.url ? audio.currentTime - (m.t[i - groups[items[i].g].a] || 0) : 0) : state === "play" && spokenAt ? (performance.now() - spokenAt) / 1000 * cfg.speed : 0;
+  return at[i] + Math.max(0, Math.min(at[i + 1] - at[i], x));
+};
+const itemAt = (s) => { let a = 0, b = items.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (at[m] <= s + 0.01) a = m; else b = m - 1; } return a; };
+const partAt = (k) => { let n = -1; parts.forEach((q, j) => { if (q.k <= k) n = j; }); return n; };
+const here = () => (items[i] ? made.get(items[i].g) : null);
+const wav = (pcm, rate, its) => {
+  // Trim the model's own silence, then add the pause a person would make. A fifth of a second stays
+  // before the first word: speakers and headphones swallow a sound that starts at once
+  let a = 0, b = pcm.length;
+  while (a < b && Math.abs(pcm[a]) < 0.008) a++;
+  while (b > a && Math.abs(pcm[b - 1]) < 0.008) b--;
+  a = Math.max(0, a - rate * 0.2 | 0); b = Math.min(pcm.length, b + rate * 0.08 | 0);
+  const x = its[0].film ? soften(pcm.subarray(a, b), rate) : pcm.subarray(a, b), cuts = its.length > 1 ? splits(x, rate, its.map((it) => it.say)) : [];
+  // Pieces of sound, each followed by some silence
+  const parts = [], t = [0]; let from = 0, len = 0;
+  cuts.forEach(([p, q], k) => {
+    const mid = (p + q) >> 1, more = q > p ? Math.max(0, its[k].gap * rate - (q - p)) | 0 : 0;
+    parts.push([from, mid, more]); len += mid - from + more; from = mid;
+    t.push(Math.max(0, (len + q - mid) / rate - 0.12));
+  });
+  const tail = Math.max(0.05, its[its.length - 1].gap - 0.17) * rate | 0;
+  parts.push([from, x.length, tail]); len += x.length - from + tail;
+  const buf = new ArrayBuffer(44 + len * 2), v = new DataView(buf);
+  const str = (o, s) => [...s].forEach((c, k) => v.setUint8(o + k, c.charCodeAt(0)));
+  str(0, "RIFF"); v.setUint32(4, 36 + len * 2, true); str(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, len * 2, true);
+  let o = 44;
+  parts.forEach(([p, q, more]) => { for (let k = p; k < q; k++, o += 2) v.setInt16(o, Math.max(-1, Math.min(1, x[k])) * 32767, true); o += more * 2; });
+  if (x.length > rate * 0.5) learn(its.reduce((n, it) => n + size(it.say), 0), len / rate - its.reduce((n, it) => n + it.gap, 0));
+  return { url: URL.createObjectURL(new Blob([buf], { type: "audio/wav" })), t };
+};
+// Keep the next few sentences ready, so there is no wait between them
+const pump = () => {
+  if (!ready || busy || mode !== "natural") return;
+  const g = items[i].g;
+  for (const [k, m] of made) if (k < g - 3 || k > g + 10) { URL.revokeObjectURL(m.url); made.delete(k); }
+  for (let k = g; k < Math.min(groups.length, g + 7); k++) if (!made.has(k)) {
+    busy = true; worker.postMessage({ type: "say", id: k, gen, text: items.slice(groups[k].a, groups[k].b + 1).map((it) => it.say).join(" "), voice: items[groups[k].a].nv, mix: items[groups[k].a].mix, pace: items[groups[k].a].pace }); return;
+  }
+};
+const startWorker = () => {
+  if (worker) return;
+  loading = true; prog = 0;
+  worker = new Worker(`js/voice/voice-worker.js?v=${V}`, { type: "module" });
+  const fail = (msg) => {
+    worker.terminate(); worker = null; ready = loading = false; forget();
+    pause(); note = `${msg}. Press play to try again.`; draw();
+  };
+  worker.onerror = () => fail("The natural voice could not start");
+  worker.onmessage = ({ data: d }) => {
+    if (d.type === "progress") { prog = d.p; draw(); }
+    else if (d.type === "ready") { ready = true; loading = false; cfg.got = true; save(); note = ""; pump(); draw(); }
+    else if (d.type === "error" && d.stage === "load") fail(d.message);
+    else if (d.gen === gen) {
+      busy = false;
+      // One paragraph that fails is skipped, not the whole page
+      const its = items.slice(groups[d.id].a, groups[d.id].b + 1);
+      made.set(d.id, d.type === "audio" ? wav(d.audio, d.rate, its) : wav(new Float32Array(1), 24000, its.slice(0, 1)));
+      if (d.id === items[i].g && state === "play" && !early) sound();
+      pump();
+    }
+  };
+  worker.postMessage({ type: "load", voice: cfg.voice });
+};
+let prog = 0, note = "";
+
+// An inaudible signal keeps the speaker or headphones awake between sentences.
+// Returns how long to wait (ms) before the first word, when they were asleep
+let ctx = null;
+const wake = () => {
+  if (phone || !window.AudioContext) return 0;
+  if (!ctx) { ctx = new AudioContext(); const c = ctx.createConstantSource(); c.offset.value = 1e-5; c.connect(ctx.destination); c.start(); }
+  else if (ctx.state === "running") return 0;
+  ctx.resume().catch(() => {});
+  return 450;
+};
+const sleep = () => { if (ctx) ctx.suspend().catch(() => {}); };
+let early = false, cutAt = 0;                    // early: still in the wait before a sentence. cutAt: when the device voice was last cut off
+const quiet = () => {
+  token++; early = false; clearTimeout(gapT); audio.pause();
+  if (synth && (synth.speaking || synth.pending)) { synth.cancel(); cutAt = performance.now(); }
+};
+const next = () => {
+  if (items[i] && items[i].ask) { pause(); note = "Your turn: choose A, B or C"; draw(); return movie.ask(); }     // a film waits for your answer
+  if (i + 1 < items.length) return go(i + 1);
+  const m = movie; stop(); note = m ? "The end" : items[i] && items[i].demo ? "Those were the voices" : solo ? (items[i] && items[i].part ? "That was the recap." : "That was the explanation.") : pane && pane.matches(".prac-pane") ? "That is all of it." : "End of the chapter.";
+  if (!m && !solo && pane && LabStudy.ended(pane)) note = "Your turn: answer aloud, then finish the lesson";
+  draw(); if (m) m.end(); };
+const sound = (resume) => {
+  const m = here();
+  if (!m) return draw();
+  if (audio.src !== m.url) audio.src = m.url;
+  if (!resume) audio.currentTime = m.t[i - groups[items[i].g].a] || 0;
+  audio.playbackRate = cfg.speed;
+  audio.play().catch((e) => { if (e.name === "NotAllowedError") pause(); });
+  draw();
+};
+// Move the highlight along with the voice
+setInterval(() => {
+  const m = state === "play" && mode === "natural" && !audio.paused && here();
+  if (!m || audio.src !== m.url) return;
+  const g = groups[items[i].g]; let k = i;
+  while (k < g.b && m.t[k + 1 - g.a] != null && audio.currentTime >= m.t[k + 1 - g.a]) k++;
+  if (k !== i) { i = k; light(items[i]); draw(); pump(); }
+}, 80);
+audio.addEventListener("ended", () => {
+  const m = here();
+  if (state !== "play" || mode !== "natural" || !m || audio.src !== m.url) return;
+  i = groups[items[i].g].b; next();
+});
+let utter = null, dud = 0;                       // utter is kept, or Chrome may drop it before it ends
+const go = (k) => {
+  if (unasked()) { wanted = true; return draw(); }
+  quiet(); spokenAt = 0;
+  i = Math.max(0, Math.min(items.length - 1, k)); state = "play";
+  const it = items[i], my = token;
+  const begin = () => {
+    if (my !== token) return;
+    early = false;
+    if (mode === "natural") { sound(); pump(); return; }
+    utter = new SpeechSynthesisUtterance(it.say);
+    const { v, pitch, rate } = deviceFor(it);
+    utter.pitch = pitch;
+    if (v) { utter.voice = v; utter.lang = v.lang; }
+    utter.rate = cfg.speed * rate;
+    const t0 = spokenAt = performance.now();
+    utter.onend = utter.onerror = (e) => {
+      if (my !== token) return;
+      // "Finished" at once means nothing was spoken: stop, don't race through the page
+      const took = (performance.now() - t0) / 1000;
+      dud = took < 0.08 ? dud + 1 : 0;
+      if (e.type === "end" && took > 1) learn(size(it.say), took * cfg.speed);
+      if (dud > 1) { dud = 0; pause(); note = "The sound isn't working in this browser."; return draw(); }
+      if (e.type === "error" && e.error === "not-allowed") return pause();
+      gapT = setTimeout(() => { if (my === token) next(); }, it.gap * 1000 / cfg.speed);
+    };
+    synth.speak(utter);
+  };
+  light(it); draw();
+  // A device voice loses its first word when it starts right after being cut off
+  const ms = Math.max(wake(), mode === "device" && performance.now() - cutAt < 200 ? 200 : 0) + (it.wait || 0) * 1000 / cfg.speed;
+  if (!ms) return begin();
+  early = true; if (mode === "natural") pump();
+  gapT = setTimeout(begin, ms);
+};
+const pause = () => { if (state !== "play") return; state = "pause"; quiet(); sleep(); draw(); };
+const stop = () => { quiet(); sleep(); state = "stop"; unlight(); shade(null); note = ""; draw(); };
+const onScreen = () => {
+  if (detail.scrollTop < 150) return 0;
+  const top = detail.getBoundingClientRect().top + 70;
+  let k = items.findIndex((it) => { if (it.ex && !it.fig) return false; const b = rangeOf(it).getBoundingClientRect(); return b.height && b.bottom > top + 10; });
+  while (k > 0 && items[k - 1].see && !items[k - 1].fig) k--;     // the first row of a table: start with the words before it
+  return k < 0 ? 0 : k;
+};
+// The item where a selection starts; a sentence picked in the middle is split there. -1: not a part that is read
+let startAt = null;
+const seek = (sel) => {
+  const at = [sel.startContainer, sel.startOffset];
+  const k = items.findIndex((it) => { if (it.ex) return false; const r = rangeOf(it); return r.comparePoint(...at) <= 0 && !(r.endContainer === at[0] && r.endOffset === at[1]); });
+  const it = items[k];
+  if (!it || it.s == null) return k;
+  const nodes = nodesOf(it.el), n = nodes.indexOf(at[0]);
+  if (n < 0) return k;
+  const text = nodes.map((x) => x.data).join("");
+  let off = nodes.slice(0, n).reduce((a, x) => a + x.data.length, at[1]);
+  while (off > it.s && /\S/.test(text[off - 1])) off--;           // back to the start of the word
+  if (off >= it.e) return k;
+  const a = speak(text.slice(it.s, off)), b = speak(text.slice(off, it.e)), real = /[\p{L}\p{N}]/u;
+  if (off <= it.s || !real.test(a) || !real.test(b)) return k;
+  items.splice(k, 1, { ...it, e: off, say: a, gap: 0.15 }, { ...it, s: off, say: /[.!?:]["”')]*$/.test(b) ? b : b + "." });
+  items[k + 1].brk = true;
+  forget(); regroup();
+  return k + 1;
+};
+// solo: only one explanation is played, started from the bulb beside a heading
+export let solo = false, startEx = null, movie = null, startFilm = null, fresh = false, wanted = false;   // fresh: made when the page opened, not played yet
+const load = (p) => {
+  if (movie) { const m = movie; movie = null; m.closed(); }
+  quiet(); forget(); shade(null); shared.moved = null; pane = p; solo = fresh = false; state = "stop"; i = 0;
+  items = build(p).filter((x) => (cfg.ex !== false ? !x.plain : !x.ex)); regroup();
+};
+// Explanations were switched on or off (or have just arrived): keep the place
+const sync = () => {
+  if (!pane || state === "stop") return greet();
+  if (solo) return draw();
+  const was = state, cur = items.slice(i).find((x) => !x.ex) || items[items.length - 1];
+  load(pane);
+  if (!cur) return draw();
+  i = items.findIndex((x) => !x.ex && x.el === cur.el && (cur.s == null || x.e > cur.s));
+  if (i < 0) i = Math.max(0, items.findIndex((x) => x.el === cur.el || cur.el.compareDocumentPosition(x.el) & 4));
+  if (was === "play") go(i); else { state = "pause"; draw(); }
+};
+// The player is there from the start, with the length of the chapter; one press starts it
+const held = {
+  get: (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set: (k, v) => { try { if (v) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); } catch (e) { /* private mode */ } },
+};
+const partNow = () => LabStudy.partNow();                    // the open lesson
+const slugNow = () => location.hash.slice(1).split("/")[0];
+const keepPlace = () => {
+  if (movie) return held.set("lab-film", i > 1 && i < items.length - 1 ? { id: movie.id, k: i } : null);
+  if (!pane || solo || fresh || !pane.isConnected || !pane.querySelector(".listen-btn")) return;
+  if (state !== "stop") { let k = i; while (k > 0 && items[k].say.length < 25) k--; held.set("lab-voice", { s: slugNow(), p: partNow(), say: items[k].say, i: k }); }
+  else if ((held.get("lab-voice") || {}).s === slugNow()) held.set("lab-voice", null);
+};
+// Another tab, another app or a locked phone: the voice and the film stop, and the place is kept
+const away = () => { if (state === "play") { pause(); note = "Paused while you were away. Press play to go on"; draw(); } keepPlace(); };
+const greet = () => {
+  const p = detail.querySelector(".pane");
+  if (state !== "stop" || movie || startFilm || !p || !p.querySelector(".prose > :not(.note-loading)")) return draw();
+  load(p); fresh = true;
+  // Stopped in the middle last time, also before a reload: the player waits at that sentence
+  const h = held.get("lab-voice"), at0 = h && h.s === slugNow() && h.p === partNow() ? items.reduce((a, x, k) => (x.say === h.say && (a < 0 || Math.abs(k - h.i) < Math.abs(a - h.i)) ? k : a), -1) : -1;
+  if (at0 > 0) { i = at0; state = "pause"; fresh = false; note = "Press play to go on where you stopped"; }
+  if (box.hidden && !cfg.shut && p.querySelector(".listen-btn")) { box.hidden = false; fillVoices(); }
+  draw(); if (!box.hidden) place(cfg.x, cfg.y);
+};
+const play = () => {
+  const p = detail.querySelector(".pane");
+  if (!p || !p.querySelector(".prose > :not(.note-loading)")) return;
+  note = "";
+  if (startFilm) {
+    const m = startFilm; startFilm = null; load(p); solo = true; movie = m;
+    items = m.steps.map((s, k) => { const c = m.cast[s.by] || {}, by = (c.name || "").replace(/^Dr /, "").split(/[^A-Za-z]/)[0].toLowerCase(); return { el: p, step: k, say: s.say, gap: s.gap, ask: s.ask, part: s.part, tone: s.tone || (s.by ? cue(s.say) : "w"), force: 0.5, film: true, who: shared.cast[by] ? by : null, voice: c.voice, like: shared.cast[by] ? null : c.like, pitch: c.pitch, brk: true, top: true }; });      // people sound as in the chapters; the storyteller is always warm
+    regroup();
+  }
+  if (movie && !startAt && !startEx) {
+    if (mode === "natural" && !worker) startWorker();
+    if (state !== "pause") { const k = movie.from || 0; movie.from = 0; return go(k < items.length ? k : 0); }
+    if (items[i].ask) return go(i);
+  }
+  if (startEx) {
+    const h = startEx, again = h.matches(".recap-box") ? recap(p) : null, b = talks(p).get(h), text = b ? `${b.b}\n${b.a}` : explains(p).get(h); startEx = null;
+    if (again) { load(p); solo = true; items = again; regroup(); }
+    else if (text) { load(p); solo = true; items = explanation(h, text, "Let me explain this one.", b ? { see: true, area: "block", fig: b.type === "fig" } : TOPIC); setTones(p, items); regroup(); }
+    if (mode === "natural" && !worker) startWorker();
+    return text || again ? go(0) : draw();
+  }
+  if (p !== pane || fresh || (solo && (state === "stop" || startAt))) load(p);
+  if (!items.length) return;
+  if (mode === "natural" && !worker) startWorker();
+  shared.hold = 0; shared.moved = null;
+  if (startAt) {
+    quiet();
+    const k = seek(startAt); startAt = null;
+    if (k < 0) { stop(); note = "That part is not read aloud."; return draw(); }
+    return go(k);
+  }
+  if (state === "pause") {
+    if (mode === "natural" && here() && audio.src === here().url && !audio.ended) {
+      // Go back half a second, so the word you paused on is heard again
+      state = "play"; light(items[i]); pump(); draw();
+      const my = token; audio.currentTime = Math.max(0, audio.currentTime - 0.5);
+      gapT = setTimeout(() => { if (my === token) sound(true); }, wake());
+    } else go(i);
+  } else go(onScreen());
+};
+// Going somewhere else keeps a paused player paused
+const jump = (k) => { if (!items.length) return; shared.hold = 0; shared.moved = null; note = ""; const was = state; if (mode === "natural" && !worker) startWorker(); go(k); if (was === "pause") pause(); };
+const skip = (secs) => { if (state === "stop") return; const k = itemAt(pos() + secs * cfg.speed); jump(secs > 0 ? Math.max(i + 1, k) : k); };
+const part = (d) => {
+  if (state === "stop" || !parts.length) return;
+  const n = partAt(i);
+  // Like on a music player: "previous" first goes back to the start of this part
+  if (d < 0) jump(n < 0 ? 0 : pos() - at[parts[n].k] > 4 * cfg.speed ? parts[n].k : n ? parts[n - 1].k : 0);
+  else if (parts[n + 1]) jump(parts[n + 1].k);
+};
+
+/* ---------- 6. The floating player ---------- */
+const S = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${d}</svg>`;
+const TEN = (tip, right) => `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${right ? "M19.3 9A8 8 0 1 0 20 12.8" : "M4.7 9A8 8 0 1 1 4 12.8"}"/><path d="${tip}"/><text x="12" y="15.6" text-anchor="middle" font-size="7.6" font-weight="700" fill="currentColor" stroke="none">10</text></svg>`;
+const ICO = { play: S('<path d="M7 4.5v15l13-7.5z"/>'), pause: S('<path d="M6 4.5h4.2v15H6zM13.8 4.5H18v15h-4.2z"/>'), stop: S('<rect x="5.5" y="5.5" width="13" height="13" rx="2"/>'), prev: S('<path d="M6 5h2.4v14H6zM19 5v14L9.5 12z"/>'), nxt: S('<path d="M15.6 5H18v14h-2.4zM5 5l9.5 7L5 19z"/>'), back: TEN("M4.2 4.6v4.6h4.6"), fwd: TEN("M19.8 4.6v4.6h-4.6", true) };
+const box = player;
+box.className = "player"; box.hidden = true; box.setAttribute("aria-label", "Listen to this chapter");
+box.innerHTML = `
+  <header title="Drag to move"><i class="pl-grip" aria-hidden="true"></i><span class="pl-who" hidden>${Object.entries(ROLES).map(([k, n]) => `<b data-r="${k}">${n}</b>`).join("")}</span><span class="pl-msg" role="status"></span><span class="pl-seg" role="group" aria-label="Where the player sits"><button type="button" data-p="float" title="Float: drag it anywhere">Float</button><button type="button" data-p="pin" title="Pin: fixed at the bottom of the page">📌 Pin</button></span><button type="button" data-p="close" aria-label="Close the player" title="Close">✕</button></header>
+  <div class="pl-seek"><span class="pl-now" title="Time done">0:00</span><span class="pl-line"><i class="pl-marks" aria-hidden="true"></i><input type="range" min="0" max="1" value="0" step="1" aria-label="Place in this chapter"></span><button type="button" data-p="left" class="pl-left"></button></div>
+  <div class="pl-get" hidden><p><b>The voices sound like real people.</b> They are a free, one-time download of 326 MB and stay on this computer.</p>
+    <div><button type="button" data-p="get" class="pl-pri">Get the voices</button><button type="button" data-p="later">Not now</button></div></div>
+  <div class="pl-main"><div class="pl-btns">
+    <button type="button" data-p="prev" aria-label="Previous part" title="Previous part">${ICO.prev}</button>
+    <button type="button" data-p="back" aria-label="Back 10 seconds" title="Back 10 seconds">${ICO.back}</button>
+    <button type="button" data-p="play" class="pl-pri"></button>
+    <button type="button" data-p="fwd" aria-label="Forward 10 seconds" title="Forward 10 seconds">${ICO.fwd}</button>
+    <button type="button" data-p="next" aria-label="Next part" title="Next part">${ICO.nxt}</button>
+    <button type="button" data-p="stop" aria-label="Stop" title="Stop">${ICO.stop}</button></div>
+    <div class="pl-opts"><button type="button" data-p="speed" aria-expanded="false" aria-controls="pl-speed" title="Reading speed">1×</button><select data-s="voice" aria-label="Voice"></select><button type="button" data-p="ex" aria-label="Explain each topic">💡<span> Explain</span></button><button type="button" data-p="cast" aria-expanded="false" aria-controls="pl-cast" title="Voices and tone">🎭<span> Voices</span></button></div></div>`;
+document.body.append(box);
+const panel = document.createElement("div");
+panel.className = "pl-cast"; panel.id = "pl-cast"; panel.hidden = true; panel.setAttribute("role", "group"); panel.setAttribute("aria-label", "Voices and tone");
+panel.innerHTML = `<p><b>Voices and tone</b><button type="button" data-c="close" aria-label="Close">✕</button></p>
+  <label>Teacher, reads <select data-c="read"></select></label>
+  <label>Explainer <select data-c="teach"></select></label>
+  <label>Student, asks <select data-c="student"></select></label>
+  <label class="on"><input type="checkbox" data-c="talk"> A student asks questions while we learn</label>
+  <label class="on"><input type="checkbox" data-c="people"> People in the stories have their own voices</label>
+  <label class="on"><input type="checkbox" data-c="tone"> The tone changes with the topic</label>
+  <label class="on"><input type="checkbox" data-c="live"> Livelier and a little faster, to keep you awake</label>
+  <button type="button" data-c="try" class="try">▶ Hear the voices and tones</button>`;
+document.body.append(panel);
+const gauge = document.createElement("div");
+gauge.className = "pl-speed"; gauge.id = "pl-speed"; gauge.hidden = true; gauge.setAttribute("role", "group"); gauge.setAttribute("aria-label", "Reading speed");
+gauge.innerHTML = `<b></b><button type="button" data-v="0.05" aria-label="A little faster">+</button><input type="range" min="0.5" max="2" step="0.05" aria-orientation="vertical" aria-label="Reading speed"><button type="button" data-v="-0.05" aria-label="A little slower">−</button><button type="button" data-v="1">Normal</button>`;
+document.body.append(gauge);
+const $ = (s) => box.querySelector(s);
+const range = $(".pl-seek input"), hms = (s) => { s = Math.max(0, Math.round(s)); const h = s / 3600 | 0, m = (s % 3600) / 60 | 0, x = String(s % 60).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`; };
+const inWords = (s) => { const m = Math.round(s / 60); return m < 1 ? "less than a minute" : m === 1 ? "1 minute" : `${m} minutes`; };
+const put = (s, x) => { const e = $(s); if (e.textContent !== x) e.textContent = x; };
+const total = () => at[at.length - 1];
+let drag = false, marksOf = null;
+const times = () => {
+  const all = total() / cfg.speed, now = (drag ? +range.value : pos()) / cfg.speed, left = $(".pl-left");
+  put(".pl-now", hms(now)); put(".pl-left", cfg.total ? hms(all) : "−" + hms(Math.max(0, Math.round(all) - Math.round(now))));
+  left.title = cfg.total ? "The whole time. Press to see the time left" : "Time left. Press to see the whole time";
+  left.setAttribute("aria-label", cfg.total ? `Whole time ${inWords(all)}` : `${inWords(all - now)} left`);
+  if (!drag) { range.max = Math.max(1, Math.round(total())); range.value = Math.round(pos()); }
+  range.disabled = !items.length;
+  range.style.setProperty("--done", `${total() ? (now * cfg.speed / total()) * 100 : 0}%`);
+  range.setAttribute("aria-valuetext", `${inWords(now)} of ${inWords(all)}`);
+  if (navigator.mediaSession && navigator.mediaSession.setPositionState && state !== "stop" && all > 0) try { navigator.mediaSession.setPositionState({ duration: all, position: Math.min(all, now), playbackRate: 1 }); } catch (e) { /* not supported */ }
+};
+const marks = () => { $(".pl-marks").innerHTML = parts.map((q) => `<b style="left:${(at[q.k] / total()) * 100}%"></b>`).join(""); times(); };
+const partName = (k) => { const n = partAt(k); return n < 0 ? "" : " · " + parts[n].name; };
+setInterval(() => { if (state === "play" && !box.hidden) times(); }, 500);
+const draw = () => {
+  const on = state === "play", waiting = on && mode === "natural" && !here();
+  const b = $('[data-p="play"]'), want = on ? "pause" : "play";
+  if (b.dataset.i !== want) { b.dataset.i = want; b.innerHTML = ICO[want]; b.title = on ? "Pause" : "Play"; b.setAttribute("aria-label", b.title); }
+  const asking = unasked() && wanted;
+  const ex = $('[data-p="ex"]'), pr = detail.querySelector(".prose"), some = !!(pr && (pr.why || pr.talk));
+  ex.disabled = !some || !!movie; ex.setAttribute("aria-pressed", some && cfg.ex !== false);
+  ex.title = some ? "Explain each topic, diagram, table and list, with examples" : "This page has no spoken explanations yet";
+  $(".pl-get").hidden = !asking; $(".pl-main").hidden = asking;
+  ["stop", "back", "fwd"].forEach((p) => { $(`[data-p="${p}"]`).disabled = state === "stop"; });
+  $('[data-p="prev"]').disabled = state === "stop" || !parts.length; $('[data-p="next"]').disabled = state === "stop" || !parts[partAt(i) + 1];
+  const msg = note || (loading ? (prog < 1 && !cfg.got ? `Downloading the voice… ${Math.round(prog * 100)}%` : "Getting the voice ready…") : waiting ? "One moment…" : state === "stop" ? (movie ? "Press play to watch" : LabStudy.partNow() == null ? "Listen to this chapter" : "Listen to this lesson") : `${!on ? "Paused" : movie ? "🎬 Film" : items[i] && items[i].demo ? "🎭 " + (items[i].tone ? "Tone: " + TONES[items[i].tone].name : items[i].who ? "A person in a story" : "The page") : items[i] && items[i].who ? "🗣 " + items[i].who[0].toUpperCase() + items[i].who.slice(1) : ""}${drag ? partName(itemAt(+range.value)) : partName(i)}`);
+  const clean = msg.replace(/^ · /, ""); put(".pl-msg", clean); $(".pl-msg").title = clean;
+  // Who is speaking: the three people of the lesson, the one who speaks is lit
+  const it = items[i], cast = $(".pl-who"), role = it && state !== "stop" && !movie && !note ? roleOf(it) : "";
+  cast.hidden = !role; cast.querySelectorAll("b").forEach((b) => { b.classList.toggle("on", b.dataset.r === role); b.hidden = b.dataset.r === "S" && cfg.talk === false; });
+  if (marksOf !== at) { marksOf = at; marks(); } else times();
+  document.querySelectorAll(".listen-btn").forEach((l) => l.classList.toggle("on", on && !movie));
+  if (movie) movie.state(on && !waiting ? "play" : state);
+  if (navigator.mediaSession) navigator.mediaSession.playbackState = on ? "playing" : state === "pause" ? "paused" : "none";
+};
+const fillVoices = () => {
+  const opts = NATURAL.map(([v, l]) => `<option value="${v}">${l}</option>`).join(""), sel = $('[data-s="voice"]');
+  const read = panel.querySelector('[data-c="read"]'), teach = panel.querySelector('[data-c="teach"]'), stud = panel.querySelector('[data-c="student"]');
+  sel.hidden = read.parentElement.hidden = teach.parentElement.hidden = stud.parentElement.hidden = !canNatural; box.classList.toggle("one-voice", !canNatural);
+  sel.innerHTML = read.innerHTML = opts; sel.value = read.value = cfg.voice;
+  teach.innerHTML = `<option value="">Chosen for you</option><option value="same">The same voice</option>${opts}`; teach.value = cfg.teach || "";
+  stud.innerHTML = `<option value="">Chosen for you</option>${opts}<option value="am_puck">Puck · young man, US</option>`; stud.value = cfg.student || ""; panel.querySelector('[data-c="talk"]').checked = cfg.talk !== false;
+  panel.querySelector('[data-c="people"]').checked = cfg.people !== false; panel.querySelector('[data-c="tone"]').checked = cfg.tone !== false; panel.querySelector('[data-c="live"]').checked = cfg.live !== false;
+};
+// Pinned: a bar along the bottom that takes its own space. Floating: stay inside the window, wherever it was dragged
+const place = (x, y) => {
+  const pin = cfg.pin || !!movie || !!startFilm;
+  box.classList.toggle("cinema", !!movie || !!startFilm);
+  box.classList.toggle("pinned", pin);
+  $('[data-p="pin"]').setAttribute("aria-pressed", !!cfg.pin); $('[data-p="float"]').setAttribute("aria-pressed", !cfg.pin);
+  $("header").title = pin ? "" : "Drag to move";
+  document.body.style.setProperty("--pl-h", pin && !box.hidden ? box.offsetHeight + "px" : "0px");
+  if (pin) { box.style.left = box.style.top = ""; return; }
+  const w = box.offsetWidth, h = box.offsetHeight;
+  if (x == null) { x = innerWidth - w - 22; y = innerHeight - h - 84; }
+  box.style.left = Math.max(8, Math.min(innerWidth - w - 8, x)) + "px";
+  box.style.top = Math.max(8, Math.min(innerHeight - h - 8, y)) + "px";
+};
+// A longer message can make the pinned bar taller
+if (window.ResizeObserver) new ResizeObserver(() => { if (cfg.pin || movie) place(cfg.x, cfg.y); }).observe(box);
+const head = $("header");
+head.addEventListener("pointerdown", (e) => {
+  if (cfg.pin || movie || e.target.closest("button")) return;
+  const r = box.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+  head.setPointerCapture(e.pointerId); box.classList.add("drag");
+  const move = (m) => { cfg.x = m.clientX - dx; cfg.y = m.clientY - dy; place(cfg.x, cfg.y); };
+  const up = () => { head.removeEventListener("pointermove", move); box.classList.remove("drag"); save(); };
+  head.addEventListener("pointermove", move);
+  head.addEventListener("lostpointercapture", up, { once: true });
+});
+addEventListener("resize", () => { if (!box.hidden) place(cfg.x, cfg.y); });
+
+// Safari only lets a page play sound later if it was started inside a click
+let unlocked = false;
+const unlock = () => { if (unlocked) return; unlocked = true; audio.src = wav(new Float32Array(1), 24000, [{ gap: 0.2, say: "" }]).url; audio.play().catch(() => {}); };
+const pick = (v) => {
+  const was = state;
+  quiet(); forget(); note = ""; heardC = heardT = 0;
+  cfg.voice = v; if (mode === "natural") startWorker();
+  save(); regroup();
+  if (was === "play") go(i); else { if (was === "pause") state = "pause"; draw(); }
+};
+range.addEventListener("input", () => { drag = true; draw(); });
+range.addEventListener("keydown", (e) => { const d = { ArrowLeft: -10, ArrowDown: -10, ArrowRight: 10, ArrowUp: 10 }[e.key]; if (d) { e.preventDefault(); skip(d); } });
+range.addEventListener("change", () => { drag = false; jump(itemAt(+range.value)); });
+const open = async () => {
+  await checked;
+  wanted = true; if (cfg.shut) { cfg.shut = false; save(); }
+  box.hidden = false; fillVoices(); draw(); place(cfg.x, cfg.y);
+  if (!unasked()) play();
+};
+const from = (range) => { unlock(); startAt = range; open(); };
+// A film is a list of lines with pictures (film.js); the player speaks them, and tells the film which line it is
+const film = (m) => { unlock(); startAt = startEx = null; startFilm = m; box.classList.add("cinema"); open(); };
+const say = (k, text) => { if (!movie) return; if (text) { items[k].say = text; forget(); regroup(); } note = ""; go(k); };
+const explain = (h) => { unlock(); startAt = null; startEx = h; open(); };
+const close = () => { const f = movie || startFilm; if (movie) keepPlace(); stop(); startAt = startEx = startFilm = null; if (movie) { const m = movie; movie = null; m.closed(); pane = null; items = []; i = 0; solo = false; forget(); clock(); draw(); } box.hidden = true; place(cfg.x, cfg.y); showSpeed(false); if (f) greet(); };
+const showCast = (on) => {
+  panel.hidden = !on; $('[data-p="cast"]').setAttribute("aria-expanded", on);
+  if (!on) return;
+  fillVoices(); const r = box.getBoundingClientRect(), up = r.top > panel.offsetHeight + 16;
+  panel.style.right = Math.max(10, innerWidth - r.right + 14) + "px"; panel.style.top = (up ? r.top - panel.offsetHeight - 8 : Math.min(r.bottom + 8, innerHeight - panel.offsetHeight - 8)) + "px";
+};
+// Speed: any point between half and double. You hear it while you drag; a phone's own voice starts its sentence again
+const speedBar = gauge.querySelector("input");
+const setSpeed = (v, done) => {
+  cfg.speed = Math.round(Math.max(0.5, Math.min(2, v)) * 100) / 100; const l = cfg.speed + "×";
+  speedBar.value = cfg.speed; speedBar.setAttribute("aria-valuetext", l); gauge.querySelector("b").textContent = l;
+  const b = $('[data-p="speed"]'); b.textContent = l; b.setAttribute("aria-label", "Reading speed " + l);
+  audio.playbackRate = cfg.speed; times();
+  if (done) { save(); if (state === "play" && mode === "device") go(i); }
+};
+const showSpeed = (on) => {
+  gauge.hidden = !on; const b = $('[data-p="speed"]'); b.setAttribute("aria-expanded", on);
+  if (!on) return;
+  showCast(false); const r = b.getBoundingClientRect(), h = gauge.offsetHeight, w = gauge.offsetWidth;
+  gauge.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + "px";
+  gauge.style.top = Math.max(8, r.top - h - 8 > 0 ? r.top - h - 8 : Math.min(r.bottom + 8, innerHeight - h - 8)) + "px"; speedBar.focus({ preventScroll: true });
+};
+speedBar.addEventListener("input", () => setSpeed(+speedBar.value));
+speedBar.addEventListener("change", () => setSpeed(+speedBar.value, true));
+gauge.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setSpeed(b.dataset.v === "1" ? 1 : cfg.speed + +b.dataset.v, true); });
+document.addEventListener("pointerdown", (e) => { if (!gauge.hidden && !e.target.closest('.pl-speed, [data-p="speed"]')) showSpeed(false); });
+// Say it again in the new way, from the same sentence
+const again = () => { save(); const was = state; quiet(); forget(); regroup(); if (was === "play") go(i); else { state = was; draw(); } };
+const TRY = [["", "This is the voice that reads the page to you."], ["w", "And I'm the one who explains it. Welcome!", 1], ["q", "Hello, I'm the student. I'll ask what you may want to ask too.", 1, "", "S"], ["l", "Imagine a parcel that crows like a rooster!", 1], ["q", "Now, who would notice if nothing happens?", 1], ["c", "Let's go through this slowly, one step at a time.", 1], ["t", "Monday, twenty past four. The payment is taken, and nobody comes."], ["s", "Be careful. A missing step makes no noise.", 1], ["k", "Remember this: somebody must notice the silence.", 1], ["", "Hello! I'm a person in one of the stories.", 0, "w1"], ["", "And so am I. We all sound a little different.", 0, "m1"]];
+const tryOut = () => {
+  const p = detail.querySelector(".pane"); if (!p) return;
+  unlock(); if (movie) return; quiet(); load(p); solo = true; panel.hidden = false;
+  items = TRY.map(([tone, say, ex, who, role]) => { if (who) shared.cast["try-" + who] = who; return { el: p, demo: true, role, say, tone, force: 1, ex: !!ex, who: who && "try-" + who, gap: 0.6, top: true, brk: true }; });
+  regroup(); if (mode === "natural" && !worker) startWorker(); note = ""; go(0);
+};
+panel.addEventListener("click", (e) => { const c = (e.target.closest("button") || { dataset: {} }).dataset.c; if (c === "close") showCast(false); else if (c === "try") tryOut(); });
+panel.addEventListener("change", (e) => {
+  const c = e.target.dataset.c, v = e.target.value;
+  if (c === "read") return pick(v), fillVoices();
+  if (c === "teach" || c === "student") cfg[c] = v; else cfg[c] = e.target.checked;
+  if ((c === "people" || c === "talk") && pane && !solo) { save(); return sync(); }
+  again();
+});
+document.addEventListener("pointerdown", (e) => { if (!panel.hidden && !e.target.closest(".pl-cast, .player")) showCast(false); });
+document.addEventListener("keydown", (e) => { if (e.key !== "Escape") return; if (!gauge.hidden) { e.stopPropagation(); showSpeed(false); $('[data-p="speed"]').focus(); } else if (!panel.hidden) showCast(false); }, true);
+box.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-p]"); if (!b) return;
+  unlock();
+  const p = b.dataset.p;
+  if (p === "play") state === "play" ? pause() : unasked() ? open() : play();
+  else if (p === "stop") stop();
+  else if (p === "back") skip(-10);
+  else if (p === "fwd") skip(10);
+  else if (p === "prev") part(-1);
+  else if (p === "next") part(1);
+  else if (p === "cast") showCast(panel.hidden);
+  else if (p === "left") { cfg.total = !cfg.total; save(); times(); }
+  else if (p === "close") { cfg.shut = true; save(); close(); }
+  else if (p === "ex") { cfg.ex = cfg.ex === false; save(); sync(); }
+  else if (p === "pin" || p === "float") { cfg.pin = p === "pin"; save(); place(cfg.x, cfg.y); }
+  else if (p === "speed") showSpeed(gauge.hidden);
+  else if (p === "later") { wanted = false; close(); }
+  else { mode = cfg.mode = "natural"; save(); fillVoices(); play(); draw(); place(cfg.x, cfg.y); }
+});
+$('[data-s="voice"]').addEventListener("change", (e) => pick(e.target.value));
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".listen-btn")) return;
+  unlock();
+  if (!box.hidden && state === "play") pause(); else open();
+});
+// Leaving the page stops the reading
+new MutationObserver(() => { if (pane && !pane.isConnected) { if (movie) return close(); stop(); forget(); pane = null; items = []; i = 0; clock(); draw(); }
+  if (!box.hidden && state === "stop" && !startFilm && !detail.querySelector(".listen-btn, .prac-pane")) { box.hidden = true; place(cfg.x, cfg.y); }     // nothing to listen to here
+}).observe(detail, { childList: true });
+document.addEventListener("lab-mode", () => { sync(); draw(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) away(); });
+addEventListener("pagehide", () => { away(); if (synth) synth.cancel(); });
+if (navigator.mediaSession) [["play", () => play()], ["pause", pause], ["stop", stop], ["previoustrack", () => part(-1)], ["nexttrack", () => part(1)], ["seekbackward", () => skip(-10)], ["seekforward", () => skip(10)]].forEach(([a, f]) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) { /* not supported */ } });
+
+if (!cfg.first) { cfg.first = 1; cfg.pin = true; save(); }        // pinned from the start; "Float" is remembered after that
+cfg.speed = cfg.speed || 1;
+cfg.voice = NATURAL.some(([v]) => v === cfg.voice) ? cfg.voice : "af_heart";
+setSpeed(cfg.speed);
+checked.then(() => { if (canNatural && cfg.mode === "natural") mode = "natural"; if (!box.hidden) { fillVoices(); draw(); } });
+window.LabReader = { open: () => { unlock(); open(); }, pause, quiet: () => { if (state !== "stop" && !movie) stop(); }, playing: () => state === "play", voicesOf: () => { dress(); return items.map((it) => [it.who, it.nv, cfg.people !== false && it.who && deviceVoices().length ? (({ v, pitch }) => v && v.name + pitch)(deviceFor({ ...it, tone: "" })) : ""]); }, setCast: (c) => { shared.cast = c || {}; }, from, explain, film, say, close, sync, greet, explains, talks, build, speak, splits };       // from, explain, sync, explains: used by js/app; the rest: checks from the console

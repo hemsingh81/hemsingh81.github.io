@@ -26,5 +26,14 @@
 "tone:read-in-a-fixed-order": "n",
 "tone:write-comments-that-help": "w",
 "tone:code-from-an-ai-tool-needs-an-owner": "s",
-"tone:say-it-in-an-interview": "w"
+"tone:say-it-in-an-interview": "w",
+"chat:the-story": "S: I'd say the junior was at fault. She wrote the line that put the note into the log.\nE: She wrote it. But the team lets code through only after a second reader, and nobody really read it.\nS: And she relied on him while he trusted her. Each one thought the other was the safety net.",
+"chat:the-whole-cycle-with-roles-and-time-limits": "S: A one day limit means I drop my own work whenever someone sends me a change.\nE: No. A day is long enough to choose your moment. Fixed review times work well.\nS: So the limit protects the author from silence, and the fixed times protect my concentration.",
+"chat:make-changes-small-enough-to-read": "S: My example: I renamed many files and fixed one bug together. It's one task for me, so one change.\nE: The reviewer then has to hunt for the fix among the renames.\nS: I'll send the renaming alone first. Then the bug fix is a few lines that stand out.",
+"chat:read-in-a-fixed-order": "S: I always start with the names, because they're easy to spot and I feel useful.\nE: You may spend your best attention there, and then skim the access check.\nS: Worse, I might polish code that shouldn't exist at all. I'll ask why we need it before anything else.",
+"chat:write-comments-that-help": "S: What if I'm the junior and I'm not sure it's a bug? I don't want to call it a blocker and look silly.\nE: Then ask it as a question. Say what you expected and what you see.\nS: So I don't need to be certain to speak up. The label tells them how sure I am.",
+"chat:code-from-an-ai-tool-needs-an-owner": "S: The tool's code passed all the tests, and the tool wrote the tests too. That should be enough, right?\nE: Open the tests. A test can run, pass and check nothing that matters.\nS: Then I have to read them as well, and be able to say what would make each one fail.",
+"chat:a-worked-example": "S: If patient text got into the log, I'd delete the log at once. Then the problem's gone.\nE: The text may be gone, but so is the record of what happened and who could see it.\nT: Stop new text going in, close access, and tell the security and privacy people. Don't delete on your own.",
+"chat:what-goes-wrong": "S: Why not count review comments? Someone who writes many is working hard, so reward it.\nE: Then people write small comments to raise the count, and authors hide the parts they're unsure about.\nS: So counting comments changes what people write, and the review gets worse while the number looks better.",
+"chat:say-it-in-an-interview": "S: How do I organise reviews? I'd say, \"Every change needs two approvals, so we're very safe.\"\nE: Approvals don't show that anyone could read the change. What happens before and after the click?\nS: Then I'd talk about small changes, a first answer within a day, and labels that show what must change."
 }

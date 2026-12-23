@@ -26,5 +26,14 @@
 "tone:when-the-client-needs-trust": "s",
 "tone:when-the-client-needs-a-decision": "w",
 "tone:when-the-client-needs-priorities": "c",
-"tone:say-it-in-an-interview": "w"
+"tone:say-it-in-an-interview": "w",
+"chat:the-story": "S: One message before six sounds easy. But on a good day there's no news, so we can skip it.\nE: Then what does silence mean to him? It could mean all is well, or that something broke and nobody noticed.\nS: So the good days need the message too. Without them, he still has to ask.",
+"chat:find-the-need-before-you-react": "S: I can tell what a client needs just from how they write. Why bother asking?\nE: Your guess comes from your side. The same short message can mean worry, hurry or just a busy day.\nS: And if I guess wrong, I might change the wrong thing for two weeks.\nT: Yes. One private question is cheaper than two weeks in the wrong direction.",
+"chat:when-the-client-needs-clarity": "S: What if the client says, \"Yes, clear\", and I really want to believe it? Asking again sounds rude.\nE: Don't ask if they understood. Ask what they'll do next, and by when.\nS: Then they don't have to admit anything, and I can still hear if a task is missing.",
+"chat:when-the-client-needs-trust": "S: If the last supplier failed them, I'd promise that we'll never miss a date. That should calm them.\nE: It's a big promise, and you can't prove it today. One miss would make you the same as the others.\nS: So I'd rather promise something small for Friday and then really do it.",
+"chat:when-the-client-needs-a-decision": "S: I'd write, \"If I don't hear from you, we'll go ahead.\" So silence is never a problem again.\nE: That only works when the choice can be changed later. For something expensive or permanent, silence isn't a yes.\nS: So before I set a default, I ask myself if we could undo it.",
+"chat:when-the-client-needs-priorities": "S: My own case. My sister wants her website photos today and the new menu today. I just do both at night.\nE: Then she never learns that there's a choice. Tell her what moves to tomorrow, and let her pick.\nS: So my night work was hiding the price of her wishes.",
+"chat:a-worked-example": "S: The note also says what our team did wrong. Why put that on a page about the client?\nE: Because part of the worry may come from us. If the note skips it, a new person thinks the client just worries too much.\nS: Then the mistake is a fact about the relationship, and it explains how they act.",
+"chat:what-goes-wrong": "S: A friendly call with no bad news is good for the relationship, isn't it?\nE: It feels good that day. If you knew about a problem and kept it back, the client loses the time to choose.\nS: So being nice today can be quite unkind to them later.",
+"chat:say-it-in-an-interview": "S: When they ask about difficult clients, I'll say, \"I stay patient and explain again.\"\nE: It sounds kind, but it assumes they're the one who doesn't understand. What did you find out about their need?\nS: Then I'll say, \"I asked what happens on their side, and I changed one thing in how I work.\""
 }
