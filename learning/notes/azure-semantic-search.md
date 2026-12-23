@@ -48,9 +48,9 @@ This page covers **every search option**, with a clear rule for when to use each
 
 This story shows a search box that works as built, and still fails its customers.
 
-Monday, 9:05, one week after launch. Nandini opens the search dashboard of the new help centre and expects a quiet week. Instead, the "did this help?" column is full of thumbs-down.
+Monday, 9:05, one week after launch. Kavya opens the search dashboard of the new help centre and expects a quiet week. Instead, the "did this help?" column is full of thumbs-down.
 
-Sameer has sent three complaints with the subject "Is the search box broken?" It is not broken. It does exactly what it was built to do:
+Pankaj has sent three complaints with the subject "Is the search box broken?" It is not broken. It does exactly what it was built to do:
 
 1. A customer types **"E07"**, the error code on their screen, and gets articles about "error-free operation".
 2. A customer types **"my purifier sounds like a coffee grinder"** and gets nothing.
@@ -581,7 +581,7 @@ You can keep vectors in several Azure services. This section helps you pick one.
 
 > **Boundary check:** "use the database you already run" stops being right in three cases. First, search is so heavy that it slows the transactions. Second, you need connectors to many sources. Third, ranking quality is your product. A busy help-centre search on the orders database can slow checkout at the busiest hour.
 
-> **Mini-challenge:** AirPure wants "similar past tickets" for Sameer. The tickets are in Cosmos DB for NoSQL. They must be deleted within days when a customer asks. Where do the vectors go?
+> **Mini-challenge:** AirPure wants "similar past tickets" for Pankaj. The tickets are in Cosmos DB for NoSQL. They must be deleted within days when a customer asks. Where do the vectors go?
 
 <details><summary>Answer</summary>
 

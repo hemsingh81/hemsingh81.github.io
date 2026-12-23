@@ -35,7 +35,7 @@
           ${d.g("v2", 356, 296, packet(0, 0, "#c2483f", 1.05) + d.sign("t2v", 0, 56, "7.2.2", { size: 18, c: "" }), { c: "h" })}
           ${d.laptop("lap", 508, 268, d.text(0, -10, "Warning:", { size: 22, fill: "#ffd54a" }) + d.text(0, 24, "2 bad versions", { size: 22, fill: "#fff" }), { s: 0.85, c: "h" })}`,
         lines: [
-          { say: "We're at VaultPay, a payment company. Chitralekha reads the warning.", do: (s) => s.show("lap") },
+          { say: "We're at VaultPay, a payment company. Kiran reads the warning.", do: (s) => s.show("lap") },
           { by: "chitralekha", say: "A library is a ready piece of code. Somebody put bad code into two versions.", gap: 0.6, do: (s) => { s.show("v1", "v2"); s.cam(320, 240, 1.04); } },
           { say: "She looks around. Everything works, and no alarm rings.", do: (s) => { s.cam(); s.show("lights"); } },
           { say: "So is the packet in our kitchen, or not?", gap: 0.8, do: (s) => { s.show("q"); s.cam(320, 220, 1.04); } },
@@ -50,7 +50,7 @@
           { say: "Some pots go to the guests. Others stay in the test kitchen.", do: (s) => { s.show("guests", "w3", "test", "w4"); s.send([[400, 120], [560, 120]], { t: "🍲", wait: 300 }); s.send([[400, 120], [400, 260]], { t: "🍲", wait: 900 }); } },
           { say: "And each pot has keys for the doors that it needs.", gap: 0.6, do: (s) => { s.show("k1", "k2"); s.cam(400, 210, 1.35); } },
         ] },
-      { name: "Tanay's idea", draw: (d) => `${room(d)}${tinAt(d, "tin", 420, 312, -6)}
+      { name: "Rohan's idea", draw: (d) => `${room(d)}${tinAt(d, "tin", 420, 312, -6)}
           ${[0, 1, 2].map((k) => d.g("hat" + k, 220 + k * 100, 54, `<circle cx="-20" cy="-18" r="18" fill="#fff"/><circle cx="20" cy="-18" r="18" fill="#fff"/><circle cy="-30" r="22" fill="#fff"/><rect x="-28" y="-16" width="56" height="30" rx="4" fill="#fff"/>${d.sign("hm" + k, 0, 34, "Hmm...", { size: 18, c: "" })}`, { c: "h", s: 0.85 })).join("")}
           ${d.g("pile", 318, 306, Array.from({ length: 14 }, (_, k) => `<rect x="${-42 + (k % 3) * 5}" y="${44 - k * 10}" width="80" height="9" rx="2" fill="#fffdf6" stroke="#8a6a4a"/>`).join("") + d.sign("rec", 0, 68, "Recipes", { size: 18, c: "" }), { c: "h" })}
           ${d.g("shut", 224, 302, pot(0, 0, 1) + steam(0, -44), { c: "h" })}`,
@@ -114,7 +114,7 @@
           { by: "tanay", say: "Look at the labels, and don't trust memory.", do: (s) => s.show("l1") },
           { by: "tanay", say: "Act as if it ran, and change all the keys.", do: (s) => s.show("l2") },
           { by: "chitralekha", say: "Speak when you're sure. Then say it once, and correctly.", do: (s) => s.show("l3") },
-          { say: "Tanay's tins at home have labels now. One says: probably cumin.", gap: 0.8, do: (s) => { s.show("cumin"); s.on("last", "shake"); } },
+          { say: "Rohan's tins at home have labels now. One says: probably cumin.", gap: 0.8, do: (s) => { s.show("cumin"); s.on("last", "shake"); } },
           { say: "That's the story in three minutes. The full answer is on the page.", do: (s) => s.off("last", "shake") },
         ] },
     ] };

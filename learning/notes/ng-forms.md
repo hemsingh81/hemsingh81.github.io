@@ -62,7 +62,7 @@ The espresso machine costs €1,299. For half an hour on launch day, QuickCart s
 
 QuickCart's EU launch is not only about shoppers. For the first time, **third-party sellers** (other companies) can list products: electronics shops in Munich, kitchen goods makers in Lyon, companies in Rotterdam that repair and resell. Before a seller can sell, they fill in the sign-up (onboarding) form.
 
-Radhika Pandey's requirements document lists seven sections and **60 fields**:
+Divya's requirements document lists seven sections and **60 fields**:
 
 - **Store**: name, web address, categories, description.
 - **Company**: legal name, country, legal form, registration number, "VAT registered?", VAT number, plus country-specific registration fields.
@@ -72,7 +72,7 @@ Radhika Pandey's requirements document lists seven sections and **60 fields**:
 - **First product**: title, price, stock.
 - **Policies**: return window, terms acceptance.
 
-Yash Saxena builds it in two sprints (two-week work periods). It works on his machine, with his test data, in his locale (country settings). The component is 1,900 lines long. The form is built with a `FormBuilder` without types, so every value has the type `any`. The code looks like this:
+Rohan builds it in two sprints (two-week work periods). It works on his machine, with his test data, in his locale (country settings). The component is 1,900 lines long. The form is built with a `FormBuilder` without types, so every value has the type `any`. The code looks like this:
 
 ```ts
 // seller-onboarding.component.ts, launch version (abridged)
@@ -97,22 +97,22 @@ submit() {
 
 **09:00.** The EU marketplace opens. Sellers arrive by the hundred.
 
-**09:14.** Vivek Chauhan's API logs fill with 400 errors (bad request):
+**09:14.** Vivek's API logs fill with 400 errors (bad request):
 
 ```text
 The JSON value could not be converted to System.Decimal.
 Path: $.firstProduct.price
 ```
 
-The price box shows "1,299.00", and Yash's own formatting code stores **exactly what it shows**: the string `"1,299.00"`. The API wants a number.
+The price box shows "1,299.00", and Rohan's own formatting code stores **exactly what it shows**: the string `"1,299.00"`. The API wants a number.
 
-**09:40.** Yash releases a quick fix: `price: parseFloat(this.form.value.price)`. The 400 errors stop. Everyone relaxes.
+**09:40.** Rohan releases a quick fix: `price: parseFloat(this.form.value.price)`. The 400 errors stop. Everyone relaxes.
 
 **11:20.** A seller in Munich lists an espresso machine. She types the price the way everyone in Germany writes it: **"1.299,00"**. `parseFloat` reads up to the first character it does not understand, the comma, and returns `1.299`. The product goes live at **€1.30**.
 
 A seller in Lyon types **"1 299,00"**. `parseFloat` stops at the space: **€1.00**.
 
-**11:52.** Twenty-three shoppers have bought a €1,299 espresso machine for €1.30. Pallavi Shah, the payments lead, spends the afternoon cancelling and refunding each order by hand. She uses an idempotency key (an ID that stops a double action) on every refund, so that nobody is also refunded twice.
+**11:52.** Twenty-three shoppers have bought a €1,299 espresso machine for €1.30. Anjali, the payments lead, spends the afternoon cancelling and refunding each order by hand. She uses an idempotency key (an ID that stops a double action) on every refund, so that nobody is also refunded twice.
 
 **12:30.** Vivek writes in the channel. The endpoint that checks if a store name is free is receiving **41,000 requests an hour**: one for every key press, for every seller. Worse, the answers arrive in the wrong order.
 
@@ -120,15 +120,15 @@ A seller types "Elektro Haus Berlin". The answer for "Elektro Haus" (taken) arri
 
 **14:05.** French sellers cannot submit at all. The VAT (EU sales tax) number pattern only accepts German numbers.
 
-**15:30.** Hema Wadhwa, the CFO, finds **112** payout records with no country. The country field locks (becomes disabled) after the VAT number is checked, and `form.value` **leaves out disabled controls**. Nobody knew.
+**15:30.** Seema, the CFO, finds **112** payout records with no country. The country field locks (becomes disabled) after the VAT number is checked, and `form.value` **leaves out disabled controls**. Nobody knew.
 
-**18:00.** Radhika reads the funnel (how many people finish each step): **1,840** sellers started the sign-up, and **312** finished. Seventeen percent.
+**18:00.** Divya reads the funnel (how many people finish each step): **1,840** sellers started the sign-up, and **312** finished. Seventeen percent.
 
 "Our funnel," she says, "is a cliff." She means that most sellers fall away.
 
 ### The post-mortem
 
-Riya Malhotra does not blame Yash. "Every one of these bugs is the default behaviour of the tools we used. Forms without types let a string act as a price. A normal async validator runs on every key press. `form.value` drops disabled controls. The documents describe all this. We just never read them."
+Pooja does not blame Rohan. "Every one of these bugs is the default behaviour of the tools we used. Forms without types let a string act as a price. A normal async validator runs on every key press. `form.value` drops disabled controls. The documents describe all this. We just never read them."
 
 She writes the plan on the whiteboard:
 
@@ -138,13 +138,13 @@ She writes the plan on the whiteboard:
 4. **Country sections from configuration**, not `if (country === 'DE')`.
 5. **Then** look seriously at Signal Forms, which became stable in Angular 22.
 
-Naina Oberoi asks her usual question. "What does it cost?"
+Meera asks her usual question. "What does it cost?"
 
 "A week for the fixes. We move to Signal Forms section by section, without rewriting everything at once."
 
 "And what happens at 3 a.m.?"
 
-Yash, quietly: "At 3 a.m., nobody lists an espresso machine for a euro."
+Rohan, quietly: "At 3 a.m., nobody lists an espresso machine for a euro."
 
 That's this chapter.
 
@@ -350,7 +350,7 @@ Its answer cannot be used, so "taken" never appears. (The server may still proce
 
 ### Showing errors without shouting
 
-Checking is half of the job, and *showing* the result is the other half. Shreya Bhat, QuickCart's UX designer and accessibility expert, set three rules after launch day:
+Checking is half of the job, and *showing* the result is the other half. Simran, QuickCart's UX designer and accessibility expert, set three rules after launch day:
 
 - **Do not show an error before the user has had a chance.** Show the error of a field after it is **touched** (the user entered it and left it). Or show it after a **submit attempt**. Never show it when the page loads.
 - **One message for each field, in simple words, next to the field.** Link it with `aria-describedby` and mark the field with `aria-invalid`, so screen readers say it.
@@ -560,14 +560,14 @@ The config uses a **closed vocabulary** (a fixed list): field types (`text`, `nu
 
 ### Dirty tracking and leaving the page
 
-The sign-up form takes 15 to 25 minutes to fill in. Losing it because of a Back press would be Radhika's problem from [Chapter 7](#ng-routing) again. The pattern is the same:
+The sign-up form takes 15 to 25 minutes to fill in. Losing it because of a Back press would be Divya's problem from [Chapter 7](#ng-routing) again. The pattern is the same:
 
 - the component provides `hasUnsavedChanges()` from a dirty signal;
 - the route has `canDeactivate: [unsavedChangesGuard]`;
 - a `beforeunload` listener covers refresh and closing the tab;
 - after a successful submit, you call `markAsPristine()` (or `reset(value)`), so the guard lets the user leave.
 
-> **Limits:** `beforeunload` is a request, not a promise. Browsers show their own general text, not yours. Mobile browsers may skip the question completely when a tab is closed or thrown away. Only a saved draft survives a crashed phone. [Chapter 7](#ng-routing/h-thursday-16-05-radhika-s-back-button) learned this the hard way.
+> **Limits:** `beforeunload` is a request, not a promise. Browsers show their own general text, not yours. Mobile browsers may skip the question completely when a tab is closed or thrown away. Only a saved draft survives a crashed phone. [Chapter 7](#ng-routing/h-thursday-16-05-divya-s-back-button) learned this the hard way.
 
 ### Signal Forms: model first
 
@@ -2471,7 +2471,7 @@ This incident shows why reading numbers needs to know the user's language.
 
 > **Production war story:** *The form that waited for ever.* A team wrote an async validator that returned `control.valueChanges.pipe(debounceTime(300), switchMap(...))`. It looked clever. But `valueChanges` never ends, so the validator's Observable never completed. The control stayed `PENDING` for ever, and the Submit button (disabled while pending) never came back. This is a well-known trap in reactive forms. **Lesson:** an async validator must return an Observable that **completes**. Use `timer(...)` plus `switchMap` to an HTTP call, which completes by itself, or add `take(1)` / `first()`.
 
-> **Production war story:** *Red from the first second.* The first new design showed every validation error as soon as the page loaded. There were 31 red messages before the seller had typed a letter. Shreya's recordings of sessions showed sellers scrolling to the bottom, seeing a wall of red, and leaving. Then errors showed only after a field is touched, plus a list of errors on submit. Completion rose from 17% to 64% within a month (together with the money and VAT fixes). **Lesson:** the timing of validation is part of user experience, not just a technical detail. Test it with real people.
+> **Production war story:** *Red from the first second.* The first new design showed every validation error as soon as the page loaded. There were 31 red messages before the seller had typed a letter. Simran's recordings of sessions showed sellers scrolling to the bottom, seeing a wall of red, and leaving. Then errors showed only after a field is touched, plus a list of errors on submit. Completion rose from 17% to 64% within a month (together with the money and VAT fixes). **Lesson:** the timing of validation is part of user experience, not just a technical detail. Test it with real people.
 
 ## Interview corner
 

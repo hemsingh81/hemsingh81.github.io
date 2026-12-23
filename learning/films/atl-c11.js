@@ -30,7 +30,7 @@
           ${d.sign("one", 320, 84, "2,300 schools, one system", { fill: "#fff1cf", size: 24 })}
           ${d.num("late", 340, 90, "12,705", "teachers, one day late")}`,
         lines: [
-          { say: "Kadambari lives in that house. She brings her bucket to the architects.", gap: 0.4, do: (s) => s.cam(230, 250, 1.35) },
+          { say: "Jennifer lives in that house. She brings her bucket to the architects.", gap: 0.4, do: (s) => s.cam(230, 250, 1.35) },
           { by: "kadambari", say: "I looked at this bucket, and I thought: this is my company!", gap: 0.8, do: (s) => { s.cam(230, 250, 1.3); s.move("bk", 0, 0, 1.2); } },
           { by: "kadambari", say: "We make the salaries for twenty-three hundred schools. They all share one system.", cap: "We make the salaries for 2,300 schools. They all share one system.", gap: 0.5, do: (s) => { s.cam(); s.move("bk", 0, 0, 1); s.show("one"); } },
           { by: "kadambari", say: "In August, twelve thousand teachers got their money a day late.", cap: "In August, 12,705 teachers got their money a day late.", gap: 0.8, do: (s) => { s.cam(); s.hide("one"); s.show("late"); } },
@@ -65,7 +65,7 @@
           { by: "dhananjay", say: "They tried that in June. Each payslip only got slower.", gap: 0.5, do: (s) => { s.hide("more"); s.look("dhananjay", 1.6); } },
           { by: "lopamudra", say: "Whose jobs are running? A job without a name tag!", gap: 0.5, do: (s) => { s.look("lopamudra", 1.6); s.show("tag"); } },
           { by: "tukaram", say: "I looked inside ten. All ten are from the same customer.", cap: "I looked inside 10. All 10 are from the same customer.", gap: 0.8, do: (s) => { s.hide("tag", "list"); s.cam(360, 170, 1.25); s.show("board"); } },
-          { by: "gargi", say: "Kadambari, how many buckets does your house need?", gap: 1, do: (s) => { s.hide("board"); s.cam(500, 170, 1.45); s.on("bk", "shake"); } },
+          { by: "gargi", say: "Jennifer, how many buckets does your house need?", gap: 1, do: (s) => { s.hide("board"); s.cam(500, 170, 1.45); s.on("bk", "shake"); } },
         ] },
       { name: "You decide", draw: (d) => d.stopwatch(17, 4, "17:04, and the bank closes at 18:30"),
         lines: [

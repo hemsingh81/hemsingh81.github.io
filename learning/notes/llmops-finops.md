@@ -67,9 +67,9 @@ Delay is linked to cost, because the same tokens cause both. An answer from the 
 
 A large token bill arrives after one weekend. The team works out what happened.
 
-### Month 7, Monday 07:40: the email from Rohini
+### Month 7, Monday 07:40: the email from Seema
 
-**Rohini Tambe**, FinPulse's CFO (finance head), does not send long emails. This one has a screenshot of the Azure cost view and one line: *"Is this real? $120K since Friday evening. Our whole AI budget for the quarter was $900K."*
+**Seema**, FinPulse's CFO (finance head), does not send long emails. This one has a screenshot of the Azure cost view and one line: *"Is this real? $120K since Friday evening. Our whole AI budget for the quarter was $900K."*
 
 It is real. The Cost Management view shows a sharp jump. The Azure OpenAI line for `finpulse-prod` is usually a few thousand dollars a day.
 
@@ -77,13 +77,13 @@ From Friday 18:00 it rises and stays high all weekend. Cost data in Cost Managem
 
 So the first budget alert email arrived on **Sunday afternoon**, sent to a finance email list that nobody reads at weekends.
 
-**Vasudha Pendse** calls an emergency meeting for 08:30. **Mukesh Padhye** brings the telemetry (system data). **You** bring a whiteboard and one rule: nobody guesses; we read the traces.
+**Anita** calls an emergency meeting for 08:30. **Suresh** brings the telemetry (system data). **You** bring a whiteboard and one rule: nobody guesses; we read the traces.
 
-At 08:31 Mukesh puts the token chart on the big screen. It is not a short peak. It is a long flat high level, sixty hours long, at six times Friday's level. "So it's still happening?" Rohini asks. Mukesh checks the last five minutes. "No. It stopped last night. On its own."
+At 08:31 Suresh puts the token chart on the big screen. It is not a short peak. It is a long flat high level, sixty hours long, at six times Friday's level. "So it's still happening?" Seema asks. Suresh checks the last five minutes. "No. It stopped last night. On its own."
 
 ### The forensics
 
-FinPulse fixed its tracing in month 5 (see [Chapter 7](#llmops-telemetry)). So every model call records `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, the deployment, the route and a tenant ID. That is the only reason the investigation takes three hours instead of three weeks. Mukesh groups the weekend's tokens by cause and multiplies by the contract's prices per token (illustrative):
+FinPulse fixed its tracing in month 5 (see [Chapter 7](#llmops-telemetry)). So every model call records `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, the deployment, the route and a tenant ID. That is the only reason the investigation takes three hours instead of three weeks. Suresh groups the weekend's tokens by cause and multiplies by the contract's prices per token (illustrative):
 
 ```mermaid
 pie title Where the $120K weekend went, illustrative
@@ -117,7 +117,7 @@ Each one ran the full RAG pipeline (search plus answer) and a large model.
 
 **3. Context that grew too big ($13K).** Old conversation turns were never removed. Turn 30 of one dispute chat carried every earlier turn, every retrieved chunk and all the tool descriptions. That is about 41,000 input tokens to answer "thanks, and when will I see the refund?".
 
-**4. Evaluation left at full ($8K).** **Lata Inamdar**'s team runs continuous evaluation in Foundry on a sample of live traffic. During an investigation, someone raised the sample rate to 100%, with the most expensive model as judge, and nobody changed it back. Every scraper request and retried agent call was judged too. Evaluations cost tokens.
+**4. Evaluation left at full ($8K).** **Swati**'s team runs continuous evaluation in Foundry on a sample of live traffic. During an investigation, someone raised the sample rate to 100%, with the most expensive model as judge, and nobody changed it back. Every scraper request and retried agent call was judged too. Evaluations cost tokens.
 
 **5. The normal weekend ($11K).** This is what the bill should have been.
 
@@ -138,7 +138,7 @@ timeline
     14.20 : First Cost Management budget email reaches finance
     22.00 : Scraper stops on its own
   section Monday
-    07.40 : Rohini emails the screenshot
+    07.40 : Seema emails the screenshot
     08.30 : War room opens and the timeout is reverted
     11.30 : Forensics complete, five causes found
 ```
@@ -147,11 +147,11 @@ timeline
 
 The 429 errors on Saturday morning should have slowed things down. Azure OpenAI was saying "over your limit", sometimes with a long `Retry-After`. Instead, every retry layer read 429 as "try again soon".
 
-The agent's own retries took the capacity that real Pulse Assist customers needed. **Sunil Phatak**'s customer success team logged 300 "assistant is slow" complaints before anyone connected them to the bill.
+The agent's own retries took the capacity that real Pulse Assist customers needed. **Pankaj**'s customer success team logged 300 "assistant is slow" complaints before anyone connected them to the bill.
 
 ### What the review found
 
-Vasudha runs the review without blaming anyone. The engineer who changed the timeout was fixing a real Pulse Assist problem. Nothing told him the setting was shared. Nothing tested the agent with it. Nothing would have stopped the cost once it started. The system allowed it.
+Anita runs the review without blaming anyone. The engineer who changed the timeout was fixing a real Pulse Assist problem. Nothing told him the setting was shared. Nothing tested the agent with it. Nothing would have stopped the cost once it started. The system allowed it.
 
 You write the findings on the whiteboard:
 
@@ -167,7 +167,7 @@ You write the findings on the whiteboard:
 | 8 | Evaluation sampling with no cost cap | Sampling rates and judge models under change control |
 | 9 | No unit economics | Cost per conversation and per resolved ticket, by tenant |
 
-Rohini asks the question every CFO asks: "What should this assistant cost, per customer, when it's working?" Nobody can answer. That is the real finding, and it is where you start.
+Seema asks the question every CFO asks: "What should this assistant cost, per customer, when it's working?" Nobody can answer. That is the real finding, and it is where you start.
 
 > **Aha!** Finding 9 is the cause of the other eight. If you do not know what a solved ticket *should* cost, you cannot tell a $120K weekend from a busy one. Unit economics change "the bill is high" into "cost per resolved ticket went from $0.26 to $4.10 on Saturday, and this route caused it".
 
@@ -258,7 +258,7 @@ A token count is what you put in. A cost per **result** is what a business can m
 - **Cost per conversation**: everything the AI system spent on one conversation, from first to last message, including search, evaluation sampling and telemetry.
 - **Cost per resolved ticket**: total AI cost divided by the conversations that ended **solved without a person**. The customer's need must be met, shown by a signal, not just "the chat ended". The [cheat sheet](#llmops-cheatsheet) calls the same number cost per resolved conversation.
 
-Rohini cares about the second one, because she can compare it directly with a ticket handled by a person. If you make the assistant cheaper by making it worse, fewer problems are solved, so cost per resolved ticket rises. This one number includes both cost and quality.
+Seema cares about the second one, because she can compare it directly with a ticket handled by a person. If you make the assistant cheaper by making it worse, fewer problems are solved, so cost per resolved ticket rises. This one number includes both cost and quality.
 
 > **Aha!** Cost per resolved ticket works for cost like the RAG triad (three checks together) works for quality: you cannot improve one side and ignore the other. A cheaper model that lowers the solve rate from 68% to 60% can make each solved problem *more* expensive, even though every call got cheaper.
 
@@ -270,7 +270,7 @@ How do you know a ticket was solved? FinPulse uses three signals, most trusted f
 
 These signals already feed the feedback loop from [Chapter 7](#llmops-telemetry). FinOps only divides by them.
 
-> **Boundary check:** cost per resolved ticket is only as honest as the "resolved" signal. If "resolved" silently includes customers who gave up, a worse assistant looks cheaper. Check a sample of "resolved" conversations every month, as Lata checks judge scores.
+> **Boundary check:** cost per resolved ticket is only as honest as the "resolved" signal. If "resolved" silently includes customers who gave up, a worse assistant looks cheaper. Check a sample of "resolved" conversations every month, as Swati checks judge scores.
 
 **Edge cases and exceptions:**
 
@@ -630,7 +630,7 @@ With both, the bad weekend would not have happened. The scraper gets a 429 withi
 
 **The everyday analogy:** renting a van or booking couriers (delivery services). A van is cheaper per delivery if it goes out every day, and a waste of money if it does not. Spillover is calling a courier on the days the van is full.
 
-Rohini's next question is whether FinPulse should "buy capacity" with provisioned throughput units (PTU) instead of paying per token. How it works, and the break-even formula, are in the Playbook's [provisioned vs pay-as-you-go](#azure-tokens-cost/h-part-5-provisioned-vs-pay-as-you-go-the-break-even) section. Here is how they apply to an LLMOps decision, without prices (check the current pricing and your contract):
+Seema's next question is whether FinPulse should "buy capacity" with provisioned throughput units (PTU) instead of paying per token. How it works, and the break-even formula, are in the Playbook's [provisioned vs pay-as-you-go](#azure-tokens-cost/h-part-5-provisioned-vs-pay-as-you-go-the-break-even) section. Here is how they apply to an LLMOps decision, without prices (check the current pricing and your contract):
 
 - **PTU gives predictable service, not always savings.** Delay is more stable and you do not compete for shared capacity. It saves money only if you use a high share of it.
 - **Size for the peak you will really serve, and send the rest elsewhere.** Azure OpenAI **spillover** sends extra requests from a provisioned deployment to a Standard deployment. It must be the same model and version in the same resource. You set it per deployment (`spilloverDeploymentName`) or per request (`x-ms-spillover-deployment`). It starts on 429, some 400s for input that is too long, and 500 or 503. Spilled requests are billed at Standard prices, and the `IsSpillover` metric shows how much spilled. The page does not confirm GA status, so check before you depend on it.
@@ -653,7 +653,7 @@ FinPulse has three levels of alerts:
 |---|---|---|---|
 | **Speedometer** | Tokens per minute by tenant and route, from `llm-emit-token-metric` | Minutes | SRE on-call |
 | **Trip computer** | Cost per conversation and per resolved ticket, hourly, from traces | About an hour | AI platform team, business hours |
-| **Statement** | Cost Management budgets with forecast alerts at 50%, 80% and 100% | Hours to a day | Finance and Vasudha |
+| **Statement** | Cost Management budgets with forecast alerts at 50%, 80% and 100% | Hours to a day | Finance and Anita |
 
 The fast alerts compare each tenant's token rate with its own normal level and with a fixed maximum. The normal level comes from an unusualness score from KQL's `series_decompose_anomalies`, shown in the implementation section. A tenant using five times its normal weekend rate wakes someone, whatever the total number is.
 
@@ -782,7 +782,7 @@ Saving money can lower quality. Here you learn when each control helps and when 
 - **Don't buy PTU to fix a cost spike.** The weekend's spike was abuse and bugs. Fixed capacity would have turned it into an outage for real customers.
 - **Don't rely on Cost Management budgets as your only alert.** They are for finance checks, not daily operations.
 
-> **Mini-challenge:** Rohini asks for a 30% cost cut by next quarter. Kedar suggests moving every intent to the small model. You have a golden set, a working semantic cache and the cost list. Which three things do you do first, and why not Kedar's idea?
+> **Mini-challenge:** Seema asks for a 30% cost cut by next quarter. Nikhil suggests moving every intent to the small model. You have a golden set, a working semantic cache and the cost list. Which three things do you do first, and why not Nikhil's idea?
 >
 > <details><summary>Answer</summary>
 >
@@ -844,7 +844,7 @@ Month 6: $205,000 ÷ 1,260,000 = **$0.163 per conversation**. Month 9: $98,000 �
 - Month 6: resolution 62%, so 781,200 resolved: $205,000 ÷ 781,200 = **$0.262 per resolved ticket**.
 - Month 9: resolution 68%, so 856,800 resolved: $98,000 ÷ 856,800 = **$0.114 per resolved ticket**.
 
-Rohini compares this number with a ticket handled by a person. It also shows the true damage of the weekend. On Saturday, cost per resolved ticket for tenant T-117 was over $40, because the scraper's 41,000 "conversations" solved nothing.
+Seema compares this number with a ticket handled by a person. It also shows the true damage of the weekend. On Saturday, cost per resolved ticket for tenant T-117 was over $40, because the scraper's 41,000 "conversations" solved nothing.
 
 What changed:
 
@@ -922,7 +922,7 @@ For a question about fees or dispute deadlines, that is not acceptable, however 
 
 ### Choosing the threshold from labelled pairs
 
-**Lata**'s team builds a **cache pair set** as an addition to `pulse-golden-v3`. It has 1,200 question pairs, labelled by two annotators as "same answer" or "different answer". It includes hard negatives (pairs that look the same but are not) that matter in finance:
+**Swati**'s team builds a **cache pair set** as an addition to `pulse-golden-v3`. It has 1,200 question pairs, labelled by two annotators as "same answer" or "different answer". It includes hard negatives (pairs that look the same but are not) that matter in finance:
 
 - same topic, different number ("dispute after 60 days" vs "after 120 days");
 - same question, different product ("premium card" vs "standard card");
@@ -1610,9 +1610,9 @@ steps:
 
 These short stories show what went wrong elsewhere. Each one ends with a lesson you can reuse.
 
-> **War story:** *The cache that crossed tenants.* In month 9, a code cleanup moved the tenant `vary-by` into a shared policy piece. A typing mistake made it read a header that no longer existed. Every request became "unknown", so all tenants shared one partition. The weekly cross-tenant test (the same fee question as two tenants with different fees) caught it nine hours after the release. Twelve customers of one large partner had seen another partner's ATM fee. **Prashant Dhamdhere** treated it as an incident that must be reported under the partner contract. The fixes: the test now runs in CI, and the gateway skips the cache whenever the tenant is "unknown".
+> **War story:** *The cache that crossed tenants.* In month 9, a code cleanup moved the tenant `vary-by` into a shared policy piece. A typing mistake made it read a header that no longer existed. Every request became "unknown", so all tenants shared one partition. The weekly cross-tenant test (the same fee question as two tenants with different fees) caught it nine hours after the release. Twelve customers of one large partner had seen another partner's ATM fee. **Prakash** treated it as an incident that must be reported under the partner contract. The fixes: the test now runs in CI, and the gateway skips the cache whenever the tenant is "unknown".
 
-> **War story:** *The cascade that looked like a win.* The first cascade cut model cost by 61% in a week. Two weeks later, Sunil's team noticed unclear answers to "how do I raise my limit?". The cheap checks passed. But Relevance on that intent had fallen from 4.3 to 3.4, fewer problems were solved, and cost per resolved ticket on that intent *rose*. The fix was an escaped-error gate per intent and sending limit questions to the large model. Measure a cascade by cost per resolved ticket, never by cost per call.
+> **War story:** *The cascade that looked like a win.* The first cascade cut model cost by 61% in a week. Two weeks later, Pankaj's team noticed unclear answers to "how do I raise my limit?". The cheap checks passed. But Relevance on that intent had fallen from 4.3 to 3.4, fewer problems were solved, and cost per resolved ticket on that intent *rose*. The fix was an escaped-error gate per intent and sending limit questions to the large model. Measure a cascade by cost per resolved ticket, never by cost per call.
 
 > **War story:** *The prompt that stopped caching.* The prompt cache share fell from 29% to 2% overnight, and the prefix hash on the spans had changed. Someone had added "Today's date and time is …" to the first line of the system prompt. So the first line was new for every request. Moving it into the changing part fixed it the same day. CI now warns whenever the first 1,024 tokens of a prompt change.
 

@@ -57,7 +57,7 @@
           { say: "The alarm looks at all the water together.", gap: 0.4, do: (s) => { s.show("al", "total"); } },
           { say: "One failed payment in a thousand is allowed. With many more, it wakes somebody up.", cap: "1 in 1,000 failed payments is allowed. With many more, it wakes somebody up.", gap: 0.8, do: (s) => { s.show("lim"); } },
         ] },
-      { name: "Tanay's idea", draw: (d) => interview(d, `${tin(d, "cup", 462, 344)}
+      { name: "Rohan's idea", draw: (d) => interview(d, `${tin(d, "cup", 462, 344)}
           ${[0, 1, 2, 3, 4].map((k) => bell(d, "m" + k, 200 + k * 60, 66 + (k % 2) * 26)).join("")}
           ${d.g("field", 0, 0, Array.from({ length: 48 }, (_, k) => `<g transform="translate(${20 + (k % 16) * 40} ${18 + Math.floor(k / 16) * 38}) scale(.5)"><path d="M-18 14Q-15 -20 0 -20Q15 -20 18 14Z" fill="#d9a12e"/><rect x="-22" y="12" width="44" height="7" fill="#a87a1e"/></g>`).join("") + [150, 190, 230, 270].map((y) => [24, 70, 570, 616].map((x) => `<g transform="translate(${x} ${y}) scale(.5)"><path d="M-18 14Q-15 -20 0 -20Q15 -20 18 14Z" fill="#d9a12e"/><rect x="-22" y="12" width="44" height="7" fill="#a87a1e"/></g>`).join("")).join(""), { c: "h" })}
           ${d.g("bed", 320, 84, `<rect x="-90" y="-52" width="180" height="104" rx="14" fill="#2f3566"/><path d="M-70 40V-10M70 40V12M-70 24H70" stroke="#8a5a35" stroke-width="9"/><rect x="-62" y="-6" width="44" height="24" rx="10" fill="#fff"/><circle cx="-40" cy="-4" r="20" fill="#b97a4b"/><path d="M-26 -4H70V24H-30Z" fill="#7d9ad0"/>${[-47, -33].map((x) => `<circle cx="${x}" cy="-9" r="5.5" fill="#fff"/><circle cx="${x}" cy="-9" r="2.5" fill="#1d1a19"/>`).join("")}`, { c: "h" })}
@@ -121,7 +121,7 @@
           { by: "tanay", say: "A small leak disappears in a big number.", do: (s) => s.show("l1") },
           { by: "tanay", say: "So watch the parts that matter.", do: (s) => s.show("l2") },
           { by: "chitralekha", say: "And give every ticket an owner and a time limit.", gap: 0.8, do: (s) => s.show("l3") },
-          { say: "And Tanay? He finally repaired the tap.", gap: 0.8, do: (s) => { s.hide("drop"); s.show("shine", "flower"); s.move("tc", 66, 16); s.move("flower", 66, 16); } },
+          { say: "And Rohan? He finally repaired the tap.", gap: 0.8, do: (s) => { s.hide("drop"); s.show("shine", "flower"); s.move("tc", 66, 16); s.move("flower", 66, 16); } },
           { say: "That's the story in three minutes. The full answer is on the page.", do: (s) => s.on("flower", "hop") },
         ] },
     ] };

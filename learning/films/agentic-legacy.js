@@ -4,13 +4,13 @@ LabFilm.kit("agentic-legacy", `
 - In the old house there's a switch. Nobody knows what it does. {hop 2}
 @stall
 r: A small team had an old program. Nobody had opened it for a year. {sign Not opened for a year}
-r: Chirag's AI agent changed 37 files of it, in twenty minutes. {sign 37 files}
+r: Amit's AI agent changed 37 files of it, in twenty minutes. {sign 37 files}
 j: And it starts! So it works, no?
 p: In my house I took out an old switch. Then it was dark at the neighbour's! {table 💡🔌}
 @map a 🤖 Agent > o 🕸️ Old program > c 📧 Customers
 - The old program sends emails to the customers. {o>c email}
 - The agent reads it very fast. But it doesn't know why it's like that. {a>o read} {hot o}
-- Nupur asked: do the same people still get the same emails? {hot c} {sign Still the same?}
+- Pooja asked: do the same people still get the same emails? {hot c} {sign Still the same?}
 - Nobody knew. Nobody had written down what was the same. {no c}
 @place | 🔍 Understand | 📝 Write down | 🧩 One piece
 - So first understand it. Ask the people who know the old days. {ok 1}

@@ -55,12 +55,12 @@ The same six people work in every chapter. Each one has a job, and a habit that 
 
 | Name | Job | How you'll recognise them |
 |---|---|---|
-| **Gargi Vishwakarma** | Founder and principal architect | Answers a question with a better question. Draws with a carpenter's pencil |
-| **Nachiket Pathak** | Junior architect | Falls in love with a new architecture every Monday. Pays the jar most often |
-| **Tukaram Shinde** | Delivery and operations lead | Asks of each box, "Who wakes up when this one breaks?" Repairs an old radio |
-| **Lopamudra Basu** | Data and integration architect | Puts a name tag on every piece of data: "Who owns you?" |
-| **Dhananjay Rao** | Performance and cost engineer | Writes a price on every box and every arrow |
-| **Maitreyi Joshi** | Quality and security architect | Asks, "How will we know?" Turns each wish into a test with a number |
+| **Sunita** | Founder and principal architect | Answers a question with a better question. Draws with a carpenter's pencil |
+| **Rohan** | Junior architect | Falls in love with a new architecture every Monday. Pays the jar most often |
+| **Suresh** | Delivery and operations lead | Asks of each box, "Who wakes up when this one breaks?" Repairs an old radio |
+| **Nisha** | Data and integration architect | Puts a name tag on every piece of data: "Who owns you?" |
+| **Manoj** | Performance and cost engineer | Writes a price on every box and every arrow |
+| **Shweta** | Quality and security architect | Asks, "How will we know?" Turns each wish into a test with a number |
 
 The clients are just as different. You'll meet a chief librarian, a puppet film producer, the CIO of a bank, a forest officer with warm socks, and a department secretary with golden scissors.
 
@@ -182,7 +182,7 @@ The last two chapters bring everything together: how to move an old system, and 
 | Chapter | The client tells you | What really happened | You learn |
 |---|---|---|---|
 | [18 · Moving the temple stone by stone](#atl-c18) | **Chhatravritti**, a scholarship portal. "The new portal is 90% finished. It was 90% finished last year, too." | The plan had one big day. Before it, nothing could be used, and so nothing could be learned | Changing a system in small moves |
-| [19 · The morning of six clients](#atl-c19) | **Naksha House** itself. "Six small clients in one morning, and Nachiket must advise them alone." | He started from the solution, not from the forces. So everybody got the same shape | The whole method, and shapes that work together |
+| [19 · The morning of six clients](#atl-c19) | **Naksha House** itself. "Six small clients in one morning, and Rohan must advise them alone." | He started from the solution, not from the forces. So everybody got the same shape | The whole method, and shapes that work together |
 
 ## From your problem to a shape
 

@@ -55,30 +55,30 @@ This case study designs PulseStream's DMs (direct messages) and creator chats fo
 
 This short story shows the problem from the user's side. A weak network turns one message into three orders.
 
-It is 21:40 on a Tuesday, on a crowded local train leaving Pune. Kunal types "Yes, I'll take it" to a seller and presses send. Just then the train goes through a deep cut in the hills, and the signal drops.
+It is 21:40 on a Tuesday, on a crowded local train leaving Pune. Raju types "Yes, I'll take it" to a seller and presses send. Just then the train goes through a deep cut in the hills, and the signal drops.
 
 The message shows a clock, then a red "!". He taps retry. Twice.
 
-The next morning, three identical parcels are at his door. Ira also gets a refund complaint with the subject "Your chat sold me three sneakers".
+The next morning, three identical parcels are at his door. Meera also gets a refund complaint with the subject "Your chat sold me three sneakers".
 
-It is year 5. PulseStream launched DMs as a "small feature" in year 2. Sid Nair built it in one sprint.
+It is year 5. PulseStream launched DMs as a "small feature" in year 2. Amit built it in one sprint.
 
 Messages were HTTP POSTs into SQL, and the app asked for new ones every 3 seconds. It worked for 50,000 people. Now 40 million people use chat every day, and creators want group chats with their fans.
 
 The last month was difficult:
 
 - **Polling overloaded the API.** 10 million open apps × one request every 3 seconds = **3.3 million requests per second**. Almost all got the answer "nothing new".
-- **Messages arrived in the wrong order.** Kunal in Pune sent "Can you ship to Pune?" and then "Never mind, I'll collect it." The seller saw them in the opposite order. The seller replied "Sure, shipping today!".
+- **Messages arrived in the wrong order.** Raju in Pune sent "Can you ship to Pune?" and then "Never mind, I'll collect it." The seller saw them in the opposite order. The seller replied "Sure, shipping today!".
 
   The two messages went to different servers. Their clocks were 400 ms apart, and the app sorted by server time.
-- **Duplicates.** On a bad train connection, Kunal's app sent again a message that had already worked. The seller got "Yes, I'll take it" **three times** and shipped three items.
+- **Duplicates.** On a bad train connection, Raju's app sent again a message that had already worked. The seller got "Yes, I'll take it" **three times** and shipped three items.
 - **"Online" was wrong.** A gateway server crashed. For 10 minutes, 80,000 users showed as online when they were not. Then they all changed to offline and back online at once when they reconnected. This caused a **presence storm**: 160,000 status changes sent to their friends.
 
-Ira Deshpande, the CTO, tells you what she wants:
+Meera, the CTO, tells you what she wants:
 
-"Creators now sell through chat. Ishaan wants creator group chats live before the next Drop season. I want a chat system we can trust: in order, no duplicates, works offline, and keeps working when a server dies. Gauri will help with the connection layer."
+"Creators now sell through chat. Rajesh wants creator group chats live before the next Drop season. I want a chat system we can trust: in order, no duplicates, works offline, and keeps working when a server dies. Ritu will help with the connection layer."
 
-Gauri Patil, the network and edge engineer, is already drawing load balancers on the whiteboard.
+Ritu, the network and edge engineer, is already drawing load balancers on the whiteboard.
 
 > **Aha!** The first lesson of chat: **polling is the wrong method**. In chat, the server must push messages to the app. The second lesson: **time does not give you order**. Order comes from a sequence number that the server gives, not from clocks ([Chapter 9](#sd-coordination)).
 
@@ -213,7 +213,7 @@ First the assumptions, then the maths. The method is in [Numbers every engineer 
 
 > **Aha!** The message rate (55k/s) is not the scary number. The scary numbers are **connections** (15M) and **heartbeats** (500k/s). A chat system is first a system for connections, and second a system for messages.
 
-> **Mini-challenge:** Ishaan wants a heartbeat every 10 seconds instead of 30, "so presence updates faster". What happens to the numbers, and what would you suggest instead?
+> **Mini-challenge:** Rajesh wants a heartbeat every 10 seconds instead of 30, "so presence updates faster". What happens to the numbers, and what would you suggest instead?
 
 <details><summary>Answer</summary>
 
@@ -240,12 +240,12 @@ Authorization: Bearer <access token>
 
 Client -> server frames
   { "t": "send", "clientMsgId": "c_7f3a...",
-    "conv": "dm_kunal_seller", "body": {...} }
-  { "t": "ack", "conv": "dm_kunal_seller",
+    "conv": "dm_raju_seller", "body": {...} }
+  { "t": "ack", "conv": "dm_raju_seller",
     "deliveredUpTo": 182 }        // delivered receipt
-  { "t": "read", "conv": "dm_kunal_seller",
+  { "t": "read", "conv": "dm_raju_seller",
     "readUpTo": 182 }             // read receipt
-  { "t": "typing", "conv": "dm_kunal_seller",
+  { "t": "typing", "conv": "dm_raju_seller",
     "state": "start" }
   { "t": "ping" }
 
@@ -323,7 +323,7 @@ Here you choose where each kind of data lives and how it is split up.
 **Worked example: how big is one bucket?**
 
 - A busy group of 256 sends, say, 5,000 messages a day (illustrative): 5,000 × 200 B × 30 ≈ **30 MB a month**.
-- Anushka's creator channel with 2 million replies a month: about **400 MB**.
+- Priya's creator channel with 2 million replies a month: about **400 MB**.
 
 Both are far below the 20 GB logical partition limit in [Databases · Cosmos DB partitioning — Logical partitions](#db-cosmos-partitioning/h-logical-partitions) (check the current docs). Buckets are for a channel that runs for years, and to keep the current month small.
 
@@ -413,10 +413,10 @@ flowchart TB
 **The everyday analogy:** a telephone exchange with a records office. The gateways are phone operators holding open lines. The Message service is the records office. It puts the next number on each letter and files it. The Delivery router is the runner who knows which operator holds which line.
 
 **The send path, from start to end:**
-1. Kunal's phone sends `{ t: "send", clientMsgId, conv, body }` over its WebSocket to its gateway.
+1. Raju's phone sends `{ t: "send", clientMsgId, conv, body }` over its WebSocket to its gateway.
 2. The gateway checks the packet against the signed-in user of this connection, applies **rate limits per sender**, and passes it to the **Message service**.
-3. The Message service checks that Kunal is a member of the conversation. It removes duplicates by `clientMsgId`, gives the next `seq` atomically, saves the message, and returns `{ seq }`.
-4. The gateway sends `{ t: "sent", clientMsgId, seq }` back to Kunal's phone. The single tick appears.
+3. The Message service checks that Raju is a member of the conversation. It removes duplicates by `clientMsgId`, gives the next `seq` atomically, saves the message, and returns `{ seq }`.
+4. The gateway sends `{ t: "sent", clientMsgId, seq }` back to Raju's phone. The single tick appears.
 5. The **Delivery router** looks in the registry for the receivers' live connections. It sends `{ t: "msg", … }` to each gateway that holds one. Each gateway writes the packet to the device's connection.
 6. The receivers' apps reply `{ t: "ack", deliveredUpTo }`. Receipts are sent back to the sender in batches (double tick).
 7. If a receiver has **no live device**, the router asks the push service to send a notification. When the device reconnects, it syncs with `afterSeq`.
@@ -425,16 +425,16 @@ flowchart TB
 
 | Time | What happens |
 |---|---|
-| 0 ms | Kunal sends |
+| 0 ms | Raju sends |
 | 60 ms | The gateway receives it |
 | 90 ms | The Message service saves seq 183 |
-| About 150 ms | The single tick appears on Kunal's phone |
+| About 150 ms | The single tick appears on Raju's phone |
 | About 220 ms | The seller's phone shows the message and sends an ack |
-| A second or two later | The double tick reaches Kunal, because receipts are combined |
+| A second or two later | The double tick reaches Raju, because receipts are combined |
 
 > **Boundary check:** the single tick means **saved**, not delivered. Anything after step 3 may fail, and sync will repair it. Everything up to step 3 must succeed, or be tried again with the same `clientMsgId`.
 
-> **Mini-challenge:** step 3 works (seq 183 is saved), then Kunal's gateway crashes before step 4. What does Kunal see, and what happens next?
+> **Mini-challenge:** step 3 works (seq 183 is saved), then Raju's gateway crashes before step 4. What does Raju see, and what happens next?
 
 <details><summary>Answer</summary>
 
@@ -460,7 +460,7 @@ The difference from a phone call: when a call drops, both people notice. A dropp
 6. Gets packets for its connections from the Delivery router and writes them to the connections.
 7. On disconnect, removes the registry entry and reports presence (with a short wait first, Deep dive 6).
 
-**Sending a message to the right gateway.** The Delivery router knows Kunal has two devices: `gw-17:c_88` and `gw-203:c_12`. How does it reach gateway 17?
+**Sending a message to the right gateway.** The Delivery router knows Raju has two devices: `gw-17:c_88` and `gw-203:c_12`. How does it reach gateway 17?
 
 | Option | How | Pros | Cons |
 |---|---|---|---|
@@ -489,7 +489,7 @@ PulseStream uses **Redis pub/sub per gateway** for live delivery. Losing a live 
 
 > **Watch out!** If 50,000 clients reconnect in the same second, each one checks its token and does a catch-up sync. You have attacked your own system (a self-made DDoS). Clients **must** wait a random time before reconnecting, and wait longer after repeated failures (exponential backoff). See [Chapter 8](#sd-resilience).
 
-**Worked example: Kunal's train enters a tunnel.**
+**Worked example: Raju's train enters a tunnel.**
 
 | Time | What happens |
 |---|---|
@@ -508,7 +508,7 @@ The live packet was lost. The message was not.
 - **Networks that block WebSockets.** Some company proxies remove the upgrade request (the step that turns HTTP into a WebSocket). For those clients, use long polling or SSE instead ([Chapter 1](#sd-networking/h-real-time-polling-long-polling-sse-websockets-and-webtransport)).
 - **A user with 40 devices.** If `conn:{userId}` has no limit, every delivery is copied 40 times. Limit devices per user, and remove old entries.
 
-> **Mini-challenge:** Gauri deploys the 300 gateways 10% at a time. In each step, the gateways tell their clients to reconnect at a random moment within 60 seconds. What connection rate do the other gateways receive?
+> **Mini-challenge:** Ritu deploys the 300 gateways 10% at a time. In each step, the gateways tell their clients to reconnect at a random moment within 60 seconds. What connection rate do the other gateways receive?
 
 <details><summary>Answer</summary>
 
@@ -571,7 +571,7 @@ This shows two sends at the same time (a race) and then a retry, in one conversa
 
 ```mermaid
 sequenceDiagram
-  participant K as Kunal's send
+  participant K as Raju's send
   participant S as Seller's send
   participant M as Message service
   participant C as Cosmos DB conv partition
@@ -583,7 +583,7 @@ sequenceDiagram
   C-->>M: c2 precondition failed, ETag changed
   M->>C: re-read lastSeq, batch for c2 as seq 184
   C-->>M: c2 stored as seq 184
-  Note over K,M: Kunal's app times out and resends c1
+  Note over K,M: Raju's app times out and resends c1
   K->>M: send with clientMsgId c1 again
   M->>C: batch for c1 again
   C-->>M: conflict, the c1 message already exists
@@ -657,7 +657,7 @@ This is **at-least-once on the network** and **exactly-once as the user sees it*
 - **Gaps with a Redis counter.** If you use `INCR`, a crash between the increase and the write means seq 191 is missing for ever. A client that tries to fetch a gap must stop after one empty result, or it waits for ever.
 - **A message edit** does not move the message. Save each edit as an event with its own `seq` that points to the original. Then every device applies edits in the same order.
 
-> **Mini-challenge:** the Message service saves message 183, but the response times out. Kunal's app retries with the same `clientMsgId` 40 seconds later, after a new month bucket started at midnight. What could go wrong?
+> **Mini-challenge:** the Message service saves message 183, but the response times out. Raju's app retries with the same `clientMsgId` 40 seconds later, after a new month bucket started at midnight. What could go wrong?
 
 <details><summary>Answer</summary>
 
@@ -704,7 +704,7 @@ Cumulative receipts work **because** each conversation has sequence numbers. Wit
 
 ### Deep dive 4 · Offline delivery and multi-device sync
 
-Kunal's tablet has been off for two days. He turns it on. What happens?
+Raju's tablet has been off for two days. He turns it on. What happens?
 
 **The everyday analogy:** you come home from a holiday, and the post office has kept your post. You show the number of the last letter you got. They give you everything after it, newest first.
 
@@ -715,17 +715,17 @@ Kunal's tablet has been off for two days. He turns it on. What happens?
 4. If thousands of messages are missing, the app gets only the **newest page**. Older messages load when the user scrolls (`beforeSeq`).
 5. Live messages that arrive during the sync are held by the app and merged by `seq`. So nothing shows twice or in the wrong order.
 
-This is Kunal's tablet coming back after two days:
+This is Raju's tablet coming back after two days:
 
 ```mermaid
 sequenceDiagram
-  participant T as Kunal's tablet
+  participant T as Raju's tablet
   participant G as Gateway
   participant S as Chat services
   participant C as Cosmos DB
   T->>G: connect, then send per-device cursors
   G->>S: compare the cursors with lastSeq
-  S->>C: read Kunal's inbox partition
+  S->>C: read Raju's inbox partition
   C-->>S: lastSeq per conversation
   S-->>T: conversations with gaps, newest first
   loop each conversation with a gap
@@ -739,7 +739,7 @@ sequenceDiagram
 
 **Finding gaps during live use:** a device has cursor `186` and receives `seq 190`. So it knows it missed 187–189 (a lost live packet), and it fetches them with `afterSeq=186`. Sequence numbers make missing messages **visible**. That is why losing a live packet is acceptable.
 
-**Worked example: the numbers when the tablet returns.** 40 conversations have missing messages. 39 are small and need one `afterSeq` page each. One busy group has 3,000 new messages. The app gets only the newest 200, and loads older pages as Kunal scrolls.
+**Worked example: the numbers when the tablet returns.** 40 conversations have missing messages. 39 are small and need one `afterSeq` page each. One busy group has 3,000 new messages. The app gets only the newest 200, and loads older pages as Raju scrolls.
 
 In total about 41 requests and a few hundred KB, instead of 3,000+ messages at once.
 
@@ -760,7 +760,7 @@ In total about 41 requests and a few hundred KB, instead of 3,000+ messages at o
 
 ### Deep dive 5 · Group chats and large creator channels
 
-A group of 8 friends and Anushka's fan channel with 100,000 members look the same on screen. But they are different systems.
+A group of 8 friends and Priya's fan channel with 100,000 members look the same on screen. But they are different systems.
 
 **The everyday analogy:** a dinner party and a big concert. At dinner, you pass every dish to every guest. At the concert, the band plays once and everyone in the stadium hears it. Nobody sends the song list to 100,000 homes.
 
@@ -772,7 +772,7 @@ A group of 8 friends and Anushka's fan channel with 100,000 members look the sam
 
 **Why small groups use fan-out on write:** 256 members × a few devices is cheap. It gives instant delivery and correct unread counts.
 
-**Why creator channels use fan-out on read:** suppose Anushka posts in a channel with 100,000 members. Fan-out on write means 100,000 inbox updates and up to 250,000 device deliveries **for one message**. If 2,000 fans each reply, it is billions. This is the [celebrity problem](#sd-case-news-feed) again, so we use the same answer:
+**Why creator channels use fan-out on read:** suppose Priya posts in a channel with 100,000 members. Fan-out on write means 100,000 inbox updates and up to 250,000 device deliveries **for one message**. If 2,000 fans each reply, it is billions. This is the [celebrity problem](#sd-case-news-feed) again, so we use the same answer:
 
 1. Messages are saved once, in the channel's conversation (partitions split into buckets).
 2. Members who are **viewing the channel now** join a **pub/sub group** for it on their gateway. Only they get live packets.
@@ -877,7 +877,7 @@ Typing indicators are completely temporary, so treat them that way:
 2. The gateway passes it to the Delivery router, which sends it only to the **live** connections of the other people.
 3. Nothing is saved. Nothing is retried. Nothing is pushed to offline devices.
 4. Receivers remove the indicator after 6 seconds if nothing new arrives (in case `stop` was lost).
-5. In groups, show "Kunal and 2 others are typing". Creator channels have no typing indicators.
+5. In groups, show "Raju and 2 others are typing". Creator channels have no typing indicators.
 
 > **Aha!** Knowing what **not** to make reliable is part of design. Saving, retrying and storing typing indicators would cost real money and give users nothing.
 
@@ -900,7 +900,7 @@ The file and the message take different routes:
 
 ```mermaid
 flowchart LR
-  app["Kunal's app"] -->|"1 ask for an upload URL"| media["Media service<br/>limits, mediaId"]
+  app["Raju's app"] -->|"1 ask for an upload URL"| media["Media service<br/>limits, mediaId"]
   media -->|"2 write-only SAS URL"| app
   app -->|"3 upload directly, resumable"| blob[("Blob Storage")]
   blob -->|"4 blob created"| eg["Event Grid"]
@@ -942,7 +942,7 @@ flowchart LR
 
 > **Real-world note:** large chat companies have written publicly about moving message storage between wide-column databases, as they grew from billions to trillions of messages. The pattern is always the same: **partition by conversation, order by a sequence or time-sortable ID, keep hot data small**.
 
-**Worked example: Kunal scrolls back a year.** The first 90 days come from Cosmos DB, in tens of milliseconds per page. Then the History service gets the archive file for that month from Blob Storage, maybe a few hundred KB compressed.
+**Worked example: Raju scrolls back a year.** The first 90 days come from Cosmos DB, in tens of milliseconds per page. Then the History service gets the archive file for that month from Blob Storage, maybe a few hundred KB compressed.
 
 It decompresses it and caches it. The first older page takes clearly longer. The rest of that month is instant.
 
@@ -1021,11 +1021,11 @@ This step asks what breaks first and what you do about it. A **bottleneck** is t
 | Conversation across regions | Higher delay | A home region per conversation; gateways forward to it ([Chapter 11](#sd-multi-region)) |
 | Clock skew (server clocks differ) | Messages shown in wrong order (the Pune bug) | Order by `seq`; time is only for display |
 
-> **Mini-challenge:** the Redis shard with the connection registry fails over and is not available for 20 seconds. Do sends fail? What does Kunal notice?
+> **Mini-challenge:** the Redis shard with the connection registry fails over and is not available for 20 seconds. Do sends fail? What does Raju notice?
 
 <details><summary>Answer</summary>
 
-Sends still work, because the send path writes to Cosmos DB, not to the registry. The Delivery router cannot find live connections, so it uses push instead (or waits and retries briefly). Kunal sees messages arrive a little late, or through a notification, and sync fills any missing ones. This is where "save first" helps.
+Sends still work, because the send path writes to Cosmos DB, not to the registry. The Delivery router cannot find live connections, so it uses push instead (or waits and retries briefly). Raju sees messages arrive a little late, or through a notification, and sync fills any missing ones. This is where "save first" helps.
 
 </details>
 
@@ -1034,7 +1034,7 @@ Sends still work, because the send path writes to Cosmos DB, not to the registry
 Each conversation has a **home region**, where its sequence numbers are given. Usually it is the region of the person who created it.
 
 - Gateways in every region accept connections.
-- If Kunal in India sends to a conversation whose home is Europe, the send is forwarded to the European Message service.
+- If Raju in India sends to a conversation whose home is Europe, the send is forwarded to the European Message service.
 - Reads come from local Cosmos DB replicas.
 
 So ordering stays simple (one region writes each conversation), and users still connect to the nearest gateway. Moving a conversation's home region is a rare, planned migration. [Chapter 11](#sd-multi-region) explains why multi-region writes with last-writer-wins (the latest write replaces others) would be wrong for a message sequence.
@@ -1063,12 +1063,12 @@ Here you match the design to Azure services and settings.
 | Best for | In-app notifications, live hints, medium-size chat | Existing SignalR apps, dashboards | Very large chat with its own protocol and routing |
 
 **PulseStream's choice:**
-- **Chat (DMs, groups, channels): gateways they run themselves on AKS** (Azure Kubernetes Service). There are \~15M device connections, a custom binary protocol, and custom routing and presence logic. So owning the gateway is worth the extra work. Gauri's team runs it as a platform, with drains, autoscaling and load tests.
+- **Chat (DMs, groups, channels): gateways they run themselves on AKS** (Azure Kubernetes Service). There are \~15M device connections, a custom binary protocol, and custom routing and presence logic. So owning the gateway is worth the extra work. Ritu's team runs it as a platform, with drains, autoscaling and load tests.
 - **In-app notifications and feed hints: Azure Web PubSub** ([Case study 3](#sd-case-news-feed)). Here a managed service is simpler, and the scale per resource is fine.
 
 A smaller company (under a few million connections at the same time) should usually **start with Web PubSub or SignalR Service**. Move only if cost, protocol or routing needs force you.
 
-> **Boundary check:** "self-managed" is more than servers. It means being on call for drains, operating system limits, load tests and reconnect storms, for ever. PulseStream accepts this because Gauri's team already runs the edge. A team of five should not.
+> **Boundary check:** "self-managed" is more than servers. It means being on call for drains, operating system limits, load tests and reconnect storms, for ever. PulseStream accepts this because Ritu's team already runs the edge. A team of five should not.
 
 | Need | Azure service | Why |
 |---|---|---|
@@ -1219,10 +1219,10 @@ In 1:1 and small groups, reactions are small events with their own `seq` (so the
 
 Only the counts are pushed to viewers every few seconds. You never send each single reaction to 100,000 viewers.
 
-**Follow-up 7: "Kunal is in India and the seller is in Germany. Where is the conversation stored, and what latency does each see?"**
+**Follow-up 7: "Raju is in India and the seller is in Germany. Where is the conversation stored, and what latency does each see?"**
 
 - The conversation's home region is where it was created (say Central India).
-- Kunal's sends go to the India Message service: fast.
+- Raju's sends go to the India Message service: fast.
 - The seller's sends from Germany reach a West Europe gateway, which forwards them to the India Message service. This adds one round trip between regions, roughly 100–150 ms more.
 - Both read from local Cosmos DB replicas.
 

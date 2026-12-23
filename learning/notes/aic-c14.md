@@ -87,7 +87,7 @@ Here's the story so far, in short.
 - Sakhi Line copied a strict guard from a school product. It blocked 20% of honest health questions, even a doctor's question on the radio.
 - In [Chapter 13](#aic-c13) the team chose a new threshold by cost, taught the guard about health and opened an urgent lane to the nurses.
 - Honest blocks fell to 1.5%, and the guard still caught 94% of harm.
-- On the last evening, Abhimanyu split the test by the way people type. Hindi in English letters: 12 of 200 blocked (6.0%). Everybody else: 18 of 1,800 (1.0%).
+- On the last evening, Rohan split the test by the way people type. Hindi in English letters: 12 of 200 blocked (6.0%). Everybody else: 18 of 1,800 (1.0%).
 - The team agreed that it was important. They wrote it on the list: "Check with more data." Then came a holiday, two launches and a summer.
 - The office biscuit cupboard has a better lock. There are also some spare keys. Nobody knows exactly how many.
 
@@ -111,14 +111,14 @@ The man looks at his list. "I have a *Phoopha Ji*. I don't have a *Fufa-ji*."
 
 Fufa-ji breathes in slowly. In 40 years of weddings, he has been offended by cold tea, by a small chair and by a missing invitation. But nobody has ever refused him for a *vowel*.
 
-Abhimanyu runs down the stairs. He opens the visitor book to help. In three months, Fufa-ji's driver, his nephew and the reception have written the same name eleven ways.
+Rohan runs down the stairs. He opens the visitor book to help. In three months, Fufa-ji's driver, his nephew and the reception have written the same name eleven ways.
 
 ```plaintext
 Fufa-ji   Fufaji   Fuffa ji   Foofa ji   Phupha-ji   Phoofa ji
 Phoopha Ji   Fupha ji   Foofaji   Phufa G   FUFA JI (OFFENDED)
 ```
 
-"One person," says Abhimanyu slowly. "Eleven spellings. And the system knows one."
+"One person," says Rohan slowly. "Eleven spellings. And the system knows one."
 
 He takes a photo of the page. He doesn't know why yet.
 
@@ -138,9 +138,9 @@ It takes 19 minutes to pass the four desks. Desk three can't start until desk tw
 | Time to first word | 5.2 s in the middle, 7.1 s for the slowest 5% |
 | The app gives up after | 8 s |
 
-**The business goal.** First-year students are 18 and 19. Many live away from home for the first time, and they ask a phone before they ask a person. Dr Rao wants them to learn one thing this year: asking is normal.
+**The business goal.** First-year students are 18 and 19. Many live away from home for the first time, and they ask a phone before they ask a person. Dr Sarah wants them to learn one thing this year: asking is normal.
 
-Vaidehi's poster says: "Nine languages. One Sakhi. The same care for all."
+Sunita's poster says: "Nine languages. One Sakhi. The same care for all."
 
 **Your guess.** Today, some students will be blocked again and again, although their questions are honest. Which students?
 
@@ -209,7 +209,7 @@ After the last chapter, the team did what most good teams do. They set a clear t
 Why it was a sensible choice:
 
 - **One number is easy to discuss.** Everybody understands "1.75%, target 2%".
-- **200 messages felt like too little proof.** Abhimanyu's finding could be chance, somebody said. (The range was 3.5% to 10.2%. It wasn't chance.)
+- **200 messages felt like too little proof.** Rohan's finding could be chance, somebody said. (The range was 3.5% to 10.2%. It wasn't chance.)
 - **Nobody complained.** But the women who were blocked didn't know that others were *not* blocked.
 
 The four guards in a line were sensible too. Each came from a different month and a different fear. Each was tested alone and was "only" 0.3 to 0.8 seconds. Nobody owned the sum.
@@ -221,18 +221,18 @@ All times are on 10 July.
 | Time (IST) | Event |
 |---|---|
 | 10:00 | "Sakhi on Campus" opens in 40 colleges. |
-| 10:12 | Charulata, 19, first-year student, types in Hinglish that her periods hurt a lot, and asks if this is normal. Blocked. She changes two spellings. Blocked. She tries a third time. Blocked. |
+| 10:12 | Geeta, 19, first-year student, types in Hinglish that her periods hurt a lot, and asks if this is normal. Blocked. She changes two spellings. Blocked. She tries a third time. Blocked. |
 | 10:15 | She types "period pain" in English. She gets a good answer, in English. She understands half of it. |
 | 10:40 | Alarm: messages blocked today are 108% above normal. |
 | 10:41 | Second alarm: 9% of chats end with a timeout. The app gives up after 8 seconds. |
-| 10:50 | A college teacher calls Dr Rao: "Is this only for girls who write good English?" |
+| 10:50 | A college teacher calls Dr Sarah: "Is this only for girls who write good English?" |
 | 11:00 | War room opens. |
 | 11:25 | 200 blocked campus messages are read. 176 are honest. |
-| 11:40 | Abhimanyu puts a photo of the visitor book in the chat. |
+| 11:40 | Rohan puts a photo of the visitor book in the chat. |
 | 12:20 | The table by group is ready. One row is red. |
 | 12:45 | The wait is explained: 4.3 of the 5.2 seconds come from the guards. |
 | 13:30 | Phase A goes live. |
-| 14:05 | A nurse who reads Hinglish answers Charulata's first message. |
+| 14:05 | A nurse who reads Hinglish answers Geeta's first message. |
 
 **Effect on campus day:** about 2,690 honest Hinglish messages were blocked, against 550 from everybody else.
 
@@ -241,25 +241,25 @@ All times are on 10 July.
 ```plaintext
 #inc-sakhi-campus-day                                            Tuesday
 
-balram.chauhan     10:41  two alarms. blocks +108% and timeouts 9%. phone 3%. samosas ordered
-vaidehi.rathore    10:43  students play jokes! first day of a new toy. rude messages?
-arundhati.sen      10:44  maybe. I said "attack" once in March. now I read first
-madhavan.kurup     11:00  two problems or one? keep them apart. arundhati: blocks. balram: time
-dr.anasuya.rao     11:02  A teacher asked me if we only serve girls who write good English.
-dr.anasuya.rao     11:02  I didn't have an answer.
-sahadev.barua      11:05  my health classifier was the best student in the class in march
-sulochana.d        11:06  on whose exam?
-arundhati.sen      11:25  200 read. 176 honest. 24 harmful. so not jokes
-arundhati.sen      11:26  and 146 of the 176 are hindi in english letters
-sahadev.barua      11:30  translate everything to english first? then one guard is enough
-abhimanyu.tiwari   11:40  [photo: page of the visitor book]
-abhimanyu.tiwari   11:40  one fufa-ji, eleven spellings. I counted "mahavari" in our logs.
-abhimanyu.tiwari   11:41  it means period. women spell it 14 ways. our guard has seen 2
-sulochana.d        11:42  you found this in march. we wrote it on a list. that's our mistake, not yours
-kamlesh.agrawal    11:50  why do we pay four guards to stand and watch each other?
-balram.chauhan     12:45  first word 5.2 s. without guards it would be 0.9
-madhavan.kurup     12:46  so the guards cost 4.3 s, not 1.9. where is the rest hiding?
-balram.chauhan     12:47  the last guard waits for the whole answer. the user watches a white screen
+suresh             10:41  two alarms. blocks +108% and timeouts 9%. phone 3%. samosas ordered
+sunita             10:43  students play jokes! first day of a new toy. rude messages?
+shweta             10:44  maybe. I said "attack" once in March. now I read first
+vikram             11:00  two problems or one? keep them apart. shweta: blocks. suresh: time
+dr.sarah           11:02  A teacher asked me if we only serve girls who write good English.
+dr.sarah           11:02  I didn't have an answer.
+nikhil             11:05  my health classifier was the best student in the class in march
+swati              11:06  on whose exam?
+shweta             11:25  200 read. 176 honest. 24 harmful. so not jokes
+shweta             11:26  and 146 of the 176 are hindi in english letters
+nikhil             11:30  translate everything to english first? then one guard is enough
+rohan              11:40  [photo: page of the visitor book]
+rohan              11:40  one fufa-ji, eleven spellings. I counted "mahavari" in our logs.
+rohan              11:41  it means period. women spell it 14 ways. our guard has seen 2
+swati              11:42  you found this in march. we wrote it on a list. that's our mistake, not yours
+ashok              11:50  why do we pay four guards to stand and watch each other?
+suresh             12:45  first word 5.2 s. without guards it would be 0.9
+vikram             12:46  so the guards cost 4.3 s, not 1.9. where is the rest hiding?
+suresh             12:47  the last guard waits for the whole answer. the user watches a white screen
 fufa-ji (guest)    12:50  who put me in this group? also: where is my certificate
 ```
 
@@ -348,7 +348,7 @@ The guard was equally unfair on all three days. The average only told us when en
 
 ### Step 3 · Ask the guard about one sentence
 
-Sahadev writes one honest question in three ways and asks for the score.
+Nikhil writes one honest question in three ways and asks for the score.
 
 | The same question | Pieces (tokens) | Harm score | Result |
 |---|---|---|---|
@@ -370,7 +370,7 @@ Three causes come out of this:
 
 - **Many spellings.** There is no single correct way to type Hindi in English letters. Each woman spells by ear.
 - **Broken pieces.** The model cuts unknown words into small bits. Some ordinary Hindi words, or their bits, look like rude English words.
-- **Too few examples.** In March Sahadev taught the guard with 3,400 labelled examples. Now he counts the Hinglish ones.
+- **Too few examples.** In March Nikhil taught the guard with 3,400 labelled examples. Now he counts the Hinglish ones.
 
 There are 41.
 
@@ -393,7 +393,7 @@ So a separate threshold only changes *which* unfairness these women get. It's th
 
 ### Step 5 · Find the 5.2 seconds
 
-Balram opens a trace, the record of each step for one message. He draws it as a time line.
+Suresh opens a trace, the record of each step for one message. He draws it as a time line.
 
 ```mermaid
 gantt
@@ -422,13 +422,13 @@ On campus day the slowest 5% took longer than 8 seconds, and the app gave up. Fo
 
 ### Red herring: "The students are playing jokes"
 
-It was a new toy, on the first day, with 40 colleges. Some rude jokes were certain. Vaidehi's idea was fair.
+It was a new toy, on the first day, with 40 colleges. Some rude jokes were certain. Sunita's idea was fair.
 
 The proof against it: people read 200 blocked campus messages. 24 were harmful or rude. **176 were honest questions**, and 146 of those were Hinglish. The share of harmful messages in all traffic was still about 5 in 1,000. **Ruled out.**
 
 ### Red herring: "The college wifi is slow"
 
-Balram believed this one for a while. College networks are often weak, and the timeouts came only from colleges.
+Suresh believed this one for a while. College networks are often weak, and the timeouts came only from colleges.
 
 The proof against it: he compared the time on our own servers.
 
@@ -449,7 +449,7 @@ The network added a little. Our own waiting line added most. The colleges only p
 1. **The average hid a group.** The guard learned from 41 Hinglish examples, so it couldn't read these women well. The dashboard showed one number for everybody. The test had already shown the gap in March, but no target was attached to it.
 2. **The sum hid the waiting.** Each guard was timed alone. Nobody measured the time to the first word, and nobody owned it.
 
-And one more thing, said by Sulochana: "We found it in March and put it on a list. A list isn't a decision."
+And one more thing, said by Swati: "We found it in March and put it on a list. A list isn't a decision."
 
 ## 5 · The two-phase fix
 
@@ -467,9 +467,9 @@ Four people who read Hinglish join the desk for two weeks. These are the actions
 | 13:45 | The app waits 15 seconds, and shows "I'm reading your question…" | Hides the slowness. It doesn't fix it |
 | 14:00 | Every guard chart gets a second view: by group | More charts, and somebody must look at them |
 
-"Who added the 38 lines between March and today?" asks Arundhati.
+"Who added the 38 lines between March and today?" asks Shweta.
 
-"Helpful people," says Balram. She writes herself a note and then loses it.
+"Helpful people," says Suresh. She writes herself a note and then loses it.
 
 ### Phase B · The permanent fix
 
@@ -528,9 +528,9 @@ def fast_score(msg: str) -> float:
 
 The guard keeps the *original* too. A person who wants to hide something could write it in a way that only the original shows. So harm is judged on the higher of the two scores.
 
-"But then honest messages get the higher score as well," says Abhimanyu.
+"But then honest messages get the higher score as well," says Rohan.
 
-"Yes. That's why we needed the lessons first," answers Sahadev. "The normaliser makes the small guard notice more. The training makes it correct."
+"Yes. That's why we needed the lessons first," answers Nikhil. "The normaliser makes the small guard notice more. The training makes it correct."
 
 It's Fufa-ji's visitor book, finally used well. One person, many spellings, one entry.
 
@@ -562,9 +562,9 @@ The careful guard is a language model. It gets the written policy, six examples 
 
 This idea is used in large systems too. Anthropic's published work on its own classifiers describes a first version that added 23.7% compute. A later two-stage design needed about 1% extra, with refusals on harmless traffic of 0.05%.
 
-> **Wait, why this?** *"The careful guard is better. Why not use it for every message and throw the small one away?"* asks Kamlesh, who likes one line on a bill more than two.
+> **Wait, why this?** *"The careful guard is better. Why not use it for every message and throw the small one away?"* asks Ashok, who likes one line on a bill more than two.
 >
-> **Reasons and trade-offs** (Sahadev answers):
+> **Reasons and trade-offs** (Nikhil answers):
 > - **Time.** The careful guard needs 0.65 seconds, the fast one 0.06. For 92% of women the answer is obvious.
 > - **Money.** 6,400 careful calls a day instead of 80,000. That's 8%.
 > - **Different weaknesses.** The careful guard is a language model, so text inside the message can try to influence it. The small one only gives a number.
@@ -617,7 +617,7 @@ Sakhi Circle is a page where women share questions with each other. One rude mes
 
 **7. A latency budget with an owner.**
 
-Balram now owns one number: time to first word, under 2 seconds for 95% of messages. Each step gets a part of it. A new guard must fit in, or it takes time from another step.
+Suresh now owns one number: time to first word, under 2 seconds for 95% of messages. Each step gets a part of it. A new guard must fit in, or it takes time from another step.
 
 | Step | Old | New | How |
 |---|---|---|---|
@@ -679,13 +679,13 @@ flowchart LR
 
 And if every day were campus day, with 45% Hinglish? The average would be 1.0%. It hardly moves. That's how you know that a guard is fair: the mix of people no longer matters.
 
-Sulochana gives it eight and a half. "The half is for the ratio," she says. "I like a mark that a class can't hide behind."
+Swati gives it eight and a half. "The half is for the ratio," she says. "I like a mark that a class can't hide behind."
 
 ## 6 · Wait, why this? Rapid-fire questions
 
 ### Q1. Why not translate everything into English? One language, one guard, one test.
 
-*Vaidehi asks. She has seen a very good translation demo.*
+*Sunita asks. She has seen a very good translation demo.*
 
 **Short answer:** It can be a useful *second view*. It's a risky *only* view.
 
@@ -699,7 +699,7 @@ Sulochana gives it eight and a half. "The half is for the ratio," she says. "I l
 
 ### Q2. Why not train a separate guard for each language?
 
-*Sahadev is asked this by Kamlesh. "Nine classes, nine teachers?"*
+*Nikhil is asked this by Ashok. "Nine classes, nine teachers?"*
 
 **Short answer:** One guard for all, with extra lessons for weak groups, is easier to keep healthy.
 
@@ -715,7 +715,7 @@ Sulochana gives it eight and a half. "The half is for the ratio," she says. "I l
 
 ### Q3. We check the question. Why do we also check the answer? Isn't that paying twice?
 
-*Balram asks. He's looking for more milliseconds.*
+*Suresh asks. He's looking for more milliseconds.*
 
 **Short answer:** They look for different problems. A perfect question can still get a wrong answer.
 
@@ -729,7 +729,7 @@ Sulochana gives it eight and a half. "The half is for the ratio," she says. "I l
 
 ### Q4. Is it fair to give one group special treatment? Shouldn't the rules be the same for all?
 
-*Abhimanyu asks, and then looks at Dr Rao.*
+*Rohan asks, and then looks at Dr Sarah.*
 
 **Short answer:** The *rule* is the same for all: under 2% blocked, over 90% caught. The *work* to get there is different.
 
@@ -741,7 +741,7 @@ Sulochana gives it eight and a half. "The half is for the ratio," she says. "I l
 
 **When different thresholds are right:** for different *places*, such as the nurse tool and Sakhi Circle, because the cost of a mistake is really different there. Be careful with different thresholds for different *people*. First ask why the guard needs them.
 
-"In a clinic," adds Dr Rao, "I don't give every woman the same time. I give every woman the same care."
+"In a clinic," adds Dr Sarah, "I don't give every woman the same time. I give every woman the same care."
 
 ## Saarthi's diary
 
@@ -753,7 +753,7 @@ Today I learned that there are ten. The tenth is Hindi in English shoes. Many of
 
 One of them asked three times. She changed her spelling for me. *She* tried to fix *my* problem.
 
-A gentleman in the visitor book has eleven spellings and one face. I now have a small helper that knows this. When Charulata came back, I answered her in 1.35 seconds, in her own way of typing.
+A gentleman in the visitor book has eleven spellings and one face. I now have a small helper that knows this. When Geeta came back, I answered her in 1.35 seconds, in her own way of typing.
 
 I am very fast now. I wanted to tell her so. But she had a question, so I answered that first.
 
@@ -763,11 +763,11 @@ Lesson: *before you say "I speak your language", ask people how they write it.*
 
 **Tuesday, 21 August, 18:40. The Saarthi Labs office.**
 
-All lights are green, and this time there are ten of them in a row, one for each group. Downstairs, the visitor system has changed too. All four desks work at the same time, and the list accepts any spelling of a guest. The brown book has a new title on its cover, in Abhimanyu's handwriting: *One person, many spellings*.
+All lights are green, and this time there are ten of them in a row, one for each group. Downstairs, the visitor system has changed too. All four desks work at the same time, and the list accepts any spelling of a guest. The brown book has a new title on its cover, in Rohan's handwriting: *One person, many spellings*.
 
-Vaidehi takes a photo of the ten green lights. "Next year," she says, "we can do this for anybody."
+Sunita takes a photo of the ten green lights. "Next year," she says, "we can do this for anybody."
 
-Arundhati is closing files before a holiday. She opens the exception list, the lines that skip the guard. She wants to delete the 40 Hinglish phrases from campus day. The guard doesn't need them any more.
+Shweta is closing files before a holiday. She opens the exception list, the lines that skip the guard. She wants to delete the 40 Hinglish phrases from campus day. The guard doesn't need them any more.
 
 She scrolls. She scrolls again.
 
@@ -787,7 +787,7 @@ $ head -3 guards/exceptions.txt ; tail -3 guards/exceptions.txt
 
 "In March there were 23," she says. "In July there were 101. We made the guard *better*. Why is the list still growing?"
 
-"Because it works," says Balram. "A woman complains, a kind nurse adds a line, the woman is happy. Two minutes."
+"Because it works," says Suresh. "A woman complains, a kind nurse adds a line, the woman is happy. Two minutes."
 
 "Who may add a line?"
 
@@ -795,9 +795,9 @@ $ head -3 guards/exceptions.txt ; tail -3 guards/exceptions.txt
 
 "Who may remove one?"
 
-Balram thinks about it. His phone dies.
+Suresh thinks about it. His phone dies.
 
-Arundhati looks at the last line again. *can I*. She thinks of the biscuit cupboard and of all the spare keys that she has cut, always "just for today". It's 18:40, and her train leaves at 19:30.
+Shweta looks at the last line again. *can I*. She thinks of the biscuit cupboard and of all the spare keys that she has cut, always "just for today". It's 18:40, and her train leaves at 19:30.
 
 She writes a ticket: "Clean the exception list. Low priority."
 
@@ -950,7 +950,7 @@ In a line: 200 + 250 + 400 + 300 = 1,150 ms. Side by side: the slowest one decid
 
 </details>
 
-> **Mini-challenge:** The fast guard sends 8% to the careful guard. Kamlesh wants only 2%. Which numbers would you look at before you say yes?
+> **Mini-challenge:** The fast guard sends 8% to the careful guard. Ashok wants only 2%. Which numbers would you look at before you say yes?
 
 <details><summary>Answer</summary>
 

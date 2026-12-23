@@ -81,9 +81,9 @@ The Diwali "Mahotsav" sale broke Haat for 14 minutes:
 
 Nobody was oversold. The fix was PgBouncer (shares database connections) and single-flight rebuilds (only one request rebuilds). It added a Redis gate in front of 16 stock buckets and a waiting room. It also split four services from the one big app (monolith).
 
-Then, on 8 March 2027, Ajay shared a panel in the team channel. One Redis shard of six was at 91% CPU, serving 151,000 operations a second. One key caused it: `prod:v5:120077`, the Golden Runner, "featured on every page".
+Then, on 8 March 2027, Rohan shared a panel in the team channel. One Redis shard of six was at 91% CPU, serving 151,000 operations a second. One key caused it: `prod:v5:120077`, the Golden Runner, "featured on every page".
 
-Shyam did not see the panel. He was busy announcing that Haat was going global. A Black Friday Bazaar would open at midnight in New York, with a target of 10 million users.
+Rajesh did not see the panel. He was busy announcing that Haat was going global. A Black Friday Bazaar would open at midnight in New York, with a target of 10 million users.
 
 ## 1 · The scene and the scale numbers
 
@@ -91,23 +91,23 @@ It's the morning of the sale. These numbers are far bigger than in earlier chapt
 
 **Friday 26 November 2027, 10:15 IST. Haat's Bengaluru office, fourth floor.**
 
-The floor is very quiet, like a railway platform five minutes before a big train arrives. Bhavani Menon, now the SRE (site reliability) lead, has built a wall of 14 panels on the big screen.
+The floor is very quiet, like a railway platform five minutes before a big train arrives. Kiran, now the SRE (site reliability) lead, has built a wall of 14 panels on the big screen.
 
 A laptop beside her shows a video call with the new on-call engineer in the US. He is making tea in New Jersey at a quarter to midnight.
 
 At 10:30 IST it will be 05:00 UTC and **exactly midnight in New York**. Then the Bazaar opens:
 
 - 22,000 products from 140 cooperatives.
-- The main item is **Yuvan Malhotra's "Golden Runner", Bazaar edition**: sku **120077**, 60,000 pairs.
+- The main item is **Varun's "Golden Runner", Bazaar edition**: sku **120077**, 60,000 pairs.
 - Price ₹8,999 in India and $119 abroad (illustrative).
 
-Shyam wears a Haat hoodie over a shirt and tie, because he joins a creators' livestream at 10:45. "Sixty thousand pairs. Ten million people. Midnight in New York."
+Rajesh wears a Haat hoodie over a shirt and tie, because he joins a creators' livestream at 10:45. "Sixty thousand pairs. Ten million people. Midnight in New York."
 
-"Eleven and a half million," Janaki says, without looking up. "Registered. We expect four point two today."
+"Eleven and a half million," Meera says, without looking up. "Registered. We expect four point two today."
 
-Ajay Nair, now a mid-level developer, is reading page 10 of his notebook, *Things That Will Bite Us*. Prabhu told him to start it in March. It says: *featured widget → one key → one shard*. Under it, in different ink: *cluster doubled to 12 shards in June. Fixed?* The question mark is very small.
+Rohan, now a mid-level developer, is reading page 10 of his notebook, *Things That Will Bite Us*. Arjun told him to start it in March. It says: *featured widget → one key → one shard*. Under it, in different ink: *cluster doubled to 12 shards in June. Fixed?* The question mark is very small.
 
-Prabhu Rao drinks water. He has stopped drinking coffee on sale days. "Waiting room, buckets, a gate, sixty load tests," he says. "We have never tested what happens when everyone is polite at the same time."
+Arjun drinks water. He has stopped drinking coffee on sale days. "Waiting room, buckets, a gate, sixty load tests," he says. "We have never tested what happens when everyone is polite at the same time."
 
 | Metric | Value |
 |---|---|
@@ -171,7 +171,7 @@ flowchart LR
 
 1. The app calls `GET /v2/products/{id}`. If there is no answer in 2 s, or a 5xx (server error), it waits exactly 1 s and tries again. Up to 3 tries.
 2. The gateway sends it to `bff-mobile` (the backend for the phone app). That calls `catalog-svc`, `cart-svc` and `inventory-svc`.
-3. `bff-mobile` gives `catalog-svc` 250 ms. Then it waits 50 ms and tries again, up to 3 tries. Ajay added this in August. A busy neighbour server had made `catalog-svc` lose about 0.2% of calls for a week.
+3. `bff-mobile` gives `catalog-svc` 250 ms. Then it waits 50 ms and tries again, up to 3 tries. Rohan added this in August. A busy neighbour server had made `catalog-svc` lose about 0.2% of calls for a week.
 4. `catalog-svc` reads the product from Redis. It **also reads the featured widget**, `prod:v7:120077`, because the designers want the Golden Runner on every page. Each Redis read gets 50 ms and up to 3 tries, with no wait between them.
 5. If the data is not in the cache, `catalog-svc` rebuilds it from the catalog Postgres, using the single-flight lock from Chapter 3.
 6. Every product, listing and home page request reads the hot key once.
@@ -181,14 +181,14 @@ flowchart LR
 | Layer | Attempts | Timeout | Backoff | Set by |
 |---|---|---|---|---|
 | Mobile app and web client → gateway | 3 | 2 s | fixed 1 s, **no jitter** | the app team, in 2026 |
-| `bff-mobile` / `bff-web` → `catalog-svc` | 3 | 250 ms | 50 ms | Ajay, August 2027 |
+| `bff-mobile` / `bff-web` → `catalog-svc` | 3 | 250 ms | 50 ms | Rohan, August 2027 |
 | `catalog-svc` → Redis | 3 | 50 ms | none | the catalog team, from a library default |
 
 Each row was a good choice on its own. Nobody was responsible for all three rows multiplied together: **3 × 3 × 3 = 27 tries** in the worst case for one user action.
 
 Amazon's Builders' Library (engineering articles) shows the same maths for five layers with three tries each. That is 3^5 = 243 times the load on the database at the bottom.
 
-Ajay's August code was clean, tested and well meant:
+Rohan's August code was clean, tested and well meant:
 
 ```go
 // bff/internal/catalog/client.go (August 2027)
@@ -250,13 +250,13 @@ The trigger looked harmless: show the main product on every page. That sent the 
 4. So the BFF retried. This went past the app's 2 s timeout.
 5. So 1.6 million phones retried, exactly 1 s later, all together.
 
-Nobody was careless. Ajay's August retry fixed a real problem. The Redis client used a library default. The app's retry came from a style guide. Each choice made sense on its own, and that is the point.
+Nobody was careless. Rohan's August retry fixed a real problem. The Redis client used a library default. The app's retry came from a style guide. Each choice made sense on its own, and that is the point.
 
 ### Live incident timeline
 
 | Time (IST) | Event |
 |---|---|
-| 10:25:00 | All checks before the sale are green. The waiting room for sku 120077 is ready, with 410,000 people. Bhavani pours her fourth cup of filter coffee. |
+| 10:25:00 | All checks before the sale are green. The waiting room for sku 120077 is ready, with 410,000 people. Kiran pours her fourth cup of filter coffee. |
 | 10:30:00 | The Bazaar opens. It is midnight in New York. The waiting room lets 1,000 users a second through to the Golden Runner. |
 | 10:30:12 | Redis shard 7 CPU reaches **100%**. GET p99 on shard 7 goes from 0.3 ms to **120 ms**. The other 11 shards are at about 25%. |
 | 10:30:40 | `catalog-svc` calls start missing the BFF's 250 ms deadline. Retries begin at every layer. |
@@ -265,9 +265,9 @@ Nobody was careless. Ajay's August retry fixed a real problem. The Redis client 
 | 10:32:10 | PagerDuty (the alert tool) fires `CheckoutSuccessRate < 90%`, burn rate 36x, SEV-1 (most serious). |
 | 10:33:00 | `@nyc_sneaks`: "midnight drop and haat.shop is a spinner. a very ethnic, very handmade spinner" |
 | 10:33:40 | Gateway at **600,000 RPS**. Error rate **41%**. Checkout success **22%**. Shard 7 is asked for **2.0M ops/s**. |
-| 10:34:00 | **Shyam, in the channel:** US creators are showing the error page on their livestreams. |
-| 10:36:00 | Bhavani takes charge as incident leader. Ajay posts the Kafka lag graph. |
-| 10:41:00 | Prabhu posts a chart of tries by `x-attempt` for each layer. The idea: retries are the problem. |
+| 10:34:00 | **Rajesh, in the channel:** US creators are showing the error page on their livestreams. |
+| 10:36:00 | Kiran takes charge as incident leader. Rohan posts the Kafka lag graph. |
+| 10:41:00 | Arjun posts a chart of tries by `x-attempt` for each layer. The idea: retries are the problem. |
 | 10:44:00 | App retries set to 1 with a remote setting. |
 | 10:45:00 | BFF retries switched off with the flag (on/off setting) `bff.retry.catalog=0`. |
 | 10:47:00 | A cache inside each `catalog-svc` process (L1) goes live for keys marked hot. |
@@ -284,46 +284,46 @@ A "burn rate" alert means errors are using up the allowed error budget very fast
 #incident-bazaar-2027 (created 10:32)
 
 [TRIGGERED] CheckoutSuccessRate < 90% · burn rate 36x (5m/1h) · SEV-1
-Service: checkout-svc · Urgency: high · 10:32:10 IST · Assigned: bhavani.menon
+Service: checkout-svc · Urgency: high · 10:32:10 IST · Assigned: kiran
 Runbook: rb/checkout-success · Dashboards: bazaar-wall
 
-bhavani.menon   10:32  I see it. checkout success 61% and falling. gateway 470k rps.
+kiran           10:32  I see it. checkout success 61% and falling. gateway 470k rps.
                        nobody release anything
-ajay.nair       10:33  redis shard-7 cpu 100%, the other eleven are at 25. it's the featured key
+rohan           10:33  redis shard-7 cpu 100%, the other eleven are at 25. it's the featured key
                        isn't it. page 10 of the notebook
-bhavani.menon   10:33  noted. keep that idea, show me a graph, not a page number
-prabhu.rao      10:33  Rule one: no theories without a graph.
-shyam.k         10:34  US creators are showing our error page live. At midnight. Their time.
+kiran           10:33  noted. keep that idea, show me a graph, not a page number
+arjun           10:33  Rule one: no theories without a graph.
+rajesh          10:34  US creators are showing our error page live. At midnight. Their time.
                        Fix it or I'll go on camera to say sorry in my pyjamas.
-janaki.iyer     10:34  you're already wearing a tie under a hoodie. please don't add pyjamas
-bhavani.menon   10:35  shyam, I need this channel for the people fixing it. updates every 5 min
+meera           10:34  you're already wearing a tie under a hoodie. please don't add pyjamas
+kiran           10:35  rajesh, I need this channel for the people fixing it. updates every 5 min
                        in #bazaar-status. you'll get the first one at 10:40
-bhavani.menon   10:36  I'm IC (incident commander). prabhu = ops lead, janaki = updates + catalog,
-                       ajay = data. coffee #5. go
-ajay.nair       10:37  posting this too: kafka search-indexer lag 1.9M and growing 40k/s.
+kiran           10:36  I'm IC (incident commander). arjun = ops lead, meera = updates + catalog,
+                       rohan = data. coffee #5. go
+rohan           10:37  posting this too: kafka search-indexer lag 1.9M and growing 40k/s.
                        could orders be stuck behind it?
-bhavani.menon   10:38  checking. that's my own dashboard so I may not be neutral
-janaki.iyer     10:40  web and app v8.3 error rates are the same as app v8.4. not the release
-ajay.nair       10:41  "We built a machine that turns one slow key into twenty-seven slow keys."
-bhavani.menon   10:41  twenty-seven is still a small number. ask me how redis shard 7 is feeling
-prabhu.rao      10:41  x-attempt chart, bff -> catalog, last 60 s:
+kiran           10:38  checking. that's my own dashboard so I may not be neutral
+meera           10:40  web and app v8.3 error rates are the same as app v8.4. not the release
+rohan           10:41  "We built a machine that turns one slow key into twenty-seven slow keys."
+kiran           10:41  twenty-seven is still a small number. ask me how redis shard 7 is feeling
+arjun           10:41  x-attempt chart, bff -> catalog, last 60 s:
                          attempt 1   162k/s
                          attempt 2   309k/s
                          attempt 3   309k/s
                        79% of calls to catalog are retries. we are politely attacking ourselves (DDoS)
-bhavani.menon   10:42  plan: (1) app retries to 1 with the remote setting, (2) bff retries off,
+kiran           10:42  plan: (1) app retries to 1 with the remote setting, (2) bff retries off,
                        (3) L1 cache on catalog for the hot key, (4) featured widget as a file
                        at the CDN. in that order. any objections? 30 seconds
-janaki.iyer     10:42  none. app team is on it, the remote setting takes about 90 s to arrive
-ajay.nair       10:43  bff flag is bff.retry.catalog. I wrote it, I'll switch it
-bhavani.menon   10:44  do it
+meera           10:42  none. app team is on it, the remote setting takes about 90 s to arrive
+rohan           10:43  bff flag is bff.retry.catalog. I wrote it, I'll switch it
+kiran           10:44  do it
 ```
 
 ## 4 · Live debugging
 
 The team asks one clear question at each step. Their first question is whether the users are new or repeating.
 
-### Step 1 · Is this new users or the same users asking again? (Bhavani)
+### Step 1 · Is this new users or the same users asking again? (Kiran)
 
 In any sudden rise, ask this first: are there more people, or are they behaving differently?
 
@@ -342,9 +342,9 @@ time      gateway rps   waiting-room admits/s   active sessions   rps per sessio
 - Active sessions (users online) and people let in are flat.
 - Requests per session almost doubled.
 
-"Same people, more requests," Bhavani says. "Either they are all pressing refresh, or something is pressing it for them."
+"Same people, more requests," Kiran says. "Either they are all pressing refresh, or something is pressing it for them."
 
-### Step 2 · What is shard 7 doing? (Ajay)
+### Step 2 · What is shard 7 doing? (Rohan)
 
 The cache uses the rule `maxmemory-policy allkeys-lfu` (remove the least used keys first). So the command line tool that finds hot keys works. It only works with an LFU (least frequently used) rule.
 
@@ -382,7 +382,7 @@ min: 0, max: 214, avg: 61.42 (1830 samples)
 - Each GET takes about 0.6 µs (millionths of a second) of server time.
 - The shard is not stuck. It is only being asked the same question two million times a second, one at a time.
 
-> **Wait, why this?** *"The fix is obvious, isn't it? Add more Redis shards. We have a 12-shard cluster, make it 24."* — Ajay
+> **Wait, why this?** *"The fix is obvious, isn't it? Add more Redis shards. We have a 12-shard cluster, make it 24."* — Rohan
 >
 > **Reasoning and trade-offs:** The team did exactly that in June. That is why the key moved from shard 4 to shard 7 instead of cooling down.
 > - **One key, one slot, one master.** Redis Cluster puts every key in one of 16,384 slots using CRC16 (a number made from the key). Each slot is on exactly one master. Moving slots between masters never splits a key. So no number of shards splits a key.
@@ -390,9 +390,9 @@ min: 0, max: 214, avg: 61.42 (1830 samples)
 > - **The real fixes are elsewhere.** Stop asking (an L1 cache in each process). Ask for different keys (copies of the key with different endings). Or stop asking Redis at all (a fixed file at the CDN). And stop retries from multiplying the requests.
 > - **When more shards win:** when the load is spread over many keys and all shards are equally busy. Then 24 shards really are twice 12. The sign to look for: if one shard is at 100% and the middle one is at 25%, you have a key problem, not a capacity problem.
 
-### Step 3 · Where are the extra calls coming from? (Prabhu)
+### Step 3 · Where are the extra calls coming from? (Arjun)
 
-Every call between services has an `x-attempt` header (which try this is). Prabhu groups the last minute of BFF-to-catalog calls by it:
+Every call between services has an `x-attempt` header (which try this is). Arjun groups the last minute of BFF-to-catalog calls by it:
 
 ```sql
 -- traces warehouse, BFF -> catalog-svc spans, 10:40:00-10:41:00 IST
@@ -427,9 +427,9 @@ second    attempt 1    attempt 2    attempt 3
 :15       102k         209k         33k
 ```
 
-The numbers form steps: groups of retries, one second apart, because every client waits *exactly* 1 s. "No jitter," Prabhu says. "1.6 million phones are a marching band."
+The numbers form steps: groups of retries, one second apart, because every client waits *exactly* 1 s. "No jitter," Arjun says. "1.6 million phones are a marching band."
 
-### Step 4 · Why is one key on every request? (Janaki)
+### Step 4 · Why is one key on every request? (Meera)
 
 The featured widget is not kept in the app's memory. Every request reads it from Redis.
 
@@ -452,7 +452,7 @@ So shard 7 was overloaded at 10:30:00 because of the design. The retries turned 
 
 ### Red herring: Kafka consumer lag
 
-A red herring is a false clue. This graph is from Bhavani's own dashboard, and she says so:
+A red herring is a false clue. This graph is from Kiran's own dashboard, and she says so:
 
 ```bash
 $ kafka-consumer-groups.sh --bootstrap-server kafka-1:9092 \
@@ -465,7 +465,7 @@ search-indexer  catalog.cdc  2          88233456        88282101        48645
 # 48 partitions, total lag 2,401,880 and growing about 40,000/s
 ```
 
-Ajay asks a fair question: "Could orders be stuck behind it?" Bhavani checks three things.
+Rohan asks a fair question: "Could orders be stuck behind it?" Kiran checks three things.
 
 1. **Is Kafka part of checkout?** Checkout traces (records of each request's path) for 10:33 have **0 Kafka spans** (steps). No request waits for Kafka.
 2. **Is Kafka unhealthy?** The sender's p99 is a steady **9 ms**. Broker (Kafka server) CPU 31%. Partitions missing copies: 0.
@@ -478,9 +478,9 @@ search-indexer-7f9c  10:31:48  backing off 2 s (attempt 3 of 10)
 
 The lag is a **symptom** of the same flood, one level lower. Each partition is read by one consumer in the group, so a slow consumer means lag on its partitions. It clears once OpenSearch stops refusing: zero by 11:20. **Not the cause.**
 
-### Red herring: "Roll back this morning's app release" (Shyam)
+### Red herring: "Roll back this morning's app release" (Rajesh)
 
-App v8.4 was released at 08:00. "It's the release," Shyam says. "Roll it back." Janaki splits the error rate by client type:
+App v8.4 was released at 08:00. "It's the release," Rajesh says. "Roll it back." Meera splits the error rate by client type:
 
 ```plaintext
 error rate 10:35-10:36   web     app v8.3   app v8.4
@@ -491,7 +491,7 @@ The same everywhere. **Not the cause.**
 
 ### The root cause
 
-Prabhu shows the proof as a table, in calls per second at 10:33:40.
+Arjun shows the proof as a table, in calls per second at 10:33:40.
 
 | Layer | Organic | Retries | Total offered | × organic |
 |---|---|---|---|---|
@@ -512,7 +512,7 @@ Prabhu shows the proof as a table, in calls per second at 10:33:40.
 - no retry budget;
 - deadlines not passed along, so inner layers kept working on requests already given up.
 
-"We didn't just have a hot key," Prabhu says. "We had a hot key and an echo chamber."
+"We didn't just have a hot key," Arjun says. "We had a hot key and an echo chamber."
 
 ## 5 · The two-phase fix
 
@@ -523,7 +523,7 @@ Phase A stops requests from multiplying. Phase B plans retries and data for the 
 
 ### Phase A · Stop the bleeding
 
-Phase A means quick actions to stop the damage. Bhavani's rule: **first stop the multiplying, then reduce the load**. Turning off retries is a setting change that works in seconds. Neither step needs new machines.
+Phase A means quick actions to stop the damage. Kiran's rule: **first stop the multiplying, then reduce the load**. Turning off retries is a setting change that works in seconds. Neither step needs new machines.
 
 | Time | Action | New problem it creates |
 |---|---|---|
@@ -566,7 +566,7 @@ func (c *L1) Get(ctx context.Context, key string, load Loader) ([]byte, error) {
 - The `singleflight` group lets 500 goroutines (light Go threads) that miss at once share **one** Redis call. This is Chapter 3's idea, inside one process.
 - If loading fails, it returns the old copy. So the worst case is "a bit old", not "error".
 
-At 10:52 checkout success is 98.7%. Bhavani sits down. "Coffee number nine. Nobody tell my heart doctor."
+At 10:52 checkout success is 98.7%. Kiran sits down. "Coffee number nine. Nobody tell my heart doctor."
 
 ### Phase B · The permanent fix
 
@@ -581,7 +581,7 @@ Phase B ran from December 2027 to March 2028. The design goals:
 
 #### 1. Retry policy: one layer, jitter, budget, deadline
 
-The rule is on a card above Bhavani's desk: **retry only in the user's app or browser, with full jitter, within a 10% budget, never after the deadline.**
+The rule is on a card above Kiran's desk: **retry only in the user's app or browser, with full jitter, within a 10% budget, never after the deadline.**
 
 - **User's app (edge client).** Up to 3 tries. Before each, wait a random time between zero and a limit that doubles each time (exponential). The AWS Architecture blog's "Exponential Backoff and Jitter" compares this "full jitter" method with others; check it for exact results.
 - **Retry budget.** Retry only while retries are under 10% of requests. This is the per-client budget in Google's SRE book.
@@ -615,7 +615,7 @@ func FullJitter(attempt int, base, cap time.Duration) time.Duration {
 }
 ```
 
-Ajay deletes the BFF's August retry code himself, in a pull request named "remove my retry (sorry, shard 7)".
+Rohan deletes the BFF's August retry code himself, in a pull request named "remove my retry (sorry, shard 7)".
 
 #### 2. Hot keys, handled by design
 
@@ -726,7 +726,7 @@ stateDiagram-v2
 
 #### 6. The consistency map
 
-Janaki drew this on the whiteboard and would not let anyone rub it out. It is now page one of every design review.
+Meera drew this on the whiteboard and would not let anyone rub it out. It is now page one of every design review.
 
 "Strong" means everyone sees the latest value. "Eventual" means copies catch up after a short time.
 
@@ -739,10 +739,10 @@ Janaki drew this on the whiteboard and would not let anyone rub it out. It is no
 | Catalog and search | **eventual**, at most 5 s | an old description only costs a click |
 | Cooperative dashboard | eventual, Kafka read model | used for reports, not decisions |
 
-> **Wait, why this?** *"Why can search be five seconds behind but stock can't be one? Customers see both."* — Shyam
+> **Wait, why this?** *"Why can search be five seconds behind but stock can't be one? Customers see both."* — Rajesh
 >
 > **Reasoning and trade-offs:** The cost of being wrong is very different, and so is the cost of being right.
-> - **Cost of an old answer.** A 5 s old search result shows a product that just sold out: one annoyed click. A 1 s old stock decision sells a pair that does not exist: a refund, an apology, and a cooperative short of four months of weaving. Ask Kanchana about the first 63.
+> - **Cost of an old answer.** A 5 s old search result shows a product that just sold out: one annoyed click. A 1 s old stock decision sells a pair that does not exist: a refund, an apology, and a cooperative short of four months of weaving. Ask Geeta about the first 63.
 > - **Cost of being right.** Strong consistency needs one writer and coordination. This adds delay and limits speed. That is why the hot SKU needs 16 buckets and a gate. Paying that for search results gives nothing.
 > - **Operations.** Eventual data can be rebuilt from the change log. Strong data needs careful switching to a backup when something fails.
 > - **When strong everywhere wins:** a small system with one database, where it costs nothing. That was Haat in Chapter 1.
@@ -805,13 +805,13 @@ sequenceDiagram
 - Outbox to Kafka, full delay p99 **1.4 s**.
 - Order shards, highest CPU **38%**.
 
-"One point oh eight," Bhavani says. "That is a number I can take home to my mother."
+"One point oh eight," Kiran says. "That is a number I can take home to my mother."
 
 ## 6 · Wait, why this? Rapid-fire questions
 
 Team members argue against the chosen design. See whether the answers convince you.
 
-### Q1. "Why retry only at the edge? Retrying close to the failure is faster." (Bhavani)
+### Q1. "Why retry only at the edge? Retrying close to the failure is faster." (Kiran)
 
 **Reasoning and trade-offs:** It is faster for one request, but very bad for the system.
 
@@ -821,17 +821,17 @@ Team members argue against the chosen design. See whether the answers convince y
 
 **Retrying close to the failure wins** for one single step with a strict budget and a safe-to-repeat call, such as one hedged read at p95. This is the one exception Haat allows.
 
-### Q2. "Why shard carts and orders by user, not by cooperative or by product?" (Ajay)
+### Q2. "Why shard carts and orders by user, not by cooperative or by product?" (Rohan)
 
 **Reasoning and trade-offs:** Choose the shard key from the queries that must be fast.
 
 - Carts and orders belong to users, so most queries touch one shard.
 - Sharding by product would make the Golden Runner a hot shard by itself. The hot-key problem would move into Postgres.
-- Sharding by cooperative is also uneven. Kanchana's cooperative alone has 4% of orders, and the top 10 have 31%.
+- Sharding by cooperative is also uneven. Geeta's cooperative alone has 4% of orders, and the top 10 have 31%.
 
 The cost of the user key: views "per cooperative" and "per product" become read models. **Sharding by cooperative wins** for the cooperative dashboard. That is why that view is a read model filled from Kafka, with its own key.
 
-### Q3. "Debezium can already tail the orders table. Why an outbox?" (Prabhu, devil's advocate)
+### Q3. "Debezium can already tail the orders table. Why an outbox?" (Arjun, devil's advocate)
 
 Tailing means following every change as it happens. A devil's advocate argues the other side on purpose.
 
@@ -841,7 +841,7 @@ So an event exists only if the change was saved. You also choose the key, so eve
 
 **Reading raw table changes (CDC) wins** for copying data and search indexing, where the reader really wants the row. That is why `catalog.cdc` still feeds OpenSearch.
 
-### Q4. "Why orchestration, not choreography, for checkout?" (Janaki)
+### Q4. "Why orchestration, not choreography, for checkout?" (Meera)
 
 In choreography, each service reacts to events on its own, with no manager.
 
@@ -855,7 +855,7 @@ A manager (orchestrator) keeps one state per checkout, in one row, with one time
 
 Months later, the review is on the wall. A new question appears.
 
-**Tuesday 7 March 2028, 09:30.** The quarterly review. The Bazaar post-mortem (report on what went wrong) hangs on the wall next to Chapter 1's, with a sticker of a cartoon Redis shard wearing a bandage. Bhavani shares a panel for the board documents. It is meant to show success. Ajay reads it twice.
+**Tuesday 7 March 2028, 09:30.** The quarterly review. The Bazaar post-mortem (report on what went wrong) hangs on the wall next to Chapter 1's, with a sticker of a cartoon Redis shard wearing a bandage. Kiran shares a panel for the board documents. It is meant to show success. Rohan reads it twice.
 
 ```plaintext
 Bazaar 2027 · by buyer region     share   checkout p95   payment-page abandonment
@@ -871,19 +871,19 @@ Region health, last quarter       in-west degraded 47 min (12 Feb 2028): 31% of 
 - They leave the payment page three times as often, because every checkout crosses an ocean to Mumbai and back.
 - One weak region took a third of all checkouts with it for 47 minutes.
 
-Ajay writes on page 11: *one region = one blast radius* (everything breaks together). *diaspora pays a 1 s tax.*
+Rohan writes on page 11: *one region = one blast radius* (everything breaks together). *diaspora pays a 1 s tax.*
 
-The door opens. Shyam carries a laptop flat, like a tray. On it, on video from a training ground, is Yuvan Malhotra.
+The door opens. Rajesh carries a laptop flat, like a tray. On it, on video from a training ground, is Varun.
 
-"Utsav Global," Shyam says. "Friday 24 November. Four regions, every timezone. **A hundred million users.** And Yuvan's World Capsule: two hundred and fifty thousand pairs."
+"Utsav Global," Rajesh says. "Friday 24 November. Four regions, every timezone. **A hundred million users.** And Varun's World Capsule: two hundred and fifty thousand pairs."
 
-"And I want my mum in Leicester to get hers as fast as my cousin in Pune," Yuvan says.
+"And I want my mum in Leicester to get hers as fast as my cousin in Pune," Varun says.
 
-Shyam reads from his phone. "The board has one condition. 'No single region can take us down.'"
+Rajesh reads from his phone. "The board has one condition. 'No single region can take us down.'"
 
 Everyone does the same maths in their head: four regions, one stock number per pair, and the speed of light.
 
-"Then we need inventory in every region," Prabhu says slowly, "and one truth about how many pairs exist. Those two sentences don't like each other."
+"Then we need inventory in every region," Arjun says slowly, "and one truth about how many pairs exist. Those two sentences don't like each other."
 
 **→ Next: [Chapter 5 · Two Leaders, One Warehouse](#sc-s1-c5)**
 

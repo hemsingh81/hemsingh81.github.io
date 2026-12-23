@@ -29,7 +29,7 @@
           ${d.g("pays", 120, 196, ["1,840,000", "2,260,000", "1,900,000"].map((t, k) => `<rect x="-90" y="${-62 + k * 44}" width="180" height="38" rx="9" fill="#c0392b"/>` + d.text(0, -35 + k * 44, t, { size: 23, w: 800, fill: "#fff" })).join(""), { c: "h" })}
           ${oldPhone(d, "tel", 520, 238, 1, "h")}${d.bubble("which", 508, 172, "Which new account?", { fill: "#ffd54a" })}`,
         lines: [
-          { say: "Vaijayanti comes running up the stairs. She's a head of finance, and she has two tins.", gap: 0.4, do: (s) => s.cam(320, 230, 1.1) },
+          { say: "Linda comes running up the stairs. She's a head of finance, and she has two tins.", gap: 0.4, do: (s) => s.cam(320, 230, 1.1) },
           { by: "vaijayanti", say: "It's a telephone for children. We were packing for a trade fair!", gap: 0.5, do: (s) => { s.cam(320, 250, 1.3); s.on("t1", "hop"); s.on("t2", "hop"); } },
           { by: "vaijayanti", say: "But three payments are gone. All to the new account of our supplier.", gap: 0.4, do: (s) => { s.off("t1", "hop"); s.off("t2", "hop"); s.cam(); s.show("pays"); } },
           { by: "vaijayanti", say: "This morning, the supplier called. And she said: which new account?", gap: 1, do: (s) => { s.show("tel", "which"); s.on("tel", "shake"); } },
@@ -78,18 +78,18 @@
           ${d.g("folder", 126, 316, `<path d="M-90 -46H-34L-22 -32H90V46H-90Z" fill="#e8a33d"/><path d="M-90 -22H90V46H-90Z" fill="#ffc862"/>${d.text(0, 18, "Old newsletters", { size: 21, w: 800, fill: "#5a3a08" })}`, { c: "h" })}
           ${d.sign("isit", 440, 318, "Is that right?", { fill: "#c9e2ff", size: 23 })}${d.sign("yes", 440, 318, "Yes!", { fill: "#e5484d", ink: "#fff", size: 34 })}`,
         lines: [
-          { say: "Somnath compares every letter of the address. It's the same. The mail is real!", gap: 0.6, do: (s) => s.show("same") },
+          { say: "Rohan compares every letter of the address. It's the same. The mail is real!", gap: 0.6, do: (s) => s.show("same") },
           { say: "But for two weeks, a visitor had been sitting in the supplier's mailbox.", gap: 0.5, do: (s) => { s.hide("same"); s.show("ghost"); s.cam(300, 170, 1.4); } },
           { say: "A secret rule put every mail from Dhaga into a folder that nobody opens.", gap: 0.4, do: (s) => { s.cam(); s.show("folder", "isit"); s.send([[540, 180], [298, 214], [126, 316]], { t: "Is that right?", fill: "#c9e2ff", wait: 900, ms: 1200 }); } },
           { say: "So the visitor read the question. And the visitor wrote the answer.", gap: 0.8, do: (s) => { s.hide("isit"); s.show("yes"); s.on("ghost", "hop"); s.send([[300, 150], [540, 180]], { t: "Yes!", fill: "#ffd54a", wait: 2000, ms: 1200 }); } },
         ] },
       { name: "The thread", draw: (d) => `${d.tala()}<rect x="0" y="0" width="292" height="400" fill="#d5dfe6"/><path d="M0 250H292V400H0Z" fill="#a9bac6"/>${d.who("somnath", 100, 262, 1.25)}${d.who("damayanti", 566, 262, 1.15)}${d.who("kalindi", 428, 262, 1.25)}${d.table()}
           ${thread("thr", "M222 296Q300 316 344 296")}<rect x="276" y="0" width="28" height="288" fill="#7a4b2a"/><rect x="276" y="312" width="28" height="88" fill="#7a4b2a"/>${tin(d, "t1", 190, 296, 0.7, true)}${tin(d, "t2", 374, 296, 0.7)}
-          ${d.bubble("b1", 150, 60, "Are you really Damayanti?")}${d.bubble("b2", 452, 60, "Yes. Really Damayanti.", { fill: "#ffd54a" })}${d.crow("her", 150, 66, "It's her!", 1.05)}${d.rule("We asked if it was true.", "We asked the same mailbox.")}`,
+          ${d.bubble("b1", 150, 60, "Are you really Sunita?")}${d.bubble("b2", 452, 60, "Yes. Really Sunita.", { fill: "#ffd54a" })}${d.crow("her", 150, 66, "It's her!", 1.05)}${d.rule("We asked if it was true.", "We asked the same mailbox.")}`,
         lines: [
-          { say: "Damayanti shows it with the tins. Somnath goes into the next room.", gap: 0.4 },
-          { by: "somnath", say: "Are you really Damayanti?", gap: 0.4, do: (s) => { s.show("b1"); s.on("t1", "hop"); } },
-          { by: "kalindi", say: "Yes. This is really Damayanti.", gap: 0.4, do: (s) => { s.off("t1", "hop"); s.on("t2", "hop"); s.show("b2"); } },
+          { say: "Sunita shows it with the tins. Rohan goes into the next room.", gap: 0.4 },
+          { by: "somnath", say: "Are you really Sunita?", gap: 0.4, do: (s) => { s.show("b1"); s.on("t1", "hop"); } },
+          { by: "kalindi", say: "Yes. This is really Sunita.", gap: 0.4, do: (s) => { s.off("t1", "hop"); s.on("t2", "hop"); s.show("b2"); } },
           { by: "somnath", say: "It's her!", gap: 0.9, do: (s) => { s.off("t2", "hop"); s.hide("b1"); s.show("her"); s.cam(); } },
           { say: "That's the cause. They asked if it was true. But they asked the same mailbox.", gap: 1.1, do: (s) => s.show("rule") },
         ] },

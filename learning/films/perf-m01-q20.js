@@ -29,7 +29,7 @@
         ] },
       { name: "The question", draw: (d) => talk(d, "", `${d.g("ticket", 0, 0, `${arm(462, 322, 418, 308)}<g transform="translate(408 294) rotate(-8)"><rect x="-22" y="-14" width="44" height="28" rx="4" fill="#fffdf6" stroke="#c8963c" stroke-width="2"/><path d="M-14 -4h28M-14 5h20" stroke="#8793a0" stroke-width="3"/></g>`)}${d.g("big", 0, 0, `${arm(456, 312, 374, 236)}${ticket(d, "t", 362, 214, 1.15, "")}`, { c: "h" })}`),
         lines: [
-          { say: "Tanay has an interview today. In his hand is a queue ticket from his bank.", gap: 0.4 },
+          { say: "Rohan has an interview today. In his hand is a queue ticket from his bank.", gap: 0.4 },
           { by: "madhavi", say: "On salary day, one company's account makes a whole bank slow. What would you do?", gap: 0.8, do: (s) => mad(s) },
           { by: "tanay", say: "I know that feeling. I'm number twelve hundred and one!", cap: "I know that feeling. I'm number 1,201!", gap: 0.8, do: (s) => { tan(s); s.hide("ticket"); s.show("big"); } },
         ] },
@@ -41,7 +41,7 @@
           ${d.laptop("lap", 290, 296, d.g("rate", 0, 0, `${d.text(0, -8, "1,200", { size: 40, w: 800, fill: "#ffd54a" })}${d.text(0, 32, "a second", { size: 22, fill: "#fff" })}`, { c: "h" }), { s: 0.82 })}
           ${d.sign("three", 292, 150, "3 seconds", { fill: "#ffd54a", size: 24 })}${d.sign("other", 320, 70, "Another account!", { size: 26 })}`,
         lines: [
-          { say: "Chitralekha is on call at an online bank. The salaries have begun.", gap: 0.4 },
+          { say: "Kiran is on call at an online bank. The salaries have begun.", gap: 0.4 },
           { by: "chitralekha", say: "Twelve hundred payments a second, and all from one account.", cap: "1,200 payments a second, and all from one account.", gap: 0.4, do: (s) => { s.cam(230, 250, 1.4); s.show("rate"); } },
           { say: "Some of them wait three seconds. And others wait, too.", cap: "Some of them wait 3 seconds. And others wait, too.", gap: 0.6, do: (s) => { s.cam(440, 220, 1.4); s.show("three"); s.on("ph", "shake"); } },
           { by: "chitralekha", say: "This grandfather only wants to send money to his grandson. It's not even the same account!", gap: 0.8, do: (s) => { s.cam(); s.off("ph", "shake"); s.hide("three"); s.show("other"); } },
@@ -57,7 +57,7 @@
           { say: "Only one payment can hold the lock. So nobody can spend too much.", gap: 0.4, do: (s) => { s.show("one"); s.on("lk", "hop"); } },
           { say: "That's a good rule. So why does the grandfather wait?", gap: 1, do: (s) => { s.off("lk", "hop"); s.show("q"); s.send([[92, 260], [330, 250]], { t: "pay", fill: "#ffc1b8", ms: 1500, stop: true }); } },
         ] },
-      { name: "Tanay thinks", draw: (d) => talk(d, "", `${d.g("chairs", 0, 0, `${chair(278, 300)}${chair(362, 300)}`, { c: "h" })}
+      { name: "Rohan thinks", draw: (d) => talk(d, "", `${d.g("chairs", 0, 0, `${chair(278, 300)}${chair(362, 300)}`, { c: "h" })}
           ${worker(d, "a", 280, 270, 0.55, 0, "h")}${worker(d, "b", 364, 270, 0.55, 1, "h")}
           ${d.g("shop", 0, 0, `${safe(286, 326)}<rect x="340" y="286" width="50" height="40" fill="#8a5a35"/><rect x="334" y="278" width="62" height="12" rx="4" fill="#b9854f"/>${cashier(d, 356, 250, 0.55, "walker")}`, { c: "h" })}`),
         lines: [

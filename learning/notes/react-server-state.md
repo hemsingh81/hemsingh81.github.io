@@ -53,13 +53,13 @@ This section shows a creator dashboard that loads slowly, in jumps. It sets the 
 
 **Year 2, autumn. 9 million users.** PulseBoard, the creator analytics dashboard, opens to the top 500 creators.
 
-**Tuesday, 10:00.** Ishaan Kapoor (CEO) announces it: "Every number about your channel, live."
+**Tuesday, 10:00.** Rajesh (CEO) announces it: "Every number about your channel, live."
 
-Anushka is in a hotel room between two photo shoots. Her laptop is on a suitcase, and she has a call with a brand in twenty minutes. She wants one number: what last week's Drop earned.
+Priya is in a hotel room between two photo shoots. Her laptop is on a suitcase, and she has a call with a brand in twenty minutes. She wants one number: what last week's Drop earned.
 
-**10:03.** Anushka Rathore opens PulseBoard on hotel Wi-Fi. A spinner, then cards appear one at a time. The layout jumps four times. The dashboard is complete after **6.2 seconds**.
+**10:03.** Priya opens PulseBoard on hotel Wi-Fi. A spinner, then cards appear one at a time. The layout jumps four times. The dashboard is complete after **6.2 seconds**.
 
-**10:06.** Tejas Iyengar repeats the problem with a test creator of similar size. The Network panel shows **23 requests in five waves** (groups that wait for each other):
+**10:06.** Karan repeats the problem with a test creator of similar size. The Network panel shows **23 requests in five waves** (groups that wait for each other):
 
 ```text
 wave 1  GET /me
@@ -80,13 +80,13 @@ wave 5  GET /creators/42/revenue
           waits for /settings to learn the default range
 ```
 
-**10:09.** Sid (Siddharth Nair, who owns the APIs) posts in the incident channel: `/summary` traffic is **six times** the expected amount. Tanvi Reddy adds that each summary call is a heavy total calculation on her analytics database, about 350 ms. "Every dashboard open runs the same calculation six times."
+**10:09.** Amit (who owns the APIs) posts in the incident channel: `/summary` traffic is **six times** the expected amount. Nisha adds that each summary call is a heavy total calculation on her analytics database, about 350 ms. "Every dashboard open runs the same calculation six times."
 
-**10:20.** Anushka changes a Drop's price from ₹2,499 to ₹1,999. A green tick says "Saved". The Top Drops card still says ₹2,499. The revenue forecast does not change until she reloads. She messages Ishaan: "Did my price change go live or not?"
+**10:20.** Priya changes a Drop's price from ₹2,499 to ₹1,999. A green tick says "Saved". The Top Drops card still says ₹2,499. The revenue forecast does not change until she reloads. She messages Rajesh: "Did my price change go live or not?"
 
-**10:31.** On PulseStream Web, Kunal taps Like on a video twice on 4G. The heart fills **900 ms** later. He taps again, thinking it failed, and removes his like.
+**10:31.** On PulseStream Web, Raju taps Like on a video twice on 4G. The heart fills **900 ms** later. He taps again, thinking it failed, and removes his like.
 
-**10:40.** Mihir Agarwal moves from Overview to Audience and back. Spinners again: each card's data was lost when the component was removed.
+**10:40.** Rohan moves from Overview to Audience and back. Spinners again: each card's data was lost when the component was removed.
 
 The same pattern caused all of it. Four people had written it 40 times:
 
@@ -110,9 +110,9 @@ function SummaryCard({ creatorId }: { creatorId: string }) {
 }
 ```
 
-> **Aarav Ghosh (PM):** "Creators say it feels broken. Is the backend slow?"
+> **Mohan (PM):** "Creators say it feels broken. Is the backend slow?"
 >
-> **Sid:** "The backend's fine. It's being asked the same question six times at once."
+> **Amit:** "The backend's fine. It's being asked the same question six times at once."
 >
 > **You:** "We built a cache by accident, in 40 effects, and each one is wrong in a different way. Let us use a real one."
 
@@ -141,11 +141,11 @@ That `SummaryCard` looks fine. It has at least seven problems:
 4. **No retries.** One lost packet on hotel Wi-Fi becomes an error screen.
 5. **Waterfalls.** A child cannot start fetching until its parent has fetched, rendered and shown it. This is called **fetch-on-render**.
 6. **Loading flashes.** `setLoading(true)` replaces good data with a spinner on every new fetch.
-7. **No invalidation.** After Anushka's edit, nothing knows which data is now wrong.
+7. **No invalidation.** After Priya's edit, nothing knows which data is now wrong.
 
 If you fix all seven by hand, you have written a library. react.dev itself advises using a framework's data fetching or a browser cache library instead of plain effects.
 
-**A real-life worked example: Mihir's tab switch.** Overview, Audience, Overview again. Before: every switch removes the cards, so each return means new requests and new spinners. After the change, the second visit to Overview comes from the cache at once.
+**A real-life worked example: Rohan's tab switch.** Overview, Audience, Overview again. Before: every switch removes the cards, so each return means new requests and new spinners. After the change, the second visit to Overview comes from the cache at once.
 
 > **Boundary check:** effects are still right for keeping outside things in step with React ([Chapter 5](#react-effects)). A single fetch in a test prototype is fine. The problem is data that is shared and lives a long time.
 
@@ -198,7 +198,7 @@ const { data, isPending, isError, error } = useQuery({
 
 `queryFn` (the function that fetches) receives an `AbortSignal`. Pass it to `fetch`, and TanStack Query cancels requests whose results nobody needs any more. That removes the race from [Chapter 5](#react-effects).
 
-**A real-life worked example: the six summary cards.** Six observers, one key, one query, one request. Tanvi's 350 ms calculation runs once per dashboard open, not six times.
+**A real-life worked example: the six summary cards.** Six observers, one key, one query, one request. Nisha's 350 ms calculation runs once per dashboard open, not six times.
 
 > **Boundary check:** the cache lives in the memory of one tab. Two tabs mean two caches and two sets of requests. To keep data after a reload you need a persister plugin.
 
@@ -260,18 +260,18 @@ sequenceDiagram
 - `status` asks "do I have data?" (`pending`, `error`, `success`).
 - `fetchStatus` asks "is the `queryFn` running?" (`fetching`, `paused`, `idle`).
 
-Show a skeleton (grey placeholder) only for `isPending`. During a background fetch (`isFetching` with data), keep the numbers and show a small spinner. That fixes the flashes on Mihir's tab switch.
+Show a skeleton (grey placeholder) only for `isPending`. During a background fetch (`isFetching` with data), keep the numbers and show a small spinner. That fixes the flashes on Rohan's tab switch.
 
 **Choose `staleTime` by asking the owner of the data how often it changes:**
 
 | Data | `staleTime` | Why |
 |---|---|---|
-| Creator summary | 5 min | Tanvi's pipeline updates the totals every 5 minutes |
+| Creator summary | 5 min | Nisha's pipeline updates the totals every 5 minutes |
 | Drop details | 30 s | Edited sometimes, and edits invalidate it anyway |
 | Orders during a live Drop | 0, plus `refetchInterval: 10_000` | Changes all the time |
 | Live viewer counts | Not a query | Sent over a socket into a store ([Chapter 7](#react-context-state)) |
 
-> **Boundary check:** `staleTime` cannot make data newer than its source. With Tanvi's 5-minute pipeline, a 10-second `staleTime` just asks for the same numbers 30 times as often.
+> **Boundary check:** `staleTime` cannot make data newer than its source. With Nisha's 5-minute pipeline, a 10-second `staleTime` just asks for the same numbers 30 times as often.
 
 **Edge cases and exceptions:**
 
@@ -300,7 +300,7 @@ Mutations are not retried by default. Repeating a write is only safe if the API 
 
 **Offline,** queries pause (`fetchStatus: 'paused'`) and continue on reconnect, because of the default `networkMode: 'online'`.
 
-**A real-life worked example: hotel Wi-Fi loses a packet.** Anushka's summary request fails at 10:03:01. The production `retryDelay` waits longer each time, with some randomness (between half and full). So the first retry goes after 0.5 to 1 s and succeeds. She sees the placeholder about one second longer, not an error screen.
+**A real-life worked example: hotel Wi-Fi loses a packet.** Priya's summary request fails at 10:03:01. The production `retryDelay` waits longer each time, with some randomness (between half and full). So the first retry goes after 0.5 to 1 s and succeeds. She sees the placeholder about one second longer, not an error screen.
 
 > **Boundary check:** retries add load during an outage. 500 creators times 4 attempts is 2,000 requests to a service that is already in trouble. So the production client fails at once on 4xx and respects `Retry-After` (more on [retry budgets](#dp-resilience/h-pattern-retry-with-exponential-backoff-and-jitter)).
 
@@ -308,11 +308,11 @@ Mutations are not retried by default. Repeating a write is only safe if the API 
 
 **Dependent queries** wait for something: `enabled: Boolean(creatorId)`. For type safety, v5 also offers `skipToken`: `queryFn: creatorId ? () => fetchX(creatorId) : skipToken`.
 
-But a dependent query **is always a waterfall**. Before you write one, ask if the API should return both. Sid changed `/me` to include `creatorId`, and the drops list to accept `include=stats`. That removed two whole waves. (A backend-for-frontend, a server made for one screen app, is the general fix; see [gateways and BFFs](#services-gateways).)
+But a dependent query **is always a waterfall**. Before you write one, ask if the API should return both. Amit changed `/me` to include `creatorId`, and the drops list to accept `include=stats`. That removed two whole waves. (A backend-for-frontend, a server made for one screen app, is the general fix; see [gateways and BFFs](#services-gateways).)
 
 **Parallel queries.** Several `useQuery` calls in one component run at the same time by default. For a changing number of queries, use `useQueries({ queries: ids.map(...) })`, with `combine` to join the results into one value.
 
-> **Boundary check:** `useQueries` over 50 ids is 50 requests. Beyond a few, ask for a batch API (many items in one call), as Sid's `include=stats` did.
+> **Boundary check:** `useQueries` over 50 ids is 50 requests. Beyond a few, ask for a batch API (many items in one call), as Amit's `include=stats` did.
 
 **Edge cases and exceptions:**
 
@@ -354,7 +354,7 @@ A **mutation** is a write: `useMutation({ mutationFn })`. Call `mutate(variables
 - **`setQueryData(key, value)`** writes the server's answer straight into the cache. You see your own change at once, with no new fetch.
 - **`invalidateQueries({ queryKey })`** marks every query under that prefix as stale and fetches the active ones again.
 
-Return the invalidation promise from `onSuccess` or `onSettled`. Then the mutation stays `isPending` until the new numbers arrive. So the "Saved" tick and the new numbers appear together. That fixes Anushka's price problem.
+Return the invalidation promise from `onSuccess` or `onSettled`. Then the mutation stays `isPending` until the new numbers arrive. So the "Saved" tick and the new numbers appear together. That fixes Priya's price problem.
 
 **A real-life worked example: ₹2,499 to ₹1,999.** The `PATCH` returns the updated Drop, which goes straight into the detail entry. Three prefixes are invalidated: Drop lists, the summary and revenue. Because `onSuccess` returns that promise, the "Saved" tick waits for the new fetches. So the tick, the Top Drops card and the forecast change together.
 
@@ -362,9 +362,9 @@ Return the invalidation promise from `onSuccess` or `onSettled`. Then the mutati
 
 **Edge cases and exceptions:**
 
-- **Data that updates late.** If the summary came from Tanvi's 5-minute pipeline, a fetch right away would return the old number. Either the API shows the creator's own edit at once (as Sid's does), or you update the cache yourself and label the number "updating".
+- **Data that updates late.** If the summary came from Nisha's 5-minute pipeline, a fetch right away would return the old number. Either the API shows the creator's own edit at once (as Amit's does), or you update the cache yourself and label the number "updating".
 
-> **Mini-challenge:** Mihir writes `onSuccess: () => { queryClient.invalidateQueries({ queryKey: dropKeys.lists() }) }`, with braces. What does Anushka see after Save?
+> **Mini-challenge:** Rohan writes `onSuccess: () => { queryClient.invalidateQueries({ queryKey: dropKeys.lists() }) }`, with braces. What does Priya see after Save?
 
 <details><summary>Answer</summary>
 
@@ -393,7 +393,7 @@ const addNote = useMutation({
 
 ```mermaid
 sequenceDiagram
-  participant U as Kunal
+  participant U as Raju
   participant UI as LikeButton
   participant QC as Query cache
   participant API as Likes API
@@ -422,7 +422,7 @@ In `onMutate`:
 
 > **Legacy vs modern:** React 19's `useOptimistic` ([Chapter 12](#react-server-components)) does a similar job for Actions. When data lives in TanStack Query, do the optimistic change in the cache, so every screen agrees.
 
-**A real-life worked example: Kunal's heart.** He taps. On the next frame the heart fills and the count goes from 1,203 to 1,204. About 900 ms later on 4G, the server confirms 1,204 and the cache takes the server's number. He never sees a delay, so he never taps again to "fix" it.
+**A real-life worked example: Raju's heart.** He taps. On the next frame the heart fills and the count goes from 1,203 to 1,204. About 900 ms later on 4G, the server confirms 1,204 and the cache takes the server's number. He never sees a delay, so he never taps again to "fix" it.
 
 > **Boundary check:** use optimistic updates only for writes that are idempotent and almost always succeed. Never for payments, stock or anything that must not show false information.
 
@@ -444,7 +444,7 @@ In `onMutate`:
 
 For feeds, cursors are better than page numbers, because new items do not change what "page 2" means ([news feed case study](#sd-case-news-feed)).
 
-**A real-life worked example: orders during a live Drop.** Anushka is on page 3 of orders. The table prefetches page 4, so "Next" is instant. But 40 new orders arrive at the top in the meantime. So page 4 now repeats rows she saw on page 3. This is the page number problem. A cursor would say "after order X".
+**A real-life worked example: orders during a live Drop.** Priya is on page 3 of orders. The table prefetches page 4, so "Next" is instant. But 40 new orders arrive at the top in the meantime. So page 4 now repeats rows she saw on page 3. This is the page number problem. A cursor would say "after order X".
 
 > **Boundary check:** fetching an infinite query again fetches **every** loaded page, in order. So a 20-page inbox costs 20 requests on a focus refetch. Give infinite queries a longer `staleTime`, or use `maxPages`.
 
@@ -602,11 +602,11 @@ flowchart TB
 
 Show the correlation ID in error messages ("Reference 4bf92f35"), so support can go straight to the trace.
 
-**A real-life worked example: "Reference 4bf92f35".** Anushka's revenue card shows the reference. Sid searches Application Insights for that trace ID and sees the whole path in one view. It shows the browser request, the API call and a 503 from Tanvi's analytics database. Without the ID, all you know is "it broke this morning, on hotel Wi-Fi".
+**A real-life worked example: "Reference 4bf92f35".** Priya's revenue card shows the reference. Amit searches Application Insights for that trace ID and sees the whole path in one view. It shows the browser request, the API call and a 503 from Nisha's analytics database. Without the ID, all you know is "it broke this morning, on hotel Wi-Fi".
 
 ### 18. DevTools
 
-`@tanstack/react-query-devtools` shows every key with its status, data and observers. You can fetch again or invalidate by hand. By default it is only in development builds. Tejas's first check after the change: each key appears **once**.
+`@tanstack/react-query-devtools` shows every key with its status, data and observers. You can fetch again or invalidate by hand. By default it is only in development builds. Karan's first check after the change: each key appears **once**.
 
 ## Trade-offs and anti-patterns
 
@@ -986,7 +986,7 @@ export const dropKeys = {
   detail: (id: string) => [...dropKeys.all, 'detail', id] as const,
 }
 
-const FIVE_MIN = 5 * 60_000 // Tanvi's pipeline refreshes aggregates every 5 minutes
+const FIVE_MIN = 5 * 60_000 // Nisha's pipeline refreshes aggregates every 5 minutes
 
 export const creatorQueries = {
   summary: (id: string) =>
@@ -1010,7 +1010,7 @@ export const creatorQueries = {
 }
 
 export const dropQueries = {
-  // include=stats: Sid's change that deleted the per-row waterfall
+  // include=stats: Amit's change that deleted the per-row waterfall
   list: (creatorId: string) =>
     queryOptions({
       queryKey: dropKeys.list(creatorId),
@@ -1190,7 +1190,7 @@ export function useUpdateDropPrice(creatorId: string) {
       // Read-your-writes: the server's answer goes straight into the cache.
       queryClient.setQueryData(dropQueries.detail(drop.id).queryKey, drop)
       // Return the promise: "Saved" and the fresh numbers appear together.
-      // (Sid's summary endpoint reflects a creator's own edits at once; check that yours does.)
+      // (Amit's summary endpoint reflects a creator's own edits at once; check that yours does.)
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: dropKeys.lists() }),
         queryClient.invalidateQueries({ queryKey: creatorKeys.summary(creatorId) }),
@@ -1440,7 +1440,7 @@ createRoot(rootElement).render(
 )
 ```
 
-**The results** (Anushka-sized test account, same hotel Wi-Fi profile):
+**The results** (Priya-sized test account, same hotel Wi-Fi profile):
 
 | Metric | Before | After |
 |---|---|---|
@@ -1451,7 +1451,7 @@ createRoot(rootElement).render(
 | Returning to a tab | Spinner and new fetch | Instant from cache; quiet update if stale |
 | Like feedback | 900 ms | Next frame |
 
-> **Mini-challenge:** A teammate adds a 7-day range picker. They write `queryKey: creatorKeys.revenueAll(id)`, with a `queryFn` that fetches `?range=${range}`. Anushka changes from 7 to 28 days. What does she see?
+> **Mini-challenge:** A teammate adds a 7-day range picker. They write `queryKey: creatorKeys.revenueAll(id)`, with a `queryFn` that fetches `?range=${range}`. Priya changes from 7 to 28 days. What does she see?
 
 <details><summary>Answer</summary>
 
@@ -1481,7 +1481,7 @@ These stories show cache settings that hurt a real system or confused users. Eac
 
 > **Production war story: the shared server cache.** A well-known pattern when teams start server rendering: one module-level `QueryClient` on the server, reused for every request. A `['me']` query fetched for one user ends up in another user's HTML. The fix: a new `QueryClient` for each request, and never user data in a shared cache.
 
-> **Production war story: the like that came back.** This was before the "last answer wins" check. Fast taps like Kunal's sometimes left the heart filled, although the last tap was "unlike". The first answer arrived after the second tap and wrote over it. The `isMutating` check fixed it. The server was never wrong, only the screen, because PUT and DELETE are idempotent.
+> **Production war story: the like that came back.** This was before the "last answer wins" check. Fast taps like Raju's sometimes left the heart filled, although the last tap was "unlike". The first answer arrived after the second tap and wrote over it. The `isMutating` check fixed it. The server was never wrong, only the screen, because PUT and DELETE are idempotent.
 
 ## Interview corner
 
@@ -1541,7 +1541,7 @@ A shared one keeps every user's data in one cache. So one viewer's `['me']` can 
 
 </details>
 
-6. Kunal taps Like twice fast. What stops the first response from overwriting the second?
+6. Raju taps Like twice fast. What stops the first response from overwriting the second?
 
 <details><summary>Answer</summary>
 

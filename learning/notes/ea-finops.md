@@ -70,7 +70,7 @@ One chart in an email starts an argument where everyone blames someone else. Thi
 
 It is month 5 of your time as NexaCorp's principal enterprise architect. Your capability map from [Chapter 2](#ea-capabilities) is on the wall. Teams are at last writing ADRs (decision records) from [Chapter 3](#ea-adr-rfc). The radar from [Chapter 5](#ea-tech-strategy) has put three of the five front-end frameworks on **Hold**. You are starting to feel useful.
 
-You are on the 07:40 train, reading the radar comments on your phone. Then an email arrives. **Kamini Sarin**, the CFO, sends it to you, to **Sushant Grover** (CTO) and to all engineering leaders. It has one chart and three sentences.
+You are on the 07:40 train, reading the radar comments on your phone. Then an email arrives. **Seema**, the CFO, sends it to you, to **Vikram** (CTO) and to all engineering leaders. It has one chart and three sentences.
 
 The chart has two lines. Revenue grew **14%** over the last two quarters. The Azure bill grew **42%**, from about £282K a month to **£400K**.
 
@@ -78,14 +78,14 @@ The chart has two lines. Revenue grew **14%** over the last two quarters. The Az
 
 ### Monday 11:00: the meeting where everyone points somewhere else
 
-Sushant calls a meeting. You hear the usual set of explanations:
+Vikram calls a meeting. You hear the usual set of explanations:
 
-- **Nitin Ahluwalia** (VP Engineering, Commerce): "Payments volume is up. Of course compute went up."
-- **Gayatri Khanna** (VP Product): "We were told the cloud would be cheaper. Product didn't choose any of these servers."
-- **Ankita Bhosale** (Head of Platform Engineering): "Half of it is in shared AKS clusters and the Log Analytics workspace. Those are 'platform', but platform doesn't create the load. Teams do."
-- **Mohit Chawla** (engineering manager): "My team's payment service is small. Look at Nitin's."
+- **Sandeep** (VP Engineering, Commerce): "Payments volume is up. Of course compute went up."
+- **Divya** (VP Product): "We were told the cloud would be cheaper. Product didn't choose any of these servers."
+- **Ritu** (Head of Platform Engineering): "Half of it is in shared AKS clusters and the Log Analytics workspace. Those are 'platform', but platform doesn't create the load. Teams do."
+- **Amit** (engineering manager): "My team's payment service is small. Look at Sandeep's."
 
-Kamini listens for twenty minutes. Then she asks the only question that matters.
+Seema listens for twenty minutes. Then she asks the only question that matters.
 
 > "If I gave you £100K a month back today, which feature would you turn off?"
 
@@ -93,7 +93,7 @@ Silence. Nobody can answer, because **nobody can connect a pound on the bill to 
 
 ### Week 1: what you found in the bill
 
-You spend three evenings with the Cost Management export and a spreadsheet. Here is the summary, as you would show it to Kamini. All figures are for one month and are **illustrative** to the story.
+You spend three evenings with the Cost Management export and a spreadsheet. Here is the summary, as you would show it to Seema. All figures are for one month and are **illustrative** to the story.
 
 | Finding | Size | Why it matters |
 |---|---|---|
@@ -107,15 +107,15 @@ You spend three evenings with the Cost Management export and a spreadsheet. Here
 
 > **Watch out!** In week 1 you will want to start deleting things. Don't. The first delete that breaks something in production will cost you trust. You need that trust for the next twelve months. Make spend **visible** first, then **owned**, then **cheaper**.
 
-### Week 2: Vandana Shetty joins
+### Week 2: Anita joins
 
-Sushant had already approved a FinOps lead role. **Vandana Shetty** starts on Monday of week 2. She has run a FinOps practice before. She reads your spreadsheet in ten minutes. Then she says the sentence that sets up this chapter:
+Vikram had already approved a FinOps lead role. **Anita** starts on Monday of week 2. She has run a FinOps practice before. She reads your spreadsheet in ten minutes. Then she says the sentence that sets up this chapter:
 
 > "You don't have a cost problem yet. You have a **visibility** problem, then an **ownership** problem, and only then a cost problem. If we fix them in the wrong order, we'll cut the wrong things."
 
 She also says, kindly, that she does not want to report only to Finance or only to Platform. "I need to sit between them. If I'm Finance's person, engineers will hide things from me. If I'm Platform's person, Finance won't trust my numbers."
 
-Sushant agrees. Vandana reports to him, with a dotted line (a second, weaker reporting line) to Kamini. You become her architecture partner. She owns the **practice**. You own the **design decisions** that treat cost as a main quality goal, next to security and reliability.
+Vikram agrees. Anita reports to him, with a dotted line (a second, weaker reporting line) to Seema. You become her architecture partner. She owns the **practice**. You own the **design decisions** that treat cost as a main quality goal, next to security and reliability.
 
 ## The framework in plain English
 
@@ -229,7 +229,7 @@ The exact domain and capability names have changed between versions. So check th
 
 You pick what your body needs now. The difference: a gym plan is only yours. A FinOps framework gives shared words.
 
-Its value is that Kamini and the platform team mean the same thing by "allocation" (splitting costs to owners).
+Its value is that Seema and the platform team mean the same thing by "allocation" (splitting costs to owners).
 
 ```mermaid
 mindmap
@@ -260,7 +260,7 @@ mindmap
       Tool integration
 ```
 
-> **Aha!** Scopes solve a real company problem. Your SaaS bill is often **as big as** your cloud bill, and nobody watches it. At NexaCorp, Vandana found that NotifyHub and AuthPilot together cost about a third of the Azure bill. Four teams had separate NotifyHub contracts at different prices.
+> **Aha!** Scopes solve a real company problem. Your SaaS bill is often **as big as** your cloud bill, and nobody watches it. At NexaCorp, Anita found that NotifyHub and AuthPilot together cost about a third of the Azure bill. Four teams had separate NotifyHub contracts at different prices.
 
 > **Boundary check:** a new Scope needs its own data source before it needs a process. SaaS bills rarely have tags or usage detail. So start with an owner and a renewal date for each contract. Add unit costs only where the supplier gives you usage data.
 
@@ -274,31 +274,31 @@ FinOps fails when "everyone is responsible", because that means nobody is. The F
 
 | Persona | NexaCorp person | Owns | Does NOT own |
 |---|---|---|---|
-| Leadership | **Anirudh Bhalla** (CEO), **Sushant** | The target for cloud cost as a % of revenue; trade-offs between speed and cost | Single resource decisions |
-| Finance | **Kamini** | Budgets, forecasts, how commitments appear in the accounts, chargeback (billing teams) policy | Choosing VM sizes |
-| FinOps practitioner | **Vandana** | Data, reports, standards, the set of commitments, the monthly review | Teams' usage (she advises, they decide) |
+| Leadership | **Rajesh** (CEO), **Vikram** | The target for cloud cost as a % of revenue; trade-offs between speed and cost | Single resource decisions |
+| Finance | **Seema** | Budgets, forecasts, how commitments appear in the accounts, chargeback (billing teams) policy | Choosing VM sizes |
+| FinOps practitioner | **Anita** | Data, reports, standards, the set of commitments, the monthly review | Teams' usage (she advises, they decide) |
 | Architecture | **You** | Cost as a quality goal; cost sections in ADRs; reference architectures with cost savings built in | Day-to-day savings work |
-| Platform | **Ankita** | Shared platform cost, splitting shared costs, tag inheritance, Azure Policy | Teams' application spend |
-| Product | **Gayatri** | Unit cost targets per product; deciding if a feature is worth its cost | Infrastructure choices |
-| Engineering | **Nitin**, **Mohit** and the 22 team leads | Their own usage, right-sizing, design fixes, acting on anomalies | Price talks with suppliers |
+| Platform | **Ritu** | Shared platform cost, splitting shared costs, tag inheritance, Azure Policy | Teams' application spend |
+| Product | **Divya** | Unit cost targets per product; deciding if a feature is worth its cost | Infrastructure choices |
+| Engineering | **Sandeep**, **Amit** and the 22 team leads | Their own usage, right-sizing, design fixes, acting on anomalies | Price talks with suppliers |
 | Procurement | a procurement manager | Contracts with Microsoft and SaaS suppliers | Usage |
 
 > **Ivory tower alert:** Do not let the FinOps lead or the architect start **approving** every new resource. Then you have rebuilt the 9-week architecture review queue from [Chapter 1](#ea-what-is), only with money. FinOps sets **guardrails (safe limits) and visibility**. Teams keep the right to spend inside them.
 
-> **Boundary check:** a persona table settles who decides, not who does the work. Vandana can advise the payments team to right-size Cosmos DB throughput. If the team has no time in its sprint, nothing happens. Cost work needs a place in the team's own backlog (work list), agreed with their VP.
+> **Boundary check:** a persona table settles who decides, not who does the work. Anita can advise the payments team to right-size Cosmos DB throughput. If the team has no time in its sprint, nothing happens. Cost work needs a place in the team's own backlog (work list), agreed with their VP.
 
 **Edge cases and exceptions:**
 
 - **Spend nobody claims.** The owner of a subscription may have left. By default, it goes to the platform team's budget. They have 30 days to find a real owner or shut it down. A default stops ownerless resources from piling up.
 - **Two personas in one person.** At a smaller company, the platform lead is often the FinOps practitioner too. That is fine, as long as someone outside platform checks how shared cost is split.
 
-> **Mini-challenge:** Gayatri wants to launch a feature that will add about 0.3p to the cost per payment. Nitin's team says it is too expensive. Using the persona table, who decides?
+> **Mini-challenge:** Divya wants to launch a feature that will add about 0.3p to the cost per payment. Sandeep's team says it is too expensive. Using the persona table, who decides?
 
 <details><summary>Answer</summary>
 
-Gayatri, as Product. The table gives Product the decision on whether a feature is worth its cost. Nitin's team owns how efficiently it is built.
+Divya, as Product. The table gives Product the decision on whether a feature is worth its cost. Sandeep's team owns how efficiently it is built.
 
-So their job is to give her an honest unit cost and any cheaper design. The trade-off may be big enough to move the company's cloud cost target. Then it goes to leadership: Sushant, or Anirudh.
+So their job is to give her an honest unit cost and any cheaper design. The trade-off may be big enough to move the company's cloud cost target. Then it goes to leadership: Vikram, or Rajesh.
 
 </details>
 
@@ -318,7 +318,7 @@ The columns that matter most to an architect:
 
 | FOCUS column | Plain English | Why you care |
 |---|---|---|
-| `BilledCost` | What appears on the bill in that period | Matches what Kamini pays |
+| `BilledCost` | What appears on the bill in that period | Matches what Seema pays |
 | `EffectiveCost` | Cost after discounts. Commitment purchases are **amortised** (spread) over the usage they cover. | The fair number to show teams |
 | `ListCost` | What it would cost at the public price | Shows how much discounts save |
 | `ContractedCost` | Cost at the prices you negotiated | Shows negotiated savings separately |
@@ -333,7 +333,7 @@ The columns that matter most to an architect:
 
 The column list grows with new versions. Check the specification at focus.finops.org for the version your exports use.
 
-> **Aha!** The difference between **billed** and **effective** cost ends many arguments. Say NexaCorp pays in advance for a 3-year Reservation in month 6. The **billed** cost jumps in month 6. The team that benefits then looks "free" for three years. **Effective** cost spreads the purchase over the months it covers. So each team sees a fair, steady number. Show teams effective cost. Show Kamini both.
+> **Aha!** The difference between **billed** and **effective** cost ends many arguments. Say NexaCorp pays in advance for a 3-year Reservation in month 6. The **billed** cost jumps in month 6. The team that benefits then looks "free" for three years. **Effective** cost spreads the purchase over the months it covers. So each team sees a fair, steady number. Show teams effective cost. Show Seema both.
 
 #### Worked example: billed against effective
 
@@ -379,7 +379,7 @@ flowchart LR
   U --> K["Monthly FinOps review<br/>and product decisions"]
 ```
 
-Vandana grouped the £400K by service. This was the first split. The numbers are **illustrative**.
+Anita grouped the £400K by service. This was the first split. The numbers are **illustrative**.
 
 ```mermaid
 pie showData
@@ -393,7 +393,7 @@ pie showData
   "AI model usage" : 24
 ```
 
-A view by service type is a useful start, but it does not answer Kamini's question. The next step gives every pound to a **capability**. Then it divides by the business volume.
+A view by service type is a useful start, but it does not answer Seema's question. The next step gives every pound to a **capability**. Then it divides by the business volume.
 
 **Worked example (illustrative numbers):**
 
@@ -418,9 +418,9 @@ So which feature burns money? **Payments, and in particular the way it is built.
 
 > 🔗 **Deep dive:** For a step-by-step build of a cost-per-order metric, see [Services · Ch 11 · Scale, reliability and cost — 10. FinOps: cost per order is the number that matters](#services-scale/h-10-finops-cost-per-order-is-the-number-that-matters). It shows how to put order volume and cost in one dashboard. This chapter stays at the level of the whole company.
 
-> **Watch out!** Pick unit measures the business already uses. If Kamini's board pack talks about "active SMB customers", don't invent "cost per tenant-month". And keep it to **three to five measures**. Twenty unit measures are as hard to read as the raw bill.
+> **Watch out!** Pick unit measures the business already uses. If Seema's board pack talks about "active SMB customers", don't invent "cost per tenant-month". And keep it to **three to five measures**. Twenty unit measures are as hard to read as the raw bill.
 
-> **Mini-challenge:** Next quarter, payment volume grows 10% and the payments team cuts its monthly cost from £162K to £150K. What is the new cost per payment? How would you tell Kamini in one sentence?
+> **Mini-challenge:** Next quarter, payment volume grows 10% and the payments team cuts its monthly cost from £162K to £150K. What is the new cost per payment? How would you tell Seema in one sentence?
 
 <details><summary>Answer</summary>
 
@@ -429,7 +429,7 @@ Step 2: cost per payment = £150K ÷ 3.41 million ≈ **4.4p**.
 
 So it is down from 5.2p, about 15% lower.
 
-One sentence for Kamini: "We processed 10% more payments for 7% less money, so each payment now costs 4.4p instead of 5.2p. We're on track for the 4p target."
+One sentence for Seema: "We processed 10% more payments for 7% less money, so each payment now costs 4.4p instead of 5.2p. We're on track for the 4p target."
 
 </details>
 
@@ -449,7 +449,7 @@ There are two ways to say who owns a resource on Azure:
 - **Structure**: management groups, subscriptions and resource groups. These are **walls**. A resource can be in only one room, and moving it is work.
 - **Tags**: key-value labels on resources. These are **sticky notes**. They are flexible and cheap. But they fall off, get spelled wrongly and get forgotten.
 
-The mistake is to depend only on sticky notes. This is Vandana's rule, which you wrote into an ADR:
+The mistake is to depend only on sticky notes. This is Anita's rule, which you wrote into an ADR:
 
 > **Allocate by structure where you can, by tags where you must.** Use one application landing zone subscription per product team and environment. It gives you most of the allocation for free. Tags then add the dimensions that structure can't: capability, cost centre, data classification.
 
@@ -547,14 +547,14 @@ stateDiagram-v2
 - The monthly review becomes an argument about splitting the shared log workspace. Nobody talks about unit cost.
 - Finance spends days each month on accounting entries for £300 differences.
 
-> **War story:** In month 7, Mohit's team found that the proportional split charged them 18% of shared AKS cost. Their pods used only 6% of the cluster. They did not raise it. Instead, they quietly asked for their own AKS cluster "for isolation". Ankita saw the request in the subscription vending queue. The fix was the measured split by namespace, not a new cluster. A second cluster would have added about £9K a month of fixed cost, to save Mohit's team £5K of allocation.
+> **War story:** In month 7, Amit's team found that the proportional split charged them 18% of shared AKS cost. Their pods used only 6% of the cluster. They did not raise it. Instead, they quietly asked for their own AKS cluster "for isolation". Ritu saw the request in the subscription vending queue. The fix was the measured split by namespace, not a new cluster. A second cluster would have added about £9K a month of fixed cost, to save Amit's team £5K of allocation.
 
-This is NexaCorp's rule, agreed by Vandana, Kamini and Sushant:
+This is NexaCorp's rule, agreed by Anita, Seema and Vikram:
 
 | Spend type | Treatment |
 |---|---|
 | A team's direct spend in its own subscriptions | **Showback with targets** now; chargeback from year 2 if the data stays reliable |
-| Shared platform spend | **Showback only**, split by measured usage; paid centrally from Ankita's budget |
+| Shared platform spend | **Showback only**, split by measured usage; paid centrally from Ritu's budget |
 | Commitment purchases | Owned centrally; teams see the **effective** (spread) cost |
 | AI model usage | Showback per team and per use case, with strict monthly limits on pilots |
 
@@ -581,7 +581,7 @@ A budget alert that only comes at month-end is too late. It only explains what a
 
 | Signal | What it catches | Sent to | Response time |
 |---|---|---|---|
-| **Forecast alert**: "at the current rate you'll hit 110% of budget" | Slow, steady growth | Team lead and Vandana | Within the week |
+| **Forecast alert**: "at the current rate you'll hit 110% of budget" | Slow, steady growth | Team lead and Anita | Within the week |
 | **Actual-spend alert** at 50%, 80% and 100% of budget | Overspend that is already happening | Team lead; at 100%, the VP | Within two days |
 | **Anomaly alert**: daily spend outside the expected range | A sudden jump: a loop that will not stop, a wrong setting, a new resource left on | The owning team's on-call channel | Same day |
 
@@ -591,9 +591,9 @@ This is how an anomaly moves through NexaCorp.
 sequenceDiagram
   participant CM as Cost Management
   participant OC as Payments on-call
-  participant VS as Vandana
-  participant NA as Nitin
-  participant KS as Kamini
+  participant VS as Anita
+  participant NA as Sandeep
+  participant KS as Seema
   CM->>OC: Anomaly alert, Log Analytics up 4x since Tuesday
   OC->>OC: Check recent deploys and diagnostic settings
   OC->>VS: Root cause is a verbose logger enabled in release 2.41
@@ -622,7 +622,7 @@ Real forecasts give more weight to recent days and patterns. So check how your t
 
 <details><summary>Answer</summary>
 
-More than 3× expected is **S1** (the most urgent level). It needs a response in 4 hours from the team's on-call and Vandana. After acknowledging, they find the resource and the meter (what is being charged).
+More than 3× expected is **S1** (the most urgent level). It needs a response in 4 hours from the team's on-call and Anita. After acknowledging, they find the resource and the meter (what is being charged).
 
 If spend is still going up, they **contain** it with a technical limit, such as the API Management quota on the pilot's route. The weekend war story shows why the alert goes to on-call, not to a shared mailbox.
 
@@ -685,7 +685,7 @@ quadrantChart
 
 > **Aha!** Commitments and design are linked. Say your roadmap from [Chapter 5](#ea-tech-strategy) says payments moves from VMs to AKS on a different VM family in quarter 3. Then a 3-year VM Reservation for payments today is a bet **against your own roadmap**. So the architect should approve commitment proposals, not only Finance.
 
-> **Mini-challenge:** NexaCorp has a steady baseline of compute that never goes lower. At month-end there are peaks about 60% higher. Vandana proposes to cover **100% of the peak** with a savings plan "to maximise the discount". What is wrong with that?
+> **Mini-challenge:** NexaCorp has a steady baseline of compute that never goes lower. At month-end there are peaks about 60% higher. Anita proposes to cover **100% of the peak** with a savings plan "to maximise the discount". What is wrong with that?
 
 <details><summary>Answer</summary>
 
@@ -695,7 +695,7 @@ Commit to the **floor** (the baseline that runs every hour), or a little below i
 
 </details>
 
-> **Boundary check:** commitments lower the price of the bill you already have. They do not make the design any cheaper. Right-size and turn off idle resources first. If not, you lock in a discount on waste. A commitment is also a financial promise. So Kamini decides how it appears in the accounts, not the architect.
+> **Boundary check:** commitments lower the price of the bill you already have. They do not make the design any cheaper. Right-size and turn off idle resources first. If not, you lock in a discount on waste. A commitment is also a financial promise. So Seema decides how it appears in the accounts, not the architect.
 
 **Edge cases and exceptions:**
 
@@ -708,7 +708,7 @@ Commit to the **floor** (the baseline that runs every hour), or a little below i
 
 **The everyday example:** cutting a home energy bill. Turn off lights in empty rooms and fix cold air gaps before you argue about the price per unit. A cheaper price on a house with open windows is still waste.
 
-Price discounts can save a useful percentage. **Design** decides the number you are discounting. As the architect, this is where you add the most value. These are the levers NexaCorp used, roughly in the order Vandana suggests trying them.
+Price discounts can save a useful percentage. **Design** decides the number you are discounting. As the architect, this is where you add the most value. These are the levers NexaCorp used, roughly in the order Anita suggests trying them.
 
 ```mermaid
 flowchart TD
@@ -811,23 +811,23 @@ AI is NexaCorp's newest and fastest-growing scope. You pay for models by tokens 
 
 > 🔗 **Deep dive:** For token maths, the break-even between provisioned and pay-as-you-go, and every way to cut an AI bill, see [Azure AI Playbook · Tokens and cost engineering](#azure-tokens-cost). Look especially at [Part 6: Every lever that cuts the bill](#azure-tokens-cost/h-part-6-every-lever-that-cuts-the-bill) and [Chargeback per tenant or team](#azure-tokens-cost/h-chargeback-per-tenant-or-team).
 >
-> For a company AI showback design, see [Agentic SDLC · Ch 9 · The enterprise playbook — the FinOps section](#agentic-enterprise/h-bhavna-s-finops). For data and AI governance for these pilots, see [Chapter 8](#ea-data-ai).
+> For a company AI showback design, see [Agentic SDLC · Ch 9 · The enterprise playbook — the FinOps section](#agentic-enterprise/h-seema-s-finops). For data and AI governance for these pilots, see [Chapter 8](#ea-data-ai).
 
-This is the summary table you took to Kamini at the end of month 5. The numbers are **illustrative** monthly run-rate savings (the saving each month once the change is in place).
+This is the summary table you took to Seema at the end of month 5. The numbers are **illustrative** monthly run-rate savings (the saving each month once the change is in place).
 
 | Lever | Owner | Effort | Run-rate saving | Risk |
 |---|---|---|---|---|
-| Non-prod off at nights and weekends | Ankita + teams | Low | about £34K | Low: a few engineers need an "on" button |
+| Non-prod off at nights and weekends | Ritu + teams | Low | about £34K | Low: a few engineers need an "on" button |
 | Fix the payments debug logger; Basic logs for high-volume tables | Payments team | Low | about £28K | Low |
 | Right-size policy-admin SQL and Cosmos DB throughput that is too big | Policy and payments teams | Medium | about £22K | Medium: test month-end first |
-| Re-plan commitments: new savings plan for the compute floor, exchange wrong Reservations where allowed | Vandana + you | Medium | about £25K | Medium: depends on roadmap |
+| Re-plan commitments: new savings plan for the compute floor, exchange wrong Reservations where allowed | Anita + you | Medium | about £25K | Medium: depends on roadmap |
 | Remove the DR replica nobody reads; use a DR pattern that meets the agreed RPO | Payments + you | Medium | about £9K | Medium: needs an RPO and RTO decision |
 | Storage lifecycle rules on documents | Policy team | Low | about £6K | Low |
-| Limits and a gateway for AI pilots | Tanuja + you | Medium | stops £14K growing 30% a month | Low |
-| Merge the two payment services | Nitin + Mohit | High | about £20K, plus the people cost of running two services | High: see Chapter 2 |
+| Limits and a gateway for AI pilots | Nisha + you | Medium | stops £14K growing 30% a month | Low |
+| Merge the two payment services | Sandeep + Amit | High | about £20K, plus the people cost of running two services | High: see Chapter 2 |
 | **Total** | | | **about £144K a month** | |
 
-Kamini read it, then asked one more question: "How do we stop it creeping back?" The answer is the **Operate** phase and the maturity model.
+Seema read it, then asked one more question: "How do we stop it creeping back?" The answer is the **Operate** phase and the maturity model.
 
 > **Boundary check:** every lever gives up something.
 > - Right-sizing gives up spare room.
@@ -840,7 +840,7 @@ Kamini read it, then asked one more question: "How do we stop it creeping back?"
 **Edge cases and exceptions:**
 
 - **Reading from the archive tier.** A regulator may ask for a seven-year-old document. Getting it from archive takes hours and costs more per read. Keep documents that are likely to be requested in a cooler tier, not archive.
-- **Cutting logs before an audit.** Shorter retention saves money until someone needs last quarter's evidence. Check retention rules with Jagdish before moving a table to a cheaper plan.
+- **Cutting logs before an audit.** Shorter retention saves money until someone needs last quarter's evidence. Check retention rules with Sanjay before moving a table to a cheaper plan.
 - **Autoscale without a maximum.** A retry storm (many repeated calls) scales you out and raises the bill at the same time. Every autoscale rule needs an upper limit, as the runbook's list of common causes warns.
 
 > **Mini-challenge:** A new reporting service runs on a large always-on App Service plan. It is busy for 2 hours each morning and idle the rest of the day. Which lever do you use first? Which one should you not use yet?
@@ -876,7 +876,7 @@ This is NexaCorp's real journey, from the email in month 5 to year 2.
 timeline
   title NexaCorp FinOps journey
   section Crawl
-    Month 5 : Kamini's email : Bill and tag audit : Vandana joins
+    Month 5 : Seema's email : Bill and tag audit : Anita joins
     Month 6 : Tagging standard and Azure Policy : FOCUS exports to a FinOps hub : Non-prod schedules
   section Walk
     Month 7 : Showback by capability : First three unit costs : Measured AKS and log split
@@ -905,7 +905,7 @@ journey
     Cost per payment target added to OKRs: 4: Payments team
 ```
 
-> **Aha!** The bad feeling in month 6 is normal. When a team sees its costs for the first time, it feels like blame. Vandana used a simple rule: **no names in the all-hands chart, only capabilities, and every team gets its numbers privately one week before anyone else sees them.**
+> **Aha!** The bad feeling in month 6 is normal. When a team sees its costs for the first time, it feels like blame. Anita used a simple rule: **no names in the all-hands chart, only capabilities, and every team gets its numbers privately one week before anyone else sees them.**
 
 > **Boundary check:** maturity is not a goal for its own sake. "Run" for commitments makes sense at £400K a month of steady compute. At a tenth of that, "walk" is the right answer for years. Move a capability up only when the next level would change a decision.
 
@@ -949,7 +949,7 @@ Check the FinOps Foundation's guidance for more detailed benchmarks.
 | Teams with no control over their spend | A bill they cannot change only frustrates them | Fix ownership first, or show it to whoever can change it |
 | Before people trust tags and allocation | Chargeback on bad data starts fights | Showback only, and fix the data |
 
-> **Ivory tower alert:** The classic failure is a FinOps team that acts as a **toll booth** (a gate everyone must stop at). Every new resource needs a cost approval. Every design review adds a "cost sign-off". Teams wait days to create a storage account. You have swapped a cloud bill problem for a slow delivery problem, and Gayatri will rightly call you a bottleneck.
+> **Ivory tower alert:** The classic failure is a FinOps team that acts as a **toll booth** (a gate everyone must stop at). Every new resource needs a cost approval. Every design review adds a "cost sign-off". Teams wait days to create a storage account. You have swapped a cloud bill problem for a slow delivery problem, and Divya will rightly call you a bottleneck.
 >
 > Guardrails (policy, budgets, limits) are automatic. Approvals are for **commitments** and unusually large new spend, not for daily work.
 
@@ -999,7 +999,7 @@ All five templates are filled in with NexaCorp content. Copy them and change the
 ```markdown
 # NexaCorp Azure tagging standard (v1.2)
 
-Owner: Vandana Shetty (FinOps) · Approver: Ankita Bhosale (Platform) · ADR: ADR-031
+Owner: Anita (FinOps) · Approver: Ritu (Platform) · ADR: ADR-031
 Applies to: every resource group and resource in the NexaCorp tenant
 Review: quarterly, at the FinOps review
 
@@ -1039,8 +1039,8 @@ Review: quarterly, at the FinOps review
 ```markdown
 # NexaCorp monthly FinOps review — month 8
 
-Chair: Vandana Shetty · Attendees: Kamini Sarin, Sushant Grover, Ankita Bhosale,
-you (architecture), Gayatri Khanna or a product delegate, the five largest team leads
+Chair: Anita · Attendees: Seema, Vikram, Ritu,
+you (architecture), Divya or a product delegate, the five largest team leads
 Duration: 45 minutes · Pre-read sent 3 working days before
 
 ## 1. Headline (5 min)
@@ -1080,7 +1080,7 @@ Duration: 45 minutes · Pre-read sent 3 working days before
 ```markdown
 # Unit economics — Payment processing capability (month 8)
 
-Capability owner: Nitin Ahluwalia · Engineering lead: Mohit Chawla · FinOps: Vandana Shetty
+Capability owner: Sandeep · Engineering lead: Amit · FinOps: Anita
 Source: FinOps hub (FOCUS effective cost) + payments volume from the data platform
 
 ## Cost build-up (effective cost, illustrative)
@@ -1109,9 +1109,9 @@ Source: FinOps hub (FOCUS effective cost) + payments volume from the data platfo
 ## Next three actions
 | Action                                          | Expected effect   | Owner  | Due     |
 |-------------------------------------------------|-------------------|--------|---------|
-| Autoscale Cosmos DB throughput for month-end    | −0.2p per payment | Mohit  | Month 9 |
-| Retire legacy payment-service-b endpoints       | −0.3p per payment | Nitin  | Month 10|
-| Move receipt PDFs to cool tier after 30 days    | −0.02p            | Mohit  | Month 9 |
+| Autoscale Cosmos DB throughput for month-end    | −0.2p per payment | Amit   | Month 9 |
+| Retire legacy payment-service-b endpoints       | −0.3p per payment | Sandeep | Month 10|
+| Move receipt PDFs to cool tier after 30 days    | −0.02p            | Amit   | Month 9 |
 ```
 
 ### Template 4: commitment-purchase proposal
@@ -1119,7 +1119,7 @@ Source: FinOps hub (FOCUS effective cost) + payments volume from the data platfo
 ```markdown
 # Commitment proposal CP-004 — Compute savings plan for the payments and policy floor
 
-Proposer: Vandana Shetty · Architecture review: you · Finance approval: Kamini Sarin
+Proposer: Anita · Architecture review: you · Finance approval: Seema
 Status: Approved (month 8)
 
 ## Context
@@ -1154,7 +1154,7 @@ Two legacy VM Reservations are at 41% utilisation because the VM family was reti
 | Utilisation drift                       | Monthly review; alert if utilisation below 90% for 7 days |
 
 ## Decision
-Approved by Kamini Sarin and Sushant Grover. Accounting treatment confirmed with Finance:
+Approved by Seema and Vikram. Accounting treatment confirmed with Finance:
 effective (amortised) cost shown to teams.
 ```
 
@@ -1163,13 +1163,13 @@ effective (amortised) cost shown to teams.
 ```markdown
 # Runbook: cost anomaly response
 
-Owner: Vandana Shetty · Applies to: every production and non-production subscription
+Owner: Anita · Applies to: every production and non-production subscription
 Trigger: Cost Management anomaly alert, budget forecast alert, or a FinOps hub threshold query
 
 ## Severity
 | Severity | Definition (daily effective cost vs expected)    | Response time | Who                    |
 |----------|--------------------------------------------------|---------------|------------------------|
-| S1       | > 3× expected, or > £5K/day above expected       | 4 hours       | Team on-call + Vandana |
+| S1       | > 3× expected, or > £5K/day above expected       | 4 hours       | Team on-call + Anita |
 | S2       | 1.5–3× expected                                  | 1 working day | Team lead              |
 | S3       | Small drift caught by forecast                   | Next review   | Team lead              |
 
@@ -1183,7 +1183,7 @@ Trigger: Cost Management anomaly alert, budget forecast alert, or a FinOps hub t
    Never delete production data to contain cost.
 5. **Fix**: root-cause change through the normal pipeline.
 6. **Estimate impact**: effective cost above expected, this month and run-rate.
-7. **Communicate**: one-paragraph summary to the VP; Kamini only if forecast changes.
+7. **Communicate**: one-paragraph summary to the VP; Seema only if forecast changes.
 8. **Learn**: add a preventive check (policy, pipeline check or alert) and log it.
 
 ## Common causes at NexaCorp
@@ -1260,7 +1260,7 @@ A tagging policy looks like this. It is assigned at the NexaCorp landing zones m
 }
 ```
 
-This is a FinOps hub query for cost per capability. Vandana joins it with business volumes in Power BI. Function and column names depend on your hub version, so check the FinOps toolkit docs:
+This is a FinOps hub query for cost per capability. Anita joins it with business volumes in Power BI. Function and column names depend on your hub version, so check the FinOps toolkit docs:
 
 ```kusto
 Costs()
@@ -1292,9 +1292,9 @@ Read what happens when a long discount is bought for machines that the team soon
 >
 > **Lesson:** commitments are design decisions. Every commitment proposal now goes through you. The ADR template has a line: "Does this change affect any commitment?"
 
-> **War story:** **The dashboard that started a war.** In month 6, an engineer built a nice ranking of the "most expensive teams". They posted it in the engineering channel. Payments was at the top. Nitin's team spent two weeks proving that a third of "their" cost was shared platform cost wrongly given to them.
+> **War story:** **The dashboard that started a war.** In month 6, an engineer built a nice ranking of the "most expensive teams". They posted it in the engineering channel. Payments was at the top. Sandeep's team spent two weeks proving that a third of "their" cost was shared platform cost wrongly given to them.
 >
-> That was true. The real saving work stopped. Vandana removed the ranking. She replaced it with private team views and a public chart **by capability and unit cost**.
+> That was true. The real saving work stopped. Anita removed the ranking. She replaced it with private team views and a public chart **by capability and unit cost**.
 >
 > **Lesson:** public totals by team make people defend themselves. Private numbers plus public unit costs make them improve.
 

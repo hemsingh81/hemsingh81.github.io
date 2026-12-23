@@ -73,13 +73,13 @@ On Black Friday, sessions queue up and deadlock. Watch how the team finds the ca
 
 ### Month 3, Black Friday, 00:00: the doors open
 
-It is 23:58, the night before Black Friday. **Rukmini Oak** sits at her kitchen table with two monitors, a cup of chai going cold and the on-call phone next to the keyboard. On the war-room call (the emergency team call), Prakash shares the sale page.
+It is 23:58, the night before Black Friday. **Kiran** sits at her kitchen table with two monitors, a cup of chai going cold and the on-call phone next to the keyboard. On the war-room call (the emergency team call), Vikram shares the sale page.
 
 It shows a countdown at 00:02:00 above a games console at an extremely low price. "Twenty thousand of them," he says. "Gone by one o'clock and it's our best night ever." Nobody talks about the database. People only talk about it when something goes wrong.
 
 ShopScale's Black Friday sale opens at midnight. The main deal is a games console from merchant 40017, SKU (product code) 77120. There are 20,000 units at a price nobody else is matching. By 00:01, 9,000 shoppers have it in their carts.
 
-At 00:03 Rukmini's dashboard shows a new error in the checkout service logs:
+At 00:03 Kiran's dashboard shows a new error in the checkout service logs:
 
 ```text
 Microsoft.Data.SqlClient.SqlException (0x80131904):
@@ -91,7 +91,7 @@ Error Number: 1205
 
 It appears about 30 times a minute. Checkout's error rate goes up to 4%. Each error is a shopper who clicked "Pay" and saw "Something went wrong". Many of them try again, which makes it worse.
 
-Rukmini turns on her microphone. "Deadlocks on checkout. Not many. Yet." Gangadhar's camera turns on. "Deadlocks on *what*?" Nobody can answer. By the end of this chapter you will answer that in minutes, from one XML report.
+Kiran turns on her microphone. "Deadlocks on checkout. Not many. Yet." Rahul's camera turns on. "Deadlocks on *what*?" Nobody can answer. By the end of this chapter you will answer that in minutes, from one XML report.
 
 ```mermaid
 timeline
@@ -104,10 +104,10 @@ timeline
     00.40 : Reservation expiry job updates 6,200 Inventory rows
     00.40 : Lock escalation to a table lock on dbo.Inventory
     00.41 : 900 sessions blocked behind one head blocker
-    00.44 : Checkout p95 at 12 seconds and Rukmini is paged
+    00.44 : Checkout p95 at 12 seconds and Kiran is paged
   section Firefighting
     01.05 : Expiry job paused and the chain clears
-    01.30 : Gangadhar pulls deadlock graphs from Extended Events
+    01.30 : Rahul pulls deadlock graphs from Extended Events
     02.15 : Retry with backoff for 1205 shipped to checkout
   section Morning
     08.00 : Finance dashboard three hours behind
@@ -138,15 +138,15 @@ Nobody had set its isolation level, so it ran at **SERIALIZABLE** (the strictest
 - Under SERIALIZABLE, SQL Server holds row and key-range locks until the end of the transaction, even with optimized locking.
 - After about 5,000 of them, the engine **escalated** to one exclusive lock on the whole `dbo.Inventory` table.
 
-From then on, every checkout that needs to reserve stock waits for the job. Every new checkout waits behind the ones already waiting. Rukmini's blocking query shows a chain 900 sessions long.
+From then on, every checkout that needs to reserve stock waits for the job. Every new checkout waits behind the ones already waiting. Kiran's blocking query shows a chain 900 sessions long.
 
 The expiry job's session is at the front of it. The job itself is slow because it shares the CPU with the sale. So it holds the table lock for 40 seconds. Then it runs again a minute later.
 
-At 01:05 Rukmini pauses the job. The chain clears within seconds. But stock that should have been released stays reserved for the rest of the night. So ShopScale shows "sold out" on 800 consoles it still had.
+At 01:05 Kiran pauses the job. The chain clears within seconds. But stock that should have been released stays reserved for the rest of the night. So ShopScale shows "sold out" on 800 consoles it still had.
 
-### 01:30: Gangadhar reads the deadlock graphs
+### 01:30: Rahul reads the deadlock graphs
 
-**Gangadhar Shenoy** takes the deadlock reports from an Extended Events session (SQL Server's event recorder) on the database. It had been set up in month 1. That turns out to be the best decision anyone made that quarter.
+**Rahul** takes the deadlock reports from an Extended Events session (SQL Server's event recorder) on the database. It had been set up in month 1. That turns out to be the best decision anyone made that quarter.
 
 There are 1,140 reports by 01:30. He sorts them by the two statements involved. They fall into three groups:
 
@@ -204,7 +204,7 @@ erDiagram
 
 ### 08:30: the copy nobody was watching
 
-By morning the Azure side is stable. Then **Narendra Bhide**, head of finance, asks why the Black Friday revenue dashboard is three hours behind.
+By morning the Azure side is stable. Then **Ashok**, head of finance, asks why the Black Friday revenue dashboard is three hours behind.
 
 The dashboard reads the **old on-premises (company's own server) SQL Server order warehouse**. It receives a constant feed of new orders from Azure.
 
@@ -224,7 +224,7 @@ In Azure SQL Database the same reports would never have blocked the feed. RCSI i
 - **There were no retries.** Error 1205 is the engine saying "please try again". The checkout service treated it as a final failure.
 - **The two servers had different isolation defaults**, and the people reading from them did not know.
 
-Prakash's design goal for the next sale:
+Vikram's design goal for the next sale:
 
 > **The goal:** no checkout fails because of a deadlock or blocking, even at ten times Black Friday's load. Deadlocks may still happen in the engine. They must be rare, retried safely and invisible to the shopper.
 
@@ -322,7 +322,7 @@ The resources you will see in DMVs (system views) and deadlock graphs:
 | `XACT` | `XACT` (with optimized locking) | A transaction ID lock: optimized locking's TID lock |
 | `METADATA`, `DATABASE`, `APPLICATION` | | Schema information, the database itself, and `sp_getapplock` locks |
 
-**Worked example.** Gangadhar has a test copy with optimized locking off. A checkout `UPDATE` on SKU 77120 that is not yet committed shows these locks (illustrative):
+**Worked example.** Rahul has a test copy with optimized locking off. A checkout `UPDATE` on SKU 77120 that is not yet committed shows these locks (illustrative):
 
 - `DATABASE` S
 - `OBJECT` dbo.Inventory IX
@@ -498,7 +498,7 @@ flowchart LR
 
 Kill the second one. An app that opened a transaction and left it will never finish (it is the "went to lunch" war story). Then fix the tool.
 
-The first one is doing real work. If you killed it, the job would build the chain again a minute later. Pause the job, as Rukmini did, then split it into batches.
+The first one is doing real work. If you killed it, the job would build the chain again a minute later. Pause the job, as Kiran did, then split it into batches.
 
 </details>
 
@@ -638,7 +638,7 @@ The fix is to **materialise the conflict** (make both write the same row). Keep 
 - **Pooled (reused) sessions can keep a level.** In some client and server versions, a `SET TRANSACTION ISOLATION LEVEL` stays for the next user of the connection. Set it clearly for each transaction (check the current docs for your driver).
 - **SERIALIZABLE needs an index.** Without an index on the condition, key-range locking locks much more, often the whole table.
 
-> **Mini-challenge:** Vasant changes the doorbuster check to SNAPSHOT, "because it's stronger". Are three consoles still possible?
+> **Mini-challenge:** Amit changes the doorbuster check to SNAPSHOT, "because it's stronger". Are three consoles still possible?
 
 <details><summary>Answer</summary>
 
@@ -719,7 +719,7 @@ Turning RCSI on there is a one-line change. But it needs:
 - enough tempdb for the version store,
 - a check for code that depends on readers blocking. This is rare but real: "read, then insert if missing" logic that worked by luck.
 
-Gangadhar planned it for the next maintenance window.
+Rahul planned it for the next maintenance window.
 
 **Worked example: one long report.** Finance's month-end matching report is one 20-minute transaction with 12 queries.
 
@@ -825,7 +825,7 @@ A **deadlock graph** is an XML report. The engine writes it every time it stops 
 - **SQL Server and Managed Instance:** the built-in **`system_health`** Extended Events session saves `xml_deadlock_report` events in its ring buffer (a fixed-size memory area) and `.xel` files. No setup is needed. But old entries are overwritten, so on a busy server old deadlocks disappear.
 - **Azure SQL Database:** create a **database-scoped Extended Events session** with the `sqlserver.database_xml_deadlock_report` event. Write it to a ring buffer or an event file in Azure Storage. You can also send the **Deadlocks** diagnostic category to Log Analytics.
 
-Here is one of ShopScale's Black Friday deadlocks, made shorter. Gangadhar repeated it the next morning on a test copy with optimized locking turned off. The graph is easier to read that way. In production on Azure SQL Database, at least one side of the same circle shows as a wait on a transaction ID lock. It does not show as a `KEY` lock (check the current docs for the exact XML). The way you read it stays the same.
+Here is one of ShopScale's Black Friday deadlocks, made shorter. Rahul repeated it the next morning on a test copy with optimized locking turned off. The graph is easier to read that way. In production on Azure SQL Database, at least one side of the same circle shows as a wait on a transaction ID lock. It does not show as a `KEY` lock (check the current docs for the exact XML). The way you read it stays the same.
 
 ```xml
 <deadlock>
@@ -909,7 +909,7 @@ The victim is chosen by priority and rollback cost, never by who was at fault. T
 
 The comparison is not perfect. Deadlocks usually have several causes. The small "Other" group can hide one that only appears under higher load.
 
-Deadlocks feel random. They are not. Every deadlock belongs to a **type** (class), and every type has a known fix. Gangadhar's method:
+Deadlocks feel random. They are not. Every deadlock belongs to a **type** (class), and every type has a known fix. Rahul's method:
 
 ```mermaid
 flowchart TD
@@ -993,7 +993,7 @@ The changes, in the order they were released:
 3. **One atomic statement for "check and reserve"** (week 1). Instead of `SELECT` then `UPDATE`, the service runs a single `UPDATE ... WHERE OnHand - Reserved >= @qty` and checks the row count. There is no read lock to change to X, and no lost update.
 4. **Same access order** (week 1). Both checkout and the reservation service now sort cart lines by `Sku` before reserving. A shared helper does the sorting, so a third team cannot bring back the old order.
 5. **Expiry in batches** (week 1). The job releases at most 2,000 reservations per transaction, in a loop, with a short pause between batches. It never gets near the escalation limit.
-6. **RCSI on the on-premises warehouse** (next maintenance window). Finance's reports stopped blocking the order feed. Gangadhar first set the size of tempdb for the version store.
+6. **RCSI on the on-premises warehouse** (next maintenance window). Finance's reports stopped blocking the order feed. Rahul first set the size of tempdb for the version store.
 
 At the next big sale, a month later, there was less than one deadlock an hour, and no shopper saw one.
 
@@ -1079,7 +1079,7 @@ One has no queue, and the counter rejects your ticket if the seat was sold after
 
 **In plain English:** PostgreSQL never writes over a row. An update writes a new copy. Row locks live in the row itself, so there is nothing to escalate.
 
-**The everyday comparison:** a whiteboard that nobody wipes. You write the new number underneath with the time, and a sticky note says "Kamala is changing this". The comparison is not perfect. Someone must wipe the board (VACUUM). One reader who stands there for eleven days stops all wiping: that is the crisis in [Chapter 5](#db-postgres-mvcc).
+**The everyday comparison:** a whiteboard that nobody wipes. You write the new number underneath with the time, and a sticky note says "Nisha is changing this". The comparison is not perfect. Someone must wipe the board (VACUUM). One reader who stands there for eleven days stops all wiping: that is the crisis in [Chapter 5](#db-postgres-mvcc).
 
 PostgreSQL's MVCC keeps every row version **in the table**. An update writes a new tuple (row version). It marks the old one with the updating transaction's ID in `xmax`.
 
@@ -1100,7 +1100,7 @@ PostgreSQL has more detailed row lock modes than SQL Server:
 | `FOR NO KEY UPDATE` | A plain `UPDATE` that does not change a key | Other updates, not foreign key checks |
 | `FOR UPDATE` | You ask for it, `DELETE`, or an `UPDATE` that changes a key | Everything except plain reads |
 
-`SKIP LOCKED` and `NOWAIT` change what happens when a row is already taken: skip it, or fail at once. `SKIP LOCKED` is the standard way to build a work queue in PostgreSQL. It is how **Kamala Sundaram** would build ShopScale's expiry job on the ledger (money records) side.
+`SKIP LOCKED` and `NOWAIT` change what happens when a row is already taken: skip it, or fail at once. `SKIP LOCKED` is the standard way to build a work queue in PostgreSQL. It is how **Nisha** would build ShopScale's expiry job on the ledger (money records) side.
 
 Each worker takes a batch of expired rows that are not locked, and never waits for another worker.
 
@@ -1155,7 +1155,7 @@ sequenceDiagram
 
 **Worked example.** A added a controller and B added a headset. In the diagram, B's retry reads cart `u-81` again. It applies *its own change*, the headset, to A's newer version.
 
-If B had not sent `If-Match`, its write would have replaced A's and the controller would be gone. That is exactly the bug behind Jyoti's goal of carts that never lose an item.
+If B had not sent `If-Match`, its write would have replaced A's and the controller would be gone. That is exactly the bug behind Vivek's goal of carts that never lose an item.
 
 > **Check the limits:** an ETag protects **one item**. It does not protect a second item you read to make a decision (that is write skew again). On one very busy item, such as a doorbuster stock document, optimistic concurrency becomes a flood of 412s. Switch to a conditional patch or split the counter. Do not just retry harder.
 
@@ -1628,7 +1628,7 @@ Read-only SNAPSHOT. With RCSI the queries see different moments. `NOLOCK` can co
 
 </details>
 
-**5. Kamala needs parallel workers for expired holds and a balance check before a payout. Where does `SKIP LOCKED` belong?**
+**5. Nisha needs parallel workers for expired holds and a balance check before a payout. Where does `SKIP LOCKED` belong?**
 
 <details><summary>Answer</summary>
 

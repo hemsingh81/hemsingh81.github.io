@@ -76,41 +76,41 @@ These words help you talk about machines that listen.
 
 ## Previously on Saarthi
 
-- In [Chapter 20](#aic-c20), a green tick taught careful bank clerks to stop looking. Now the screen shows the customer's own sentence, and Harishankar wears his glasses on a string.
-- Padmavati Naik, Head of Branches, drops a coin into her clay money box whenever somebody uses a word that nobody understands.
+- In [Chapter 20](#aic-c20), a green tick taught careful bank clerks to stop looking. Now the screen shows the customer's own sentence, and Raju wears his glasses on a string.
+- Linda, Head of Branches, drops a coin into her clay money box whenever somebody uses a word that nobody understands.
 - In March, the bank opened a phone line for pensions. Older people hang up on it all day.
-- Padmavati played a recording. Saarthi asked, "You'd like to send eight thousand rupees. Is that right?" After one second of silence came a cheerful *"Haan!"* (yes).
-- The caller, Lajwanti, is 74 and lives alone. The voice belonged to Mithu. **Mithu is a parrot.**
+- Linda played a recording. Saarthi asked, "You'd like to send eight thousand rupees. Is that right?" After one second of silence came a cheerful *"Haan!"* (yes).
+- The caller, Radha, is 74 and lives alone. The voice belonged to Mithu. **Mithu is a parrot.**
 
 ## 1 · The scene and the scale numbers
 
 The team wants to meet the witness. So they go to his home.
 
-**Tuesday, 27 March, 10:00. Lajwanti's veranda, Jaipur. Year 6.**
+**Tuesday, 27 March, 10:00. Radha's veranda, Jaipur. Year 6.**
 
 There's tea for nine people. The cage stands in the best place, in the sun. Mithu is green, with a red beak and the look of a judge.
 
-Vaidehi puts down her cup. "Lajwanti-ji, we're so sorry. We'll find the problem this week." She looks at Madhavan. He looks at the floor. Nobody says anything for a second.
+Sunita puts down her cup. "Radha-ji, we're so sorry. We'll find the problem this week." She looks at Vikram. He looks at the floor. Nobody says anything for a second.
 
 "*Haan!*" says Mithu.
 
-Padmavati writes it down. "This week. Confirmed."
+Linda writes it down. "This week. Confirmed."
 
-"He does it whenever it's quiet," says Lajwanti. "You mustn't leave him a gap."
+"He does it whenever it's quiet," says Radha. "You mustn't leave him a gap."
 
-From then on, nine adults try to have a conversation without a pause. It's very tiring. Kamlesh stops for one breath in the middle of the word *budget*, and Mithu approves it.
+From then on, nine adults try to have a conversation without a pause. It's very tiring. Ashok stops for one breath in the middle of the word *budget*, and Mithu approves it.
 
-Abhimanyu leans over to Balram. "Do you think we'll ever find out what she wrote in the red notebook?"
+Rohan leans over to Suresh. "Do you think we'll ever find out what she wrote in the red notebook?"
 
-Balram shrugs. It's quiet for a moment.
+Suresh shrugs. It's quiet for a moment.
 
 "*Haan!*"
 
-Sulochana moves the notebook to her other side.
+Swati moves the notebook to her other side.
 
-"Tell us about the call," Arundhati says gently.
+"Tell us about the call," Shweta says gently.
 
-"I wanted to know if my pension had come," says Lajwanti. "I had my little book. I read the number. I read it slowly, because it's long. And that boy started to talk." She holds her cup with both hands. "I taught my children not to do that. I went on, and he talked again. Then he wanted to send money to Nandan. My grandson! I hadn't said a word about Nandan."
+"I wanted to know if my pension had come," says Radha. "I had my little book. I read the number. I read it slowly, because it's long. And that boy started to talk." She holds her cup with both hands. "I taught my children not to do that. I went on, and he talked again. Then he wanted to send money to Sonu. My grandson! I hadn't said a word about Sonu."
 
 "What did you think?"
 
@@ -130,7 +130,7 @@ Here are the numbers of the line, from its first 26 days.
 | Length of a call | 3 minutes on average | 3 minutes on average |
 | Cost of one minute | ₹2.20, illustrative | the same |
 
-"All together, that's 63%," says Sahadev. In the first weekly report, that number stood alone, without the two groups. It looked like a normal start.
+"All together, that's 63%," says Nikhil. In the first weekly report, that number stood alone, without the two groups. It looked like a normal start.
 
 **The business goal.** Before the line, a pension question meant a bus ride and an hour in a queue. The bank wants to save old people that trip. If the line sends them back to the bus, it has failed, however modern it is.
 
@@ -181,7 +181,7 @@ prompt: |
   Ask once if it's right. If they say yes, do it.
 tools: [find_pension, last_payment, send_money]
 limits:
-  send_money_per_call_rupees: 0         # Arundhati: "until we've met real callers"
+  send_money_per_call_rupees: 0         # Shweta: "until we've met real callers"
 ```
 
 - The last line saved the bank. Whatever the model decides, the code lets ₹0 through.
@@ -204,14 +204,14 @@ Who were these 26 testers? They were colleagues from the Jaipur office, 31 years
 
 ### Live incident timeline
 
-The recording from Lajwanti's home is only 41 seconds long.
+The recording from Radha's home is only 41 seconds long.
 
 | Time | Event |
 |---|---|
 | 1 March | The line opens |
 | 1 to 26 March | 52,000 calls. Older callers hang up four times as often |
-| Wednesday 21 March, 10:42 | Lajwanti's call. Mithu confirms a payment. The limit in code stops it |
-| 26 March | Padmavati finds the recording in the list of stopped payments |
+| Wednesday 21 March, 10:42 | Radha's call. Mithu confirms a payment. The limit in code stops it |
+| 26 March | Linda finds the recording in the list of stopped payments |
 | 27 March, 10:00 | The team drinks tea with a parrot |
 | 27 March, 12:30 | War room in the branch at Mandi Road |
 | 27 March, 13:00 | Decision |
@@ -222,22 +222,22 @@ The recording from Lajwanti's home is only 41 seconds long.
 ```plaintext
 #inc-haan                                                  Tuesday
 
-balram.chauhan   12:31  no errors. 1.4 s to answer. line is healthy
-balram.chauhan   12:31  my phone isn't. 3%. the parrot has eaten my cable
-arundhati.sen    12:33  did money move?
-padmavati.naik   12:33  no. your zero stopped it
-arundhati.sen    12:34  then I'd like to keep my zero
-vaidehi.rathore  12:35  a parrot has more banking rights than I have
-sahadev.barua    12:37  a bigger speech model may help. our WER is...
-padmavati.naik   12:37  [clink]
-sahadev.barua    12:38  it may hear more words correctly
-kamlesh.agrawal  12:39  it costs three times as much. just so that you know
-madhavan.k       12:41  we could block animal sounds. there are filters
-sulochana.d      12:44  how many of the callers have a parrot?
-abhimanyu.t      12:46  I've heard 12 calls now. in 9 of them, two people
-abhimanyu.t      12:46  are talking at the same time. but why??
-sulochana.d      12:47  who starts?
-abhimanyu.t      12:51  we do
+suresh           12:31  no errors. 1.4 s to answer. line is healthy
+suresh           12:31  my phone isn't. 3%. the parrot has eaten my cable
+shweta           12:33  did money move?
+linda            12:33  no. your zero stopped it
+shweta           12:34  then I'd like to keep my zero
+sunita           12:35  a parrot has more banking rights than I have
+nikhil           12:37  a bigger speech model may help. our WER is...
+linda            12:37  [clink]
+nikhil           12:38  it may hear more words correctly
+ashok            12:39  it costs three times as much. just so that you know
+vikram           12:41  we could block animal sounds. there are filters
+swati            12:44  how many of the callers have a parrot?
+rohan            12:46  I've heard 12 calls now. in 9 of them, two people
+rohan            12:46  are talking at the same time. but why??
+swati            12:47  who starts?
+rohan            12:51  we do
 ```
 
 ### You decide
@@ -266,28 +266,28 @@ A phone call has no screen. The evidence is time. So the team listens with a sto
 
 ### Step 1 · Play the call, second by second
 
-This is Lajwanti's call. The left column is the time in seconds. The right column shows what the machine did inside.
+This is Radha's call. The left column is the time in seconds. The right column shows what the machine did inside.
 
 | Second | What you hear | What the line does |
 |---|---|---|
 | 0.0 | **Saarthi:** "Namaste, Gullak Bank. How can I help?" | |
-| 3.0 to 5.2 | **Lajwanti:** "Beta, has my pension come?" (*beta* means child) | |
+| 3.0 to 5.2 | **Radha:** "Beta, has my pension come?" (*beta* means child) | |
 | 6.6 | **Saarthi:** "Please say your twelve-digit pension number." | |
 | 9.4 to 14.0 | Paper. A small bell. A drawer | waits, nobody has spoken yet |
-| 14.0 to 15.9 | **Lajwanti:** "Four, one, zero, seven." | |
+| 14.0 to 15.9 | **Radha:** "Four, one, zero, seven." | |
 | *15.9 to 17.0* | ***Silence, 1.1 seconds.** Her finger moves to the next group* | |
 | 16.4 | | **turn closed after 500 ms.** Number: 4107 |
-| 17.0 to 18.8 | **Lajwanti:** "Eight, zero, zero, zero." | |
+| 17.0 to 18.8 | **Radha:** "Eight, zero, zero, zero." | |
 | 17.3 | **Saarthi:** "I can't find a pension with..." | both are talking |
 | 17.6 | Saarthi stops | barge-in |
 | 19.3 | | **turn closed.** Heard: 8000. An amount? |
-| 20.2 | **Saarthi:** "You'd like to send eight thousand rupees to Nandan. Is that right?" | |
+| 20.2 | **Saarthi:** "You'd like to send eight thousand rupees to Sonu. Is that right?" | |
 | *23.9 to 25.0* | ***Silence, 1.1 seconds*** | |
 | 25.0 | **Mithu:** "Haan!" | |
 | 25.9 | | turn closed. Heard: yes |
 | 26.8 | **Saarthi:** "Thank you. I'm sending it now." | `send_money` refused, limit 0 |
 | 30.1 | **Saarthi:** "I'm sorry, I can't do that by phone. Anything else?" | |
-| 33.5 | **Lajwanti:** "Mithu. What have you bought?" | |
+| 33.5 | **Radha:** "Mithu. What have you bought?" | |
 | 41.0 | She hangs up | status: finished by caller |
 
 Play it again and look only at the silences. There are two, and each one is 1.1 seconds long. In the first, a machine spoke for her. In the second, a bird did.
@@ -298,7 +298,7 @@ This drawing shows the same moment without the words. It makes the crash visible
 
 ```mermaid
 sequenceDiagram
-  participant L as Lajwanti
+  participant L as Radha
   participant T as Timer
   participant S as Saarthi
   L->>T: 4 1 0 7
@@ -308,7 +308,7 @@ sequenceDiagram
   S-->>L: I can't find 4107
   Note over L,S: both speak at the same time
   T->>S: turn is over, heard 8000
-  S-->>L: Send 8,000 rupees to Nandan?
+  S-->>L: Send 8,000 rupees to Sonu?
   Note over L,S: the last four digits, 2316, were never spoken
 ```
 
@@ -352,7 +352,7 @@ xychart-beta
 
 Most of these pauses last between 0.8 and 1.6 seconds. They always come at the same places, after four digits and after eight.
 
-"Of course," says Lajwanti when they tell her. "It's printed like that in the book. Four, four, four. I look up to read, and I look down to find the next one."
+"Of course," says Radha when they tell her. "It's printed like that in the book. Four, four, four. I look up to read, and I look down to find the next one."
 
 She wasn't slow. She was careful.
 
@@ -372,25 +372,25 @@ Fufa-ji stares at the phone. His mouth is open. In 30 years of weddings, nobody 
 
 "It didn't *wait*," he whispers.
 
-Sulochana takes the time. A real Fufa-ji silence lasts 4.0 seconds. She writes it on the list of test calls, as number 17.
+Swati takes the time. A real Fufa-ji silence lasts 4.0 seconds. She writes it on the list of test calls, as number 17.
 
 ### Red herring: "It's the parrot"
 
 There's a recording. There's a clear "haan". There's even a payment. No lawyer could ask for more.
 
-So they do the call again. Mithu visits the neighbour for an hour, with his own peanuts. Lajwanti calls the line five times and reads her number as always. **Four of the five calls fail.** Nobody says "haan" in any of them.
+So they do the call again. Mithu visits the neighbour for an hour, with his own peanuts. Radha calls the line five times and reads her number as always. **Four of the five calls fail.** Nobody says "haan" in any of them.
 
 Then they check the 300 calls. In 21 of them, or 7%, you can hear an animal, a TV or another person. If you take all 21 away, the share of helped callers goes from 52.0% to 52.7%. **Ruled out as the cause.** Mithu found a second hole, though: the line accepts any "yes" from anywhere.
 
-"Where did he learn it?" asks Abhimanyu.
+"Where did he learn it?" asks Rohan.
 
-Lajwanti smiles. "From my husband. I talked, and he read the newspaper. When I stopped, he said *haan*. For 44 years." She gives Mithu a peanut. "It never meant yes. It meant: *I'm listening.*"
+Radha smiles. "From my husband. I talked, and he read the newspaper. When I stopped, he said *haan*. For 44 years." She gives Mithu a peanut. "It never meant yes. It meant: *I'm listening.*"
 
-Abhimanyu stops writing. Then he listens to the 300 calls once more. The callers themselves say "haan" 214 times while Saarthi is speaking. Almost always, it means "go on". And each time, Saarthi stopped talking and took it for an answer.
+Rohan stops writing. Then he listens to the 300 calls once more. The callers themselves say "haan" 214 times while Saarthi is speaking. Almost always, it means "go on". And each time, Saarthi stopped talking and took it for an answer.
 
 ### Red herring: "It can't understand old people's speech"
 
-Sahadev believes this one, and he has a good reason. In research, older voices and long pauses really can make recognition harder.
+Nikhil believes this one, and he has a good reason. In research, older voices and long pauses really can make recognition harder.
 
 So he measures the **word error rate**, or WER. It counts the words that were replaced, left out or added, and divides by the number of words that were really spoken. People write down the exact words of the full recordings, 10,000 words from each group.
 
@@ -447,7 +447,7 @@ The last line had been missing since the first day. People must know that they'r
 
 ### Phase B · The permanent fix
 
-This takes five weeks. Lajwanti becomes a paid tester. She asks if Mithu gets paid as well, and Kamlesh finds a column for peanuts.
+This takes five weeks. Radha becomes a paid tester. She asks if Mithu gets paid as well, and Ashok finds a column for peanuts.
 
 **1. A timer that knows what it's waiting for.**
 
@@ -478,7 +478,7 @@ def turn_is_over(waiting_for, text, silence_ms, sounds_complete, slow_factor=1.0
 
 The line repeats "four one zero seven, eight zero zero zero, two three one six". If the caller corrects one group, only that group is read again.
 
-Then Arundhati asks her question. "And what if someone lies?" A stranger could read a found pension book. So the line doesn't say, "Is that Lajwanti?"
+Then Shweta asks her question. "And what if someone lies?" A stranger could read a found pension book. So the line doesn't say, "Is that Radha?"
 
 It asks for the year of birth, and compares. That's a weak proof, because family and neighbours may know it. So it opens only small things, and after two wrong answers a person takes over. **Don't give away the fact that should prove who's calling.** And a voice isn't a password, because voices can be copied.
 
@@ -495,7 +495,7 @@ A confirmation must fit the harm. This table is now a rule in code, not a line i
 
 If the bank ever opens payments by phone, the caller must press a digit that changes each time. "To send 500 rupees, press 7."
 
-"A parrot can say yes," says Arundhati. "It can't press 7."
+"A parrot can say yes," says Shweta. "It can't press 7."
 
 Mithu looks at her. It feels like a challenge.
 
@@ -526,9 +526,9 @@ For normal questions, the line should still feel quick. The team writes a budget
 - If a tool needs more than a second, Saarthi says, "One moment, I'm looking." An honest filler is better than silence.
 - For an unfinished sentence the line waits up to 1,500 ms. That's slower on purpose.
 
-> **Wait, why this?** Vaidehi asks: *"Why don't we simply wait two seconds everywhere? Then nobody is ever cut off."*
+> **Wait, why this?** Sunita asks: *"Why don't we simply wait two seconds everywhere? Then nobody is ever cut off."*
 >
-> **Reasons and costs** (Madhavan, with chalk on Lajwanti's wall, with permission):
+> **Reasons and costs** (Vikram, with chalk on Radha's wall, with permission):
 > - **Each answer would be 1.5 seconds later.** A call has about 8 answers, so that's 12 seconds of silence for everybody.
 > - **People fill long silences.** They say "Hello?", and then both talk at once. You get the same crash from the other side.
 > - **The need isn't everywhere.** It sits in numbers, names, addresses and hard questions.
@@ -550,7 +550,7 @@ speak:
 
 **7. One chain, or one model that hears and speaks?**
 
-Sahadev also tests a speech-to-speech model. It sounds wonderful. He'd like to adopt it. The table shows why the bank keeps the chain for now.
+Nikhil also tests a speech-to-speech model. It sounds wonderful. He'd like to adopt it. The table shows why the bank keeps the chain for now.
 
 | | Chain: text, model, voice | One speech-to-speech model |
 |---|---|---|
@@ -560,7 +560,7 @@ Sahadev also tests a speech-to-speech model. It sounds wonderful. He'd like to a
 | Change one part | Yes, for example only the ear | No, all at once |
 | Best for | Numbers, money, law, many languages | Free talk, practice of a language, quick help |
 
-Both need the same turn rules. A faster model with a 500 ms timer only interrupts Lajwanti sooner.
+Both need the same turn rules. A faster model with a 500 ms timer only interrupts Radha sooner.
 
 **8. Test calls that sound like life.**
 
@@ -575,7 +575,7 @@ The release gate checks each group alone: helped calls, *all 12 digits right*, c
 
 **9. A person, with the story so far.**
 
-After two failed tries, the line doesn't ask a third time. A person takes over and sees the text, the digits and the reason. The caller never has to begin again. Lajwanti says that this is the best sentence in the whole project.
+After two failed tries, the line doesn't ask a third time. A person takes over and sees the text, the digits and the reason. The caller never has to begin again. Radha says that this is the best sentence in the whole project.
 
 ### The design after the fix
 
@@ -623,7 +623,7 @@ Four questions from the veranda. Nobody pauses.
 
 ### Q1. The word error rate is only 10%. Why do you say that numbers are special?
 
-*Sahadev asks this. He's fond of his 90%.*
+*Nikhil asks this. He's fond of his 90%.*
 
 **Short answer:** Because a sentence survives one wrong word, and a number doesn't.
 
@@ -635,19 +635,19 @@ Four questions from the veranda. Nobody pauses.
 
 ### Q2. Why not ask the caller's age and choose slow mode from it?
 
-*Vaidehi asks this. It would be one line of code.*
+*Sunita asks this. It would be one line of code.*
 
 **Short answer:** Because age is a guess about a person. A pause is a fact.
 
-- Harishankar's uncle is 81 and speaks like a cricket commentator. Many young people read numbers slowly too.
-- People notice when a machine talks to them as if they were old. Lajwanti would hang up, and she says so.
+- Raju's uncle is 81 and speaks like a cricket commentator. Many young people read numbers slowly too.
+- People notice when a machine talks to them as if they were old. Radha would hang up, and she says so.
 - The line hears the first pause after a few seconds. That's early enough.
 
 *When the other choice is better:* let people choose. "Say *slowly* at any time" is polite, and it can be remembered with their permission.
 
 ### Q3. Can't the model ask, "Did you finish?" after each pause?
 
-*Abhimanyu asks this.*
+*Rohan asks this.*
 
 **Short answer:** No. That's an interruption too, with better manners.
 
@@ -658,7 +658,7 @@ Four questions from the veranda. Nobody pauses.
 
 ### Q4. Why did the ₹0 limit help more than the question "Is that right?"
 
-*Kamlesh asks this. He has framed the zero.*
+*Ashok asks this. He has framed the zero.*
 
 **Short answer:** The question depends on hearing. The limit doesn't.
 
@@ -688,23 +688,23 @@ I've learned this: listening isn't the time before I speak. It's the work.
 
 ## 7 · The cliffhanger
 
-**Tuesday, 22 May, 10:45. Lajwanti's veranda.**
+**Tuesday, 22 May, 10:45. Radha's veranda.**
 
 There's tea again, and this time there's a reason. Of the last 100 callers over sixty, 89 got help.
 
-"Eight out of ten," says Sulochana. "One mark is missing for the parrot. We should have met him before we opened."
+"Eight out of ten," says Swati. "One mark is missing for the parrot. We should have met him before we opened."
 
-Kamlesh has his sheet with the two columns. "It costs ₹3.70 lakh a month now," he says. "And it gave back..." He looks at Lajwanti. "How long was the bus ride to the branch?"
+Ashok has his sheet with the two columns. "It costs ₹3.70 lakh a month now," he says. "And it gave back..." He looks at Radha. "How long was the bus ride to the branch?"
 
 "An hour there, an hour back. And I met my friends in the queue."
 
 He holds the pen over the second column for a long time. Is that a plus or a minus? He leaves it empty.
 
-Mithu has learned two new things. He can do Abhimanyu's whistle, perfectly. Three neighbours have already come running. And since the test calls he says, in Saarthi's voice, "*Press seven.*" He has no keypad. Arundhati has checked.
+Mithu has learned two new things. He can do Rohan's whistle, perfectly. Three neighbours have already come running. And since the test calls he says, in Saarthi's voice, "*Press seven.*" He has no keypad. Shweta has checked.
 
-Then Padmavati's phone rings. It's the branch at Mandi Road, two streets away. She puts it on the speaker.
+Then Linda's phone rings. It's the branch at Mandi Road, two streets away. She puts it on the speaker.
 
-"Madam, there's a tailor here. Her name is Sunaina. She asked for a loan, and we said no."
+"Madam, there's a tailor here. Her name is Geeta. She asked for a loan, and we said no."
 
 "Is she angry?"
 
@@ -714,17 +714,17 @@ Then Padmavati's phone rings. It's the branch at Mandi Road, two streets away. S
 
 "*Why?*"
 
-Padmavati frowns. "But the reason is in the letter. Saarthi writes it. That's what the letter is *for*."
+Linda frowns. "But the reason is in the letter. Saarthi writes it. That's what the letter is *for*."
 
 "Yes, madam. She's read it. She's holding it in her hand." The clerk lowers her voice. "She says, 'I know what it says. Now please tell me why.'"
 
-Padmavati looks at Madhavan. Madhavan looks at Sahadev. Sahadev looks into his tea.
+Linda looks at Vikram. Vikram looks at Nikhil. Nikhil looks into his tea.
 
 One second. Two.
 
 "*Haan!*" says Mithu.
 
-"That," says Sulochana, and she stands up, "is not a reason."
+"That," says Swati, and she stands up, "is not a reason."
 
 **→ Next: [Chapter 22 · The no without a reason](#aic-c22)**
 
@@ -740,7 +740,7 @@ These are the sums behind the silences.
 
 **2. The answer time in March.** After the last word: 500 + 180 + 420 + 160 + 140 = **1,400 ms**.
 
-- Lajwanti stops at 15.9 s. The turn closes at 15.9 + 0.5 = 16.4 s.
+- Radha stops at 15.9 s. The turn closes at 15.9 + 0.5 = 16.4 s.
 - Saarthi speaks at 15.9 + 1.4 = **17.3 s**.
 - She goes on at 15.9 + 1.1 = **17.0 s**. So both speak.
 
@@ -955,7 +955,7 @@ For free and quick talk, where tone matters and little can go wrong, such as lan
 
 </details>
 
-7. **What's wrong with the question "Is that Lajwanti?"**
+7. **What's wrong with the question "Is that Radha?"**
 
 <details><summary>Answer</summary>
 
@@ -983,7 +983,7 @@ They were young, sat in quiet rooms, and read the number from a large screen in 
 
 ## What next?
 
-- **Next chapter:** [The no without a reason](#aic-c22). Sunaina, a tailor, asks the hardest question in the world.
+- **Next chapter:** [The no without a reason](#aic-c22). Geeta, a tailor, asks the hardest question in the world.
 - **Go deeper on this site:**
   - [Beyond text on Azure](#azure-beyond-text), for speech, pictures and documents.
   - [Latency, piece by piece](#rag-multimodal-latency), for the time budget.

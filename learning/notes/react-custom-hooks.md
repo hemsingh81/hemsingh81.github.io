@@ -55,23 +55,23 @@ This section shows what goes wrong before a big launch when code is copied in a 
 
 **Month 8. Monday.**
 
-PulseStream Web is bigger now. Ishaan Kapoor, the CEO, has booked an advertising campaign with Anushka Rathore for **Friday**. It launches the new endless **For You** feed. Everyone is releasing fast. "Fast" has meant copying whatever worked last time.
+PulseStream Web is bigger now. Rajesh, the CEO, has booked an advertising campaign with Priya for **Friday**. It launches the new endless **For You** feed. Everyone is releasing fast. "Fast" has meant copying whatever worked last time.
 
-**10:15.** Kunal scrolls the For You feed on his phone in Pune. He sees the same three videos twice. Then three times. He reports it with a screen recording.
+**10:15.** Raju scrolls the For You feed on his phone in Pune. He sees the same three videos twice. Then three times. He reports it with a screen recording.
 
 In the recording you can hear a train announcement, and see his thumb stop. He sees a sneaker clip, a cooking clip, a dance clip, then the sneaker clip again. The feed keeps repeating.
 
 **11:40.** The error tracker shows `SyntaxError: "undefined" is not valid JSON` on the search page. **2,300 sessions** see a white screen. Some old code once called `localStorage.setItem("recentSearches", JSON.stringify(undefined))`. That stores the text `"undefined"`. The new "recent searches" panel reads it with a plain `JSON.parse`, with no error handling.
 
-**14:05.** Sid (Siddharth Nair), who owns the APIs, sends a message to the frontend channel:
+**14:05.** Amit, who owns the APIs, sends a message to the frontend channel:
 
-> **Sid:** "The global search bar sends one request per keystroke. I thought it was debounced?"
+> **Amit:** "The global search bar sends one request per keystroke. I thought it was debounced?"
 
 It was meant to be "debounced". Someone wrote `const search = debounce(runSearch, 300)` directly inside the component. Every render creates a new debounced function with a new timer. So nothing is ever cancelled.
 
-**16:30.** Kunal mutes a video in the main player. The mini-player in the corner keeps playing sound. Both read `"muted"` from `localStorage` once, when they mount. They never hear about each other's changes.
+**16:30.** Raju mutes a video in the main player. The mini-player in the corner keeps playing sound. Both read `"muted"` from `localStorage` once, when they mount. They never hear about each other's changes.
 
-**Tuesday, 09:00.** Tejas Iyengar, the senior React developer, searches the code and posts a table in the team channel:
+**Tuesday, 09:00.** Karan, the senior React developer, searches the code and posts a table in the team channel:
 
 | # | Component | Logic | Its bug |
 |---|---|---|---|
@@ -89,15 +89,15 @@ It was meant to be "debounced". Someone wrote `const search = debounce(runSearch
 
 **Tuesday, 10:00.**
 
-> **Mihir Agarwal (junior React developer):** "I fixed the debounce in the search box last month. Then I copied that fix into the hashtag picker."
+> **Rohan (junior React developer):** "I fixed the debounce in the search box last month. Then I copied that fix into the hashtag picker."
 >
-> **Tejas:** "Which fix? There are four debounces and they are all different. You fixed one and copied another."
+> **Karan:** "Which fix? There are four debounces and they are all different. You fixed one and copied another."
 >
-> **Ira Deshpande (CTO):** "So it's one bug, eleven times?"
+> **Meera (CTO):** "So it's one bug, eleven times?"
 >
 > **You:** "It's three pieces of logic written eleven times, with eleven different bugs. We don't need eleven fixes. We need a handful of hooks, each written once, tested once and used everywhere."
 >
-> **Ishaan:** "The For You feed launches on Friday."
+> **Rajesh:** "The For You feed launches on Friday."
 >
 > **You:** "Then we do `useIntersectionObserver` first."
 
@@ -145,7 +145,7 @@ What if two components really need the **same** value, like the muted setting? T
 
 Our `useLocalStorage` works the second way. Each call has its own subscription, but all of them watch the same storage.
 
-**A real-life worked example:** Kunal types "jordan" in the global search bar. The hashtag picker, open in a side panel, still holds "#sneak". There are two `useDebounce` calls and two timers. The search value updates 300 ms after the "n". The picker's value does not move, because its input did not change. Neither one can cancel or replace the other.
+**A real-life worked example:** Raju types "jordan" in the global search bar. The hashtag picker, open in a side panel, still holds "#sneak". There are two `useDebounce` calls and two timers. The search value updates 300 ms after the "n". The picker's value does not move, because its input did not change. Neither one can cancel or replace the other.
 
 > **Boundary check:** "each call gets its own state" is true only for what the hook stores with React's hooks. Variables at module level in the hook's file are shared by every caller, every component and every test. This is on purpose for `memoryFallback` in `useLocalStorage`. Anywhere else, it is a bug.
 
@@ -191,7 +191,7 @@ cell  called by                stores
 
 On the next render, React goes through the same list. It gives cell 1 to the first hook call, cell 2 to the second, and so on.
 
-Now imagine that Mihir writes this:
+Now imagine that Rohan writes this:
 
 ```tsx
 const [text, setText] = useState("");
@@ -201,7 +201,7 @@ if (isSignedIn) {
 const debounced = useDebounce(text, 300);
 ```
 
-When Kunal signs out, the `useLocalStorage` calls are skipped, and every hook after them moves up. The `useState` inside `useDebounce` gets the cell that belonged to `useLocalStorage`. Wrong data goes to the wrong hook.
+When Raju signs out, the `useLocalStorage` calls are skipped, and every hook after them moves up. The `useState` inside `useDebounce` gets the cell that belonged to `useLocalStorage`. Wrong data goes to the wrong hook.
 
 React notices the mismatch. It throws errors like "Rendered fewer hooks than expected", or warns that it "detected a change in the order of Hooks".
 
@@ -326,7 +326,7 @@ time     key     text      useDebounce(text, 300)
 - **`useDebounce(value, delay)`** gives you a **value** that follows a little later. The input box stays instant. Code further on (a query key, a filter) only sees the value after it settles. Use it when the thing that should wait **reads a value**.
 - **`useDebouncedCallback(fn, delay)`** gives you a **function** that really runs only after calls stop for `delay`. Use it when **an action from a handler** should wait: saving a draft automatically, sending a "typing…" signal, logging a search.
 
-**A real-life worked example: requests to Sid's API for "jordan".** Six keystrokes, 80 ms apart:
+**A real-life worked example: requests to Amit's API for "jordan".** Six keystrokes, 80 ms apart:
 
 | Version | Requests sent | When |
 |---|---|---|
@@ -462,7 +462,7 @@ So PulseStream made a rule: **`useFetch` is for learning. Live data fetching use
 
 **In plain English:** you do not check positions on every scroll. You ask the browser to tell you when an element comes into view.
 
-**The everyday analogy:** a lifeguard who watches a rope across the pool, so you do not have to shout "Am I past it yet?" every second. `rootMargin: "800px 0px"` moves the rope 800 px further out. So the next page starts loading before Kunal reaches the end. Where the analogy stops working: the lifeguard sees through people. An element hidden behind a pop-up window still counts as "visible".
+**The everyday analogy:** a lifeguard who watches a rope across the pool, so you do not have to shout "Am I past it yet?" every second. `rootMargin: "800px 0px"` moves the rope 800 px further out. So the next page starts loading before Raju reaches the end. Where the analogy stops working: the lifeguard sees through people. An element hidden behind a pop-up window still counts as "visible".
 
 `IntersectionObserver` is a browser API. It tells you when an element enters or leaves the viewport (the visible area) or a scrolling box, so you do not listen to scroll events. PulseStream uses it for three things:
 
@@ -499,7 +499,7 @@ sequenceDiagram
   S->>Q: fetchNextPage again, so no stall
 ```
 
-**A real-life worked example: bug 9, counted.** The old `ForYouFeed` created an observer on every render and never disconnected. After 20 minutes, Kunal's phone had 140 live observers on the same sentinel. One scroll past it fired 140 callbacks. Three of them ran before `isFetchingNextPage` became true. So the next page was fetched three times: the repeated videos he recorded. With cleanup there is exactly one observer for each sentinel.
+**A real-life worked example: bug 9, counted.** The old `ForYouFeed` created an observer on every render and never disconnected. After 20 minutes, Raju's phone had 140 live observers on the same sentinel. One scroll past it fired 140 callbacks. Three of them ran before `isFetchingNextPage` became true. So the next page was fetched three times: the repeated videos he recorded. With cleanup there is exactly one observer for each sentinel.
 
 > **Boundary check:** the callbacks are **asynchronous** (they arrive after layout, not during the scroll). "Visible" only means the shapes overlap. Use the observer for "about when", never for exact pixel positions or "is a person looking at this".
 
@@ -522,7 +522,7 @@ Two rules:
 - **Use CSS for layout.** A media query in CSS costs nothing and cannot flicker. Use `useMediaQuery` for **behaviour**. Examples: whether to autoplay, or show a bottom panel or a side panel. Or whether to load a heavy chart made only for desktops.
 - **Choose the server default carefully.** The server has no screen. If you default to `false` for `(min-width: 1024px)`, desktop users see the mobile behaviour for a moment after hydration. Choose the default that does least harm when it is wrong.
 
-**A real-life worked example:** Kunal turns on "Reduce motion" in his phone settings while the feed is open. `matchMedia` fires `change`, `useMediaQuery` returns `true`, and every `AutoplayVideo` renders again with `enabled: false`. It disconnects its observer. No reload, and no new autoplay.
+**A real-life worked example:** Raju turns on "Reduce motion" in his phone settings while the feed is open. `matchMedia` fires `change`, `useMediaQuery` returns `true`, and every `AutoplayVideo` renders again with `enabled: false`. It disconnects its observer. No reload, and no new autoplay.
 
 > **Boundary check:** the hook reports the answer **now**. It cannot stop layout flicker during server rendering. Put layout in CSS, where no guess is needed.
 
@@ -629,7 +629,7 @@ flowchart TB
 
 The component asks one question ("search this creator's videos") and gets one answer. The general hooks stay general. In the same way, `AutoplayVideo` joins `useIntersectionObserver` with `useMediaQuery("(prefers-reduced-motion: reduce)")`. So viewers who asked for less movement never get autoplay.
 
-**A real-life worked example: Kunal searches Anushka's videos for "sneak".**
+**A real-life worked example: Raju searches Priya's videos for "sneak".**
 
 - `useDebounce` holds the search until 300 ms after the "k".
 - `useQuery` sees the key `["creator-search", creatorId, "sneak"]`, finds nothing saved and fetches once.
@@ -707,7 +707,7 @@ Custom hooks are so nice to use that teams make too many. Do not make a hook whe
 - **It is really data fetching.** Write a TanStack Query query, maybe inside a tiny feature hook (`useCreator(handle)`). Do not write a new fetch hook by hand.
 - **It does five unrelated things.** A `useDropPage()` that returns 25 values is just the component's body moved to another file. Split it by topic.
 
-> **Mini-challenge:** Mihir wants to write `useFormattedViewerCount(count)`, which returns `"1.2M watching"`. Should it be a hook?
+> **Mini-challenge:** Rohan wants to write `useFormattedViewerCount(count)`, which returns `"1.2M watching"`. Should it be a hook?
 
 <details><summary>Answer</summary>
 
@@ -804,7 +804,7 @@ flowchart TB
   q4 -->|"no"| inline
 ```
 
-> **Mini-challenge:** use the chart for three requests. (a) Avni wants "is the user's device in dark mode?" in four components. (b) Aarav wants the creator's follower count in the header and the stats strip. (c) Mihir wants `isDropLive(drop, now)`.
+> **Mini-challenge:** use the chart for three requests. (a) Simran wants "is the user's device in dark mode?" in four components. (b) Mohan wants the creator's follower count in the header and the stats strip. (c) Rohan wants `isDropLive(drop, now)`.
 
 <details><summary>Answer</summary>
 
@@ -1283,7 +1283,7 @@ export function FeedSentinel({ hasNextPage, isFetchingNextPage, fetchNextPage }:
 
 The feed itself uses TanStack Query's `useInfiniteQuery` ([Chapter 8](#react-server-state)). It also refuses to start a second fetch for the same page while one is running.
 
-> **Mini-challenge:** a teammate "simplifies" `FeedSentinel` by removing `key={data.pages.length}` where it is rendered. The first page of a new creator's feed has only three short videos, so the sentinel is visible as soon as the page loads. What does Kunal see?
+> **Mini-challenge:** a teammate "simplifies" `FeedSentinel` by removing `key={data.pages.length}` where it is rendered. The first page of a new creator's feed has only three short videos, so the sentinel is visible as soon as the page loads. What does Raju see?
 
 <details><summary>Answer</summary>
 
@@ -1826,7 +1826,7 @@ These stories show how a shared hook can spread one bug to many places. They als
 
 > **Production war story:** *The address draft that broke checkout.* Copy number 8 in the crisis table saved the checkout address draft to `localStorage` on every key press. For one group of viewers, storage was already almost full (another feature had saved 4 MB of feed data there). `setItem` threw `QuotaExceededError` inside an effect. The error reached the checkout's error boundary, and the Buy button disappeared in the middle of a Drop. The shared `useLocalStorage` now catches write failures, keeps the value in memory for that tab and logs a warning. The feed cache was moved out of `localStorage`.
 
-> **Production war story:** *The hook that returned a new object on every render (a common public pattern).* A team's `useFilters()` hook returned `{ filters, setFilter }`, built new on each call. Users of it wrote `useEffect(() => { fetchResults(filters) }, [filters])`. That ran after every render. When the fetch set state, it looped, just like Mihir's stats strip in [Chapter 5](#react-effects). For this reason, many hook libraries document whether their return values stay the same. The fix is to return stable parts (saved objects, stable functions) or simple values. Also say so in the docs.
+> **Production war story:** *The hook that returned a new object on every render (a common public pattern).* A team's `useFilters()` hook returned `{ filters, setFilter }`, built new on each call. Users of it wrote `useEffect(() => { fetchResults(filters) }, [filters])`. That ran after every render. When the fetch set state, it looped, just like Rohan's stats strip in [Chapter 5](#react-effects). For this reason, many hook libraries document whether their return values stay the same. The fix is to return stable parts (saved objects, stable functions) or simple values. Also say so in the docs.
 
 > **Production war story:** *The desktop that thought it was a phone.* An early `useIsDesktop` hook used `useState(false)` plus an effect that read `matchMedia`. Every desktop page load first showed the mobile bottom chat panel, then changed to the side panel a moment later. Users saw a flash and the layout jumped. Also, the mobile path started playing a muted preview before the change. The team rebuilt it on `useSyncExternalStore`. Now the hook returns the right value on the first browser render. The layout itself moved to CSS media queries.
 

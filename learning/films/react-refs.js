@@ -26,6 +26,6 @@ C* In state = Good choice! People see it, so the screen must draw again when it 
 @lesson 📓 | What people see goes into state. | Wait for the box, then tidy up. | Board or notebook?
 r: What people see belongs in state.
 j: A ref is for your code. Wait for the box, and tidy up after you.
-p: And who owes me money stays in my notebook. Raghunandan sir, page one! {hop thing}
+p: And who owes me money stays in my notebook. Arjun sir, page one! {hop thing}
 - That's the idea in two minutes. The details are on the page.
 `);

@@ -3,7 +3,7 @@ LabFilm.kit("azs-ai-data", `
 @title 🤖 🗝️
 - A clever helper answers every question. That can be the problem. {hop 2}
 @stall
-r: A teacher asked Manasi's AI assistant a harmless question about prices. {sign A harmless question}
+r: A teacher asked Nisha's AI assistant a harmless question about prices. {sign A harmless question}
 r: It answered from a private finance file. {sign 📄 Private finance file!}
 j: So the model is bad. Let's take a cleverer one!
 p: My helper had the key to every cupboard. Was he bad, or did he have too many keys? {table 🗝️🗄️}

@@ -68,33 +68,33 @@ Keys have many names. These are the ones we need.
 
 **Monday, 16 February 2026, 10:00. Tala Chabi, Lucknow.**
 
-Vikramaditya Sen puts two things on the long table. One is a printed bill. The other is a big glass jar of mango pickle, half full. He keeps his hand on the jar.
+John puts two things on the long table. One is a printed bill. The other is a big glass jar of mango pickle, half full. He keeps his hand on the jar.
 
 "I'm head of engineering at Chaska," he says. "We bring hot lunch to 900 office canteens. I need help with the bill. The pickle is private."
 
-"Then why did you bring it?" asks Kalindi Sharma, very politely.
+"Then why did you bring it?" asks Shweta, very politely.
 
 He sighs. "My mother sends me one jar a month. It stands in the office fridge. That fridge has a *number lock*. And every Monday, somebody has eaten from my jar! So now it travels with me."
 
-"How does somebody know the number?" asks Damayanti.
+"How does somebody know the number?" asks Sunita.
 
 "Nobody knows it! When we got the lock, there was a note with the number on the door. It hung there for one day. It looked terrible, so I took it away myself. That was in December. Not last December. The one before."
 
-Damayanti looks at him for a moment. Then she looks at the bill. "Later," she says. "What did you trust?"
+Sunita looks at him for a moment. Then she looks at the bill. "Later," she says. "What did you trust?"
 
-"That nothing happens at the weekend," says Vikramaditya. "Our customers are *offices*."
+"That nothing happens at the weekend," says John. "Our customers are *offices*."
 
 But something did happen. A normal Saturday and Sunday cost Chaska 96,000 rupees in the cloud. This one cost 290,880.
 
-"Saturday was Valentine's Day," says Padmaja Reddy. "You had free gulab jamun for two."
+"Saturday was Valentine's Day," says Ritu. "You had free gulab jamun for two."
 
 "For the offices that work at night. Yes. It was a big success!" He looks worried. "Do you think that was it?"
 
-"Or a genius," says Somnath Bose. The red notebook is already open. "In a hoodie. He's taken over the whole cloud."
+"Or a genius," says Rohan. The red notebook is already open. "In a hoodie. He's taken over the whole cloud."
 
-Digambar moves the jar a little to the side, and four glasses of tea take its place. "With that," he says and nods at the pickle, "you need parathas, sir." He takes the empty glasses from Friday with him.
+Gopal moves the jar a little to the side, and four glasses of tea take its place. "With that," he says and nods at the pickle, "you need parathas, sir." He takes the empty glasses from Friday with him.
 
-Ratnakar Jena asks for the numbers. He writes the time on the top of the page. "Ten-fourteen, minus four. Ten-ten."
+Suresh asks for the numbers. He writes the time on the top of the page. "Ten-fourteen, minus four. Ten-ten."
 
 | What | Value |
 |---|---|
@@ -107,9 +107,9 @@ Ratnakar Jena asks for the numbers. He writes the time on the top of the page. "
 | So each hour costs extra | 40 × 100 = 4,000 rupees |
 | Who started them? | An account called `kitchen-deploy`. It isn't a person |
 
-"What's `kitchen-deploy`?" asks Padmaja.
+"What's `kitchen-deploy`?" asks Ritu.
 
-Vikramaditya calls the office. Then he calls the office again. "It's an account for programs," he says. "Three of our jobs may be using it. Or four."
+John calls the office. Then he calls the office again. "It's an account for programs," he says. "Three of our jobs may be using it. Or four."
 
 **Your guess.** Nobody at Chaska started these machines. What happened?
 
@@ -242,7 +242,7 @@ This table puts the two days together.
 | 23:52 | The first strange machine starts. Before midnight, there are 40 |
 | Saturday 14 February | Valentine offer. Three extra web servers start automatically |
 | Sunday 15 February, 03:00 | A cost alarm goes to a shared mailbox |
-| Monday 16 February, 09:10 | Vikramaditya opens the mailbox |
+| Monday 16 February, 09:10 | John opens the mailbox |
 
 ### The war room
 
@@ -251,18 +251,18 @@ The pickle now stands next to the screen, with a sticker: *evidence*.
 ```plaintext
 #case-2-chaska                                     Monday
 
-padmaja     10:12  40 machines. nobody owns them. may I? please?
-ratnakar    10:12  not yet. what else can that account do?
+ritu        10:12  40 machines. nobody owns them. may I? please?
+suresh      10:12  not yet. what else can that account do?
 vikram      10:13  it uploads pictures
-padmaja     10:14  it's Contributor. on EVERYTHING
+ritu        10:14  it's Contributor. on EVERYTHING
 vikram      10:14  ...it uploads pictures, and everything
-somnath     10:15  a genius with a supercomputer. he calculates something evil
-trivikram   10:15  where does kitchen-deploy keep its key?
+rohan       10:15  a genius with a supercomputer. he calculates something evil
+sanjay      10:15  where does kitchen-deploy keep its key?
 vikram      10:16  not in the code! we took it out in 2024. I'm proud of that
-damayanti   10:17  like the note on the fridge?
+sunita      10:17  like the note on the fridge?
 vikram      10:17  exactly like the
 vikram      10:18  oh
-ratnakar    10:19  4,000 rupees an hour. decide
+suresh      10:19  4,000 rupees an hour. decide
 ```
 
 ### You decide
@@ -281,13 +281,13 @@ Choose first, then open the box.
 
 **B.** The code was public for nearly three days. You can't know who has a copy. GitHub's own guide says it clearly: revoke or rotate the secret first. After that, you generally don't need to rewrite the history at all. Cleaning takes hours, and in these hours the key still works.
 
-**C.** It feels wonderful, and Padmaja would love it. But the visitor still has the key. A small program can start 40 new machines within minutes, perhaps in a place where you don't look. And you've destroyed traces before anybody has read them.
+**C.** It feels wonderful, and Ritu would love it. But the visitor still has the key. A small program can start 40 new machines within minutes, perhaps in a place where you don't look. And you've destroyed traces before anybody has read them.
 
 </details>
 
 ## 4 · Following the tracks
 
-At 10:20, Trivikram makes the key invalid. He also takes the rights away from the account, because a ticket that's already out can live on for an hour or so. At 10:24, after a copy of the list and of one disk, Padmaja may delete 40 machines. She does it one by one, because it's nicer. Then the work begins.
+At 10:20, Sanjay makes the key invalid. He also takes the rights away from the account, because a ticket that's already out can live on for an hour or so. At 10:24, after a copy of the list and of one disk, Ritu may delete 40 machines. She does it one by one, because it's nicer. Then the work begins.
 
 ### Step 1 · Read the bill like a log
 
@@ -349,17 +349,17 @@ build network   deployments/write                          6  Thu 11:20
 - No laptop and no person appears. Somebody has the *key*, and that's enough.
 - The second line is bad news. `listKeys` means that the visitor asked for the keys of two storage accounts. One key has given them two more.
 
-"So if we'd only made *our* key invalid," says Vikramaditya, "they'd still have those two."
+"So if we'd only made *our* key invalid," says John, "they'd still have those two."
 
-"Yes," says Trivikram. He writes two more labels.
+"Yes," says Sanjay. He writes two more labels.
 
 ### Step 3 · When did the key get out?
 
-This log only keeps changes. So Trivikram also opens the sign-in log for programs. The first visit from the strange address was on Friday, at 17:52. What happened before? Vikramaditya looks at the calendar. At 17:30, the repository became public. That's 22 minutes.
+This log only keeps changes. So Sanjay also opens the sign-in log for programs. The first visit from the strange address was on Friday, at 17:52. What happened before? John looks at the calendar. At 17:30, the repository became public. That's 22 minutes.
 
 "But I've read every file!" he says. "There's no key in there."
 
-"May I look at the files that *aren't* in there?" asks Kalindi. She asks the repository for each change, ever, that touched a line with this key.
+"May I look at the files that *aren't* in there?" asks Shweta. She asks the repository for each change, ever, that touched a line with this key.
 
 ```plaintext
 commits that touch the text of the key, all branches, all time
@@ -391,9 +391,9 @@ Who *read* a file stands in a third log, the storage log. In Azure, you must swi
 
 ### Red herring: "The Valentine offer started the machines"
 
-It fits so well! The offer began on Saturday, and the costs jumped on Saturday. Everybody remembers a company whose own scaling has produced a frightening bill. Orders were 40% higher than on a normal Saturday. And Vikramaditya *hopes* that it's true, because then it would be a success.
+It fits so well! The offer began on Saturday, and the costs jumped on Saturday. Everybody remembers a company whose own scaling has produced a frightening bill. Orders were 40% higher than on a normal Saturday. And John *hopes* that it's true, because then it would be a success.
 
-So Padmaja compares two things. The offer began on Saturday at 08:00. The first machine started on Friday at 23:52. And the scaling uses small servers, in one region, with the tag `valentine`. It has an upper limit of 12, and it reached 9.
+So Ritu compares two things. The offer began on Saturday at 08:00. The first machine started on Friday at 23:52. And the scaling uses small servers, in one region, with the tag `valentine`. It has an upper limit of 12, and it reached 9.
 
 **Ruled out.** The offer explains 2,880 rupees, which is 1% of the weekend. It only stood next to the real cause, on the same day.
 
@@ -406,17 +406,17 @@ So Padmaja compares two things. The offer began on Saturday at 08:00. The first 
 - Contributor on the whole account made a small mistake big. A key that can only upload pictures would've caused a funny menu, and not 40 machines.
 - Publishing the repository was only the *trigger*. A former partner with an old copy could've used the key on any day before.
 
-"But I took it away *myself*," says Vikramaditya. He looks at his jar. "I took the note away. And the number is still..."
+"But I took it away *myself*," says John. He looks at his jar. "I took the note away. And the number is still..."
 
-"What's the number?" asks Damayanti.
+"What's the number?" asks Sunita.
 
-"One, two, three, four," says Somnath and Padmaja, at the same moment. They've never been there.
+"One, two, three, four," says Rohan and Ritu, at the same moment. They've never been there.
 
 ## 5 · The repair
 
-"How many keys do we have?" asks Trivikram, who has 40, and knows each of them.
+"How many keys do we have?" asks Sanjay, who has 40, and knows each of them.
 
-"I don't know," says Vikramaditya. It's the best sentence of the day.
+"I don't know," says John. It's the best sentence of the day.
 
 ### Phase A · Stop the harm
 
@@ -607,11 +607,11 @@ It prints `today: 0 | history: 1`. In a real project, take a ready scanner. It k
 
 **7. Prove it.**
 
-On Tuesday, Kalindi asks: "May I try your old key, please?" Vikramaditya signs the permission. The door says no. The bell rings, and 50 seconds later the person on duty calls her. She's delighted.
+On Tuesday, Shweta asks: "May I try your old key, please?" John signs the permission. The door says no. The bell rings, and 50 seconds later the person on duty calls her. She's delighted.
 
-> **Wait, why this?** Vikramaditya asks: *"We have a vault now. Why don't we just put all 47 keys in there and go home?"*
+> **Wait, why this?** John asks: *"We have a vault now. Why don't we just put all 47 keys in there and go home?"*
 >
-> **Reasons and costs** (Padmaja, with her list of things she's switched off):
+> **Reasons and costs** (Ritu, with her list of things she's switched off):
 > - A vault protects the place where the key lies. It doesn't make the key smaller, and a program that reads it can still lose it.
 > - A key that doesn't exist needs no owner, no change and no alarm.
 > - *When a vault is the better option:* for partners who only offer keys, for certificates, and for old software that can't do anything else.
@@ -722,31 +722,31 @@ Watch this list like a guest list. Each entry needs a reason and a name. Otherwi
 
 **Wednesday, 25 March 2026, 10:05. Tala Chabi.**
 
-Vikramaditya Sen comes up the stairs with a jar of pickle. It's completely full.
+John comes up the stairs with a jar of pickle. It's completely full.
 
 "It's Wednesday," he says. "It was in the fridge the whole weekend. Look at it!"
 
-"You've changed the number," says Damayanti.
+"You've changed the number," says Sunita.
 
-"On that same Monday. And then I did what Ratnakar told me. A retired key is still useful." He gets a small notebook out of his bag. "I put a chair next to the fridge, and I wrote down who came and typed one, two, three, four."
+"On that same Monday. And then I did what Suresh told me. A retired key is still useful." He gets a small notebook out of his bag. "I put a chair next to the fridge, and I wrote down who came and typed one, two, three, four."
 
-"And?" asks Somnath. His pen is ready.
+"And?" asks Rohan. His pen is ready.
 
 "The whole finance team. Two people from the board. The night guard. The man who repairs the lift. *My own deputy*, twice." He closes the notebook. "Nineteen people. In 14 months, nobody had told anybody. Everybody just remembered the note."
 
-"Was there a hoodie?" asks Somnath.
+"Was there a hoodie?" asks Rohan.
 
 "No. But my mother is very proud. She sends two jars now. One is mine. The other one stands on the table in the kitchen, without a lock, with nineteen spoons."
 
-Padmaja nods slowly. "The best key is no key."
+Ritu nods slowly. "The best key is no key."
 
-Damayanti opens the stuck drawer with her hairpin. She takes out a small flat key from a fridge that was made before Somnath was born. This time, Padmaja writes the label.
+Sunita opens the stuck drawer with her hairpin. She takes out a small flat key from a fridge that was made before Rohan was born. This time, Ritu writes the label.
 
 *We took the note away. The number still worked.*
 
-The key goes on the board, next to the brass one from the hotel. "Two," says Trivikram.
+The key goes on the board, next to the brass one from the hotel. "Two," says Sanjay.
 
-Ratnakar looks at his watch. "Ten thirty-two, minus..."
+Suresh looks at his watch. "Ten thirty-two, minus..."
 
 He doesn't get any further. Somebody is running up the stairs.
 

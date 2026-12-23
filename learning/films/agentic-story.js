@@ -3,7 +3,7 @@ LabFilm.kit("agentic-story", `
 @title 🪁 🪁
 - One kite has no string. The other one is locked in the cupboard. {hop 1} {shake 2}
 @stall
-r: In a small company, Chirag gave an AI agent one line of work. Then he went for coffee. {sign One line, then coffee}
+r: In a small company, Amit gave an AI agent one line of work. Then he went for coffee. {sign One line, then coffee}
 r: It changed 41 files. And on Friday was the big demo! {sign 41 files}
 j: Then forbid it! That's the safe way.
 p: I locked my son's kite away. Now he flies another one, from the neighbour's roof! {table 🪁🔐}

@@ -74,7 +74,7 @@ You started at PulsePay on Monday. You have a laptop, a badge and permission to 
 
 On Wednesday, the card acquirer's test team complained. PulsePay's test environment opened too many sockets (network connections) to them.
 
-- Mandar Bhagwat, a backend engineer on `payments-svc`, took the task.
+- Amit, a backend engineer on `payments-svc`, took the task.
 - He added one setting to the shared configuration file: `AcquirerClient:MaxConnectionsPerServer`, set to 4. It is the most connections each pod may hold to the acquirer.
 - He meant it for the test (sandbox) profile. A colleague approved the one-line change.
 - But the configuration system joins profiles in an order nobody has written down. So the value also reaches production, where each pod had been allowed 200.
@@ -133,7 +133,7 @@ The `#alerts` Slack channel has its usual night-time noise, about **400 alerts a
 
 Not one of them watches checkouts. Everyone muted the channel weeks ago.
 
-Anjali Wagh is on call (she must answer problems tonight). Nobody at PulsePay notices first. At 02:58, the flash-sale merchant (the shop) phones PulsePay's support line. At 03:04, support phones Anjali. At 03:09, she opens a bridge call (a group call for the incident).
+Anjali is on call (she must answer problems tonight). Nobody at PulsePay notices first. At 02:58, the flash-sale merchant (the shop) phones PulsePay's support line. At 03:04, support phones Anjali. At 03:09, she opens a bridge call (a group call for the incident).
 
 ### 03:09: fifteen people, one bridge, no map
 
@@ -153,7 +153,7 @@ Every dashboard is green. About half of checkout attempts are failing.
 
 The people on the call argue about ideas. The `checkout-api` team blames `payments-svc`. The `payments-svc` team points at CPU 18% and says they are hardly working. Somebody blames the acquirer.
 
-Chandrakant Mahale, the head of operations, asks three times who owns checkout from start to finish. Nobody answers, because the honest answer is "nobody".
+Pankaj, the head of operations, asks three times who owns checkout from start to finish. Nobody answers, because the honest answer is "nobody".
 
 The logs do not help:
 
@@ -162,11 +162,11 @@ The logs do not help:
 - three services use three different tracing libraries;
 - the `checkout-api` trace stops where it reaches `payments-svc`.
 
-At 03:22, someone restarts `checkout-api`. This makes things worse for two minutes while the new pods warm up. At 03:27, Mandar joins the call and reads the chat history. He says quietly: "I pushed a config change to `payments-svc` at 02:44. It touched the acquirer client. Could that be it?"
+At 03:22, someone restarts `checkout-api`. This makes things worse for two minutes while the new pods warm up. At 03:27, Amit joins the call and reads the chat history. He says quietly: "I pushed a config change to `payments-svc` at 02:44. It touched the acquirer client. Could that be it?"
 
 It is. The push script undoes the change at 03:29. The pods pick up the old value, and the queue empties. At 03:32, checkouts work again.
 
-Nobody updated the status page (the public page that shows if the service works). It said "All systems operational" for the whole 45 minutes. Ashwini Kher, who handles messages to customers, found out at breakfast, from a merchant's post on social media.
+Nobody updated the status page (the public page that shows if the service works). It said "All systems operational" for the whole 45 minutes. Kavya, who handles messages to customers, found out at breakfast, from a merchant's post on social media.
 
 ```mermaid
 timeline
@@ -178,16 +178,16 @@ timeline
   03.09 : Anjali opens a bridge call
   03.15 : 15 engineers, every dashboard green
   03.22 : checkout-api restarted, briefly worse
-  03.27 : Mandar raises his own 02.44 change
+  03.27 : Amit raises his own 02.44 change
   03.29 : Config rolled back
   03.32 : Checkout recovers : status page never changed
 ```
 
 > **Aha!** Every dashboard measured the machines. Nothing measured checkouts. A service that is waiting uses almost no CPU. So a saturation problem (something is full, and work must wait) can hide behind very calm resource graphs. That is the first lesson of [Chapter 1](#sre-pillars). It is also the centre of a Tier 3 interview question: p99 is too slow, while CPU, memory and DTUs are all under 30%.
 
-### Thursday morning: Mandar
+### Thursday morning: Amit
 
-You find Mandar later on Thursday morning. He has not slept much. He has written a two-page apology to the payments team, and he wants to know if he should send it.
+You find Amit later on Thursday morning. He has not slept much. He has written a two-page apology to the payments team, and he wants to know if he should send it.
 
 You ask him three questions:
 
@@ -197,35 +197,35 @@ You ask him three questions:
 
 "Then the system released it," you tell him. "You changed a number. The system let that number reach every production pod at once, in the middle of a flash sale. Nothing was watching what merchants saw. And at 03:27 you said it out loud, and that ended the outage. We will fix the system. Don't send the apology. Help us write the canary instead."
 
-He does. By month 2, Mandar is the strongest supporter of progressive delivery (releasing in small steps) on the payments team. He also writes PulsePay's first canary check that uses an SLO to pass or fail a release.
+He does. By month 2, Amit is the strongest supporter of progressive delivery (releasing in small steps) on the payments team. He also writes PulsePay's first canary check that uses an SLO to pass or fail a release.
 
-> **Watch out!** Your incident review may produce a person's name instead of a control (a safety check). Then the same incident comes back next quarter with a different name. Mandar is in this track because he made the change. He is never shown as the cause. [Chapter 9](#sre-postmortems-chaos) shows the first draft of the postmortem (incident review) that got this wrong, and the rewrite that got it right.
+> **Watch out!** Your incident review may produce a person's name instead of a control (a safety check). Then the same incident comes back next quarter with a different name. Amit is in this track because he made the change. He is never shown as the cause. [Chapter 9](#sre-postmortems-chaos) shows the first draft of the postmortem (incident review) that got this wrong, and the rewrite that got it right.
 
-### Friday, 08:30: Sharad's question
+### Friday, 08:30: Vikram's question
 
-Sharad Gharpure, the CTO, books a room at 08:30 on Friday. He invites you and three others:
+Vikram, the CTO, books a room at 08:30 on Friday. He invites you and three others:
 
-- Sayali Jog, who moved from the platform team two weeks ago to lead a new SRE team. She had asked for one for two years. She has already gone through the night's timeline with you.
-- Chandrakant.
-- Vidya Panse, the head of product.
+- Kiran, who moved from the platform team two weeks ago to lead a new SRE team. She had asked for one for two years. She has already gone through the night's timeline with you.
+- Pankaj.
+- Divya, the head of product.
 
 The meeting goes badly in the first four minutes.
 
-Vidya starts with the numbers that matter to her. "Two big merchants may leave because too many shoppers do not finish checkout. We need the one-click wallet and the new payout dashboard this quarter. We deploy once a week. That is not enough. I need daily."
+Divya starts with the numbers that matter to her. "Two big merchants may leave because too many shoppers do not finish checkout. We need the one-click wallet and the new payout dashboard this quarter. We deploy once a week. That is not enough. I need daily."
 
-Chandrakant has a different number. "We had a 45-minute outage on Thursday. A change went out at quarter to three in the morning with no canary. I want a deploy freeze (no releases) until we have proper controls. Weekly is already too often."
+Pankaj has a different number. "We had a 45-minute outage on Thursday. A change went out at quarter to three in the morning with no canary. I want a deploy freeze (no releases) until we have proper controls. Weekly is already too often."
 
-Vidya: "If we freeze, we lose the merchants anyway."
+Divya: "If we freeze, we lose the merchants anyway."
 
-Chandrakant: "If we keep shipping like this, we lose them faster."
+Pankaj: "If we keep shipping like this, we lose them faster."
 
-Sharad lets them argue for a minute. Then he turns to you. "I don't want a postmortem that says 'be more careful'. I've read that postmortem four times. Here is what I want. Next time something breaks, I want to know within five minutes which service it is and why. And I want this argument" — he points at Vidya, then at Chandrakant — "settled by a number, not by who is louder."
+Vikram lets them argue for a minute. Then he turns to you. "I don't want a postmortem that says 'be more careful'. I've read that postmortem four times. Here is what I want. Next time something breaks, I want to know within five minutes which service it is and why. And I want this argument" — he points at Divya, then at Pankaj — "settled by a number, not by who is louder."
 
-That is the job, and you will not do it alone. Sayali will build it with you.
+That is the job, and you will not do it alone. Kiran will build it with you.
 
 ### Friday: what you write on the whiteboard
 
-On Friday afternoon, you bring everyone who matters into one room. They are Sharad, Vidya, Chandrakant, Sayali, Mandar, Anjali and Ninad Sapre (he owns AKS and the platform tools). Also Aparna Deo from FinOps (cloud cost control) and Ashwini.
+On Friday afternoon, you bring everyone who matters into one room. They are Vikram, Divya, Pankaj, Kiran, Amit, Anjali and Manoj (he owns AKS and the platform tools). Also Seema from FinOps (cloud cost control) and Kavya.
 
 You draw PulsePay as you understand it after your first week. The drawing fills the whole whiteboard. Then you write four lines under it.
 
@@ -234,7 +234,7 @@ You draw PulsePay as you understand it after your first week. The drawing fills 
 > 3. **A page means a human must act now.** Everything else becomes a ticket, a dashboard, or is deleted.
 > 4. **Error budgets settle the release argument.** While there is budget left, release daily. When it is used up, reliability work goes first. Nobody has to win the meeting.
 
-Sayali adds a smaller fifth line in the corner: **Blameless, not aimless.** (Do not blame people, but do act.) "Mandar didn't cause Thursday," she says. "A config push with no canary did. Every review ends with a control we can test, not a person we can blame."
+Kiran adds a smaller fifth line in the corner: **Blameless, not aimless.** (Do not blame people, but do act.) "Amit didn't cause Thursday," she says. "A config push with no canary did. Every review ends with a control we can test, not a person we can blame."
 
 Anjali puts her hand up. "Before we start. I counted last night's alerts. Four hundred and twelve. I acted on none of them. I've been on call every fourth week for a year, and I don't think I've had a full night's sleep on any of them."
 
@@ -279,9 +279,9 @@ The company is seven years old and growing fast. It has never had an SRE team.
 | **Payments** | `payments-svc`, which calls the card acquirers to authorise payments | Where the outage happened. It depends on the slowest outside company. |
 | **Fraud screening** | `fraud-svc`, a Python service with a model behind it | Every checkout must pass through it, so it can slow checkout down |
 | **Payouts** | `payout-worker` reading from the `payouts` Service Bus queue, writing to Azure SQL | Runs later, in the background. Traces break at the queue (Ch 3). |
-| **Merchant portal and API** | `merchant-api`, a Node.js service, plus a web portal | Dashboards, refunds, payment links. Vidya's new features go here. |
+| **Merchant portal and API** | `merchant-api`, a Node.js service, plus a web portal | Dashboards, refunds, payment links. Divya's new features go here. |
 | **Notifications** | `notification-worker`, reading events from Event Hubs | Receipts and webhooks. Failures are quiet, but merchants notice. |
-| **Platform** | About 40 microservices on AKS and Azure Container Apps | Ninad's area: the clusters, the OpenTelemetry Collector, Grafana |
+| **Platform** | About 40 microservices on AKS and Azure Container Apps | Manoj's area: the clusters, the OpenTelemetry Collector, Grafana |
 | **Data** | Azure SQL, Cosmos DB, Azure Managed Redis, Service Bus and Event Hubs | A request can be kept waiting at each of these steps |
 
 PulsePay's numbers, all illustrative:
@@ -294,7 +294,7 @@ PulsePay's numbers, all illustrative:
 | Payment volume | About £900 million a month |
 | Payouts | About 400,000 in a 30-day window (about 13,000 a day) |
 | Engineers | About 90, in eleven teams |
-| SRE team at the start | Sayali, and now you |
+| SRE team at the start | Kiran, and now you |
 
 ### Why observability needs one home on this site
 
@@ -320,15 +320,15 @@ Each person has one fixed role on every page of this track.
 
 | Who | Role | Where you see them | What they care about |
 |---|---|---|---|
-| **Sharad Gharpure** | CTO | Calls you in after the outage; signs the error-budget policy (Ch 4); supports the first GameDay (Ch 9) | Knowing which service and why within five minutes, and ending the release argument |
-| **Vidya Panse** | Head of Product | The Product vs Ops fight (Ch 4); the first person to say "we've got budget, let's ship" | Daily releases, more completed checkouts, and not hearing "no" without a reason |
-| **Chandrakant Mahale** | Head of Operations | Wants the deploy freeze (Ch 4); learns to run a calm war room (Ch 8) | Fewer outages, and never again asking "who owns checkout?" on a live call |
-| **Sayali Jog** | New SRE lead | Builds the SRE work with you; writes the error-budget policy; owns the on-call rota (duty list) | A team that does engineering, not only emergency work, and on-call people who sleep |
-| **Mandar Bhagwat** | Backend engineer, payments | Made the config change in week 1; writes the first SLO-gated canary (Ch 4, Ch 5) | Making sure the next bad change is caught at 1% of traffic, not 100% |
-| **Anjali Wagh** | On-call engineer | Counts the 412 alerts; misses the real page in month 3; leads the alert clean-up (Ch 5) | Pages she can trust, and a full night's sleep |
-| **Ninad Sapre** | Platform engineer | Owns AKS, the OpenTelemetry Collector, managed Prometheus and Grafana (Ch 2, Ch 6) | One monitoring data path that he can understand, and no more sudden cardinality (too many metric series) |
-| **Aparna Deo** | FinOps analyst | The month-4 bill that grew three times; the table-plan review; the alert that silently stopped (Ch 6) | Monitoring cost that grows with traffic, not with debug logging |
-| **Ashwini Kher** | Customer communications and status page lead | The 50 minutes of silence in month 6; the comms lead role in every SEV1 after that (Ch 8) | Merchants hearing about an outage from PulsePay first |
+| **Vikram** | CTO | Calls you in after the outage; signs the error-budget policy (Ch 4); supports the first GameDay (Ch 9) | Knowing which service and why within five minutes, and ending the release argument |
+| **Divya** | Head of Product | The Product vs Ops fight (Ch 4); the first person to say "we've got budget, let's ship" | Daily releases, more completed checkouts, and not hearing "no" without a reason |
+| **Pankaj** | Head of Operations | Wants the deploy freeze (Ch 4); learns to run a calm war room (Ch 8) | Fewer outages, and never again asking "who owns checkout?" on a live call |
+| **Kiran** | New SRE lead | Builds the SRE work with you; writes the error-budget policy; owns the on-call rota (duty list) | A team that does engineering, not only emergency work, and on-call people who sleep |
+| **Amit** | Backend engineer, payments | Made the config change in week 1; writes the first SLO-gated canary (Ch 4, Ch 5) | Making sure the next bad change is caught at 1% of traffic, not 100% |
+| **Anjali** | On-call engineer | Counts the 412 alerts; misses the real page in month 3; leads the alert clean-up (Ch 5) | Pages she can trust, and a full night's sleep |
+| **Manoj** | Platform engineer | Owns AKS, the OpenTelemetry Collector, managed Prometheus and Grafana (Ch 2, Ch 6) | One monitoring data path that he can understand, and no more sudden cardinality (too many metric series) |
+| **Seema** | FinOps analyst | The month-4 bill that grew three times; the table-plan review; the alert that silently stopped (Ch 6) | Monitoring cost that grows with traffic, not with debug logging |
+| **Kavya** | Customer communications and status page lead | The 50 minutes of silence in month 6; the comms lead role in every SEV1 after that (Ch 8) | Merchants hearing about an outage from PulsePay first |
 | **You** | PulsePay's principal SRE | Every chapter | Signals that answer questions, SLOs that settle arguments, incidents that stay calm |
 
 These are the people outside PulsePay. They are named only by role:
@@ -355,8 +355,8 @@ Every chapter starts with an outage, a near miss (a problem that almost happened
 | [3](#sre-async-tracing) | Month 1 | A merchant's £18,420 payout disappears between `merchant-api`, an outbox in `payments-svc`, the `payouts` Service Bus queue and the Python `payout-worker`. The trace breaks four times, worst at the queue. | Context in message headers, span links vs parent-child, batch consumers, Event Hubs, and finding the gap with KQL |
 | [4](#sre-slos) | Month 2 | The Product vs Ops fight. "Average latency 120 ms" hides a p99 of 4 seconds. A sales director has promised merchants 99.99%. | SLIs that measure what merchants feel, percentiles, SLO targets and their cost, error budgets, and an error-budget policy that both sides sign |
 | [5](#sre-burn-rate) | Month 3 | 400 alerts a night. Anjali misses the real page. A slow 2% error leak runs for three days without a single alert. | Alerts on symptoms, burn rates, multi-window multi-burn-rate rules, and the alert clean-up |
-| [6](#sre-azure-monitor) | Month 4 | Aparna's Log Analytics bill grows three times. Debug logs are in the Analytics plan. There is no DCR filtering. A table was moved to Auxiliary, and its alert stopped without telling anyone. | Azure Monitor architecture, workspaces, table plans, DCR transformations, managed Prometheus, Managed Grafana and ways to cut cost |
-| [7](#sre-kql) | Month 5 | A live outage. You investigate with KQL across requests, dependencies, traces and exceptions while Sharad asks for a dashboard for senior leaders. | KQL from the basics, joins on the operation ID, percentiles, `make-series`, anomaly (unusual pattern) detection and dashboards people trust |
+| [6](#sre-azure-monitor) | Month 4 | Seema's Log Analytics bill grows three times. Debug logs are in the Analytics plan. There is no DCR filtering. A table was moved to Auxiliary, and its alert stopped without telling anyone. | Azure Monitor architecture, workspaces, table plans, DCR transformations, managed Prometheus, Managed Grafana and ways to cut cost |
+| [7](#sre-kql) | Month 5 | A live outage. You investigate with KQL across requests, dependencies, traces and exceptions while Vikram asks for a dashboard for senior leaders. | KQL from the basics, joins on the operation ID, percentiles, `make-series`, anomaly (unusual pattern) detection and dashboards people trust |
 | [8](#sre-incident-command) | Month 6 | A SEV1 problem with a card network. The war room (incident call) is confused. The status page says nothing for 50 minutes. On-call is mostly toil (repeated manual work). | Incident roles, severity, the first 15 minutes, how often to update the status page, handovers and toil budgets |
 | [9](#sre-postmortems-chaos) | Month 8 | A first postmortem draft that blames people. Then the first GameDay with Azure Chaos Studio: added delay, killed pods and a zone failure. | Blameless postmortems, contributing factors (causes), actions that really get done, chaos test ideas, blast radius and GameDays |
 | [I–III](#sre-interview-tier1) | Any time | The interviews for PulsePay's next SRE hire, and for your own | Fifty-six questions across three levels, with model answers and follow-up questions |
@@ -377,7 +377,7 @@ timeline
   Month 8 : The blame-heavy draft : The first GameDay
 ```
 
-In week 2, you and Sayali put every observability gap you found on one chart. The two axes are your estimates: how much each gap hurts during an incident, and how much work it takes to close. Everything in the top-left quarter gets done before month 2.
+In week 2, you and Kiran put every observability gap you found on one chart. The two axes are your estimates: how much each gap hurts during an incident, and how much work it takes to close. Everything in the top-left quarter gets done before month 2.
 
 ```mermaid
 quadrantChart
@@ -498,7 +498,7 @@ The change in one table:
 
 ### The numbers that changed
 
-Sharad asked for numbers, so here they are. All of them are illustrative. They are the kind of change that a programme like this can produce in eight months.
+Vikram asked for numbers, so here they are. All of them are illustrative. They are the kind of change that a programme like this can produce in eight months.
 
 | Measure | Week 1 | Month 8 |
 |---|---|---|
@@ -514,7 +514,7 @@ Sharad asked for numbers, so here they are. All of them are illustrative. They a
 
 ### The SLO model as data
 
-Sayali's favourite whiteboard drawing is not the system design. It shows how the parts of an SLO connect, because almost every argument in month 2 came from mixing up two of these boxes.
+Kiran's favourite whiteboard drawing is not the system design. It shows how the parts of an SLO connect, because almost every argument in month 2 came from mixing up two of these boxes.
 
 ```mermaid
 erDiagram
@@ -550,7 +550,7 @@ Read it from the left:
 - A **budget policy** says what happens when it runs out.
 - An **SLA** is a contract with money in it. It is always less strict than the SLO behind it.
 
-> **Aha!** The sales director's 99.99% was an SLA promise with no SLO behind it and no budget. The director also did not know that 99.99% allows only 4.3 minutes of failure a month. That is less than the time PulsePay needs to undo one release. [Chapter 4](#sre-slos) does this maths in front of Vidya, Chandrakant and the sales director. That meeting ends the fight.
+> **Aha!** The sales director's 99.99% was an SLA promise with no SLO behind it and no budget. The director also did not know that 99.99% allows only 4.3 minutes of failure a month. That is less than the time PulsePay needs to undo one release. [Chapter 4](#sre-slos) does this maths in front of Divya, Pankaj and the sales director. That meeting ends the fight.
 
 ### Anjali's on-call night, before and after
 
@@ -644,7 +644,7 @@ A 99.9% target over 30 days allows 0.1% of bad time.
 - The outage was 45 minutes.
 - So one night used about 104% of the month's budget.
 
-Sharad signs the error-budget policy in month 2. Under it, a used-up budget pauses new feature releases for that service until the rolling 30-day window recovers. The top items in the next sprint are the reliability fixes from the postmortem: the canary stage and the checkout SLI alert.
+Vikram signs the error-budget policy in month 2. Under it, a used-up budget pauses new feature releases for that service until the rolling 30-day window recovers. The top items in the next sprint are the reliability fixes from the postmortem: the canary stage and the checkout SLI alert.
 
 If you count requests instead of minutes, the number is bigger: about 170,000 failed attempts, against a budget of 30,000 failures in 30 million requests. The conclusion is the same. [Chapter 4](#sre-slos) compares the two ways of counting.
 
@@ -714,7 +714,7 @@ The tables below list every topic that this track links out to. They give the ex
 | **Probes and the termination race** | [Kubernetes Ch 3 · Probes: three questions, three consequences](#k8s-pod-lifecycle/h-probes-three-questions-three-consequences); [Kubernetes Ch 3 · The termination sequence](#k8s-pod-lifecycle/h-the-termination-sequence-the-race-behind-the-15-second-errors) | Why a passing readiness probe proved nothing on the outage night, and what a test request of the whole journey adds ([Ch 1](#sre-pillars)) |
 | **CPU throttling behind a calm graph** | [Kubernetes Ch 3 · CFS throttling: why a CPU limit hurts when the node is idle](#k8s-pod-lifecycle/h-cfs-throttling-why-a-cpu-limit-hurts-when-the-node-is-idle) | Saturation signals that resource averages hide, and the trace view that shows them ([Ch 1](#sre-pillars), [Ch 7](#sre-kql)) |
 | **Autoscaling** | [Kubernetes Ch 9 · The HPA: a controller with a formula](#k8s-autoscaling/h-the-hpa-a-controller-with-a-formula); [Kubernetes Ch 9 · KEDA: 0 to 500 order workers on queue depth](#k8s-autoscaling/h-keda-0-to-500-order-workers-on-queue-depth) | Scaling signals as SLIs; why "pods at maximum" is a ticket, not a page ([Ch 5](#sre-burn-rate)) |
-| **GitOps and canaries that judge themselves** | [Kubernetes Ch 10 · Progressive delivery: canaries that judge themselves](#k8s-gitops/h-progressive-delivery-canaries-that-judge-themselves) | The SLO-based check that Mandar's canary runs, and the error-budget gate on releases ([Ch 4](#sre-slos), [Ch 5](#sre-burn-rate)) |
+| **GitOps and canaries that judge themselves** | [Kubernetes Ch 10 · Progressive delivery: canaries that judge themselves](#k8s-gitops/h-progressive-delivery-canaries-that-judge-themselves) | The SLO-based check that Amit's canary runs, and the error-budget gate on releases ([Ch 4](#sre-slos), [Ch 5](#sre-burn-rate)) |
 
 ### Azure infrastructure
 
@@ -758,8 +758,8 @@ The tables below list every topic that this track links out to. They give the ex
 |---|---|---|
 | **Security incident response** | [Security Ch 9 · Security incident response: the lifecycle](#sec-devsecops/h-security-incident-response-the-lifecycle); [Ch 9 · Template 4: incident severity and response matrix](#sec-devsecops/h-template-4-incident-severity-and-response-matrix); [Ch 9 · Post-incident review](#sec-devsecops/h-post-incident-review-fix-the-system-not-the-person) | Incidents about uptime and slowness: the same roles, different first steps; when an SRE incident becomes a security incident ([Ch 8](#sre-incident-command)) |
 | **Hunting with KQL** | [Security Ch 9 · Hunting with KQL in Microsoft Sentinel](#sec-devsecops/h-7-hunting-with-kql-in-microsoft-sentinel) | The same language for reliability investigations, with the operation ID as the join key ([Ch 7](#sre-kql)) |
-| **FinOps, the why** | [Enterprise Architecture Ch 9 · Unit economics](#ea-finops/h-unit-economics-the-number-that-ends-arguments); [EA · Budgets, forecasts and anomaly alerts](#ea-finops/h-budgets-forecasts-and-anomaly-alerts) | Monitoring cost per thousand checkouts as Aparna's cost measure ([Ch 6](#sre-azure-monitor)) |
-| **SLOs as a negotiation tool** | [Services principal interview · Q48 SLOs and error budgets as a negotiation tool](#services-interview-principal/h-q48-how-do-you-use-slos-and-error-budgets-as-a-negotiation-tool-between-product-and-engineering) | The full error-budget policy, signed by Vidya and Chandrakant, with the exceptions written down ([Ch 4](#sre-slos)) |
+| **FinOps, the why** | [Enterprise Architecture Ch 9 · Unit economics](#ea-finops/h-unit-economics-the-number-that-ends-arguments); [EA · Budgets, forecasts and anomaly alerts](#ea-finops/h-budgets-forecasts-and-anomaly-alerts) | Monitoring cost per thousand checkouts as Seema's cost measure ([Ch 6](#sre-azure-monitor)) |
+| **SLOs as a negotiation tool** | [Services principal interview · Q48 SLOs and error budgets as a negotiation tool](#services-interview-principal/h-q48-how-do-you-use-slos-and-error-budgets-as-a-negotiation-tool-between-product-and-engineering) | The full error-budget policy, signed by Divya and Pankaj, with the exceptions written down ([Ch 4](#sre-slos)) |
 
 The [Azure Services Field Guide](#azs-story) will link back here for monitoring of each service.
 
@@ -816,7 +816,7 @@ mindmap
       Chaos and GameDays
 ```
 
-This is the eight months as a plan, the way Sayali tracked it:
+This is the eight months as a plan, the way Kiran tracked it:
 
 ```mermaid
 gantt

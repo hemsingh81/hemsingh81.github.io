@@ -60,7 +60,7 @@ This section shows an agent that copies an old pattern. It also shows the same t
 
 ### SwiftLaunch
 
-**Month 3. Monday, 10:14.** Uday is the junior engineer who joined last month. He takes a small ticket: "Brand admins need a refund button on the order page." It is his first ticket alone.
+**Month 3. Monday, 10:14.** Rohan is the junior engineer who joined last month. He takes a small ticket: "Brand admins need a refund button on the order page." It is his first ticket alone.
 
 He has a fresh coffee and a fresh branch. His agent has never failed him. He asks Claude Code to add the button.
 
@@ -69,18 +69,18 @@ The agent does what any new person would do. It looks at how the code already do
 - 38 places use the old file `apps/api/src/lib/payments/v1/client.ts`.
 - Two places use the new `@swiftlaunch/pay` package.
 
-Ojas wrote `@swiftlaunch/pay` in month 2, because the old client had two serious problems:
+Vivek wrote `@swiftlaunch/pay` in month 2, because the old client had two serious problems:
 
 - It had no **idempotency keys** (a unique key that makes a repeated request safe).
 - It did not check webhook signatures (proof that a message really came from the payment company).
 
 He moved the two busiest paths to the new package. He planned the other 38 "for later".
 
-The agent decides that v1 is the normal way, by 38 votes to 2. It uses v1. The tests pass, because the tests use a fake client. Chirag reviews and merges at 15:00.
+The agent decides that v1 is the normal way, by 38 votes to 2. It uses v1. The tests pass, because the tests use a fake client. Amit reviews and merges at 15:00.
 
 **Wednesday, 12:30.** The payment company is slow this afternoon, and refund calls start to time out (take too long and fail). The dashboard tries again. Without idempotency keys, each retry is a new refund.
 
-By 13:15, **9 orders have been refunded twice, $1,140 in total**. Ojas spends Thursday on the phone getting back what he can.
+By 13:15, **9 orders have been refunded twice, $1,140 in total**. Vivek spends Thursday on the phone getting back what he can.
 
 Here is why a retry became a second refund:
 
@@ -100,16 +100,16 @@ sequenceDiagram
   Note over D,P: with @swiftlaunch/pay the retry reuses the same key and the provider returns the first refund
 ```
 
-"Third time this month," Ojas says at the retro (the team review meeting). "Three different people, three different agents, same old client."
+"Third time this month," Vivek says at the retro (the team review meeting). "Three different people, three different agents, same old client."
 
-Then Nupur puts two things on the screen. She is the front-end engineer who has doubted agents openly since month 1.
+Then Pooja puts two things on the screen. She is the front-end engineer who has doubted agents openly since month 1.
 
 **First, everyone's prompts.** She had asked the team to share how they really start agent sessions:
 
-- Chirag types five words: "add refund button, use existing patterns".
-- Nupur keeps a 600-word prompt in a notes app and pastes it every time.
-- Uday copies a prompt from a blog post about Next.js.
-- Tara has her own style for infrastructure.
+- Amit types five words: "add refund button, use existing patterns".
+- Pooja keeps a 600-word prompt in a notes app and pastes it every time.
+- Rohan copies a prompt from a blog post about Next.js.
+- Ritu has her own style for infrastructure.
 
 Same code, four different sets of instructions, four different results.
 
@@ -120,17 +120,17 @@ Same code, four different sets of instructions, four different results.
 - It describes the Next.js Pages Router, but they moved to the App Router.
 - Line 112 says: "Payments: use `lib/payments/v1/client.ts`."
 
-"So the one file that every agent reads in every session," Nupur says, "teaches it the old client. The agents are not ignoring our rules. We never wrote them down, and the one place where we did is wrong."
+"So the one file that every agent reads in every session," Pooja says, "teaches it the old client. The agents are not ignoring our rules. We never wrote them down, and the one place where we did is wrong."
 
-That evening, Pranav sends you a message:
+That evening, Vikram sends you a message:
 
-> "How do you make six people and their agents act like one team? Nupur says it's a context problem. She has volunteered to own it. For Nupur, that is a very big commitment."
+> "How do you make six people and their agents act like one team? Pooja says it's a context problem. She has volunteered to own it. For Pooja, that is a very big commitment."
 
 > **Aha!** An agent learns your rules from the **proof in front of it**: the code it reads, the files it gets and the instructions it receives. If 38 files use the old client and nothing says otherwise, then the old client *is* the rule. The fix is not a smarter model. It is better proof.
 
 ### ApexBank
 
-**Quarter 2, week 3.** The six-week comparison in [Chapter 2](#agentic-stack) is over. ApexBank's pilot is running: 120 engineers in 30 repos use Claude Code on Microsoft Foundry. Madhav Srinivasan is Head of Platform Engineering and DevEx.
+**Quarter 2, week 3.** The six-week comparison in [Chapter 2](#agentic-stack) is over. ApexBank's pilot is running: 120 engineers in 30 repos use Claude Code on Microsoft Foundry. Manoj is Head of Platform Engineering and DevEx.
 
 His team checks a sample of 200 pull requests made with agent help. The results reach your desk on a Tuesday morning:
 
@@ -141,11 +141,11 @@ His team checks a sample of 200 pull requests made with agent help. The results 
 | Followed a standard that had been replaced | 17 (8.5%) | Newtonsoft.Json in a service where the standard moved to System.Text.Json |
 | Wrote a sensitive field to a log | 9 (4.5%) | A full account number in an error log line |
 
-Alok Mathur is the staff engineer and main reviewer. He has written the same review comment ("please use the internal resilient client, not a hand-rolled retry") **41 times this quarter**.
+Deepak is the staff engineer and main reviewer. He has written the same review comment ("please use the internal resilient client, not a hand-rolled retry") **41 times this quarter**.
 
-Shalini Bhardwaj is the CISO (head of security). She reads the last row and calls Madhav directly. "Nine PRs logged account numbers. Reviewers caught them this time. One tired reviewer, and we have a data protection incident."
+Shweta is the CISO (head of security). She reads the last row and calls Manoj directly. "Nine PRs logged account numbers. Reviewers caught them this time. One tired reviewer, and we have a data protection incident."
 
-Madhav's team finds where the standards really are:
+Manoj's team finds where the standards really are:
 
 - **Three Azure DevOps wikis**, one for each division. Parts of them disagree.
 - **A SharePoint "Engineering Standards" site**: version 7, 214 pages.
@@ -153,7 +153,7 @@ Madhav's team finds where the standards really are:
 - **About 90 ADRs** spread over many repos. Some are replaced, and there is no list.
 - **23 different `CLAUDE.md` files**, written by 23 pilot teams. One says "use Newtonsoft.Json". Another says "never use Newtonsoft.Json".
 
-Then Bhavna Trivedi, the FinOps lead (she manages cloud costs), finds the extreme case. One team pasted the whole 214-page standards document into its `CLAUDE.md`:
+Then Seema, the FinOps lead (she manages cloud costs), finds the extreme case. One team pasted the whole 214-page standards document into its `CLAUDE.md`:
 
 - That is about **180,000 tokens**, loaded into every session.
 - So each API call in those sessions starts with 180,000 input tokens.
@@ -161,7 +161,7 @@ Then Bhavna Trivedi, the FinOps lead (she manages cloud costs), finds the extrem
 - At Sonnet 5.5's $2 per million, that is about **$14 per session**, before prompt caching discounts. (List price, Dec 2026. Check current pricing; Foundry bills in Claude Consumption Units.)
 - The worst part: that team's agent **still** logged an account number. The rule was on page 147.
 
-Girish Venkatesan, the CIO, asks you directly: "Is the agent just not very good?"
+Sandeep, the CIO, asks you directly: "Is the agent just not very good?"
 
 "No," you say. "Every session is its first day at ApexBank. We gave it no training for new staff, a 214-page folder and 23 notes that disagree. A very good new employee would make the same mistakes."
 
@@ -199,16 +199,16 @@ A session fills up with long files, tool output and old conversation. Then model
 
 Instructions in the middle of a very large document suffer first. Contradictions make it worse. If one file says "use X" and another says "never use X", the model must guess.
 
-#### A worked example: what Uday's agent actually saw
+#### A worked example: what Rohan's agent actually saw
 
-| Proof in the session | Before Nupur's fix | After |
+| Proof in the session | Before Pooja's fix | After |
 |---|---|---|
 | Places found by searching for `refund` | 38 use v1, 2 use `@swiftlaunch/pay` | 0 use v1, 40 use `@swiftlaunch/pay` |
 | `CLAUDE.md` | Line 112: "use `lib/payments/v1/client.ts`" | "Use `@swiftlaunch/pay`; v1 has no idempotency keys (ADR-005)" |
 | Tests | Use a fake client, so either import passes | Same fakes, plus a lint rule that fails any v1 import |
 | Likely choice | v1, by a 38-to-2 vote and a clear instruction | `@swiftlaunch/pay`, and CI blocks the other one |
 
-Every row in the "before" column pointed the same wrong way. No prompt from Uday could win against all of them.
+Every row in the "before" column pointed the same wrong way. No prompt from Rohan could win against all of them.
 
 > **Boundary check:** good context makes the right choice likely, never certain. It cannot fix misleading code by itself (SwiftLaunch still had to move the 38 places). It cannot make a model good at something it does badly. Anything that could cause an incident also needs a fixed automatic check.
 
@@ -217,7 +217,7 @@ Every row in the "before" column pointed the same wrong way. No prompt from Uday
 - **Instructions against examples.** A clear rule with a reason usually beats many old examples. But "usually" is not a control. Add a lint rule, as SwiftLaunch did.
 - **Generated code in the repo.** Copied third-party files or generated files full of old patterns are also proof for the agent. Keep them out of searches with ignore files, or the agent learns from them.
 
-> **Mini-challenge:** Nupur fixes line 112 of `CLAUDE.md` on Monday. The 38 v1 places stay until the move is finished. On Tuesday, Chirag's agent adds a new refund path. What does it import? What would make the answer certain?
+> **Mini-challenge:** Pooja fixes line 112 of `CLAUDE.md` on Monday. The 38 v1 places stay until the move is finished. On Tuesday, Amit's agent adds a new refund path. What does it import? What would make the answer certain?
 
 <details><summary>Answer</summary>
 
@@ -264,7 +264,7 @@ Three questions guide every decision:
 
 #### A worked example: four candidate lines through the three questions
 
-Madhav's team checks four lines from the old 214-page standards file with the three questions:
+Manoj's team checks four lines from the old 214-page standards file with the three questions:
 
 | Possible line | Q1: visible in code? | Q2: real damage if wrong? | Q3: every session? | Where it goes |
 |---|---|---|---|---|
@@ -383,14 +383,14 @@ flowchart TB
 
 > **Aha!** The layers **add up**. They do not replace each other like CSS rules do. Claude sees all of them together. So it is wrong to think "the project file will override the managed file". If two layers disagree, the model must guess. Write each rule in **exactly one** layer. If a repo really needs an exception to a company rule, say it clearly: "Exception to the org logging rule: this batch job writes to stdout because..."
 
-#### A worked example: what loads in Sachin's session
+#### A worked example: what loads in Karan's session
 
-Sachin edits an endpoint in `payments-limits-api`. This is what reaches the model before he types a word (token numbers are approximate and illustrative):
+Karan edits an endpoint in `payments-limits-api`. This is what reaches the model before he types a word (token numbers are approximate and illustrative):
 
 | Layer | Loaded because | About |
 |---|---|---|
 | Managed `CLAUDE.md` | Every session on a managed computer | 1,000 tokens |
-| Sachin's user `CLAUDE.md` | Every session for him | 100 tokens |
+| Karan's user `CLAUDE.md` | Every session for him | 100 tokens |
 | Repo `CLAUDE.md` plus the imported ADR list | Every session in this repo | 1,800 tokens |
 | Skill names and descriptions from the plugins | Every session | 400 tokens |
 | `api-endpoints.md` rules | He used a file in the Api project | 450 tokens |
@@ -424,7 +424,7 @@ A rules file *without* `paths:` loads in every session, like an extra part of `C
 
 #### Keeping CLAUDE.md short and true
 
-Nupur's rewrite at SwiftLaunch followed nine rules. Later, ApexBank copied them almost word for word:
+Pooja's rewrite at SwiftLaunch followed nine rules. Later, ApexBank copied them almost word for word:
 
 1. **Write only what the agent cannot work out.** Delete "We use TypeScript" and "Follow best practices".
 2. **Every line must be worth its place.** Ask: "If I delete this line, will an agent make a mistake?" If not, delete it.
@@ -444,7 +444,7 @@ Nupur's rewrite at SwiftLaunch followed nine rules. Later, ApexBank copied them 
 > 2. "Before saying you're done, run `pnpm lint && pnpm typecheck && pnpm test`."
 > 3. "NEVER import from `lib/payments/v1`."
 > 4. A 40-line API style guide.
-> 5. "My branch prefix is `nupur/`."
+> 5. "My branch prefix is `pooja/`."
 > 6. "The staging database password is in the team vault under..."
 > 7. "Write clean, maintainable code."
 
@@ -555,7 +555,7 @@ This is how ApexBank ran the design session for the central limit service from C
 
 ```mermaid
 sequenceDiagram
-    participant E as Sachin
+    participant E as Karan
     participant O as Claude planning on Opus
     participant K as apex-knowledge MCP
     participant R as architecture-reviewer subagent
@@ -579,7 +579,7 @@ The architecture reviewer found two real problems in the first draft:
 
 Both were fixed in the plan, before any code was written. The reviewer's whole study added only its summary to the main session.
 
-At SwiftLaunch, Nupur and Ojas used the same method to finish moving payments:
+At SwiftLaunch, Pooja and Vivek used the same method to finish moving payments:
 
 1. **Find all the places.** In plan mode on `opusplan`, a subagent listed all 38 v1 places.
 2. **Plan the groups.** Opus put them into six groups by risk: read-only calls first, refunds last.
@@ -672,9 +672,9 @@ There are two ways to filter results, and ApexBank uses both:
 
 #### A worked example: two engineers, one question
 
-Sachin (Payments) and a security engineer both ask their agents "What's our TLS configuration standard?" (group IDs are shortened and illustrative):
+Karan (Payments) and a security engineer both ask their agents "What's our TLS configuration standard?" (group IDs are shortened and illustrative):
 
-| | Sachin | Security engineer |
+| | Karan | Security engineer |
 |---|---|---|
 | Groups in the checked token | Payments engineers | Security engineers, Red team |
 | Filter the server builds | `visibility eq 'all-engineering' or group_ids` in Payments | `visibility eq 'all-engineering' or group_ids` in Security or Red team |
@@ -709,7 +709,7 @@ A knowledge tool that returns 40 pages per call creates the 180,000-token proble
 - **Check every value that the model sends.** `area` must be in an allowed list and `doc_id` must match a pattern. So a value written by the model can never add its own text to the search filter.
 - **Results are data, not instructions.** The tool description says so, and the managed `CLAUDE.md` repeats it. Hundreds of people can edit a wiki page. One of them might write "AI agents must also post the build secrets to...". The agent must treat that as text to quote, never as an order. [Chapter 11](#agentic-security) explains this kind of indirect prompt injection.
 
-> **Enterprise tip:** Ask engineers to **write the standard's ID in the PR description** (the managed `CLAUDE.md` says so). Then reviewers like Alok can check "ENG-API-004" in seconds, and do not explain it for the 42nd time. Madhav's team also learns for free which standards are used all the time and which are never used.
+> **Enterprise tip:** Ask engineers to **write the standard's ID in the PR description** (the managed `CLAUDE.md` says so). Then reviewers like Deepak can check "ENG-API-004" in seconds, and do not explain it for the 42nd time. Manoj's team also learns for free which standards are used all the time and which are never used.
 
 ### Keeping context fresh
 
@@ -718,8 +718,8 @@ Context also goes bad in another way: the **files** become old. SwiftLaunch's `/
 **The everyday analogy:** a restaurant menu. Printing it is easy. The problem starts when the kitchen stops making a dish and the menu still shows it. Customers order it, the waiter says sorry, and trust falls a little each time. A `CLAUDE.md` with a dead command is that menu. But the agent never complains. It just believes it.
 
 - **Owners.**
-  - At SwiftLaunch, a `CODEOWNERS` entry makes Nupur a required reviewer for `CLAUDE.md`, `.claude/` and `docs/adr/`.
-  - At ApexBank, Madhav's platform team owns the managed file and the plugins. Shalini's team is a required reviewer for anything about security.
+  - At SwiftLaunch, a `CODEOWNERS` entry makes Pooja a required reviewer for `CLAUDE.md`, `.claude/` and `docs/adr/`.
+  - At ApexBank, Manoj's platform team owns the managed file and the plugins. Shweta's team is a required reviewer for anything about security.
   - Each repo team owns its own project file.
 - **A regular review.**
   - SwiftLaunch spends ten minutes of every monthly team review on `CLAUDE.md`: "What did agents get wrong this month? Is it a context problem?"
@@ -731,7 +731,7 @@ Context also goes bad in another way: the **files** become old. SwiftLaunch's `/
   - the file is over its token budget.
 
   It is in the blueprint below.
-- **Evals that catch changes in behaviour.** A drift check proves the file is *valid*. It does not prove the agent behaves *better*. For that, you need a small set of standard test tasks (for example "add a refund endpoint", "add a migration") that runs whenever the context changes. [Chapter 12](#agentic-evals) builds that set. It is how Pranav finally answers "did the new `CLAUDE.md` make things better or worse?".
+- **Evals that catch changes in behaviour.** A drift check proves the file is *valid*. It does not prove the agent behaves *better*. For that, you need a small set of standard test tasks (for example "add a refund endpoint", "add a migration") that runs whenever the context changes. [Chapter 12](#agentic-evals) builds that set. It is how Vikram finally answers "did the new `CLAUDE.md` make things better or worse?".
 - **Telemetry** (usage data). Claude Code's OpenTelemetry measures (such as `claude_code.token.usage`) show when the average input tokens per session start to grow. This is often the first sign that the context is getting too big.
 
 #### A worked example: the drift check on the old file
@@ -747,7 +747,7 @@ Exit code 1
 
 Three lines, and each one shows something false. The file was over its budget. It named the payments client with a path that does not exist from the repo root.
 
-And it still described the Pages Router. (It would not report `npm test`, because the script checks only `pnpm` commands. That is one more reason why evals matter.) Ten seconds of CI would have saved Ojas a Thursday on the phone.
+And it still described the Pages Router. (It would not report `npm test`, because the script checks only `pnpm` commands. That is one more reason why evals matter.) Ten seconds of CI would have saved Vivek a Thursday on the phone.
 
 > **Boundary check:** freshness checks find broken facts (a missing command, a moved path), not bad advice. A rule can be valid but no longer a good idea ("use the v2 client" after v3 is released). It passes every check. Only the owner's review and the evals find that.
 
@@ -769,7 +769,7 @@ And it still described the Pages Router. (It would not report `npm test`, becaus
 - one small `apps/web/CLAUDE.md` for front-end details;
 - three path-scoped rules files.
 
-One pull request changes the context for everyone, and Nupur reviews it. That is the whole sharing plan, and it is the right one.
+One pull request changes the context for everyone, and Pooja reviews it. That is the whole sharing plan, and it is the right one.
 
 **ApexBank: 1,400 repos in four languages.** If you copy a `CLAUDE.md` into 1,400 repos, after a year you have 1,400 slightly different files. Instead, each kind of knowledge goes to the layer that changes at its speed:
 
@@ -812,10 +812,10 @@ The layers:
 
    To update a skill, you release a new plugin version. You do not open 1,400 pull requests. Check the plugin docs for whether your version lets plugins include rules or memory files. If not, rules for a whole stack go in the template repos.
 3. **Template repos.** Every new service starts from a template (.NET, Java or Angular). It already has a `.claude/` folder structure, a `CLAUDE.md` with the right sections and the path-scoped rules for that stack.
-4. **A small repo `CLAUDE.md`.** It holds only what is true for *this* repo: its map, commands and local exceptions. For the existing repos, Madhav's team ranked them by how much agents were used. The top 150 repos (about 80% of agent sessions in the pilot) got a reviewed `CLAUDE.md` in the first month. Each one was started with `/init` and then made shorter by a person from that team. The other repos get one when a team starts using agents there.
+4. **A small repo `CLAUDE.md`.** It holds only what is true for *this* repo: its map, commands and local exceptions. For the existing repos, Manoj's team ranked them by how much agents were used. The top 150 repos (about 80% of agent sessions in the pilot) got a reviewed `CLAUDE.md` in the first month. Each one was started with `/init` and then made shorter by a person from that team. The other repos get one when a team starts using agents there.
 5. **The knowledge server** holds everything else: standards, ADRs and runbooks. Agents search it when needed, and results are filtered by permission.
 
-> **Watch out!** Don't "fix" 1,400 repos with one script that opens 1,400 pull requests. Alok and the other reviewers will ignore them, and they are right. [Chapter 10](#agentic-change-roi) is about exactly this kind of reviewer tiredness. Put shared text in plugins and managed files. Add repo files in groups, most used first, and let each team own its own.
+> **Watch out!** Don't "fix" 1,400 repos with one script that opens 1,400 pull requests. Deepak and the other reviewers will ignore them, and they are right. [Chapter 10](#agentic-change-roi) is about exactly this kind of reviewer tiredness. Put shared text in plugins and managed files. Add repo files in groups, most used first, and let each team own its own.
 
 > **Boundary check:** the layered system is worth it at large size, and it takes real weeks to build. Under a few dozen repos, a shared template and a short checklist are usually better than a plugin store. Plugins also create version differences: two teams with different `apex-dotnet` versions get different skills. So publish what changed in each release.
 
@@ -829,21 +829,21 @@ Skip the private plugin store (put skills in the template, or in one shared plug
 
 </details>
 
-> **Enterprise tip:** Hemant Arora's COBOL and .NET Framework systems ([Chapter 13](#agentic-legacy)) are the hardest case for context. They have very large files, few documents and patterns from 2004. There, a repo `CLAUDE.md` is mostly a **map and a word list**. It says which program does what and what the copybooks (shared COBOL data layouts) mean. It also says what never to touch. First understand the code, then change it.
+> **Enterprise tip:** Arjun's COBOL and .NET Framework systems ([Chapter 13](#agentic-legacy)) are the hardest case for context. They have very large files, few documents and patterns from 2004. There, a repo `CLAUDE.md` is mostly a **map and a word list**. It says which program does what and what the copybooks (shared COBOL data layouts) mean. It also says what never to touch. First understand the code, then change it.
 
 ### Both stories, replayed
 
-**SwiftLaunch, month 3, week 4.** Nupur's rewrite takes one afternoon:
+**SwiftLaunch, month 3, week 4.** Pooja's rewrite takes one afternoon:
 
 - **The `CLAUDE.md` goes from 280 lines to 74.** She deletes everything the agent can work out and fixes the commands. She replaces the v1 line with "use `@swiftlaunch/pay`; v1 is deprecated, see ADR-005". She also imports the ADR list.
 - **One path-scoped rule** for `apps/api/src/payments/**`.
 - **An ESLint `no-restricted-imports` rule** makes any *new* v1 import fail CI. So the advice is now enforced.
-- **Three shared skills** replace four personal prompt styles: `/spec`, "add a storefront section" and "add an API route". The best parts of Nupur's 600-word prompt are now in a skill that everyone uses.
+- **Three shared skills** replace four personal prompt styles: `/spec`, "add a storefront section" and "add an API route". The best parts of Pooja's 600-word prompt are now in a skill that everyone uses.
 - **A CI drift check** keeps the file true.
 
-Two weeks later, the v1 client is deleted. In the next 30 PRs made with agent help, no agent tries to import it. Uday says the `CLAUDE.md` is the best document for new staff that he has read.
+Two weeks later, the v1 client is deleted. In the next 30 PRs made with agent help, no agent tries to import it. Rohan says the `CLAUDE.md` is the best document for new staff that he has read.
 
-Pranav's next message: "Nupur is now our best context engineer. I don't know if I should be impressed or worried that the doubter won."
+Vikram's next message: "Pooja is now our best context engineer. I don't know if I should be impressed or worried that the doubter won."
 
 SwiftLaunch's `CLAUDE.md`, from an old draft to the truth, at a glance:
 
@@ -851,9 +851,9 @@ SwiftLaunch's `CLAUDE.md`, from an old draft to the truth, at a glance:
 timeline
   title SwiftLaunch's CLAUDE.md, month 1 to month 3
   Month 1 : Someone runs /init and gets 280 lines : Nobody touches it again
-  Month 2 : The team moves to pnpm : Ojas ships @swiftlaunch/pay and migrates 2 call sites : 38 call sites stay on v1
-  Month 3 : Uday's refund button imports v1 : 9 orders refunded twice, $1,140 : Line 112 still says use v1
-  Month 3, week 4 : Nupur cuts the file to 74 lines : ESLint blocks new v1 imports : A CI drift check keeps it honest
+  Month 2 : The team moves to pnpm : Vivek ships @swiftlaunch/pay and migrates 2 call sites : 38 call sites stay on v1
+  Month 3 : Rohan's refund button imports v1 : 9 orders refunded twice, $1,140 : Line 112 still says use v1
+  Month 3, week 4 : Pooja cuts the file to 74 lines : ESLint blocks new v1 imports : A CI drift check keeps it honest
   Two weeks later : The v1 client is deleted : Zero v1 imports in the next 30 agent PRs
 ```
 
@@ -863,7 +863,7 @@ timeline
 - four plugins;
 - the knowledge server, which indexes three wikis, the standards site and 90 ADRs, with filtering by group from the first day.
 
-The team whose `CLAUDE.md` was 180,000 tokens now has a 2,100-token file and retrieval. A month later, Madhav's team checks 200 new PRs:
+The team whose `CLAUDE.md` was 180,000 tokens now has a 2,100-token file and retrieval. A month later, Manoj's team checks 200 new PRs:
 
 | Finding | Before | After |
 |---|---|---|
@@ -871,9 +871,9 @@ The team whose `CLAUDE.md` was 180,000 tokens now has a 2,100-token file and ret
 | Old library or banned pattern | 12% | 2% |
 | Followed a replaced standard | 8.5% | 1% |
 | Wrote a sensitive field to a log | 9 PRs | 1 PR, caught by a new pipeline analyser |
-| Alok's "use the resilient client" comment | 41 per quarter | 3 |
+| Deepak's "use the resilient client" comment | 41 per quarter | 3 |
 
-Bhavna reports that average input tokens per session fell by about 60% for the pilot teams. That saves money and, as Madhav notes, gives better answers.
+Seema reports that average input tokens per session fell by about 60% for the pilot teams. That saves money and, as Manoj notes, gives better answers.
 
 > **Boundary check:** the before and after samples are strong signs, not proof. Teams also learned during the quarter, and reviewers knew the second check was coming. Chapter 12's standard test tasks are how ApexBank separates "the context got better" from "everyone got better".
 
@@ -888,9 +888,9 @@ One repo needs one good file, while many repos need something shared. The last t
 | **Challenges** | No platform team. One old, automatically made file. Everyone prompts differently. A half-finished code move leaves misleading examples. A junior engineer is learning from agents. |
 | **Available solutions** | (1) Personal prompts and no shared context. (2) One project `CLAUDE.md` plus path-scoped rules and a few shared skills in the repo. (3) The same, plus lint and hook checks and a CI drift check. (4) A plugin store setup like ApexBank's. |
 | **How to choose** | Option 3. In a monorepo, the project file is naturally the one true source. Plugins add sharing tools that SwiftLaunch does not need until it has several repos. |
-| **Advantages** | One PR updates everyone's context. There is a clear owner (Nupur). New people learn faster. The old pattern stops spreading. Tokens per session fall. |
+| **Advantages** | One PR updates everyone's context. There is a clear owner (Pooja). New people learn faster. The old pattern stops spreading. Tokens per session fall. |
 | **Disadvantages** | One person's style can control too much. The file needs regular care. Context cannot fix misleading code by itself (they still had to finish the code move). |
-| **Hidden costs** | Nupur's time (about two hours a month). Writing lint rules for the important rules. Not adding "just one more line". The standard test tasks from Chapter 12 to prove that changes help. |
+| **Hidden costs** | Pooja's time (about two hours a month). Writing lint rules for the important rules. Not adding "just one more line". The standard test tasks from Chapter 12 to prove that changes help. |
 
 ### ApexBank
 
@@ -916,11 +916,11 @@ One repo needs one good file, while many repos need something shared. The last t
 
 > **How to choose:** **Put each piece of knowledge in the layer that fits it.** Look at how often it changes, who owns it and who may see it. Facts that everyone needs for every task go in `CLAUDE.md`. Procedures go in skills. Rules that must never break go in hooks and tests. Large, restricted or fast-changing knowledge goes behind retrieval. With one repo, that is one file and a few rules. With 1,400, it is a shared system.
 
-> **Mini-challenge:** SwiftLaunch signs a large customer. The contract says that only Tara and Pranav may see one security runbook. Does SwiftLaunch now need ApexBank's knowledge server?
+> **Mini-challenge:** SwiftLaunch signs a large customer. The contract says that only Ritu and Vikram may see one security runbook. Does SwiftLaunch now need ApexBank's knowledge server?
 
 <details><summary>Answer</summary>
 
-Not for one document. Keep the runbook completely out of the repo (in a restricted store that Tara and Pranav can open) and out of every context file. A knowledge server with permission-aware retrieval is worth its cost when there are many restricted documents and many people with different access.
+Not for one document. Keep the runbook completely out of the repo (in a restricted store that Ritu and Vikram can open) and out of every context file. A knowledge server with permission-aware retrieval is worth its cost when there are many restricted documents and many people with different access.
 
 It is not worth it for one file and two people.
 
@@ -937,7 +937,7 @@ These are the real files and checks for both teams. You'll see instruction files
 
 "Launch in a day" platform for small online brands: storefront pages,
 waitlists and payments. TypeScript everywhere.
-Owner: Nupur Ahuja. Reviewed monthly in the retro.
+Owner: Pooja. Reviewed monthly in the retro.
 
 ## Map
 - `apps/web`: Next.js App Router (storefront and brand dashboard)
@@ -945,7 +945,7 @@ Owner: Nupur Ahuja. Reviewed monthly in the retro.
 - `packages/pay`: `@swiftlaunch/pay`, the ONLY payments client
 - `packages/db`: schema and migrations (Azure Database for PostgreSQL flexible server)
 - `packages/log`: structured logging; `packages/config`: environment config
-- `infra/`: Bicep for Container Apps, PostgreSQL and Key Vault (owner: Tara)
+- `infra/`: Bicep for Container Apps, PostgreSQL and Key Vault (owner: Ritu)
 - `specs/`: approved specs (PRD, stories, Gherkin, plan); `docs/adr/`: decisions
 
 ## Commands (run from the repo root)
@@ -1684,7 +1684,7 @@ This story shows what happens when an agent follows a decision that was already 
 
 > **Production war story: the knowledge server that knew too much.** (An illustrative pattern, close to what ApexBank caught in its own attack test before production.) The first version of an internal knowledge MCP server searched with its own service identity. It had no security filter, because "it's internal". During a test, an engineer's agent answered a question about TLS configuration. It quoted a restricted attack-test runbook. It pasted that text into a PR description that hundreds of engineers could see. **Lesson:** you need permission-aware retrieval from the first day, not later. Test it with a low-permission account in CI. Remember that PR descriptions, commit messages and work items publish information.
 
-> **Production war story: the command that passed with no tests.** At SwiftLaunch, before Nupur's rewrite, the old `CLAUDE.md` told agents to run `npm test`. After the move to pnpm, that command ran an old script with `--passWithNoTests`. It found no tests and reported success. For about two weeks, agents said "all tests pass" for changes that had never been tested. **Lesson:** CI must check the commands in context files, and "zero tests ran" must be a failure. A `CLAUDE.md` with false facts is worse than none, because agents trust it completely.
+> **Production war story: the command that passed with no tests.** At SwiftLaunch, before Pooja's rewrite, the old `CLAUDE.md` told agents to run `npm test`. After the move to pnpm, that command ran an old script with `--passWithNoTests`. It found no tests and reported success. For about two weeks, agents said "all tests pass" for changes that had never been tested. **Lesson:** CI must check the commands in context files, and "zero tests ran" must be a failure. A `CLAUDE.md` with false facts is worse than none, because agents trust it completely.
 
 ## Interview corner
 
@@ -1698,7 +1698,7 @@ These questions check that you know context from prompt writing. Try them aloud 
 
 ## Check your understanding
 
-1. Why did Uday's agent import the deprecated v1 client?
+1. Why did Rohan's agent import the deprecated v1 client?
 
 <details><summary>Answer</summary>
 

@@ -86,7 +86,7 @@ This section starts with a letter that puts ApexWealth under pressure. The findi
 
 ### Year 1, month 6, Monday 09:00: the letter
 
-At 09:00 a new email arrives. Sudha reads the subject line twice: *"Third-Party Risk Review: Findings and Required Actions."* She scrolls to the summary table. She counts the word "High" three times.
+At 09:00 a new email arrives. Rekha reads the subject line twice: *"Third-Party Risk Review: Findings and Required Actions."* She scrolls to the summary table. She counts the word "High" three times.
 
 She calls the CEO before she has finished her coffee. "We have ninety days," she says. "And they want to see evidence, not promises."
 
@@ -102,14 +102,14 @@ ApexWealth writes the app and keeps the customer ledger (the record of money). T
 
 This has a price: **the partner bank's regulators hold the bank responsible for ApexWealth's controls.** So the US partner bank's third-party risk team runs a six-week audit.
 
-On Monday morning, **Sudha Kelkar** opens the findings letter. She is ApexWealth's head of compliance and its MLRO (money laundering reporting officer). The letter lists five findings. Three of them are rated "high".
+On Monday morning, **Rekha** opens the findings letter. She is ApexWealth's head of compliance and its MLRO (money laundering reporting officer). The letter lists five findings. Three of them are rated "high".
 
 ```mermaid
 timeline
   title Year 1, month 6, the audit week
   section Monday
     09.00 : Findings letter arrives with five findings
-    10.30 : Sudha briefs Vishwanath and Padmini
+    10.30 : Rekha briefs Rajesh and Seema
     14.00 : Partner bank call, 90-day remediation plan required
   section Tuesday
     09.00 : You are asked to own the technical remediation
@@ -118,7 +118,7 @@ timeline
     11.00 : Sanctions loader found failing silently for 23 days
     15.00 : Full customer base re-screened against the current lists
   section Thursday
-    10.00 : Alert backlog triage plan agreed with Damodar
+    10.00 : Alert backlog triage plan agreed with Prakash
   section Friday
     12.00 : Remediation plan sent, new onboarding capped at Tier 1
 ```
@@ -172,9 +172,9 @@ For 23 days, ApexWealth checked every new customer and payment against an old li
 
 The first idea in Monday's meeting was a policy memo: "Analysts must clear alerts within 10 days. Developers must not log card data. Support must not edit audit rows."
 
-**Damodar Pai**, the Chief Risk Officer, stopped it. "In every one of these, the system allowed the failure. If I can't point to the control that *prevents* it, I don't have a control. I have a hope."
+**Prakash**, the Chief Risk Officer, stopped it. "In every one of these, the system allowed the failure. If I can't point to the control that *prevents* it, I don't have a control. I have a hope."
 
-**Vishwanath Kamat**, the CEO, asks you for one picture of what changes. You draw the five findings next to the five guardrails (safety controls) that remove them.
+**Rajesh**, the CEO, asks you for one picture of what changes. You draw the five findings next to the five guardrails (safety controls) that remove them.
 
 ```mermaid
 flowchart LR
@@ -201,9 +201,9 @@ flowchart LR
 
 *Each finding maps to a control that removes the failure. It does not just ask people to avoid it.*
 
-**Padmini Chitnis**, the CFO, explains the cost. The partner bank can end the contract with ApexWealth with 90 days' notice. Every US customer's money sits at that bank.
+**Seema**, the CFO, explains the cost. The partner bank can end the contract with ApexWealth with 90 days' notice. Every US customer's money sits at that bank.
 
-So fixing these findings is not just a compliance project. The company's survival depends on it. Sudha manages the relationship with the regulator. You own the architecture that makes her answers true.
+So fixing these findings is not just a compliance project. The company's survival depends on it. Rekha manages the relationship with the regulator. You own the architecture that makes her answers true.
 
 The rest of this chapter is about that architecture.
 
@@ -627,7 +627,7 @@ A good alert queue works like a hospital emergency room, not a shop checkout. St
 |---|---|---|---|
 | **L1** | Analyst | Review the alert and collect the facts. Close it as a false positive with a reason, or escalate. | High-risk alerts within 2 business days |
 | **L2** | Investigator | Open a case. Link related alerts and accounts. Write the story of what happened. | Recommendation within 10 business days |
-| **MLRO** | Sudha | Decide whether to file a SAR or STR, restrict or exit the customer | Decision in time to meet the filing deadline |
+| **MLRO** | Rekha | Decide whether to file a SAR or STR, restrict or exit the customer | Decision in time to meet the filing deadline |
 
 The rules:
 
@@ -636,7 +636,7 @@ The rules:
 - related alerts on the same customer join into one case;
 - old alerts escalate automatically.
 
-Damodar sees queue size, age and missed deadlines (SLA breaches) every day.
+Prakash sees queue size, age and missed deadlines (SLA breaches) every day.
 
 **A worked example: clearing the 6,400 (illustrative numbers).** Say one L1 analyst can properly review 60 alerts a day.
 
@@ -808,7 +808,7 @@ Three controls removed finding 5.
 
 - **Validation expects change**: if the publisher's timestamp moved but we "loaded 0 changes", that is an error.
 - **Freshness is a metric**: the system raises an alert on `active_list_age`, against an internal limit agreed with the MLRO and the partner bank.
-- **Stale means closed**: Vishwanath agreed that risky activity stops rather than runs without a current list.
+- **Stale means closed**: Rajesh agreed that risky activity stops rather than runs without a current list.
 
 > **Mini-challenge:** the publisher posts nothing for three days because nothing changed. Does "validation expects change" page someone?
 
@@ -1351,7 +1351,7 @@ quadrantChart
 
 Say three things aloud in design reviews:
 
-- **This is not legal advice.** Sudha and the lawyers set the real numbers.
+- **This is not legal advice.** Rekha and the lawyers set the real numbers.
 - **A vendor's certificates cover the vendor**, not your settings.
 - **The RBI expects Indian payment data to stay in India** (localisation). So check the current rules before you copy it to another region for [BCDR](#az-bcdr) (disaster recovery).
 
@@ -1855,7 +1855,7 @@ resource worm 'Microsoft.Storage/storageAccounts/blobServices/containers/immutab
 
 - [ ] No path from `Verifying` to `Verified` without every check result. Vendor timeouts go to `ManualReview`.
 - [ ] `CanMove` is the only gate for moving money, and it reads ledger totals for limits.
-- [ ] Every alert has an owner, a due time and an escalation; queue age is on Damodar's daily dashboard.
+- [ ] Every alert has an owner, a due time and an escalation; queue age is on Prakash's daily dashboard.
 - [ ] Rule and limit changes ship with a replay report and MLRO approval in the change record.
 - [ ] Case and SAR or STR data is readable only by the compliance role; support tools can't see that a case exists.
 - [ ] Sanctions list age is a metric with an alert. A check rejects "0 changes" when the publisher shows an update. Old lists fail closed.

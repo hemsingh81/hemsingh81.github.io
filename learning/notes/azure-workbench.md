@@ -26,7 +26,7 @@ Before you build anything clever, you need a good workshop. In this chapter you:
 - call it from Python and C# **with no API keys at all**;
 - arrange a project so it stays tidy as it grows.
 
-At the end, your **AirPure Support Copilot** can read Priya's ticket and fill its first form.
+At the end, your **AirPure Support Copilot** can read Geeta's ticket and fill its first form.
 
 > **Related tracks:** [Azure Services Field Guide: Ch 8 · AI and data analytics services](#azs-ai-data).
 
@@ -52,7 +52,7 @@ At the end, your **AirPure Support Copilot** can read Priya's ticket and fill it
 
 This story compares a quick setup with a careful one, and shows what happens later.
 
-It is 3:04 a.m. Every call from the AirPure copilot fails with `401 Unauthorized` (access refused). The queue on Nandini's wall screen grows: 40 tickets, 60, 90. Someone is searching three files for the endpoint (the web address of the service).
+It is 3:04 a.m. Every call from the AirPure copilot fails with `401 Unauthorized` (access refused). The queue on Kavya's wall screen grows: 40 tickets, 60, 90. Someone is searching three files for the endpoint (the web address of the service).
 
 Now go back six weeks and look at two developers.
 
@@ -274,7 +274,7 @@ Every subscription gets a **quota** for each model and region, measured in **tok
 
 **In plain English:** quota is a limit per minute that your deployments share. It is not capacity reserved for you.
 
-**A worked example: clearing Monday's backlog.** `capacity: 50` in Step 8 means 50,000 TPM. Priya's ticket uses about 900 input and 250 output tokens (illustrative). Azure counts each request **when it arrives** as prompt tokens plus `max_tokens`:
+**A worked example: clearing Monday's backlog.** `capacity: 50` in Step 8 means 50,000 TPM. Geeta's ticket uses about 900 input and 250 output tokens (illustrative). Azure counts each request **when it arrives** as prompt tokens plus `max_tokens`:
 
 | `max_tokens` | Counted per call | 1,400 tickets take |
 |---|---|---|
@@ -305,20 +305,20 @@ the priority (low, medium, high), the customer's mood, and a short, kind
 suggested reply. If something is not in the ticket, say "not stated".
 ```
 
-Then paste Priya's ticket as the user message:
+Then paste Geeta's ticket as the user message:
 
 ```plaintext
 Hi, I ordered the AirPure 300 air purifier (order #A-55821) on March 3rd.
 It arrived yesterday but the fan makes a loud rattling noise. This is the
 second time this happens!! I want a replacement, not a refund.
-- Priya
+- Geeta
 ```
 
 > **Try this yourself:** Run it three times. Do you get exactly the same answer each time? Probably not. Now change the words of the system message a little. Does the priority change? This is your first lesson: we **measure** AI behaviour (Chapter 6). We do not trust one good-looking reply.
 
 The playground's **"View code"** button shows the exact code for what you just did. That is useful. But playground code often uses API keys. We will do better.
 
-**A worked example:** three playground runs of Priya's ticket (illustrative) gave priority high, high, then **medium**. Because of run 3, the code sets temperature to 0, fixes a schema and measures many runs.
+**A worked example:** three playground runs of Geeta's ticket (illustrative) gave priority high, high, then **medium**. Because of run 3, the code sets temperature to 0, fixes a schema and measures many runs.
 
 > **Boundary check:** the playground is for a quick taste, not a test. It uses your real quota and bill. Its default settings may differ from your code's. A real customer's ticket pasted into dev is still real customer data.
 
@@ -661,13 +661,13 @@ flowchart LR
 | **unit** | No | Every save, every pull request | The guard blocks a ticket longer than 20,000 characters |
 | **integration** | Yes | Before merge | One real call to `chat-main` returns valid JSON |
 | **eval** | Yes (costs money) | Before any change to prompts, models or search | 20 tickets × 3 runs, scored against an answer key |
-| **manual** | Yes | When a person asks for it | Stream Priya's ticket to a web page on your computer |
+| **manual** | Yes | When a person asks for it | Stream Geeta's ticket to a web page on your computer |
 
 > **Real-world scenario:** A team "improved" a prompt, and the demo looked great. Nobody ran the eval. In production, correct priorities fell from 92% to 71%. The new words made the model call almost everything "high". An eval run before merge would have caught it in ten minutes.
 
 **Enforce rules with tests, not reviews.** People forget the rule "only `settings.py` reads environment variables". A test that searches the code for `os.environ` never forgets.
 
-**A worked example:** the eval tests make 60 calls, at about 1,200 counted tokens each. That is 72,000 tokens, more than one minute of `chat-main`'s quota. Give evals their own deployment, or Priya waits behind your test.
+**A worked example:** the eval tests make 60 calls, at about 1,200 counted tokens each. That is 72,000 tokens, more than one minute of `chat-main`'s quota. Give evals their own deployment, or Geeta waits behind your test.
 
 > **Boundary check:** with 20 tickets, each ticket is worth 5 points. So the eval catches a fall from 92% to 71%, but cannot tell 92% from 90%.
 
@@ -814,7 +814,7 @@ Open ai.azure.com and your project. This table shows what each area is for, and 
 
 Here you build the first version of the copilot. It reads a ticket and fills a form.
 
-Let's finish with "Ticket Assistant" v0.1. It reads Priya's ticket and returns a **structured form**. We use **structured outputs**, so the answer always matches a JSON schema.
+Let's finish with "Ticket Assistant" v0.1. It reads Geeta's ticket and returns a **structured form**. We use **structured outputs**, so the answer always matches a JSON schema.
 
 ```python
 # src/pipeline/triage.py  (shape only)
@@ -855,7 +855,7 @@ def triage(ticket_text: str) -> dict:
     return {"status": "OK", "form": json.loads(r.choices[0].message.content)}
 ```
 
-Run it on Priya's ticket. You should get something like this:
+Run it on Geeta's ticket. You should get something like this:
 
 ```json
 {
@@ -865,7 +865,7 @@ Run it on Priya's ticket. You should get something like this:
   "issue_type": "damaged",
   "priority": "high",
   "mood": "frustrated",
-  "suggested_reply": "Hi Priya, I'm so sorry your AirPure 300 is rattling again..."
+  "suggested_reply": "Hi Geeta, I'm so sorry your AirPure 300 is rattling again..."
 }
 ```
 

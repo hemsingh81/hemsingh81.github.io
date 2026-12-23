@@ -60,7 +60,7 @@
           { say: "Every screen gets its own copy for reading.", gap: 0.4, do: (s) => { s.show("copies", "w3", "s1", "s2", "s3"); } },
           { say: "And every region may write, at the same time.", gap: 0.6, do: (s) => { s.show("r1", "r2", "pen1", "pen2"); } },
         ] },
-      { name: "Tanay's idea", draw: (d) => interview(d, `${jbox(d, "open", 522, 318, true)}${jbox(d, "box", 522, 318, false, "h")}${kling(d, "k", 570, 260)}
+      { name: "Rohan's idea", draw: (d) => interview(d, `${jbox(d, "open", 522, 318, true)}${jbox(d, "box", 522, 318, false, "h")}${kling(d, "k", 570, 260)}
           ${d.g("yes", 320, 100, `<rect x="-56" y="-70" width="112" height="140" rx="8" fill="#fff" stroke="#b9a888" stroke-width="3"/><path d="M-32 6l22 26l42 -58" stroke="#2f9a5b" stroke-width="14" fill="none" stroke-linecap="round"/>`, { c: "h" })}
           ${d.g("no", 320, 100, `<rect x="-56" y="-70" width="112" height="140" rx="8" fill="#fff" stroke="#b9a888" stroke-width="3"/><path d="M-28 -28L28 28M28 -28L-28 28" stroke="#c4553a" stroke-width="14" stroke-linecap="round"/>`, { c: "h" })}
           ${waiting(d, "win", 320, 90)}${d.g("wave", 376, 82, `<path d="M-14 24Q14 14 10 -18" stroke="#46698a" stroke-width="13" fill="none" stroke-linecap="round"/><circle cx="10" cy="-24" r="10" fill="#b97a4b"/>`, { c: "h" })}
@@ -124,7 +124,7 @@
           { by: "tanay", say: "First ask what hurts.", do: (s) => s.show("l1") },
           { by: "tanay", say: "Every pattern needs a reason, or it stays in the box.", do: (s) => s.show("l2") },
           { by: "madhavi", say: "And be strict with the plan, but kind to the people.", gap: 0.8, do: (s) => s.show("l3") },
-          { say: "Tonight, Tanay's aunt wears one necklace. And how she dances!", gap: 0.8, do: (s) => { s.hide("pieces"); s.show("dance", "k"); s.move("dance", 10, -8); } },
+          { say: "Tonight, Rohan's aunt wears one necklace. And how she dances!", gap: 0.8, do: (s) => { s.hide("pieces"); s.show("dance", "k"); s.move("dance", 10, -8); } },
           { say: "That's the story in three minutes. The full answer is on the page.", do: (s) => { s.move("dance", 0, 0); } },
         ] },
     ] };

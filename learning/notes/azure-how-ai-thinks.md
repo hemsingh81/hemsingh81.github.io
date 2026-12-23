@@ -53,9 +53,9 @@ After this chapter, you will understand tokens, prompts, structured output and e
 
 This story shows the puzzle the chapter answers: a confident reply with a number that is not in the document.
 
-It is Monday, 9:40, in AirPure's support room. Nandini shows the first copilot demo on the big screen. Sameer types: "What's the warranty on the AirPure 300?" He gets one smooth, sure sentence with a number of years in it.
+It is Monday, 9:40, in AirPure's support room. Kavya shows the first copilot demo on the big screen. Pankaj types: "What's the warranty on the AirPure 300?" He gets one smooth, sure sentence with a number of years in it.
 
-Nandini searches the 40-page warranty PDF for that number. It is not there. "So where," she asks, "did that come from?" This chapter answers her.
+Kavya searches the 40-page warranty PDF for that number. It is not there. "So where," she asks, "did that come from?" This chapter answers her.
 
 Here is a question that sounds silly but is not: **does the model "know" that Paris is the capital of France?**
 
@@ -68,7 +68,7 @@ But these patterns are very rich. So the model can:
 - summarise a contract;
 - write working Python;
 - translate Hindi to Portuguese;
-- see that Priya is annoyed, because she used two exclamation marks and the words "second time".
+- see that Geeta is annoyed, because she used two exclamation marks and the words "second time".
 
 > **Aha!** A language model does everything by answering one question again and again: **"Given all the text so far, what comes next?"** Smooth writing, reasoning, mistakes, cost and speed all come from this one loop. Remember it, and the rest of this chapter will make sense.
 
@@ -105,7 +105,7 @@ flowchart LR
 
 Where the analogy breaks: your phone *suggests* a word and waits. The model **keeps** each token and builds on it. So a wrong guess early on affects everything after it.
 
-**A real-life worked example.** Say the prompt plus Priya's ticket is 700 tokens, and the filled form is 150 (illustrative). The model reads the 700 all together in one pass, so the first token comes quickly. Each of the other 149 tokens needs its own round. Here are three of those rounds:
+**A real-life worked example.** Say the prompt plus Geeta's ticket is 700 tokens, and the filled form is 150 (illustrative). The model reads the 700 all together in one pass, so the first token comes quickly. Each of the other 149 tokens needs its own round. Here are three of those rounds:
 
 | Lap | The text ends with… | Next token |
 |---|---|---|
@@ -168,7 +168,7 @@ Models do not read letters or words. They read **tokens**: small pieces of text 
 | `AirPure` | `Air` + `Pure` | 2 |
 | `A-55821` | `A` + `-` + `558` + `21` | about 4 |
 | `rattling` | `r` + `att` + `ling` | about 3 |
-| Priya's whole ticket | — | about 80 |
+| Geeta's whole ticket | — | about 80 |
 
 (The exact split depends on the model's tokenizer, which is the part that cuts text into tokens. The counts above are illustrative.)
 
@@ -212,7 +212,7 @@ So the "harmless" addition is not small. The full method is in [Tokens and cost 
 
 ### Try it: count tokens yourself
 
-> **Try this yourself:** install `tiktoken` (OpenAI's tokenizer library) and count Priya's ticket.
+> **Try this yourself:** install `tiktoken` (OpenAI's tokenizer library) and count Geeta's ticket.
 
 ```python
 # pip install tiktoken
@@ -222,7 +222,7 @@ import tiktoken
 ticket = """Hi, I ordered the AirPure 300 air purifier (order #A-55821) on March 3rd.
 It arrived yesterday but the fan makes a loud rattling noise. This is the
 second time this happens!! I want a replacement, not a refund.
-- Priya"""
+- Geeta"""
 
 # o200k_base is the encoding used from the GPT-4o generation onwards.
 # Shape only: check which encoding your exact model uses.
@@ -241,7 +241,7 @@ Run it, then try some experiments:
 
 In production you do not need to count yourself. Every Azure OpenAI response has a `usage` object with `prompt_tokens`, `completion_tokens` and, when caching works, the number of cached tokens. **Log those numbers on every call.** (Chapter 6 shows how.)
 
-> **Mini-challenge:** for Nandini's cost dashboard, should you count tokens with `tiktoken` before each call, or read `usage` from each response?
+> **Mini-challenge:** for Kavya's cost dashboard, should you count tokens with `tiktoken` before each call, or read `usage` from each response?
 
 <details><summary>Answer</summary>
 
@@ -267,7 +267,7 @@ Modern models have big desks, often well over 100,000 tokens, and some much more
 
 Where the analogy breaks: a person sees their whole desk equally well. A model pays uneven attention. Details in the middle of a long context are easier to miss.
 
-**A real-life worked example.** One later turn in the chat about Priya's case (illustrative):
+**A real-life worked example.** One later turn in the chat about Geeta's case (illustrative):
 
 | Part | Tokens |
 |---|---|
@@ -337,7 +337,7 @@ When the model picks the next token, it does not always take the most likely one
 
 **Top-p** is a similar setting ("only consider the most likely tokens that together reach p% of the probability"). Change one of the two, not both.
 
-**A real-life worked example.** Nandini runs Priya's ticket three times at each setting (illustrative).
+**A real-life worked example.** Kavya runs Geeta's ticket three times at each setting (illustrative).
 
 - At temperature 0, priority is High, High, High.
 - At 0.9, it is High, Medium, High.
@@ -413,7 +413,7 @@ A prompt is not one block of text. In the Azure OpenAI chat API, it is a list of
 | Role | What goes in it | Who writes it | AirPure example |
 |---|---|---|---|
 | **system** (or **developer**) | The fixed rules: who you are, what to do, rules for output | You, the engineer | "You fill the AirPure support form from a customer ticket. Rules: …" |
-| **user** | The input for this request | The customer, through your app | Priya's ticket |
+| **user** | The input for this request | The customer, through your app | Geeta's ticket |
 | **assistant** | The model's earlier replies (in a chat) | The model | "Here's the draft reply…" |
 | **tool** | Results from functions the model asked to call | Your code | `{"order": "A-55821", "delivered": "2026-03-10"}` |
 
@@ -549,7 +549,7 @@ For AirPure, each field in the form comes back as a small object. The design of 
 | `value` | Only the clean value | What the screen shows |
 | `remark` | Why it gave no value, or a note | Helps the person who reviews |
 
-> **Aha!** **Three states, not two.** Say Priya wrote "order A-55821, sorry I mean A-55812". The right answer is `ABSTAINED` (no value chosen) with the remark "two order numbers". A reviewer skips a `null`, but looks carefully at an `ABSTAINED`. This one design choice stops people from sending the wrong replacement.
+> **Aha!** **Three states, not two.** Say Geeta wrote "order A-55821, sorry I mean A-55812". The right answer is `ABSTAINED` (no value chosen) with the remark "two order numbers". A reviewer skips a `null`, but looks carefully at an `ABSTAINED`. This one design choice stops people from sending the wrong replacement.
 
 Here are the same three states as a decision, with the check your code runs afterwards:
 
@@ -675,7 +675,7 @@ ChatCompletion result = client.CompleteChat(
 A ticket with **no order number**, where `orderNumber` is `None`. Handle all three states:
 
 - `None`: ask the customer.
-- `ABSTAINED`: send to Sameer with the remark.
+- `ABSTAINED`: send to Pankaj with the remark.
 - `FOUND`: check the quote, then use it.
 
 </details>
@@ -738,7 +738,7 @@ print("rattle vs refund    :", round(cosine(vectors[0], vectors[2]), 2))
 
 The first pair will score clearly higher than the second, even though they share almost no words.
 
-**A real-life worked example.** Nandini creates an embedding for "noisy fan". She keeps weekend tickets that score above 0.75 (illustrative):
+**A real-life worked example.** Kavya creates an embedding for "noisy fan". She keeps weekend tickets that score above 0.75 (illustrative):
 
 | Ticket | Score | Kept? |
 |---|---|---|
@@ -757,7 +757,7 @@ It found two tickets that keyword search would miss. It also caught one happy cu
 - **Mixing models.** Embeddings from different models are on different maps. **Never compare vectors from two different embedding models.** If you change the embedding model, create all embeddings again.
 - **Limits do not carry over.** 0.75 means different things for different embedding models. Set the limit for each model, using your own examples.
 
-> **Mini-challenge:** Sameer searches for "A-55821" using only vectors. The top result is about order A-55812. Why, and what should he use?
+> **Mini-challenge:** Pankaj searches for "A-55821" using only vectors. The top result is about order A-55812. Why, and what should he use?
 
 <details><summary>Answer</summary>
 
@@ -792,7 +792,7 @@ Hallucinations are most likely when:
 | It is asked to do exact maths or dates | "How many days since delivery?" | Do maths in **code**, not in the model ([Ch 4](#azure-agents)) |
 | Nobody checks | Anything | Check quotes and citations in code; use **groundedness detection** ([Ch 6](#azure-production)) |
 
-**A real-life worked example.** Nandini's demo question, fixed:
+**A real-life worked example.** Kavya's demo question, fixed:
 
 | | The demo | The fixed version |
 |---|---|---|
@@ -843,10 +843,10 @@ flowchart TB
 
 | The problem | The rung | AirPure example | Azure services | Chapter |
 |---|---|---|---|---|
-| Read text, return fields | 1 · Prompt + structured output | Fill the form from Priya's ticket | Azure OpenAI | 1, 2 |
+| Read text, return fields | 1 · Prompt + structured output | Fill the form from Geeta's ticket | Azure OpenAI | 1, 2 |
 | Exact data or calculations | 2 · Tools | "Is the order inside the 30-day return window?" | Azure OpenAI function calling, your APIs | 4 |
 | Answer from manuals and policies | 3 · RAG | "What does the warranty cover?" | Azure AI Search / Foundry IQ | 3 |
-| Classify, act, wait for approval | 4 · Workflow or agent | Sort the ticket, draft a reply, suggest a replacement, Sameer approves | Agent Framework, Foundry Agent Service, Copilot Studio | 4 |
+| Classify, act, wait for approval | 4 · Workflow or agent | Sort the ticket, draft a reply, suggest a replacement, Pankaj approves | Agent Framework, Foundry Agent Service, Copilot Studio | 4 |
 | Very high volume on one narrow task | 5 · Fine-tuning | Spam or not spam on 50,000 tickets a day, with a small model | Foundry fine-tuning, Azure Machine Learning | 5, 6 |
 
 > **Boundary check:** every step adds something you must run: an index to keep up to date, tools that change data, agent loops that can run without stopping. If you cannot name the measured failure that a step fixes, do not add it.
@@ -855,7 +855,7 @@ flowchart TB
 
 <details><summary>Answer</summary>
 
-(a) Step 1, with an enum. (b) Step 3: the answer is in the manual. (c) Step 4 on top of step 2: a tool checks the window in code, and Sameer approves. No fine-tuning yet.
+(a) Step 1, with an enum. (b) Step 3: the answer is in the manual. (c) Step 4 on top of step 2: a tool checks the window in code, and Pankaj approves. No fine-tuning yet.
 
 </details>
 
@@ -877,7 +877,7 @@ Fine-tuning trains a copy of a model on many examples of your inputs and perfect
 
 ## Check your understanding
 
-1. "The model remembers what Sameer told it yesterday." What is really happening?
+1. "The model remembers what Pankaj told it yesterday." What is really happening?
 
 <details><summary>Answer</summary>
 
@@ -936,8 +936,8 @@ Hidden thinking used all the allowed output tokens. Raise the limit, lower the r
 
 ## Mini-challenges
 
-1. **Token detective.** Use the `tiktoken` code to count Priya's ticket, your planned system prompt, and a typical answer. Estimate the tokens for 1,400 tickets a day for 30 days. Then look up today's prices for one model on the Azure OpenAI pricing page, and estimate the monthly cost.
-2. **Three states.** Write three versions of Priya's ticket: one with no order number, one with a clear order number, and one with two different order numbers. What should `orderNumber` be in each? (Answers: `null`, `FOUND`, `ABSTAINED`.)
+1. **Token detective.** Use the `tiktoken` code to count Geeta's ticket, your planned system prompt, and a typical answer. Estimate the tokens for 1,400 tickets a day for 30 days. Then look up today's prices for one model on the Azure OpenAI pricing page, and estimate the monthly cost.
+2. **Three states.** Write three versions of Geeta's ticket: one with no order number, one with a clear order number, and one with two different order numbers. What should `orderNumber` be in each? (Answers: `null`, `FOUND`, `ABSTAINED`.)
 3. **Dropdown hunt.** List every field in the AirPure form. Which ones can be enums? What are the options? What happens to your reports if they stay free text?
 4. **Map of meaning.** Create embeddings for ten realistic complaints (rattling, buzzing, smell, won't turn on, filter light, late delivery, wrong colour…). Which pairs are closest? Did any surprise you?
 5. **Climb the ladder.** For your own project from the big picture page, which is the **lowest** step that could work? Write one sentence on why you do not need the step above it yet.

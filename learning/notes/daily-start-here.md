@@ -144,7 +144,7 @@ timeline
   Monday : Introduction ran two minutes and attention dropped : Recorded the 15-second version three times
   Tuesday : Answer-first in the stand-up : Scrum master moves on in 10 seconds
   Wednesday : Listening-only design review : A quiet junior developer shares a caching idea
-  Thursday : Specific praise for Anita in the team channel : One private SBI suggestion
+  Thursday : Specific praise for Pooja in the team channel : One private SBI suggestion
   Friday : Client mentions manual Monday report copying : Noted as a possible automation idea
   Weekend : Scorecard review : Next focus is staying calm when a design is challenged
 ```
@@ -177,7 +177,7 @@ You say: "So you're suggesting we cache the code list in memory and refresh it o
 
 ### Thursday: one praise, one suggestion
 
-**What happened:** You give specific praise in the team channel: "Anita's error messages in the retry logic made last night's incident a 5-minute fix instead of an hour. Thank you." In private, you give one suggestion to another developer. You use the SBI method (Situation, Behaviour, Impact; see the feedback page).
+**What happened:** You give specific praise in the team channel: "Pooja's error messages in the retry logic made last night's incident a 5-minute fix instead of an hour. Thank you." In private, you give one suggestion to another developer. You use the SBI method (Situation, Behaviour, Impact; see the feedback page).
 
 ### Friday: one client idea
 
@@ -202,23 +202,18 @@ The same people appear on many Daily pages. Each person always has the same role
 | Name | Role | Where you'll meet them |
 |---|---|---|
 | **Arjun** | Senior developer who wants to become an architect | Coaching, team conflict, difficult conversations, architect case studies |
-| **Meera** | Senior developer | Architect case studies |
-| **Vikram** | Respected senior developer | Influencing and negotiation |
-| **Rahul** | Senior developer, sceptical about AI tools | Introducing change |
-| **Rohan** | Mid-level developer learning to present designs | Coaching and mentoring |
-| **Sneha** | Mid-level developer | Introducing change |
-| **Divya** | Developer who writes clever, fast code | Feedback, meetings, presence, team conflict, jargon, articulate |
-| **Ravi** | Developer who owns an API and writes ADRs | Feedback, meetings, presence, jargon, speaking clearly |
-| **Anita** | Developer who built the retry logic | Feedback, presence, start here |
-| **Pooja** | Developer who is quiet in planning | Team conflict |
-| **Kiran** | Developer who has started missing deadlines | Difficult conversations |
+| **Amit** | Respected senior developer. Owns an API and writes ADRs | Feedback, meetings, presence, jargon, influencing and negotiation |
+| **Anjali** | Senior developer who writes clever, fast code | Feedback, meetings, presence, team conflict, jargon, architect case studies |
+| **Vivek** | Senior developer, sceptical about AI tools | Introducing change |
+| **Karan** | Mid-level developer. Learns to present designs, and sometimes misses deadlines | Coaching and mentoring, difficult conversations |
+| **Pooja** | Mid-level developer. Built the retry logic, and is quiet in planning | Introducing change, feedback, presence, team conflict |
 | **Neha** | Junior developer | Coaching and mentoring |
-| **Aditya** | Junior developer, keen on new tools | Introducing change |
-| **Mohan** | Team lead in another department | Presence and personal habits |
+| **Rohan** | Junior developer, keen on new tools | Introducing change |
+| **Sandeep** | Team lead in another department | Presence and personal habits |
 | **Kavya** | Support engineer | Articulate |
-| **Sunita** | The client's product owner | Difficult conversations |
-| **Rajesh** | Client stakeholder who reads the morning report | Difficult conversations |
-| **Suresh** | Client contact you talk to on calls and by email | Articulate, meetings and updates |
+| **Sarah** | The client's product owner | Difficult conversations |
+| **John** | Client stakeholder who reads the morning report | Difficult conversations |
+| **David** | Client contact you talk to on calls and by email | Articulate, meetings and updates |
 
 ## A note on these pages
 

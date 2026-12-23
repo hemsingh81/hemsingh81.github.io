@@ -85,9 +85,9 @@ A flash sale pushes the database to its limit. Nobody can yet say why.
 
 ### Week 1, Friday 19:55: the flash sale
 
-At 20:04 Rukmini's phone buzzes on the desk next to her tea. Four minutes ago the checkout dashboard was green. Now a red bar is rising on its right side.
+At 20:04 Kiran's phone buzzes on the desk next to her tea. Four minutes ago the checkout dashboard was green. Now a red bar is rising on its right side.
 
-Vasant posts in the incident channel: "Checkout API is timing out at 30 seconds. Is the database OK?" Rukmini looks at the database CPU graph. It shows 61%.
+Amit posts in the incident channel: "Checkout API is timing out at 30 seconds. Is the database OK?" Kiran looks at the database CPU graph. It shows 61%.
 
 "It's not even busy," she types. She is right, and that is the main puzzle of this chapter.
 
@@ -97,9 +97,9 @@ It has a few thousand merchants (sellers) and many regular shoppers who wait for
 
 The size was chosen in the company's first week, when 100 DTUs looked like a lot.
 
-**Prakash Bhandari**, the CTO, has one rule for this sale: checkout under 300 ms at the 99th percentile (99 of 100 are faster), and no 3 a.m. calls. Marketing has promised 40% off electronics for one hour from 20:00.
+**Vikram**, the CTO, has one rule for this sale: checkout under 300 ms at the 99th percentile (99 of 100 are faster), and no 3 a.m. calls. Marketing has promised 40% off electronics for one hour from 20:00.
 
-**Rukmini Oak**, the on-call SRE lead (she keeps the site running), is watching the dashboards with a cup of tea. At 19:55 everything is green: checkout p99 is 180 ms and CPU is at 35%.
+**Kiran**, the on-call SRE lead (she keeps the site running), is watching the dashboards with a cup of tea. At 19:55 everything is green: checkout p99 is 180 ms and CPU is at 35%.
 
 At 20:00 the sale opens. Traffic goes from about 40 orders per second to 900.
 
@@ -111,18 +111,18 @@ timeline
     20.00 : Sale opens, orders jump from 40 to 900 per second
     20.03 : Log IO hits 100 percent, WRITELOG waits climb
     20.06 : Checkout p99 passes 4 seconds, app timeouts begin
-    20.09 : Rukmini is paged, retry storms double the load
+    20.09 : Kiran is paged, retry storms double the load
     20.15 : Data IO at 100 percent, buffer pool churns
-    20.22 : Prakash approves a scale-up from S3 to S7
+    20.22 : Vikram approves a scale-up from S3 to S7
     20.31 : Scale-up completes after a brief connection drop
     20.40 : Log IO still stuck near 100 percent on S7
   section Saturday
-    09.00 : Blameless review, Gangadhar brings the page dumps
+    09.00 : Blameless review, Rahul brings the page dumps
 ```
 
 *The bigger size helped the CPU but hardly changed the log problem. That was the first clue. The problem was the way the data was written, not the size of the server.*
 
-Rukmini's first step is the right one. Every Azure SQL Database has a view for resource use: `sys.dm_db_resource_stats`. It keeps one row every 15 seconds for about an hour.
+Kiran's first step is the right one. Every Azure SQL Database has a view for resource use: `sys.dm_db_resource_stats`. It keeps one row every 15 seconds for about an hour.
 
 ```sql
 SELECT TOP (20)
@@ -171,13 +171,13 @@ Two wait types explain what happened:
 
 The third one, **`PAGEIOLATCH_*`**, means sessions are waiting for data pages to be read from storage into memory. The buffer pool is thrashing (pages are loaded and thrown out again and again).
 
-At 20:22 Prakash approves moving from S3 to S7 (a bigger size). The change happens while the database is online, but it ends with a short connection drop as the database moves to new compute.
+At 20:22 Vikram approves moving from S3 to S7 (a bigger size). The change happens while the database is online, but it ends with a short connection drop as the database moves to new compute.
 
 Checkout gets a little better, then gets slow again, because the log is still full. The sale ends at 21:00 with about 2,300 failed checkouts and an illustrative $410,000 in lost baskets.
 
 ### Saturday 09:00: the review
 
-**Gangadhar Shenoy**, the senior DBA (database administrator), enjoys reading execution plans and page dumps (raw page contents). He starts the review with a slide that shows the definition of the `dbo.Orders` table:
+**Rahul**, the senior DBA (database administrator), enjoys reading execution plans and page dumps (raw page contents). He starts the review with a slide that shows the definition of the `dbo.Orders` table:
 
 ```sql
 CREATE TABLE dbo.Orders
@@ -195,11 +195,11 @@ CREATE TABLE dbo.Orders
 );
 ```
 
-"The primary key is a random GUID, and the primary key is clustered," Gangadhar says. "So every new order goes into a random place in the table. On Friday we did 900 random inserts a second into the middle of an 18-million-row B+ tree. We also added four or five lines each into `OrderLines`, which has the same pattern."
+"The primary key is a random GUID, and the primary key is clustered," Rahul says. "So every new order goes into a random place in the table. On Friday we did 900 random inserts a second into the middle of an 18-million-row B+ tree. We also added four or five lines each into `OrderLines`, which has the same pattern."
 
-**Vasant Purohit**, the checkout backend lead, looks uncomfortable. The table came from the company's standard service template. "The ORM (the library that maps code to tables) let the database create the key, and `NEWID()` was the example in the template. It never caused a problem in testing."
+**Amit**, the checkout backend lead, looks uncomfortable. The table came from the company's standard service template. "The ORM (the library that maps code to tables) let the database create the key, and `NEWID()` was the example in the template. It never caused a problem in testing."
 
-"Of course it didn't," Gangadhar says. "In testing, the whole table fitted in memory. Nobody did anything wrong. The default settings let us build a table whose cost only shows when it gets big. Let me show you what it costs."
+"Of course it didn't," Rahul says. "In testing, the whole table fitted in memory. Nobody did anything wrong. The default settings let us build a table whose cost only shows when it gets big. Let me show you what it costs."
 
 He shows three numbers from `sys.dm_db_index_physical_stats`:
 
@@ -223,7 +223,7 @@ Then **you**, ShopScale's new principal database architect (a very senior databa
 4. Why did a bigger size hardly help?
 5. Are we even using the right *kind* of Azure SQL? DTU or vCore? General Purpose, Business Critical or Hyperscale? Managed Instance? A VM?
 
-**Narendra Bhide**, the head of finance, adds a sixth question: "And what will each answer cost per month?"
+**Ashok**, the head of finance, adds a sixth question: "And what will each answer cost per month?"
 
 ```mermaid
 flowchart LR
@@ -336,7 +336,7 @@ The third row is the easy one to miss. A fixed-length `char(200)` takes 200 byte
 
 - **Small `nvarchar(max)` values that fit stay inside the row by default.** A `ShippingJson` of 300 bytes is stored on the data page. One of 30 KB goes to LOB pages. So rows per page then depends on the data, not on the table design. Measure `avg_record_size_in_bytes` instead of guessing.
 - **Row and page compression change the maths.** A compressed row can be much smaller than its declared size, so more rows fit on a page. The price is more CPU on every read and write. Test it on a copy before you trust the ratio.
-- **`nvarchar` uses two bytes per character.** Changing a column with only ASCII (basic English) text from `varchar` to `nvarchar` roughly doubles its bytes. That is one reason why Vasant's type mismatch in month 2 matters for more than the query plan ([Chapter 3](#db-execution-plans)).
+- **`nvarchar` uses two bytes per character.** Changing a column with only ASCII (basic English) text from `varchar` to `nvarchar` roughly doubles its bytes. That is one reason why Amit's type mismatch in month 2 matters for more than the query plan ([Chapter 3](#db-execution-plans)).
 
 ### Extents and allocation maps: how pages are handed out
 
@@ -781,7 +781,7 @@ SQL Server 2019 added `OPTIMIZE_FOR_SEQUENTIAL_KEY` to reduce exactly that. Reme
 - **Counters mix good and bad splits.** `leaf_allocation_count` also rises on an identity table. When you need only middle splits, use the `LOP_DELETE_SPLIT` Extended Events session (script 5).
 - **The busy last page is the opposite problem.** Now hundreds of users insert at once on an increasing key. The waits move from `PAGEIOLATCH` to `PAGELATCH_EX` on one page. `OPTIMIZE_FOR_SEQUENTIAL_KEY` is for that, and it is part of ShopScale's key change below.
 
-> **Mini-challenge:** two weeks after the key change, Gangadhar sees `PK_Orders` (now clustered on `OrderSeq`, an identity) with pages only 71% full, and fragmentation rising. Nobody has changed the key. What is splitting the pages?
+> **Mini-challenge:** two weeks after the key change, Rahul sees `PK_Orders` (now clustered on `OrderSeq`, an identity) with pages only 71% full, and fragmentation rising. Nobody has changed the key. What is splitting the pages?
 >
 > <details><summary>Answer</summary>
 >
@@ -985,7 +985,7 @@ You present the decision on Monday of week 2, as a short decision record:
 
   The **old on-premises SQL Server order warehouse** stays where it is for now. Moving it to Hyperscale is a job for [Chapter 10](#db-cloud-migrations).
 
-Narendra asks his question again. You give him a comparison, not exact prices. The Hyperscale setup costs several times the S3 per month.
+Ashok asks his question again. You give him a comparison, not exact prices. The Hyperscale setup costs several times the S3 per month.
 
 It is about the same as the S7 they moved to in the emergency, and far less than one more failed flash sale. He writes "illustrative" next to every number, which you like.
 
@@ -1104,7 +1104,7 @@ It creates time-ordered UUIDs that sort in order in PostgreSQL's byte-by-byte `u
 
 **The everyday analogy:** a bank passbook. A clerk never rubs out a line. A change is a new line, and the old one is crossed out. Reading is easy because all the history is there. The book just fills up faster, and someone has to tidy it (VACUUM).
 
-**A worked example: one ledger update, two outcomes.** Kamala's payout job sets `status = 'SETTLED'` on one `ledger.entries` row:
+**A worked example: one ledger update, two outcomes.** Nisha's payout job sets `status = 'SETTLED'` on one `ledger.entries` row:
 
 | | HOT update possible | HOT update not possible |
 |---|---|---|
@@ -1249,7 +1249,7 @@ GROUP BY p.object_id, i.name
 ORDER BY cached_pages DESC;
 ```
 
-`avg_free_bytes_per_page` shows Gangadhar's point clearly. On a random-key index you will see thousands of bytes of empty space in every cached page.
+`avg_free_bytes_per_page` shows Rahul's point clearly. On a random-key index you will see thousands of bytes of empty space in every cached page.
 
 ### 4. Looking inside one page
 

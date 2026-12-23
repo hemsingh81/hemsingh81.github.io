@@ -69,7 +69,7 @@ flowchart TB
 
 > **Limit:** coaching expects that the person already knows something that helps. If they have never seen the problem, your questions feel like a test. In a live incident, nobody wants GROW. Give the instruction, and coach in the debrief (the talk after).
 
-> **Mini-challenge:** coach or mentor? (a) Ravi asks how to structure his first ADR. (b) Arjun asks whether to take a tech lead role now or wait for an architect role.
+> **Mini-challenge:** coach or mentor? (a) Amit asks how to structure his first ADR. (b) Arjun asks whether to take a tech lead role now or wait for an architect role.
 
 <details><summary>Answer</summary>
 
@@ -105,37 +105,37 @@ flowchart TB
 
 ### A full GROW conversation
 
-**The situation:** Rohan, a mid-level developer, finds it hard to present designs in client meetings.
+**The situation:** Karan, a mid-level developer, finds it hard to present designs in client meetings.
 
 > **Goal**
 > You: "What would you like to get better at?"
-> Rohan: "Presenting designs without getting nervous and losing the client."
+> Karan: "Presenting designs without getting nervous and losing the client."
 >
 > **Reality**
 > You: "What happens now when you present?"
-> Rohan: "I start explaining the details, the client asks a question I didn't expect, and I lose track."
+> Karan: "I start explaining the details, the client asks a question I didn't expect, and I lose track."
 > You: "What have you tried?"
-> Rohan: "Preparing more slides."
+> Karan: "Preparing more slides."
 >
 > **Options**
 > You: "What could you do differently?"
-> Rohan: "Maybe start with the main point? Practise the questions they might ask?"
+> Karan: "Maybe start with the main point? Practise the questions they might ask?"
 > You: "What else?"
-> Rohan: "I could present to the team first."
+> Karan: "I could present to the team first."
 >
 > **Will**
 > You: "Which will you try for Thursday's review?"
-> Rohan: "I'll open with the recommendation in one sentence, and do a 10-minute dry run with you on Wednesday."
+> Karan: "I'll open with the recommendation in one sentence, and do a 10-minute dry run with you on Wednesday."
 > You: "Great. Book the slot."
 
-**Why it works:** Rohan made his own plan, so it feels like his. You only asked questions.
+**Why it works:** Karan made his own plan, so it feels like his. You only asked questions.
 
 **Special cases:**
 
 - **They go straight to Options** ("I'll just do more slides"). Go back: "Before we pick, what happens now?" If you skip Reality, you solve the wrong problem.
-- **Will without a date is only a wish.** Rohan's plan works because it names Wednesday and Thursday.
+- **Will without a date is only a wish.** Karan's plan works because it names Wednesday and Thursday.
 
-> **Mini-challenge:** find the mistake. You: "What would you like to get better at?" Rohan: "Presenting." You: "Have you thought about opening with the recommendation?"
+> **Mini-challenge:** find the mistake. You: "What would you like to get better at?" Karan: "Presenting." You: "Have you thought about opening with the recommendation?"
 
 <details><summary>Answer</summary>
 
@@ -185,7 +185,7 @@ quadrantChart
 4. **Do not take the task back** when they find it hard. Ask GROW questions instead.
 5. **Give the credit publicly** when they succeed.
 
-**A worked example: before and after.** Delegating to Ravi:
+**A worked example: before and after.** Delegating to Amit:
 
 - **Before:** "Can you add a cache to the reporting endpoint with a five-minute expiry?"
 - **After:** "Own the reporting API's month-end speed. Goal: under 2 seconds. You choose the approach; check with me before changing the data contract or adding cost. Check-ins Tuesday and Friday for two weeks."
@@ -243,7 +243,7 @@ quadrantChart
 
 ### Scenario 3: Feedback while coaching
 
-**The situation:** Rohan presented his design (from the GROW example above). It went better, but he still hurried through the risks.
+**The situation:** Karan presented his design (from the GROW example above). It went better, but he still hurried through the risks.
 
 > "That was a real step up. Opening with the recommendation landed well. The client got it immediately. One thing to try next time: you moved quickly past the risks slide. Pausing there and asking 'Any concerns about these?' would show confidence. How did it feel from your side?"
 

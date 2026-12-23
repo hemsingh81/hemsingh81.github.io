@@ -284,9 +284,9 @@ var delivered = changed with { To = ParcelStatus.Delivered }; // copy with one c
 | `ToString` prints everything | A record with a token or personal data leaks it into logs | Override `PrintMembers`, or keep secrets out of records |
 | Records as EF Core entities | Value equality conflicts with how the change tracker identifies objects | Keep entities as classes. Use records for DTOs |
 
-**ParcelPath in practice.** Devika Menon's retailer integrations team publishes contracts for 40-odd retailers. They changed the contracts to `sealed record` types. Tests became simpler, because you can compare the whole object. `System.Text.Json` reads positional records through their constructor.
+**ParcelPath in practice.** Divya's retailer integrations team publishes contracts for 40-odd retailers. They changed the contracts to `sealed record` types. Tests became simpler, because you can compare the whole object. `System.Text.Json` reads positional records through their constructor.
 
-One problem appeared. A record held a retailer's webhook secret. The generated `ToString` printed the secret in a log line. Now Harshad Vyas reviews any record that holds a secret-like property.
+One problem appeared. A record held a retailer's webhook secret. The generated `ToString` printed the secret in a log line. Now Sanjay reviews any record that holds a secret-like property.
 
 **What great candidates add:**
 - Records are about **meaning**, not speed. A `record struct` avoids allocations. A `record class` does not.
@@ -355,7 +355,7 @@ Since .NET 9, `System.Text.Json` can respect these marks. You opt in with `JsonS
 
 After you turn it on, always run `dotnet ef migrations add`. Read the result before anyone releases it.
 
-**Rolling it out at ParcelPath.** New templates have had `<Nullable>enable</Nullable>` since .NET 6. But four of ParcelPath's older services are older than that. The plan you agreed with Sumedha Bhosle:
+**Rolling it out at ParcelPath.** New templates have had `<Nullable>enable</Nullable>` since .NET 6. But four of ParcelPath's older services are older than that. The plan you agreed with Kavita:
 
 1. First set `<Nullable>warnings</Nullable>`. The compiler warns about unsafe use of values, and you do not need to add any marks yet.
 2. Add marks to the types at the edges (API contracts, messages, options classes). Turn on `enable` project by project. Start with projects that depend on no others, so each one is marked before the projects that use it.
@@ -635,7 +635,7 @@ This is **thread pool starvation** (no free threads). The fix is async all the w
 
 A simple comparison: every waiter now stands at the kitchen door and waits for their own order. But the chef needs a waiter to carry the food out. The restaurant hires one extra waiter now and then. The queue at the door grows faster than that.
 
-**The ParcelPath opening incident.** In your first week, Prachi Naik made a small change. It put a blocking call on an async path in the tracking API. A carrier-status lookup returned a `Task`. A synchronous helper read it with `.Result`.
+**The ParcelPath opening incident.** In your first week, Neha made a small change. It put a blocking call on an async path in the tracking API. A carrier-status lookup returned a `Task`. A synchronous helper read it with `.Result`.
 
 - The code review passed. The tests passed. Nothing in the pipeline looked for this pattern.
 - At the busy evening time, p99 latency (99 out of 100 requests are faster than this) on the tracking API reached **14 seconds**. The target was **300 ms**. CPU was at about 20%.
@@ -878,7 +878,7 @@ A `BackgroundService` is a singleton, so the same rule applies. Create a scope f
 - **Keyed services** (.NET 8+): `AddKeyedSingleton<ICarrierClient, CarrierAClient>("carrier-a")` and `[FromKeyedServices("carrier-a")]`. They replace your own factory code when you want "one class per carrier".
 - `ValidateOnBuild` checks at start-up that every registered service **can** be created. You find missing registrations before the first request, not at 3 a.m.
 - Pooled contexts (`AddDbContextPool`) reset their state between uses. But they can keep anything you add yourself, such as a tenant field: see [pooled DbContext keeps the previous tenant](#sa-m10/h-q464-pooled-dbcontext-keeps-the-previous-tenant).
-- Yatin Shirodkar's team added a test. It builds the production service provider with validation on. The build fails if anyone adds a captive dependency again.
+- Deepak's team added a test. It builds the production service provider with validation on. The build fails if anyone adds a captive dependency again.
 
 **Red flags:**
 - "Make the `DbContext` a singleton for performance."
@@ -1363,7 +1363,7 @@ Each query took a few milliseconds. But there were more than a hundred round tri
 
 - **Logs**: in development, `optionsBuilder.LogTo(Console.WriteLine, LogLevel.Information)` shows every statement. The `Microsoft.EntityFrameworkCore.Database.Command` log category does too.
 - **Traces**: the SQL client instrumentation in OpenTelemetry shows one span (one timed step) per command. A request with 120 child database spans is easy to see in the end-to-end transaction view. The tracing setup is covered in [OpenTelemetry end to end](#sre-otel).
-- **Tests**: Yatin Shirodkar's team added a `DbCommandInterceptor` to integration tests. It counts commands. A test fails if the tracking page sends more than three. The fix below took the page from 120 queries to 3.
+- **Tests**: Deepak's team added a `DbCommandInterceptor` to integration tests. It counts commands. A test fails if the tracking page sends more than three. The fix below took the page from 120 queries to 3.
 
 **Fixing it:**
 
@@ -1447,12 +1447,12 @@ dotnet ef migrations bundle --self-contained -r linux-x64 -o efbundle   # one ex
 **Why not `Database.Migrate()` at start-up?** It is handy in development. In production at ParcelPath's size, it mixes three things that should be separate:
 
 1. **Concurrency.** Twenty replicas start together and all try to migrate. EF Core 9 and later take a database lock while applying migrations, which stops damage. But replicas still wait in line. A slow migration then means slow, failing start-up across all of them: see [start-up migrations crash-loop 24 replicas](#sa-m10/h-q473-start-up-migrations-crash-loop-24-replicas).
-2. **Permissions.** The app's identity would always need rights to change the structure (DDL rights: `ALTER`, `CREATE`) on the production database. Harshad Vyas is right to refuse this.
+2. **Permissions.** The app's identity would always need rights to change the structure (DDL rights: `ALTER`, `CREATE`) on the production database. Sanjay is right to refuse this.
 3. **Review.** Nobody sees the SQL before it runs.
 
 Since EF Core 9, `Migrate` and `dotnet ef database update` also **throw** an error if the model has changes with no migration. This catches a forgotten `migrations add` before it reaches a database.
 
-**ParcelPath's pipeline**, owned by Tushar Jadhav:
+**ParcelPath's pipeline**, owned by Manoj:
 
 ```mermaid
 flowchart LR
@@ -1650,10 +1650,10 @@ gantt
 
 **What "end of support" means in practice.** No more security patches. The next security hole in Kestrel, `System.Text.Json` or the TLS stack stays open on those 11 services. Auditors and retailers' security questionnaires ask about it. Base images for the old version get no more fixes. So even building the container again does not help.
 
-**The plan you gave Shirish Kamble:**
+**The plan you gave Vikram:**
 
 1. **Move to .NET 10 LTS** for all services. It is supported for nearly two more years, and the other 29 services already run it.
-2. **Order by risk**: services open to the internet first, then internal background workers. Do them in small groups with Tushar Jadhav's pipelines, one service per pull request.
+2. **Order by risk**: services open to the internet first, then internal background workers. Do them in small groups with Manoj's pipelines, one service per pull request.
 3. **Freeze before peak**: you joined on 1 December, and peak week starts on 15 December. Upgrades not finished by about 10 December wait until January. Until then, protect them in other ways (WAF rules, less network access).
 4. **Stay patched**: the monthly patch means building again on a new base image tag. Automate it, so "supported" stays true.
 

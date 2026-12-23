@@ -50,9 +50,9 @@ The questions are grouped into four parts:
 
 ## How principal-level data platform answers differ
 
-A senior data engineer knows how to build the pipeline. A principal knows **which pipelines the business really needs, how fresh, at what cost, with what guarantees, and who owns them when they break**. Bharat Ketkar, OmniRetail's Chief Data Officer, says this when he interviews architects:
+A senior data engineer knows how to build the pipeline. A principal knows **which pipelines the business really needs, how fresh, at what cost, with what guarantees, and who owns them when they break**. Vikram, OmniRetail's Chief Data Officer, says this when he interviews architects:
 
-> **Bharat:** "I don't need someone who can recite the Spark config reference. I need someone who can tell the board why our numbers are right, what they cost, and what we're deliberately *not* building this year."
+> **Vikram:** "I don't need someone who can recite the Spark config reference. I need someone who can tell the board why our numbers are right, what they cost, and what we're deliberately *not* building this year."
 
 | Lens | Senior answer | Principal answer |
 |---|---|---|
@@ -86,7 +86,7 @@ Interviewers at this level usually look for four things:
 1. **How it works, not sales words.** When you say "exactly-once" or "incremental", can you name the key, the version column, the log and the checkpoint that make it true?
 2. **Depth when asked:** when the interviewer pushes on one part, can you go down to the LSN (log position), the replication slot, the Delta commit, the capacity unit?
 3. **Being practical:** did you order the work so the biggest risk or cost is handled first, and did you avoid adding more than needed?
-4. **Communication:** could both Bharat and a new junior engineer follow you?
+4. **Communication:** could both Vikram and a new junior engineer follow you?
 
 Each question below has a **Short answer**, a **Full answer** with OmniRetail diagrams, **What great candidates add**, **Red flags**, and two or three **Interviewer follow-ups** with answers.
 
@@ -110,7 +110,7 @@ Every lane loads raw change events into bronze. It applies them to silver with a
 
 **Full answer:**
 
-Start where Umesh Bendre, the DBA, starts: what will this do to my production databases? In [Chapter 2](#de-oltp-ingestion) the hourly `SELECT * FROM Orders` locked production and still missed deleted rows. Log-based CDC fixes both. It reads the transaction log, not the tables, and the log records deletes.
+Start where Suresh, the DBA, starts: what will this do to my production databases? In [Chapter 2](#de-oltp-ingestion) the hourly `SELECT * FROM Orders` locked production and still missed deleted rows. Log-based CDC fixes both. It reads the transaction log, not the tables, and the log records deletes.
 
 But CDC is not free. SQL Server CDC writes every change a second time into change tables. PostgreSQL logical replication keeps WAL (the log) on disk until the reader confirms it.
 
@@ -202,7 +202,7 @@ SQL Server's CDC cleanup job deletes change rows after a set time (about three d
 
 **What great candidates add:**
 
-- They put the DBA's worries first and give Umesh **numbers to watch**. These are log growth per hour, slot lag in bytes and capture job delay. They also give an off switch (drop the slot) with a written way to take the snapshot again.
+- They put the DBA's worries first and give Suresh **numbers to watch**. These are log growth per hour, slot lag in bytes and capture job delay. They also give an off switch (drop the slot) with a written way to take the snapshot again.
 - They make the control table the main product: lane, keys, ordering column, SLA (promised freshness), owner, contract link, PII (personal data) flag. Adding table 501 is a pull request, not a project.
 - They notice that the managed options keep changing. Lakeflow Connect's query-based database connectors became GA in May 2026, and a PostgreSQL CDC pipeline reached Beta in November 2026. Fabric Copy job CDC became GA in September 2026. Check the "build it yourself" lane again every six months.
 
@@ -213,13 +213,13 @@ SQL Server's CDC cleanup job deletes change rows after a set time (about three d
 - No plan for the first snapshot, the move from snapshot to stream, or a new snapshot after a log has been cut.
 - Not knowing that an unused PostgreSQL replication slot can fill the server's disk.
 
-**Interviewer follow-up:** *Umesh says CDC will slow down order processing. How do you answer him?*
+**Interviewer follow-up:** *Suresh says CDC will slow down order processing. How do you answer him?*
 
 **Answer:** With a test, not an opinion. On a copy the size of production, run the peak order load with CDC on and off. Measure transaction delay, how fast the log is written and storage growth.
 
 SQL Server CDC does add writes. Change Tracking is lighter where we only need keys. On PostgreSQL the cost is mostly keeping WAL.
 
-Then agree a rule: if slot lag passes a limit that Umesh sets, the platform drops the slot and takes a new snapshot later, and production wins. A DBA who holds the off switch stops being against you.
+Then agree a rule: if slot lag passes a limit that Suresh sets, the platform drops the slot and takes a new snapshot later, and production wins. A DBA who holds the off switch stops being against you.
 
 **Interviewer follow-up:** *A hot table has 2 billion rows. How do you take its initial snapshot without a 20-hour lock or a 20-hour gap?*
 
@@ -462,7 +462,7 @@ def prices_clean():
 
 > **Try this yourself:** Take your largest gold table. For each number column, write its unit. If you cannot fill the list from the catalog in ten minutes, you have the same risk OmniRetail had. Contracts and unit metadata are covered in [Chapter 8](#de-quality-governance); the "why" of contracts is in [Data contracts: an API for data](#ea-data-ai/h-data-contracts-an-api-for-data).
 
-**Gold: versions, not surprises.** `gold.fact_sales` has a published schema. A breaking change creates `fact_sales_v2` next to v1. There is a time to move over, and a removal date agreed with Shubhangi Nerurkar's BI team.
+**Gold: versions, not surprises.** `gold.fact_sales` has a published schema. A breaking change creates `fact_sales_v2` next to v1. There is a time to move over, and a removal date agreed with Anita's BI team.
 
 **What great candidates add:**
 
@@ -480,7 +480,7 @@ def prices_clean():
 
 **Answer:** The sender (producer) owns the contract and its versions. The platform team owns enforcement and quarantine. The ERP team's change cannot merge if it fails the contract check.
 
-If something gets through, the pipeline quarantines the data, pages the sender's on-call person and marks the affected gold tables as stale (out of date). Kalpana Bhonsle's governance council decides disagreements about ownership.
+If something gets through, the pipeline quarantines the data, pages the sender's on-call person and marks the affected gold tables as stale (out of date). Rekha's governance council decides disagreements about ownership.
 
 **Interviewer follow-up:** *Upstream drops a column that gold depends on. What does your pipeline do?*
 
@@ -504,7 +504,7 @@ Gold totals without personal data are kept. A ledger (record book) notes each st
 
 **Full answer:**
 
-Kalpana Bhonsle, the privacy lead, states the requirement:
+Rekha, the privacy lead, states the requirement:
 
 - reply without unnecessary delay and within the legal time limit. Under UK GDPR, this is one month, longer in some cases. The DPO, the data protection officer, confirms the exact duty,
 - erase or anonymise personal data unless there is a lawful reason to keep it,
@@ -619,7 +619,7 @@ If a regulator says even the key must not be linkable, we can give the erased cu
 
 **Answer:** The process checks a register of legal holds before it acts. A hold pauses erasure for the held data, records the reason and the legal basis, and tells the person asking as the law requires.
 
-Kalpana and the legal team decide this, not the pipeline. When the hold ends, the request continues automatically from the queue.
+Rekha and the legal team decide this, not the pipeline. When the hold ends, the request continues automatically from the queue.
 
 **Interviewer follow-up:** *Why not just encrypt each customer's data with their own key and delete the key?*
 
@@ -633,7 +633,7 @@ I would use a key per customer only for unstructured items such as uploaded docu
 
 ## Part B · Platform trade-offs and migrations
 
-### Q43. Bharat asks you to choose between Databricks, Snowflake and Fabric for OmniRetail. Make the call.
+### Q43. Vikram asks you to choose between Databricks, Snowflake and Fabric for OmniRetail. Make the call.
 
 > **The idea:** Choose a platform by the work, the team's skills, governance and the cost of leaving. A long feature list isn't a reason.
 
@@ -680,7 +680,7 @@ quadrantChart
   Synapse today: [0.4, 0.4]
 ```
 
-The decision steps I would take Bharat through:
+The decision steps I would take Vikram through:
 
 ```mermaid
 flowchart TB
@@ -695,7 +695,7 @@ flowchart TB
 
 **Why not Fabric alone?** It is a good single platform for a team that mostly uses T-SQL. For OmniRetail the risk is the capacity model under heavy engineering. Background jobs are smoothed over 24 hours.
 
-So a few very large Spark backfills can use up future capacity and push it into throttling. Throttling then delays or rejects the **interactive** dashboard queries that Shubhangi cares about. You can manage this with separate capacities, on-demand billing for Spark (preview at the time of writing) or surge protection, but it is extra design work.
+So a few very large Spark backfills can use up future capacity and push it into throttling. Throttling then delays or rejects the **interactive** dashboard queries that Anita cares about. You can manage this with separate capacities, on-demand billing for Spark (preview at the time of writing) or surge protection, but it is extra design work.
 
 **Why not Snowflake?** Nothing is wrong with it, and OmniRetail already runs it: the UK finance team closes the month on it. Moving that close is a risk with no gain this year, so it stays, and is reviewed at month 17.
 
@@ -707,7 +707,7 @@ But OmniRetail already has Spark code, a Databricks team and many Power BI repor
 - the 40 queries of the 7:00 AM dashboard,
 - the vector sync (keeping the search index up to date).
 
-Run each on the candidates for two weeks, with each vendor's best-practice settings. Measure cost per run, p95 delay (95% of runs are faster) and engineering hours to build. Swati Mhatre owns the cost model. No list prices go into the slides, only measured use.
+Run each on the candidates for two weeks, with each vendor's best-practice settings. Measure cost per run, p95 delay (95% of runs are faster) and engineering hours to build. Seema owns the cost model. No list prices go into the slides, only measured use.
 
 **What great candidates add:**
 
@@ -1051,7 +1051,7 @@ The contract for `gold.fact_sales` names the earlier sources, so the chain is wr
 
 ## Part C · Data pipelines for AI
 
-### Q48. Abhay's product search index `products-v1` holds about 400,000 products as about 2.43 million chunks, and today it's rebuilt every night by re-embedding everything. Design incremental vector sync that would still hold if the marketplace grew to 50 million products.
+### Q48. Nikhil's product search index `products-v1` holds about 400,000 products as about 2.43 million chunks, and today it's rebuilt every night by re-embedding everything. Design incremental vector sync that would still hold if the marketplace grew to 50 million products.
 
 > **The idea:** Rebuilding everything wastes work when little changes. Feed only the changes, and embed only text that is new.
 
@@ -1198,7 +1198,7 @@ Measure freshness from start to end with test updates (canaries). Show an "as of
 
 **Full answer:**
 
-Abhay Kolhatkar's first idea was "sync faster". That helps, but no sync is fast enough for a price that changes at midnight while 2,000 customers are chatting. The fix is in the design:
+Nikhil's first idea was "sync faster". That helps, but no sync is fast enough for a price that changes at midnight while 2,000 customers are chatting. The fix is in the design:
 
 ```mermaid
 sequenceDiagram
@@ -1436,7 +1436,7 @@ If the receipts were written, each step is a simple lookup, not an investigation
 
 ## Part D · FinOps and reliability
 
-### Q52. Swati shows you a $60K/month data compute bill that climbed from about $22K in four months. Nobody can say why. Walk me through the forensics.
+### Q52. Seema shows you a $60K/month data compute bill that climbed from about $22K in four months. Nobody can say why. Walk me through the forensics.
 
 > **The idea:** You can't cut a cost you can't explain. First link each cost to a job and an owner.
 
@@ -1483,7 +1483,7 @@ ORDER BY dbus_30d DESC
 LIMIT 50;
 ```
 
-Join to the list-prices system table for an estimate. But take the real money figures from Azure Cost Management, which shows OmniRetail's actual contract. Anything without a tag goes into an "unallocated" group, which Swati reports every week until it is near zero.
+Join to the list-prices system table for an estimate. But take the real money figures from Azure Cost Management, which shows OmniRetail's actual contract. Anything without a tag goes into an "unallocated" group, which Seema reports every week until it is near zero.
 
 **Steps 2 and 3, rank and diagnose.** The illustrative breakdown OmniRetail found:
 
@@ -1536,7 +1536,7 @@ If a rule causes real trouble for a good reason, change the rule. Rules that eve
 
 ---
 
-### Q53. Bharat wants each domain team to pay for its data platform usage. Design chargeback.
+### Q53. Vikram wants each domain team to pay for its data platform usage. Design chargeback.
 
 > **The idea:** Teams change behaviour when they see their own cost. Show it first, and charge only when they trust the numbers.
 
@@ -1637,8 +1637,8 @@ The first three products:
 
 | Data product | Consumer | SLIs | Target (agreed, illustrative) |
 |---|---|---|---|
-| `gold.fact_sales` | Shubhangi's 7:00 AM executive dashboard | Ready time; drift vs source control totals; blocking checks | Checked by 06:30 on 99% of days, with zero drift |
-| `products-v2` index | Abhay's chatbot | End-to-end searchable lag from the canary (Q49) | 99% of price and stock changes within 5 minutes; description edits within 60 minutes |
+| `gold.fact_sales` | Anita's 7:00 AM executive dashboard | Ready time; drift vs source control totals; blocking checks | Checked by 06:30 on 99% of days, with zero drift |
+| `products-v2` index | Nikhil's chatbot | End-to-end searchable lag from the canary (Q49) | 99% of price and stock changes within 5 minutes; description edits within 60 minutes |
 | Loyalty points balance | App and stores | Balance lag after a purchase | 99% within 5 minutes |
 
 **Measure from the user side.** Freshness means the table was **ready for users**, shown by a ready flag that the pipeline writes after its checks pass. It is not the time the job started. Completeness compares with control totals from the source (Q40).
@@ -1647,7 +1647,7 @@ Correctness counts only **blocking** checks. All of these feed one `ops.slo_even
 
 **Alert on deadlines, not failures.** Airflow 3 replaced SLAs with Deadline Alerts. Lakeflow Jobs and ADF have their own alerts for long runs. The alert that matters is "fact_sales will not be checked by 06:30", sent early enough to act. It is not "a task failed", because a retry may succeed.
 
-**Error budget rule.** If a product uses up its budget in a quarter, new feature work on its pipeline stops until the reliability fixes are done. Bharat signs this rule, because it is a choice between features and reliability that only the business can make.
+**Error budget rule.** If a product uses up its budget in a quarter, new feature work on its pipeline stops until the reliability fixes are done. Vikram signs this rule, because it is a choice between features and reliability that only the business can make.
 
 The wider SLO method is covered in the [Observability and SRE track](#sre-story).
 
@@ -1664,7 +1664,7 @@ The wider SLO method is covered in the [Observability and SRE track](#sre-story)
 
 **Interviewer follow-up:** *The budget for `fact_sales` is spent in February. Sales wants a new metric next week. What happens?*
 
-**Answer:** The rule says reliability first, and Bharat agreed it early. So the new metric waits, unless he makes an exception. In practice, I would show why the days were late and the plan to fix it. I would estimate when the budget recovers. I would also offer the metric as a separate table with no SLO, if it does not touch the critical path.
+**Answer:** The rule says reliability first, and Vikram agreed it early. So the new metric waits, unless he makes an exception. In practice, I would show why the days were late and the plan to fix it. I would estimate when the budget recovers. I would also offer the metric as a separate table with no SLO, if it does not touch the critical path.
 
 **Interviewer follow-up:** *Why 99% and not 99.9%?*
 
@@ -1744,18 +1744,18 @@ sequenceDiagram
 | A runbook that said "rerun from step 1" | The operator did exactly what it said; the procedure had been split in two to limit log growth, so a rerun was no longer safe |
 | No freshness indicator | Viewers couldn't tell the numbers were suspect |
 
-Dinesh Lokhande wrote these jobs six years earlier. They ran reliably for a long time when the business was smaller. In the review he knew the most about how they worked, and he shared ownership of half the actions. That is what "without blame" looks like in practice.
+Rahul wrote these jobs six years earlier. They ran reliably for a long time when the business was smaller. In the review he knew the most about how they worked, and he shared ownership of half the actions. That is what "without blame" looks like in practice.
 
 **Actions:**
 
 | Action | Owner | Due |
 |---|---|---|
-| Idempotent loads: `replaceWhere` by business date or MERGE on keys | Vrushali Dandekar | Week 2 |
-| Readiness flag written after checks; dashboard refresh triggered by it | Shubhangi Nerurkar and Vrushali | Week 3 |
-| Page on deadline risk at 06:15, not email on failure | Vrushali | Week 1 |
-| "Data as of" and completeness banner on the dashboard | Shubhangi | Week 2 |
-| Land raw files in bronze first, so a rerun never needs the source or tempdb again | Dinesh and you | Week 2 |
-| Rewrite the rerun runbook, linked from the page | Dinesh Lokhande | Week 1 |
+| Idempotent loads: `replaceWhere` by business date or MERGE on keys | Nisha | Week 2 |
+| Readiness flag written after checks; dashboard refresh triggered by it | Anita and Nisha | Week 3 |
+| Page on deadline risk at 06:15, not email on failure | Nisha | Week 1 |
+| "Data as of" and completeness banner on the dashboard | Anita | Week 2 |
+| Land raw files in bronze first, so a rerun never needs the source or tempdb again | Rahul and you | Week 2 |
+| Rewrite the rerun runbook, linked from the page | Rahul | Week 1 |
 
 The rewrite that is safe to repeat, in Spark SQL:
 
@@ -1770,7 +1770,7 @@ Run it once or five times; the day's result is the same.
 **What great candidates add:**
 
 - They separate actions that **find** the problem, **reduce the damage** and **prevent** it. They fix finding first, because it is cheapest.
-- They agree with Shubhangi **early** what the dashboard does when data is not ready: show yesterday's figures with a clear "not yet updated" banner, not partial figures.
+- They agree with Anita **early** what the dashboard does when data is not ready: show yesterday's figures with a clear "not yet updated" banner, not partial figures.
 
 **Red flags:**
 
@@ -1781,7 +1781,7 @@ Run it once or five times; the day's result is the same.
 
 **Interviewer follow-up:** *Would you rather the dashboard be late or wrong?*
 
-**Answer:** Late and clearly labelled, every time, for executive numbers. A late dashboard costs an hour. A wrong one costs trust, which takes months to rebuild. But Shubhangi owns the product, so it is her decision. The right step is to agree it before the next incident, not during it.
+**Answer:** Late and clearly labelled, every time, for executive numbers. A late dashboard costs an hour. A wrong one costs trust, which takes months to rebuild. But Anita owns the product, so it is her decision. The right step is to agree it before the next incident, not during it.
 
 **Interviewer follow-up:** *How do you know the actions worked?*
 
@@ -1836,7 +1836,7 @@ Records within the 30-minute limit are always processed. Later ones may be dropp
 
 **Batch side.** The daily gold build calculates the last 7 business days again on every run, with `REPLACE WHERE sale_date >= current_date() - 7`. A shop that comes back online on day 3 uploads its sales, and the next run corrects those days.
 
-That window is a **promise**: Shubhangi's dashboard labels the last 7 days "provisional".
+That window is a **promise**: Anita's dashboard labels the last 7 days "provisional".
 
 It works on top of [Chapter 5](#de-delta-streaming)'s hourly recalculation of the last 48 hours for the store-pulse stream, which covers outages of a few hours. The daily 7-day window covers outages of up to three days.
 
@@ -1936,7 +1936,7 @@ At principal level, the questions you ask are also judged:
 | 6 | [Chapter 7, vector pipelines](#de-vector-pipelines) | Q48, Q49, Q50 and Q51 |
 | 7 | [Chapter 8, quality, governance and FinOps](#de-quality-governance) | Q47, Q52, Q53 and Q54 |
 | 8 | [Tier 1](#de-interview-tier1) and [Tier 2](#de-interview-tier2) | Rapid-fire, one minute per answer |
-| 9 | This page | Q55 as a full mock postmortem with a friend playing Bharat |
+| 9 | This page | Q55 as a full mock postmortem with a friend playing Vikram |
 
 Related tracks: see the Databases track for [CDC and migrations](#db-cloud-migrations) and the Messaging track for [delivery semantics](#messaging-delivery). See Enterprise Architecture for [data governance](#ea-data-ai) and [FinOps](#ea-finops). See Security for [managed identity](#sec-managed-identity). Every pipeline in this page should use it instead of secrets.
 

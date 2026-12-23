@@ -78,11 +78,11 @@ These words help you talk about copies that live apart.
 
 **Monday, 15:40. A forest camp above Uttarkashi, 2,300 metres high.**
 
-The road ended two hours ago. Nachiket carries the jar in his backpack, and it rattles at each step. Everybody wears two pairs of socks.
+The road ended two hours ago. Rohan carries the jar in his backpack, and it rattles at each step. Everybody wears two pairs of socks.
 
 *Van Rakshak* means forest guard. The camp has a stove, twelve beds and a notice board. On the board hangs a photo of a langur, a large grey monkey with a black face. Under it, somebody has written: *THE INSPECTOR. He checks every bag. Wanted for phone 17.*
 
-"He took it on day three, at 12:20," says Janardan Negi, the field head. He has a white moustache and very straight shoulders. "He looked at the screen for a long time. Then he climbed that tree. We sang to him. It didn't help."
+"He took it on day three, at 12:20," says John, the field head. He has a white moustache and very straight shoulders. "He looked at the screen for a long time. Then he climbed that tree. We sang to him. It didn't help."
 
 He pours tea for everyone and explains the work.
 
@@ -92,7 +92,7 @@ Every five years, the forest is counted. Guards walk in pairs to a **plot**, a m
 
 He calls two guards. They worked in the same plot on the first Tuesday, side by side. "I took trees 1 to 30," says the older one. "He took 31 to 60. In the evening, on the ridge, we both had a green tick."
 
-"And the next morning?" asks Lopamudra.
+"And the next morning?" asks Nisha.
 
 "Thirty trees," says the older one. "His."
 
@@ -111,17 +111,17 @@ These are the numbers of the count.
 | Trees missing after the first week | **25,680** |
 | Error messages in the first week | 0 |
 
-"214 pairs times 120 trees is 25,680," says Dhananjay. "So for each of these pairs, one person's whole day is gone."
+"214 pairs times 120 trees is 25,680," says Manoj. "So for each of these pairs, one person's whole day is gone."
 
-"Since day six, each pair uses only one phone," says Janardan. "Nothing is lost now. But they do 150 trees a day, not 240. The rain won't wait."
+"Since day six, each pair uses only one phone," says John. "Nothing is lost now. But they do 150 trees a day, not 240. The rain won't wait."
 
-Nachiket has been in love with something new since this morning. "CRDTs!" he says. "Data that merges itself. We put everything in CRDTs, and it's solved."
+Rohan has been in love with something new since this morning. "CRDTs!" he says. "Data that merges itself. We put everything in CRDTs, and it's solved."
 
-"What happens if one guard writes *spruce* and the other writes *deodar* for the same tree?" asks Gargi.
+"What happens if one guard writes *spruce* and the other writes *deodar* for the same tree?" asks Sunita.
 
 He opens his mouth, and closes it again.
 
-Maitreyi asks for four promises that can be tested in the camp.
+Shweta asks for four promises that can be tested in the camp.
 
 | When... | the system must... | measured by... |
 |---|---|---|
@@ -261,7 +261,7 @@ Here's the first Tuesday, for one pair and one plot.
 
 So whoever reaches the ridge first loses.
 
-"The slower walker wins," says Tukaram. "In my whole life, I've never seen that rule."
+"The slower walker wins," says Suresh. "In my whole life, I've never seen that rule."
 
 ### The war room
 
@@ -270,23 +270,23 @@ The camp has no internet, only one stone outside with a weak signal. But it has 
 ```plaintext
 forest radio, channel 4                              Monday, 18:05
 
-janardan.n     field office, do you hear the camp? over
+john           field office, do you hear the camp? over
 field-office   loud and clear. how are the socks? over
-janardan.n     warm. question. where are my trees? over
+john           warm. question. where are my trees? over
 field-office   the server shows no error since day one. over
-tukaram.s      no error is not the same as no loss. over
-nachiket.p     maybe the clocks. some phones are three hours wrong. over
+suresh         no error is not the same as no loss. over
+rohan          maybe the clocks. some phones are three hours wrong. over
 field-office   yes! 380 phones have a wrong clock. over
-lopamudra.b    does the server look at the phone's clock at all? over
+nisha          does the server look at the phone's clock at all? over
 field-office   ...I'd have to ask. over
-dhananjay.r    each day with one phone costs 90 trees for each pair. over
-maitreyi.j     what does the server do with the first plot, when the second comes? over
+manoj          each day with one phone costs 90 trees for each pair. over
+shweta         what does the server do with the first plot, when the second comes? over
 field-office   it replaces it. like always. over
-gargi.v        do you keep what arrived, before it's replaced? over
+sunita         do you keep what arrived, before it's replaced? over
 field-office   the raw messages, yes. for 14 days. then a night job deletes them. over
-gargi.v        today is day 15. please stop that night job. now. over
+sunita         today is day 15. please stop that night job. now. over
 field-office   stopped. day one is already gone. sorry. over
-janardan.n     don't be sorry. be quick. over
+john           don't be sorry. be quick. over
 ```
 
 ### You decide
@@ -315,7 +315,7 @@ The server joins plots from Tuesday on. Now the team looks for proof, because "i
 
 ### Step 1 · Follow one plot through the log
 
-Lopamudra asks for everything that the server heard about plot 4412.
+Nisha asks for everything that the server heard about plot 4412.
 
 ```plaintext
 17:42:09  PUT /plots/4412  device=p16  opened_version=7  trees=30  -> 200, version 8
@@ -352,15 +352,15 @@ The answer is **684** plots. That's 171 pairs with four plots each. The other 43
 
 ### Step 3 · Play it again with potatoes
 
-"I don't believe a table," says Janardan. "Show me."
+"I don't believe a table," says John. "Show me."
 
-So Tukaram puts 60 potatoes on the kitchen table and gives each one a number. Two guards take two phones and switch the network off. One counts potatoes 1 to 30, the other 31 to 60. Then they walk outside, one after the other, to the one stone that has a signal.
+So Suresh puts 60 potatoes on the kitchen table and gives each one a number. Two guards take two phones and switch the network off. One counts potatoes 1 to 30, the other 31 to 60. Then they walk outside, one after the other, to the one stone that has a signal.
 
 They come back and open the plot. Thirty potatoes.
 
 They do it again, and the other guard goes first. Again thirty, but the other thirty.
 
-Janardan looks at the potatoes for a while. "So it isn't the forest," he says. "And it isn't us."
+John looks at the potatoes for a while. "So it isn't the forest," he says. "And it isn't us."
 
 The two guards sit up a little straighter. The cook asks if he can have his potatoes back.
 
@@ -376,7 +376,7 @@ Now give everybody a perfect clock. Then the server knows exactly which guard wa
 
 On the ridge, 3 in 100 uploads do break in the middle. A half-sent plot would explain half a plot of trees.
 
-So Dhananjay takes the 684 plots. They have 1,368 uploads, two for each plot. Each message carries its length and a checksum, which is a short number made from the content. All 1,368 are complete.
+So Manoj takes the 684 plots. They have 1,368 uploads, two for each plot. Each message carries its length and a checksum, which is a short number made from the content. All 1,368 are complete.
 
 **Ruled out.** Every tree reached the server. Some of them lived there for two minutes.
 
@@ -388,7 +388,7 @@ Four decisions made it possible, and none of them is silly in an office:
 
 1. **The piece was too big.** Two people worked on different trees. But for the app, both changed the same thing: plot 4412.
 2. **The conflict was invisible.** Both phones said "I started from version 7", and nobody compared the numbers.
-3. **"Last write wins" sounded like a technical detail.** It was a business rule: "forget one guard's day". No one had asked Janardan.
+3. **"Last write wins" sounded like a technical detail.** It was a business rule: "forget one guard's day". No one had asked John.
 4. **The tick promised too much.** It meant "sent". The guards read it as "safe".
 
 The work arrived, and then it was replaced, politely, with a green tick.
@@ -405,11 +405,11 @@ This runs from Monday evening to the end of the week.
 |---|---|
 | Keep all raw uploads until the season ends | The storage grows, and this copy needs protection too |
 | Join plots on the server by tree number. Never replace a tree that the sender hasn't seen | If both changed the same tree, it goes to a list for a person: 60 trees in the first week |
-| Read the messages of days 2 to 5 again: 20,520 trees are back | The totals in last week's report change. Janardan must explain it to his minister |
+| Read the messages of days 2 to 5 again: 20,520 trees are back | The totals in last week's report change. John must explain it to his minister |
 | Count 5,160 trees again | 43 pairs, one more morning each |
 | Both guards may use their phones again | They don't trust the app. For two weeks, they also write on paper |
 
-"Let them," says Maitreyi. "Paper is a good test. If the paper and the phone agree for two weeks, they'll stop by themselves."
+"Let them," says Shweta. "Paper is a good test. If the paper and the phone agree for two weeks, they'll stop by themselves."
 
 ### Phase B · Change the shape
 
@@ -460,7 +460,7 @@ def push(send) -> int:
 
 **3. A rule for each field, chosen by the forest.**
 
-Lopamudra brings one question for each field, and Janardan answers. No developer decides alone.
+Nisha brings one question for each field, and John answers. No developer decides alone.
 
 | Field | If two guards differ | Why |
 |---|---|---|
@@ -491,7 +491,7 @@ def merge(a: dict, b: dict) -> dict:
 - "The worse one stays" is right within one count. A tree that gets well is a new observation next season, not a merge.
 - The senior guard's answer is also saved as a new observation. Otherwise, an old phone would bring the wrong species back.
 
-> **Wait, why this?** Why not take a ready CRDT library for everything, as Nachiket wanted?
+> **Wait, why this?** Why not take a ready CRDT library for everything, as Rohan wanted?
 > For this data, the hard part isn't merging. It's knowing what the forest wants. A library would pick one species by its own rule, and it may keep a long history of changes on a small phone.
 > Plain records with clear rules are easier to read, to query and to explain.
 > **A CRDT library is the better choice** when people write one text or draw one plan together. Automerge and Yjs are made for that.
@@ -614,7 +614,7 @@ And here's what got worse.
 - **Twice the work.** The team needed about double the time of a normal app, mostly for testing.
 - **The office is always a bit behind.** At 08:00, it has 96% of yesterday's trees. The report now says so in its first line.
 - **Three versions live together.** Each change in the data shape must also work for the two versions before it.
-- **Two ticks need words.** Janardan explains them in each camp, with potatoes.
+- **Two ticks need words.** John explains them in each camp, with potatoes.
 
 ## 6 · Same shape, five other places
 
@@ -678,9 +678,9 @@ The count here is finished, and the new app leaves for the next forest today. A 
 
 It's phone 17. The screen has a crack and four small fingerprints. Someone has bitten into the corner, thought about it, and stopped.
 
-Janardan puts it on a charger. Everybody stands around the table. Since last week, the camp Wi-Fi has a small satellite line to the office. After ten minutes, the phone wakes up, finds the Wi-Fi and begins to speak.
+John puts it on a charger. Everybody stands around the table. Since last week, the camp Wi-Fi has a small satellite line to the office. After ten minutes, the phone wakes up, finds the Wi-Fi and begins to speak.
 
-The server's answer appears on Lopamudra's laptop.
+The server's answer appears on Nisha's laptop.
 
 ```plaintext
 device p17      last seen 90 days ago      status: blocked
@@ -692,29 +692,29 @@ sent to phone   nothing
 
 A senior guard goes through the 62 trees. They were counted again in March, and the tags match. In 60 of them, the girth is the same to the centimetre.
 
-"So the Inspector did honest work," says Janardan. He takes the pen and changes the poster. Under *Wanted*, he now writes: *Thank you for your cooperation.*
+"So the Inspector did honest work," says John. He takes the pen and changes the poster. Under *Wanted*, he now writes: *Thank you for your cooperation.*
 
-Nachiket is warm, happy and full of tea. "Every app should work offline," he says.
+Rohan is warm, happy and full of tea. "Every app should work offline," he says.
 
-"Every app?" asks Gargi. He hears it himself, and he laughs.
+"Every app?" asks Sunita. He hears it himself, and he laughs.
 
 "It depends on **whether both people can be right**," he says. "Two notes about one tree can both stay, so the phones may work alone. But for one seat in a theatre, one place must decide."
 
-Tukaram has already opened the jar. He looks nearly sorry when he closes it.
+Suresh has already opened the jar. He looks nearly sorry when he closes it.
 
 In the evening, by the stove, they write the page for the Atlas.
 
 > **Local-first.** For work without a safe network, and for tools that must answer at once. Send small changes. Give each field a rule, and let the business choose it. *It costs:* double the work, and copies that you can't call back. *Remember:* a tick is a promise. Say exactly what is safe, and where.
 
-The cook brings the last round of tea. Dhananjay takes a sip and stops. White flakes swim in his cup.
+The cook brings the last round of tea. Manoj takes a sip and stops. White flakes swim in his cup.
 
 "The milk is sour," says the cook. "All of it. The whole village got sour milk yesterday. The cooler at the milk centre stood still for six hours."
 
-"Was the power gone?" asks Tukaram.
+"Was the power gone?" asks Suresh.
 
 "No," says the cook. "The power was fine. The *internet* was gone."
 
-Tukaram puts down his cup very slowly. "Why," he asks, "does a cooler need the internet?"
+Suresh puts down his cup very slowly. "Why," he asks, "does a cooler need the internet?"
 
 **→ Next: [Chapter 15 · The milk that phoned home](#atl-c15)**
 
@@ -908,7 +908,7 @@ It tells other copies that a record was deleted, so an old phone can't bring it 
 
 </details>
 
-8. Janardan chose "the worse one stays" for health. Name one danger of this rule.
+8. John chose "the worse one stays" for health. Name one danger of this rule.
 
 <details><summary>Answer</summary>
 

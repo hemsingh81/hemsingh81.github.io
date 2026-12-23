@@ -76,9 +76,9 @@ The fix:
 
 Start with a short reminder of where the last chapter ended.
 
-Chapter 2 ended with Hari reading an engine panel that worried him. Shard-2 was creating 1.1 GB of objects a second, with short pauses up to 180 ms. Dhara's CHAKRAEV desk account was waiting 31 ms at p99 for its own row lock.
+Chapter 2 ended with Arjun reading an engine panel that worried him. Shard-2 was creating 1.1 GB of objects a second, with short pauses up to 180 ms. Dhara's CHAKRAEV desk account was waiting 31 ms at p99 for its own row lock.
 
-Then Shankar, standing on a chair, launched **Tvara Shunya**: zero brokerage for the first million accounts. He also mentioned a small electric-vehicle maker called CHAKRAEV that was "all over social media".
+Then Rajesh, standing on a chair, launched **Tvara Shunya**: zero brokerage for the first million accounts. He also mentioned a small electric-vehicle maker called CHAKRAEV that was "all over social media".
 
 It is now six months later.
 
@@ -86,8 +86,8 @@ It is now six months later.
 - Tvara lists 400 stocks on eight engine shards across two servers.
 - Market makers now connect with **TBX**, Tvara's own binary (not text) order format.
 - The team is 46 engineers on one floor in Lower Parel.
-- Hari's ticket, "Match v2 allocation", is still marked medium priority.
-- Kumud's Why Book is on page 140.
+- Arjun's ticket, "Match v2 allocation", is still marked medium priority.
+- Neha's Why Book is on page 140.
 
 ## 1 · The scene and the scale numbers
 
@@ -97,9 +97,9 @@ It's a Monday morning rush for one small company's shares. Look at the order rat
 
 One wall is full of screens. The biggest shows CHAKRAEV's price chart: up 22% in forty minutes, a very steep line upwards. Another screen shows social-media posts about it, too fast for anyone to read.
 
-Bhavesh Mehta has phoned Shankar twice this morning. Once to say trading volumes were wonderful, and once to ask why his order confirmations were "a little uneven".
+John has phoned Rajesh twice this morning. Once to say trading volumes were wonderful, and once to ask why his order confirmations were "a little uneven".
 
-Hari is watching shard-3, which holds CHAKRAEV and 49 other stocks. Its confirmation delay is a flat line at 2 ms, with a spike every few seconds, as regular as breathing.
+Arjun is watching shard-3, which holds CHAKRAEV and 49 other stocks. Its confirmation delay is a flat line at 2 ms, with a spike every few seconds, as regular as breathing.
 
 | Metric | Value |
 |---|---|
@@ -188,11 +188,11 @@ A pause hits during the rush. You'll see two choices that seemed fine at the tim
 
 Two sensible decisions, both from Chapter 1's Phase B.
 
-The first was the engine that creates many objects. Hari reviewed Match v2 and approved it himself: *"Fine at 50 orders a second. We'll optimise when it matters."* At 50 orders a second it was fine. A ticket to optimise it was written with medium priority. Every month, something more important came first.
+The first was the engine that creates many objects. Arjun reviewed Match v2 and approved it himself: *"Fine at 50 orders a second. We'll optimise when it matters."* At 50 orders a second it was fine. A ticket to optimise it was written with medium priority. Every month, something more important came first.
 
 The second was the risk check in PostgreSQL. Each order locked the customer's account row to reserve money. When one account sent a few orders a minute, nobody noticed the lock. Nobody wrote down that a market maker might one day send thousands a second from one account.
 
-The system allowed object creation to grow with the number of orders. It also allowed one account's orders to wait in line for one row. Hari says so first, in the war room, before anyone else can.
+The system allowed object creation to grow with the number of orders. It also allowed one account's orders to wait in line for one row. Arjun says so first, in the war room, before anyone else can.
 
 ### Live incident timeline
 
@@ -203,10 +203,10 @@ The system allowed object creation to grow with the number of orders. It also al
 | 10:31:07 | G1 runs out of room to move objects on shard-3, then `Pause Full (G1 Compaction Pause) 2,914 ms`. |
 | 10:31:10 | Screens freeze for 2.9 s, then are about 5 s behind while the waiting queue empties. |
 | 10:31:40 | Small customers' market buys fill at up to ₹444.10, while their screens showed ₹412.00. |
-| 10:32:30 | Bhavesh on the phone: "Your risk check takes two seconds. I've widened CHAKRAEV from ten paise to a rupee fifty." (The gap between his buy and sell prices.) |
+| 10:32:30 | John on the phone: "Your risk check takes two seconds. I've widened CHAKRAEV from ten paise to a rupee fifty." (The gap between his buy and sell prices.) |
 | 10:33:00 | CHAKRAEV trading is paused for 5 minutes because the price is moving too fast. |
 | 10:35:00 | Social posts: "Tvara filled me at a fake price." Many people are sharing it. |
-| 10:38:00 | Shankar in the war room: "Tell me in one sentence whether we cheated anyone." |
+| 10:38:00 | Rajesh in the war room: "Tell me in one sentence whether we cheated anyone." |
 | 10:40:00 | The 09:05 `tvara-core` release is undone (rolled back). Pauses continue. |
 | 10:44:52 | Second Full GC (full memory clean), 2,310 ms. |
 | 10:52:00 | Debug logging is turned off in config: allocation falls 18%. |
@@ -217,48 +217,48 @@ The system allowed object creation to grow with the number of orders. It also al
 ### The war room
 
 ```plaintext
-#inc-chakraev (created 10:30 by naveen.naidu)
+#inc-chakraev (created 10:30 by suresh)
 
 [PagerDuty] TRIGGERED  #212  tvara-match
   EngineAckP99High   shard=3   p99=410ms   threshold=50ms   window=1m
-  since: 10:29:30     assigned: naveen.naidu     secondary: hari.iyengar
+  since: 10:29:30     assigned: suresh           secondary: arjun
 
-naveen.naidu      10:30  I'm the incident lead. Shard-3 ack p99 is 410 ms and rising. Other shards
+suresh            10:30  I'm the incident lead. Shard-3 ack p99 is 410 ms and rising. Other shards
                          are fine. Shard-3 has CHAKRAEV, which is 55% of all orders right now.
-hari.iyengar      10:30  Spikes every 3-4 s on shard-3 only. That regular beat is GC. Getting the log.
-naveen.naidu      10:31  shard-3 acks stopped. Nothing out for... still nothing.
-hari.iyengar      10:31  Pause Full (G1 Compaction Pause) 2914.3ms.
-hari.iyengar      10:31  Two point nine seconds. At my last job, that could end your career.
-naveen.naidu      10:31  Here it's a normal Monday.
-kumud.patil       10:32  Acks are back. The queue is emptying. Support says CHAKRAEV prices froze,
+arjun             10:30  Spikes every 3-4 s on shard-3 only. That regular beat is GC. Getting the log.
+suresh            10:31  shard-3 acks stopped. Nothing out for... still nothing.
+arjun             10:31  Pause Full (G1 Compaction Pause) 2914.3ms.
+arjun             10:31  Two point nine seconds. At my last job, that could end your career.
+suresh            10:31  Here it's a normal Monday.
+neha              10:32  Acks are back. The queue is emptying. Support says CHAKRAEV prices froze,
                          then jumped. Market buys are filling far above the screen price.
-shankar.agarwal   10:32  Bhavesh just called. He says our risk check takes two seconds and he's
+rajesh            10:32  John just called. He says our risk check takes two seconds and he's
                          widened to a rupee fifty. A RUPEE FIFTY. He was at ten paise.
-sahana.s          10:33  Price-movement pause on CHAKRAEV, 5 min, under the venue rule. A
+meera             10:33  Price-movement pause on CHAKRAEV, 5 min, under the venue rule. A
                          sequenced HALT went in at 10:33:00.
-naveen.naidu      10:34  I think there are two separate problems. (1) GC pauses on shard-3.
-                         (2) Dhara's acks are slow even between pauses. Hari on (1), Sahana on (2)?
-sahana.s          10:34  I'll take (2). pg_stat_activity first.
-hari.iyengar      10:35  Before anyone asks: I approved this engine. "Fine at 50 orders a
+suresh            10:34  I think there are two separate problems. (1) GC pauses on shard-3.
+                         (2) Dhara's acks are slow even between pauses. Arjun on (1), Meera on (2)?
+meera             10:34  I'll take (2). pg_stat_activity first.
+arjun             10:35  Before anyone asks: I approved this engine. "Fine at 50 orders a
                          second." We're at 38,000. This one is my review's fault.
-naveen.naidu      10:35  Noted. And the system let you. Keep going.
-nirmala.chawla    10:36  "Tvara filled me at a fake price" is spreading online. I need to know if any
+suresh            10:35  Noted. And the system let you. Keep going.
+rekha             10:36  "Tvara filled me at a fake price" is spreading online. I need to know if any
                          fill was worse than a limit, or against a book that didn't exist.
-shankar.agarwal   10:38  Tell me in one sentence whether we cheated anyone.
-sahana.s          10:38  Not yet. Give me 20 minutes and a replay.
+rajesh            10:38  Tell me in one sentence whether we cheated anyone.
+meera             10:38  Not yet. Give me 20 minutes and a replay.
 gw.oncall         10:39  The 09:05 tvara-core release changed the TBX session handler. Roll back?
-naveen.naidu      10:39  It's easy to try. Rolling back. Watching shard-3.
-sahana.s          10:41  Found (2). 412 sessions are waiting on one row: accounts 7700412. Dhara's
+suresh            10:39  It's easy to try. Rolling back. Watching shard-3.
+meera             10:41  Found (2). 412 sessions are waiting on one row: accounts 7700412. Dhara's
                          CHAKRAEV desk. Every order from that account waits for one lock.
-naveen.naidu      10:45  Rollback finished 10:40. Second Full GC at 10:44:52, 2,310 ms. It's not the
+suresh            10:45  Rollback finished 10:40. Second Full GC at 10:44:52, 2,310 ms. It's not the
                          release.
-hari.iyengar      10:47  JFR: 1.4 GB/s allocation. 18% is debug logging that builds text even
+arjun             10:47  JFR: 1.4 GB/s allocation. 18% is debug logging that builds text even
                          when debug is off. Turning it off in config. No restart needed.
-hari.iyengar      10:52  Debug is off. Allocation 1.15 GB/s. Better. Not enough.
-sahana.s          11:02  Replay of 10:31:04 to 10:31:15 is done. Every fill matched the true book at
+arjun             10:52  Debug is off. Allocation 1.15 GB/s. Better. Not enough.
+meera             11:02  Replay of 10:31:04 to 10:31:15 is done. Every fill matched the true book at
                          its seq. No fill worse than a limit. Market orders have no limit.
-shankar.agarwal   11:03  So the answer to my sentence is...
-nirmala.chawla    11:03  "No. Their screens were frozen, and market orders fill at whatever price
+rajesh            11:03  So the answer to my sentence is...
+rekha             11:03  "No. Their screens were frozen, and market orders fill at whatever price
                          is in the book." I'll write the paragraph.
 ```
 
@@ -307,7 +307,7 @@ So they survived one or two quick cleans and were moved to the old area. The mem
 
 Now the timing of the spikes. The area for new objects (young generation) is about 5 GB. It fills at 1.4 GB a second. So a quick clean happens every 5 ÷ 1.4 ≈ **3.6 s**.
 
-> **Wait, why this?** *"Why not just tune G1? Bigger heap, lower pause target, done by lunch."* — Kumud
+> **Wait, why this?** *"Why not just tune G1? Bigger heap, lower pause target, done by lunch."* — Neha
 >
 > **Reasoning and trade-offs:**
 > - **The pause target is only a wish.** Oracle calls `-XX:MaxGCPauseMillis` a soft goal, and G1's default target is 200 ms. G1 tries to meet it by cleaning less each time. That makes it more likely to fall behind and still do a Full GC.
@@ -321,11 +321,11 @@ JFR recorded allocations on shard-3 for 60 seconds at 10:47. It gave the table i
 
 The flame graph (a picture of where memory is used) had one surprise. There was a wide block under `String.format`, called from `log.debug`, in code where debug logging was switched off. That was 18% of all allocation, for log lines that nobody would ever read.
 
-At 10:52 Hari removed the debug logging by config. With no log call left on that path, the text building also stopped. Allocation fell to 1.15 GB a second. Quick cleans now came every 4.3 s instead of 3.6. A Full GC would still happen, but later.
+At 10:52 Arjun removed the debug logging by config. With no log call left on that path, the text building also stopped. Allocation fell to 1.15 GB a second. Quick cleans now came every 4.3 s instead of 3.6. A Full GC would still happen, but later.
 
 ### Step 4 · Is it safepoints instead?
 
-A stopped Java program isn't always caused by the garbage collector. Before any stop-the-world step, every thread must reach a *safepoint* (a point where it can safely stop). A thread in a long loop with no safepoint check can make all the others wait. Hari checked with `-Xlog:safepoint`:
+A stopped Java program isn't always caused by the garbage collector. Before any stop-the-world step, every thread must reach a *safepoint* (a point where it can safely stop). A thread in a long loop with no safepoint check can make all the others wait. Arjun checked with `-Xlog:safepoint`:
 
 ```plaintext
 [10:31:07.101][safepoint] Safepoint "G1CollectFull", Time since last: 2911842 ns,
@@ -337,7 +337,7 @@ Reaching the safepoint took 0.4 ms at p99. The time was spent *at* the safepoint
 
 ### Step 5 · Dhara's lock
 
-This is Sahana's part. Even between pauses, Dhara's confirmations were slow.
+This is Meera's part. Even between pauses, Dhara's confirmations were slow.
 
 ```sql
 SELECT wait_event_type, wait_event, count(*),
@@ -363,11 +363,11 @@ Four hundred and twelve database sessions were waiting, all for one row: **accou
 
 So why didn't the queue grow forever? Because Dhara's own systems allow at most 1,600 unanswered orders per account. By Little's law, with 1,600 waiting and 833 finishing each second, each order waits 1,600 ÷ 833 ≈ **1.9 s**.
 
-That is exactly the p99 that Bhavesh complained about. It is also why he widened the gap between his prices. A market maker who can't cancel an old price for two seconds must use a wider gap to stay safe.
+That is exactly the p99 that John complained about. It is also why he widened the gap between his prices. A market maker who can't cancel an old price for two seconds must use a wider gap to stay safe.
 
 ### Step 6 · Did anyone get a stale fill?
 
-Everyone outside the war room was asking this. Sahana replayed the journal from 10:31:04 to 10:31:15 into a new engine. She compared every fill with the book at its `seq`.
+Everyone outside the war room was asking this. Meera replayed the journal from 10:31:04 to 10:31:15 into a new engine. She compared every fill with the book at its `seq`.
 
 ```plaintext
 $ tvara-replay --from-ts 10:31:04 --to-ts 10:31:15 --shard 3 --check fills,limits
@@ -403,7 +403,7 @@ At 10:39 the gateway team's on-call engineer pointed out that a `tvara-core` rel
 
 ### The root cause
 
-Hari wrote the first line, as he had promised: **"Match v2 allocated 37 KB per message. At 38,000 messages a second, G1 fell behind and stopped the engine for 2.9 s."** Sahana wrote the second: **"Risk reserved money with a row lock per order, so one account was limited to 833 orders a second."**
+Arjun wrote the first line, as he had promised: **"Match v2 allocated 37 KB per message. At 38,000 messages a second, G1 fell behind and stopped the engine for 2.9 s."** Meera wrote the second: **"Risk reserved money with a row lock per order, so one account was limited to 833 orders a second."**
 
 **Small customers' confirmation p99 (6.1 s in the peak minute):**
 
@@ -431,13 +431,13 @@ The waiting queue, step by step:
 
 The pause was under three seconds, but the harm lasted almost eight.
 
-Nirmala's paragraph was sent to all 2,140 customers who complained, and to the regulator:
+Rekha's paragraph was sent to all 2,140 customers who complained, and to the regulator:
 
 > *At 10:31 on Monday, a pause in our matching system delayed CHAKRAEV orders by up to eight seconds. Many customers' screens showed a price that had stopped updating. Every order was matched against our live order book in the order we received it. Every limit order filled at its limit price or better; we have checked every trade.*
 
 > *Market orders accept any available price. They filled at the prices available when they reached the book, which were higher than the frozen screens showed. We are changing market orders so that they cannot fill more than 5% away from the last trade.*
 
-Shankar read it twice. "On the trading floor, a market order in a fast market was a gift to the other side. We knew that. Our customers don't."
+Rajesh read it twice. "On the trading floor, a market order in a fast market was a gift to the other side. We knew that. Our customers don't."
 
 ## 5 · The two-phase fix
 
@@ -491,14 +491,14 @@ The replay rebuilt every book from the journal: 41M inputs in 3 min 40 s. On Tue
 
 ### Phase B · The permanent fix
 
-Hari asked to own Match v3 himself. Nobody disagreed.
+Arjun asked to own Match v3 himself. Nobody disagreed.
 
 **Design goals:**
 
 1. **A main path with no garbage.** While running normally, the engine creates megabytes of new objects a second, not gigabytes.
 2. **No shared row on the order path.** Risk decisions happen in memory, in sequence order, and the database hears about them afterwards.
 3. **Separate processes with one job each.** Reading messages, risk, sequencing and matching can fail and grow separately.
-4. **Measure p99.9.** The sticky note on Hari's monitor, "p99.9 or it didn't happen", becomes a rule every release must pass.
+4. **Measure p99.9.** The sticky note on Arjun's monitor, "p99.9 or it didn't happen", becomes a rule every release must pass.
 
 **1. Four processes.**
 
@@ -580,7 +580,7 @@ An example: a buy of 100 shares at a limit of ₹430.00 reserves 100 × ₹430.0
 
 Dhara's CHAKRAEV desk is now one entry in one partition's memory. It is checked in microseconds, with no lock anywhere.
 
-> **Wait, why this?** *"If risk lives in memory, what happens when that process dies? My credit line can't evaporate."* — Bhavesh
+> **Wait, why this?** *"If risk lives in memory, what happens when that process dies? My credit line can't evaporate."* — John
 >
 > **Reasoning and trade-offs:**
 > - **It is journaled and sequenced, like the engine.** Every input to a risk partition is written to its journal before it is applied. On restart it loads the last 10-minute snapshot and replays the journal after it. The state is then exactly the same, to the paisa.
@@ -656,7 +656,7 @@ stateDiagram-v2
 | End-to-end in the same region | p99 0.9 ms |
 | Shard-3 busy | 41% |
 
-The sticky note said "p99.9 or it didn't happen". Under it, Hari wrote "310 µs".
+The sticky note said "p99.9 or it didn't happen". Under it, Arjun wrote "310 µs".
 
 ## 6 · Wait, why this? Rapid-fire questions
 
@@ -666,7 +666,7 @@ A **ring buffer** is a fixed circle of slots that are reused.
 
 ### Q1. Why not rewrite the engine in C++ or Rust and be done with garbage collection?
 
-*Asked by Shankar.*
+*Asked by Rajesh.*
 
 **Reasoning and trade-offs:** The problem was object creation and design, not the language.
 
@@ -678,7 +678,7 @@ So the team keeps Java and changes the design. A systems language is better when
 
 ### Q2. Were customers filled at stale prices?
 
-*Asked by Nirmala, for the record.*
+*Asked by Rekha, for the record.*
 
 **Reasoning and trade-offs:** No. Every fill matched the true book at its sequence number. The replay proved no fill was worse than its limit, and none was outside the book.
 
@@ -690,7 +690,7 @@ The first half (no fill worse than your limit) needs a limit. That is why a mark
 
 ### Q3. Why a ring buffer instead of a queue?
 
-*Asked by Kumud.*
+*Asked by Neha.*
 
 **Reasoning and trade-offs:** A normal queue creates a new object for each message. It uses locks or special CPU instructions (compare-and-swap) on shared start and end markers. Writers and readers also fight over the same CPU cache memory.
 
@@ -705,7 +705,7 @@ The cost: a fixed size that you must choose in advance, and code that is harder 
 
 ### Q4. Why run ZGC everywhere if the engine is now garbage-free?
 
-*Asked by Sahana.*
+*Asked by Meera.*
 
 **Reasoning and trade-offs:** For extra safety. The matcher creates 6 MB a second, but the gateways read JSON, risk keeps account objects, and every process has code that nobody has measured during a rush. ZGC keeps any pauses under a millisecond, whatever the heap size.
 
@@ -719,9 +719,9 @@ Months later the engine is calm. A dashboard shows the next problem.
 
 **Seven months later. Year 2, Month 11. A Thursday, 15:40. Lower Parel.**
 
-Match v3 has run for five months without a pause longer than a millisecond. Dhara's price gap on CHAKRAEV is back to ten paise. Bhavesh sent a box of sweets with a card that said only "p99.9".
+Match v3 has run for five months without a pause longer than a millisecond. Dhara's price gap on CHAKRAEV is back to ten paise. John sent a box of sweets with a card that said only "p99.9".
 
-Kumud is reading that afternoon's dashboard for the busiest minute.
+Neha is reading that afternoon's dashboard for the busiest minute.
 
 ```plaintext
 ENGINE · Match v3 · shard busy time (peak minute)
@@ -735,15 +735,15 @@ She writes on a new page: *"Equal symbols per shard isn't equal work per shard. 
 
 Then the brass bell rings, twice.
 
-"**Tvara 24x7!**" Shankar announces. "Crypto trading. Eight weeks from today. A hundred and twenty pairs: BTC-INR, ETH-INR, and one more chosen by community vote." He smiles widely. "The community has voted for a meme coin. **LDOO-INR.** Laddoo coin. And the target is ten million accounts."
+"**Tvara 24x7!**" Rajesh announces. "Crypto trading. Eight weeks from today. A hundred and twenty pairs: BTC-INR, ETH-INR, and one more chosen by community vote." He smiles widely. "The community has voted for a meme coin. **LDOO-INR.** Laddoo coin. And the target is ten million accounts."
 
-Naveen looks at the brick. "Twenty-four hours a day."
+Suresh looks at the brick. "Twenty-four hours a day."
 
-"Seven days a week," says Shankar.
+"Seven days a week," says Rajesh.
 
-Bhavesh Mehta, on speaker for the weekly call, is quiet for a moment. "Twenty-four hours," he says. "When do your engineers sleep?"
+John, on speaker for the weekly call, is quiet for a moment. "Twenty-four hours," he says. "When do your engineers sleep?"
 
-Kumud looks back at shard-3's 71%.
+Neha looks back at shard-3's 71%.
 
 **→ Next: [Chapter 4 · The Hot Core](#sc-s4-c4)**
 
@@ -953,7 +953,7 @@ Partitions in memory need a service that holds data, journals, snapshots and rep
 
 </details>
 
-6. **Shankar asks whether to tune G1 (bigger heap, lower pause target) or invest in a garbage-free engine. Which do you choose for the matcher, and why?**
+6. **Rajesh asks whether to tune G1 (bigger heap, lower pause target) or invest in a garbage-free engine. Which do you choose for the matcher, and why?**
 
 <details><summary>Answer</summary>
 

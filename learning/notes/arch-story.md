@@ -58,35 +58,35 @@ The story starts two minutes before a big ticket sale. It shows you why ticket s
 
 It is 09:58 on a Wednesday. It is your third day at MelaPass. Nobody in the office is talking.
 
-Every screen shows the same countdown. At 10:00, tickets go on sale for **Diwali on the Common**. It is the biggest festival MelaPass has ever sold. Milind Dabholkar, the product manager, stands behind Ganesh Mirajkar's desk. His arms are folded tight.
+Every screen shows the same countdown. At 10:00, tickets go on sale for **Diwali on the Common**. It is the biggest festival MelaPass has ever sold. Mohan, the product manager, stands behind Amit's desk. His arms are folded tight.
 
-"How many are waiting?" asks Ujwala Sabnis, the founder.
+"How many are waiting?" asks Sunita, the founder.
 
-Ganesh refreshes a page. "About 38,000 on the event page right now."
+Amit refreshes a page. "About 38,000 on the event page right now."
 
 On a normal Tuesday, MelaPass sees a few hundred people an hour. In the next sixty seconds it will see around **40,000**.
 
-Ganesh built MelaPass in six weeks. It is one ASP.NET Core application on **Azure App Service**. It talks to one **Azure SQL Database**.
+Amit built MelaPass in six weeks. It is one ASP.NET Core application on **Azure App Service**. It talks to one **Azure SQL Database**.
 
 This was the right choice. It got MelaPass to market, and it paid every salary in this room. But that was eight months ago. Since then, the app has grown in every direction.
 
 10:00. The countdown reaches zero.
 
-For two minutes, the app keeps working. The event page is slow but still loads. Then Rajendra Vaidya, who carries the on-call phone, says quietly, "Memory's climbing."
+For two minutes, the app keeps working. The event page is slow but still loads. Then Suresh, who carries the on-call phone, says quietly, "Memory's climbing."
 
 One part of the code makes the ticket PDF, with a QR code on it. This code has a small memory leak. On a quiet day it does not matter. Today, the app is making thousands of PDFs at the same time. The memory fills up, and the app restarts.
 
 The PDF code runs in the same process (running program) as everything else. So **checkout restarts too**. Fans who are in the middle of paying see an error page.
 
-"Can't we just add a bigger server?" asks Pournima Lele, the junior developer, from the next desk.
+"Can't we just add a bigger server?" asks Neha, the junior developer, from the next desk.
 
 Everybody asks this question first. But a bigger server only gives the leak more memory to fill. The crash happens later, but it still happens.
 
 In the end, MelaPass sells all the festival tickets. It is slow and painful. Many fans were thrown out of checkout, and they post angry messages.
 
-That afternoon, Sudhir Karnik, the principal (very senior) cloud architect, takes you into a meeting room with a whiteboard.
+That afternoon, Arjun, the principal (very senior) cloud architect, takes you into a meeting room with a whiteboard.
 
-"Ganesh didn't do anything wrong," he says. "The app does exactly what it was designed to do six weeks after launch. The question is what it needs to do now. And my answer to almost every question you'll ask me this year is: **it depends, and here's on what**."
+"Amit didn't do anything wrong," he says. "The app does exactly what it was designed to do six weeks after launch. The question is what it needs to do now. And my answer to almost every question you'll ask me this year is: **it depends, and here's on what**."
 
 He draws a small box on the board and writes "the monolith" inside it.
 
@@ -106,16 +106,16 @@ You will meet the same people in every chapter. Each one looks at the architectu
 
 | Who | Role | What they care about | What they'll ask you |
 |---|---|---|---|
-| **Ujwala Sabnis** | Founder and CEO | Sales, fans and cost | "Will this sell more tickets, and what will it cost us?" |
-| **Sudhir Karnik** | Principal cloud architect, your mentor (guide) | Trade-offs (what you gain and what you lose), explained with analogies | "It depends. Here's on what." |
-| **Ganesh Mirajkar** | Lead developer | The code he built in six weeks, and the team that now works on it | "Can we change this without breaking checkout?" |
-| **Pournima Lele** | Junior developer | Understanding why, not just what | "Why not just add a bigger server?" |
-| **Rajendra Vaidya** | Operations and on-call engineer | Sleep. Every outage rings his phone at 3 a.m. | "How will I know it's broken, and how do I fix it?" |
-| **Milind Dabholkar** | Product manager | Ticket drops, deadlines and new features | "Can we have it before the next drop?" |
-| **Rupali Gadre** | Mobile app developer | Fast, small responses for phones with a weak, unsteady signal | "Why is the app downloading 200 KB to show a price?" |
-| **You** | A developer who has just joined MelaPass | Learning to design systems, not just write code | Whatever Pournima didn't ask first |
+| **Sunita** | Founder and CEO | Sales, fans and cost | "Will this sell more tickets, and what will it cost us?" |
+| **Arjun** | Principal cloud architect, your mentor (guide) | Trade-offs (what you gain and what you lose), explained with analogies | "It depends. Here's on what." |
+| **Amit** | Lead developer | The code he built in six weeks, and the team that now works on it | "Can we change this without breaking checkout?" |
+| **Neha** | Junior developer | Understanding why, not just what | "Why not just add a bigger server?" |
+| **Suresh** | Operations and on-call engineer | Sleep. Every outage rings his phone at 3 a.m. | "How will I know it's broken, and how do I fix it?" |
+| **Mohan** | Product manager | Ticket drops, deadlines and new features | "Can we have it before the next drop?" |
+| **Pooja** | Mobile app developer | Fast, small responses for phones with a weak, unsteady signal | "Why is the app downloading 200 KB to show a price?" |
+| **You** | A developer who has just joined MelaPass | Learning to design systems, not just write code | Whatever Neha didn't ask first |
 
-> **Watch out!** Ganesh is not the bad person in this story. The first version of almost every successful product is a monolith, and it should be. His design let one leak stop checkout. But judge a design by the time when it was made.
+> **Watch out!** Amit is not the bad person in this story. The first version of almost every successful product is a monolith, and it should be. His design let one leak stop checkout. But judge a design by the time when it was made.
 
 ## Meet MelaPass
 
@@ -163,7 +163,7 @@ You'll see how MelaPass grows from one app into a much bigger platform. The key 
 > [!IMPORTANT]
 > Don't try to use every pattern from the start. In this story, each one has to earn its place by solving a problem.
 
-Each pattern appears only when a problem forces it, and not before. Here is the whole journey. It goes from Ganesh's first six weeks to a second region in year two.
+Each pattern appears only when a problem forces it, and not before. Here is the whole journey. It goes from Amit's first six weeks to a second region in year two.
 
 ```mermaid
 timeline
@@ -184,7 +184,7 @@ Here is the same journey as a table, with the chapter for each part:
 
 | When | What happens | Chapter |
 |---|---|---|
-| Month 0–2 | Ganesh builds the MVP (first small working product) as a layered monolith: ASP.NET Core on **Azure App Service**, one **Azure SQL Database**. Six weeks to launch. | [Ch 1 · Monolithic and layered](#arch-monolith-layered) |
+| Month 0–2 | Amit builds the MVP (first small working product) as a layered monolith: ASP.NET Core on **Azure App Service**, one **Azure SQL Database**. Six weeks to launch. | [Ch 1 · Monolithic and layered](#arch-monolith-layered) |
 | Month 9 | 12 developers work in one codebase. During a drop, a memory leak in the ticket-PDF code takes checkout down. A one-line change needs the whole app deployed again. | [Ch 1](#arch-monolith-layered) → [Ch 2](#arch-microservices) |
 | Month 10–14 | The app is split into services on **Azure Container Apps**: `catalogue-api`, `booking-api`, `payments-api`, `tickets-worker`, `notify-worker`. Each service owns its data. AKS is noted as a later option, but not used. | [Ch 2 · Microservices](#arch-microservices) |
 | Month 12 | One `OrderPlaced` event goes to tickets, email, loyalty points and analytics through a **Service Bus** topic. The seat ledger (seat record book) becomes event-sourced. | [Ch 3 · Event-driven, pub/sub and event sourcing](#arch-event-driven) |
@@ -527,9 +527,9 @@ This track is the easy first step. For more detail, use the other tracks below.
 
 This last part explains how to think about the patterns. Each one helps with one thing and costs you something else.
 
-This track rarely says "always" or "never". Sudhir says "it depends, and here's on what". He is not avoiding the question. That is the job. Every pattern makes one thing better and something else worse. The skill is knowing what you gain and what you lose.
+This track rarely says "always" or "never". Arjun says "it depends, and here's on what". He is not avoiding the question. That is the job. Every pattern makes one thing better and something else worse. The skill is knowing what you gain and what you lose.
 
-Go back to the whiteboard. There is one box that says "the monolith". There are 40,000 fans who will come back for the next drop. Let us start where Ganesh started, with one kitchen that does everything.
+Go back to the whiteboard. There is one box that says "the monolith". There are 40,000 fans who will come back for the next drop. Let us start where Amit started, with one kitchen that does everything.
 
 **Next:** [Chapter 1 · Monolithic and layered (N-tier) architecture](#arch-monolith-layered)
 
@@ -543,7 +543,7 @@ Around 40,000 fans in sixty seconds. On a normal Tuesday, MelaPass sees only a f
 
 </details>
 
-**2. What did Ganesh build first, and was it a mistake?**
+**2. What did Amit build first, and was it a mistake?**
 
 <details><summary>Show answer</summary>
 

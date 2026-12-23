@@ -22,7 +22,7 @@ This is part 1 of the RAG and LLM Applications interview bank: **Q1–Q16**. (RA
 
 **Do you know what the model and the retriever (search part) really do, well enough to say how they will fail?**
 
-These are not quiz questions. Each one matches a problem that Nilesh's weekend test version hit in DocuMind's first month:
+These are not quiz questions. Each one matches a problem that Nikhil's weekend test version hit in DocuMind's first month:
 
 - the bot that counted invoice lines wrongly;
 - the answer that changed every time at temperature 1.0 (a randomness setting);
@@ -121,7 +121,7 @@ So it finds it hard to spell, count letters or copy unusual codes exactly.
 
 **Full answer:**
 
-Think of a fast typist who has one short sign for "the", "contract" and "termination", but must spell "Mokashi" and "ERR-9042B" letter by letter. The typist is fast on common English, and slow and error-prone on anything unusual.
+Think of a fast typist who has one short sign for "the", "contract" and "termination", but must spell "Rasgulla" and "ERR-9042B" letter by letter. The typist is fast on common English, and slow and error-prone on anything unusual.
 
 How BPE learns its list of tokens:
 
@@ -270,7 +270,7 @@ The model then gets the result from the tool. It writes "Invoice 4471 has 23 lin
 - "GPT-6 can do maths now, so it's fine."
 - Forgetting that the PDF reading may be wrong before the model ever sees it.
 
-**Interviewer follow-up:** *Sushma wants the contract bot to answer this: "What's the total liability cap across all 40 supplier contracts?" (A liability cap is the most a company must pay.) How do you design it?*
+**Interviewer follow-up:** *Divya wants the contract bot to answer this: "What's the total liability cap across all 40 supplier contracts?" (A liability cap is the most a company must pay.) How do you design it?*
 
 **Answer:** This adds up facts from many documents, so finding 5 chunks will never be enough.
 
@@ -347,7 +347,7 @@ That is 1% of a 1.05M window. A big window is the **most** you can use, not a **
 
 It also makes the model more likely to miss facts in the middle. This is the "lost in the middle" effect (Liu et al., arXiv 2307.03172), which Tier 3 explains fully.
 
-**DocuMind's silent cut:** Nilesh's test version shortened the prompt to fit a token budget, from the **end**. It was asked to summarise the ending section of a master services agreement (main service contract). It cut the 40-chunk prompt in the middle of a clause, because that section was near the end.
+**DocuMind's silent cut:** Nikhil's test version shortened the prompt to fit a token budget, from the **end**. It was asked to summarise the ending section of a master services agreement (main service contract). It cut the 40-chunk prompt in the middle of a clause, because that section was near the end.
 
 There was no error and no warning. The summary left out clause 14.4 (ending the contract if a company goes bankrupt) completely, and still looked complete.
 
@@ -450,7 +450,7 @@ A lower temperature alone would make it pick the most likely token **every time*
 - Setting temperature on a reasoning model and not noticing that it was ignored or rejected.
 - Changing temperature to hide a problem in search results.
 
-**Interviewer follow-up:** *Satish's support agents want the bot to sound less like a robot. Can you raise the temperature safely?*
+**Interviewer follow-up:** *Pankaj's support agents want the bot to sound less like a robot. Can you raise the temperature safely?*
 
 **Answer:** Raise it only in the writing step, not when choosing facts. Split the pipeline. First, a grounded step at low temperature picks facts and sources into a structured object.
 
@@ -534,7 +534,7 @@ The right-hand column is why DocuMind moved to **hybrid search** in month 6 ([Q1
 - Mixing vectors from two models, or two dimension settings, in one index.
 - Expecting vector search alone to find exact error codes or clause numbers.
 
-**Interviewer follow-up:** *Jayashree asks why you didn't keep all 3,072 dimensions "for quality". What do you show her?*
+**Interviewer follow-up:** *Sunita asks why you didn't keep all 3,072 dimensions "for quality". What do you show her?*
 
 **Answer:** I show her measurements, not an opinion. These are recall@10 and MRR (how high the first right result ranks) on the golden set at each dimension count. Next to them I show the vector index memory at 40 million chunks.
 
@@ -622,7 +622,7 @@ So a limit copied from a blog about raw cosine will be wrong. Hybrid queries and
 - Using a fixed similarity limit such as 0.8 without knowing how the store reports scores.
 - Using dot product on vectors of unknown length.
 
-**Interviewer follow-up:** *Gitanjali wants to drop all results with a vector score below 0.8. Good idea?*
+**Interviewer follow-up:** *Anjali wants to drop all results with a vector score below 0.8. Good idea?*
 
 **Answer:** Not as a fixed rule. Scores depend on the metric, how the store converts scores, the model and even the query. Short queries often score differently from long ones.
 
@@ -674,7 +674,7 @@ sequenceDiagram
   A-->>U: Answer with clickable citations
 ```
 
-**Jayashree's month-1 question:** "Why don't we just fine-tune on all 50,000 PDFs?". The answer that convinced everyone was a table, not a long talk:
+**Sunita's month-1 question:** "Why don't we just fine-tune on all 50,000 PDFs?". The answer that convinced everyone was a table, not a long talk:
 
 | Need | RAG | Fine-tuning | Stuff a 1M-token prompt |
 |---|---|---|---|
@@ -735,11 +735,11 @@ The right size depends on the documents and the questions.
 
 **Full answer:**
 
-**DocuMind's month-4 crisis:** Nilesh's test version cut every PDF into 1,000-character chunks with no overlap. Halden Freight had an MSA with its supplier, Brightwater Systems. Clause 12.1 limits liability and starts "Except as provided in clause 12.3".
+**DocuMind's month-4 crisis:** Nikhil's test version cut every PDF into 1,000-character chunks with no overlap. Halden Freight had an MSA with its supplier, Brightwater Systems. Clause 12.1 limits liability and starts "Except as provided in clause 12.3".
 
 Clause 12.3 says the limit doesn't apply to data-protection breaches. The cut put 12.1 and 12.2 in one chunk and 12.3 in the next. Search returned 12.1 and never 12.3.
 
-So the bot told Halden Freight's general counsel (top lawyer) that a data leak was capped. Mrunal found it in her weekly check of sample answers.
+So the bot told Halden Freight's general counsel (top lawyer) that a data leak was capped. Rekha found it in her weekly check of sample answers.
 
 ```mermaid
 flowchart TB
@@ -768,7 +768,7 @@ It does **not** fix a clause whose exception is three paragraphs away. That need
 
 **How DocuMind chose, in four steps:**
 
-1. Used Mrunal's contract golden set: 240 questions by month 4, each with the clause or clauses a right answer must quote.
+1. Used Rekha's contract golden set: 240 questions by month 4, each with the clause or clauses a right answer must quote.
 2. Chunked a sample again with several methods: fixed-size, recursive, structure-aware and parent-child.
 3. Measured recall@5 and MRR for each, plus how correct answers were on a sample. Recall@5 went from 0.61 to 0.92, and MRR from 0.52 to 0.78.
 4. Chose **per document type**. For contracts: child chunks by clause of up to 400 tokens, with parents of up to 1,500. For policies and manuals: sections by heading. For short support articles: the whole article.
@@ -884,7 +884,7 @@ erDiagram
 
 When the amendment replaces clause 7, set `effective_to` on the old clause 7 chunk to the amendment date. Queries keep only clauses in force on the question's date (today, by default). So the answer uses the original's other clauses with the new clause 7, and quotes both documents.
 
-**Interviewer follow-up:** *Ketaki gets a GDPR request to delete one customer's uploaded file. What must metadata support?*
+**Interviewer follow-up:** *Shweta gets a GDPR request to delete one customer's uploaded file. What must metadata support?*
 
 **Answer:** Finding and deleting **everything made from the file**. That means all chunks by `doc_id` and their vectors. It also means cached answers, summaries and long-term memory that quoted them.
 
@@ -1081,7 +1081,7 @@ On Chat Completions it goes in `response_format` with `type: "json_schema"`. Str
 
 **DocuMind's month-2 crisis:** the contract-extraction job asked for JSON in the prompt. About one response in fifty had an extra comment, a Markdown code mark or a missing bracket. The program reading it crashed the nightly batch.
 
-Nilesh added a regex (text pattern) to remove the code marks. It then failed on a clause that contained the word "json".
+Nikhil added a regex (text pattern) to remove the code marks. It then failed on a clause that contained the word "json".
 
 The three levels:
 
@@ -1174,7 +1174,7 @@ So set `parallel_tool_calls: false` on those requests and accept some extra dela
 
 **DocuMind's month-2 crisis:** this happened in a test customer's review. The question was "Is our liability to the supplier capped?" The bot answered and quoted "clause 14.2 (Limitation of Liability)" of the Harbourline MSA. The agreement has thirteen clauses. There is no clause 14.2.
 
-The real cap is in clause 11.4, with an exception for data-protection breaches. Mrunal saw it in seconds. The model had made up a believable clause number in a believable format. Nothing in the pipeline checked it.
+The real cap is in clause 11.4, with an exception for data-protection breaches. Rekha saw it in seconds. The model had made up a believable clause number in a believable format. Nothing in the pipeline checked it.
 
 ```mermaid
 sequenceDiagram
@@ -1231,7 +1231,7 @@ Choose it from data. On the golden set, compare the best chunk's reranker score 
 - Thinking any answer is better than no answer.
 - Citations written by the model and never checked against the found chunks.
 
-**Interviewer follow-up:** *The citation check passes, but Mrunal still finds an answer that gets the clause wrong. How?*
+**Interviewer follow-up:** *The citation check passes, but Rekha still finds an answer that gets the clause wrong. How?*
 
 **Answer:** The citation was real, but the sentence didn't say what the source says. For example, it dropped "except as provided in clause 12.3". An ID check proves the source exists, not that it supports the claim.
 
@@ -1239,7 +1239,7 @@ Add the quote check, so the model must copy the supporting words. Also check a s
 
 For important contract answers, show the quoted clause next to the summary, so the user can check.
 
-**Interviewer follow-up:** *Satish says the bot now says "I don't know" too often. What do you look at first?*
+**Interviewer follow-up:** *Pankaj says the bot now says "I don't know" too often. What do you look at first?*
 
 **Answer:** Use the logs to split the "I don't know" cases into two groups.
 
@@ -1267,7 +1267,7 @@ Streaming also makes **checking** harder: you can't check citations or JSON unti
 
 **Full answer:**
 
-**DocuMind's week-1 crisis:** streaming worked on Nilesh's laptop and froze in the customer demo. The model sent its first tokens after about 1.2 seconds. But the browser showed a spinner, then the whole answer at once after 62 seconds.
+**DocuMind's week-1 crisis:** streaming worked on Nikhil's laptop and froze in the customer demo. The model sent its first tokens after about 1.2 seconds. But the browser showed a spinner, then the whole answer at once after 62 seconds.
 
 A reverse proxy (a server in front) on the demo VM had buffering on by default. It held the whole response before sending it on, and its quiet-connection time limit was close to ending it.
 
@@ -1322,7 +1322,7 @@ Stream a progress message such as "searching… found 5 clauses", then send the 
 
 Or stream progress events and send the checked object at the end.
 
-**Interviewer follow-up:** *Pradyumna sees 2% of streams end without a `completed` event. Where do you look?*
+**Interviewer follow-up:** *Manoj sees 2% of streams end without a `completed` event. Where do you look?*
 
 **Answer:** Follow one request ID through the browser, the proxy, the API and the model call. If the model sent `completed` but the browser didn't get it, a proxy time limit or a client disconnect cut it.
 
@@ -1438,7 +1438,7 @@ You find the cause by **logging the found chunks with every answer** and checkin
 
 **Full answer:**
 
-In month 2, after Mrunal's made-up citation, you led a root-cause review of 100 bad answers. Every answer had its query, found chunk IDs, reranker scores, prompt version and model version logged. So each one could be traced. The result was a surprise for anyone who blamed "the model":
+In month 2, after Rekha's made-up citation, you led a root-cause review of 100 bad answers. Every answer had its query, found chunk IDs, reranker scores, prompt version and model version logged. So each one could be traced. The result was a surprise for anyone who blamed "the model":
 
 ```mermaid
 pie showData
@@ -1492,7 +1492,7 @@ flowchart TB
 - "We set temperature to 0, so it can't hallucinate."
 - No log of what was found for each answer.
 
-**Interviewer follow-up:** *Jayashree asks for "zero hallucinations" before the legal launch. What do you promise?*
+**Interviewer follow-up:** *Sunita asks for "zero hallucinations" before the legal launch. What do you promise?*
 
 **Answer:** Not zero, because no system that writes text can promise that. I promise measured behaviour with limits:
 

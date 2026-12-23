@@ -3,7 +3,7 @@ LabFilm.kit("k8s-ingress-gateway", `
 @title 🌉 🏞️
 - The old bridge must go. Do you break it first, and then build the new one? {shake 1}
 @stall
-r: Sarita had a date in her calendar. The old entrance router gets no more repairs. {sign 📅 No more repairs}
+r: Ritu had a date in her calendar. The old entrance router gets no more repairs. {sign 📅 No more repairs}
 j: What does this router do?
 r: It reads each request, and sends it to the right service.
 p: Like our old bridge. Everybody uses it, and nobody repairs it now. {table 🌉🔧}

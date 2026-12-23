@@ -2,7 +2,7 @@
 (() => {
   const T = window.LabFilm.team;
   const NAMES = ["raghunandan", "jyotsna", "phoolchand"];
-  // Phoolchand pours: tilted kettle, his arm and a thin stream into the glass
+  // Gopal pours: tilted kettle, his arm and a thin stream into the glass
   const pour = (d) => d.g("pour", 0, 0, `<path d="M492 306Q478 270 440 272" stroke="#8c4a52" stroke-width="17" fill="none" stroke-linecap="round"/><g transform="translate(462 316) rotate(-30)"><path d="M-26 0Q-32 -34 0 -36Q32 -34 26 0Z" fill="#b9bfc6"/><path d="M-25 -14L-44 -30l6 -4L-22 -24Z" fill="#a5acb4"/><path d="M-16 -36Q0 -62 16 -36" fill="none" stroke="#4a3020" stroke-width="5"/></g><circle cx="438" cy="272" r="9" fill="#9c6238"/><path d="M409 315Q414 326 415 345" stroke="#c98a4a" stroke-width="4" fill="none" stroke-linecap="round"/>`, { c: "h" });
   const stall = (d, o = {}) => d.talk(d.stall(), NAMES, { tea: o.tea !== false, extra: d.kettle() + (o.extra || "") + pour(d) });
   const doPour = (s) => { s.cam(420, 250, 1.3); s.hide("kettle"); s.show("pour"); };

@@ -2,7 +2,7 @@
 title: Chapter 11 · Performance and concurrent rendering
 track: React
 date: 2026-12-01
-summary: Anushka's Mega Drop freezes live chat and the product grid on budget phones. You learn to measure first with the Profiler and Performance Tracks, understand why components re-render, use memo and the React Compiler wisely, keep typing fast with useTransition and useDeferredValue, and add virtualisation, code splitting, Activity and Web Workers.
+summary: Priya's Mega Drop freezes live chat and the product grid on budget phones. You learn to measure first with the Profiler and Performance Tracks, understand why components re-render, use memo and the React Compiler wisely, keep typing fast with useTransition and useDeferredValue, and add virtualisation, code splitting, Activity and Web Workers.
 ---
 
 A slow screen makes people tap twice, give up or leave. The good news is that you can measure the cause before you change any code. This chapter shows how to find slow parts in React and fix them in a sensible order.
@@ -56,51 +56,51 @@ This section describes a very large live sale where the page must keep working. 
 
 **The Mega Drop, year 3. Friday, 19:58.**
 
-Anushka Rathore has nearly 30 million followers. For three weeks, Ishaan Kapoor (CEO) has advertised "the Mega Drop". It sells 2,000 numbered pairs of sneakers, live from Anushka's studio. One page shows a video stream, a product grid and a live chat.
+Priya has nearly 30 million followers. For three weeks, Rajesh (CEO) has advertised "the Mega Drop". It sells 2,000 numbered pairs of sneakers, live from Priya's studio. One page shows a video stream, a product grid and a live chat.
 
-**19:58:00.** 1.1 million viewers are on the Drop page. Far more messages arrive than anyone can read. Sid's chat backend (see [the chat case study](#sd-case-chat)) sends each viewer only about 60 messages a second. The web app keeps the last **5,000 messages** in state, so people can scroll back.
+**19:58:00.** 1.1 million viewers are on the Drop page. Far more messages arrive than anyone can read. Amit's chat backend (see [the chat case study](#sd-case-chat)) sends each viewer only about 60 messages a second. The web app keeps the last **5,000 messages** in state, so people can scroll back.
 
 **20:00:00.** "THE DROP IS LIVE." Chat explodes.
 
-In the studio, Anushka shows pair #0001 to the camera. On a million phones, fire emojis fill the chat panel very fast. Each new message causes a React render.
+In the studio, Priya shows pair #0001 to the camera. On a million phones, fire emojis fill the chat panel very fast. Each new message causes a React render.
 
-**20:00:20.** Kunal, in Pune, types "size 9 left??" into chat. Each key press takes most of a second to appear. He cannot see what he types. He presses Enter and sends "sie 9 lft".
+**20:00:20.** Raju, in Pune, types "size 9 left??" into chat. Each key press takes most of a second to appear. He cannot see what he types. He presses Enter and sends "sie 9 lft".
 
-**20:01:05.** Savita lives in a small town. She has a budget Android phone with weak mobile data. She taps the **Size 7** filter chip (a small button) on the product grid.
+**20:01:05.** Geeta lives in a small town. She has a budget Android phone with weak mobile data. She taps the **Size 7** filter chip (a small button) on the product grid.
 
 Nothing happens for 2.3 seconds. She thinks the tap failed, so she taps again. Then she taps **Under ₹5,000**.
 
 Chrome shows "Page unresponsive". When the page works again, size 7 is sold out.
 
-**20:03.** Nikhil Bose is the SRE (site reliability engineer) lead. He shares the real-user monitoring dashboard on the incident call.
+**20:03.** Suresh is the SRE (site reliability engineer) lead. He shares the real-user monitoring dashboard on the incident call.
 
-> **Nikhil:** "Look at Interaction to Next Paint on the Drop page, at the 75th percentile. It is **690 milliseconds**. Good is 200. Mid-range Android phones have long tasks of 600 to 1,900 ms."
+> **Suresh:** "Look at Interaction to Next Paint on the Drop page, at the 75th percentile. It is **690 milliseconds**. Good is 200. Mid-range Android phones have long tasks of 600 to 1,900 ms."
 >
-> **Ishaan:** "Is the backend down?"
+> **Rajesh:** "Is the backend down?"
 >
-> **Sid (Siddharth Nair, backend):** "API p99 is 38 ms. Chat fan-out (sending each message to all viewers) is healthy. The servers have very little to do. The problem is on the phones."
+> **Amit (backend):** "API p99 is 38 ms. Chat fan-out (sending each message to all viewers) is healthy. The servers have very little to do. The problem is on the phones."
 
-**20:06.** Mihir Agarwal (junior React developer) pushes an urgent fix. He puts `memo` around `MessageRow`, `useMemo` around every array in the page and `useCallback` around every handler. Twelve minutes later, the dashboard says INP p75 is **710 ms**. It is slightly *worse*.
+**20:06.** Rohan (junior React developer) pushes an urgent fix. He puts `memo` around `MessageRow`, `useMemo` around every array in the page and `useCallback` around every handler. Twelve minutes later, the dashboard says INP p75 is **710 ms**. It is slightly *worse*.
 
-**20:19.** Tejas Iyengar (senior React developer, Web Platform lead) joins the talk.
+**20:19.** Karan (senior React developer, Web Platform lead) joins the talk.
 
-> **Tejas:** "Stop. Nobody releases another 'fix' until we have a profile. I am recording one now, with the CPU slowed down 4×."
+> **Karan:** "Stop. Nobody releases another 'fix' until we have a profile. I am recording one now, with the CPU slowed down 4×."
 
-**Monday, 10:00. The review after the incident.** Tejas shows the React DevTools Profiler on the big screen.
+**Monday, 10:00. The review after the incident.** Karan shows the React DevTools Profiler on the big screen.
 
-> **Tejas:** "I found three things.
+> **Karan:** "I found three things.
 >
 > One: the chat input's `draft` state (the text being typed) lives in `LiveChat`. The same component renders all 5,000 messages. So every key press re-renders 5,003 components.
 >
 > Two: every batch of new messages also re-renders all 5,000 rows.
 >
-> Three: the product filter does everything in one unbroken step. It filters, sorts and renders 480 cards with images. On phones like Savita's, the page cannot respond for 1.9 seconds."
+> Three: the product filter does everything in one unbroken step. It filters, sorts and renders 480 cards with images. On phones like Geeta's, the page cannot respond for 1.9 seconds."
 >
-> **Mihir:** "But I added `memo` to the rows. Why didn't it help?"
+> **Rohan:** "But I added `memo` to the rows. Why didn't it help?"
 >
-> **Tejas:** "Because `LiveChat` passes `onReport={() => report(m.id)}`. That creates a new function on every render. `memo` compared the props (the inputs), saw a new function, and said 'different'. It did this 5,000 times. You paid for 5,000 comparisons and skipped nothing. That is the extra 20 ms."
+> **Karan:** "Because `LiveChat` passes `onReport={() => report(m.id)}`. That creates a new function on every render. `memo` compared the props (the inputs), saw a new function, and said 'different'. It did this 5,000 times. You paid for 5,000 comparisons and skipped nothing. That is the extra 20 ms."
 >
-> **Ira Deshpande (CTO):** "So do we rewrite chat?"
+> **Meera (CTO):** "So do we rewrite chat?"
 >
 > **You:** "No. We need four fixes, and we start with the cheapest.
 >
@@ -122,11 +122,11 @@ This section starts with measuring. Then it moves from free structural fixes to 
 
 ### 1. Measure first: three instruments
 
-**In plain English:** before you make anything faster, find out what is slow, for whom, and why. Mihir guessed, and he made things worse.
+**In plain English:** before you make anything faster, find out what is slow, for whom, and why. Rohan guessed, and he made things worse.
 
 **The everyday analogy:** a doctor checks you before giving medicine. Field data (numbers from real users) is like temperature readings from thousands of patients at home. The Profiler is like a scan in the clinic: it shows which part has the problem. But the analogy has a limit. Your laptop is much stronger than budget phones. So numbers from your laptop always look better than real life.
 
-Tejas's rule is: **profile, fix one thing, profile again.**
+Karan's rule is: **profile, fix one thing, profile again.**
 
 ```mermaid
 flowchart LR
@@ -148,7 +148,7 @@ Install the React Developer Tools browser extension. Open the **Profiler** tab. 
 - **"Why did this render?"** In the Profiler settings, turn on *Record why each component rendered while profiling*. Then hover over a component. It tells you, for example: "Props changed: `onReport`", "Hook 2 changed", or "The parent component rendered".
 - **Highlight updates.** In the general settings, turn on *Highlight updates when components render*. A box then flashes around everything that renders. Type in chat and watch the whole message list flash. This picture alone usually ends the discussion.
 
-This is roughly what Tejas's profile showed for one key press (illustrative numbers):
+This is roughly what Karan's profile showed for one key press (illustrative numbers):
 
 ```text
 Commit 14 of 212 - 642 ms
@@ -172,7 +172,7 @@ The Profiler shows what React sees. The **Performance** panel in Chrome DevTools
 - layout (working out positions) and paint (drawing);
 - garbage collection (freeing unused memory).
 
-Two settings make your laptop act like Savita's phone: **CPU throttling** (4× or 6× slower) and **network throttling**.
+Two settings make your laptop act like Geeta's phone: **CPU throttling** (4× or 6× slower) and **network throttling**.
 
 Since **React 19.2**, React adds its own **Performance Tracks** (extra rows) to this timeline in development builds:
 
@@ -195,7 +195,7 @@ INP replaced First Input Delay as a Core Web Vital in March 2024. INP is the mea
 
 ```mermaid
 flowchart LR
-  T["Kunal presses a key"] --> D["Input delay<br/>main thread busy with other work"]
+  T["Raju presses a key"] --> D["Input delay<br/>main thread busy with other work"]
   D --> P["Processing<br/>event handlers plus React render"]
   P --> R["Presentation delay<br/>style, layout, paint"]
   R --> N["Next frame on screen"]
@@ -209,7 +209,7 @@ During the Mega Drop, all three parts were bad:
 
 You collect field data with Google's `web-vitals` library and send it to your own server address. The production code does this, and [Chapter 16](#react-azure-deploy) sends it on to Application Insights. Public sites also appear in the Chrome UX Report (CrUX).
 
-**A real-life worked example: Kunal's key press, split into three parts (illustrative).** On a mid-range phone, the 690 ms p75 is roughly this:
+**A real-life worked example: Raju's key press, split into three parts (illustrative).** On a mid-range phone, the 690 ms p75 is roughly this:
 
 | Part | Time | Cause |
 |---|---|---|
@@ -224,7 +224,7 @@ Each fix in this chapter targets one row. Batching shortens the first. Moving st
 **Edge cases and exceptions:**
 
 - **A slowed laptop is not a phone.** 4× CPU throttling does not copy a budget phone's memory, its slowing when hot, or its graphics chip. Keep one real budget Android phone and test the main tasks on it.
-- **Averages hide the pain.** A p50 INP of 90 ms can exist together with a p75 of 690 ms. Split field data by device type and page. If you do not, Savita's problem is hidden inside the average.
+- **Averages hide the pain.** A p50 INP of 90 ms can exist together with a p75 of 690 ms. Split field data by device type and page. If you do not, Geeta's problem is hidden inside the average.
 - **The Profiler cannot see work outside React**, such as a long task from a third-party script. If the flamegraph looks fine but the page is slow, use the Performance panel.
 
 > **Try this yourself:** Open any React app you work on. Turn on *Highlight updates* and type into a search box. If the whole page flashes, you have found your first fix.
@@ -308,7 +308,7 @@ All three are **caches** (stored results). They use a little memory and one comp
 `memo` compares props with `Object.is`. For numbers and text, that means "same value". For objects, arrays and functions, it means **"the very same object in memory"**. A new object with the same content counts as *different*.
 
 ```tsx
-// Mihir's hotfix: memo on the row...
+// Rohan's hotfix: memo on the row...
 const MessageRow = memo(function MessageRow({ message, onReport }: MessageRowProps) {
   /* ... */
 });
@@ -319,7 +319,7 @@ const MessageRow = memo(function MessageRow({ message, onReport }: MessageRowPro
 ))}
 ```
 
-This is the check `memo` runs for each of the 5,000 rows. It also shows where Mihir's inline arrow (a function written inside the JSX) failed it:
+This is the check `memo` runs for each of the 5,000 rows. It also shows where Rohan's inline arrow (a function written inside the JSX) failed it:
 
 ```mermaid
 flowchart TB
@@ -335,7 +335,7 @@ flowchart TB
 
 With `memo`, **one changing prop is enough to lose the whole benefit**. These are the common causes:
 
-**A real-life worked example: why Mihir's fix added 20 ms.** For each of 5,000 rows, `memo` compared two props. `message` was the same. `onReport` was a new arrow every time. So every check failed, and every row rendered anyway. One comparison takes a few microseconds on a mid-range phone (illustrative). Together, that is the extra 20 ms.
+**A real-life worked example: why Rohan's fix added 20 ms.** For each of 5,000 rows, `memo` compared two props. `message` was the same. `onReport` was a new arrow every time. So every check failed, and every row rendered anyway. One comparison takes a few microseconds on a mid-range phone (illustrative). Together, that is the extra 20 ms.
 
 | Chain-breaker (a prop that defeats `memo`) | Example | Fix |
 |---|---|---|
@@ -349,7 +349,7 @@ With `memo`, **one changing prop is enough to lose the whole benefit**. These ar
 1. **You pass values to a slow child wrapped in `memo`.** Stable props are what make `memo` work.
 2. **The value is an effect dependency.** An object or function that is new on every render makes the effect run again every time. That caused the chat reconnect bug in [Chapter 5](#react-effects).
 3. **The value goes into a context.** `value={{ user, logout }}` is a new object on each render, so every reader re-renders. Memoise it ([Chapter 7](#react-context-state)).
-4. **The calculation is really slow.** react.dev suggests you time it (`console.time`). Consider `useMemo` when it takes about a millisecond or more on your machine. It takes far longer on Savita's phone.
+4. **The calculation is really slow.** react.dev suggests you time it (`console.time`). Consider `useMemo` when it takes about a millisecond or more on your machine. It takes far longer on Geeta's phone.
 
 #### When they're pure overhead
 
@@ -366,7 +366,7 @@ In these cases they only add cost:
 > - you get bugs from old values;
 > - the app can even get *slower*.
 >
-> Mihir's 710 ms proved it.
+> Rohan's 710 ms proved it.
 
 > **Boundary check:** these hooks help speed, but they promise nothing. react.dev says React may delete a cached value (for example during development edits). So your code must still be correct if the calculation runs again. Never use `useMemo` to make something happen exactly once.
 
@@ -504,7 +504,7 @@ flowchart TB
   end
 ```
 
-After the move, a key press re-renders exactly **one** small component. In Tejas's second profile, 642 ms became about 1 ms. No `memo`, no hooks, no compiler.
+After the move, a key press re-renders exactly **one** small component. In Karan's second profile, 642 ms became about 1 ms. No `memo`, no hooks, no compiler.
 
 #### Lift content up (pass children through)
 
@@ -545,14 +545,14 @@ export function DropPage({ dropId }: { dropId: string }) {
 
 > **Aha!** `CompactOnScroll` receives `children` from `DropPage`. When `CompactOnScroll` re-renders, `DropPage` does not. So `children` is the *same object* as before, and React skips those elements. The compiler does the same trick automatically. So the "children as props" pattern from [Chapter 2](#react-components) also helps speed.
 
-**A real-life worked example:** the header becomes compact when Savita scrolls past 120 px, perhaps a dozen times in one visit.
+**A real-life worked example:** the header becomes compact when Geeta scrolls past 120 px, perhaps a dozen times in one visit.
 
 - Before: each change re-rendered the video stage, 480 product cards and the chat.
 - After: each change re-renders one `div`.
 
 Nothing was memoised. React was simply not asked to do the work.
 
-> **Boundary check:** you can move state down only if nothing higher needs it. Suppose the chat list must show "Kunal is typing…" using the draft. Then both parts share the draft, and it must stay high. In that case, use memoised children or the compiler.
+> **Boundary check:** you can move state down only if nothing higher needs it. Suppose the chat list must show "Raju is typing…" using the draft. Then both parts share the draft, and it must stay high. In that case, use memoised children or the compiler.
 
 **Edge cases and exceptions:**
 
@@ -565,7 +565,7 @@ See also [Ch 3 · Where state lives: colocate, lift, one source of truth](#react
 
 **In plain English:** React can do a large render that is not urgent in small pieces. Between pieces it answers taps and key presses. It can also throw away work that is no longer needed.
 
-Even after the fixes above, Savita's filter tap had to render 480 product cards. That is real work. The question is: **can the phone still respond while it does this work?**
+Even after the fixes above, Geeta's filter tap had to render 480 product cards. That is real work. The question is: **can the phone still respond while it does this work?**
 
 #### The kitchen analogy
 
@@ -597,7 +597,7 @@ While React renders a transition, it works for a few milliseconds. Then it **yie
 
 ```mermaid
 sequenceDiagram
-  participant S as Savita
+  participant S as Geeta
   participant R as React scheduler
   participant B as Browser
   S->>R: tap Size 7 chip
@@ -612,7 +612,7 @@ sequenceDiagram
 
 > **Aha!** Transitions do not make rendering **faster**. They make it possible to **interrupt** it. React still renders the same 480 cards. But the phone responds to taps in between, and old renders are thrown away.
 
-**A real-life worked example: Savita's two taps, with timings (illustrative, budget phone).**
+**A real-life worked example: Geeta's two taps, with timings (illustrative, budget phone).**
 
 | Time | Before | With a transition |
 |---|---|---|
@@ -652,14 +652,14 @@ const deferredQuery = useDeferredValue(query); // lags behind query when React i
 const isStale = query !== deferredQuery;
 ```
 
-This happens when Kunal types "j" after "air":
+This happens when Raju types "j" after "air":
 
 1. **Urgent render.** `query` is "airj", but `deferredQuery` is still "air". The input shows "airj" at once. The slow grid receives "air", the same as before. If the grid is memoised (or compiled), React skips it.
-2. **Background render.** React renders again at low priority with `deferredQuery` = "airj". If Kunal types another letter first, React drops this render and starts again with the newest value.
+2. **Background render.** React renders again at low priority with `deferredQuery` = "airj". If Raju types another letter first, React drops this render and starts again with the newest value.
 
 Key facts:
 
-- **It is not a debounce** (waiting a fixed time after the last key). There is no fixed delay. On a fast laptop, the background render finishes almost at once. On Savita's phone, it is only as late as it needs to be.
+- **It is not a debounce** (waiting a fixed time after the last key). There is no fixed delay. On a fast laptop, the background render finishes almost at once. On Geeta's phone, it is only as late as it needs to be.
 - **The slow child must be memoised or compiled.** If not, step 1 re-renders it with the old value anyway, and you gain nothing.
 - **It does not reduce network requests.** If each query calls the API, you still need a debounce or a query cache ([Chapter 8](#react-server-state)).
 - **Initial value (React 19).** `useDeferredValue(value, initialValue)` uses the cheap `initialValue` on the first render. Then it renders the real value in the background. This helps when a page opens with a query from the URL and you want to show a placeholder first.
@@ -679,7 +679,7 @@ Key facts:
 - **A Suspense boundary inside a transition** keeps the old content and does not show its fallback. This is good for tabs. It confuses users who expect a loading placeholder. Choose on purpose.
 - **Several quick transitions** are grouped. `isPending` stays true until the last one finishes, and only the newest state renders.
 
-> **Mini-challenge:** Search in `DropShop` uses `useDeferredValue`. Mihir proposes a 300 ms debounce instead: "fewer renders, simpler code". On Savita's phone and on Tejas's laptop, what does each approach feel like?
+> **Mini-challenge:** Search in `DropShop` uses `useDeferredValue`. Rohan proposes a 300 ms debounce instead: "fewer renders, simpler code". On Geeta's phone and on Karan's laptop, what does each approach feel like?
 
 <details><summary>Answer</summary>
 
@@ -693,7 +693,7 @@ A debounce adds a fixed 300 ms everywhere. The laptop feels slow for no reason. 
 
 ### 7. Virtualisation: render only what's on screen
 
-Kunal's phone shows about 12 chat messages at a time. The app rendered 5,000. **Virtualisation** (also called **windowing**) renders only the rows on screen or near it. A tall empty space keeps the scrollbar the right size for 5,000 rows.
+Raju's phone shows about 12 chat messages at a time. The app rendered 5,000. **Virtualisation** (also called **windowing**) renders only the rows on screen or near it. A tall empty space keeps the scrollbar the right size for 5,000 rows.
 
 **In plain English:** a long list only needs real rows where someone can see them. The rest can be empty space of the right height.
 
@@ -751,7 +751,7 @@ stateDiagram-v2
 >
 > For lists that are long but not very large, first try the CSS property `content-visibility: auto` (with `contain-intrinsic-size`). The browser then skips layout and paint for parts that are off screen. React still renders every component. Check that your users' browsers support it.
 
-**A real-life worked example: the number of DOM nodes.** Kunal's phone shows about 14 messages. With `overscan: 8`, the virtualiser creates about 30 rows.
+**A real-life worked example: the number of DOM nodes.** Raju's phone shows about 14 messages. With `overscan: 8`, the virtualiser creates about 30 rows.
 
 - Before: 5,000 rows of roughly 5 DOM nodes each, about 25,000 nodes.
 - After: about 150 nodes.
@@ -787,13 +787,13 @@ const CheckoutPage = lazy(() => import("./features/checkout/CheckoutPage"));
 - `lazy` expects a module with a **default** export. We use named exports, so convert them: `import("./X").then((m) => ({ default: m.X }))`.
 - Declare lazy components at the **top level of the file**, never inside a component. Inside, you create a new component type on every render and lose its state.
 
-**Preloading** removes the wait. The import function returns a promise, and modules are cached. So you can start the download **before** the click: on hover, on focus, on `pointerdown` (finger or mouse pressed), or when the browser is free. When Kunal lifts his finger from "Buy now", the checkout chunk is usually already there.
+**Preloading** removes the wait. The import function returns a promise, and modules are cached. So you can start the download **before** the click: on hover, on focus, on `pointerdown` (finger or mouse pressed), or when the browser is free. When Raju lifts his finger from "Buy now", the checkout chunk is usually already there.
 
 First split by **route** (page address); [Chapter 9](#react-routing) covers this. Then split **large widgets that are rarely used**: charts, text editors, emoji pickers, video editors. Do not split very small components, because each chunk is a network request.
 
 > **Legacy vs modern:** `React.lazy` has existed since React 16.6. The new thing is that you need it much less in Next.js. Server Components ([Chapter 12](#react-server-components)) send **zero** JavaScript to the browser for server-only parts. That is the biggest gain of all.
 
-**A real-life worked example (illustrative sizes).** We move checkout, ChartKit and the emoji picker out of the Drop page's first download. The download goes from about 290 kB to about 170 kB compressed. That is the budget number later in this chapter. On Savita's weak data, the video image appears almost a second sooner. Kunal's "Buy now" still feels instant, because the checkout chunk starts to download on `pointerdown`, about 100 ms before the click.
+**A real-life worked example (illustrative sizes).** We move checkout, ChartKit and the emoji picker out of the Drop page's first download. The download goes from about 290 kB to about 170 kB compressed. That is the budget number later in this chapter. On Geeta's weak data, the video image appears almost a second sooner. Raju's "Buy now" still feels instant, because the checkout chunk starts to download on `pointerdown`, about 100 ms before the click.
 
 > **Boundary check:** splitting turns one big download into several small ones. Each chunk is a request. A lazy component inside another lazy component makes the requests wait for each other. Split at routes and large widgets, not everywhere.
 
@@ -810,7 +810,7 @@ First split by **route** (page address); [Chapter 9](#react-routing) covers this
 
 The Drop page has tabs: **Chat**, **Products** and **About**. Before React 19.2 you had two bad options:
 
-- **Show it only when selected** (`{tab === "chat" && <LiveChat />}`). Changing tab **destroys** the tab's state. Kunal loses his half-typed message and his scroll position.
+- **Show it only when selected** (`{tab === "chat" && <LiveChat />}`). Changing tab **destroys** the tab's state. Raju loses his half-typed message and his scroll position.
 - **Hide it with CSS** (`hidden` attribute or `display: none`). Everything stays alive, including **effects** (connections, timers). It also re-renders at full priority although nobody can see it.
 
 **React 19.2** added `<Activity mode="visible">` and `<Activity mode="hidden">`:
@@ -828,11 +828,11 @@ It has two uses:
 1. **Keep state when the user changes tabs.** The hidden chat keeps its draft and messages. Its effects (like the message connection) are stopped while hidden and started again when visible.
 2. **Prepare the next screen early** (pre-rendering). Render the Products tab hidden while the user watches the video. Its code, data and images start loading at low priority, and its effects do not run.
 
-This shows use 1 over time, when Kunal looks at the products and comes back:
+This shows use 1 over time, when Raju looks at the products and comes back:
 
 ```mermaid
 sequenceDiagram
-  participant K as Kunal
+  participant K as Raju
   participant T as DropTabs
   participant C as Chat Activity
   participant S as Chat socket
@@ -848,7 +848,7 @@ sequenceDiagram
 
 > **Watch out!** Hidden means `display: none`, not "stopped". Some things in the DOM keep running. A `<video>` element keeps playing sound unless an effect cleanup pauses it (react.dev covers this). Hidden trees also use memory. Keep a few hidden screens, not fifty.
 
-> **Boundary check:** while chat is hidden, its connection is closed, so messages sent then never reach this tab. When Kunal returns, he sees the old list and then new messages, with a gap between them. For chat that is acceptable. For an order book it is not. If gaps matter, ask for the missed messages when you reconnect ("messages since id X").
+> **Boundary check:** while chat is hidden, its connection is closed, so messages sent then never reach this tab. When Raju returns, he sees the old list and then new messages, with a gap between them. For chat that is acceptable. For an order book it is not. If gaps matter, ask for the missed messages when you reconnect ("messages since id X").
 
 **Edge cases and exceptions:**
 
@@ -878,7 +878,7 @@ sequenceDiagram
 
 A **Web Worker** runs JavaScript on a **separate thread**. It cannot change the DOM. It can do heavy calculations without blocking taps.
 
-During the Mega Drop, Anushka's PulseBoard grouped 300,000 order events into sales totals per minute for the ChartKit chart, on every refresh. That was a 900 ms long task. With a worker, the main thread only sends a message and receives the result.
+During the Mega Drop, Priya's PulseBoard grouped 300,000 order events into sales totals per minute for the ChartKit chart, on every refresh. That was a 900 ms long task. With a worker, the main thread only sends a message and receives the result.
 
 Use workers for **CPU-heavy, pure** work: adding up, reading data, searching, compressing, image processing. The cost is copying data between threads (the structured clone algorithm). For very large data, **transfer** `ArrayBuffer`s (hand over the memory) instead of copying.
 
@@ -934,7 +934,7 @@ Every speed technique has a cost. This section shows when each one is worth it.
 
 ### Common mistakes
 
-1. **Changing code without a profile.** Mihir added `memo` everywhere and made INP worse.
+1. **Changing code without a profile.** Rohan added `memo` everywhere and made INP worse.
 2. **Profiling a development build and trusting the exact numbers.** Compare before and after, then confirm with field data.
 3. **`memo` with an inline function or object prop.** The cache is never used.
 4. **Memoising cheap things.** `useMemo(() => price * qty, [price, qty])` costs more than it saves.
@@ -1005,7 +1005,7 @@ This section shows the fixes in the order the team released them. They begin wit
 > [!TIP]
 > Profile a production build before you spend much time on a fix. Development builds are slower in ways users never see.
 
-These are the fixes Tejas's team released before the next big Drop. At this point, PulseStream Web is still a **Vite 8 + React 19.3 SPA** (single-page application). It moves to Next.js in [Chapter 12](#react-server-components). PulseBoard is a Vite SPA too. TypeScript runs in `strict` mode with `noUncheckedIndexedAccess`.
+These are the fixes Karan's team released before the next big Drop. At this point, PulseStream Web is still a **Vite 8 + React 19.3 SPA** (single-page application). It moves to Next.js in [Chapter 12](#react-server-components). PulseBoard is a Vite SPA too. TypeScript runs in `strict` mode with `noUncheckedIndexedAccess`.
 
 A note on style, only once: we write the type of props on the function parameter and do not use `React.FC`. `React.FC` adds nothing useful since React 18 removed its hidden `children` prop. It also makes generic components and default values harder to write.
 
@@ -1284,7 +1284,7 @@ export function reportMessage(messageId: string): void {
 }
 ```
 
-This is the **before** version that Tejas profiled, kept here as a warning:
+This is the **before** version that Karan profiled, kept here as a warning:
 
 ```tsx
 // ❌ BEFORE: draft state high up, inline callback, 5,000 mounted rows
@@ -1306,7 +1306,7 @@ export function LiveChatBefore({ dropId }: { dropId: string }) {
 }
 ```
 
-Tejas's Profiler numbers, step by step (illustrative, development build, 4× CPU slowdown):
+Karan's Profiler numbers, step by step (illustrative, development build, 4× CPU slowdown):
 
 | Step | Keystroke commit | Rows rendered per keystroke | New-messages commit |
 |---|---|---|---|
@@ -1567,7 +1567,7 @@ export function DropShop({ products }: DropShopProps) {
   const [isPending, startTransition] = useTransition();
 
   function selectCategory(next: Category) {
-    setSelected(next); // urgent: Savita sees her tap instantly
+    setSelected(next); // urgent: Geeta sees her tap instantly
     startTransition(() => {
       setCategory(next); // non-urgent and interruptible: the 480-card grid
     });
@@ -1834,7 +1834,7 @@ export function DropTabs({ tabs, initialTab = "chat" }: DropTabsProps) {
 }
 ```
 
-How to use it: chat keeps its draft and messages when Kunal looks at products. The products tab is pre-rendered while he watches.
+How to use it: chat keeps its draft and messages when Raju looks at products. The products tab is pre-rendered while he watches.
 
 ```tsx
 <DropTabs
@@ -1846,7 +1846,7 @@ How to use it: chat keeps its draft and messages when Kunal looks at products. T
 />
 ```
 
-> **Aha!** While the chat tab is hidden, `useLiveChatFeed`'s effect is cleaned up. The message connection stops, so the phone does not handle 60 messages a second for a tab nobody sees. The messages already in state are kept. When Kunal comes back, the effect connects again.
+> **Aha!** While the chat tab is hidden, `useLiveChatFeed`'s effect is cleaned up. The message connection stops, so the phone does not handle 60 messages a second for a tab nobody sees. The messages already in state are kept. When Raju comes back, the effect connects again.
 
 ### 10. A Web Worker for PulseBoard's sales buckets
 
@@ -2015,7 +2015,7 @@ export function useSalesBuckets(orders: readonly OrderEvent[], bucketMs: number)
 
 These stories show that a speed change can also change behaviour. Test what users see, not only the numbers.
 
-> **Production war story:** **The video that kept playing sound.** The team added `<Activity>` to the Drop page. Weeks later, users reported: "I can hear Anushka's video while I read the About tab." The ClipKit player ([Chapter 4](#react-refs)) was inside a hidden Activity. CSS `display: none` hid the `<video>` element, but nothing told it to pause. The player's effect only *created* the player and never cleaned up. Mihir added a cleanup that calls `player.pause()`. Hidden Activities clean up their effects. So the video now pauses when hidden and can continue when visible. Lesson: hiding is not stopping. Effects need a real cleanup.
+> **Production war story:** **The video that kept playing sound.** The team added `<Activity>` to the Drop page. Weeks later, users reported: "I can hear Priya's video while I read the About tab." The ClipKit player ([Chapter 4](#react-refs)) was inside a hidden Activity. CSS `display: none` hid the `<video>` element, but nothing told it to pause. The player's effect only *created* the player and never cleaned up. Rohan added a cleanup that calls `player.pause()`. Hidden Activities clean up their effects. So the video now pauses when hidden and can continue when visible. Lesson: hiding is not stopping. Effects need a real cleanup.
 
 > **Production war story:** **The problem that existed only in development** (a well-known public pattern). Teams often profile in development and find a component that takes 40 ms. They spend a week improving it. Then they find that it took only 4 ms in production. Development builds have extra checks, and in Strict Mode they render components twice. Use development profiles to find which parts are *slower than others*. Confirm with a production build and field data before you spend much effort.
 
@@ -2057,7 +2057,7 @@ Its own state changed, its parent rendered, or a context it reads changed. Props
 
 </details>
 
-2. Mihir wraps 5,000 rows in `memo` but passes `onReport={() => report(m.id)}`. What happens?
+2. Rohan wraps 5,000 rows in `memo` but passes `onReport={() => report(m.id)}`. What happens?
 
 <details><summary>Answer</summary>
 

@@ -66,13 +66,13 @@ At 09:00:07 on a Monday, the first red square appears on the warehouse operation
 
 This is month 3. The hub from [Chapter 3](#az-hub-spoke) is live in UK South: Azure Firewall Premium, Bastion, and an ExpressRoute circuit to Leeds with the VPN as backup. The first two spokes are live too: RoutePlan prod (`10.110.0.0/20`) and WareFlow prod (`10.111.0.0/20`).
 
-Madhuri Sule has also created central **Private DNS zones** in the Connectivity subscription, ready for private endpoints. She has linked them to the hub VNet.
+Ritu has also created central **Private DNS zones** in the Connectivity subscription, ready for private endpoints. She has linked them to the hub VNet.
 
-Akhil Dhar's audit list still has a red line: *"Azure SQL reachable from the internet. Firewall rule 0.0.0.0 (allow Azure services) in place."* The auditor's first check is three months away.
+Sanjay's audit list still has a red line: *"Azure SQL reachable from the internet. Firewall rule 0.0.0.0 (allow Azure services) in place."* The auditor's first check is three months away.
 
-### Monday, 08:15: Lalit's tidy change
+### Monday, 08:15: Rahul's tidy change
 
-Lalit Moorthy, the DBA, has prepared well. His change ticket says:
+Rahul, the DBA, has prepared well. His change ticket says:
 
 1. Create a private endpoint for `aether-sql` in the RoutePlan spoke's `snet-pe` subnet.
 2. Connect it to the central `privatelink.database.windows.net` zone, so the A record is created automatically.
@@ -82,20 +82,20 @@ Lalit Moorthy, the DBA, has prepared well. His change ticket says:
 | Time | What happens |
 |---|---|
 | 08:15 | The endpoint is created and gets `10.110.4.5`. The zone shows a new A record, `aether-sql → 10.110.4.5` |
-| 08:30 | Lalit connects through Bastion to the management VM in the hub and runs `nslookup aether-sql.database.windows.net`. It answers `10.110.4.5`. Test passed |
+| 08:30 | Rahul connects through Bastion to the management VM in the hub and runs `nslookup aether-sql.database.windows.net`. It answers `10.110.4.5`. Test passed |
 | 08:55 | He changes public access to Disabled |
 
 ### Monday, 09:00: everything that talks to SQL stops
 
 At 09:00 the RoutePlan API starts to return errors. The App Service log is full of SQL login failures. The server rejects connections because public network access is disabled.
 
-At 09:04 the order-sync service on the WareFlow scale set fails in the same way. At 09:10 the Leeds ERP's morning matching job, which reads shipment totals from `aether-sql`, fails too. Payal Bakshi opens a major incident.
+At 09:04 the order-sync service on the WareFlow scale set fails in the same way. At 09:10 the Leeds ERP's morning matching job, which reads shipment totals from `aether-sql`, fails too. Kiran opens a major incident.
 
-Lalit is confused, and he has good reason to be. The private endpoint is healthy. The connection state says **Approved**. The A record is there. His own test passed.
+Rahul is confused, and he has good reason to be. The private endpoint is healthy. The connection state says **Approved**. The A record is there. His own test passed.
 
 ### Monday, 09:40: one name, three answers
 
-Madhuri runs the same `nslookup` from three places.
+Ritu runs the same `nslookup` from three places.
 
 | Where she asks from | Which DNS server answers | What it returns | Why |
 |---|---|---|---|
@@ -104,7 +104,7 @@ Madhuri runs the same `nslookup` from three places.
 | WareFlow VM | Leeds domain controllers `172.16.1.10` and `.11` | A public IP | The VNet's custom DNS points to Leeds, which asks the internet |
 | Leeds ERP server | Leeds DNS | A public IP | No conditional forwarder to Azure |
 
-The private endpoint was never the problem. Until 08:55 every client reached SQL through its public endpoint. The private endpoint sat unused and invisible. **No name pointed to it**, except on the one VM that Lalit tested from.
+The private endpoint was never the problem. Until 08:55 every client reached SQL through its public endpoint. The private endpoint sat unused and invisible. **No name pointed to it**, except on the one VM that Rahul tested from.
 
 **The everyday analogy:** a company phone system that gives callers a different number depending on where they call from. Staff inside the building get the direct number. Outside callers get reception. AetherCorp had set up the direct number, but only the hub's phones had the internal phone list. Everyone else still reached reception, and at 08:55 reception closed.
 
@@ -114,7 +114,7 @@ Every AZ-305 interview asks this question in some form:
 
 The short answer is that **DNS does not follow peering**. Azure DNS answers from the view of the VNet that the query came from, and the spoke is not linked. The rest of this chapter gives the long answer, and both fixes.
 
-> **Mini-challenge:** Lalit's change ticket said "3. Test resolution." Rewrite that one step so that it would have stopped the 08:55 change.
+> **Mini-challenge:** Rahul's change ticket said "3. Test resolution." Rewrite that one step so that it would have stopped the 08:55 change.
 
 <details><summary>Answer</summary>
 
@@ -128,13 +128,13 @@ The fix is not a better command. It is testing from where the clients are, with 
 timeline
   title Month 3, Monday, the 9 a.m. outage
   08.15 : Private endpoint created, 10.110.4.5 : A record lands in the central zone, linked to the hub only
-  08.30 : Lalit tests from the hub management VM : Resolves privately, test passes
+  08.30 : Rahul tests from the hub management VM : Resolves privately, test passes
   08.55 : Public network access set to Disabled
   09.00 : RoutePlan API fails : WareFlow order sync fails at 09.04
   09.10 : Leeds ERP reconciliation fails
-  09.40 : Madhuri finds three different answers for one name
+  09.40 : Ritu finds three different answers for one name
   10.05 : Zone linked to the RoutePlan spoke, RoutePlan recovers
-  10.40 : 48-hour public access exception for WareFlow and Leeds, signed by Akhil
+  10.40 : 48-hour public access exception for WareFlow and Leeds, signed by Sanjay
   Wednesday : DNS Private Resolver live, Leeds forwarders added
   Thursday 08.00 : Public access disabled again, nothing breaks
 ```
@@ -255,7 +255,7 @@ flowchart TB
 
 **In plain English:** a private endpoint is a network card with a private address, plugged into your subnet. Its other end is connected to one Azure resource.
 
-When Lalit created the endpoint, Azure did four things:
+When Rahul created the endpoint, Azure did four things:
 
 1. **Created a NIC** (network card) in `snet-pe`, with a private IP (`10.110.4.5`). Azure can choose the IP, or you can set a fixed one. Fixed IPs make firewall rules and DNS records easier to understand.
 2. **Created a connection** from that NIC to the target resource and sub-resource (the **group ID**, here `sqlServer`). Some resources need several endpoints. A storage account needs a separate one for each of `blob`, `file`, `queue`, `table`, `dfs` and `web` that you use. A Data Lake Storage account usually needs both `blob` and `dfs`.
@@ -333,7 +333,7 @@ The same trap has a quieter form. AetherCorp's VNets resolve through a hub linke
 
 There are two fixes. One is the private DNS zone link's **fallback to internet** setting. It resolves publicly when the private zone has no record (check the current docs for availability). The other is a specific record or forwarding rule for that partner name.
 
-> **Mini-challenge:** Bhuvan asks why AetherCorp cannot simply add a wildcard `*` record to `privatelink.blob.core.windows.net` that points to the public blob gateway. That would fix the partner problem for every account at once. What goes wrong?
+> **Mini-challenge:** Amit asks why AetherCorp cannot simply add a wildcard `*` record to `privatelink.blob.core.windows.net` that points to the public blob gateway. That would fix the partner problem for every account at once. What goes wrong?
 
 <details><summary>Answer</summary>
 
@@ -402,7 +402,7 @@ That is the "why". Now the two fixes, with their costs and benefits.
 
 ### Fix 1: link the zone to every spoke
 
-This is the quickest fix, and Madhuri applies it at 10:05. She adds a VNet link from `privatelink.database.windows.net` to the RoutePlan spoke. Queries from the spoke to `168.63.129.16` now see the zone. After a minute or so, when the App Service's DNS cache (stored answers) expires, RoutePlan resolves `10.110.4.5` and recovers.
+This is the quickest fix, and Ritu applies it at 10:05. She adds a VNet link from `privatelink.database.windows.net` to the RoutePlan spoke. Queries from the spoke to `168.63.129.16` now see the zone. After a minute or so, when the App Service's DNS cache (stored answers) expires, RoutePlan resolves `10.110.4.5` and recovers.
 
 It works when:
 
@@ -414,7 +414,7 @@ It does **nothing** for:
 - a spoke with custom DNS servers, like WareFlow, which points to the Leeds domain controllers. Those VMs never ask `168.63.129.16` directly, so a link on their VNet is never used;
 - Leeds, which is not a VNet at all.
 
-Madhuri finds exactly this at 10:15. She links the zone to the WareFlow spoke too, and nothing changes. WareFlow's VMs ask the Leeds DCs (domain controllers), and the Leeds DCs ask the internet.
+Ritu finds exactly this at 10:15. She links the zone to the WareFlow spoke too, and nothing changes. WareFlow's VMs ask the Leeds DCs (domain controllers), and the Leeds DCs ask the internet.
 
 > **Boundary check:** Fix 1 is a good emergency fix and a bad way to run things. Each new spoke silently depends on someone remembering every zone. With 30 zones, the forgotten one is always the service that nobody has used yet.
 
@@ -471,7 +471,7 @@ This is how the two fixes compare:
 
 > **Watch out!** When you change a VNet's DNS servers, existing VMs do not notice until they renew their DHCP lease (automatic IP settings) or restart. App Service and other platform services pick up the change in their own time. Plan it as a change with a restart, not as a simple setting.
 
-**Worked example:** on Wednesday, Madhuri changes the WareFlow spoke's DNS servers from the Leeds DCs to the firewall's DNS proxy at `10.100.0.4` (illustrative). The 6 scale-set instances are restarted two at a time, so the DHCP change happens with no outage.
+**Worked example:** on Wednesday, Ritu changes the WareFlow spoke's DNS servers from the Leeds DCs to the firewall's DNS proxy at `10.100.0.4` (illustrative). The 6 scale-set instances are restarted two at a time, so the DHCP change happens with no outage.
 
 On each one, `nslookup aether-sql.database.windows.net` now returns `10.110.4.5`. `dc01.corp.aethercorp.internal` still resolves too, through the forwarding rules to Leeds. One setting changed, and both kinds of name work.
 
@@ -482,7 +482,7 @@ On each one, `nslookup aether-sql.database.windows.net` now returns `10.110.4.5`
 - **App Service VNet integration.** App Service uses the integrated VNet's DNS servers, but only after the app restarts. Some app settings can override them. Check the app's real DNS settings after the change.
 - **Turn on the firewall's DNS proxy first.** If spokes point to the firewall before its DNS proxy is on, queries go to an address that drops them.
 
-> **Mini-challenge:** After Fix 2, Bhuvan Kini's team creates a new spoke for a proof of concept. It is peered to the hub, but nobody sets its DNS servers. A private endpoint for a Key Vault is in that spoke, and its A record is in the central `privatelink.vaultcore.azure.net` zone. From a VM in the new spoke, the vault name resolves to the public IP. Why, and what stops this happening again?
+> **Mini-challenge:** After Fix 2, Amit's team creates a new spoke for a proof of concept. It is peered to the hub, but nobody sets its DNS servers. A private endpoint for a Key Vault is in that spoke, and its A record is in the central `privatelink.vaultcore.azure.net` zone. From a VM in the new spoke, the vault name resolves to the public IP. Why, and what stops this happening again?
 
 <details><summary>Answer</summary>
 
@@ -492,7 +492,7 @@ Fix the spoke: set its DNS servers to the hub DNS address (the firewall's DNS pr
 
 Prevent it with a guardrail. The platform pipeline creates spokes with the DNS servers already set. An Azure Policy audits or denies landing-zone VNets where `dhcpOptions.dnsServers` is not the hub DNS address.
 
-It was not Bhuvan's fault. The platform let him miss a step that it should have done for him.
+It was not Amit's fault. The platform let him miss a step that it should have done for him.
 
 </details>
 
@@ -572,7 +572,7 @@ flowchart LR
 
 **The everyday analogy:** a company post room with a rule: "anything for the Azure office goes in the Azure bag", whatever is inside. The post room does not need to know every person in the Azure office. It only needs the right bag.
 
-Leeds runs its DNS, linked to Active Directory, on its domain controllers. To make Leeds find private endpoints, Madhuri's colleague in the Leeds infrastructure team adds **conditional forwarders** on the DCs. Each one says "for this domain, ask `10.100.1.4`". That is the inbound endpoint, which Leeds reaches over ExpressRoute private peering.
+Leeds runs its DNS, linked to Active Directory, on its domain controllers. To make Leeds find private endpoints, Ritu's colleague in the Leeds infrastructure team adds **conditional forwarders** on the DCs. Each one says "for this domain, ask `10.100.1.4`". That is the inbound endpoint, which Leeds reaches over ExpressRoute private peering.
 
 The question is *which* domain to forward. Microsoft's DNS guidance says to forward the **public service zone**, such as `database.windows.net`, `blob.core.windows.net` or `vaultcore.azure.net`, not the `privatelink.` zone. The reason:
 
@@ -605,7 +605,7 @@ sequenceDiagram
 Three details decide success:
 
 1. **The route back.** Leeds must be able to route to `10.110.4.5`, and the ExpressRoute path must allow it. AetherCorp's firewall rules from [Chapter 3](#az-hub-spoke) must let Leeds reach the private endpoint subnet on 1433. "DNS works, but the TCP connection times out" is the typical next ticket.
-2. **The forwarder must survive failures.** If the inbound endpoint is unreachable, Leeds cannot resolve *any* forwarded zone, even names of resources with no endpoint. AetherCorp deploys a second resolver in the UK West hub. The Leeds conditional forwarders list both inbound IPs, and Payal adds "resolver unreachable" to the ExpressRoute failover drill (practice test).
+2. **The forwarder must survive failures.** If the inbound endpoint is unreachable, Leeds cannot resolve *any* forwarded zone, even names of resources with no endpoint. AetherCorp deploys a second resolver in the UK West hub. The Leeds conditional forwarders list both inbound IPs, and Kiran adds "resolver unreachable" to the ExpressRoute failover drill (practice test).
 3. **No loops.** Say Leeds forwards a zone back to the hub. Then never link a ruleset to the hub VNet that forwards the same zone (`database.windows.net`, or the wildcard `.`) to Leeds. The query would go back and forth until it times out.
 
 **Worked example:** the Leeds infrastructure team adds the forwarder on Wednesday afternoon. On a domain controller it is one command (shape only; check your Windows Server version):
@@ -751,7 +751,7 @@ The routing detail catches almost everyone. A private endpoint adds a **`/32` ro
 
 **The everyday analogy:** the `/32` route is like a car navigator that knows one exact house number. Your "everything goes through the checkpoint" rule (`0.0.0.0/0`) is a vague instruction like "go south". The exact address always wins. To beat it, your rule must be about the whole street (the VNet range). And the street must have agreed to obey local signs (route-table network policies).
 
-**Worked example:** RoutePlan's route table sends `0.0.0.0/0` to the firewall. Traffic to `10.110.4.5` in the same VNet still goes directly, because the `/32` wins. Madhuri turns on `RouteTableEnabled` (part of `Enabled`) on `snet-pe`.
+**Worked example:** RoutePlan's route table sends `0.0.0.0/0` to the firewall. Traffic to `10.110.4.5` in the same VNet still goes directly, because the `/32` wins. Ritu turns on `RouteTableEnabled` (part of `Enabled`) on `snet-pe`.
 
 She adds `10.110.0.0/20 → firewall` to the client subnets' route table. Now the broader route overrides the endpoint's route. Traffic crosses the firewall, the firewall changes the source address, and the firewall log shows every connection to SQL by source.
 
@@ -766,7 +766,7 @@ She adds `10.110.0.0/20 → firewall` to the client subnets' route table. Now th
 
 **The everyday analogy:** do not close the old road until the new bridge is open and you have watched the traffic use it. If you close first and build later, villages are cut off.
 
-Lalit did the right things in the wrong order. This is the safe order for every PaaS resource:
+Rahul did the right things in the wrong order. This is the safe order for every PaaS resource:
 
 1. **DNS first.** Central zones exist and are linked to the hub. Every spoke points to the hub resolver. Leeds forwards the service zone to the inbound endpoint.
 2. **Endpoint second**, with a zone group, created by IaC or caught by policy.
@@ -781,7 +781,7 @@ A few notes for particular services. Check all of them against current docs:
 - **Key Vault**: the same pattern applies, plus the trusted-services exception.
 - **Network Security Perimeter** is a newer way to group PaaS resources inside a logical boundary. It helps with PaaS-to-PaaS traffic that private endpoints do not cover well. Check its current GA status and supported services before you design around it.
 
-**Worked example:** on the second attempt, Lalit watches the SQL audit logs for a week before Thursday.
+**Worked example:** on the second attempt, Rahul watches the SQL audit logs for a week before Thursday.
 
 | When | What he sees or does |
 |---|---|
@@ -809,7 +809,7 @@ Do not put any of these numbers in a design without checking the current limits 
 - **Private endpoints per VNet** and per subscription have limits too, in the high hundreds to low thousands. Check current limits if you plan an endpoint per microservice.
 - **SNAT on the firewall** for private endpoint traffic uses ports like any other SNAT, as covered in [Chapter 3](#az-hub-spoke).
 - **ExpressRoute FastPath for private endpoints** is limited GA and only on ExpressRoute Direct. With a standard circuit, private endpoint traffic from Leeds goes through the ExpressRoute gateway. So size the gateway for it.
-- **Cross-region endpoints.** A private endpoint can be in a different region from its resource. Traffic between them is charged as transfer between regions. That was one of the charges Sunanda Ghai found in [Chapter 8](#az-cost).
+- **Cross-region endpoints.** A private endpoint can be in a different region from its resource. Traffic between them is charged as transfer between regions. That was one of the charges Seema found in [Chapter 8](#az-cost).
 
 ### The concept map
 
@@ -1419,11 +1419,11 @@ These stories show how name setup can go wrong.
 >
 > **Lesson:** some Private Link setups change name resolution for a whole service across the DNS scope, not for one resource. Read the DNS guidance for that service. Check the current docs for the access modes before you link shared zones.
 
-> **War story:** *AetherCorp's 9 a.m., told properly.* The review after the incident found no single person to blame. Lalit did everything on his ticket. The ticket assumed the zone was linked where the clients were, and it was not.
+> **War story:** *AetherCorp's 9 a.m., told properly.* The review after the incident found no single person to blame. Rahul did everything on his ticket. The ticket assumed the zone was linked where the clients were, and it was not.
 >
 > Three things changed afterwards. Every spoke's DNS now goes to the hub. Leeds forwards the service zones to two inbound endpoints. And the "disable public access" runbook (written steps) now starts with "prove resolution from every client location", with the commands from this chapter.
 >
-> In month 4, Lalit added private endpoints for storage and Key Vault. Nothing broke, and nobody noticed. That is what success looks like for DNS.
+> In month 4, Rahul added private endpoints for storage and Key Vault. Nothing broke, and nobody noticed. That is what success looks like for DNS.
 
 ## Interview corner
 

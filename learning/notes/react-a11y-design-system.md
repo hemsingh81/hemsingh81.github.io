@@ -57,7 +57,7 @@ This section describes a short deadline for a global launch and an accessibility
 
 **Year 3, two weeks after PulseStream Web moved to Next.js** ([Chapter 12](#react-server-components)).
 
-Ishaan Kapoor (CEO) ends the all-company meeting with one slide: **"Global. Seven weeks."** PulseStream will start in Spanish, Japanese and Hindi. Anushka Rathore's first worldwide Drop goes live on the same night. PulseStream now sells in Spain. So the legal team has asked an outside company for an accessibility audit (check).
+Rajesh (CEO) ends the all-company meeting with one slide: **"Global. Seven weeks."** PulseStream will start in Spanish, Japanese and Hindi. Priya's first worldwide Drop goes live on the same night. PulseStream now sells in Spain. So the legal team has asked an outside company for an accessibility audit (check).
 
 Seven weeks is 35 working days. On Monday morning, that sounds like a lot.
 
@@ -68,7 +68,7 @@ Seven weeks is 35 working days. On Monday morning, that sounds like a lot.
 3. When the checkout modal closes, focus goes to `body`, back at the top of the page.
 4. You cannot see where the focus is. A CSS reset added for the launch contains `outline: none`.
 
-**10:15.** Avni Chaturvedi is the product designer, design system lead and the team's accessibility champion. She unplugs the mouse in the big meeting room.
+**10:15.** Simran is the product designer, design system lead and the team's accessibility champion. She unplugs the mouse in the big meeting room.
 
 - She presses "Tab" and the focus disappears. After 23 presses it reaches the Buy button, because there is no skip link (a link that jumps past the menu).
 - The size picker is skipped completely.
@@ -77,22 +77,22 @@ Seven weeks is 35 working days. On Monday morning, that sounds like a lot.
 
 > **From the audit report:** "A blind tester in Madrid could not choose a size and gave up the purchase."
 
-**11:00.** Avni shows three screenshots: the Web team's `PrimaryButton`, PulseBoard's `Btn` and the Drops team's `className="cta"`. There are three purples, three corner shapes and three loading spinners. One of the buttons is a `div`.
+**11:00.** Simran shows three screenshots: the Web team's `PrimaryButton`, PulseBoard's `Btn` and the Drops team's `className="cta"`. There are three purples, three corner shapes and three loading spinners. One of the buttons is a `div`.
 
-**14:00.** Mihir Agarwal (junior React developer) runs a **pseudo-localisation** build. This is a fake translation: it puts brackets around every text that needs translation and makes it 40% longer. He finds:
+**14:00.** Rohan (junior React developer) runs a **pseudo-localisation** build. This is a fake translation: it puts brackets around every text that needs translation and makes it 40% longer. He finds:
 
 - There are 340 texts written directly in the code. A cart badge says "1 items". Messages are joined from pieces, like `"You have " + count + " items"`.
 - Prices printed with `` `₹${(price / 100).toFixed(2)}` ``.
-- `toLocaleDateString()` with no locale. The server (UTC, `en-US`) and Kunal's browser in Pune (`en-IN`, IST) get different results. React logs hydration mismatches.
+- `toLocaleDateString()` with no locale. The server (UTC, `en-US`) and Raju's browser in Pune (`en-IN`, IST) get different results. React logs hydration mismatches.
 - "Buy now" breaks into three lines in Japanese. In Hindi, the brand font has no Devanagari letters (the Hindi script). And `line-height: 1` cuts off the vowel marks above the letters.
 
-> **Ishaan:** "Can we buy one of those accessibility widgets? We add one script and we are done?"
+> **Rajesh:** "Can we buy one of those accessibility widgets? We add one script and we are done?"
 >
-> **Avni:** "An overlay (an extra layer added on top) cannot make a `div` work with the keyboard. It adds a toolbar on top of a broken page."
+> **Simran:** "An overlay (an extra layer added on top) cannot make a `div` work with the keyboard. It adds a toolbar on top of a broken page."
 >
-> **Ira Deshpande (CTO):** "Seven weeks. What do we cut?"
+> **Meera (CTO):** "Seven weeks. What do we cut?"
 >
-> **You:** "We cut nothing from the audit list. Instead we **delete** things: the custom dropdown, two of the three Buttons and every text written in the code. Avni owns the design system. Tejas's Web Platform team owns i18n. Every new component comes with a keyboard test."
+> **You:** "We cut nothing from the audit list. Instead we **delete** things: the custom dropdown, two of the three Buttons and every text written in the code. Simran owns the design system. Karan's Web Platform team owns i18n. Every new component comes with a keyboard test."
 
 > **Aha!** Most accessibility bugs in React apps are not React bugs. They are HTML bugs. Someone rebuilt a `button`, `select` or `dialog` from `div`s. They forgot the 30 behaviours that the browser gives the real element for free.
 
@@ -109,7 +109,7 @@ This section starts with who needs accessibility and what a screen reader sees. 
 
 **The everyday analogy:** a ramp at a station is built for wheelchairs. Then people with prams, suitcases and hurt ankles use it all day. Where the analogy is not true: you can see a ramp. A missing keyboard handler is invisible to everyone who uses a mouse. That is why audits find hundreds of them.
 
-**People.** The World Health Organization estimates that about 1.3 billion people (about 1 in 6) live with a significant disability. Many more have limits from their *situation*. For example, Savita uses a cheap phone in bright sun with text zoomed to 200%.
+**People.** The World Health Organization estimates that about 1.3 billion people (about 1 in 6) live with a significant disability. Many more have limits from their *situation*. For example, Geeta uses a cheap phone in bright sun with text zoomed to 200%.
 
 **Business.** Each person who cannot use the size picker is a lost sale.
 
@@ -127,8 +127,8 @@ This is not legal advice. Your legal team decides your duties. Your job is to bu
 |---|---|---|
 | A tester in Madrid | Blind, uses VoiceOver (permanent) | Hears "Medium, group" and cannot open it |
 | A creator with RSI (pain from repeated movement) | Keyboard only (permanent) | Tab jumps past it |
-| Kunal, wrist in a cast after cricket | One hand (temporary) | Misses the small target |
-| Savita, outside at noon | Strong sunlight, 200% zoom (situation) | Small buttons are cut off and faint |
+| Raju, wrist in a cast after cricket | One hand (temporary) | Misses the small target |
+| Geeta, outside at noon | Strong sunlight, 200% zoom (situation) | Small buttons are cut off and faint |
 
 If you fix it for one person, you fix it for all four.
 
@@ -220,7 +220,7 @@ Do not add a role to something else. The ARIA Authoring Practices Guide says it 
 
 **ARIA changes meaning, never behaviour.** With `role="button"`, a screen reader says "button". But the element still cannot take focus, does not react to Enter or Space and does not submit forms.
 
-**A real-life worked example: making a fake button.** Mihir lists what the Drops team's `div` "cta" needs:
+**A real-life worked example: making a fake button.** Rohan lists what the Drops team's `div` "cta" needs:
 
 - `tabIndex`;
 - `role`;
@@ -296,7 +296,7 @@ The other way is **`aria-activedescendant`**. The real focus stays on one elemen
 
 > **Watch out!** In right-to-left layouts, ArrowRight moves *back*. Widgets you write yourself often forget this. React Aria gets it from the locale.
 
-**A real-life worked example: Kunal closes checkout with Escape.**
+**A real-life worked example: Raju closes checkout with Escape.**
 
 | Step | Before | After |
 |---|---|---|
@@ -410,7 +410,7 @@ Call `useId` once in each component and add endings to it. Do not try to underst
 - **Forced colours.** Windows high-contrast mode replaces your colours. Focus rings drawn with `box-shadow` disappear. Real `outline`s stay.
 - **Focus not obscured.** A "Buy now" bar fixed to the screen can hide the focused field. Add `scroll-padding` equal to the height of the bar.
 
-**A real-life worked example: the 400% test.** WCAG's reflow width of 320 CSS pixels is the same as a 1,280-pixel window at 400% zoom. Avni tries it. The price-and-Buy row has a fixed width of 360 pixels, so it scrolls sideways. With `rem` sizes and `flex-wrap`, it stacks in two lines.
+**A real-life worked example: the 400% test.** WCAG's reflow width of 320 CSS pixels is the same as a 1,280-pixel window at 400% zoom. Simran tries it. The price-and-Buy row has a fixed width of 360 pixels, so it scrolls sideways. With `rem` sizes and `flex-wrap`, it stacks in two lines.
 
 > **Boundary check:** reduced motion means less movement, not no feedback. Keep short fades and remove parallax (layers moving at different speeds).
 
@@ -484,7 +484,7 @@ flowchart TB
 
 The production section has a full version built by hand, so you can see every connection. Then it shows the React Aria version that PulseBoard really uses.
 
-**A real-life worked example: Anushka adds a co-host.**
+**A real-life worked example: Priya adds a co-host.**
 
 | She | `isOpen` | `activeIndex` | She hears |
 |---|---|---|---|
@@ -510,7 +510,7 @@ A design system has layers. Each layer may use only the layers below it:
 
 ```mermaid
 flowchart TB
-  subgraph DS["packages/ui, owned by Avni's team"]
+  subgraph DS["packages/ui, owned by Simran's team"]
     T1["Primitive tokens<br/>raw colours, sizes, fonts"]
     T2["Semantic tokens<br/>surface, ink, accent, danger, focus"]
     H["Headless behaviour<br/>native HTML, React Aria"]
@@ -538,7 +538,7 @@ flowchart TB
 - The 57 `className="cta"` uses are changed by hand, because 9 of them are `div`s.
 - Release 1 shows warnings in development. Release 2, a major one, deletes the old two.
 
-> **Boundary check:** a design system is a product with owners, not a folder. If you centralise too early, every screen waits for Avni's team.
+> **Boundary check:** a design system is a product with owners, not a folder. If you centralise too early, every screen waits for Simran's team.
 
 **Edge cases and exceptions:**
 
@@ -564,7 +564,7 @@ Do not re-render the tree through React context to change colours. Put **semanti
 - If the user chose a theme, there are two options. The server reads a cookie and sets `data-theme` on `html`, so the first screen is right (this makes the layout dynamic). Or a tiny blocking script in `head` sets it, with `suppressHydrationWarning` on `html`.
 - `color-scheme` also changes the built-in scrollbars and form controls. Check contrast **in both themes**.
 
-**A real-life worked example: the white flash.** Anushka chose dark, but her operating system is set to light. The server sent no `data-theme`. So the page appeared light and then changed. Now the server reads her cookie and sends `data-theme="dark"`.
+**A real-life worked example: the white flash.** Priya chose dark, but her operating system is set to light. The server sent no `data-theme`. So the page appeared light and then changed. Now the server reads her cookie and sends `data-theme="dark"`.
 
 > **Boundary check:** `light-dark()` works only with colours. Images and drawings need their own switch. Also, reading the cookie makes the layout dynamic, so that HTML can no longer be cached as static.
 
@@ -619,10 +619,10 @@ flowchart TB
 | `Intl.NumberFormat` | `₹1,23,45,678.00` in `hi-IN`, `￥1,299` in `ja-JP` | Lakh and crore grouping (Indian style); the yen has no minor units (no small coins like paise) |
 | `Intl.DateTimeFormat` | A Drop start time in the viewer's time zone | Always pass `timeZone` on the server |
 | `Intl.RelativeTimeFormat` | "in 3 hours", "明日" | In Hindi, "कल" means both "yesterday" and "tomorrow" |
-| `Intl.ListFormat` | "Anushka, Kunal and 3 others" | Words like "and" differ by language |
+| `Intl.ListFormat` | "Priya, Raju and 3 others" | Words like "and" differ by language |
 | `Intl.Segmenter` | Cutting Japanese text short between words | Japanese has no spaces between words |
 
-> **Aha!** **The currency comes from the data. The format comes from the viewer.** A creator in Madrid sets a Drop price in euros. Kunal in Pune sees euros, written the `en-IN` way.
+> **Aha!** **The currency comes from the data. The format comes from the viewer.** A creator in Madrid sets a Drop price in euros. Raju in Pune sees euros, written the `en-IN` way.
 
 **Hydration.** The server formats a date with its own default locale and time zone. The browser then formats it again. The text differs, and you get a hydration error. Always pass `locale` and `timeZone`.
 
@@ -630,7 +630,7 @@ flowchart TB
 
 | Locale | Shown |
 |---|---|
-| `en-IN` (Kunal) | ₹1,299.00 |
+| `en-IN` (Raju) | ₹1,299.00 |
 | `es-ES` (Madrid) | 1299,00 INR (comma for decimals, currency code, no grouping for four digits) |
 | `ja-JP` | ₹1,299.00 |
 
@@ -647,7 +647,7 @@ A yen price `{ amountMinor: 1299, currency: "JPY" }` shows ￥1,299, not ￥12.9
 
 ```mermaid
 flowchart LR
-  K["Kunal opens pulsestream.com/drops/42"] --> PX["proxy.ts<br/>cookie, then Accept-Language"]
+  K["Raju opens pulsestream.com/drops/42"] --> PX["proxy.ts<br/>cookie, then Accept-Language"]
   PX -->|"redirect"| U["pulsestream.com/hi/drops/42"]
   U --> LL["locale layout<br/>html lang=hi"]
   LL --> MS["Load hi messages<br/>on the server"]
@@ -659,7 +659,7 @@ flowchart LR
 - `proxy.ts` (it replaced `middleware.ts` in Next.js 16) redirects URLs with no language. It uses a `NEXT_LOCALE` cookie, then the `Accept-Language` header.
 - The layout sets `lang` and `dir` (writing direction). The metadata API's `alternates.languages` publishes `hreflang` links (they tell search engines about other language versions). Libraries such as next-intl package this pattern.
 
-**Loading messages for each locale.** Each locale is a JSON file loaded with a dynamic `import()`. So the bundler splits them, and Kunal never downloads Japanese. Server Components render most texts on the server. Client Components get only the groups of texts they use.
+**Loading messages for each locale.** Each locale is a JSON file loaded with a dynamic `import()`. So the bundler splits them, and Raju never downloads Japanese. Server Components render most texts on the server. Client Components get only the groups of texts they use.
 
 **Longer text.** Spanish screen text is often 20–30% longer than English. Never give text a fixed width. Let buttons break onto two lines.
 
@@ -690,7 +690,7 @@ Automatic tools find only some of the real problems. So PulseStream tests in lay
 | Page tests | Playwright with `@axe-core/playwright` | Real rendering, contrast and focus |
 | By hand | Keyboard only; NVDA, VoiceOver and TalkBack; 200% zoom | Judgement: "is this message useful?" |
 
-Avni has one rule: **every new component comes with a keyboard test, and every release gets a screen reader check on the top five user paths.** [Chapter 14](#react-testing) adds this to CI.
+Simran has one rule: **every new component comes with a keyboard test, and every release gets a screen reader check on the top five user paths.** [Chapter 14](#react-testing) adds this to CI.
 
 **A real-life worked example: the audit's top four, by layer.**
 
@@ -706,11 +706,11 @@ Avni has one rule: **every new component comes with a keyboard test, and every r
 - **`data-testid` queries pass even for elements with no name.** Use role queries.
 - **Tools may skip PayFlex's payment iframe** (a page inside a page). Cover it in Playwright.
 
-> **Mini-challenge:** Kunal's cart is empty. The Hindi message is `{count, plural, one {आपके कार्ट में # आइटम है} other {आपके कार्ट में # आइटम हैं}}`, with no `=0` part. Which part is used, and what does Kunal see?
+> **Mini-challenge:** Raju's cart is empty. The Hindi message is `{count, plural, one {आपके कार्ट में # आइटम है} other {आपके कार्ट में # आइटम हैं}}`, with no `=0` part. Which part is used, and what does Raju see?
 
 <details><summary>Answer</summary>
 
-The `one` part, because Hindi's CLDR `one` category covers both 0 and 1. Kunal sees the sentence for one item with "0" in it, which reads strangely. Add an `=0` part ("आपका कार्ट खाली है"). Exact matches are checked before categories.
+The `one` part, because Hindi's CLDR `one` category covers both 0 and 1. Raju sees the sentence for one item with "0" in it, which reads strangely. Add an `=0` part ("आपका कार्ट खाली है"). Exact matches are checked before categories.
 
 </details>
 
@@ -765,7 +765,7 @@ PulseStream Web chose **FormatJS**. The translation company works in ICU, and `c
 
 > **How to choose:** Use a built-in element if one exists. If not, use a headless library's control with your tokens. Build your own only after reading the APG pattern, with keyboard, screen reader and IME tests. Put every colour in tokens and every text in ICU. Format every number, date and price with `Intl`.
 
-> **Mini-challenge:** Aarav wants creators to schedule a Drop for "Friday 20:00". Should you use the built-in `datetime-local`, React Aria's date picker, or build your own? And what is hard in every case?
+> **Mini-challenge:** Mohan wants creators to schedule a Drop for "Friday 20:00". Should you use the built-in `datetime-local`, React Aria's date picker, or build your own? And what is hard in every case?
 
 <details><summary>Answer</summary>
 
@@ -1502,7 +1502,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { Combobox, type ComboboxOption } from "./combobox";
 
 const creators: ComboboxOption[] = [
-  { id: "c1", label: "Anushka Rathore" },
+  { id: "c1", label: "Priya" },
   { id: "c2", label: "madrid.makes" },
   { id: "c3", label: "tokyo.thrift" },
   { id: "c4", label: "pune.sneakers" },
@@ -1551,7 +1551,7 @@ describe("Combobox", () => {
 
     await user.keyboard("{ArrowDown}");
     expect(input).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("option", { name: "Anushka Rathore", selected: true })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Priya", selected: true })).toBeInTheDocument();
 
     await user.keyboard("{ArrowDown}{Enter}");
     expect(screen.getByText("Chosen: madrid.makes")).toBeInTheDocument();
@@ -1640,7 +1640,7 @@ Nothing is said. Screen readers announce changes only in regions they were alrea
 
 </details>
 
-3. Kunal's Hindi cart count is 0. The message has only `one` and `other`. Which part is used?
+3. Raju's Hindi cart count is 0. The message has only `one` and `other`. Which part is used?
 
 <details><summary>Answer</summary>
 

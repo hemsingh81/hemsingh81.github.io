@@ -33,7 +33,7 @@ What went wrong:
 - Sixteen days ago, a new CDN rule said: "cache on the full address, including the query string" (the part after `?`).
 - So every viewer's copy of every piece became a different item in the cache.
 - Nobody noticed, because the screen showed "requests served", not the hit ratio (how often the cache already had the file).
-- On Onam eve, a film star shares Vasanth's sadya (feast) video with 11 million followers.
+- On Onam eve, a film star shares Varun's sadya (feast) video with 11 million followers.
 - 14,000 people watch at once. The CDN hits on only 3.2% of requests.
 - 29.8 Gbit/s of demand reaches the main server (the origin), which can send at most 20.
 - Video keeps pausing to load: 18.4% of watch time (rebuffering).
@@ -79,7 +79,7 @@ The fix:
 
 Start with a short reminder of the upload outage.
 
-The team got through the breakfast show in [Chapter 1](#sc-s2-c1) the hard way. Overnight they limited MP4 quality to 720p, rented a second VM, and Murali watched the egress graph until noon.
+The team got through the breakfast show in [Chapter 1](#sc-s2-c1) the hard way. Overnight they limited MP4 quality to 720p, rented a second VM, and Suresh watched the egress graph until noon.
 
 Then came five months of building:
 
@@ -89,7 +89,7 @@ Then came five months of building:
 - Plain MP4 files are still served at `dl.chitra.app` for downloads and old embedded players, unchanged since Chapter 1.
 - Sixteen days ago, Chitra launched its first CDN, CDN-A, in front of `media.chitra.app`.
 
-Murali now works full-time. Sharada's debt jar is two-thirds full. Pavitra's notebook is on page 41.
+Suresh now works full-time. Meera's debt jar is two-thirds full. Neha's notebook is on page 41.
 
 ## 1 · The scene and the scale numbers
 
@@ -97,14 +97,14 @@ It's the day before the Onam festival. Note how much bigger Chitra is now.
 
 **Thursday, 19:30 IST. Uthradom, the day before Thiruvonam. Year 1, late August. The Indiranagar flat.**
 
-The dining table is covered in banana leaves. Vasanth is in Bengaluru for a creator meeting. He cooked lunch for the team: a full sadya, twenty-six dishes and two kinds of payasam (sweet pudding).
+The dining table is covered in banana leaves. Varun is in Bengaluru for a creator meeting. He cooked lunch for the team: a full sadya, twenty-six dishes and two kinds of payasam (sweet pudding).
 
 The leftovers are still there. So is the camera equipment, because he filmed it all. Video `88213`, "Onam Sadya: 26 dishes, one kitchen", went up on Wednesday night.
 
-- Gokul is lying on the floor in what he calls "a post-payasam state".
-- Sharada is answering creator emails.
-- Raghunath is explaining to Pavitra why TV broadcasters call a two-second freeze "dead air" and treat it like a fire.
-- Murali is on the balcony, on a call with his mother about tomorrow's lunch.
+- Rajesh is lying on the floor in what he calls "a post-payasam state".
+- Meera is answering creator emails.
+- Arjun is explaining to Neha why TV broadcasters call a two-second freeze "dead air" and treat it like a fire.
+- Suresh is on the balcony, on a call with his mother about tomorrow's lunch.
 
 At 19:30, a Malayalam film star shares `88213` with her 11 million followers. "This is what Onam tastes like. Watch till the end." Nobody in the flat sees it. The graphs do.
 
@@ -137,13 +137,13 @@ The video quality ladder. Every level is H.264/AAC in CMAF fMP4 files, with 4-se
 
 Most Chitra viewers use phones. So the average speed sent is 2.2 Mbit/s, between 480p and 720p.
 
-Sharada wrote the CDN plan in July. It assumed a **95% hit ratio**. Then:
+Meera wrote the CDN plan in July. It assumed a **95% hit ratio**. Then:
 
 - 5% of 30.8 Gbit/s misses the cache.
 - 30.8 × 0.05 = **1.54 Gbit/s** reaches the origin.
 - That is 8% of its 20 Gbit/s maximum. Lots of room.
 
-**The business goal** is simple. Onam is Chitra's first festival with a big audience. Three regional brands are asking Gokul about paid recipe series. All three are watching the view count of `88213`. "Views are our sales pitch," he says from the floor. "Every pause to load is a brand leaving."
+**The business goal** is simple. Onam is Chitra's first festival with a big audience. Three regional brands are asking Rajesh about paid recipe series. All three are watching the view count of `88213`. "Views are our sales pitch," he says from the floor. "Every pause to load is a brand leaving."
 
 ## 2 · The architecture before it breaks
 
@@ -216,7 +216,7 @@ Other CDNs are different. CloudFront (Amazon's CDN) by default uses only the dom
 
 Its documentation warns that per-user values in the key lower the hit ratio.
 
-This is what "use the query string" does to one segment. Pavitra drew it in her notebook later that night:
+This is what "use the query string" does to one segment. Neha drew it in her notebook later that night:
 
 ```text
 Same bytes, different keys
@@ -235,8 +235,8 @@ A video gets very popular and starts to pause. You'll see how two good decisions
 
 Two good decisions met each other.
 
-- **In July, Sharada added per-user tokens.** A copycat site was showing Chitra's videos and keeping the ad money, while Chitra paid for the data. Signing every address stopped it within a day. It was the right choice for that problem.
-- **On 12 August, Pavitra created the CDN rule.** She followed the CDN's setup guide. It advised caching on the full address "for endpoints with query parameters". That is correct for an API that returns different results for `?page=2`. But video segments never change. Only their token changes. So every viewer got a private copy.
+- **In July, Meera added per-user tokens.** A copycat site was showing Chitra's videos and keeping the ad money, while Chitra paid for the data. Signing every address stopped it within a day. It was the right choice for that problem.
+- **On 12 August, Neha created the CDN rule.** She followed the CDN's setup guide. It advised caching on the full address "for endpoints with query parameters". That is correct for an API that returns different results for `?page=2`. But video segments never change. Only their token changes. So every viewer got a private copy.
 
 The test system had three test users, so its low hit ratio looked unimportant. The CDN's main screen showed "requests served", which kept going up. Hit ratio was one click further. Nobody clicked. For sixteen days, fewer than a thousand people watched at once, and the origin handled the misses without problems.
 
@@ -253,18 +253,18 @@ The system allowed it:
 | 19:30:00 | A Malayalam film star (11M followers) shares `88213`. |
 | 19:42:00 | 8,000 viewers at once. Edge egress 17.6 Gbit/s. |
 | 19:51:00 | Both `media-origin` network cards are 95% full. |
-| 19:53:10 | Alert: `media-origin egress > 9 Gbit/s per node for 2m`. PagerDuty calls Murali on the balcony. |
+| 19:53:10 | Alert: `media-origin egress > 9 Gbit/s per node for 2m`. PagerDuty calls Suresh on the balcony. |
 | 19:55:00 | Rebuffer ratio 9.1%. The origin's time to first byte p99 is 6.8 s. |
 | 20:01:00 | 14,000 viewers at once. Rebuffer **18.4%**. 7% of videos fail to start. |
-| 20:02:30 | **The CEO interrupts.** Gokul forwards Amma's screenshot: a spinning wheel over the payasam. "Is it buffering? Then it's broken. And the cost dashboard says $670 an hour?!" (illustrative) |
-| 20:04:00 | Vasanth posts: "Chitra, my sadya is stuck at the pappadam." |
-| 20:05:00 | War room (incident chat) opens in `#inc-onam-origin`. Murali is incident commander. |
+| 20:02:30 | **The CEO interrupts.** Rajesh forwards Amma's screenshot: a spinning wheel over the payasam. "Is it buffering? Then it's broken. And the cost dashboard says $670 an hour?!" (illustrative) |
+| 20:04:00 | Varun posts: "Chitra, my sadya is stuck at the pappadam." |
+| 20:05:00 | War room (incident chat) opens in `#inc-onam-origin`. Suresh is incident commander. |
 | 20:09:00 | The root cause is found in the CDN logs. |
 | 20:12:00 | Phase A: the segment rule is set to ignore the query string. |
 | 20:18:00 | Hit ratio 91%. Origin 3.1 Gbit/s. |
 | 20:26:00 | Rebuffer 0.9%. |
 | 20:40:00 | Origin shield turned on. Hit ratio 97%. |
-| 20:45:00 | Murali: "We weren't running a CDN. We were running a very expensive way to say 'MISS' in 200 cities." |
+| 20:45:00 | Suresh: "We weren't running a CDN. We were running a very expensive way to say 'MISS' in 200 cities." |
 
 **Effect on users:** 37 minutes of bad service (19:53 to 20:26 at the origin; viewers were recovering by 20:30). About 14,000 viewers were affected. It used 11 of the 43.2 minutes of allowed failure for the month. That is a quarter of the month, in one evening.
 
@@ -276,46 +276,46 @@ The system allowed it:
 [PagerDuty] TRIGGERED  INC-0117  media-origin egress > 9 Gbit/s per node for 2m
   service:  media-origin (2 nodes)        urgency: high
   value:    9.6 Gbit/s, 9.5 Gbit/s         threshold: 9.0
-  assigned: murali.gowda                  19:53:10 IST
+  assigned: suresh                        19:53:10 IST
   [Acknowledge]  [Resolve]
 
-murali.gowda     19:54  ack. on it. origin network cards are full. who has the CDN screen
-pavitra.joshi    19:54  me. requests served is way up. like 40x yesterday. looks healthy?
-murali.gowda     19:55  requests served does not show health. viewer experience panel please
-sharada.pillai   19:56  rebuffer 9.1% and going up. 88213 is going viral. film star share
-raghunath.s      19:57  9 Gbit/s per origin server for 8,000 viewers means the CDN is
+suresh           19:54  ack. on it. origin network cards are full. who has the CDN screen
+neha             19:54  me. requests served is way up. like 40x yesterday. looks healthy?
+suresh           19:55  requests served does not show health. viewer experience panel please
+meera            19:56  rebuffer 9.1% and going up. 88213 is going viral. film star share
+arjun            19:57  9 Gbit/s per origin server for 8,000 viewers means the CDN is
                         passing almost everything through. that is not a CDN, that is a pipe
-murali.gowda     19:58  pavitra: hit ratio panel. not requests. hit ratio.
-pavitra.joshi    19:59  ...3.2%. byte hit ratio 3.4%. 16-day average 4.1%
-pavitra.joshi    19:59  oh no
-murali.gowda     20:00  ok. we blame nobody, we collect facts. something makes every
-                        request different. raghunath, sharada: what is in the URL
-gokul.sharma     20:02  [image: amma-payasam-spinner.jpg]
-gokul.sharma     20:02  Is it buffering? Then it's broken. And the cost dashboard says
+suresh           19:58  neha: hit ratio panel. not requests. hit ratio.
+neha             19:59  ...3.2%. byte hit ratio 3.4%. 16-day average 4.1%
+neha             19:59  oh no
+suresh           20:00  ok. we blame nobody, we collect facts. something makes every
+                        request different. arjun, meera: what is in the URL
+rajesh           20:02  [image: amma-payasam-spinner.jpg]
+rajesh           20:02  Is it buffering? Then it's broken. And the cost dashboard says
                         $670 an hour?! (illustrative) Three brands are watching this video.
-murali.gowda     20:03  gokul: we know, 15 min to first fix. please do not post yet.
-gokul.sharma     20:03  Amma is not a brand but she is very upset
-sharada.pillai   20:04  the queue also has a big problem btw. transcode-jobs waiting 2,340,
+suresh           20:03  rajesh: we know, 15 min to first fix. please do not post yet.
+rajesh           20:03  Amma is not a brand but she is very upset
+meera            20:04  the queue also has a big problem btw. transcode-jobs waiting 2,340,
                         oldest 3h10m. creators posting "still processing"
-murali.gowda     20:05  noted. separate thread. is the queue in the playback path?
-raghunath.s      20:05  no. 88213 was published yesterday. its segments exist.
-murali.gowda     20:05  then leave it for now. war room is #inc-onam-origin, I am IC (in charge),
-                        sharada handles messages
-pavitra.joshi    20:08  CDN logs for one segment path, last 5 min:
+suresh           20:05  noted. separate thread. is the queue in the playback path?
+arjun            20:05  no. 88213 was published yesterday. its segments exist.
+suresh           20:05  then leave it for now. war room is #inc-onam-origin, I am IC (in charge),
+                        meera handles messages
+neha             20:08  CDN logs for one segment path, last 5 min:
                         /v/88213/720p/seg_00042.m4s  different full URLs 9,412  MISS 96.9%
-raghunath.s      20:09  9,412 URLs for one file. the token is in the cache key.
-pavitra.joshi    20:09  the route is UseQueryString. I set that. the guide said to.
-raghunath.s      20:09  the guide was right for APIs. our token made a public file look
+arjun            20:09  9,412 URLs for one file. the token is in the cache key.
+neha             20:09  the route is UseQueryString. I set that. the guide said to.
+arjun            20:09  the guide was right for APIs. our token made a public file look
                         personal. the system let a sensible setting do this. fix now, talk later
-murali.gowda     20:10  idea: segment route -> ignore query string. side effect?
-sharada.pillai   20:10  cache hits will not check tokens. other sites can fetch cached segments
+suresh           20:10  idea: segment route -> ignore query string. side effect?
+meera            20:10  cache hits will not check tokens. other sites can fetch cached segments
                         if they know the path. for one night I accept it
-murali.gowda     20:11  approved. pavitra, you make the change, raghunath reviews. go.
-pavitra.joshi    20:12  deployed to media-segments route. spreading to all sites
-murali.gowda     20:18  hit ratio 91%. origin 3.1 Gbit/s. rebuffer 4.2% and going down
-gokul.sharma     20:19  Amma says the pappadam moved
-murali.gowda     20:26  rebuffer 0.9%. next: shield, cache-control, alerts
-murali.gowda     20:45  for the post-mortem: we weren't running a CDN. we were running a
+suresh           20:11  approved. neha, you make the change, arjun reviews. go.
+neha             20:12  deployed to media-segments route. spreading to all sites
+suresh           20:18  hit ratio 91%. origin 3.1 Gbit/s. rebuffer 4.2% and going down
+rajesh           20:19  Amma says the pappadam moved
+suresh           20:26  rebuffer 0.9%. next: shield, cache-control, alerts
+suresh           20:45  for the post-mortem: we weren't running a CDN. we were running a
                         very expensive way to say "MISS" in 200 cities.
 ```
 
@@ -323,7 +323,7 @@ murali.gowda     20:45  for the post-mortem: we weren't running a CDN. we were r
 
 The team starts with what the viewer feels, then follows the data backwards.
 
-**19:54 to 20:12.** Murali's rule: start with what the viewer feels, then follow the data backwards.
+**19:54 to 20:12.** Suresh's rule: start with what the viewer feels, then follow the data backwards.
 
 ### Step 1 · Quality of experience: where is it buffering?
 
@@ -374,7 +374,7 @@ There are 31,240 open connections, nearly all in "Writing". nginx is not slow to
 
 ### Step 4 · Why is every request a miss?
 
-Pavitra searches the CDN logs for the last five minutes. She looks at one popular segment, counted by path and by full address:
+Neha searches the CDN logs for the last five minutes. She looks at one popular segment, counted by path and by full address:
 
 ```plaintext
 cdn_logs | where path == "/v/88213/720p/seg_00042.m4s" and ts > ago(5m)
@@ -409,9 +409,9 @@ $ cdnctl route show media-segments --profile cdn-a | grep -i query
 
 There it is. In Front Door's documentation, **Use Query String** caches each different address, including the query string, as a separate item. Every viewer's token makes a different address.
 
-> **Wait, why this?** *"Why not just remove the tokens? Ninety-eight per cent of our videos are public anyway."* — Pavitra
+> **Wait, why this?** *"Why not just remove the tokens? Ninety-eight per cent of our videos are public anyway."* — Neha
 >
-> **Reasoning and trade-offs** (Sharada and Raghunath):
+> **Reasoning and trade-offs** (Meera and Arjun):
 > - **What the token protects.** Not secrets: the videos are public. The token protects the *bill*. Without it, any site can show `media.chitra.app` segments. Chitra pays for the data and the copycat keeps the ad money. That is exactly what happened in July.
 > - **The real fault is the key, not the token.** The CDN can check a token and then ignore it for caching. "Who may watch?" and "which stored copy is this?" are two separate questions. The bug was using one answer for both.
 > - **Speed.** Checking a signed token at the edge takes microseconds. Removing the token saves nothing a viewer would notice.
@@ -423,11 +423,11 @@ There it is. In Front Door's documentation, **Use Query String** caches each dif
 
 A red herring is a false clue.
 
-At 20:04 Sharada saw a second problem. The `transcode-jobs` queue (videos waiting to be converted) had 2,340 jobs. The oldest had waited 3 hours 10 minutes.
+At 20:04 Meera saw a second problem. The `transcode-jobs` queue (videos waiting to be converted) had 2,340 jobs. The oldest had waited 3 hours 10 minutes.
 
 Creators were posting "my video is still processing". It is Onam, and many people are uploading copies of the sadya idea. It looked like the same incident: "everything about video is broken".
 
-Murali asked one question: is the queue in the playback path?
+Suresh asked one question: is the queue in the playback path?
 
 ```bash
 $ chitra-admin video 88213 --status
@@ -440,9 +440,9 @@ HTTP/1.1 200 OK
 - The buffering is on a finished video. The conversion workers are not in the playback path at all. Players read from the CDN, the CDN reads from `media-origin`, and `media-origin` reads from storage.
 - Emptying the queue faster would not have sent one extra byte to any viewer.
 
-**Ruled out** for this incident. But the waiting list is real. Murali opens a separate ticket, `transcode-jobs: depth and age during Onam`.
+**Ruled out** for this incident. But the waiting list is real. Suresh opens a separate ticket, `transcode-jobs: depth and age during Onam`.
 
-Pavitra writes on page 44 that the queue's visibility timeout is 20 minutes. (Visibility timeout: how long a taken job stays hidden from other workers.) She set it during the move to the queue ("1080p p99 is 14 minutes, so 20 is p99 plus 40%").
+Neha writes on page 44 that the queue's visibility timeout is 20 minutes. (Visibility timeout: how long a taken job stays hidden from other workers.) She set it during the move to the queue ("1080p p99 is 14 minutes, so 20 is p99 plus 40%").
 
 Nobody reads the ticket carefully. (Read it carefully in the cliffhanger.)
 
@@ -506,7 +506,7 @@ Six minutes after the rule change, the hit ratio had gone from 3.2% to 91%, as e
 
 ### Phase B · The permanent fix
 
-This is two weeks of work after Onam. Raghunath leads the design. Pavitra owns the CDN settings, which are now stored in Git.
+This is two weeks of work after Onam. Arjun leads the design. Neha owns the CDN settings, which are now stored in Git.
 
 **Design goals:**
 
@@ -563,9 +563,9 @@ async function valid(tok, path) {
 }
 ```
 
-> **Wait, why this?** *"Why signed cookies or a token checked at the edge? Why not signed segment URLs, like the CDN documents show?"* — Raghunath, testing the idea
+> **Wait, why this?** *"Why signed cookies or a token checked at the edge? Why not signed segment URLs, like the CDN documents show?"* — Arjun, testing the idea
 >
-> **Reasoning and trade-offs** (Raghunath, answering himself, then Pavitra):
+> **Reasoning and trade-offs** (Arjun, answering himself, then Neha):
 > - **Signed URLs make every address different.** One signature per file per viewer is exactly tonight's bug. Unless the edge removes it, and then you have built edge token checking anyway.
 > - **Coverage.** A 9-minute video has one master playlist, five media playlists and about 135 segments per quality level. A cookie or token for `/v/88213/` covers all of them with one pass. Playlists no longer need rewriting for each viewer.
 > - **Speed.** Both are checked at the edge in microseconds. Neither adds an extra trip.
@@ -625,7 +625,7 @@ flowchart LR
   dl --> store
 ```
 
-`dl.chitra.app` is on the diagram because Raghunath wanted to draw everything that sends files. Nobody had time to move it behind CDN-A. It still serves downloads and the old embedded player straight from object storage. Pavitra writes it on page 52, under "later".
+`dl.chitra.app` is on the diagram because Arjun wanted to draw everything that sends files. Nobody had time to move it behind CDN-A. It still serves downloads and the old embedded player straight from object storage. Neha writes it on page 52, under "later".
 
 This is how a segment request flows now, including the miss that the shield catches:
 
@@ -663,9 +663,9 @@ sequenceDiagram
 - Video start time p95 **1.9 s**; rebuffer **0.5%**.
 - The two-token test passed every five minutes for the whole run.
 
-Gokul reads the results twice. "So it is the same CDN, the same origin, the same video. And one setting."
+Rajesh reads the results twice. "So it is the same CDN, the same origin, the same video. And one setting."
 
-Raghunath: "One setting and one token. In broadcast we had a saying: the transmitter is never the problem. It's always the patch cable." (A patch cable is a small connecting wire.)
+Arjun: "One setting and one token. In broadcast we had a saying: the transmitter is never the problem. It's always the patch cable." (A patch cable is a small connecting wire.)
 
 ## 6 · Wait, why this? Rapid-fire questions
 
@@ -673,7 +673,7 @@ These questions test the new design, from shields to piece length.
 
 ### Q1. Why pay for an origin shield on top of a CDN we already pay for?
 
-*Gokul asked this, looking at the shield fee.*
+*Rajesh asked this, looking at the shield fee.*
 
 **Reasoning and trade-offs:** Each edge site has its own cache. With 200 edge sites, a new segment of a very popular video can miss 200 times, once per site. Each miss is a full download from the origin.
 
@@ -685,7 +685,7 @@ Skip it when content is rarely reused (personal replies, one-time files). Then t
 
 ### Q2. Isn't a one-year immutable TTL dangerous? What if we ship a broken segment?
 
-*Murali asked this. Long TTLs have hurt him before.*
+*Suresh asked this. Long TTLs have hurt him before.*
 
 **Reasoning and trade-offs:** It is dangerous only if you overwrite files in the same place. With versioned paths, a fix is a new `p2` folder plus a new master playlist. The master's TTL is 5 minutes, so players get the fix within minutes. Nobody asks for the broken `p1` segments any more, and they expire.
 
@@ -695,7 +695,7 @@ The master's short TTL also stops new viewers finding it. The risk is a team tha
 
 ### Q3. Why 4-second segments? Apple's guidance says 6.
 
-*Pavitra asked this. She read Apple's HLS rules on the bus.*
+*Neha asked this. She read Apple's HLS rules on the bus.*
 
 **Reasoning and trade-offs:** Shorter segments mean more requests. At 14,000 viewers:
 
@@ -713,7 +713,7 @@ Chitra chose 4 because its phone viewers, watching short videos, leave if the st
 
 ### Q4. Why not just add origin VMs? Three more and we'd have covered 29.8 Gbit/s.
 
-*Sharada asked this. She knows how fast she can rent a VM.*
+*Meera asked this. She knows how fast she can rent a VM.*
 
 **Reasoning and trade-offs:** If each server runs at 70%, 29.8 Gbit/s needs five 10-Gbit servers. That is three more than Chitra had. But capacity is not the only cost.
 
@@ -729,9 +729,9 @@ A few quiet days later, the review is written. Then the next hint appears.
 
 **Sunday, 23:00. Three days after Onam.**
 
-The post-mortem (incident review) is written. It is short and blames nobody: "A sensible CDN setting met a per-user token. The system had no hit-ratio measure, no cache-key test and no review for edge settings." Pavitra presented it herself. Vasanth sent a video message from Udupi: "Taste first, talk later. Now it tastes good."
+The post-mortem (incident review) is written. It is short and blames nobody: "A sensible CDN setting met a per-user token. The system had no hit-ratio measure, no cache-key test and no review for edge settings." Neha presented it herself. Varun sent a video message from Udupi: "Taste first, talk later. Now it tastes good."
 
-On Sunday night, Murali checks every screen he owns. He opens the one that the war room left for later.
+On Sunday night, Suresh checks every screen he owns. He opens the one that the war room left for later.
 
 ```plaintext
 transcode-jobs · Sunday 23:00
@@ -745,15 +745,15 @@ He reads it twice. Each message is received almost twice for every one that is d
 
 He opens a ticket: "Duplicate transcodes? received ÷ deleted 1.87." It goes on the to-do list, marked "after Utsav", because by Monday morning nobody is thinking about anything else.
 
-On Monday at 10:00, Gokul calls everyone to a meeting in the flat. Nine people sit on chairs, the sofa and the floor.
+On Monday at 10:00, Rajesh calls everyone to a meeting in the flat. Nine people sit on chairs, the sofa and the floor.
 
 "We're doing a festival," he says. "**Chitra Utsav.** October next year. Three days. A short-film festival for creators: we expect 2,600 films, with a real jury, prizes, and an opening premiere (first showing) that the whole country watches live on Chitra."
 
-Raghunath: "How many films in how many hours?"
+Arjun: "How many films in how many hours?"
 
 "Submissions close at six. Premiere at seven."
 
-Pavitra opens a new page in her notebook and writes: *2,600 films. 4K? How long does a 4K film take to transcode?* Then, underneath, smaller: *20 minutes.*
+Neha opens a new page in her notebook and writes: *2,600 films. 4K? How long does a 4K film take to transcode?* Then, underneath, smaller: *20 minutes.*
 
 **→ Next: [Chapter 3 · Utsav, three times over](#sc-s2-c3)**
 
@@ -922,7 +922,7 @@ The broken design moved 13,410 GB an hour for about $670 (illustrative). So the 
 
 </details>
 
-> **Mini-challenge:** Pavitra asks whether 2-second segments would make videos start faster. At the Onam peak of 14,000 viewers, how many segment requests per second would 2-second segments create, compared with 4-second ones? The GOP stays at 2 seconds. What else must change in the video encoding, if anything? What would you measure before changing all videos?
+> **Mini-challenge:** Neha asks whether 2-second segments would make videos start faster. At the Onam peak of 14,000 viewers, how many segment requests per second would 2-second segments create, compared with 4-second ones? The GOP stays at 2 seconds. What else must change in the video encoding, if anything? What would you measure before changing all videos?
 
 <details><summary>Answer</summary>
 

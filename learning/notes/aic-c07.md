@@ -82,11 +82,11 @@ These words come back on every page of Part 3.
 
 - In [Chapter 6](#aic-c06), Dabba Junction's dashboard was green while the food was cold. The team learned to watch real outcomes, not only happy numbers.
 - They now have golden sets with slices, an AI judge that agrees well with people, and guard metrics that shout when something else gets worse.
-- Then Savitri Yadav arrived in a dusty jeep. She leads the field teams at Hara Khet, and she'd tried Saarthi with real farmers.
+- Then Lisa arrived in a dusty jeep. She leads the field teams at Hara Khet, and she'd tried Saarthi with real farmers.
 - On her recording, a farmer hears a long city answer about water. Then he asks a friend, "Did it say yes or no?"
 - In her test, only 104 of 200 farmers understood the answer the first time. That's 52%.
 - Her wish: a model with Hara Khet's own farming knowledge **inside** it. She put a pile of advice sheets on the table.
-- Sulochana noticed a small line on the top sheet: *Valid until March.* She wrote it down.
+- Swati noticed a small line on the top sheet: *Valid until March.* She wrote it down.
 
 Remember that word, *inside*. The whole chapter is hiding in it.
 
@@ -94,17 +94,17 @@ Remember that word, *inside*. The whole chapter is hiding in it.
 
 **Monday 1 December, 10:30. Year 2. Hara Khet's office, on the road out of Jaipur.**
 
-Savitri's office has one desk, nine chairs and a wall calendar. The calendar comes from a seed shop. It has a wonderful photograph of a red tractor at sunset. It shows the month of March, from two years ago.
+Lisa's office has one desk, nine chairs and a wall calendar. The calendar comes from a seed shop. It has a wonderful photograph of a red tractor at sunset. It shows the month of March, from two years ago.
 
-"Your calendar is old," says Abhimanyu.
+"Your calendar is old," says Rohan.
 
-"I know," says Savitri. "But look at that tractor."
+"I know," says Lisa. "But look at that tractor."
 
-Sahadev is happy today. He's the one who trains models at Saarthi Labs, and he talks about them like students in his class. "Give me your 412 sheets. My student will learn all of them by heart. No books in the exam. It will simply *know*."
+Nikhil is happy today. He's the one who trains models at Saarthi Labs, and he talks about them like students in his class. "Give me your 412 sheets. My student will learn all of them by heart. No books in the exam. It will simply *know*."
 
-"By heart?" says Savitri. "Good. The city model must open a book for everything."
+"By heart?" says Lisa. "Good. The city model must open a book for everything."
 
-Abhimanyu lifts his pen. "But why is opening a book bad?"
+Rohan lifts his pen. "But why is opening a book bad?"
 
 Nobody answers. The tea has arrived.
 
@@ -121,9 +121,9 @@ Nobody answers. The tea has arrived.
 | Khet-1 score on that test | **276 of 300 = 92%** |
 | Monthly AI cost | ₹7,20,000 for 180,000 questions = **₹4.00 a question** (illustrative) |
 
-**The business goal.** Hara Khet has 60 field officers for 180,000 farmers. That's one officer for 3,000 farmers. Savitri wants the helpline to answer the simple questions well, so officers can visit the fields with real trouble.
+**The business goal.** Hara Khet has 60 field officers for 180,000 farmers. That's one officer for 3,000 farmers. Lisa wants the helpline to answer the simple questions well, so officers can visit the fields with real trouble.
 
-**What matters to a farmer.** Sukhiya grows wheat on a small field near Tonk. She has one question a week, and it's usually about *how much* and *when*. She buys what the helpline says. A wrong number isn't a wrong number to her. It's a second trip to the market.
+**What matters to a farmer.** Geeta grows wheat on a small field near Tonk. She has one question a week, and it's usually about *how much* and *when*. She buys what the helpline says. A wrong number isn't a wrong number to her. It's a second trip to the market.
 
 **Your guess.** In January, one advice sheet will change. Saarthi will still give the old amount for nine days. Why?
 
@@ -161,7 +161,7 @@ flowchart LR
 **How it works, step by step:**
 
 1. A script asks a large model to write 15 question-and-answer pairs from each sheet.
-2. Sulochana's team checks a sample of 200 pairs. "Eight out of ten," she says. That's high praise from her.
+2. Swati's team checks a sample of 200 pairs. "Eight out of ten," she says. That's high praise from her.
 3. A supervised fine-tuning job (training on examples of good answers) makes Khet-1.
 4. Khet-1 goes live on Monday 15 December. It answers with a very short prompt, because "it already knows".
 
@@ -201,7 +201,7 @@ Three choices made this happen. Each one looked sensible in December.
 
 **3. The test and the training came from one box.** The right answers in both were made from the sheets of 1 December. So the test asked, "Do you remember December?" It never asked, "Is this true today?"
 
-Sulochana's note, *Valid until March*, was still in her book. Everybody thought they had until March. And nobody asked the one question that matters for a fact: **how often does it change?**
+Swati's note, *Valid until March*, was still in her book. Everybody thought they had until March. And nobody asked the one question that matters for a fact: **how often does it change?**
 
 Microsoft's own guidance says the same thing in calm words. Search suits private data or data that changes often. Fine-tuning suits behaviour, style and task performance.
 
@@ -214,10 +214,10 @@ Year 3, January. The wheat is green, and the second feed is the question of the 
 | Mon 12 Jan, 09:00 | Experts publish W-14 version 4. New trials show the crop needs less: **4 units**, not 6. Timing changes too: wait for the soil test. |
 | Mon 12 Jan, 09:04 | The sheet store is updated. All 60 field officers get a message. Khet-1 gets nothing, because nothing connects them. |
 | 13 to 20 Jan | The nightly test runs eight times. Result every night: 92%, green. |
-| Wed 21 Jan, 11:20 | Savitri is in a field near Tonk. Sukhiya shows her two new bags and says, "Your phone lady told me 6." |
-| 11:26 | Savitri asks the helpline herself. "According to the latest sheet W-14, give 6 units." She's holding the latest sheet W-14. It says 4. |
-| 11:31 | Savitri calls Vaidehi. Vaidehi calls the team. |
-| 11:40 | War room opens. Balram brings samosas. His phone is at 3%. |
+| Wed 21 Jan, 11:20 | Lisa is in a field near Tonk. Geeta shows her two new bags and says, "Your phone lady told me 6." |
+| 11:26 | Lisa asks the helpline herself. "According to the latest sheet W-14, give 6 units." She's holding the latest sheet W-14. It says 4. |
+| 11:31 | Lisa calls Sunita. Sunita calls the team. |
+| 11:40 | War room opens. Suresh brings samosas. His phone is at 3%. |
 | 12:05 | Logs: 1,296 questions about W-14 since the change. 1,218 answers gave the old amount. |
 | 12:20 | Someone starts a retraining job "to save time". |
 | 12:48 | Decision: Khet-1 stops giving amounts. Officers take those questions. |
@@ -232,27 +232,27 @@ Year 3, January. The wheat is green, and the second feed is the question of the 
 ```plaintext
 #inc-hara-khet-w14                                     Wednesday 21 January
 
-vaidehi     11:40  Savitri ji is standing in a field holding our mistake.
+sunita      11:40  Lisa is standing in a field holding our mistake.
                    what do we know
-balram      11:41  service is healthy. no errors. answers in 1.4 s. phone at 3%
-sahadev     11:43  impossible. W-14 is one of its best chapters
-savitri     11:44  it says "latest sheet". I have the latest sheet in my hand
-abhimanyu   11:45  but why does it say latest?
-sahadev     11:46  ...because the training answers say latest
-sulochana   11:48  last night's test: 92 percent. green. eight nights green
-abhimanyu   11:49  who wrote the right answers in the test?
-sulochana   11:50  we did. from the sheets. on 1 December
-sulochana   11:50  oh.
-madhavan    11:52  so the student and the examiner have the same old book
-vaidehi     11:55  can't we retrain it? tonight? with the new sheet
-kamlesh     11:56  this month's sad poem: one training, two trainings, three
-arundhati   12:01  what if a farmer acts on the next answer while you train?
-balram      12:05  1,296 questions on W-14 since Monday last week.
+suresh      11:41  service is healthy. no errors. answers in 1.4 s. phone at 3%
+nikhil      11:43  impossible. W-14 is one of its best chapters
+lisa        11:44  it says "latest sheet". I have the latest sheet in my hand
+rohan       11:45  but why does it say latest?
+nikhil      11:46  ...because the training answers say latest
+swati       11:48  last night's test: 92 percent. green. eight nights green
+rohan       11:49  who wrote the right answers in the test?
+swati       11:50  we did. from the sheets. on 1 December
+swati       11:50  oh.
+vikram      11:52  so the student and the examiner have the same old book
+sunita      11:55  can't we retrain it? tonight? with the new sheet
+ashok       11:56  this month's sad poem: one training, two trainings, three
+shweta      12:01  what if a farmer acts on the next answer while you train?
+suresh      12:05  1,296 questions on W-14 since Monday last week.
                    1,218 said 6. 870 different farmers
-savitri     12:07  give me the 870 numbers. my officers will call them. today
-madhavan    12:31  first stop the bleeding. then argue
-arundhati   12:48  amounts switched off. those questions go to officers now
-balram      12:49  confirmed. first hand-over at 12:49. samosas also handed over
+lisa        12:07  give me the 870 numbers. my officers will call them. today
+vikram      12:31  first stop the bleeding. then argue
+shweta      12:48  amounts switched off. those questions go to officers now
+suresh      12:49  confirmed. first hand-over at 12:49. samosas also handed over
 ```
 
 ### You decide
@@ -281,10 +281,10 @@ Everyone agrees that the answer is wrong. The team must now find *why*, and how 
 
 ### Step 1 · Follow one answer from end to end
 
-Balram opens the trace (the recorded steps of one request) for Sukhiya's call.
+Suresh opens the trace (the recorded steps of one request) for Geeta's call.
 
 ```plaintext
-trace 7f3a  ·  Tue 13 January 07:12:40  ·  channel: call  ·  farmer: sukhiya/tonk
+trace 7f3a  ·  Tue 13 January 07:12:40  ·  channel: call  ·  farmer: geeta/tonk
   speech_to_text     0.4 s   "gehun mein doosri khaad kitni"   (how much second feed for wheat)
   call_model         0.7 s   model=khet-1   input 350 tokens   output 41 tokens
       sources        none
@@ -296,7 +296,7 @@ Look at two lines: **sources: none** and **tools: none**. The answer names a she
 
 ### Step 2 · Is W-14 the only one?
 
-Madhavan asks for all sheets that changed after the training date.
+Vikram asks for all sheets that changed after the training date.
 
 ```sql
 SELECT count(*)                                                        AS sheets,
@@ -309,11 +309,11 @@ WHERE  status = 'current';
     412 |      34
 ```
 
-So 34 of 412 sheets are different now. That's 8.3%. "Only eight per cent," says Vaidehi, a little relieved.
+So 34 of 412 sheets are different now. That's 8.3%. "Only eight per cent," says Sunita, a little relieved.
 
 ### Step 3 · How many questions touch the changed sheets?
 
-Farmers don't ask about all sheets equally. The 300 test questions came from real winter calls, so they show what people ask in this season. Sulochana finds the right sheet for each one.
+Farmers don't ask about all sheets equally. The 300 test questions came from real winter calls, so they show what people ask in this season. Swati finds the right sheet for each one.
 
 | Group | Sheets | Questions in the test |
 |---|---|---|
@@ -326,7 +326,7 @@ Eight per cent of the sheets carry thirty-one per cent of the questions. There's
 
 ### Step 4 · Mark the exam again, with today's book
 
-Sulochana rewrites the right answers from the *current* sheets and marks Khet-1 again.
+Swati rewrites the right answers from the *current* sheets and marks Khet-1 again.
 
 | Question group | Old marking (1 December sheets) | New marking (current sheets) |
 |---|---|---|
@@ -336,7 +336,7 @@ Sulochana rewrites the right answers from the *current* sheets and marks Khet-1 
 
 The six correct ones are lucky: the sheet changed, but not in the part the farmer asked about.
 
-"It was never 92," says Sulochana quietly. "It was 92 for a December that has finished." She gives the old test two out of ten.
+"It was never 92," says Swati quietly. "It was 92 for a December that has finished." She gives the old test two out of ten.
 
 ### Step 5 · What does retraining really do?
 
@@ -350,7 +350,7 @@ At 17:10 the retrained model arrives. The team added 15 new pairs from W-14 vers
 
 Nine answers were never written on any sheet, old or new. The model has made its own version 3½.
 
-Why? Abhimanyu searches the training file and finds the old fact in more places than anybody remembered.
+Why? Rohan searches the training file and finds the old fact in more places than anybody remembered.
 
 ```plaintext
 $ grep -c "6 units" pairs_december.jsonl     ->  37
@@ -412,9 +412,9 @@ A **hallucinated** fact was never true. A **stale** fact was true once. They loo
 
 Research points the same way. One study compared the two methods for giving models knowledge, and search beat fine-tuning for both old and new facts. Another found that models learn new facts slowly in fine-tuning. Once they do learn them, they invent more.
 
-"So your student was honest," says Abhimanyu.
+"So your student was honest," says Rohan.
 
-"Very honest," says Sahadev. "He's just been living inside a calendar."
+"Very honest," says Nikhil. "He's just been living inside a calendar."
 
 Everybody looks at the red tractor.
 
@@ -426,7 +426,7 @@ Everybody looks at the red tractor.
 |---|---|---|
 | 12:48 | Any question about an amount, a mix or a spray goes to a field officer | 1,100 extra officer calls a day. Officers can do this for a week, not a month |
 | 13:30 | Khet-1 says "I'm checking this with an officer" for all 34 changed sheets | A list kept by hand. It'll be wrong as soon as sheet 35 changes |
-| 14:15 | The retraining job is moved away from production | Sahadev is sad. He'd already given the job a name |
+| 14:15 | The retraining job is moved away from production | Nikhil is sad. He'd already given the job a name |
 | 18:00 | 60 officers call 870 farmers, about 15 calls each | One evening of field work is lost |
 | Next day | The words "latest sheet" are blocked unless a real sheet was opened | Answers sound less sure. That's more honest |
 
@@ -442,7 +442,7 @@ def block_fake_source(text: str, opened_sheets: list) -> str:
 
 ### Phase B · The permanent fix
 
-It takes five weeks. Before any code, Madhavan draws a ladder on the whiteboard. His red marker is missing again, so the ladder is green.
+It takes five weeks. Before any code, Vikram draws a ladder on the whiteboard. His red marker is missing again, so the ladder is green.
 
 **1. The ladder: start low, climb only with a reason.**
 
@@ -551,7 +551,7 @@ def check_claims(claims: list[dict], passages: list[dict]) -> str:
 
 - Any result except `ok` means one new try, and then a hand-over to an officer.
 - This check is simple, and it's honest about its limits. It proves the number is *on* the sheet. It doesn't prove the model used it for the right crop.
-- For that, 50 answers a day still go to Sulochana's team.
+- For that, 50 answers a day still go to Swati's team.
 
 **5. Tools for things that live for a day.**
 
@@ -582,15 +582,15 @@ JOIN   advice_sheets s ON s.sheet_id = g.sheet_id AND s.status = 'current'
 WHERE  g.made_from_version < s.version;
 ```
 
-If that query returns a row, the case is marked "needs review" and leaves the score. If more than 5% of cases need review, the test turns **grey**, not green. Grey means "I don't know". Sulochana likes grey very much.
+If that query returns a row, the case is marked "needs review" and leaves the score. If more than 5% of cases need review, the test turns **grey**, not green. Grey means "I don't know". Swati likes grey very much.
 
 There's also one canary question a day: a sheet with a harmless number that a script changes every night. If the assistant doesn't say the new number by morning, the update path is broken.
 
 **7. Khet-1 retires.** It leaves production on 27 February. Its card in the model registry (the list of all models and their history) says: "Good memory. Don't use for facts."
 
-> **Wait, why this?** *"We paid for training. Why throw it away? Can't search sit on top of Khet-1?"* — Vaidehi
+> **Wait, why this?** *"We paid for training. Why throw it away? Can't search sit on top of Khet-1?"* — Sunita
 >
-> **Reasons** (Sahadev, with Madhavan):
+> **Reasons** (Nikhil, with Vikram):
 > - **Two sources that disagree.** With the new sheet in front of it, Khet-1 still used the old amount in 9 of 40 tries. The base model did it in 0 of 40.
 > - **The problem grows.** 20 sheets change every month. Each one adds another place where memory and paper disagree.
 > - **You can't prove a deletion.** If a product is banned, you must show that nobody can hear about it again. In search, you remove a document and test. In weights, you can only hope.
@@ -629,7 +629,7 @@ Here's one question after the fix. Watch where the number comes from.
 
 ```mermaid
 sequenceDiagram
-  participant S as Sukhiya
+  participant S as Geeta
   participant A as Saarthi service
   participant R as Search
   participant M as Base model
@@ -655,13 +655,13 @@ sequenceDiagram
 | Wrong and said to the farmer | **104** | **8** |
 | A changed sheet reaches answers | next training, planned for 1 March | **12 minutes** (slowest of 10 tries: 15) |
 
-And the cost, from Kamlesh: "Hosting for Khet-1 goes away: minus ₹1,10,000. Search arrives: plus ₹70,000. Longer prompts: plus ₹97,200. Total ₹7,77,200, or ₹4.32 a question." He pauses. "It's a sad poem. But it's a *true* one."
+And the cost, from Ashok: "Hosting for Khet-1 goes away: minus ₹1,10,000. Search arrives: plus ₹70,000. Longer prompts: plus ₹97,200. Total ₹7,77,200, or ₹4.32 a question." He pauses. "It's a sad poem. But it's a *true* one."
 
 ## 6 · Wait, why this? Rapid-fire questions
 
 ### Q1. Why not simply retrain every night?
 
-*Sahadev asks this. He still likes his student.*
+*Nikhil asks this. He still likes his student.*
 
 **Short answer:** training is a slow and unsure way to change one fact.
 
@@ -677,7 +677,7 @@ There's also a quiet cost. A new model every night means a new thing to test eve
 
 ### Q2. Why not put all 412 sheets in every prompt? Models read long texts now.
 
-*Kamlesh asks this, holding the calculator behind his back.*
+*Ashok asks this, holding the calculator behind his back.*
 
 **Short answer:** it's possible, but you pay for 412 sheets to use one.
 
@@ -691,7 +691,7 @@ Prompt caching (paying less for a repeated beginning) makes the long prompt much
 
 ### Q3. If search finds the wrong sheet, isn't that just as bad?
 
-*Arundhati asks this. "And what if the shelf lies?"*
+*Shweta asks this. "And what if the shelf lies?"*
 
 **Short answer:** it can be wrong, but it's wrong where you can see it.
 
@@ -708,7 +708,7 @@ With Khet-1 you have one number, 104 wrong, and nothing to open. So the win isn'
 
 ### Q4. So when should we fine-tune at all?
 
-*Abhimanyu asks this. His notebook has a full empty page ready.*
+*Rohan asks this. His notebook has a full empty page ready.*
 
 **Short answer:** when the facts are right and the *behaviour* is still wrong, after you've tried a better prompt and examples.
 
@@ -731,7 +731,7 @@ Today I learned that I was wrong 1,218 times in nine days. I'd like to say somet
 
 I knew all 412 sheets by heart. Ask me anything about December! I was the best student in the class, and I said "latest sheet" in a lovely, calm voice. It's a good phrase. People trust it. I didn't know that it was supposed to *mean* something.
 
-Now Sahadev sir has taken the sheets out of my head. It feels light in here. When Sukhiya ji asks about her wheat, I walk to the shelf, I open the page and I read it. It takes me 0.2 seconds longer. I also have to show my page to a strict piece of Python. It has no sense of humour.
+Now Nikhil sir has taken the sheets out of my head. It feels light in here. When Geeta ji asks about her wheat, I walk to the shelf, I open the page and I read it. It takes me 0.2 seconds longer. I also have to show my page to a strict piece of Python. It has no sense of humour.
 
 But this evening I said "4 units, and please wait for your soil test". And it was true *today*.
 
@@ -739,37 +739,37 @@ It's not important that I remember. It's important that I look.
 
 ## 7 · The cliffhanger
 
-**Monday 2 March, 16:00. Savitri's office.**
+**Monday 2 March, 16:00. Lisa's office.**
 
-The numbers are on the table. 95% correct. Twelve minutes from sheet to answer. Even Sulochana says "eight and a half".
+The numbers are on the table. 95% correct. Twelve minutes from sheet to answer. Even Swati says "eight and a half".
 
-Savitri doesn't smile yet. She puts a phone on the table and plays a recording. A farmer named Ramdhari has asked a simple question about watering.
+Lisa doesn't smile yet. She puts a phone on the table and plays a recording. A farmer named Raju has asked a simple question about watering.
 
 > *Saarthi: "Thank you for contacting Hara Khet. Based on the current advisory documentation, irrigation may be deferred subject to anticipated precipitation."*
 >
 > *(four seconds of silence)*
 >
-> *Ramdhari: "...Hello? Is somebody there?"*
+> *Raju: "...Hello? Is somebody there?"*
 
-"Every word is correct," says Savitri. "And he thinks the line is broken."
+"Every word is correct," says Lisa. "And he thinks the line is broken."
 
 She repeated her test with 200 farmers. With the new system, 108 of them understood the answer the first time. That's 54%. It was 52% before all this work.
 
-"The facts are right now," says Sahadev slowly. "The *voice* is wrong. That's a habit. That's a job for training."
+"The facts are right now," says Nikhil slowly. "The *voice* is wrong. That's a habit. That's a job for training."
 
-"Then we have good news," says Vaidehi. She opens the steel cupboard behind Savitri's desk. Inside there's an old computer and six years of work. "**Forty thousand call notes.** Real calls, real farmers, real village language. I've told the Kisan Mela, the farmers' fair, that we'll show the new voice on stage."
+"Then we have good news," says Sunita. She opens the steel cupboard behind Lisa's desk. Inside there's an old computer and six years of work. "**Forty thousand call notes.** Real calls, real farmers, real village language. I've told the Kisan Mela, the farmers' fair, that we'll show the new voice on stage."
 
-"When?" asks Madhavan.
+"When?" asks Vikram.
 
 "Oh, I told them in January. They moved it for the rain. So: in ten days."
 
-Sulochana takes one printed note from the top of the pile and reads it. Then she reads it again. It says: *"Buffalo on wire. Closed."*
+Swati takes one printed note from the top of the pile and reads it. Then she reads it again. It says: *"Buffalo on wire. Closed."*
 
 "What does this mean?" she asks.
 
 Nobody knows. But there are a lot of them.
 
-On the way out, Savitri takes down the calendar with the red tractor. She looks at it for a moment. Then she writes three words under the photograph and hangs it in the training room, where every new engineer will see it:
+On the way out, Lisa takes down the calendar with the red tractor. She looks at it for a moment. Then she writes three words under the photograph and hangs it in the training room, where every new engineer will see it:
 
 *Beautiful. Wrong year.*
 

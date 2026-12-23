@@ -82,15 +82,15 @@ At the end of Chapter 3, the new engine, Match v3, was fast. It creates no garba
 - shard-3 was 71% busy, with CHAKRAEV and 49 other symbols;
 - the shards next to it were only about 10% busy.
 
-Shankar had just announced **Tvara 24x7**. Crypto trading would start in eight weeks, with 120 pairs. These included BTC-INR, ETH-INR and LDOO-INR, "Laddoo", a meme coin chosen by public vote. Bhavesh asked when the engineers would sleep.
+Rajesh had just announced **Tvara 24x7**. Crypto trading would start in eight weeks, with 120 pairs. These included BTC-INR, ETH-INR and LDOO-INR, "Laddoo", a meme coin chosen by public vote. John asked when the engineers would sleep.
 
 Mostly, they did not.
 
-- Hari spread the books across **40 shards on 10 hosts** (servers). Each shard got one core. A consistent hash placed the books.
+- Arjun spread the books across **40 shards on 10 hosts** (servers). Each shard got one core. A consistent hash placed the books.
 - The gateway team released a "fast cancel ack" (quick cancel reply), because users disliked the cancel loading spinner.
 - A first version of Kafka was added to feed the new crypto wallets.
 - Tvara passed 10 million accounts.
-- Kumud's Why Book (her notebook of "why" questions) reached page 230.
+- Neha's Why Book (her notebook of "why" questions) reached page 230.
 
 Tonight, at 21:00, Laddoo starts trading.
 
@@ -102,17 +102,17 @@ It's Saturday night and a new coin is about to trade. The crypto market never cl
 
 The share market closed five hours ago. The crypto market never closes.
 
-Six people sit in the glass meeting room that the team calls "the fishbowl": Sahana, Hari, Kumud, Naveen, and two gateway engineers. Nirmala has joined by phone from home. You can hear her red pen on paper.
+Six people sit in the glass meeting room that the team calls "the fishbowl": Meera, Arjun, Neha, Suresh, and two gateway engineers. Rekha has joined by phone from home. You can hear her red pen on paper.
 
-Shankar is at a cousin's wedding party in Juhu. He promised to "keep one ear on it". In practice, his phone lies face-up next to a plate of paneer tikka.
+Rajesh is at a cousin's wedding party in Juhu. He promised to "keep one ear on it". In practice, his phone lies face-up next to a plate of paneer tikka.
 
-The big screen says: **LDOO-INR lists in 00:08:00**. 1.9 million people voted to choose this coin. Kumud read its official description twice. She still cannot say what the coin does.
+The big screen says: **LDOO-INR lists in 00:08:00**. 1.9 million people voted to choose this coin. Neha read its official description twice. She still cannot say what the coin does.
 
-Hari's chai (tea) timer shows 251,308,000 µs. He says it aloud. Nobody is listening.
+Arjun's chai (tea) timer shows 251,308,000 µs. He says it aloud. Nobody is listening.
 
-"You know it's a meme coin," Naveen says. He slides the brick across the table so it faces Hari.
+"You know it's a meme coin," Suresh says. He slides the brick across the table so it faces Arjun.
 
-"I know it's 120 books on 40 cores with 40% spare capacity," Hari says. "A meme coin is just another book."
+"I know it's 120 books on 40 cores with 40% spare capacity," Arjun says. "A meme coin is just another book."
 
 He will remember that he said this.
 
@@ -179,7 +179,7 @@ The main path of an LDOO order, step by step:
 4. Shard-17's single thread matches it against LDOO's book. It writes `ACK`, `FILL`s and market data changes to the output ring. **In Match v3, the matching thread also builds the market data and trade reports.** This is cheap for a normal book. It is not cheap when one eager order eats through nine price levels.
 5. The outputs go to `tvara-md`, back to the gateway (which updates its cache), to `tvara-post`, and to `tvara-bridge`, which sends them to Kafka.
 
-**Placement** uses a consistent hash of `symbol_id` over 40 shards. Each shard gets 46 to 50 of the 1,920 instruments. Hari chose this because it made it cheap to add shards. Going from 8 to 40 shards moved only the symbols that had to move.
+**Placement** uses a consistent hash of `symbol_id` over 40 shards. Each shard gets 46 to 50 of the 1,920 instruments. Arjun chose this because it made it cheap to add shards. Going from 8 to 40 shards moved only the symbols that had to move.
 
 **The fast cancel ack.** This is the gateway's cancel code as released for the 24x7 launch. It is careful code, written for the normal case.
 
@@ -217,9 +217,9 @@ Trading starts and one shard falls behind. Look for the two choices that meet.
 
 There were two sensible decisions. Different people made them, months apart. Tonight the two came together.
 
-**The first was Hari's.** Consistent hashing gave each shard an equal number of books, and it needed no measurements.
+**The first was Arjun's.** Consistent hashing gave each shard an equal number of books, and it needed no measurements.
 
-- When he chose it, the busiest book was CHAKRAEV. In its busiest minute it needed about 60% of a core (most of the 71% on Kumud's dashboard).
+- When he chose it, the busiest book was CHAKRAEV. In its busiest minute it needed about 60% of a core (most of the 71% on Neha's dashboard).
 - No other book came close.
 - So "equal count" and "equal load" looked close enough.
 
@@ -228,7 +228,7 @@ The design had no way to know about one book that needs a whole core.
 **The second came from the product team.**
 
 - Testers saw "Cancel pending", pressed Cancel again, and then called support.
-- Shankar's ticket note said "cancels feel sluggish".
+- Rajesh's ticket note said "cancels feel sluggish".
 - The gateway team looked at the engine's p99 (110 µs). In such a short time, they thought, their saved copy was as good as the truth.
 - They released a fast reply. For the rare "too late" case, the code only wrote a warning in the log.
 - In six weeks, the warning appeared 11 times.
@@ -252,8 +252,8 @@ Neither decision was careless. But both assumed certain conditions would not hap
 | 21:06:41.2 | The owner of order O-77310452 (sell 2,500 LDOO at ₹4.1000) cancels it. The gateway answers `CANCELLED` at once. |
 | 21:06:49.9 | The engine fills all of O-77310452. The buy order that takes it got its number about 2 s before the cancel. It was still waiting in the ring. |
 | 21:09:00 | LDOO is down 52% from its highest price, at ₹2.1197. |
-| 21:11:00 | **CEO interruption:** Shankar joins the call from the wedding party. Band music plays behind him. "Is ETH down because of a *laddoo*?" |
-| 21:14:00 | Kumud matches gateway and engine logs by `order_id`. She finds `CANCELLED` before `FILL`, 4,870 times. |
+| 21:11:00 | **CEO interruption:** Rajesh joins the call from the wedding party. Band music plays behind him. "Is ETH down because of a *laddoo*?" |
+| 21:14:00 | Neha matches gateway and engine logs by `order_id`. She finds `CANCELLED` before `FILL`, 4,870 times. |
 | 21:19:00 | The gateway stops accepting LDOO orders. `HALT LDOO-INR` is sent through the sequencer. It takes effect at 21:19:11, after waiting its turn in the ring. |
 | 21:24:00 | A setting turns the fast cancel ack off. The app shows "Cancel requested". |
 | 21:40:00 | LDOO is running on shard 41. The routing table changes from v58 to v59. Shard-17 is back to 6% busy. ETH-INR p99 is back to 38 µs. |
@@ -264,57 +264,57 @@ Neither decision was careless. But both assumed certain conditions would not hap
 ### The war room
 
 ```plaintext
-#inc-ldoo-listing (created 21:01 by naveen.naidu)
+#inc-ldoo-listing (created 21:01 by suresh)
 
 [PagerDuty] TRIGGERED  #8812  tvara-match-prod
   ShardBusy shard-17      current: 100%   threshold: 85% for 60s
   ring occupancy:         2% and rising
-  since: 21:01:30         assigned: naveen.naidu (the brick)
+  since: 21:01:30         assigned: suresh (the brick)
 
-naveen.naidu       21:01  IC. Shard-17 at 100%. Ring filling. Every other shard under 30%.
+suresh             21:01  IC. Shard-17 at 100%. Ring filling. Every other shard under 30%.
                           Timestamps or it didn't happen: started 21:01:30, ring full ETA 42s.
-kumud.patil        21:02  why is one coin on the same core as ETH?
-hari.iyengar       21:02  because the hash put it there. the hash doesn't know what a laddoo is.
+neha               21:02  why is one coin on the same core as ETH?
+arjun              21:02  because the hash put it there. the hash doesn't know what a laddoo is.
 
 [PagerDuty] TRIGGERED  #8813  tvara-gw-prod
   RejectRate SYSTEM_BUSY  symbols: 48 (shard-17)   rate: 21,300/s
   top: LDOO-INR, ETH-INR, then 46 more
 
-naveen.naidu       21:05  New one: KafkaLag tvara.trades.v1, tvara-ledger 4.2M behind.
-naveen.naidu       21:06  Two people on Kafka. Hari, Kumud stay on shard-17.
-nirmala.chawla     21:07  Support has 22 tickets: "I cancelled and it filled anyway".
+suresh             21:05  New one: KafkaLag tvara.trades.v1, tvara-ledger 4.2M behind.
+suresh             21:06  Two people on Kafka. Arjun, Neha stay on shard-17.
+rekha              21:07  Support has 22 tickets: "I cancelled and it filled anyway".
                           Before anyone says it's the customers: is it?
-shankar.agarwal    21:11  I'm at a wedding. My uncle trades ETH. He says ETH is "broken".
+rajesh             21:11  I'm at a wedding. My uncle trades ETH. He says ETH is "broken".
                           Is ETH down because of a LADDOO?
-hari.iyengar       21:11  Yes. Same core. One coin, one core, one very sad ETH.
-shankar.agarwal    21:12  On the floor we'd have shouted it out by now. Can we just halt the laddoo?
-naveen.naidu       21:12  We can. The halt is a sequenced input. It joins the same queue. 10.8s to land.
-shankar.agarwal    21:12  The HALT has to wait in line??
-hari.iyengar       21:13  Everything waits in line. That's what makes it fair. And what makes it slow.
-kumud.patil        21:14  found it. O-77310452: gw sent CANCELLED 21:06:41.2. engine FILL 21:06:49.9.
+arjun              21:11  Yes. Same core. One coin, one core, one very sad ETH.
+rajesh             21:12  On the floor we'd have shouted it out by now. Can we just halt the laddoo?
+suresh             21:12  We can. The halt is a sequenced input. It joins the same queue. 10.8s to land.
+rajesh             21:12  The HALT has to wait in line??
+arjun              21:13  Everything waits in line. That's what makes it fair. And what makes it slow.
+neha               21:14  found it. O-77310452: gw sent CANCELLED 21:06:41.2. engine FILL 21:06:49.9.
                           engine sent CANCEL_REJECT TOO_LATE_TO_CANCEL at 21:06:52.1. gw logged a warning.
-kumud.patil        21:14  query says 4,870 orders like this. all on shard-17 symbols.
-nirmala.chawla     21:15  So we told 4,870 people something that wasn't true.
-sahana.s           21:15  The gateway told them. The book never did. Flag goes off now.
-hari.iyengar       21:15  It's not Kafka. Lag started 3 minutes after the ring filled. It's one coin on one core.
-naveen.naidu       21:16  Kafka team stand down. Bridge reads output async; it can't slow the matcher.
+neha               21:14  query says 4,870 orders like this. all on shard-17 symbols.
+rekha              21:15  So we told 4,870 people something that wasn't true.
+meera              21:15  The gateway told them. The book never did. Flag goes off now.
+arjun              21:15  It's not Kafka. Lag started 3 minutes after the ring filled. It's one coin on one core.
+suresh             21:16  Kafka team stand down. Bridge reads output async; it can't slow the matcher.
 support.lead       21:17  could the cancel/fill timestamps just be out of order? clock skew?
-naveen.naidu       21:17  It's never the clocks. Both stamps came from the same sequencer.
-naveen.naidu       21:19  Gateway gate closed for LDOO. HALT sent seq 2,904,113,880,412. Waiting.
-naveen.naidu       21:19  HALT applied 21:19:11. Ring draining. We've built the world's most
+suresh             21:17  It's never the clocks. Both stamps came from the same sequencer.
+suresh             21:19  Gateway gate closed for LDOO. HALT sent seq 2,904,113,880,412. Waiting.
+suresh             21:19  HALT applied 21:19:11. Ring draining. We've built the world's most
                           expensive laddoo distribution network.
-naveen.naidu       21:24  fast_cancel_ack=false everywhere. App now shows "Cancel requested".
-bhavesh.mehta      21:26  (Dhara, shared channel) We pulled LDOO and ETH quotes at 21:02.
+suresh             21:24  fast_cancel_ack=false everywhere. App now shows "Cancel requested".
+john               21:26  (Dhara, shared channel) We pulled LDOO and ETH quotes at 21:02.
                           Your p99 is my spread, and tonight your p99 was ten seconds.
 ```
 
-The brass bell on Shankar's desk stayed silent. Nobody would have rung it anyway.
+The brass bell on Rajesh's desk stayed silent. Nobody would have rung it anyway.
 
 ## 4 · Live debugging
 
 The team starts by comparing the shards. Then they measure the cost of each item.
 
-Naveen led the incident. Hari and Kumud did the investigation, in this order.
+Suresh led the incident. Arjun and Neha did the investigation, in this order.
 
 ### Step 1 · Per-shard busy time and ring occupancy
 
@@ -338,7 +338,7 @@ Shard-17 handles **97,060 inputs/s**. That is not the demand. It is the fastest 
 
 ### Step 2 · Per-symbol cost profile
 
-Match v3 counts the processor time used for each message of each symbol. Hari pulled the numbers for shard-17.
+Match v3 counts the processor time used for each message of each symbol. Arjun pulled the numbers for shard-17.
 
 ```plaintext
 shard-17 · cost by symbol · 21:02:00 to 21:03:00
@@ -359,11 +359,11 @@ LDOO 11.0 µs breakdown (sampled):
 
 LDOO alone needed 1.232 seconds of core time every second (112,000 × 11 µs). That is 123% of an empty core.
 
-ETH-INR was not the problem. ETH-INR was being held back by LDOO. "Every LDOO message is expensive," Hari said. "Nine price levels each time, three or four fills, and the matching thread builds all of those messages itself."
+ETH-INR was not the problem. ETH-INR was being held back by LDOO. "Every LDOO message is expensive," Arjun said. "Nine price levels each time, three or four fills, and the matching thread builds all of those messages itself."
 
 ### Step 3 · The queueing arithmetic
 
-Kumud worked it out on a whiteboard, then copied it into the Why Book.
+Neha worked it out on a whiteboard, then copied it into the Why Book.
 
 ```plaintext
 shard-17 queueing, 21:01:30 onward
@@ -377,13 +377,13 @@ shard-17 queueing, 21:01:30 onward
   wait at a full ring = 1,048,576 ÷ 97,060              ≈ 10.8 s
 ```
 
-(Kumud used the usual 2.5 µs for all 10,000 non-LDOO messages. ETH-INR measured 2.4 µs, which changes nothing important.)
+(Neha used the usual 2.5 µs for all 10,000 non-LDOO messages. ETH-INR measured 2.4 µs, which changes nothing important.)
 
 ρ is how busy the core is. When ρ is above 1, the queue never becomes stable. It keeps growing until a limit stops it.
 
 The ring has a fixed size. So the result was a 10.8 s wait and clear rejections, not an engine that ran out of memory. The lesson from Chapter 2 worked. But 10.8 s is extremely long for a book that moved 38% in three minutes.
 
-> **Wait, why this?** *"Why can't we split LDOO's book across two cores? We split everything else."* — Kumud
+> **Wait, why this?** *"Why can't we split LDOO's book across two cores? We split everything else."* — Neha
 >
 > **Reasoning and trade-offs:**
 > - **Price-time priority needs one single order of events for each book.** (Best price goes first; at the same price, the earliest order goes first.) Two cores sharing LDOO must agree which order came first before either one can match. Agreeing needs one decision point. That is one core again, plus an extra step.
@@ -396,7 +396,7 @@ The ring has a fixed size. So the result was a 10.8 s wait and clear rejections,
 
 ### Step 4 · The phantom cancels: joining the event logs
 
-A phantom cancel is a cancel that was reported but never happened. Kumud took one order ID from a support ticket and followed it through both systems.
+A phantom cancel is a cancel that was reported but never happened. Neha took one order ID from a support ticket and followed it through both systems.
 
 ```sql
 -- gateway exec reports and engine outputs, both exported to the analytics store
@@ -509,7 +509,7 @@ Over the whole period, including the first 90 seconds as traffic grew, LDOO used
 | Engine filled after a confirmed engine cancel | 0 | 0% |
 | Server clocks showing different times | 0 | 0% |
 
-Nirmala's note to the regulator (the government body that checks exchanges) ended: *"The confirmations were wrong; the trades were not. Every trade executed at or better than its order's limit price."*
+Rekha's note to the regulator (the government body that checks exchanges) ended: *"The confirmations were wrong; the trades were not. Every trade executed at or better than its order's limit price."*
 
 ## 5 · The two-phase fix
 
@@ -525,7 +525,7 @@ Phase A stops the new coin's orders. Phase B places items by cost and fixes canc
 | 21:19 | The gateway stops accepting LDOO orders; `HALT LDOO-INR` is sent through the sequencer | The community is angry. The halt took 11 s to take effect, because it waited behind the queue. |
 | 21:24 | `fast_cancel_ack=false`: the app shows "Cancel requested" until the engine answers | Users can see that cancels take a moment. On a healthy shard, about 3 ms from start to end. |
 | 21:28–21:40 | Move LDOO to spare shard 41: take a copy of the book, load it, change routing to v59 | Done by hand, 12 minutes, five engineers. They cannot repeat this at 3 a.m. |
-| 21:45 | **Live settings command:** Hari and an operations engineer write a JMX command (a Java admin tool) in 15 minutes. It sets LDOO's band to ±10% around the 5-minute reference price on the running engine, with no restart. | It changes the engine's memory directly. It is not saved in the journal, not copied to the standby, and replay cannot see it. |
+| 21:45 | **Live settings command:** Arjun and an operations engineer write a JMX command (a Java admin tool) in 15 minutes. It sets LDOO's band to ±10% around the 5-minute reference price on the running engine, with no restart. | It changes the engine's memory directly. It is not saved in the journal, not copied to the standby, and replay cannot see it. |
 | 21:52 | Restart LDOO trading with the ±10% band; normal user accounts are limited to 10 LDOO orders/s | Some customers are slowed down; three complaints from hobby users of trading programs |
 | 23:30 | Keep all 4,870 fills (they are valid trades); pay back losses caused by orders placed twice, ₹1.12 crore (illustrative); tell the regulator; write letters to 4,870 customers | Money cost; a written payment rule for next time |
 
@@ -547,13 +547,13 @@ public String setBand(String symbol, int bandBps) {
 }
 ```
 
-Kumud read it over Hari's shoulder. She wrote one line in the Why Book: *"Why doesn't this go through the sequencer like a HALT does?"* Hari saw it. "Because it has to work in the next five minutes," he said.
+Neha read it over Arjun's shoulder. She wrote one line in the Why Book: *"Why doesn't this go through the sequencer like a HALT does?"* Arjun saw it. "Because it has to work in the next five minutes," he said.
 
 "We'll make it a sequenced command next week." That was true, but it was not the whole story.
 
 ### Phase B · The permanent fix
 
-Over the next three weeks, Hari, Sahana and Naveen wrote Match v4.
+Over the next three weeks, Arjun, Meera and Suresh wrote Match v4.
 
 **Design goals:**
 
@@ -597,7 +597,7 @@ At 3.1 µs, one core can handle 1 ÷ 3.1 µs ≈ 322,000 msgs/s. Tonight's 112,0
 
 **4. Cancel semantics: only the engine answers.**
 
-> **Wait, why this?** *"Why can't the cancel button just say Cancelled? Customers hated the spinner, and on a normal day the engine answers in microseconds."* — Shankar
+> **Wait, why this?** *"Why can't the cancel button just say Cancelled? Customers hated the spinner, and on a normal day the engine answers in microseconds."* — Rajesh
 >
 > **Reasoning and trade-offs:**
 > - **The gateway does not own the book.** A cancel is a request. Until the one writer of that book handles it, any order ahead of it in the queue can still fill the order.
@@ -723,7 +723,7 @@ sequenceDiagram
     Note over A,B: pause for LDOO about 40 ms, other symbols untouched
 ```
 
-**Rehearsal results.** Naveen replayed listing night against Match v4, at 1.5× the traffic.
+**Rehearsal results.** Suresh replayed listing night against Match v4, at 1.5× the traffic.
 
 - LDOO ran at **168,000 msgs/s** on its own core at 3.1 µs: **52% busy**.
 - Engine reply p99 was **140 µs**; end-to-end p99 at the gateway was **2.1 ms**.
@@ -731,7 +731,7 @@ sequenceDiagram
 - The "no fill after cancel" rule checked **41M events** with **0 violations**.
 - Each scripted `MOVE` paused its symbol for 31 to 44 ms.
 
-Hari stuck the rehearsal's chart of busy shards under his "p99.9 or it didn't happen" note. The tallest bar was 52%.
+Arjun stuck the rehearsal's chart of busy shards under his "p99.9 or it didn't happen" note. The tallest bar was 52%.
 
 ## 6 · Wait, why this? Rapid-fire questions
 
@@ -739,7 +739,7 @@ These questions cover balances, halts and moving items between shards.
 
 ### Q1. Why are balances allowed to be eventually consistent? It's money.
 
-*Asked by Bhavesh, whose firm moves a lot of it.*
+*Asked by John, whose firm moves a lot of it.*
 
 **Reasoning and trade-offs:** (Eventually consistent means the data catches up a little later.) Money can be lost only through decisions, and these are made in two places that are always exact:
 
@@ -754,7 +754,7 @@ To keep the ledger exactly in step with the engine, every fill would need a tran
 
 ### Q2. Why have halts at all on a market that never closes?
 
-*Asked by Nirmala, who has to explain every halt.*
+*Asked by Rekha, who has to explain every halt.*
 
 **Reasoning and trade-offs:** Because thin books can fall step after step. In June 2017, one market sell order worth several million dollars hit the ETH-USD book on GDAX (a crypto exchange). The price fell from about 320 US dollars to as low as 10 cents.
 
@@ -766,7 +766,7 @@ The cost is that sometimes a book is stopped when the price move was real. Copyi
 
 ### Q3. Why not rebalance shards automatically every minute?
 
-*Asked by Hari, about his own design.*
+*Asked by Arjun, about his own design.*
 
 **Reasoning and trade-offs:** Each move is a handover through the sequencer. It needs a pause of about 40 ms for that symbol, a copy of the book, a new routing version, and market makers connecting again.
 
@@ -778,7 +778,7 @@ Measuring every hour, at the 7-day peak, and moving only when the difference is 
 
 ### Q4. Why Kafka downstream instead of letting post-trade services read the journal directly?
 
-*Asked by Sahana.*
+*Asked by Meera.*
 
 **Reasoning and trade-offs:** The journal is the engine's own file on a fast local disk, and speed matters there. Every extra reader adds load on the engine server and gives a reason to touch it during an incident.
 
@@ -798,7 +798,7 @@ Weeks later the busy coin is quiet. A new readiness board raises questions.
 
 **Five weeks later. A Wednesday, 18:20.**
 
-LDOO now trades quietly on its own core, about 9% busy. The "no fill after cancel" rule has checked 2.1 billion events without one failure. Naveen has put a new board up in the fishbowl. Nobody asked him to make it.
+LDOO now trades quietly on its own core, about 9% busy. The "no fill after cancel" rule has checked 2.1 billion events without one failure. Suresh has put a new board up in the fishbowl. Nobody asked him to make it.
 
 ```plaintext
 TVARA GLOBAL · readiness board
@@ -808,17 +808,17 @@ TVARA GLOBAL · readiness board
   last failover drill:  never
 ```
 
-Kumud reads it twice. Thirty-one per cent of sessions come from outside India. All the books are in one building in Navi Mumbai. The standby copy is asynchronous. The last line has no date at all.
+Neha reads it twice. Thirty-one per cent of sessions come from outside India. All the books are in one building in Navi Mumbai. The standby copy is asynchronous. The last line has no date at all.
 
 Then the brass bell rings. Twice.
 
-Shankar stands at his door and holds up his phone. "**Tvara Global.** Crypto licences in three regions: Singapore, the EU, the US. Access points in all three by the end of the year. The board just approved it. Target: one hundred million accounts."
+Rajesh stands at his door and holds up his phone. "**Tvara Global.** Crypto licences in three regions: Singapore, the EU, the US. Access points in all three by the end of the year. The board just approved it. Target: one hundred million accounts."
 
-Behind him, Nirmala takes the cap off her red pen and says nothing yet.
+Behind him, Rekha takes the cap off her red pen and says nothing yet.
 
-Shankar's phone buzzes. It is Bhavesh, on speaker. "I'll want my own server racks in your Navi Mumbai hall, and a multicast feed (one message sent to many at once), not WebSockets. Your p99 decides my profit margin, Shankar. And from Frankfurt, the delay is 128 milliseconds."
+Rajesh's phone buzzes. It is John, on speaker. "I'll want my own server racks in your Navi Mumbai hall, and a multicast feed (one message sent to many at once), not WebSockets. Your p99 decides my profit margin, Rajesh. And from Frankfurt, the delay is 128 milliseconds."
 
-Hari looks at the last line of Naveen's board. *Last failover drill: never.*
+Arjun looks at the last line of Suresh's board. *Last failover drill: never.*
 
 **→ Next: [Chapter 5 · Two Kings](#sc-s4-c5)**
 

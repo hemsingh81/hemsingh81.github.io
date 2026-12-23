@@ -131,7 +131,7 @@ But it misses other wording ("cancel" vs "terminate") and matches across languag
 
 **Full answer:**
 
-**DocuMind's month-6 crisis:** after a desktop app update, Satish's support agents pasted "ERR-9042B sync fails after 4.2 update" into the bot. The fix article, `KB-1187` ("clear the token cache; don't reinstall"), was 9th in the vector results.
+**DocuMind's month-6 crisis:** after a desktop app update, Pankaj's support agents pasted "ERR-9042B sync fails after 4.2 update" into the bot. The fix article, `KB-1187` ("clear the token cache; don't reinstall"), was 9th in the vector results.
 
 The prompt took only the top 5. So the bot told users to reinstall, which deleted customers' offline drafts. The code alone, "ERR-9042B", returned `KB-1186` first, the article about `ERR-9042A`.
 
@@ -152,7 +152,7 @@ BM25 in short:
 | "DPA breach notification window" | Finds "DPA" exactly | Unsure about the short form | Best of both |
 | Polish question, English policy | No shared words | Finds it (multilingual model) | Finds it |
 
-Gitanjali's golden set (trusted test questions) of 60 questions showed it in one slide (illustrative). Recall@50 (share of right results in the top 50) rose from 0.83 (vector only) to 0.95 (hybrid with a `codes` field). Recall@5 rose from 0.62 to 0.75. This was before any reranker.
+Anjali's golden set (trusted test questions) of 60 questions showed it in one slide (illustrative). Recall@50 (share of right results in the top 50) rose from 0.83 (vector only) to 0.95 (hybrid with a `codes` field). Recall@5 rose from 0.62 to 0.75. This was before any reranker.
 
 > 🔗 **Deep dive:** [BM25 in plain words](#azure-semantic-search/h-how-it-works-bm25-in-plain-words) gives the beginner's view. [Chapter 7](#rag-hybrid-rerank) covers analyzers (how text is split into words), scoring profiles and the full pipeline.
 
@@ -248,7 +248,7 @@ flowchart LR
 
 **Answer:** Because it's a sum of terms like 1/(60 + rank). With two lists, the maximum is about 2/61 ≈ 0.033. It's only for ranking. It is not a probability or a similarity. Use the reranker score for limits and for deciding to refuse.
 
-**Interviewer follow-up:** *Sushma wants clause-number queries to "always" find the exact clause. Change k or weights?*
+**Interviewer follow-up:** *Divya wants clause-number queries to "always" find the exact clause. Change k or weights?*
 
 **Answer:** Change weights, and only for that type of query. Find clause references with a pattern. Give the keyword query more weight for those requests, or first run an exact filtered lookup on a `clause_no` field. Leave k at 60. Changing k for everything changes every query's behaviour and needs a full test again.
 
@@ -310,7 +310,7 @@ Searching 50 and sending 5 is now the company standard.
 - Reranking 1,000 results per query without checking the delay.
 - Comparing `@search.score` and `@search.rerankerScore` as if they used the same scale.
 
-**Interviewer follow-up:** *Pradyumna says the reranker adds delay. How do you decide if it's worth it?*
+**Interviewer follow-up:** *Manoj says the reranker adds delay. How do you decide if it's worth it?*
 
 **Answer:** Measure both sides: the p95 delay it adds, and the precision@5 and correct answers it gains. Then compare with other ways to buy the same quality, such as sending the top 10 instead of 5 (more tokens on every call).
 
@@ -480,7 +480,7 @@ The idea comes from Google DeepMind's 2023 "Take a Step Back" paper (Zheng et al
 - Thinking step-back and decomposition are the same.
 - Answering from the general clause without saying it is your own reading.
 
-**Interviewer follow-up:** *Mrunal worries the bot will "apply" a rule in a way a lawyer wouldn't. How do you present step-back answers?*
+**Interviewer follow-up:** *Rekha worries the bot will "apply" a rule in a way a lawyer wouldn't. How do you present step-back answers?*
 
 **Answer:** Say clearly that it is a reading: "Clause 8 covers charges for changes in scope. A server move is likely a scope change, but the contract doesn't name it." Mark the answer as an interpretation. Quote the clause word for word. For legal users, suggest a review.
 
@@ -509,7 +509,7 @@ It fixes "the chunk matched but didn't hold enough to answer". It goes wrong whe
 
 **DocuMind's month-4 problem again:** splitting by structure gave every sub-clause its own clean chunk ([Tier 1 Q8](#rag-interview-tier1)). But clause 12.1 and its exception in 12.3 were still searched separately. A question that matched 12.1 strongly could still miss 12.3.
 
-Gitanjali moved contracts to parent-child. Children are single clauses or sub-clauses of up to about 400 tokens. Parents are whole clause groups (all of clause 12) of up to about 1,500 tokens.
+Anjali moved contracts to parent-child. Children are single clauses or sub-clauses of up to about 400 tokens. Parents are whole clause groups (all of clause 12) of up to about 1,500 tokens.
 
 ```mermaid
 flowchart TB
@@ -757,7 +757,7 @@ The true answers come from running the same queries with `"exhaustive": true`, w
 
 Measure recall per tenant.
 
-**Interviewer follow-up:** *Pradyumna wants less delay. Can you lower `efSearch` to 100?*
+**Interviewer follow-up:** *Manoj wants less delay. Can you lower `efSearch` to 100?*
 
 **Answer:** Measure it. If recall@50 hardly moves, yes. Often the bigger delays are elsewhere: reranking, the LLM call, network steps. A time budget per step, often shown as a pie chart of p95 time, shows whether vector search is even worth tuning.
 
@@ -848,7 +848,7 @@ Every chunk records its `embedding_model` and `dimensions`. The query side embed
 
 **Full answer:**
 
-**DocuMind's month-5 crisis:** Nilesh was asked to see whether Cohere's `embed-v-4-0` helped German search. His job embedded the German tenants' chunks again with `embed-v-4-0` at 1,024 dimensions. It wrote the vectors back into the **same** `contentVector` field of `contracts-v2`.
+**DocuMind's month-5 crisis:** Nikhil was asked to see whether Cohere's `embed-v-4-0` helped German search. His job embedded the German tenants' chunks again with `embed-v-4-0` at 1,024 dimensions. It wrote the vectors back into the **same** `contentVector` field of `contracts-v2`.
 
 But queries were still embedded with `text-embedding-3-large`. No error appeared, because the dimensions matched. German answers quoted the right contract but the wrong clauses.
 
@@ -1142,7 +1142,7 @@ The model writes SQL. The database decides what it may see.
 
 **Full answer:**
 
-**DocuMind's month-8 crisis:** Sushma's "Ask your portfolio" feature let the model write SQL against the contract-metadata database in Azure SQL Database. A guard allowed only statements starting with `SELECT` or `WITH`. A contract manager asked the bot to "tidy up the duplicate renewal reminders in my portfolio".
+**DocuMind's month-8 crisis:** Divya's "Ask your portfolio" feature let the model write SQL against the contract-metadata database in Azure SQL Database. A guard allowed only statements starting with `SELECT` or `WITH`. A contract manager asked the bot to "tidy up the duplicate renewal reminders in my portfolio".
 
 The model wrote a CTE (a named temporary result): `WITH dupes AS (…) DELETE FROM dupes WHERE rn > 1`. It started with `WITH`, so the start-word check passed. The app's connection used the loading job's login, which could write.
 
@@ -1359,7 +1359,7 @@ On Azure AI Search, built-in ACL checks are GA in REST `2026-10-01`, using the u
 - The trimming code read "no groups" as a trusted service call and skipped trimming.
 - A second check then removed the HR chunks from the citations.
 
-The citation disappeared, but the reworded content did not. Three users saw restricted HR content over nine days. Ketaki treated it as a data breach.
+The citation disappeared, but the reworded content did not. Three users saw restricted HR content over nine days. Shweta treated it as a data breach.
 
 ```mermaid
 flowchart TB

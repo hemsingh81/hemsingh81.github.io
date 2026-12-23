@@ -53,9 +53,9 @@ Event Hubs with Capture, Azure Stream Analytics, Azure Databricks, Data Factory 
 
 This section shows three incidents in one week: a large upload, a slow search box and a late dashboard. Each one comes from data that outgrew the simple design.
 
-**18:52, a Tuesday in late October.** In the Pune office, the bandwidth (network traffic) graph on the big screen has shot straight up. Sid reads Anushka's latest story aloud from his phone, in a flat voice: "Third time. From zero. Is anyone at PulseStream awake?" Thirty million people have just read it.
+**18:52, a Tuesday in late October.** In the Pune office, the bandwidth (network traffic) graph on the big screen has shot straight up. Amit reads Priya's latest story aloud from his phone, in a flat voice: "Third time. From zero. Is anyone at PulseStream awake?" Thirty million people have just read it.
 
-Ira keeps looking at the API dashboard. "Comments are at fourteen seconds," she says. "Why are *comments* slow because of *videos*?"
+Meera keeps looking at the API dashboard. "Comments are at fourteen seconds," she says. "Why are *comments* slow because of *videos*?"
 
 By Friday, search and analytics have the same question. You are now drawing three separate paths where there was only one.
 
@@ -63,7 +63,7 @@ PulseStream has **62 million daily active users**. Creators post 700,000 videos 
 
 ### Tuesday: the upload that took down comments
 
-**18:05.** Anushka Rathore starts to upload a 2.4 GB behind-the-scenes video for her Friday Drop. The app sends it the usual way. It makes one big `POST /videos` call to the PulseStream API. The API receives the bytes and writes them to Blob Storage.
+**18:05.** Priya starts to upload a 2.4 GB behind-the-scenes video for her Friday Drop. The app sends it the usual way. It makes one big `POST /videos` call to the PulseStream API. The API receives the bytes and writes them to Blob Storage.
 
 **18:20.** Hundreds of creators upload their evening videos the same way.
 - Every upload keeps an API connection open for minutes.
@@ -71,11 +71,11 @@ PulseStream has **62 million daily active users**. Creators post 700,000 videos 
 - Their memory grows as the request buffers (temporary holding areas) fill up.
 - The autoscaler adds pods, because CPU is high. The CPU is busy copying bytes.
 
-**18:31.** Kunal, in Pune, cannot post a comment. His request is waiting behind video bytes on the same pods. Comment latency (the delay) goes from 80 ms to 14 seconds.
+**18:31.** Raju, in Pune, cannot post a comment. His request is waiting behind video bytes on the same pods. Comment latency (the delay) goes from 80 ms to 14 seconds.
 
-**18:44.** Anushka's upload fails at 97% when her phone moves from Wi-Fi to mobile data. The app starts again **from zero**. She tries three times. Then she posts an angry story to her 30 million followers.
+**18:44.** Priya's upload fails at 97% when her phone moves from Wi-Fi to mobile data. The app starts again **from zero**. She tries three times. Then she posts an angry story to her 30 million followers.
 
-Gauri Patil, the network and edge engineer, looks at the bandwidth graphs. "Our API is a very expensive, very slow file copier," she says. "Every video byte goes in through Front Door, through the API, then out again to Storage. We pay for it twice, and we break comments while we do it."
+Ritu, the network and edge engineer, looks at the bandwidth graphs. "Our API is a very expensive, very slow file copier," she says. "Every video byte goes in through Front Door, through the API, then out again to Storage. We pay for it twice, and we break comments while we do it."
 
 ### Thursday: the search box that searched nothing
 
@@ -95,14 +95,14 @@ The searches that do finish give bad results. Does "sneakers" fail to match "sne
 
 ### Friday: the dashboards that were always a day late
 
-Ishaan Kapoor (CEO) wants a live dashboard of the Drop: views, add-to-carts and sales per minute, per country. Today there is only a nightly SQL job that builds yesterday's numbers.
+Rajesh (CEO) wants a live dashboard of the Drop: views, add-to-carts and sales per minute, per country. Today there is only a nightly SQL job that builds yesterday's numbers.
 
 At 21:14, during the Drop, a data analyst wants fresher numbers. They run a heavy "sales by creator by hour" query on the production read replica (a live copy used for reading).
 - The query uses all of the replica's IO (disk reading and writing).
 - Replication lag (how far the copy is behind) grows to 4 minutes.
 - Users see old stock levels: "in stock!" for sneakers that are already sold out.
 
-Ira Deshpande (CTO) sums up the review: "We have three different kinds of work (files, search, analytics). We have been pushing all of them through the same API and the same database. Each needs its own path."
+Meera (CTO) sums up the review: "We have three different kinds of work (files, search, analytics). We have been pushing all of them through the same API and the same database. Each needs its own path."
 
 ## The core mechanism in plain English
 
@@ -164,8 +164,8 @@ Here is 18:20 again with the new design. The numbers are illustrative. The patte
 | What the API does per upload | Keeps a connection open for minutes and copies 2.4 GB | One short request: check, write a record, sign a SAS |
 | API time per upload | Minutes | Tens of milliseconds |
 | Who handles the evening peak | API pods. More are added because CPU is busy copying. | Blob Storage, which is built for exactly this |
-| Kunal's comment at 18:31 | Waits behind video bytes: 14 seconds | Same pods, no video bytes: back near 80 ms |
-| Anushka's drop at 97% | Start again from zero | Send only the missing blocks (two sections down) |
+| Raju's comment at 18:31 | Waits behind video bytes: 14 seconds | Same pods, no video bytes: back near 80 ms |
+| Priya's drop at 97% | Start again from zero | Send only the missing blocks (two sections down) |
 
 > **Boundary check:** direct uploads move the bytes. They do not move the responsibility. Storage cannot tell if a file is really a video, within quota or free of malware. So the worker checks the file **after** the upload. Nothing is shown to users until the worker approves it. Also, a phone can upload directly only if it can reach the storage address.
 
@@ -213,7 +213,7 @@ To upload 2.4 GB in one request, nothing may go wrong on a phone for several min
 6. When all blocks are there, call **Put Block List** with the list of IDs in order. This **commits** the blob atomically (all in one step): it appears all at once, complete.
 7. Blocks that are never committed are deleted automatically after about a week. So abandoned uploads clean themselves up.
 
-One block blob can hold up to 50,000 blocks, so files can be very large (check the current limits for block size and blob size). Anushka's next upload drops at 97%. It continues 4 seconds later and finishes. She does not notice.
+One block blob can hold up to 50,000 blocks, so files can be very large (check the current limits for block size and blob size). Priya's next upload drops at 97%. It continues 4 seconds later and finishes. She does not notice.
 
 > **Aha!** For big files on phones, resumable uploads are not just a nice extra. They change the failure from "start again" to "send the last two envelopes". That decides whether a creator on a train finishes the upload or gives up.
 
@@ -221,7 +221,7 @@ One block blob can hold up to 50,000 blocks, so files can be very large (check t
 
 **Edge cases and exceptions:**
 
-- **The file changed between attempts.** Anushka cuts ten seconds and taps upload again. Blocks 1 to 290 from the old version are still there. A simple resume would join old and new parts. Store the file size and a hash (a fingerprint) of the first and last blocks in the upload record. If they are different, start a new `uploadId`.
+- **The file changed between attempts.** Priya cuts ten seconds and taps upload again. Blocks 1 to 290 from the old version are still there. A simple resume would join old and new parts. Store the file size and a hash (a fingerprint) of the first and last blocks in the upload record. If they are different, start a new `uploadId`.
 - **Very large files.** With 8 MB blocks, 50,000 blocks limits one blob to about 390 GiB. That is plenty for phone video. For raw camera footage, choose a bigger block size. Do not just hope it fits.
 
 #### After the upload: event-driven processing
@@ -287,7 +287,7 @@ Viewers never download the raw file. Workers create **variants** (different vers
 
 It keeps copies at edge locations close to viewers (see [Chapter 1](#sd-networking)). The full video pipeline, with transcoding and adaptive bitrate, is [Case study 5](#sd-case-video).
 
-> **Mini-challenge:** Sid writes the first draft of the code that issues SAS URLs. It signs a URL for the whole `raw-uploads` container, with read, write and list permissions, valid for 24 hours, "so the app can resume tomorrow without asking again". It passes every test. What can a curious creator do with that URL, and what would you change?
+> **Mini-challenge:** Amit writes the first draft of the code that issues SAS URLs. It signs a URL for the whole `raw-uploads` container, with read, write and list permissions, valid for 24 hours, "so the app can resume tomorrow without asking again". It passes every test. What can a curious creator do with that URL, and what would you change?
 
 <details><summary>Answer</summary>
 
@@ -422,7 +422,7 @@ Second, **saturation** (the point where more repeats stop helping). Ignore lengt
 
 No amount of repeating can go past k1 + 1 = 2.2. A creator who writes "sneakers" forty times in a description gains almost nothing over one who writes it three times.
 
-> **Mini-challenge:** Kunal searches "sneakers for running". Posts 1 and 3 each contain `sneaker` once and `run` once. With plain BM25 and no boosts (extra points), which ranks first, and why? Then the freshness boost from the index later in this chapter goes live. Post 3 is two hours old. Post 1 is a month old. What happens now?
+> **Mini-challenge:** Raju searches "sneakers for running". Posts 1 and 3 each contain `sneaker` once and `run` once. With plain BM25 and no boosts (extra points), which ranks first, and why? Then the freshness boost from the index later in this chapter goes live. Post 3 is two hours old. Post 1 is a month old. What happens now?
 
 <details><summary>Answer</summary>
 
@@ -439,7 +439,7 @@ BM25 decides **what matches well**. Boosts decide **what the business wants firs
 - **Language analyzers** know a language's word roots and stop words. PulseStream indexes titles with both an English analyzer and a Hindi analyzer, in separate fields, because creators post in both.
 - **Synonyms:** a synonym map says that "trainers, sneakers, kicks" are the same thing.
 - **Fuzzy matching** accepts typing mistakes ("snekers") by allowing one or two wrong characters.
-- **Autocomplete (typeahead):** when Kunal types "mons", suggest "Monsoon Runner". You can build it with **edge n-grams** (index the beginnings of words: `m`, `mo`, `mon`, `mons`…) or with a special **suggester**. For the most popular searches, a small ready-made list of "top completions for each prefix" in Redis (a fast in-memory store) is even faster. Debounce on the phone or browser: search after the user pauses for about 150 ms, not on every key press.
+- **Autocomplete (typeahead):** when Raju types "mons", suggest "Monsoon Runner". You can build it with **edge n-grams** (index the beginnings of words: `m`, `mo`, `mon`, `mons`…) or with a special **suggester**. For the most popular searches, a small ready-made list of "top completions for each prefix" in Redis (a fast in-memory store) is even faster. Debounce on the phone or browser: search after the user pauses for about 150 ms, not on every key press.
 - **Facets:** the counts shown beside results ("Sneakers (1,204), Jackets (310), Under ₹5,000 (880)"). The same query calculates them from fields that can be filtered.
 
 **Edge cases and exceptions:**
@@ -519,7 +519,7 @@ Both pipelines look at the Monsoon Runner Drop (numbers illustrative):
 |---|---|---|
 | "Pairs sold 21:00 to 21:01" | 4,120, marked "not final" | 4,371 |
 | Why they differ | Some late events are still on phones in metro tunnels. Payment failures are not yet known. | Every late event, every refund and failed payment is included |
-| Who uses it | Ishaan, on the big screen in the control room, deciding whether to make the Drop longer | Finance, creator payments, Anushka's monthly statement |
+| Who uses it | Rajesh, on the big screen in the control room, deciding whether to make the Drop longer | Finance, creator payments, Priya's monthly statement |
 
 Neither number is wrong. The dashboard must say which one it shows.
 
@@ -583,10 +583,10 @@ session   [ * * *  * ]   gap > 30 min   [ * *  * ]
 
 #### Event time, processing time and watermarks
 
-- **Event time:** when the thing really happened (the phone's time when Kunal tapped "add to cart").
+- **Event time:** when the thing really happened (the phone's time when Raju tapped "add to cart").
 - **Processing time:** when your stream job saw it.
 
-These can be different, sometimes by a lot. Kunal's phone was in a metro tunnel. His events arrive **six minutes late**, all at once.
+These can be different, sometimes by a lot. Raju's phone was in a metro tunnel. His events arrive **six minutes late**, all at once.
 
 If you count by processing time, his add-to-cart goes into the wrong minute. Counting by **event time** is correct. But then when is the 21:00–21:01 window **finished**? You cannot wait forever for late events.
 
@@ -601,11 +601,11 @@ Events that arrive after that are **late**. You choose what to do with them: dro
 - At 21:03:10, the newest event the job has seen has the time 21:03:05.
 - So the watermark is 21:01:05.
 - The 21:00–21:01 window closes and its result is sent out.
-- Kunal's add-to-cart has the time 21:00:40. It reaches the job at 21:06:50 from the metro tunnel, long after its window closed.
+- Raju's add-to-cart has the time 21:00:40. It reaches the job at 21:06:50 from the metro tunnel, long after its window closed.
 
 What happens next depends on your rule:
 
-| Policy | Kunal's event | The dashboard |
+| Policy | Raju's event | The dashboard |
 |---|---|---|
 | Drop | Thrown away | 21:00 is one too low, for ever |
 | Adjust into the current window | Counted in 21:06 | Totals are right, the minute is wrong |
@@ -622,7 +622,7 @@ Stream processors advertise exactly-once processing. Read the details. It usuall
 
 The rule from [Messaging Ch 2](#messaging-delivery) applies: **at-least-once delivery plus idempotent writes** gives you results that are effectively exactly once.
 
-> **Mini-challenge:** a stream job emails Anushka "Congratulations, 10,000 pairs sold!" when the total for her Drop passes 10,000. A worker machine fails. The job replays one minute of events from its last checkpoint. Anushka gets the email twice and takes screenshots of both. The engine promises exactly-once. Where is the bug?
+> **Mini-challenge:** a stream job emails Priya "Congratulations, 10,000 pairs sold!" when the total for her Drop passes 10,000. A worker machine fails. The job replays one minute of events from its last checkpoint. Priya gets the email twice and takes screenshots of both. The engine promises exactly-once. Where is the bug?
 
 <details><summary>Answer</summary>
 
@@ -766,7 +766,7 @@ public sealed class UploadSasIssuer(BlobServiceClient blobService)   // built wi
 
 ### A resumable block upload in C#
 
-Here is Anushka's upload that drops at 97%, as her app sees it:
+Here is Priya's upload that drops at 97%, as her app sees it:
 
 ```mermaid
 sequenceDiagram
@@ -1095,7 +1095,7 @@ This story shows how a storage rule can make old files hard to reach.
 > [!CAUTION]
 > Choose a storage tier by last access time, not by last change. Old videos are never changed, but people may still watch them.
 
-> **Production war story: the old video that went offline.** A lifecycle rule moved any rendition not **modified** for 90 days to Archive. Videos are never changed after transcoding. So every video older than 90 days went to Archive. A year later, Anushka's anniversary post linked her first ever video. It was in Archive. Bringing it back takes hours, and millions of people saw an error. Fix: choose the tier by **last access time**, never archive media that viewers can watch, and keep a "pin hot" tag for creators' featured content.
+> **Production war story: the old video that went offline.** A lifecycle rule moved any rendition not **modified** for 90 days to Archive. Videos are never changed after transcoding. So every video older than 90 days went to Archive. A year later, Priya's anniversary post linked her first ever video. It was in Archive. Bringing it back takes hours, and millions of people saw an error. Fix: choose the tier by **last access time**, never archive media that viewers can watch, and keep a "pin hot" tag for creators' featured content.
 
 > **Production war story: the reindex that emptied search.** To add a new field, an engineer deleted the live `posts` index and created it again. They planned to refill it "in a few minutes". Refilling 900 million documents took 40 minutes. During that time, every search returned nothing, in the middle of a Drop. Fix: build `posts-v4` next to `posts-v3`, fill and check it, then change the app's active index setting. The old index stays for a day so you can go back.
 

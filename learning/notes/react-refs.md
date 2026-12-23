@@ -62,22 +62,22 @@ This section describes the request that starts the chapter. Videos must play and
 
 **Month 5. A Tuesday. About 50,000 users.**
 
-It is 9:10 a.m. in the Pune office. Ishaan puts a phone with a rival app on your desk. In that app, every clip starts when it appears on screen. It stops when it leaves the screen.
+It is 9:10 a.m. in the Pune office. Rajesh puts a phone with a rival app on your desk. In that app, every clip starts when it appears on screen. It stops when it leaves the screen.
 
-Ishaan Kapoor (CEO) wants the feed to feel like TV. He says: "Videos play when you scroll to them. They pause when you scroll away. Every other app on Kunal's phone does this. We launch Anushka's Drop preview reels (short preview videos) on Friday."
+Rajesh (CEO) wants the feed to feel like TV. He says: "Videos play when you scroll to them. They pause when you scroll away. Every other app on Raju's phone does this. We launch Priya's Drop preview reels (short preview videos) on Friday."
 
 PulseStream plays video with **ClipKit**. ClipKit is a video player made by another company. It has an imperative API (you control it with commands): `createPlayer(container)`, `play()`, `pause()`, `seek()`, `destroy()`. You cannot write a ClipKit player as JSX. Some code has to *give it commands*.
 
-**Wednesday 16:40.** Mihir Agarwal's first version is on the staging environment (a test copy of the site).
+**Wednesday 16:40.** Rohan's first version is on the staging environment (a test copy of the site).
 
 - It listens to `scroll` on `window`.
 - It runs `document.querySelectorAll(".clip")`.
 - For every scroll event, it calls `getBoundingClientRect()` (get the position and size) on 60 videos.
 - It calls `createPlayer(...)` directly in the component body. So **every render creates a new player**.
 
-Tejas scrolls on his test phone for ten minutes. Then the browser tab has **212** ClipKit players. It uses about **900 MB** of memory. It plays **three** soundtracks at the same time.
+Karan scrolls on his test phone for ten minutes. Then the browser tab has **212** ClipKit players. It uses about **900 MB** of memory. It plays **three** soundtracks at the same time.
 
-**Thursday 10:15.** A second task arrives: "Put the cursor in the message box when chat opens." Mihir writes:
+**Thursday 10:15.** A second task arrives: "Put the cursor in the message box when chat opens." Rohan writes:
 
 ```tsx
 function openChat() {
@@ -88,21 +88,21 @@ function openChat() {
 
 The new version goes to 10% of users. In the first hour, the error tracker records **1,840** errors: `TypeError: Cannot read properties of null (reading 'focus')`. It fails every time someone opens chat.
 
-**Thursday 15:30.** On phones, the comment sheet (a panel of comments) slides up over the bottom of the video. So the video area must get smaller by the height of the sheet. Mihir measures the sheet in `useEffect`.
+**Thursday 15:30.** On phones, the comment sheet (a panel of comments) slides up over the bottom of the video. So the video area must get smaller by the height of the sheet. Rohan measures the sheet in `useEffect`.
 
-Avni Chaturvedi (product designer) records the screen in slow motion. For **one frame**, the sheet covers the price of the Drop (the timed sale). Then the video jumps. "It looks broken," she says. "For 16 milliseconds, it really is broken."
+Simran (product designer) records the screen in slow motion. For **one frame**, the sheet covers the price of the Drop (the timed sale). Then the video jumps. "It looks broken," she says. "For 16 milliseconds, it really is broken."
 
-**Thursday 18:00.** Tejas Iyengar reviews Avni's pull request (code sent for review) for the design system (the shared UI components). All **31** components are wrapped in `forwardRef`. Each one also has a `displayName` line and difficult type code. This is about **400 lines** of repeated code. Its only job is to pass a ref down.
+**Thursday 18:00.** Karan reviews Simran's pull request (code sent for review) for the design system (the shared UI components). All **31** components are wrapped in `forwardRef`. Each one also has a `displayName` line and difficult type code. This is about **400 lines** of repeated code. Its only job is to pass a ref down.
 
-> **Mihir:** "Do we really have to wrap every component like this?"
+> **Rohan:** "Do we really have to wrap every component like this?"
 >
-> **Tejas:** "Not since React 19. But that is our smallest problem today."
+> **Karan:** "Not since React 19. But that is our smallest problem today."
 
 **Friday, 09:00.** You call the four of them together.
 
 > **You:** "All these bugs are the same mistake. We go around React instead of through it. React owns the DOM. It creates nodes during **commit**. It can replace them at any time. Before commit, `getElementById` finds nothing. A player created during render is created again on every render. A measurement taken after paint is one frame late."
 >
-> **Avni:** "So we stop touching the DOM?"
+> **Simran:** "So we stop touching the DOM?"
 >
 > **You:** "No. We touch it the way React expects. We use **refs**, at the right time, and we always clean up. React gives us a safe way to reach the DOM. We just have to use it."
 
@@ -165,8 +165,8 @@ sequenceDiagram
 
 **A real-life worked example: the like count that was late.**
 
-1. Mihir keeps the likes of a reel in `likesRef` "to save renders".
-2. Kunal taps three times. The ref becomes 3. The screen still shows **0**.
+1. Rohan keeps the likes of a reel in `likesRef` "to save renders".
+2. Raju taps three times. The ref becomes 3. The screen still shows **0**.
 3. Eight seconds later, a chat message causes a render. The count jumps to **3**.
 
 With state, every tap shows at once.
@@ -217,7 +217,7 @@ Sometimes you need the old value **to draw something**, such as an up or down ar
 
 **Edge cases and exceptions:**
 
-- **Going back in the video.** Kunal moves from 60 s back to 10 s. `10 - 60` is negative, so nothing is reported until 65 s. Fix: reset the ref when `seconds < lastReported.current`.
+- **Going back in the video.** Raju moves from 60 s back to 10 s. `10 - 60` is negative, so nothing is reported until 65 s. Fix: reset the ref when `seconds < lastReported.current`.
 - **A child's layout effects run before the parent's.** So a child that calls the "latest callback" ref in its own layout effect still gets the old callback.
 
 **Latest callback.** You set up a subscription (a request to get updates) only once. But it must call the **newest** `onTick` prop, not the one from the first render. The old pattern updates a ref after every render:
@@ -292,7 +292,7 @@ On the first render, the node does not exist yet. Your function is still decidin
 3. The browser paints.
 4. Effects run.
 
-This explains Mihir's chat bug. `setIsChatOpen(true)` only **asked** for a render (it is put in a queue). So on the next line, the input did not exist yet. Section 10 shows the fixes.
+This explains Rohan's chat bug. `setIsChatOpen(true)` only **asked** for a render (it is put in a queue). So on the next line, the input did not exist yet. Section 10 shows the fixes.
 
 **A real-life worked example: Thursday's 1,840 errors, step by step.**
 
@@ -312,7 +312,7 @@ In TypeScript, `useRef<HTMLTextAreaElement>(null)` gives a `RefObject`. Its `cur
 - **Inside a Suspense boundary** (a part that shows a loading screen), the ref stays `null` while the loading screen shows.
 - **Two elements share one object ref:** the last one committed wins, with no warning. Use a callback ref with a `Map` (section 5).
 
-> **Mini-challenge:** Mihir's second try puts `useEffect(() => { inputRef.current?.focus(); }, [])` in the page component. The page renders `{isChatOpen && <ChatPanel />}` and passes `inputRef` down. Chat opens, but the cursor does not move to the input. Why?
+> **Mini-challenge:** Rohan's second try puts `useEffect(() => { inputRef.current?.focus(); }, [])` in the page component. The page renders `{isChatOpen && <ChatPanel />}` and passes `inputRef` down. Chat opens, but the cursor does not move to the input. Why?
 
 <details><summary>Answer</summary>
 
@@ -353,7 +353,7 @@ export function ChatInput({ ref, ...props }: ChatInputProps) {
 }
 ```
 
-What changed for Avni's 31 components:
+What changed for Simran's 31 components:
 
 - **No wrapper and no `displayName`.** The component is a simple function again.
 - **Generic components work** (components that accept any data type). `forwardRef` lost the generic type parameters. So components like `Select<T>` needed casts (forcing a type). A simple function keeps them.
@@ -363,7 +363,7 @@ What changed for Avni's 31 components:
 
 > **Legacy vs modern:** React 19 removed string refs (`ref="input"` with `this.refs.input`) and `ReactDOM.findDOMNode`. An old PulseBoard admin screen may still use them. If so, it is on the migration list (things to move to the new way) in [Chapter 17](#react-architecture).
 
-**A real-life worked example: Avni's pull request, second try.** The codemod rewrites all 31 components. About 400 lines of wrapper code disappear. `Select<T>` no longer needs casts. Code that uses the components does not change.
+**A real-life worked example: Simran's pull request, second try.** The codemod rewrites all 31 components. About 400 lines of wrapper code disappear. `Select<T>` no longer needs casts. Code that uses the components does not change.
 
 > **Boundary check:** some libraries still support React 18 users. They must keep `forwardRef`, because React 18 removes `ref` from props.
 
@@ -404,7 +404,7 @@ Some useful details:
 **A real-life worked example: scroll to the comment being answered.**
 
 - 200 comments are mounted, so the `Map` holds 200 nodes.
-- Kunal taps Reply on comment 4812. `get(4812)?.scrollIntoView()` moves it to the centre.
+- Raju taps Reply on comment 4812. `get(4812)?.scrollIntoView()` moves it to the centre.
 - A moderator (a person who checks comments) deletes comment 4790. Its cleanup runs and the `Map` goes down to 199.
 
 No memory is lost, however long the Drop runs.
@@ -504,7 +504,7 @@ The FragmentInstance also has event listeners, focus helpers and size and positi
 
 **The everyday analogy:** theatre workers move the furniture while the curtain is closed. With `useEffect`, they move it while the audience watches. Where the analogy is not true: the curtain is closed for one frame only, about 16 ms at 60 Hz. So heavy work makes the show late.
 
-Mihir's comment sheet measured itself in `useEffect`. Effects usually run **after the browser paints**. So the viewer saw one frame with the wrong layout:
+Rohan's comment sheet measured itself in `useEffect`. Effects usually run **after the browser paints**. So the viewer saw one frame with the wrong layout:
 
 ```mermaid
 sequenceDiagram
@@ -528,7 +528,7 @@ A layout effect measures **once for each commit**. But sizes also change *betwee
 
 > **Watch out!** A ResizeObserver callback may change the size of the element it watches. Then the browser can report "ResizeObserver loop completed with undelivered notifications". Watch one element and resize a **different** one.
 
-**A real-life worked example: Avni's recording (illustrative pixel numbers).** The screen area is 800 px high. The sheet is 320 px high.
+**A real-life worked example: Simran's recording (illustrative pixel numbers).** The screen area is 800 px high. The sheet is 320 px high.
 
 | Frame | `useEffect` | `useLayoutEffect` |
 |---|---|---|
@@ -552,7 +552,7 @@ A layout effect measures **once for each commit**. But sizes also change *betwee
 
 **The everyday analogy:** you tell a lifeguard "shout when someone crosses the rope". You do not ask him to measure every swimmer every second. Where the analogy is not true: the messages arrive asynchronously (a short time after the crossing).
 
-Mihir's scroll handler asked "where is every video?" for 60 videos on each scroll event. Each `getBoundingClientRect()` call can force the browser to calculate the layout again. **IntersectionObserver** works the other way. The browser tells you when an element **crosses a visibility threshold** (a set share that is visible). It does this without forcing layout.
+Rohan's scroll handler asked "where is every video?" for 60 videos on each scroll event. Each `getBoundingClientRect()` call can force the browser to calculate the layout again. **IntersectionObserver** works the other way. The browser tells you when an element **crosses a visibility threshold** (a set share that is visible). It does this without forcing layout.
 
 ```tsx
 const observer = new IntersectionObserver(
@@ -613,7 +613,7 @@ The accessibility rules ([Chapter 13](#react-a11y-design-system) explains more):
 - **Use `focus({ preventScroll: true })`** when the page should not jump.
 - **Keep focus visible.** Add a style for `:focus-visible`. Never remove the outline without adding something else.
 
-**A real-life worked example: Kunal opens chat.** He taps **Chat**. `ChatPanel` mounts and focuses the textarea. He types "size 9?" without another tap. When chat closes, focus goes back to **Chat**. A keyboard user's next Tab continues from there.
+**A real-life worked example: Raju opens chat.** He taps **Chat**. `ChatPanel` mounts and focuses the textarea. He types "size 9?" without another tap. When chat closes, focus goes back to **Chat**. A keyboard user's next Tab continues from there.
 
 > **Boundary check:** `focus()` fails with no error on hidden, disabled or `inert` (switched off for input) elements. On iOS Safari, the keyboard usually opens only if focus happens inside the tap handler itself. This is one real reason to choose `flushSync` and not an effect. Test on a device.
 
@@ -659,11 +659,11 @@ The modal is still a **React** child of `ProductCard`. So:
 - **Tab order follows the DOM.** So portal content comes after the footer. You must move focus into it (the production `Modal` does this) and mark the rest of the page `inert`.
 - **All React events bubble through the React tree**, not only clicks. If you stop `click`, `keydown` still moves up.
 
-> **Mini-challenge:** A product card opens the product page when it gets an Enter `keydown` (key press). The production `Modal` is open inside the card. It has a "Notify me" email field. Kunal types his email and presses Enter. What happens?
+> **Mini-challenge:** A product card opens the product page when it gets an Enter `keydown` (key press). The production `Modal` is open inside the card. It has a "Notify me" email field. Raju types his email and presses Enter. What happens?
 
 <details><summary>Answer</summary>
 
-The keydown event moves up through the **React** tree to the card. The card then leaves the page while Kunal is still in the form. The `Modal` stops `click` at its root, but not `keydown`. Stop `keydown` too, or render the modal outside the clickable card.
+The keydown event moves up through the **React** tree to the card. The card then leaves the page while Raju is still in the form. The `Modal` stops `click` at its root, but not `keydown`. Stop `keydown` too, or render the modal outside the clickable card.
 
 </details>
 
@@ -730,7 +730,7 @@ For server rendering, remember that effects never run on the server. A library t
 | Reading layout during render or in scroll handlers | The browser must calculate layout on every frame | Layout effects, ResizeObserver, IntersectionObserver |
 | `useImperativeHandle` for everything | The logic is hidden from React's data flow and from tests | Props for state. Handles only for commands. |
 
-**A real-life worked example:** Mihir's Wednesday code change had three rows of this table at once: `querySelectorAll(".clip")`, `createPlayer` in the component body, and `getBoundingClientRect()` in a scroll handler.
+**A real-life worked example:** Rohan's Wednesday code change had three rows of this table at once: `querySelectorAll(".clip")`, `createPlayer` in the component body, and `getBoundingClientRect()` in a scroll handler.
 
 > **Boundary check:** `ChatInput` writes `style.height` on an element that React never styles. This is safe. The rule is only about things that React itself renders.
 
@@ -838,7 +838,7 @@ flowchart LR
   q1 -->|"an imperative library"| lib
 ```
 
-> **Mini-challenge:** Anushka wants chat to stay at the newest message, unless the viewer has scrolled up. Which tools do you need? Where do you keep "is the viewer at the bottom?"
+> **Mini-challenge:** Priya wants chat to stay at the newest message, unless the viewer has scrolled up. Which tools do you need? Where do you keep "is the viewer at the bottom?"
 
 <details><summary>Answer</summary>
 
@@ -1111,7 +1111,7 @@ export function ChatInput({ value, onValueChange, onSend, disabled = false, maxR
 
 The panel is mounted only while chat is open. So focus on mount means focus **because the viewer asked for it**. The parent that removes the panel gives focus back to the "Chat" button.
 
-> **Mini-challenge:** Mihir removes the `useMemo` in `ChatInput` and writes `const mergedRef = mergeRefs(innerRef, ref);`. Chat still works. What happens on every key press, and when is it a problem?
+> **Mini-challenge:** Rohan removes the `useMemo` in `ChatInput` and writes `const mergedRef = mergeRefs(innerRef, ref);`. Chat still works. What happens on every key press, and when is it a problem?
 
 <details><summary>Answer</summary>
 
@@ -1402,7 +1402,7 @@ export function ChartKitChart({ type, series, summary, theme = "light", onPointC
 
 These stories show what happens when code reaches around React. Each one ends with a way to fix or reduce the damage.
 
-> **Production war story: "Strict Mode creates two players".** It was month 5, the next week. Mihir's second version created ClipKit in an effect but had no cleanup. In development he saw two players on top of each other in one container. To "fix" it, he removed `<StrictMode>` from `main.tsx`. In production, every visit to a watch page then leaked one player. After an hour of watching, a viewer had 150 dead players with their audio data. Kunal's mid-range phone started to reload the tab. The fix for both: turn Strict Mode back on and add `player.destroy()` in cleanup. Lesson: the double mount was the **test**, not the bug.
+> **Production war story: "Strict Mode creates two players".** It was month 5, the next week. Rohan's second version created ClipKit in an effect but had no cleanup. In development he saw two players on top of each other in one container. To "fix" it, he removed `<StrictMode>` from `main.tsx`. In production, every visit to a watch page then leaked one player. After an hour of watching, a viewer had 150 dead players with their audio data. Raju's mid-range phone started to reload the tab. The fix for both: turn Strict Mode back on and add `player.destroy()` in cleanup. Lesson: the double mount was the **test**, not the bug.
 
 > **Production war story: translation extensions and React (a long-running public issue).** Browser translation tools and some extensions change text nodes in the page. React still holds the old nodes. So a later update can crash with "Failed to execute 'removeChild' on 'Node'". This is a well-known example of the rule in this chapter: **only React may change what React renders**. Teams reduce the damage in three ways:
 >
@@ -1440,7 +1440,7 @@ Practise this in [the practical round](#react-interview-practical).
 
 ## Check your understanding
 
-1. Kunal taps a heart button. The count is in a ref. What does the screen show?
+1. Raju taps a heart button. The count is in a ref. What does the screen show?
 
 <details><summary>Answer</summary>
 

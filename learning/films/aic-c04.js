@@ -27,7 +27,7 @@
           { say: "This bot has ninety-six marks out of a hundred. And its customers are angry.", cap: "This bot has 96 marks out of 100. And its customers are angry.", gap: 0.6, do: (s) => s.cam(320, 200, 1.02) },
           { by: "trilok", say: "We cook ninety-six thousand lunches a day. Our bot answers the customers.", cap: "We cook 96,000 lunches a day. Our bot answers the customers.", do: (s) => { s.hide("h1", "h2"); s.show("tri", "sul", "phones"); s.cam(220, 240, 1.25); } },
           { by: "trilok", say: "One man asked where his lunch is. The bot explained what lunch is!", gap: 0.8, do: (s) => { s.show("lunch"); s.cam(220, 210, 1.3); } },
-          { by: "sulochana", say: "You framed the marks, Trilok. May I see the questions?", gap: 0.8, do: (s) => { s.hide("lunch"); s.cam(430, 210, 1.3); s.move("flower", 34, 14); } },
+          { by: "sulochana", say: "You framed the marks, John. May I see the questions?", gap: 0.8, do: (s) => { s.hide("lunch"); s.cam(430, 210, 1.3); s.move("flower", 34, 14); } },
         ] },
       { name: "The fasting day", draw: (d) => `${d.room("#f4ead6", "#cfb795", { sky: "#ffe2b8" })}
           ${d.person("granny", 520, 262, { style: "knot", hair: "#d9d9d9", cloth: "#7b5a8a", shawl: "#e6d6ae", bindi: true, skin: "#b87a4a", s: 1.15 })}

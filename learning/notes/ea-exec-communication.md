@@ -66,19 +66,19 @@ A CFO refuses a £500K request in five minutes. This section shows what she hear
 
 ### Month 8, Tuesday, 09:00: the five-minute meeting
 
-The meeting room on the fourth floor smells of reheated coffee. Kamini's laptop shows a spreadsheet that is not yours. You have spent three weeks on your slides.
+The meeting room on the fourth floor smells of reheated coffee. Seema's laptop shows a spreadsheet that is not yours. You have spent three weeks on your slides.
 
-Saurabh Kohli helped you run static analysis (automatic code checks without running the code) across all the payments systems. The numbers are very bad, and you are proud of them:
+Arjun helped you run static analysis (automatic code checks without running the code) across all the payments systems. The numbers are very bad, and you are proud of them:
 
-- 14 payment microservices, plus the two duplicate payment services that Nitin Ahluwalia's and Mohit Chawla's teams built;
+- 14 payment microservices, plus the two duplicate payment services that Sandeep's and Amit's teams built;
 - a map of dependencies so tangled that it looks like a plate of noodles;
 - an average cyclomatic complexity (number of paths through code) of 47 in the settlement module;
 - 212 synchronous calls (the caller waits) between payment services for one checkout;
 - three shared databases that four teams write to.
 
-Your proposal is a two-quarter refactor (restructure of code) costing **£500K**. Sushant Grover, the CTO, got you 30 minutes in Kamini Sarin's budget review.
+Your proposal is a two-quarter refactor (restructure of code) costing **£500K**. Vikram, the CTO, got you 30 minutes in Seema's budget review.
 
-Slide 1 is the dependency map. Slide 2 is a table of coupling measures: afferent coupling (who depends on you), efferent coupling (who you depend on) and instability. You are on slide 3, explaining why an instability score of 0.81 is a problem. Then Kamini puts her pen down.
+Slide 1 is the dependency map. Slide 2 is a table of coupling measures: afferent coupling (who depends on you), efferent coupling (who you depend on) and instability. You are on slide 3, explaining why an instability score of 0.81 is a problem. Then Seema puts her pen down.
 
 > "I'm going to stop you. I've got three questions, and I don't think the answers are in this deck. What do I get for £500K? When do I get it? And what happens if I say no? If you can't answer those in pounds and months, this isn't a budget request. It's a hobby."
 
@@ -87,8 +87,8 @@ She says it kindly. She tells you to come back when you can answer her three que
 ```mermaid
 sequenceDiagram
   participant Y as You
-  participant K as Kamini, CFO
-  participant S as Sushant, CTO
+  participant K as Seema, CFO
+  participant S as Vikram, CTO
   Y->>K: Slide 1, the payments dependency graph
   K-->>Y: Silence, reading her email
   Y->>K: Slide 2, afferent and efferent coupling scores
@@ -100,11 +100,11 @@ sequenceDiagram
   Note over Y,K: 09:05, five minutes, rejected
 ```
 
-### What Kamini actually heard
+### What Seema actually heard
 
 You walk back to your desk and think about the meeting again. Every slide was **true**. Not one was **useful** to the person making the decision.
 
-| What you showed | What you meant | What Kamini heard |
+| What you showed | What you meant | What Seema heard |
 |---|---|---|
 | A dependency map with 14 services | "The payments systems are fragile (break easily)" | "Engineers made a mess and want money to tidy it" |
 | Cyclomatic complexity of 47 | "Every change is risky and slow to test" | A number with no unit, no starting point and no effect |
@@ -117,13 +117,13 @@ You walk back to your desk and think about the meeting again. Every slide was **
 
 ### The three questions you couldn't answer
 
-Every executive asks Kamini's three questions, whatever words they use:
+Every executive asks Seema's three questions, whatever words they use:
 
 1. **Value:** what do I get, in a unit I already manage (pounds, customers, risk, time)?
 2. **Timing:** when do I get it, and when will I know it is working?
 3. **Counterfactual** (the other case): what happens if I do nothing, or do less?
 
-Sushant stops you at the coffee machine. "She's not against architecture," he says. "She approved Vandana's FinOps tooling in one meeting, because Vandana showed her the cost per transaction and what it would be in six months. Do that for payments."
+Vikram stops you at the coffee machine. "She's not against architecture," he says. "She approved Anita's FinOps tooling in one meeting, because Anita showed her the cost per transaction and what it would be in six months. Do that for payments."
 
 That is your task for the next two weeks: the same refactor, presented again so that a CFO can say yes.
 
@@ -137,7 +137,7 @@ This section shows how leaders read and how to build your case. It ends with rev
 
 **In plain English:** executives do not study a document; they sort it. In a few seconds they decide if it needs them now. They also decide if they can say yes or no from what is in front of them. Write for that quick sorting, not for a careful read.
 
-An executive's day is a row of 30-minute meetings, each on a different topic. Anirudh Bhalla, the CEO, may go from a call with a regulator to a hiring decision, then your proposal, then a customer complaint.
+An executive's day is a row of 30-minute meetings, each on a different topic. Rajesh, the CEO, may go from a call with a regulator to a hiring decision, then your proposal, then a customer complaint.
 
 All of this happens before lunch. He does not read your document from top to bottom, as an engineer reads a design document. He **triages** it (sorts it by urgency).
 
@@ -173,7 +173,7 @@ This sorting uses four lenses (ways of looking). They are the four things every 
 
 **Edge cases and exceptions:**
 
-- **The person who decides is not the reader.** Anirudh may send your memo to a chief of staff (senior assistant) who sorts it for him. Write the first three lines so they still make sense when pasted into someone else's email.
+- **The person who decides is not the reader.** Rajesh may send your memo to a chief of staff (senior assistant) who sorts it for him. Write the first three lines so they still make sense when pasted into someone else's email.
 - **No urgency to show.** If nothing gets worse this quarter, say so honestly and suggest a later decision date. Inventing urgency gets you one approval and then no trust.
 
 ### Each executive has a different lens
@@ -189,22 +189,22 @@ The difference: tourists never compare notes with the guide's other groups. Exec
 ```mermaid
 mindmap
   root((The same £500K proposal))
-    Anirudh CEO
+    Rajesh CEO
       Customers
       Growth
       Reputation risk
-    Kamini CFO
+    Seema CFO
       Payback period
       Unit economics
       Budget phasing
-    Sushant CTO
+    Vikram CTO
       Delivery speed
       Team health
       Platform direction
-    Gayatri VP Product
+    Divya VP Product
       Roadmap unblocked
       Time to market
-    Jagdish CISO
+    Sanjay CISO
       PCI DSS scope
       Audit evidence
     The board
@@ -214,11 +214,11 @@ mindmap
 
 | Person | Opens with… | Your first sentence for them |
 |---|---|---|
-| **Anirudh Bhalla**, CEO | Customers and growth | "Small businesses are hitting payment failures roughly twice a month; this fixes that and unblocks instant payouts." |
-| **Kamini Sarin**, CFO | Money and stages | "£500K in three gated tranches, paying back in about 14 months on cash alone." |
-| **Sushant Grover**, CTO | Speed and teams | "It halves the lead time for payment changes and frees three engineers' worth of capacity." |
-| **Gayatri Khanna**, VP Product | The roadmap | "Instant payouts can ship two months earlier, because they'll only need building once." |
-| **Jagdish Naidu**, CISO | Compliance risk | "It shrinks the PCI DSS cardholder data environment from 16 systems to 5." |
+| **Rajesh**, CEO | Customers and growth | "Small businesses are hitting payment failures roughly twice a month; this fixes that and unblocks instant payouts." |
+| **Seema**, CFO | Money and stages | "£500K in three gated tranches, paying back in about 14 months on cash alone." |
+| **Vikram**, CTO | Speed and teams | "It halves the lead time for payment changes and frees three engineers' worth of capacity." |
+| **Divya**, VP Product | The roadmap | "Instant payouts can ship two months earlier, because they'll only need building once." |
+| **Sanjay**, CISO | Compliance risk | "It shrinks the PCI DSS cardholder data environment from 16 systems to 5." |
 
 (A tranche is one part of the money. "Gated" means each part is released only after a check.)
 
@@ -226,7 +226,7 @@ mindmap
 
 > **Boundary check:** different openings are fine only if every opening is true and leads to the same recommendation. If one executive hears a benefit that the others did not, it is no longer framing. It is lobbying (pushing one person).
 
-> **Mini-challenge:** Tanuja Rege, the Head of Data, is brought into the decision, because two of the services being merged hold the payments data product. Write her first sentence.
+> **Mini-challenge:** Nisha, the Head of Data, is brought into the decision, because two of the services being merged hold the payments data product. Write her first sentence.
 
 <details><summary>Answer</summary>
 
@@ -314,13 +314,13 @@ Same crew, two openings, chosen by what the listener already knows.
 | **Question** | How do we stop paying that cost before growth in volume makes it worse? |
 | **Answer** | Consolidate to five services over two quarters for £500K, released in three gated tranches. |
 
-> **Watch out!** The situation in SCQA must be something the reader **already agrees with**. If your first sentence starts a dispute ("our architecture is a mess"), you have started an argument instead of a story. "Payments volume is growing about 30% a year" is a number Kamini reports to the board herself. She will nod.
+> **Watch out!** The situation in SCQA must be something the reader **already agrees with**. If your first sentence starts a dispute ("our architecture is a mess"), you have started an argument instead of a story. "Payments volume is growing about 30% a year" is a number Seema reports to the board herself. She will nod.
 
-> **Mini-challenge:** Kamini has two minutes in a corridor. Do you use BLUF or SCQA? What exactly do you say in the first 20 seconds?
+> **Mini-challenge:** Seema has two minutes in a corridor. Do you use BLUF or SCQA? What exactly do you say in the first 20 seconds?
 
 <details><summary>Answer</summary>
 
-BLUF, because she already knows the background: she rejected the first version. For example: "Kamini, I've rebuilt the payments proposal around your three questions. You'd get a 60% cut in payment incidents, worth about £350K a year, and the payback is about 14 months on cash alone. I've split the £500K into three tranches, and you can stop after the first one if it doesn't hit its numbers. Can I send you a one-page memo today?"
+BLUF, because she already knows the background: she rejected the first version. For example: "Seema, I've rebuilt the payments proposal around your three questions. You'd get a 60% cut in payment incidents, worth about £350K a year, and the payback is about 14 months on cash alone. I've split the £500K into three tranches, and you can stop after the first one if it doesn't hit its numbers. Can I send you a one-page memo today?"
 
 Notice that it ends with a small, easy request: reading one page, not approving £500K in a corridor.
 
@@ -331,7 +331,7 @@ Notice that it ends with a small, easy request: reading one page, not approving 
 
 **Edge cases and exceptions:**
 
-- **Mixed readers.** A memo to Kamini and the board needs both. Put BLUF in the first line for Kamini. Put a short SCQA paragraph under it for readers new to the problem.
+- **Mixed readers.** A memo to Seema and the board needs both. Put BLUF in the first line for Seema. Put a short SCQA paragraph under it for readers new to the problem.
 - **Bad news.** BLUF still works: "Tranche 2 is late by six weeks; we need no new money; here's why." Do not hide the bottom line in a background paragraph. It looks like you are avoiding it.
 
 ### The translation table: technical risk into revenue, risk, speed and cost
@@ -359,7 +359,7 @@ You have to show your rate (your method) every time. If not, the executive think
 
 Read the table across, not down. The executive picks the column they care about. Your job is to have filled in all four.
 
-> **Aha!** Notice that "speed" is a **business** currency, not an engineering one. For Gayatri, a payment feature that takes 19 days to release instead of 9 is not just an engineering problem. It means a competitor releases first. Speed turns into revenue through **cost of delay**, which comes next.
+> **Aha!** Notice that "speed" is a **business** currency, not an engineering one. For Divya, a payment feature that takes 19 days to release instead of 9 is not just an engineering problem. It means a competitor releases first. Speed turns into revenue through **cost of delay**, which comes next.
 
 Some rules of thumb for translating:
 
@@ -377,7 +377,7 @@ Take "No automated tests on the refund path" and fill in one currency with numbe
 | 1. Count the effect | Refund releases are grouped monthly, because of fear | Deployment history |
 | 2. Measure it | Each group needs about 2 days of manual testing by two engineers | Azure Boards time records |
 | 3. Convert it | 12 batches × 2 days × 2 engineers = 48 engineer-days a year | Arithmetic |
-| 4. Say it in their currency | "Refund fixes wait up to a month, and we spend about ten engineer-weeks a year testing them by hand" | The sentence Kamini hears |
+| 4. Say it in their currency | "Refund fixes wait up to a month, and we spend about ten engineer-weeks a year testing them by hand" | The sentence Seema hears |
 
 Notice that step 4 does not mention test coverage at all.
 
@@ -386,9 +386,9 @@ Notice that step 4 does not mention test coverage at all.
 **Edge cases and exceptions:**
 
 - **Problems with no business effect yet.** An old library that has not caused an incident is still a risk. Describe it as probability and impact ("a known vulnerability on a payment path"), not as a pound figure you cannot support.
-- **Benefits in someone else's budget.** Faster releases help Gayatri's roadmap, but Kamini pays for them. Say whose number changes, so nobody thinks you are counting twice.
+- **Benefits in someone else's budget.** Faster releases help Divya's roadmap, but Seema pays for them. Say whose number changes, so nobody thinks you are counting twice.
 
-> **Mini-challenge:** Translate "Log Analytics is ingesting everything" for Jagdish, the CISO, in one sentence.
+> **Mini-challenge:** Translate "Log Analytics is ingesting everything" for Sanjay, the CISO, in one sentence.
 
 <details><summary>Answer</summary>
 
@@ -444,7 +444,7 @@ pie title Cost of one serious payment incident, illustrative £K
 
 Cost of delay answers "what do we lose each month that this does not exist?" Don Reinertsen made the idea popular in product development. It is the most persuasive number you can give a product leader. NexaCorp's instant payouts feature is a good example:
 
-- Gayatri's team estimates that instant payouts will earn about **£70K a month** in gross margin (money left after direct costs) once live. This comes from fees plus fewer customers leaving.
+- Divya's team estimates that instant payouts will earn about **£70K a month** in gross margin (money left after direct costs) once live. This comes from fees plus fewer customers leaving.
 - With two payment services, it must be built twice, and the estimate is 5 months.
 - If consolidation is done first, it takes about 3 months. So it releases about **2 months earlier**.
 - Cost of delay: 2 months × £70K = **£140K**.
@@ -468,7 +468,7 @@ The investment is £500K. Using **risk-adjusted cash only**:
 - benefits that repeat every year are about £358K a year (£214K + £144K);
 - plus the one-time £70K.
 
-That gives a payback of about **14 months**. If Kamini also wants to count the freed capacity, payback is well under a year. You let **her** make that choice.
+That gives a payback of about **14 months**. If Seema also wants to count the freed capacity, payback is well under a year. You let **her** make that choice.
 
 > **Aha!** Putting confidence percentages on your own numbers feels like it makes your case weaker. It does the opposite. It shows the CFO that you think like her. The talk moves from "I don't believe your numbers" to "I'd put that one at 50%, not 60%". You can win a discussion about a percentage. You cannot win one about whether people can believe you.
 
@@ -481,7 +481,7 @@ That gives a payback of about **14 months**. If Kamini also wants to count the f
 - **Too few incidents to average.** With three incidents a year, an average cost means little. Show the cost of each one instead, with a range.
 - **Cost of delay that starts later.** If instant payouts cannot launch until a partner bank is ready, delay costs nothing until then. Start the clock at the earliest real launch date.
 
-> **Mini-challenge:** A colleague adds a line to the benefits table. It says: "Faster releases (lead time 19 to 9 days): £200K a year, 70% confidence." Why would Kamini cross it out?
+> **Mini-challenge:** A colleague adds a line to the benefits table. It says: "Faster releases (lead time 19 to 9 days): £200K a year, 70% confidence." Why would Seema cross it out?
 
 <details><summary>Answer</summary>
 
@@ -511,7 +511,7 @@ Here is the incident range from the first rule, worked through:
 - You plan on 60%, so £356K.
 - Then you apply the 60% confidence from the risk-adjusted table and get £214K.
 
-The range tells Kamini how wide the doubt is. The confidence tells her how much of the middle value you are claiming.
+The range tells Seema how wide the doubt is. The confidence tells her how much of the middle value you are claiming.
 
 > **Boundary check:** being honest about doubt does not mean showing every possibility. Show the range that matters for the decision. If the whole range still pays back, say so. That is the strongest sentence in the memo.
 
@@ -563,8 +563,8 @@ quadrantChart
 
 Two details make the request work:
 
-- **Release the money in stages.** £500K in three tranches (£150K, £200K, £150K), each released only after measured results, turns one bet into a series of cheap choices. If wave 1 does not cut incidents, Kamini has lost £150K, not £500K. Most CFOs approve £500K with gates faster than £300K without them.
-- **Name the decision, the person who decides and the date.** For example: "Kamini to approve tranche 1 of £150K at the budget review on day 14." A proposal with no decision date drifts into "let's discuss next quarter".
+- **Release the money in stages.** £500K in three tranches (£150K, £200K, £150K), each released only after measured results, turns one bet into a series of cheap choices. If wave 1 does not cut incidents, Seema has lost £150K, not £500K. Most CFOs approve £500K with gates faster than £300K without them.
+- **Name the decision, the person who decides and the date.** For example: "Seema to approve tranche 1 of £150K at the budget review on day 14." A proposal with no decision date drifts into "let's discuss next quarter".
 
 > **Watch out!** Do not make option B so bad that it is clearly fake. Executives notice a straw man at once, and it spoils the whole document. Option B should be a real option that you are willing to deliver. Sometimes the executive picks it, and that is fine. You have still moved forward.
 
@@ -572,7 +572,7 @@ Two details make the request work:
 
 #### Worked example: why gates make £500K cheaper
 
-Suppose, as an illustration, that there is a 30% chance wave 1 misses its gate. Without gates, Kamini commits £500K in any case. With gates:
+Suppose, as an illustration, that there is a 30% chance wave 1 misses its gate. Without gates, Seema commits £500K in any case. With gates:
 
 | Outcome | Chance (illustrative) | Spend |
 |---|---|---|
@@ -615,7 +615,7 @@ The page count is not the point. Writing in full sentences makes you connect you
 | **NexaCorp example** | The £500K payments consolidation | Year 2 payments platform strategy | The quarterly board technology update |
 | **Biggest failure** | Hiding the request on page 2 | Turning it into a 40-page architecture document | Slides that need a speaker to make sense |
 
-> **War story:** The CEO stopped reading the 40-page architecture document after the first paragraph (part of what you inherited in Chapter 1). It failed both ways. It was too long to be a memo, and too unorganised to be a narrative. It started with the history of the payments systems, and the recommendation was on page 31. Anirudh never got that far.
+> **War story:** The CEO stopped reading the 40-page architecture document after the first paragraph (part of what you inherited in Chapter 1). It failed both ways. It was too long to be a memo, and too unorganised to be a narrative. It started with the history of the payments systems, and the recommendation was on page 31. Rajesh never got that far.
 
 The narrative needs its own discipline, so it has its own [outline template](#h-templates-and-artefacts). Three habits make it work:
 
@@ -678,10 +678,10 @@ So you go in knowing your walk-away (the least you will accept).
 ```mermaid
 sequenceDiagram
   participant Y as You
-  participant S as Sushant, CTO
-  participant K as Kamini, CFO
-  participant N as Nitin, VP Engineering
-  participant G as Gayatri, VP Product
+  participant S as Vikram, CTO
+  participant K as Seema, CFO
+  participant N as Sandeep, VP Engineering
+  participant G as Divya, VP Product
   Note over Y,G: Days 1 to 7, pre-wire one to one
   Y->>S: Draft memo, is this the right ask?
   S-->>Y: Add the gated tranches
@@ -706,7 +706,7 @@ The meeting itself follows a simple order:
 | 0–2 | Purpose and the decision needed | State the request in one sentence. "We need a decision on tranche 1 today." |
 | 2–7 | The recommendation and options | Talk about the memo; do not read it aloud. Use one visual, at most two. |
 | 7–25 | Questions and challenge | Listen more than you talk. Answer briefly. Write down questions you cannot answer. |
-| 25–28 | The decision | Ask for it clearly: "Kamini, are you comfortable approving tranche 1?" |
+| 25–28 | The decision | Ask for it clearly: "Seema, are you comfortable approving tranche 1?" |
 | 28–30 | Actions and owners | Read back the decision, owners and dates. Send them in writing within the hour. |
 
 > **Watch out!** The most common way to lose an important review is to **present for 25 minutes**. If you are still talking at minute 15, the executives have had no time to raise the worry that will kill your proposal. That worry then comes up in the corridor later, where you cannot answer it.
@@ -714,8 +714,8 @@ The meeting itself follows a simple order:
 Some habits show who is a senior architect in these meetings:
 
 - **Bring a "back pocket" appendix.** The detailed numbers, the migration plan and the risk register are ready if someone asks. Never present them unless asked.
-- **Say the disagreement out loud.** "Nitin and Gayatri see the sequencing differently; here are both views." Hidden disagreement comes back later as quiet damage. Visible disagreement can be decided.
-- **Let others speak about their part.** If Ankita Bhosale owns the landing zone work, she presents it. It shares the credit, and executives trust the person who will do the work.
+- **Say the disagreement out loud.** "Sandeep and Divya see the sequencing differently; here are both views." Hidden disagreement comes back later as quiet damage. Visible disagreement can be decided.
+- **Let others speak about their part.** If Ritu owns the landing zone work, she presents it. It shares the credit, and executives trust the person who will do the work.
 - **Know your walk-away.** Before the meeting, decide what you will accept: only tranche 1? Option B? A month's delay? Then you can calmly say yes to a compromise instead of making it up on the spot.
 
 > **Boundary check:** talking to people first is to get their input, not their votes. Someone you did not talk to may arrive and find everything already settled. Then you have made the meeting a show and lost them. Invite everyone who will be in the room to a one-to-one, even if some say no.
@@ -725,13 +725,13 @@ Some habits show who is a senior architect in these meetings:
 - **A new objection appears in the room.** Do not make up a number. Say "I'll come back by Thursday with that", write it down, and keep the decision on the part nobody is disputing.
 - **The decision maker leaves early.** Ask for the decision at minute 25 as planned. Or agree in the first two minutes who decides if they have to go.
 
-> **Mini-challenge:** At minute 18, Nitin says he will not commit his team to wave 2 until he knows which payment service survives. Kamini looks at you. What do you do?
+> **Mini-challenge:** At minute 18, Sandeep says he will not commit his team to wave 2 until he knows which payment service survives. Seema looks at you. What do you do?
 
 <details><summary>Answer</summary>
 
 Name the disagreement and separate it from today's decision. "That's a fair condition. The survivor is chosen on criteria we agree first, and we can agree those this week. Today's decision is only tranche 1, which merges the two duplicates and doesn't depend on wave 2."
 
-Then suggest a date for agreeing the criteria. You keep the tranche 1 decision alive without overruling Nitin in public.
+Then suggest a date for agreeing the criteria. You keep the tranche 1 decision alive without overruling Sandeep in public.
 
 </details>
 
@@ -739,7 +739,7 @@ Then suggest a date for agreeing the criteria. You keep the tranche 1 decision a
 
 **In plain English:** a board wants to know if technology is a risk, a strength or a brake, and if managers are in control. Give it a few honest numbers, last time's promises, the real risks and a clear request.
 
-Once a year, or once a quarter in a fast-growing company, you or Sushant will present technology to the board. A board is not a bigger executive team. It is a group of experienced outsiders.
+Once a year, or once a quarter in a fast-growing company, you or Vikram will present technology to the board. A board is not a bigger executive team. It is a group of experienced outsiders.
 
 Their job is to **watch over risk and strategy**, not to run the business. A board member does not want to know how you merged payments. They want to know if the company's technology is a risk, a strength or a brake on growth, and if managers have it under control.
 
@@ -754,7 +754,7 @@ The structure that works is four main slides, plus appendices:
 
 > **Aha!** Slide 2 is the one boards remember. A management team that honestly reports its own misses, before anyone asks, is trusted on everything else. A team whose updates are always green loses that trust the first time something turns red.
 
-> **Boundary check:** four slides are right for a normal update. If a board must approve a major investment or accept a serious risk, it needs a paper sent out in advance. This usually goes through the board secretary, with the slides as a summary. Ask Sushant what the board's own rules require.
+> **Boundary check:** four slides are right for a normal update. If a board must approve a major investment or accept a serious risk, it needs a paper sent out in advance. This usually goes through the board secretary, with the slides as a summary. Ask Vikram what the board's own rules require.
 
 **Edge cases and exceptions:**
 
@@ -763,7 +763,7 @@ The structure that works is four main slides, plus appendices:
 
 There is a full board-slide structure in the [templates](#h-templates-and-artefacts). The agentic track has a worked example of a technology board update, built around return on investment (ROI) from adoption. Read it if you want to see the same structure used elsewhere.
 
-> 🔗 **Deep dive:** Covered in detail in [Agentic SDLC · Ch 10 · The board update](#agentic-change-roi/h-girish-s-board-update).
+> 🔗 **Deep dive:** Covered in detail in [Agentic SDLC · Ch 10 · The board update](#agentic-change-roi/h-sandeep-s-board-update).
 
 ### Handling pushback and "no"
 
@@ -812,16 +812,16 @@ stateDiagram-v2
 2. **Gather evidence and wait.** Agree what would change their mind, collect it, and come back on a named date. "Let's revisit when we have the quarter 3 incident data."
 3. **Accept it and commit.** Sometimes the executive knows things you do not, such as a funding round, a company purchase or a cash limit. Say so politely: "I understand. I'll keep tracking the incident cost and update you quarterly." Then really support the decision. Chapter 10 covers [disagree and commit](#ea-leading-influence/h-disagree-and-commit-done-properly) in depth.
 
-> **Watch out!** Never go around a "no" by finding a different executive who will say yes. You will win the budget and lose the CFO for the rest of your time at NexaCorp. If you think the decision is wrong, escalate (take it higher) **openly**. Say: "Kamini, I'd like to take this to Sushant and Anirudh, and I'll share exactly what I send them."
+> **Watch out!** Never go around a "no" by finding a different executive who will say yes. You will win the budget and lose the CFO for the rest of your time at NexaCorp. If you think the decision is wrong, escalate (take it higher) **openly**. Say: "Seema, I'd like to take this to Vikram and Rajesh, and I'll share exactly what I send them."
 
 > **Boundary check:** answering the real interest works only if you can change something. The real limit may be a hiring freeze or a funding round that you cannot see. Then no new framing will help. Recognise it, and move to "accept and commit" quickly.
 
 **Edge cases and exceptions:**
 
-- **Silent pushback.** An executive who says nothing has not agreed. Ask directly: "Jagdish, what would worry you about this?"
+- **Silent pushback.** An executive who says nothing has not agreed. Ask directly: "Sanjay, what would worry you about this?"
 - **The same objection, again.** If it comes back after you answered it, your answer did not work. Ask what evidence would settle it, instead of saying the same thing louder.
 
-> **Mini-challenge:** Kamini says, "It's too expensive." Using the table, what is your first move, and what would tell you which meaning she has?
+> **Mini-challenge:** Seema says, "It's too expensive." Using the table, what is your first move, and what would tell you which meaning she has?
 
 <details><summary>Answer</summary>
 
@@ -847,7 +847,7 @@ Most architects treat approval as the finish line. Executives treat it as the st
 - **Every quarter:** the real results against the business case, in the same table you used to get the money.
 - **When something goes wrong:** at once, with what you are doing about it. Bad news that comes early and with a plan builds more trust than good news.
 
-> **Try this Monday:** open a "decision log" for requests to executives. Each row has the decision, the date, the promised numbers and the real results so far. Send Sushant an extract every quarter. In a year it becomes your strongest argument for the next investment.
+> **Try this Monday:** open a "decision log" for requests to executives. Each row has the decision, the date, the promised numbers and the real results so far. Send Vikram an extract every quarter. In a year it becomes your strongest argument for the next investment.
 
 This is the gate check behind that sample update.
 
@@ -873,33 +873,33 @@ These are the two weeks between the rejection and the approval, step by step:
 ```mermaid
 timeline
   title Two weeks from rejection to approval
-  Day 1 : Rejection at five past nine : Coffee with Sushant
+  Day 1 : Rejection at five past nine : Coffee with Vikram
   Days 2 to 4 : Incident costs from post-incident reviews and refund data : Azure spend from Cost Management
-  Days 5 to 6 : Lead times from Azure Boards : Instant payouts estimate from Gayatri's team
-  Days 7 to 9 : One to ones with Kamini, Nitin, Gayatri and Jagdish : Memo redrafted three times
-  Day 10 : Pre-read sent to Kamini and Sushant
+  Days 5 to 6 : Lead times from Azure Boards : Instant payouts estimate from Divya's team
+  Days 7 to 9 : One to ones with Seema, Sandeep, Divya and Sanjay : Memo redrafted three times
+  Day 10 : Pre-read sent to Seema and Vikram
   Day 12 : Budget review, tranche 1 approved in 11 minutes
   Day 13 : Decision note and gates sent to all four executives
 ```
 
-This is how the two pitches felt from Kamini's side of the table:
+This is how the two pitches felt from Seema's side of the table:
 
 ```mermaid
 journey
-  title Kamini's experience of the two pitches
+  title Seema's experience of the two pitches
   section First pitch, month 8
-    Opens a dependency graph: 1: Kamini
-    Hears about instability scores: 1: Kamini
-    Asks what she gets for £500K: 2: Kamini
-    Gets no answer in pounds: 1: Kamini
+    Opens a dependency graph: 1: Seema
+    Hears about instability scores: 1: Seema
+    Asks what she gets for £500K: 2: Seema
+    Gets no answer in pounds: 1: Seema
   section Re-pitch, two weeks later
-    Reads the ask in the first line: 4: Kamini
-    Checks the confidence levels: 4: Kamini
-    Sees she can stop after tranche 1: 5: Kamini
-    Approves tranche 1: 5: Kamini
+    Reads the ask in the first line: 4: Seema
+    Checks the confidence levels: 4: Seema
+    Sees she can stop after tranche 1: 5: Seema
+    Approves tranche 1: 5: Seema
 ```
 
-> **War story:** In the second pitch, Kamini's first question was "why is the incident confidence 60% and not 80%?" You explained that root-cause analysis linked about 70% of incidents to sync failures between services. You did not want to claim all of it. She said: "Good. If you'd said 90%, I'd have assumed everything else was inflated too." She trusted the rest because of the careful number.
+> **War story:** In the second pitch, Seema's first question was "why is the incident confidence 60% and not 80%?" You explained that root-cause analysis linked about 70% of incidents to sync failures between services. You did not want to claim all of it. She said: "Good. If you'd said 90%, I'd have assumed everything else was inflated too." She trusted the rest because of the careful number.
 
 ## Boundaries, trade-offs and anti-patterns
 
@@ -978,7 +978,7 @@ This memo got tranche 1 approved in 11 minutes. Notice what is **not** in it: no
 ```markdown
 # Payments platform consolidation: cut incidents 60% and release twice as fast
 
-**To:** Kamini Sarin (CFO) · **Cc:** Sushant Grover (CTO), Anirudh Bhalla (CEO)
+**To:** Seema (CFO) · **Cc:** Vikram (CTO), Rajesh (CEO)
 **From:** Principal / Enterprise Architect · **Date:** Month 8, week 3
 **Decision needed:** approve tranche 1 (£150K) at the budget review on day 14
 
@@ -1007,7 +1007,7 @@ and we stop if a gate is missed. Today's decision is tranche 1 only: £150K.
 | 3 engineers freed for roadmap   | capacity     | n/a        | not counted   |
 **Payback:** about 14 months on risk-adjusted cash alone.
 **Also:** PCI DSS cardholder data environment shrinks from 16 systems to 5
-(Jagdish Naidu has reviewed this), and release lead time falls to about 9 days.
+(Sanjay has reviewed this), and release lead time falls to about 9 days.
 
 ## Options
 | Option            | Cost        | Result                                         |
@@ -1030,9 +1030,9 @@ We considered a full rewrite (~£1.2M) and rejected it as too risky.
 
 ## Risks and how we contain them
 - **Migration incident:** parallel running and gradual traffic shifting;
-  rollback in minutes. Owner: Nitin Ahluwalia.
+  rollback in minutes. Owner: Sandeep.
 - **Roadmap disruption:** instant payouts is built on the new payouts
-  service, not delayed by it. Owner: Gayatri Khanna.
+  service, not delayed by it. Owner: Divya.
 - **Benefits don't materialise:** gates above; we report actuals quarterly.
 
 ## Next steps if approved
@@ -1042,7 +1042,7 @@ Week 8: gate 1 review with actuals · Quarterly: benefits vs this memo
 *Appendix (on request): incident analysis, cost method, migration plan, ADRs.*
 ```
 
-> **Aha!** Count the technical words in that memo: "services", "PCI DSS", "lead time". That is about all. Everything else is pounds, months, customers and names. Your engineers will read the appendix. Kamini reads the page.
+> **Aha!** Count the technical words in that memo: "services", "PCI DSS", "lead time". That is about all. Everything else is pounds, months, customers and names. Your engineers will read the appendix. Seema reads the page.
 
 ### Template 2: the six-page narrative outline
 
@@ -1154,16 +1154,16 @@ Keep this next to you when you prepare. Each row is real pushback that NexaCorp'
 
 | Pushback | Who said it | What's underneath | Response | Evidence to bring |
 |---|---|---|---|---|
-| "£500K is a lot for tidying up." | Kamini | Does not see the return | "It's £500K to stop about £600K a year in incident costs. Tranche 1 is £150K, and you can stop there." | Incident cost table; gates |
-| "Why can't this wait until after the EU launch?" | Anirudh | Fears losing focus on growth | "Every EU payment feature would be built twice. Consolidating first makes the EU launch cheaper." | Instant payouts estimate, built once vs twice |
-| "Engineering created this; why should I fund the fix?" | Kamini | Fairness and who answers for it | "Fair challenge. The cost lands in the business, though: refunds, churn and partner penalties. And we've changed how decisions are made so it doesn't happen again (ADRs, the paved road)." | Cost split; the [ADR process](#ea-adr-rfc) |
-| "My team's service should be the one that survives." | Nitin | Status and team identity | "The survivor is chosen on criteria we agree first: reliability, test coverage and fit. Your team leads wave 2 either way." | Selection criteria; ownership plan |
-| "This will slow my roadmap." | Gayatri | Fears losing a quarter | "Instant payouts is built on the new payouts service in wave 2, so it lands about 2 months **sooner**, not later." | Sequencing timeline |
-| "Your incident numbers look high." | Kamini | Does not trust the method | "Which part? Here's how each component is calculated. What would you use?" | Method appendix; finance refund data |
-| "What's the risk of the migration itself?" | Jagdish | Fears a breach or outage during the switch | "Parallel running, traffic shifted gradually, rollback in minutes, PCI review before each cutover." | Migration plan; rollback runbook |
+| "£500K is a lot for tidying up." | Seema | Does not see the return | "It's £500K to stop about £600K a year in incident costs. Tranche 1 is £150K, and you can stop there." | Incident cost table; gates |
+| "Why can't this wait until after the EU launch?" | Rajesh | Fears losing focus on growth | "Every EU payment feature would be built twice. Consolidating first makes the EU launch cheaper." | Instant payouts estimate, built once vs twice |
+| "Engineering created this; why should I fund the fix?" | Seema | Fairness and who answers for it | "Fair challenge. The cost lands in the business, though: refunds, churn and partner penalties. And we've changed how decisions are made so it doesn't happen again (ADRs, the paved road)." | Cost split; the [ADR process](#ea-adr-rfc) |
+| "My team's service should be the one that survives." | Sandeep | Status and team identity | "The survivor is chosen on criteria we agree first: reliability, test coverage and fit. Your team leads wave 2 either way." | Selection criteria; ownership plan |
+| "This will slow my roadmap." | Divya | Fears losing a quarter | "Instant payouts is built on the new payouts service in wave 2, so it lands about 2 months **sooner**, not later." | Sequencing timeline |
+| "Your incident numbers look high." | Seema | Does not trust the method | "Which part? Here's how each component is calculated. What would you use?" | Method appendix; finance refund data |
+| "What's the risk of the migration itself?" | Sanjay | Fears a breach or outage during the switch | "Parallel running, traffic shifted gradually, rollback in minutes, PCI review before each cutover." | Migration plan; rollback runbook |
 | "Let's revisit next quarter." | Anyone | Not convinced enough | "Of course. What would you need to see then to say yes?" Then put it in your diary. | A named date and criteria |
 
-> **Watch out!** Never answer pushback with more technical detail. When Kamini says "your numbers look high", the answer is the **method**, not a more detailed dependency map. More jargon under pressure looks like avoiding the question.
+> **Watch out!** Never answer pushback with more technical detail. When Seema says "your numbers look high", the answer is the **method**, not a more detailed dependency map. More jargon under pressure looks like avoiding the question.
 
 ## The Microsoft and Azure ecosystem
 
@@ -1207,7 +1207,7 @@ As shown in [Chapter 6](#ea-finops), NexaCorp tags every resource with the busin
 - **Exports**, including FOCUS-format exports, feed the FinOps hubs from the Microsoft FinOps toolkit. That gives you trends over time, not one snapshot.
 - **Budgets and alerts** on the `payments` scope let you report "Azure spend for payments is down £9K a month since wave 1". This is tracked automatically, at each gate.
 
-> **Aha!** Unit economics are better than totals. "Payments costs £46K a month" leads to "is that a lot?" Azure cost **per thousand transactions**, going down while volume grows, is the number Kamini really manages. It is the same number Vandana Shetty reports to her each month.
+> **Aha!** Unit economics are better than totals. "Payments costs £46K a month" leads to "is that a lot?" Azure cost **per thousand transactions**, going down while volume grows, is the number Seema really manages. It is the same number Anita reports to her each month.
 
 > **Boundary check:** cost data is only as good as the tags behind it. Untagged resources and shared services go into "unallocated". Then a capability looks cheaper than it is. State the unallocated share next to any number per capability.
 
@@ -1252,7 +1252,7 @@ As far as their standard dashboards go, Azure DevOps and GitHub do not show the 
 
 Check the current docs and marketplace before you build your own.
 
-> **Boundary check:** lead time measures how long work took, not whether it was the right work. Halving lead time on the wrong features does not help Gayatri. Pair it with the roadmap milestone it was meant to unblock, as the fifth tile on the dashboard does.
+> **Boundary check:** lead time measures how long work took, not whether it was the right work. Halving lead time on the wrong features does not help Divya. Pair it with the roadmap milestone it was meant to unblock, as the fifth tile on the dashboard does.
 
 > 🔗 **Deep dive:** Covered in detail in [Services · Ch 9 · Measuring delivery: the DORA metrics](#services-deployments/h-measuring-delivery-the-dora-metrics).
 
@@ -1293,7 +1293,7 @@ Read how a real failure finally made a technical problem clear to leaders.
 >
 > Lesson: the length of your document shows how much work **you** did. Executives care about how little work **they** need to do to decide.
 
-> **War story: the honest gate.** At NexaCorp, wave 1 of the consolidation cut serious incidents from 6 a quarter to 4, a 33% fall. That met the gate, but only just. The Azure savings were £9K a month, below the £15K plan, because a parallel-running environment stayed up longer than expected. You reported both numbers to Kamini on the day of the gate review, with the reason and the date the parallel environment would close. She released tranche 2 the same afternoon. Two months later she told Sushant it was the first engineering business case she had seen that reported a shortfall before finance found it.
+> **War story: the honest gate.** At NexaCorp, wave 1 of the consolidation cut serious incidents from 6 a quarter to 4, a 33% fall. That met the gate, but only just. The Azure savings were £9K a month, below the £15K plan, because a parallel-running environment stayed up longer than expected. You reported both numbers to Seema on the day of the gate review, with the reason and the date the parallel environment would close. She released tranche 2 the same afternoon. Two months later she told Vikram it was the first engineering business case she had seen that reported a shortfall before finance found it.
 
 ## Interview corner
 
@@ -1338,7 +1338,7 @@ Everything else goes in appendices. A board watches over risk and strategy. So I
 
 ## Check your understanding
 
-1. What are Kamini's three questions, and which of them did the first pitch answer?
+1. What are Seema's three questions, and which of them did the first pitch answer?
 
 <details><summary>Answer</summary>
 

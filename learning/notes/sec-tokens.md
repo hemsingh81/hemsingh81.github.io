@@ -64,9 +64,9 @@ This story shows what happens when a token is only decoded and never verified. I
 
 At 10:20 the tester sends a message to the security channel. It is a screenshot of another merchant's revenue, refund rate and top ten customers. Under it is one line.
 
-"Your reporting API believes anything I write in the token. Do you want to see how?" Usha reads it twice. Then she sends it to you without a word.
+"Your reporting API believes anything I write in the token. Do you want to see how?" Rekha reads it twice. Then she sends it to you without a word.
 
-VaultPay has just hired an external penetration tester (a person who attacks systems with permission). The job is an early check before the SOC 2 Type II observation window starts. Usha Raman, the compliance and audit manager, has booked the tester for three days. By Monday mid-morning there is already one finding.
+VaultPay has just hired an external penetration tester (a person who attacks systems with permission). The job is an early check before the SOC 2 Type II observation window starts. Rekha, the compliance and audit manager, has booked the tester for three days. By Monday mid-morning there is already one finding.
 
 The tester signed in as a test merchant, Merchant A, and opened the reporting page. The browser sent this call:
 
@@ -98,9 +98,9 @@ The commit message said "tested with jwt.io, decodes fine". It did decode fine. 
 
 ### Wednesday, 15:05: the token that outlived its owner
 
-Two days later, Mukund Saran, the CISO, is reading access logs for the SOC 2 evidence pack. He finds something strange. A support engineer left VaultPay last Friday.
+Two days later, Sanjay, the CISO, is reading access logs for the SOC 2 evidence pack. He finds something strange. A support engineer left VaultPay last Friday.
 
-HR raised the leaver ticket. Aniket Pawar, the identity engineer, disabled the account in Microsoft Entra ID within the hour. According to the rules, access was removed the same day.
+HR raised the leaver ticket. Vivek, the identity engineer, disabled the account in Microsoft Entra ID within the hour. According to the rules, access was removed the same day.
 
 But the logs show calls to the support console API with that engineer's identity on Saturday afternoon. They came from a home IP address that VaultPay has never seen.
 
@@ -116,11 +116,11 @@ The investigation takes a day. The engineer who left did nothing wrong. Three we
 
 Someone exported the ticket into a shared spreadsheet for troubleshooting. A person outside the company had access to that spreadsheet. That person found a working key to VaultPay's support console and tried it.
 
-Usha says it clearly in the Thursday stand-up:
+Rekha says it clearly in the Thursday stand-up:
 
 > "The auditor will ask us to show that we remove access quickly when someone leaves. Today our honest answer is 'within 30 days. If the token leaks, also within 30 days'. That is an exception, not a control."
 
-Brijesh Talwar, the CEO, asks the only question that matters to him: "Does this stop the enterprise deals?" Mukund answers: "Not if we can show that it is fixed. We must test the fix before the observation window starts. We have six weeks."
+Rajesh, the CEO, asks the only question that matters to him: "Does this stop the enterprise deals?" Sanjay answers: "Not if we can show that it is fixed. We must test the fix before the observation window starts. We have six weeks."
 
 ### Friday: what you write on the whiteboard
 
@@ -134,7 +134,7 @@ You are VaultPay's principal (most senior) security and identity architect. On F
 | Any service could create tokens | One shared secret in 20 repos | Asymmetric signing (a key pair): only Microsoft Entra ID has the private key |
 | A token pasted into a ticket could be used again | A bearer token works for whoever holds it | Short lifetimes now, sender-constrained tokens (tied to the sender) where the platform supports them |
 
-Shobha Venkat, the CTO, approves the plan with one condition: "No service writes its own token parsing again. Ever." That condition becomes VaultPay's first identity standard.
+Meera, the CTO, approves the plan with one condition: "No service writes its own token parsing again. Ever." That condition becomes VaultPay's first identity standard.
 
 ```mermaid
 timeline
@@ -260,7 +260,7 @@ To see how sessions work across many stateless servers, see [session tokens acro
 
 | | With a server-side session | With a 30-day `vp-auth` JWT |
 |---|---|---|
-| 17:05 | Aniket deletes the sessions. The next request finds no record | There is nothing to delete. The token is self-contained |
+| 17:05 | Vivek deletes the sessions. The next request finds no record | There is nothing to delete. The token is self-contained |
 | Saturday 14:00, stolen credential used | 401: the store has no such session | 200: signature good, `exp` 24 days away |
 | What it cost | One store lookup per request | Nothing per request, everything on the bad day |
 
@@ -653,7 +653,7 @@ flowchart TD
 - **Clock difference in both directions.** A `nbf` 30 seconds in the future is normal between servers. One hour in the future means a broken clock or a crafted (specially built) token.
 - **The error message.** Return the same `invalid_token` for every failure in steps 1 to 9. If you say "wrong audience", you help an attacker find tokens that almost work.
 
-> **Mini-challenge:** VaultPay's payouts API validates the signature, `iss`, `aud` and `exp`. It authorises with `[Authorize(Roles = "Payouts.Approve")]`. A background job has an app-only token with `Payouts.Approve` as an application permission. Revati notices that the job can approve payouts "as" any user ID sent in the request body. What is missing?
+> **Mini-challenge:** VaultPay's payouts API validates the signature, `iss`, `aud` and `exp`. It authorises with `[Authorize(Roles = "Payouts.Approve")]`. A background job has an app-only token with `Payouts.Approve` as an application permission. Anjali notices that the job can approve payouts "as" any user ID sent in the request body. What is missing?
 
 <details><summary>Answer</summary>
 
@@ -685,7 +685,7 @@ This table gives three rules.
 2. **Clients must not read access tokens.** A client that parses access tokens breaks when the issuer changes the format. For example, only Microsoft Graph should validate Microsoft Graph access tokens. To know who is signed in, ask the API or use the ID token.
 3. **Refresh tokens are the most valuable.** A refresh token can create new access tokens for weeks. Where you store it decides most of your architecture. That is why [Chapter 2](#sec-oauth-flows) spends so long on the browser.
 
-**A worked example: a day in Sonal's mobile app.** At 08:00 a merchant's employee signs in. The app reads the ID token to show their name. It keeps the refresh token in the device's secure storage, and sends the access token to the receipts API.
+**A worked example: a day in Pooja's mobile app.** At 08:00 a merchant's employee signs in. The app reads the ID token to show their name. It keeps the refresh token in the device's secure storage, and sends the access token to the receipts API.
 
 At about 09:15 the API answers 401 because the token has expired. The app uses the refresh token to get a new access token and a **new** refresh token, and tries again. The user sees nothing.
 
@@ -854,7 +854,7 @@ Look at the path `Revoked --> Expired`. That is the real risk window. An API wit
 - **Tokens saved in other services.** A service that saves a user's token to call another service keeps using it until it expires. Use short caches, with the same expiry rule.
 - **Service principals leave too.** For a retired app, you must also revoke its client secret or certificate. Its app-only tokens follow the same lifetime rules.
 
-> **Mini-challenge:** To make the leaver window smaller, Mukund suggests an access-token lifetime of 5 minutes for every VaultPay API. What does that cost, and what would you suggest instead?
+> **Mini-challenge:** To make the leaver window smaller, Sanjay suggests an access-token lifetime of 5 minutes for every VaultPay API. What does that cost, and what would you suggest instead?
 >
 > <details><summary>Answer</summary>
 >
@@ -1087,11 +1087,11 @@ Copy this into every API's definition of done (what must be true before work is 
 
 | Token | Lifetime | Revocation path | Owner |
 |---|---|---|---|
-| Entra ID access token (staff APIs) | Default, 60 to 90 minutes | Session revocation stops refresh. Worst case about 90 minutes | Aniket Pawar |
-| Entra ID access token, from clients that support CAE to resources that support CAE | Up to 28 hours | Serious events within 15 minutes, IP location immediately | Aniket Pawar |
-| Refresh token (BFF, confidential client) | Entra default | `revokeSignInSessions` in the leaver runbook | Aniket Pawar |
-| Refresh token (mobile apps) | Entra default | Same, plus app sign-out clears the broker cache | Sonal Gokhale |
-| Payout approval | Requires authentication within the last 10 minutes | Step-up via authentication context | Revati Dixit |
+| Entra ID access token (staff APIs) | Default, 60 to 90 minutes | Session revocation stops refresh. Worst case about 90 minutes | Vivek |
+| Entra ID access token, from clients that support CAE to resources that support CAE | Up to 28 hours | Serious events within 15 minutes, IP location immediately | Vivek |
+| Refresh token (BFF, confidential client) | Entra default | `revokeSignInSessions` in the leaver runbook | Vivek |
+| Refresh token (mobile apps) | Entra default | Same, plus app sign-out clears the broker cache | Pooja |
+| Payout approval | Requires authentication within the last 10 minutes | Step-up via authentication context | Anjali |
 | `vp-auth` tokens | **Retired** by week 6 | Shared secret rotated on day 1, then deleted | You |
 
 ### Template 3: STRIDE for token handling
@@ -1112,7 +1112,7 @@ For the full STRIDE method and a blank template, see [Chapter 6](#sec-threat-mod
 
 ### Template 4: the claims contract for a new API
 
-When a team registers a new API with Aniket, they fill in this contract. It stops the idea "we will just put it in the token" before it starts.
+When a team registers a new API with Vivek, they fill in this contract. It stops the idea "we will just put it in the token" before it starts.
 
 ```yaml
 api: vaultpay-invoices
@@ -1165,7 +1165,7 @@ flowchart LR
 
 ### 1. The app registration: v2 tokens, scopes and app roles
 
-Aniket registers the invoices API in VaultPay's workforce tenant, adds scopes and app roles, and changes it to v2.0 access tokens. These are the az CLI steps (the `--set` paths show the shape only, check the docs):
+Vivek registers the invoices API in VaultPay's workforce tenant, adds scopes and app roles, and changes it to v2.0 access tokens. These are the az CLI steps (the `--set` paths show the shape only, check the docs):
 
 ```bash
 # Create the API app registration with an App ID URI
@@ -1507,11 +1507,11 @@ az rest --method POST \
 date -u +"%Y-%m-%dT%H:%M:%SZ" >> leaver-evidence.log
 ```
 
-For the `vp-auth` shared secret, the day-1 action is to rotate it. This immediately cancels every 30-day token that exists. It also signs everyone out. Brijesh approved this after Mukund explained the other choice.
+For the `vp-auth` shared secret, the day-1 action is to rotate it. This immediately cancels every 30-day token that exists. It also signs everyone out. Rajesh approved this after Sanjay explained the other choice.
 
 ### 7. Forged-token tests in CI
 
-Shobha's rule is "no service writes its own token parsing". Tests enforce it, not hope. Every API's integration tests run these against a test server:
+Meera's rule is "no service writes its own token parsing". Tests enforce it, not hope. Every API's integration tests run these against a test server:
 
 ```csharp
 [Theory]

@@ -82,7 +82,7 @@ flowchart LR
 
 This story starts with a security questionnaire that asks for proof. The team has to show what protects its data.
 
-Tuesday, 08:50. Pushpa forwards an email. The subject says "Vendor security assessment: please complete within 15 working days".
+Tuesday, 08:50. Sunita forwards an email. The subject says "Vendor security assessment: please complete within 15 working days".
 
 The attachment is a spreadsheet with 140 rows and a column called **Evidence** (proof). Her note on top says only: "This is the pilot. Can we answer it honestly?" Nobody in the Manchester office is sure.
 
@@ -90,7 +90,7 @@ That is the honest answer, and this chapter starts there.
 
 It is month 6. Horizon Learn is HorizonCloud's video learning product. It has just won its first large business pilot (a trial). A large UK insurer wants 8,000 employees to take compliance training (required rule training) on the platform.
 
-The pilot is worth about £180,000 a year (illustrative). Pushpa Hardikar, the founder and CEO, has already told the board.
+The pilot is worth about £180,000 a year (illustrative). Sunita, the founder and CEO, has already told the board.
 
 Then the buyer's security team sends a list of 140 questions. Here are a few:
 
@@ -102,23 +102,23 @@ Then the buyer's security team sends a list of 140 questions. Here are a few:
 - *How do you stop unsafe resources from being deployed?*
 - *How do you classify and protect personal data, including data used with AI tools?*
 
-Kaustubh Dhavale, the CTO, forwards it to you with one line. It says: "Tell me which services we use for each of these, how we set them up, and by when."
+Vikram, the CTO, forwards it to you with one line. It says: "Tell me which services we use for each of these, how we set them up, and by when."
 
-Sanika Barve, the security engineer, spends two days checking what exists today. Her findings are normal for a six-month-old start-up. This is what happens when people move fast before there are standards.
+Shweta, the security engineer, spends two days checking what exists today. Her findings are normal for a six-month-old start-up. This is what happens when people move fast before there are standards.
 
 1. **Staff sign-in.** Everyone uses Entra ID with MFA, but with phone push messages and SMS. Four people have permanent Owner (full control) on the production subscriptions. There is no break-glass (emergency) account.
-2. **Customer sign-in.** Horizon Shop customers sign in with usernames and passwords. These sit in a table that the team built itself in Azure SQL. Mangesh Ingle built it in month 2. He followed an old Azure AD B2C tutorial and found that he could not create a new B2C tenant. So he wrote his own, to avoid delaying the launch. His code is careful (it uses Argon2id, a strong password hashing method). But the company now has to handle password resets, lockouts and data breaches for 40,000 shoppers.
+2. **Customer sign-in.** Horizon Shop customers sign in with usernames and passwords. These sit in a table that the team built itself in Azure SQL. Amit built it in month 2. He followed an old Azure AD B2C tutorial and found that he could not create a new B2C tenant. So he wrote his own, to avoid delaying the launch. His code is careful (it uses Argon2id, a strong password hashing method). But the company now has to handle password resets, lockouts and data breaches for 40,000 shoppers.
 3. **Secrets.** The Horizon Learn video-processing Function reads a Storage account key from an app setting. Three other apps have connection strings in their configuration.
 4. **Key Vault.** There is one vault, `kv-hzn-shared-prod-uks`. It was created from a 2023 Bicep sample. It uses access policies (the old permission method). Purge protection is off. The template uses a fixed control-plane API version that retires in February 2027.
 5. **Posture.** Defender for Cloud is on its free tier. Nobody has looked at the secure score. Nobody receives its alerts.
 6. **Guardrails** (safety rules). No Azure Policy is assigned except the default ones. One Storage account lets anyone read blobs without signing in.
-7. **Data.** Manasi Gore, the data and AI lead, had started to list the Horizon Insights data in the Purview Unified Catalog in month 4. On 12 November 2026 a retirement warning appeared at the top of the portal.
+7. **Data.** Nisha, the data and AI lead, had started to list the Horizon Insights data in the Purview Unified Catalog in month 4. On 12 November 2026 a retirement warning appeared at the top of the portal.
 
 This is not one person's fault. HorizonCloud never wrote down a rule. So each engineer picked the first thing that worked in the portal. In this chapter, your job is to give each finding three things: a service choice, a setup standard and a date.
 
-Rasika Patwardhan, the cloud platform lead, owns the landing zone (the standard, prepared Azure setup). So she will own most of the standards. Jeevan Pawaskar, the FinOps (cloud cost) analyst, wants to know which things cost money before anyone turns them on.
+Ritu, the cloud platform lead, owns the landing zone (the standard, prepared Azure setup). So she will own most of the standards. Ashok, the FinOps (cloud cost) analyst, wants to know which things cost money before anyone turns them on.
 
-Here is the plan you give Kaustubh. It has real product dates, with HorizonCloud's own deadlines planned around them.
+Here is the plan you give Vikram. It has real product dates, with HorizonCloud's own deadlines planned around them.
 
 ```mermaid
 timeline
@@ -258,7 +258,7 @@ sequenceDiagram
 
 #### Worked example: answering the first question with evidence
 
-The first question asks: "Do your staff sign in with phishing-resistant MFA, and is admin access limited in time?" In month 6 the honest answer is no. Here is how Sanika makes it a yes, with proof, in two weeks. The counts are illustrative.
+The first question asks: "Do your staff sign in with phishing-resistant MFA, and is admin access limited in time?" In month 6 the honest answer is no. Here is how Shweta makes it a yes, with proof, in two weeks. The counts are illustrative.
 
 | Item | Month 6 finding | After the fix | Evidence for the insurer |
 |---|---|---|---|
@@ -351,7 +351,7 @@ az rest --method put \
 
 #### Field notes
 
-> **War story:** In month 3, a nightly job stopped on a Saturday. It sent Horizon Shop's orders to the warehouse partner. The app registration that called the partner's API used a client secret. Mangesh had created it in the first week, to expire after 12 months. Nobody owned the app registration, and nobody got a warning. The fix took ten minutes. Finding the cause took four hours.
+> **War story:** In month 3, a nightly job stopped on a Saturday. It sent Horizon Shop's orders to the warehouse partner. The app registration that called the partner's API used a client secret. Amit had created it in the first week, to expire after 12 months. Nobody owned the app registration, and nobody got a warning. The fix took ten minutes. Finding the cause took four hours.
 >
 > HorizonCloud now has a rule: new app registrations get no secrets at all. Two older ones still need a certificate. Each has two named owners and an alert 30 days before expiry.
 
@@ -395,11 +395,11 @@ They walk in, get a loyalty card in a minute and walk out. You would not use one
 
 The comparison is not perfect. A store's two doors lead into the same building. The two tenants are separate buildings. A staff account does not exist in the customer tenant. Conditional Access in one tenant has no effect in the other.
 
-It solves the problem that Mangesh solved by hand. That means password storage, password reset, lockout, MFA, social sign-in, account deletion and breach response. These are hard to build and risky to own. External ID makes them Microsoft's job and gives your app standard OpenID Connect tokens.
+It solves the problem that Amit solved by hand. That means password storage, password reset, lockout, MFA, social sign-in, account deletion and breach response. These are hard to build and risky to own. External ID makes them Microsoft's job and gives your app standard OpenID Connect tokens.
 
 **What happened to Azure AD B2C?** It was the older customer identity service. This is its status:
 
-- **It stopped being sold to new customers on 1 May 2025.** A company that was not already a B2C customer cannot create a B2C tenant. Mangesh hit exactly this.
+- **It stopped being sold to new customers on 1 May 2025.** A company that was not already a B2C customer cannot create a B2C tenant. Amit hit exactly this.
 - **Existing B2C tenants are supported until at least May 2030**, but they get no new features.
 - The replacement is **Entra External ID** with an external tenant.
 - A Microsoft Q&A answer says the B2C P2 / ID Protection add-on stopped on 15 March 2026. No official page confirms this, so check the current B2C FAQ if it matters to you.
@@ -481,7 +481,7 @@ flowchart LR
   extid --> la
 ```
 
-Mangesh's 40,000 shoppers are in the home-grown table. Moving them is a separate project. The diagram shows the path HorizonCloud chose.
+Amit's 40,000 shoppers are in the home-grown table. Moving them is a separate project. The diagram shows the path HorizonCloud chose.
 
 Can External ID check old password hashes at first sign-in ("just-in-time" password migration)? This depends on what your tenant supports today, so check the current docs. HorizonCloud planned the simpler path. Create all users in bulk without passwords. Then ask each shopper to set a new one using a one-time passcode.
 
@@ -832,7 +832,7 @@ Two details in that template matter. `principalType: 'ServicePrincipal'` prevent
 
 #### Field notes
 
-> **War story:** In month 4, Mangesh deleted and recreated the Horizon Learn transcoding (video converting) Function App to change its hosting plan. It used a system-assigned identity. The new app got a new principal. The old identity's 14 role assignments stayed on Storage, Service Bus and Key Vault, shown as "Identity not found". The new app had none of them. So it failed on its first queue message.
+> **War story:** In month 4, Amit deleted and recreated the Horizon Learn transcoding (video converting) Function App to change its hosting plan. It used a system-assigned identity. The new app got a new principal. The old identity's 14 role assignments stayed on Storage, Service Bus and Key Vault, shown as "Identity not found". The new app had none of them. So it failed on its first queue message.
 >
 > Nobody was careless. The portal makes delete-and-recreate look harmless. The fix was a user-assigned identity owned by the platform template. Now the team can rebuild the app any number of times without losing its access.
 
@@ -1025,7 +1025,7 @@ flowchart LR
 
 #### Worked example: splitting the shared vault without breaking checkout
 
-`kv-hzn-shared-prod-uks` held 23 secrets for four apps (illustrative). Rasika's plan moves each app to its own RBAC vault, one app at a time:
+`kv-hzn-shared-prod-uks` held 23 secrets for four apps (illustrative). Ritu's plan moves each app to its own RBAC vault, one app at a time:
 
 | Day | Step | What could go wrong | How it's checked |
 |---|---|---|---|
@@ -1069,7 +1069,7 @@ az monitor diagnostic-settings create -n to-log-horizon-sec --resource "$KV_ID" 
 
 # Managed HSM: create, then activate by downloading the security domain with a 2-of-3 quorum
 az keyvault create --hsm-name mhsm-hzn-pay-prod-uks -g rg-horizon-pay-prod-uks -l uksouth \
-  --administrators "<sanika-object-id>" "<rasika-object-id>" --retention-days 90
+  --administrators "<shweta-object-id>" "<ritu-object-id>" --retention-days 90
 az keyvault security-domain download --hsm-name mhsm-hzn-pay-prod-uks \
   --sd-wrapping-keys ./sd1.cer ./sd2.cer ./sd3.cer --sd-quorum 2 \
   --security-domain-file ./mhsm-hzn-pay-prod-uks-sd.json
@@ -1107,7 +1107,7 @@ resource vault 'Microsoft.KeyVault/vaults@2026-02-01' = {
 
 #### Field notes
 
-> **War story:** Sanika's review found that `kv-hzn-shared-prod-uks` used access policies. Seven people had Contributor on its resource group "for deployments". Any of them could have added an access policy for themselves and read the payment provider's key. Only a control-plane log entry would show it. The template used `Microsoft.KeyVault/vaults@2023-07-01`, which would stop working on 27 February 2027.
+> **War story:** Shweta's review found that `kv-hzn-shared-prod-uks` used access policies. Seven people had Contributor on its resource group "for deployments". Any of them could have added an access policy for themselves and read the payment provider's key. Only a control-plane log entry would show it. The template used `Microsoft.KeyVault/vaults@2023-07-01`, which would stop working on 27 February 2027.
 >
 > HorizonCloud split the shared vault into one vault per app and moved them to RBAC. It updated every template to 2026-02-01. It also added a deny policy, so nobody can create a new access-policy vault.
 
@@ -1161,7 +1161,7 @@ These are the plans:
 | Workload | **Defender for APIs** | Plans 1 to 5. Check which plan matches your API traffic. |
 | Workload | **Defender for App Service** and **Defender for Key Vault** | Threat detection for those services |
 
-> **Watch out!** This chapter gives **no prices**. Each Defender plan is billed differently: per server per hour, per virtual CPU, per storage account plus scanned data, per 1,000 tokens, or per API call level. The prices change often. Before Jeevan approves a plan, price it against your own list of resources on the current pricing page.
+> **Watch out!** This chapter gives **no prices**. Each Defender plan is billed differently: per server per hour, per virtual CPU, per storage account plus scanned data, per 1,000 tokens, or per API call level. The prices change often. Before Ashok approves a plan, price it against your own list of resources on the current pricing page.
 
 #### When to use it and when not
 
@@ -1210,7 +1210,7 @@ If you already use another company's CNAPP (cloud protection platform), decide o
 
 Policy turns Defender plans on at the management group. Alerts and recommendations go to `log-horizon-sec-prod-uks`, the security Log Analytics workspace in the Security subscription. Sentinel and the on-call team use them from there.
 
-This workspace is kept separate on purpose from the operations workspace `log-horizon-prod-uks` ([Chapter 7](#azs-observability-devops)). Sentinel runs on it, and Sanika's team controls who can access it and how long data is kept. Product teams can read their own app logs. They must not be able to read or delete sign-in and audit records.
+This workspace is kept separate on purpose from the operations workspace `log-horizon-prod-uks` ([Chapter 7](#azs-observability-devops)). Sentinel runs on it, and Shweta's team controls who can access it and how long data is kept. Product teams can read their own app logs. They must not be able to read or delete sign-in and audit records.
 
 ```mermaid
 flowchart LR
@@ -1259,17 +1259,17 @@ sequenceDiagram
 
 #### Worked example: from 400 findings to the five that matter
 
-In Sanika's first week on Foundational CSPM, the dashboard shows 412 recommendations and a secure score of 41% (illustrative). Reading all of them from the top would take a month. Instead, she sorts them by how many score points each fix gives back.
+In Shweta's first week on Foundational CSPM, the dashboard shows 412 recommendations and a secure score of 41% (illustrative). Reading all of them from the top would take a month. Instead, she sorts them by how many score points each fix gives back.
 
 For each one she asks one question: "does this lead to customer data?"
 
 | Finding | Leads to customer data? | Fix | Owner |
 |---|---|---|---|
-| Storage account allows anonymous blob read | Yes, directly | Turn anonymous access off and enforce it with Policy. See [Chapter 3](#azs-storage). | Rasika |
-| Storage key in a Function app setting | Yes. Anyone who can read app settings gets full access to Learn media. | Use a managed identity, then turn shared key off | Mangesh |
-| Key Vault without purge protection | Indirectly. If you lose the CMK, you lose the data. | New vaults, with purge protection on | Rasika |
-| Owners without phishing-resistant MFA | Yes. If one admin is tricked, the attacker reaches everything. | Conditional Access and PIM | Sanika |
-| Defender plans off on production | It is the alarm system | Choose plans by how valuable the asset is | Jeevan prices them, Sanika turns them on |
+| Storage account allows anonymous blob read | Yes, directly | Turn anonymous access off and enforce it with Policy. See [Chapter 3](#azs-storage). | Ritu |
+| Storage key in a Function app setting | Yes. Anyone who can read app settings gets full access to Learn media. | Use a managed identity, then turn shared key off | Amit |
+| Key Vault without purge protection | Indirectly. If you lose the CMK, you lose the data. | New vaults, with purge protection on | Ritu |
+| Owners without phishing-resistant MFA | Yes. If one admin is tricked, the attacker reaches everything. | Conditional Access and PIM | Shweta |
+| Defender plans off on production | It is the alarm system | Choose plans by how valuable the asset is | Ashok prices them, Shweta turns them on |
 
 Two weeks later, the score is 63%. More important, the attack-path view in Defender CSPM no longer shows a route from the internet to learner data. That is the sentence for the questionnaire, with the score as supporting proof.
 
@@ -1337,19 +1337,19 @@ resource storage 'Microsoft.Security/pricings@2024-01-01' = {
 
 In a landing zone, you normally do not run these for each subscription. The Azure Landing Zones accelerators (ready-made setup code) assign built-in `deployIfNotExists` policies at the management group. These turn on the plans you choose. Then you change one parameter file, not 30 subscriptions.
 
-> **Try this yourself:** Use a test subscription that has only Foundational CSPM. Open Defender for Cloud and sort the recommendations by how many score points each would give back. Fix the top three and watch the score change the next day. You will have this conversation with Kaustubh every month.
+> **Try this yourself:** Use a test subscription that has only Foundational CSPM. Open Defender for Cloud and sort the recommendations by how many score points each would give back. Fix the top three and watch the score change the next day. You will have this conversation with Vikram every month.
 
 #### Field notes
 
 > **War story:** In the first week after HorizonCloud turned on Defender for Storage, malware scanning found an infected zip file. A course author had uploaded it from a hacked home laptop. Defender did its job.
 >
-> But the alert went to the default receivers, the subscription Owners. Two days earlier, those permanent Owner roles had moved into PIM. So the message reached nobody. Sanika found it two days later while checking the dashboard. Nobody did anything wrong. Each change made sense on its own.
+> But the alert went to the default receivers, the subscription Owners. Two days earlier, those permanent Owner roles had moved into PIM. So the message reached nobody. Shweta found it two days later while checking the dashboard. Nobody did anything wrong. Each change made sense on its own.
 >
 > HorizonCloud now sets security contacts itself and sends every alert to Sentinel. It also moves harmful files to a quarantine (isolation) container automatically.
 
 > **Interview tip:** *"Foundational CSPM versus Defender CSPM, in one line?"* Foundational CSPM is the free, always-on benchmark check with a secure score. Defender CSPM is the paid plan that adds context, such as attack paths, scanning without installed software and permission management. So you fix the findings that really lead somewhere.
 
-> **Mini-challenge:** Rasika uses Policy to turn on Defender plans at the Landing zones management group. A month later, Jeevan sees the Defender cost on the bill has tripled. Sandbox is a separate management group. What is the most likely cause, and what do you check first?
+> **Mini-challenge:** Ritu uses Policy to turn on Defender plans at the Landing zones management group. A month later, Ashok sees the Defender cost on the bill has tripled. Sandbox is a separate management group. What is the most likely cause, and what do you check first?
 >
 > <details><summary>Answer</summary>
 >
@@ -1408,7 +1408,7 @@ Use Azure Policy for:
 
 - **guardrails on resource settings**. Allow only UK South and West Europe regions, to keep HorizonCloud's data where it must be. Block public network access on data services. Require TLS 1.2 at least. Use Key Vault RBAC only, and keep shared key access off on Storage;
 - **deploying basic settings automatically**: diagnostic settings to Log Analytics, Defender plans, and the Defender for Containers sensor, through `deployIfNotExists`;
-- **tagging** (labels on resources): require or copy `costCentre` and `product` tags with `modify`, so Jeevan's cost reports split cleanly;
+- **tagging** (labels on resources): require or copy `costCentre` and `product` tags with `modify`, so Ashok's cost reports split cleanly;
 - **compliance proof**: a dashboard that shows the auditor which resources meet which control, over time.
 
 Do not use it for:
@@ -1496,12 +1496,12 @@ sequenceDiagram
 
 #### Worked example: "no public data endpoints", without another Friday
 
-The field notes below describe a failure on a Friday in month 6. After it, Rasika ran the same rule again, this time the careful way. The counts are illustrative.
+The field notes below describe a failure on a Friday in month 6. After it, Ritu ran the same rule again, this time the careful way. The counts are illustrative.
 
 | When | Step | Result |
 |---|---|---|
 | Week 0, Monday | Assign it at Landing zones with the effect set to `Audit` | No deployment can fail |
-| Week 0, Wednesday | Read compliance results | 37 non-compliant resources across 9 owners, including every diagnostics account from Mangesh's old template module |
+| Week 0, Wednesday | Read compliance results | 37 non-compliant resources across 9 owners, including every diagnostics account from Amit's old template module |
 | Week 1 | Publish the list with owners and a how-to page. Fix the shared template module so it is private by default. | 31 fixed by their owners |
 | Week 2 | Short exemptions with end dates for the rest, such as a storage account that serves a public website on purpose | 6 exemptions, each with a reason and an end date |
 | Week 3, Tuesday 10:00 | Announce it, then change the parameter to `Deny` | One line in the parameter file |
@@ -1580,31 +1580,31 @@ az policy exemption create --name kv-shared-migration \
   --policy-assignment "$MG/providers/Microsoft.Authorization/policyAssignments/kv-rbac-only" \
   --exemption-category Waiver --expires-on 2027-01-31T00:00:00Z \
   --scope "/subscriptions/<sub>/resourceGroups/rg-horizon-shared-prod-uks" \
-  --description "Shared vault being split per app; owner Rasika"
+  --description "Shared vault being split per app; owner Ritu"
 
 # Ask for a fresh compliance scan from a pipeline
 az policy state trigger-scan --resource-group rg-horizon-shop-prod-uks
 ```
 
-> **Mini-challenge:** A blueprint lock created in month 1 protects HorizonCloud's hub network. It is now December 2026. What happens on 31 January 2027, and what should Rasika do this month?
+> **Mini-challenge:** A blueprint lock created in month 1 protects HorizonCloud's hub network. It is now December 2026. What happens on 31 January 2027, and what should Ritu do this month?
 >
 > <details><summary>Answer</summary>
 >
 > On 31 January 2027, the Blueprints API is switched off. Any remaining blueprint locks (deny assignments) are removed. So the hub loses its protection, with no warning. From 31 December 2026, you cannot even edit the assignment.
 >
-> This month, Rasika should deploy the hub again as a **Deployment Stack**. She sets `denySettings.mode` to `denyWriteAndDelete` (or `denyDelete`) and excludes the platform pipeline's identity. She checks that the stack's deny assignment is in place. Only then does she remove the blueprint assignment.
+> This month, Ritu should deploy the hub again as a **Deployment Stack**. She sets `denySettings.mode` to `denyWriteAndDelete` (or `denyDelete`) and excludes the platform pipeline's identity. She checks that the stack's deny assignment is in place. Only then does she remove the blueprint assignment.
 >
 > </details>
 
 #### Field notes
 
-> **War story:** In month 6, someone assigned "Storage accounts should disable public network access" with the `deny` effect at the Landing zones management group. It was 17:30 on a Friday. Twenty minutes later, Mangesh's urgent fix for a broken checkout page failed to deploy. His template created a small Storage account for diagnostics with the default public access. The error message named the policy, but he had never heard of it.
+> **War story:** In month 6, someone assigned "Storage accounts should disable public network access" with the `deny` effect at the Landing zones management group. It was 17:30 on a Friday. Twenty minutes later, Amit's urgent fix for a broken checkout page failed to deploy. His template created a small Storage account for diagnostics with the default public access. The error message named the policy, but he had never heard of it.
 >
-> The policy was right, and so was Mangesh. The problem was the rollout. HorizonCloud's rule is now: two weeks in audit, a published list of affected resources and owners, an announcement, then deny. Each assignment's description links to a page that explains how to comply.
+> The policy was right, and so was Amit. The problem was the rollout. HorizonCloud's rule is now: two weeks in audit, a published list of affected resources and owners, an announcement, then deny. Each assignment's description links to a page that explains how to comply.
 
 > **Interview tip:** *"Your organisation still uses Azure Blueprints. What's the deadline, and what replaces it?"* In one line: on 31 January 2027 the API is turned off and blueprint locks are removed. (New assignments have been blocked since 31 October 2026.) So move templates to Template Specs, and move assignments and locks to Deployment Stacks with deny settings.
 
-> **Mini-challenge:** Rasika assigns a `modify` policy that adds a `costCentre` tag to every resource group. Within a day, the Learn team complains. Every Bicep what-if (preview) and every Terraform plan now shows changes they did not make. Who is right, and what is the lasting fix?
+> **Mini-challenge:** Ritu assigns a `modify` policy that adds a `costCentre` tag to every resource group. Within a day, the Learn team complains. Every Bicep what-if (preview) and every Terraform plan now shows changes they did not make. Who is right, and what is the lasting fix?
 >
 > <details><summary>Answer</summary>
 >
@@ -1728,7 +1728,7 @@ flowchart LR
   fab --> olc
 ```
 
-This is Manasi's plan to leave the governance work she started in month 4. The end-of-support date is real and fixed. The other dates are HorizonCloud's own targets.
+This is Nisha's plan to leave the governance work she started in month 4. The end-of-support date is real and fixed. The other dates are HorizonCloud's own targets.
 
 ```mermaid
 gantt
@@ -1759,7 +1759,7 @@ The insurer's HR team sends Horizon Learn a list of 600 employees. By mistake, i
 
 In simulation, this exact email went out. That is why simulation comes first. It showed that the rule found a real problem and not just false alarms.
 
-Sanika asked the agency to delete the list, recorded the incident, and moved the rule to policy tips the next week. The real cause was fixed at the source. The insurer now sends lists without NI numbers, because Learn never needed them.
+Shweta asked the agency to delete the list, recorded the incident, and moved the rule to policy tips the next week. The real cause was fixed at the source. The insurer now sends lists without NI numbers, because Learn never needed them.
 
 #### Configure it
 
@@ -1802,7 +1802,7 @@ az resource show -g rg-horizon-insights-prod-uks -n pview-horizon-insights-prod-
   --resource-type Microsoft.Purview/accounts --query "properties.publicNetworkAccess"
 ```
 
-A delete lock in Bicep stops anyone removing the account and its metadata before Manasi has checked the export. Remove the lock as the last step when you shut it down. Check the current API version for `Microsoft.Purview/accounts`.
+A delete lock in Bicep stops anyone removing the account and its metadata before Nisha has checked the export. Remove the lock as the last step when you shut it down. Check the current API version for `Microsoft.Purview/accounts`.
 
 ```bicep
 resource purview 'Microsoft.Purview/accounts@2021-12-01' existing = {
@@ -1814,7 +1814,7 @@ resource keepUntilExported 'Microsoft.Authorization/locks@2020-05-01' = {
   scope: purview
   properties: {
     level: 'CanNotDelete'
-    notes: 'Purview data governance retires 2027-11-12. Remove after export sign-off. Owner: Manasi Gore.'
+    notes: 'Purview data governance retires 2027-11-12. Remove after export sign-off. Owner: Nisha.'
   }
 }
 ```
@@ -1823,13 +1823,13 @@ resource keepUntilExported 'Microsoft.Authorization/locks@2020-05-01' = {
 
 #### Field notes
 
-> **War story:** In month 4, Manasi added Horizon Insights' Azure SQL sources and the Fabric lakehouse to a new Purview account. She and the analysts spent three weeks writing 120 glossary terms. When the retirement warning appeared on 12 November 2026, the first message in the team chat was "so all that was wasted?".
+> **War story:** In month 4, Nisha added Horizon Insights' Azure SQL sources and the Fabric lakehouse to a new Purview account. She and the analysts spent three weeks writing 120 glossary terms. When the retirement warning appeared on 12 November 2026, the first message in the team chat was "so all that was wasted?".
 >
 > It was not. The glossary terms, owners and domain boundaries are the hard part of governance. They move into Fabric domains and OneLake catalog descriptions. The tool retires, not the thinking. The real risk was the opposite. Someone suggested turning off "the Purview stuff" completely. That would have removed HorizonCloud's sensitivity labels and DLP too.
 
 > **Interview tip:** *"Microsoft announced that Purview data governance is retiring. What exactly retires, when, and what stays?"* In one line: on 12 November 2026, Microsoft announced that Unified Catalog, Data Map, Workflows and classic governance will retire. Support ends on 12 November 2027, no new governance accounts can be made, and governance moves to the Fabric OneLake catalog. Purview's data security and compliance tools (sensitivity labels, classification, DLP) are not affected.
 
-> **Mini-challenge:** Manasi's analysts ask if they can keep adding new Horizon Insights datasets to the Unified Catalog until November 2027, "since it's still supported". What do you advise?
+> **Mini-challenge:** Nisha's analysts ask if they can keep adding new Horizon Insights datasets to the Unified Catalog until November 2027, "since it's still supported". What do you advise?
 >
 > <details><summary>Answer</summary>
 >
@@ -1911,7 +1911,7 @@ quadrantChart
 
 A summary you can paste into HorizonCloud's security standard. The person in brackets owns each line.
 
-**Identity (Sanika)**
+**Identity (Shweta)**
 
 - Two break-glass accounts, protected with FIDO2, excluded from Conditional Access, with an alert on every use.
 - Basic Conditional Access rules, turned on after report-only testing: MFA for all, legacy authentication blocked, phishing-resistant MFA for admins.
@@ -1920,13 +1920,13 @@ A summary you can paste into HorizonCloud's security standard. The person in bra
 - No client secrets on app registrations. At least two owners on each.
 - Sign-in and audit logs in Log Analytics.
 
-**Customers (Kaustubh)**
+**Customers (Vikram)**
 
 - An External ID production tenant, separate from dev and test.
 - Very few sign-up details, MFA on, self-service delete, logs kept.
 - Move users off the home-grown password table. Then delete its password hashes 90 days after the switch.
 
-**Workloads and secrets (Rasika)**
+**Workloads and secrets (Ritu)**
 
 - One user-assigned managed identity per app per environment, created by IaC.
 - Local auth off on Storage, Service Bus, Event Hubs, Cosmos DB and Azure SQL.
@@ -1935,20 +1935,20 @@ A summary you can paste into HorizonCloud's security standard. The person in bra
 - Every Key Vault template on API **2026-02-01** or later, and pipelines on Azure CLI 2.90+, well before **27 February 2027**.
 - Secrets have expiry dates and are rotated using near-expiry events.
 
-**Posture and guardrails (Sanika and Rasika)**
+**Posture and guardrails (Shweta and Ritu)**
 
 - Policy turns on Defender plans at the management groups. Defender CSPM on production. Workload plans by asset value.
 - Security contacts set explicitly. Alerts sent to the central workspace and Sentinel.
 - Policy initiatives at the management groups: audit first, then deny, with remediation identities and exemptions that expire.
 - Deployment Stack deny settings replace blueprint locks before **31 January 2027**.
 
-**Data (Manasi)**
+**Data (Nisha)**
 
 - Sensitivity labels published with a default. DLP for learner and payment data, moved from simulation to blocking.
 - DSPM for AI reviewed monthly.
 - List, export and rebuild the Purview governance content in the OneLake catalog, then delete the account before **12 November 2027**.
 
-**Cost (Jeevan)**
+**Cost (Ashok)**
 
 - Price every paid plan against your current resources before you turn it on.
 - Defender plans off or reduced in sandboxes.

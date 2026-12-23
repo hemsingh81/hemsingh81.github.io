@@ -2,7 +2,7 @@
 title: Chapter 1 · Thinking in React and how React really works
 track: React
 date: 2026-12-01
-summary: Why PulseStream's launch-week comments panel drifted, teleported Kunal's reply and froze for 300 ms, and what React really does underneath — declarative UI, JSX compilation, the virtual DOM myth, render vs commit, Fiber, reconciliation, keys, Strict Mode and concurrent rendering.
+summary: Why PulseStream's launch-week comments panel drifted, teleported Raju's reply and froze for 300 ms, and what React really does underneath — declarative UI, JSX compilation, the virtual DOM myth, render vs commit, Fiber, reconciliation, keys, Strict Mode and concurrent rendering.
 ---
 
 React looks simple until a comment moves to the wrong row or typing freezes. This chapter shows you what React does after your data changes. Once you can picture that, you can find the cause of these bugs instead of guessing.
@@ -55,11 +55,11 @@ This section tells what went wrong on launch night and in the days after. It giv
 
 **Launch week. Thursday, 23:46.**
 
-Ira has a laptop on each knee. One shows the server's CPU graph. The other shows the Drop page just as viewers see it. "Just for fun," she said when she invited you. Nobody told the comments panel that it was only for fun.
+Meera has a laptop on each knee. One shows the server's CPU graph. The other shows the Drop page just as viewers see it. "Just for fun," she said when she invited you. Nobody told the comments panel that it was only for fun.
 
-This is PulseStream's first live Drop. Anushka Rathore paints a pair of sneakers on camera while about **2,000 viewers** comment. Ira Deshpande (co-founder and CTO) built the whole web app herself.
+This is PulseStream's first live Drop. Priya paints a pair of sneakers on camera while about **2,000 viewers** comment. Meera (co-founder and CTO) built the whole web app herself.
 
-It is one Vite + React single-page app, one `App.tsx`, **1,800 lines**. You and Tejas Iyengar, frontend hire #1, are watching as guests. You both start on Monday.
+It is one Vite + React single-page app, one `App.tsx`, **1,800 lines**. You and Karan, frontend hire #1, are watching as guests. You both start on Monday.
 
 The live comments panel is the one part of `App.tsx` that is not really React. Every second, an effect (code that runs after render) asks the API for new comments. It adds them to the list with `innerHTML +=` and adds their number to a counter.
 
@@ -67,41 +67,41 @@ By midnight, no two screens in the room agree.
 
 - The header says **212 comments**, but there are more.
 - Slow requests overlap, so some comments appear twice.
-- Ira deletes a spam link. It disappears on her laptop and stays on all other screens.
-- Kunal, a regular viewer in Pune, keeps losing his half-typed reply. Every `innerHTML +=` rebuilds the whole list and deletes his text once a second.
+- Meera deletes a spam link. It disappears on her laptop and stays on all other screens.
+- Raju, a regular viewer in Pune, keeps losing his half-typed reply. Every `innerHTML +=` rebuilds the whole list and deletes his text once a second.
 
 (The [story page](#react-story) tells that night minute by minute.)
 
-> **Ira, at 1 a.m.:** "React felt like too much ritual for a list that only grows. What could go wrong?"
+> **Meera, at 1 a.m.:** "React felt like too much ritual for a list that only grows. What could go wrong?"
 
-**Monday.** On his first day, Tejas rewrites the panel the React way. Comments go in state. The list is `comments.map(...)`. The count is `comments.length`. So there is one source of truth. To finish by evening, he gives each row `key={index}`. It looks perfect.
+**Monday.** On his first day, Karan rewrites the panel the React way. Comments go in state. The list is `comments.map(...)`. The count is `comments.length`. So there is one source of truth. To finish by evening, he gives each row `key={index}`. It looks perfect.
 
-**Wednesday, 20:12:00.** This is the second Drop. A viewer from Madrid asked if the sneakers run small. Kunal is halfway through his reply: *"Mine fit true to s"*. A minute ago, he tapped the heart on the comment just above it.
+**Wednesday, 20:12:00.** This is the second Drop. A viewer from Madrid asked if the sneakers run small. Raju is halfway through his reply: *"Mine fit true to s"*. A minute ago, he tapped the heart on the comment just above it.
 
-**20:12:07.** Ira is moderating (removing bad comments) from her laptop. She deletes a spam comment two rows higher.
+**20:12:07.** Meera is moderating (removing bad comments) from her laptop. She deletes a spam comment two rows higher.
 
-- Kunal's half-typed reply **jumps down one row**. It is now under a comment that only says "first!!".
+- Raju's half-typed reply **jumps down one row**. It is now under a comment that only says "first!!".
 - The red heart **moves down one row** too.
-- Kunal does not notice. He taps Send, and his size advice is posted as a reply to "first!!".
+- Raju does not notice. He taps Send, and his size advice is posted as a reply to "first!!".
 
 **20:19.** The support inbox has 31 emails that all say something like "PulseStream moved my reply".
 
 **Friday, 19:45.** This is the third Drop, the biggest so far. The panel holds **3,000 comments**, and typing in the reply box is very slow.
 
-- Tejas records a Performance profile in Chrome DevTools.
+- Karan records a Performance profile in Chrome DevTools.
 - Each new group of comments causes a **312 ms long task** while the whole panel renders again.
 - Key presses must wait behind it.
 - Interaction to Next Paint (INP, the time from a key press to the next screen update) is about **300 to 400 ms**.
 
 **Saturday, 11:00. The post-mortem (the review after a problem).**
 
-> **Ira:** "So the step-by-step version showed wrong data. The React version moved Kunal's reply. Then it became slow. Is React the problem?"
+> **Meera:** "So the step-by-step version showed wrong data. The React version moved Raju's reply. Then it became slow. Is React the problem?"
 >
 > **You:** "No. We used React without understanding how it thinks. Three bugs, three lessons. One: the DOM must be an *output*, not a second database. Two: a key is an *identity*, and an array index is not one. Three: a big render is one long task, unless we tell React which updates can wait."
 >
-> **Ishaan Kapoor (CEO):** "Can we fix it before next week? Anushka's doing jackets."
+> **Rajesh (CEO):** "Can we fix it before next week? Priya's doing jackets."
 >
-> **Tejas:** "The keys are a one-line fix. For the freeze, we need to understand what React really does when it renders."
+> **Karan:** "The keys are a one-line fix. For the freeze, we need to understand what React really does when it renders."
 
 > **Aha!** All three bugs have the same cause. We did not know what happens between "state changed" and "pixels changed". This whole chapter fills that gap.
 
@@ -127,7 +127,7 @@ This section follows one update from your code to the screen. It starts with the
 
 The example is not perfect. A driver can think of clever new routes. React only compares by type and key (sections 7 and 8). So you must still give it good identities.
 
-Ira's panel gave directions, and each step expected a certain starting point.
+Meera's panel gave directions, and each step expected a certain starting point.
 
 - "Add these" expected that no earlier request had added them already. This was wrong when requests overlapped.
 - The counter expected that every request brought only new comments.
@@ -155,9 +155,9 @@ flowchart LR
 
 This is `UI = f(state)`. The same state always describes the same screen. So overlapping requests and restarting the panel cannot make the screen wrong.
 
-**A worked example: the counter at 23:58.** Request A returns 5 new comments. Slow request B overlaps and returns the same 5. Then Ira deletes one spam comment.
+**A worked example: the counter at 23:58.** Request A returns 5 new comments. Slow request B overlaps and returns the same 5. Then Meera deletes one spam comment.
 
-| | Ira's counter (imperative) | `comments.length` (declarative) |
+| | Meera's counter (imperative) | `comments.length` (declarative) |
 |---|---|---|
 | After poll A | 0 + 5 = 5 | 5 |
 | After overlapping poll B | 5 + 5 = 10, and 5 duplicate rows | 5: the reducer (the function that updates state) ignores ids it already knows |
@@ -169,7 +169,7 @@ This is `UI = f(state)`. The same state always describes the same screen. So ove
 
 - **Something else changes your DOM.** Browser translation and extensions can rewrite page items that React still holds. This causes "removeChild" crashes (war story 1). Put bare text inside elements and add an error boundary (a component that catches errors).
 
-> **Mini-challenge:** Ira suggests a quick fix. After each request, set the counter to `document.querySelectorAll('#comments li').length`. Does this stop the count going wrong?
+> **Mini-challenge:** Meera suggests a quick fix. After each request, set the counter to `document.querySelectorAll('#comments li').length`. Does this stop the count going wrong?
 
 <details><summary>Answer</summary>
 
@@ -177,7 +177,7 @@ The count will now match the *list*. But the list itself is wrong. Overlapping r
 
 </details>
 
-> **Aha!** In React, the DOM is a **cache** (saved copy) of your state. You never edit a cache by hand. You change the source and let the cache be built again. Ira's counter was a cache that someone edited by hand. Like every such cache (see [Caching](#sd-caching)), it became out of date.
+> **Aha!** In React, the DOM is a **cache** (saved copy) of your state. You never edit a cache by hand. You change the source and let the cache be built again. Meera's counter was a cache that someone edited by hand. Like every such cache (see [Caching](#sd-caching)), it became out of date.
 
 ### 2. Thinking in React: from a mock-up to components and state
 
@@ -215,8 +215,8 @@ DropPage
 | Data | State? | Why |
 |---|---|---|
 | The list of comments | Yes | Changes over time; can't be computed |
-| The comment count | **No** | It is `comments.length`. Ira stored it, and it became wrong |
-| Kunal's reply draft, the collapsed flag, a filter | Yes | The user changes them |
+| The comment count | **No** | It is `comments.length`. Meera stored it, and it became wrong |
+| Raju's reply draft, the collapsed flag, a filter | Yes | The user changes them |
 | The filtered list | **No** | Computed from the comments and the filter |
 
 **Step 4: decide where each piece of state lives.** Put it in the closest shared parent of all components that read it, or lower.
@@ -307,7 +307,7 @@ What does `jsx(...)` return? A **React element**. This is a small, plain object 
   $$typeof: Symbol.for('react.transitional.element'), // React 19's marker; older versions used 'react.element'
   type: CommentRow,           // or a string such as 'li' for DOM elements
   key: 'c_8f2a',
-  props: { comment: { id: 'c_8f2a', author: 'Kunal', text: 'Mine fits true to size' } },
+  props: { comment: { id: 'c_8f2a', author: 'Raju', text: 'Mine fits true to size' } },
 }
 ```
 
@@ -399,7 +399,7 @@ sequenceDiagram
 
 The example is not perfect. A kitchen rarely cooks a plate and then throws it away. React may do render work that never commits. That is why render must be pure.
 
-**A worked example: Kunal taps the heart.**
+**A worked example: Raju taps the heart.**
 
 1. Trigger: `setLiked(true)` in his `CommentRow`.
 2. Render: React calls only that one `CommentRow` (and its open `ReplyComposer`). The other 2,999 rows are not touched, because the state lives in this row.
@@ -415,7 +415,7 @@ Then the browser draws the screen. One tap causes two DOM writes.
 
 - **Setting state to the same value** (checked with `Object.is`) usually skips the render. react.dev says React may still call the component once before it stops. So do not treat "no re-render" as a promise.
 
-> **Mini-challenge:** Ira asks: "When the like count on one comment changes, does React rebuild all 3,000 `<li>` DOM items?"
+> **Mini-challenge:** Meera asks: "When the like count on one comment changes, does React rebuild all 3,000 `<li>` DOM items?"
 
 <details><summary>Answer</summary>
 
@@ -493,7 +493,7 @@ function performUnitOfWork(fiber) {
 - With a slice of around 5 ms, a transition render handles about 48 rows per slice.
 - That is about 63 slices in total.
 
-Kunal's key press can get in between any two slices. As a Default update, the same 312 ms runs as one block, and the key press must wait.
+Raju's key press can get in between any two slices. As a Default update, the same 312 ms runs as one block, and the key press must wait.
 
 > **Limits:** React can pause only *between* fibers. If one component takes 120 ms inside its own function, that is one unit of work. React cannot split it, with or without a transition. Fiber lets React interrupt rendering. It never makes rendering faster.
 
@@ -513,7 +513,7 @@ The draft becomes current, and the old tree is reused for the next draft. Video 
 ```mermaid
 flowchart LR
   subgraph OnScreen["On screen"]
-    CUR["Current tree<br/>what Kunal sees"]
+    CUR["Current tree<br/>what Raju sees"]
   end
   subgraph Backstage["Being built"]
     WIP["Work-in-progress tree<br/>built fiber by fiber"]
@@ -533,7 +533,7 @@ The audience never sees a half-built set.
 
 #### Priorities and lanes
 
-Kunal's key press must appear within one or two screen updates. A new comment can wait 100 ms and nobody notices. React gives each update a priority called a **lane** (inside React, bits in a number). You do not use lanes yourself. You choose priorities through APIs. Roughly, with internal names that change between versions:
+Raju's key press must appear within one or two screen updates. A new comment can wait 100 ms and nobody notices. React gives each update a priority called a **lane** (inside React, bits in a number). You do not use lanes yourself. You choose priorities through APIs. Roughly, with internal names that change between versions:
 
 | Update | Example | Lane family | Rendered how |
 |---|---|---|---|
@@ -556,7 +556,7 @@ The price: **React can throw render work away and do it again**. Side effects in
 - **Restarted work runs your render code again.** An interrupted transition may call the same components again from the start. So a counter that you increase during render counts twice (see the Strict Mode example in section 9).
 - **A hook inside a condition** changes the hook list on the fiber and puts state in the wrong slot. The Rules of Hooks lint rule catches this.
 
-> **Mini-challenge:** Tejas wraps the feed update in `startTransition`. But a new `CommentMood` component calculates a mood score over all 3,000 comments in its body. This takes 120 ms. Does typing stay smooth?
+> **Mini-challenge:** Karan wraps the feed update in `startTransition`. But a new `CommentMood` component calculates a mood score over all 3,000 comments in its body. This takes 120 ms. Does typing stay smooth?
 
 <details><summary>Answer</summary>
 
@@ -600,7 +600,7 @@ react.dev says it like this: **the same component at the same position keeps its
 - **A component defined inside another component** is a *new function* on every render. So React creates it again every time: state resets and inputs lose focus. Define components at the top level of the file.
 - `{isPinned ? <PinnedCommentRow /> : <CommentRow />}` creates a new row when `isPinned` changes. `<CommentRow pinned={isPinned} />` keeps its state.
 
-**A worked example: the pinned comment.** Kunal is halfway through a reply when Ira pins the comment.
+**A worked example: the pinned comment.** Raju is halfway through a reply when Meera pins the comment.
 
 - With the `? :` version above, the row's type changes from `CommentRow` to `PinnedCommentRow`. React destroys the old row. The reply box closes and the text is lost.
 - With `<CommentRow pinned={isPinned} />`, the type does not change. The fiber stays, and only a prop changes.
@@ -618,10 +618,10 @@ react.dev says it like this: **the same component at the same position keeps its
 
 **An everyday example:** a theatre coat room. Staff find coats by ticket number, not by the hook they hang on. Now give a person a ticket that says "hook 3". When someone moves the coats, people go home in the wrong coat.
 
-Now Wednesday's bug makes sense. Here are five comments with `key={index}`. Kunal liked comment B and is replying to C:
+Now Wednesday's bug makes sense. Here are five comments with `key={index}`. Raju liked comment B and is replying to C:
 
 ```text
-BEFORE Ira deletes A:
+BEFORE Meera deletes A:
 
 key comment shown     state inside the fiber
 0   A (spam)          liked=false draft=""
@@ -648,7 +648,7 @@ React did exactly what you told it to do.
 - Key 1 still exists. So React keeps its fiber (with `liked=true`) and gives it new props: comment C.
 - Key 2 keeps its draft and gets comment D.
 
-**The state stayed at its position, and the comments moved under it.** When Kunal tapped Send, the row called `onReply(comment.id, draft)` with D's id.
+**The state stayed at its position, and the comments moved under it.** When Raju tapped Send, the row called `onReply(comment.id, draft)` with D's id.
 
 With `key={comment.id}`, React matches by identity. Key "A" disappears, so React removes that one fiber. Every other fiber keeps its own comment and state.
 
@@ -673,7 +673,7 @@ If items have no id, create one **when you create the item**, not when you rende
 A **different key means a different identity**. So React throws away the old instance and creates a new one. This is the cleanest way to say "this is a new thing, start again":
 
 ```tsx
-// Switching from Anushka's sneaker Drop to her jacket Drop
+// Switching from Priya's sneaker Drop to her jacket Drop
 // should NOT keep the old comments, scroll position or draft.
 <LiveComments key={dropId} dropId={dropId} />
 ```
@@ -735,7 +735,7 @@ Back to Friday, 19:45.
 
 - New comments arrive, and the feed handler calls `dispatch(event)`. This is a **default-priority** update.
 - React renders all **3,000** `CommentRow`s **without pausing**: 312 ms in one long task.
-- The browser cannot even handle Kunal's key press until the task ends.
+- The browser cannot even handle Raju's key press until the task ends.
 - Comments arrive every second, so the main thread is almost never free.
 
 web.dev says an INP of **200 ms or less** is "good". This was up to twice that.
@@ -751,7 +751,7 @@ subscribeToComments(dropId, (event) => {
 });
 ```
 
-Now the list render runs in time slices. When Kunal presses a key, React pauses the list. It renders and commits the key press and lets the browser draw. Then it goes back to the list. It usually starts the list again, because state may have changed.
+Now the list render runs in time slices. When Raju presses a key, React pauses the list. It renders and commits the key press and lets the browser draw. Then it goes back to the list. It usually starts the list again, because state may have changed.
 
 ```mermaid
 sequenceDiagram
@@ -769,7 +769,7 @@ sequenceDiagram
   R->>P: commit the updated list in one go
 ```
 
-> **Aha!** Concurrency does not make the work smaller. It makes the work **possible to interrupt**. The render still costs 312 ms of CPU time, but it no longer blocks Kunal. To make it smaller, render only the \~30 visible rows (virtualisation) and skip rows that did not change (`memo` or the React Compiler). See [Chapter 11](#react-performance), at the Mega Drop.
+> **Aha!** Concurrency does not make the work smaller. It makes the work **possible to interrupt**. The render still costs 312 ms of CPU time, but it no longer blocks Raju. To make it smaller, render only the \~30 visible rows (virtualisation) and skip rows that did not change (`memo` or the React Compiler). See [Chapter 11](#react-performance), at the Mega Drop.
 
 > **Limits:** urgent updates may never stop, for example a fast typist during a flood of comments. Then the transition keeps starting again, and the list shows old data for longer. React protects against waiting for ever (starvation), so it does finish. But the list can fall behind. That is the trade-off you chose.
 
@@ -777,7 +777,7 @@ sequenceDiagram
 
 - **State updates after an `await` inside `startTransition` are not marked as transitions.** react.dev says to wrap them in another `startTransition` call.
 
-> **Mini-challenge:** Later, Mihir wraps `setDraft` for the reply box in `startTransition`, "to make typing cheaper". What happens?
+> **Mini-challenge:** Later, Rohan wraps `setDraft` for the reply box in `startTransition`, "to make typing cheaper". What happens?
 
 <details><summary>Answer</summary>
 
@@ -931,7 +931,7 @@ createRoot(container).render(
 );
 ```
 
-**`src/features/live-comments/LiveCommentsImperative.tsx`** (BAD: Ira's launch-week panel, typed up for the post-mortem)
+**`src/features/live-comments/LiveCommentsImperative.tsx`** (BAD: Meera's launch-week panel, typed up for the post-mortem)
 
 ```tsx
 import { useEffect } from 'react';
@@ -949,7 +949,7 @@ export function LiveCommentsImperative({ dropId }: LiveCommentsImperativeProps) 
       const fresh = (await res.json()) as Comment[];
       const list = document.getElementById('comments')!;
       for (const c of fresh) {
-        // BAD: re-parses the whole list (wiping Kunal's reply box) and is an XSS hole (Chapter 15)
+        // BAD: re-parses the whole list (wiping Raju's reply box) and is an XSS hole (Chapter 15)
         list.innerHTML += `<li>${c.author}: ${c.text}</li>`;
       }
       lastId = fresh.at(-1)?.id ?? lastId;
@@ -1337,9 +1337,9 @@ These short stories show the same ideas breaking in real apps. Each one has a sy
 
 > **Production war story: the translated page that crashed.** This is a well-known public pattern. Browser translation and some extensions rewrite text that React still holds. On the next update, React tries to remove an item that has moved. The app crashes with "Failed to execute 'removeChild' on 'Node'". It is the same imperative-vs-declarative problem as launch week, but someone else's code causes it. Teams put bare text next to elements inside a `span`, add error boundaries, and label these errors separately in monitoring.
 
-> **Production war story: the form builder that mixed up answers.** This is another common pattern. A survey builder uses the index as the key for questions, with uncontrolled inputs (the DOM holds their text). Delete question 2 of 10. React keeps the inputs by position. So the typed text for questions 3 to 10 now sits under the wrong questions. The fix is the same as Kunal's: create an id **with** each question.
+> **Production war story: the form builder that mixed up answers.** This is another common pattern. A survey builder uses the index as the key for questions, with uncontrolled inputs (the DOM holds their text). Delete question 2 of 10. React keeps the inputs by position. So the typed text for questions 3 to 10 now sits under the wrong questions. The fix is the same as Raju's: create an id **with** each question.
 
-> **Production war story: the search box that lost focus.** It was PulseStream's first creator search page. A code change moved a small `SearchInput` component *inside* the body of `SearchPage` "to keep it close". Every key press then created a new `SearchInput` function. React saw a new type, so it created the input again. Focus was lost after each letter. Tejas moved it to the top level of the file. React compares types by **reference** (is it the very same function).
+> **Production war story: the search box that lost focus.** It was PulseStream's first creator search page. A code change moved a small `SearchInput` component *inside* the body of `SearchPage` "to keep it close". Every key press then created a new `SearchInput` function. React saw a new type, so it created the input again. Focus was lost after each letter. Karan moved it to the top level of the file. React compares types by **reference** (is it the very same function).
 
 ## Interview corner
 
@@ -1366,11 +1366,11 @@ Look for keys made during render, a component defined inside another, or a paren
 
 <details><summary>Answer</summary>
 
-It is not stored. React calculates it from the one list on every render. Ira's counter was a second copy of the truth, edited by hand.
+It is not stored. React calculates it from the one list on every render. Meera's counter was a second copy of the truth, edited by hand.
 
 </details>
 
-2. Ira deletes comment A from a list keyed by index. Whose heart and draft move?
+2. Meera deletes comment A from a list keyed by index. Whose heart and draft move?
 
 <details><summary>Answer</summary>
 
@@ -1394,7 +1394,7 @@ Inputs inside it lose focus and state each time the parent renders. Each render 
 
 </details>
 
-5. Kunal switches from the sneaker Drop to the jacket Drop, and you want a fresh start. Which do you choose: an effect that clears state when `dropId` changes, or `key={dropId}`?
+5. Raju switches from the sneaker Drop to the jacket Drop, and you want a fresh start. Which do you choose: an effect that clears state when `dropId` changes, or `key={dropId}`?
 
 <details><summary>Answer</summary>
 

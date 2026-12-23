@@ -60,13 +60,13 @@ This section shows a supplier dashboard that slows down checkout. Look for two s
 
 Early in year 2, NexusCommerce has 412 active suppliers. Almost all of them do the same thing every weekday morning: open the supplier portal between 08:55 and 09:10 and look at yesterday's sales and today's open orders.
 
-**Prerna**, who runs a small paint company, checks hers with her first coffee to decide what to mix that day.
+**Geeta**, who runs a small paint company, checks hers with her first coffee to decide what to mix that day.
 
 The supplier dashboard lives in the Orders service and queries the same **Azure SQL Database** that checkout writes to. Its main query joins seven tables (`Orders`, `OrderLines`, `Products`, `Prices`, `Promotions`, `Buyers`, `Shipments`) and aggregates by day and product.
 
-At 09:02 on a Tuesday, **Charu Bedi**'s phone rings. Checkout latency (waiting time) has crossed its alert limit. The p99 for placing an order (99 of 100 are faster) is normally 280 ms. Now it is **14 seconds**. By 09:06, buyers in 30 of **Trisha**'s stores see their carts time out.
+At 09:02 on a Tuesday, **Kiran**'s phone rings. Checkout latency (waiting time) has crossed its alert limit. The p99 for placing an order (99 of 100 are faster) is normally 280 ms. Now it is **14 seconds**. By 09:06, buyers in 30 of **Mary**'s stores see their carts time out.
 
-**Nakul Sood**, the data engineer, finds the cause in twenty minutes. It is a well-known one. In month 6, someone had put the dashboard query inside a `TransactionScope` "for consistency". A `TransactionScope` made with the default constructor uses the **Serializable** isolation level (the strictest one).
+**Rahul**, the data engineer, finds the cause in twenty minutes. It is a well-known one. In month 6, someone had put the dashboard query inside a `TransactionScope` "for consistency". A `TransactionScope` made with the default constructor uses the **Serializable** isolation level (the strictest one).
 
 Azure SQL Database turns on *read committed snapshot* by default. With it, readers see a saved row version and take no shared locks. That is why normal reports had never blocked anyone. But Serializable ignores this setting. It takes **key-range locks** (locks on a whole range of rows).
 
@@ -79,7 +79,7 @@ sequenceDiagram
   participant CO as Checkout
   SUP->>DB: SELECT seven-table join, Serializable
   Note over DB: Key-range locks, then escalation to a table S lock
-  CO->>DB: INSERT order line for Trisha's store
+  CO->>DB: INSERT order line for Mary's store
   Note over CO: Blocked, waiting on the shared lock
   SUP->>DB: More dashboards arrive, 08:55 to 09:10
   DB-->>SUP: Results after 11 seconds
@@ -88,31 +88,31 @@ sequenceDiagram
 
 Removing the `TransactionScope` stopped the blocking by lunchtime. But it did not fix the real problem. The next morning there were no locks. Still, the database CPU stayed at 90% from 08:55 to 09:15, and the dashboard took 11 seconds to load.
 
-"For twenty minutes every morning, we ask the checkout database to be a data warehouse (a database for big reports)," Nakul said. "It is only good at one of those two jobs."
+"For twenty minutes every morning, we ask the checkout database to be a data warehouse (a database for big reports)," Rahul said. "It is only good at one of those two jobs."
 
-### 14:30, the same week: Himani's audit question
+### 14:30, the same week: Seema's audit question
 
-**Himani Ranade**, the CFO, forwarded an email from the external auditors. She added one line on top: "Can we answer this?"
+**Seema**, the CFO, forwarded an email from the external auditors. She added one line on top: "Can we answer this?"
 
 > For every buyer, list each change to the credit limit in the last 18 months: previous value, new value, who approved it and why. And for order NX-38870: what was the buyer's available credit at 16:00 on the day it was approved?
 
 The Credit service stored only the **current state**: `CreditAccounts(BuyerId, CreditLimit, Balance, Reserved, LastModifiedBy, LastModifiedUtc)`. A trigger added in month 7 copied old limits into an audit table. But it did not record *who approved* or *why*. It also knew nothing about holds and payments. Nobody could recover "available credit at 16:00 on a given day".
 
-"We have the last page of every story," Himani said, "and none of the chapters. The auditor wants the chapters."
+"We have the last page of every story," Seema said, "and none of the chapters. The auditor wants the chapters."
 
 ### Thursday: "let's event-source everything"
 
-At Thursday's architecture meeting, **Ritesh Dutta** raised his hand before the agenda was even on screen. The night before, he had watched a conference talk on event sourcing. He had connected it to both problems of the week.
+At Thursday's architecture meeting, **Rohan** raised his hand before the agenda was even on screen. The night before, he had watched a conference talk on event sourcing. He had connected it to both problems of the week.
 
 "If every service stored events instead of rows, we would never lose history again. The audit question becomes a query. The dashboards become projections. We could start with everything: orders, credit, inventory, even the catalogue admin screens."
 
-**Vaibhav Kulshreshtha** asked the CTO question. "How long?"
+**Vikram** asked the CTO question. "How long?"
 
 "A few months?"
 
-**Lavanya Kamath** was kinder than Ritesh feared. "I love that you are thinking about history. But think about the catalogue screens. Prerna edits the description of her 'Harbour Blue' outdoor paint. Nobody will ever ask what that description said last Tuesday. If we event-source it, we will maintain versions of `ProductDescriptionChanged` events for ever. All that protects a history nobody reads."
+**Divya** was kinder than Rohan feared. "I love that you are thinking about history. But think about the catalogue screens. Geeta edits the description of her 'Harbour Blue' outdoor paint. Nobody will ever ask what that description said last Tuesday. If we event-source it, we will maintain versions of `ProductDescriptionChanged` events for ever. All that protects a history nobody reads."
 
-You agreed with both of them, and that was the useful answer. "Ritesh's idea is right for **one** of our domains (business areas) and wrong for nine. Let's find which one."
+You agreed with both of them, and that was the useful answer. "Rohan's idea is right for **one** of our domains (business areas) and wrong for nine. Let's find which one."
 
 Three problems, three different tools:
 
@@ -276,7 +276,7 @@ public sealed class SupplierExportQuery(OrdersReadDbContext db)
 
 **Step 3** is the materialized view in the next section.
 
-**Step 4: read-your-writes after checkout.** Trisha's buyers place an order and go to "My orders". The read model may be 800 ms behind. Then the new order is missing, and they place it again. These are the options, in the order NexusCommerce tries them:
+**Step 4: read-your-writes after checkout.** Mary's buyers place an order and go to "My orders". The read model may be 800 ms behind. Then the new order is missing, and they place it again. These are the options, in the order NexusCommerce tries them:
 
 | Technique | How it works | Use it when |
 |---|---|---|
@@ -581,7 +581,7 @@ app.MapGet("/suppliers/{supplierId}/dashboard", async (string supplierId, Cosmos
 
 `ReadManyItemsAsync` gets the 30 day totals in one call. Days with no sales are simply not returned.
 
-**Rebuilding the view, blue-green** (build the new one next to the old, then switch). Sometimes the view's shape changes. In month 18, Lavanya wanted "returns per day" added. NexusCommerce then builds a new container next to the old one:
+**Rebuilding the view, blue-green** (build the new one next to the old, then switch). Sometimes the view's shape changes. In month 18, Divya wanted "returns per day" added. NexusCommerce then builds a new container next to the old one:
 
 1. Create `supplier-daily-v2`.
 2. **Fill** contributions from the source of truth: a batch job reads confirmed orders from the Azure SQL **replica** page by page. It writes contributions to v2 and remembers the highest order version it copied.
@@ -634,7 +634,7 @@ You cannot do any of that from a photo of the final board.
 | **Event store** | The database of streams. You can only add to it | A Cosmos DB container, partitioned by stream |
 | **Aggregate** | The object that makes decisions by replaying its stream | `CreditAccount` |
 | **Apply (fold)** | Updating the state in memory from one event. No rules, ever | `Limit = e.NewLimit` |
-| **Projection** | A read model built by processing events | Credit summary, limit audit for Himani |
+| **Projection** | A read model built by processing events | Credit summary, limit audit for Seema |
 | **Snapshot** | A saved copy of the state at one version, to load faster | Every 100 events |
 | **Upcaster** | Code that turns an old event version into the current shape when reading | `CreditLimitChanged` v1 to v2 |
 | **Checkpoint** | How far a projection has read | Change feed lease (a saved position) |
@@ -649,7 +649,7 @@ You cannot do any of that from a photo of the final board.
 6. **Project**: projections read the new events later and update read models. Integration events (messages for other services) go out.
 7. **Snapshot** from time to time, to keep loading fast.
 
-The most important step is step 5. Here two credit controllers change the limit of Trisha's chain at the same moment:
+The most important step is step 5. Here two credit controllers change the limit of Mary's chain at the same moment:
 
 ```mermaid
 sequenceDiagram
@@ -1197,7 +1197,7 @@ public sealed class CreditSummaryProjector(CosmosClient cosmos, EventSerializer 
 }
 ```
 
-Himani's audit projection is a second function (lease prefix `audit-v1-`). It writes one row per `CreditLimitChanged` into an Azure SQL table that finance already reads from Power BI. A third function (lease prefix `publish-v1-`) turns chosen domain events into **integration events** and sends them to the `credit-events` topic. So the change feed is the outbox.
+Seema's audit projection is a second function (lease prefix `audit-v1-`). It writes one row per `CreditLimitChanged` into an Azure SQL table that finance already reads from Power BI. A third function (lease prefix `publish-v1-`) turns chosen domain events into **integration events** and sends them to the `credit-events` topic. So the change feed is the outbox.
 
 > 🔗 **Deep dive:** To use the Cosmos DB change feed to send the outbox, see [Messaging · Ch 3 · The dual-write trap and the outbox — 6. Variant A: Cosmos DB, where the change feed is the relay](#messaging-outbox/h-6-variant-a-cosmos-db-where-the-change-feed-is-the-relay). To learn why an event store needs no separate outbox, see [Messaging · Ch 3 · The dual-write trap and the outbox — When you do not need an outbox](#messaging-outbox/h-when-you-do-not-need-an-outbox).
 
@@ -1220,7 +1220,7 @@ public sealed class CreditAsOfQuery(CosmosEventStore store)
 }
 ```
 
-The list of limit changes for 18 months, with who approved and why, is a `SELECT` on the audit projection. Once the history existed, Nakul built both answers in an afternoon. For the time before the move, the team imported the old audit table as `CreditLimitChanged` v1 events with `reasonCode = "PRE-V2-UNRECORDED"`.
+The list of limit changes for 18 months, with who approved and why, is a `SELECT` on the audit projection. Once the history existed, Rahul built both answers in an afternoon. For the time before the move, the team imported the old audit table as `CreditLimitChanged` v1 events with `reasonCode = "PRE-V2-UNRECORDED"`.
 
 This is honest about the missing data. It does not invent reasons.
 
@@ -1460,7 +1460,7 @@ Check this list before you rely on a read model or an event store.
 
 These stories show how views and events go wrong in real use.
 
-> **Production war story: the dashboard that doubled Prerna's sales.** The first supplier projector **added to** daily totals. In month 17, a deploy bug made the projector crash after it updated Cosmos DB but before it completed the Service Bus message. Each time the message came again, the same order was added again. Prerna emailed Lavanya, happy but doubtful: "Did we really sell 1,240 tins of primer yesterday?" They had not. It was 620. The fix was the contribution-and-calculate-again design in this chapter. Upserts cannot count twice, and a day that is calculated again repairs itself.
+> **Production war story: the dashboard that doubled Geeta's sales.** The first supplier projector **added to** daily totals. In month 17, a deploy bug made the projector crash after it updated Cosmos DB but before it completed the Service Bus message. Each time the message came again, the same order was added again. Geeta emailed Divya, happy but doubtful: "Did we really sell 1,240 tins of primer yesterday?" They had not. It was 620. The fix was the contribution-and-calculate-again design in this chapter. Upserts cannot count twice, and a day that is calculated again repairs itself.
 
 > **Production war story: the six-hour rebuild.** The first full rebuild of the buyer order-tracking view replayed 140 million events through one projector copy. It took six hours. The old view had to stay live, and the new one could not be used yet. The second time, the team built into a new container and split the work by partition-key range across several copies. Live events went into both versions. It took 70 minutes. The lesson: **measure rebuild time before you need it**, and treat it like any other recovery time goal.
 

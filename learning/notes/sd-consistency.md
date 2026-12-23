@@ -55,16 +55,16 @@ This section shows what happens when two regions disagree about stock. It is the
 
 PulseStream now has more than **10 million users**. The app runs in two Azure regions:
 
-- **Central India** serves Kunal and the rest of South Asia.
+- **Central India** serves Raju and the rest of South Asia.
 - **Southeast Asia** serves the fast-growing audience in Singapore, Jakarta and Manila.
 
-**Nikhil Bose** joined last week as SRE lead (site reliability engineer, keeps the site running). On his first Friday, Ishaan Kapoor (co-founder and CEO) announces the biggest Drop yet: **Anushka Rathore's limited sneaker collaboration (joint product), 5,000 pairs, 8 p.m. India time**.
+**Suresh** joined last week as SRE lead (site reliability engineer, keeps the site running). On his first Friday, Rajesh (co-founder and CEO) announces the biggest Drop yet: **Priya's limited sneaker collaboration (joint product), 5,000 pairs, 8 p.m. India time**.
 
 Earlier that month, an engineer wanted the Drop page to be fast in both regions. So the engineer moved the "pairs remaining" counter into **Redis with active geo-replication** (both regions can write). Each region lowers its own copy, and the two copies sync with each other. It worked very well in every load test.
 
-**19:58.** 4.1 million people are watching Anushka's live stream. The counter shows 5,000 in both regions.
+**19:58.** 4.1 million people are watching Priya's live stream. The counter shows 5,000 in both regions.
 
-Nikhil has the dashboard for the launch room on the big screen. He sees two green regions, two equal counters and one countdown. Ishaan is in the stream's chat, typing "Two minutes!" in capital letters.
+Suresh has the dashboard for the launch room on the big screen. He sees two green regions, two equal counters and one countdown. Rajesh is in the stream's chat, typing "Two minutes!" in capital letters.
 
 Nobody in the room has ever asked what happens to the counter if Mumbai and Singapore stop talking to each other.
 
@@ -76,15 +76,15 @@ Nobody in the room has ever asked what happens to the counter if Mumbai and Sing
 
 **20:02:10.** The link works again. The two copies combine their subtractions, correctly, by the rules of the data type: 5,000 − 3,580 − 1,760 = **−340**.
 
-Nikhil's dashboard shows a number that should be impossible: **pairs remaining: −340**.
+Suresh's dashboard shows a number that should be impossible: **pairs remaining: −340**.
 
-> "How can stock be negative?" Ishaan asks, looking at the screen.
+> "How can stock be negative?" Rajesh asks, looking at the screen.
 >
-> "The counter did exactly what we told it to do," Nikhil says. "Both regions kept working while they could not talk to each other. Each one accepted orders without seeing what the other was selling."
+> "The counter did exactly what we told it to do," Suresh says. "Both regions kept working while they could not talk to each other. Each one accepted orders without seeing what the other was selling."
 >
-> Ira Deshpande, the CTO, rubs her eyes. "We chose availability for stock, and we did not know we had made a choice."
+> Meera, the CTO, rubs her eyes. "We chose availability for stock, and we did not know we had made a choice."
 
-There is a second, smaller problem in the incident chat. Kunal posts a screenshot. In Pune, Anushka's live stream shows him **1.21 million likes**. His cousin in Singapore sees **0.98 million**. Nobody cares about this one. The numbers match again within two minutes.
+There is a second, smaller problem in the incident chat. Raju posts a screenshot. In Pune, Priya's live stream shows him **1.21 million likes**. His cousin in Singapore sees **0.98 million**. Nobody cares about this one. The numbers match again within two minutes.
 
 The 340 extra orders cost PulseStream refunds and apology vouchers. Angry sneaker collectors also wrote a very public thread about it.
 
@@ -169,7 +169,7 @@ Two points help a lot in interviews:
 
 > **Boundary check:** CAP's "availability" is strict: **every** working node must answer. Very few real systems do this. CAP also says nothing about latency, transactions over many objects, or partial failures. Use CAP to name your choice during a partition. Use PACELC and the consistency models below to design everything else.
 
-> **Mini-challenge:** Ira says, "We will be CA. We run in one region, so partitions cannot happen." What is wrong with that?
+> **Mini-challenge:** Meera says, "We will be CA. We run in one region, so partitions cannot happen." What is wrong with that?
 
 <details><summary>Answer</summary>
 
@@ -193,7 +193,7 @@ Partitions still happen inside one region: between zones, between an app and its
 
 - **Drop stock: CP.** If the regions cannot agree, a buyer in the cut-off region sees "Checkout temporarily unavailable, retrying…". This is better than buying a pair that does not exist. Selling 5,000 pairs a few seconds slower is fine. Selling 5,340 is not.
 - **Likes and views: AP.** If the regions cannot talk, each keeps counting and they merge later. A like count that is 2% wrong for two minutes harms nobody.
-- **Usernames: CP.** Two people must never get `@anushka` in two regions at the same time.
+- **Usernames: CP.** Two people must never get `@priya` in two regions at the same time.
 - **Comments: AP, but with ordering rules.** Comments keep working during a partition. But a reply must never appear before the comment it answers. This is called causal consistency, explained soon.
 
 > **Watch out!** A system can be **neither** C nor A. During some failures, many real databases return errors *and* also return old data. "CP" and "AP" describe what the design tries to do. They are not guarantees. Kleppmann's essay "Please stop calling databases CP or AP" is worth reading for this reason.
@@ -243,7 +243,7 @@ That means tens of milliseconds for each round trip, **on every strongly consist
 
 **The everyday analogy:** you agree to text your partner before you buy anything. When the phone network is down, you either buy nothing, or you buy and explain later (PAC). On a normal day, every coffee still waits for a reply (ELC).
 
-**A worked example:** Kunal likes a post. The like goes to the nearest replica and returns in about 2 ms (EL). Two seconds later, he buys a pair of sneakers from Pune.
+**A worked example:** Raju likes a post. The like goes to the nearest replica and returns in about 2 ms (EL). Two seconds later, he buys a pair of sneakers from Pune.
 
 Checkout waits for the one write location to confirm (EC). From Singapore, the same purchase needs a round trip to another region. That adds tens of milliseconds before "Order placed" appears.
 
@@ -302,13 +302,13 @@ The arrows go from stronger to weaker. We will look at each one, with a timeline
 
 **In plain English:** each model is a promise about which values a read may return. Stronger promises allow fewer surprises and cost more waiting.
 
-**A worked example: one conversation, six promises.** Kunal, in Pune, posts "Where can I buy these?". A second later, he posts "Never mind, found the link". His cousin in Singapore reads the comments 300 ms after the reply.
+**A worked example: one conversation, six promises.** Raju, in Pune, posts "Where can I buy these?". A second later, he posts "Never mind, found the link". His cousin in Singapore reads the comments 300 ms after the reply.
 
 | Model | What the cousin may see |
 |---|---|
 | Linearizable | Both messages, in order |
 | Causal | Nothing, the question alone, or both; **never** the reply alone |
-| Kunal's session guarantees | Only Kunal gets a promise. The cousin may see any mix. |
+| Raju's session guarantees | Only Raju gets a promise. The cousin may see any mix. |
 | Consistent prefix | The first part in write order: nothing, the question, or both |
 | Eventual | Anything, even the reply alone, until the copies agree |
 
@@ -350,7 +350,7 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
-  participant K as Kunal
+  participant K as Raju
   participant R as Replica Singapore
   participant V as Viewer in Manila
   K->>R: Comment 1 - Where can I buy these?
@@ -373,15 +373,15 @@ These are promises to **one client (one session)**, not to everyone. They are ch
 - **Monotonic reads:** after you see a value, you never see an **older** one later. Time never goes backwards for you.
 - **Monotonic writes:** your writes are applied in the order you made them.
 
-**The classic bug without read-your-writes:** Kunal changes his profile photo, and the page reloads. The read goes to a replica that is behind, so the old photo appears. He changes it again.
+**The classic bug without read-your-writes:** Raju changes his profile photo, and the page reloads. The read goes to a replica that is behind, so the old photo appears. He changes it again.
 
 Now there are two update requests and a confused user. This is the "I posted but cannot see my post" problem from [Chapter 4](#sd-replication-sharding).
 
-**The classic bug without monotonic reads:** Kunal refreshes the comments twice. The first refresh reads an up-to-date replica and shows 50 comments. The second reads a replica that is behind and shows 47. Three comments "disappeared".
+**The classic bug without monotonic reads:** Raju refreshes the comments twice. The first refresh reads an up-to-date replica and shows 50 comments. The second reads a replica that is behind and shows 47. Three comments "disappeared".
 
 ```mermaid
 sequenceDiagram
-  participant K as Kunal
+  participant K as Raju
   participant LB as Load balancer
   participant R1 as Replica 1 - up to date
   participant R2 as Replica 2 - 3 seconds behind
@@ -391,7 +391,7 @@ sequenceDiagram
   K->>LB: Refresh again
   LB->>R2: Read
   R2-->>K: 47 comments - time went backwards
-  Note over K,R2: Monotonic reads would pin Kunal to replica 1 or make R2 wait
+  Note over K,R2: Monotonic reads would pin Raju to replica 1 or make R2 wait
 ```
 
 **PulseStream uses session guarantees for:** profile edits, a user's own posts and comments, settings, and the user's own cart.
@@ -431,10 +431,10 @@ sequenceDiagram
 
 **Edge cases and exceptions:**
 
-- **One user, two devices.** Session guarantees belong to one **session**, usually one SDK client (code library) or token. Kunal's phone and laptop are different sessions, unless your server shares the token between them.
+- **One user, two devices.** Session guarantees belong to one **session**, usually one SDK client (code library) or token. Raju's phone and laptop are different sessions, unless your server shares the token between them.
 - **Guarantees per key.** Many stores keep order only within one partition key (a group of data). Two comments stored under different keys can still appear in either order.
 
-> **Mini-challenge:** Name the missing guarantee for each bug. (a) Kunal likes a post, refreshes, and the like is gone. (b) An order shows `Shipped`, then `Paid`. (c) Viewers see "found the link" with no question above it.
+> **Mini-challenge:** Name the missing guarantee for each bug. (a) Raju likes a post, refreshes, and the like is gone. (b) An order shows `Shipped`, then `Paid`. (c) Viewers see "found the link" with no question above it.
 
 <details><summary>Answer</summary>
 
@@ -608,7 +608,7 @@ Stronger consistency costs more time and availability. These tables show when ea
 | **When NOT to use** | Data where **other** users must see changes at once and all together (stock, auctions) |
 | **Advantages** | Fixes the problems users notice most, at low cost. Stays available during partitions. |
 | **Disadvantages** | Session tokens must be passed between servers that keep no state. Other users can still see old data. |
-| **Hidden costs** | If a session token is lost, you silently get eventual consistency. To debug "why did Kunal see old data", you need request tracing. |
+| **Hidden costs** | If a session token is lost, you silently get eventual consistency. To debug "why did Raju see old data", you need request tracing. |
 
 ### Eventual consistency
 
@@ -641,7 +641,7 @@ Stronger consistency costs more time and availability. These tables show when ea
 | Drop stock | **Strong** (one write location, conditional decrease) | Selling too much costs money and trust |
 | Payments and refunds | **Strong** (Azure SQL transactions) | Money |
 | Creator payout balance | **Strong** | Money |
-| Username claim | **Strong** (unique constraint in one write region) | Two users cannot own `@anushka` |
+| Username claim | **Strong** (unique constraint in one write region) | Two users cannot own `@priya` |
 | User's own profile, posts, cart | **Session** | You must see your own writes. Others can be a little behind. |
 | Comment threads, DMs | **Causal / session + ordering** | Replies must never come before what they answer |
 | Order status timeline | **Consistent prefix** at minimum | Never show `Shipped` before `Paid` |
@@ -716,7 +716,7 @@ Cosmos DB sets a **default consistency level on the account**. Each request can 
 - **Session without a token.** A request with no session token gets no read-your-writes, even on a Session account. It silently behaves like a weaker level.
 - **Changing the default.** If you weaken the account default, every client without its own setting changes. Treat it as a migration (a planned move), not a small settings change.
 
-> **Mini-challenge:** Ira asks for Strong consistency **and** multi-region writes, "so we get both". What do you tell her?
+> **Mini-challenge:** Meera asks for Strong consistency **and** multi-region writes, "so we get both". What do you tell her?
 
 <details><summary>Answer</summary>
 
@@ -754,7 +754,7 @@ resource cosmos 'Microsoft.DocumentDB/databaseAccounts@2024-05-15' = {
 
 The Cosmos DB SDK tracks the session token **for each client object**. This is fine with one server. But PulseStream's API runs on dozens of replicas that keep no user state ([Chapter 3](#sd-scaling)).
 
-Kunal's write might reach replica 7, and his next read replica 23. The SDK client on replica 23 has never seen his session. The fix: **return the session token to the app, and the app sends it back on the next request**.
+Raju's write might reach replica 7, and his next read replica 23. The SDK client on replica 23 has never seen his session. The fix: **return the session token to the app, and the app sends it back on the next request**.
 
 **The everyday analogy:** a ticket at a coat counter. Any worker can find your coat if you show the ticket. If you lose it, you wait with everyone else and hope someone remembers you.
 
@@ -765,11 +765,11 @@ The steps in plain words:
 3. On the next read for that user, pass the token in the request options.
 4. Cosmos DB guarantees that the read includes at least that session's writes. It waits or redirects if needed.
 
-Here Kunal's write and his next read reach different replicas:
+Here Raju's write and his next read reach different replicas:
 
 ```mermaid
 sequenceDiagram
-  participant K as Kunal app
+  participant K as Raju app
   participant R7 as API replica 7
   participant R23 as API replica 23
   participant C as Cosmos DB
@@ -779,7 +779,7 @@ sequenceDiagram
   R7-->>K: 200 OK, token in the x-pulse-session header
   K->>R23: GET my profile, sending the token back
   R23->>C: Read with that session token
-  C-->>R23: The profile, including Kunal's write
+  C-->>R23: The profile, including Raju's write
   R23-->>K: The new photo, not the old one
 ```
 
@@ -841,14 +841,14 @@ app.MapGet("/me/profile", async (ProfileStore store, HttpContext http, Cancellat
 
 > **Watch out!** Session tokens are **per partition key range** (a slice of the data), and a combined token can grow large. Store or pass the token only for the data the user really uses. Do not join tokens for the whole database into one huge cookie.
 
-> **Boundary check:** the token guarantees reads for **whoever carries it**. It does nothing for other users. It also does nothing for Kunal's laptop if only his phone has the token.
+> **Boundary check:** the token guarantees reads for **whoever carries it**. It does nothing for other users. It also does nothing for Raju's laptop if only his phone has the token.
 
 **Edge cases and exceptions:**
 
 - **The replica is behind.** The nearest replica may be behind the token. Then Cosmos DB says the session is not available there yet (a 404 with a specific substatus code; check the docs). The SDK then tries another place. Expect a little extra delay, not an error.
 - **A missing or damaged header.** Do not try to read or change the token. If it is missing, do a normal Session read and accept that the data might be old.
 
-> **Mini-challenge:** Kunal changes his photo on his phone. Then he opens PulseStream on his laptop and sees the old one. Suggest two fixes.
+> **Mini-challenge:** Raju changes his photo on his phone. Then he opens PulseStream on his laptop and sees the old one. Suggest two fixes.
 
 <details><summary>Answer</summary>
 
@@ -920,7 +920,7 @@ public sealed record CreatorProfile(string id, string Name, string[] Badges);
 
 > **Aha!** In practice, optimistic concurrency is **linearizable for one item**: every successful write was based on the latest version. It is the cheapest way to do a correct check-then-act on one document without any locks.
 
-**A worked example:** two moderators add badges to Anushka's profile at the same time.
+**A worked example:** two moderators add badges to Priya's profile at the same time.
 
 1. Both read ETag `e1` with badges `[]`.
 2. Moderator A saves `[Verified]`, and the ETag becomes `e2`.

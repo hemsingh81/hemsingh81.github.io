@@ -51,9 +51,9 @@ This part shows what changes at the top level. You now start with the failure th
 > [!TIP]
 > End each answer with what is still left to risk, and how you'd watch it.
 
-A senior engineer can build a RAG pipeline that answers the demo questions. A top architect knows these things. **Which failure will hurt this business first? What does it cost to prevent? How do you prove it's prevented? What is left over?** Anand Deshmukh, DocuMind's CTO, says this when he interviews architects:
+A senior engineer can build a RAG pipeline that answers the demo questions. A top architect knows these things. **Which failure will hurt this business first? What does it cost to prevent? How do you prove it's prevented? What is left over?** Vikram, DocuMind's CTO, says this when he interviews architects:
 
-> **Anand:** "Everyone can draw the boxes. I want to hear which box fails at 09:00 on a Monday. Tell me what it costs per month to stop that. And show me how you'd prove to the auditor that Tenant A can never see Tenant B's contracts."
+> **Vikram:** "Everyone can draw the boxes. I want to hear which box fails at 09:00 on a Monday. Tell me what it costs per month to stop that. And show me how you'd prove to the auditor that Tenant A can never see Tenant B's contracts."
 
 | Lens | Senior answer | Principal answer |
 |---|---|---|
@@ -86,7 +86,7 @@ Interviewers at this level usually look for four things:
 1. **Measure first.** Did you ask what is failing, and how often, before suggesting a fix?
 2. **Detail when asked.** When asked about one box, can you go down to the index field, the header, the policy setting or the token count?
 3. **Honest trade-offs.** Did you say what your design can't do, and what it costs per month?
-4. **Communication.** Could Jayashree Mokashi, the CEO, follow your summary? Could Nilesh Bapat build from your detail?
+4. **Communication.** Could Sunita, the CEO, follow your summary? Could Nikhil build from your detail?
 
 Each question below has a **Short answer**, a **Full answer** with DocuMind diagrams, **What great candidates add** and **Red flags** (warning signs). It ends with two or three **Interviewer follow-up** questions with answers.
 
@@ -228,7 +228,7 @@ A question like "every uncapped indemnity" becomes a **database query** on that 
 
 **Full answer:**
 
-Sushma Karve's product promise is "never miss a risky clause". Mrunal Ghate requires "never invent one". A top-5 RAG answer over 10,000 contracts can't do either. It reads five chunks, so it can't promise to be complete. And a clause rewritten by a model isn't proof.
+Divya's product promise is "never miss a risky clause". Rekha requires "never invent one". A top-5 RAG answer over 10,000 contracts can't do either. It reads five chunks, so it can't promise to be complete. And a clause rewritten by a model isn't proof.
 
 ```mermaid
 flowchart LR
@@ -259,7 +259,7 @@ Key design choices:
 - **Links between clauses.** "Subject to clause 12.3" means the indemnity's cap is somewhere else. Chunking keeps clause numbers as metadata (Chapter 5). Extraction follows the link and fetches that clause.
 - **Versions.** Amendments and side letters (extra agreements) change clauses. The store is keyed by contract and **effective date**, and "current" is a view.
 - **Pinned model and prompt.** Extraction runs on a fixed model version and prompt version, both saved on every row. So a reviewer can repeat why a clause got its label. Model routing is off here on purpose.
-- **Human review where it matters.** Every "uncapped" or "unknown" result on a high-value contract goes to Mrunal's queue. She sees the page with the words highlighted.
+- **Human review where it matters.** Every "uncapped" or "unknown" result on a high-value contract goes to Rekha's queue. She sees the page with the words highlighted.
 
 ```mermaid
 sequenceDiagram
@@ -297,7 +297,7 @@ sequenceDiagram
 
 1. A clause-finding step tuned to miss nothing, even if it finds extra. Any section whose heading or text looks like an indemnity goes to extraction. It uses a keyword list plus an embedding similarity check.
 2. A **coverage check** per contract. Most supplier contracts have an indemnity, so a contract with none goes to review.
-3. A labelled check sample each month. Mrunal's team marks every indemnity in 50 random contracts and we calculate recall. If recall falls below the agreed level, changes to extraction are blocked.
+3. A labelled check sample each month. Rekha's team marks every indemnity in 50 random contracts and we calculate recall. If recall falls below the agreed level, changes to extraction are blocked.
 
 **Interviewer follow-up:** *A client asks a question about all their contracts: "How have our liability caps changed over five years?". Does your design handle it?*
 
@@ -394,7 +394,7 @@ Also stream the answer text while tool results are summarised, with status messa
 - idempotency keys and alerts for strange patterns;
 - a full audit record, and approval from fraud and finance teams.
 
-Satish and finance choose the limit. I make sure code enforces it, so the model can't talk its way around it.
+Pankaj and finance choose the limit. I make sure code enforces it, so the model can't talk its way around it.
 
 ---
 
@@ -456,7 +456,7 @@ flowchart TB
 For the sensitive part, add a **live check after search**. Call Graph or the storage API to confirm the user can still read the top few documents. This closes the gap but adds delay. Use it only where an old permission would be serious.
 
 **What great candidates add:**
-- They tell Ketaki Bhave the gap honestly: "Search shows permissions as of the last sync. Here is the maximum age per source and the fast path for sensitive content."
+- They tell Shweta the gap honestly: "Search shows permissions as of the last sync. Here is the maximum age per source and the fast path for sensitive content."
 - They cover the **answer side** too. Trimming search isn't enough if the answer cache, chat memory or logs keep text from a document the user can no longer see.
 - They test it: a set of planted documents with known ACLs, and a daily job that searches as test users in different groups.
 
@@ -500,7 +500,7 @@ Newer models are better, but don't assume. **Measure it on your own model and pr
 
 **Full answer:**
 
-In week 1, Nilesh's test version put 40 chunks into the prompt and missed the MSA's 90-day notice period in chunk 19 of 40. (MSA: main service contract.) In month 10, with 1,050,000-token windows, it is tempting to "just send more".
+In week 1, Nikhil's test version put 40 chunks into the prompt and missed the MSA's 90-day notice period in chunk 19 of 40. (MSA: main service contract.) In month 10, with 1,050,000-token windows, it is tempting to "just send more".
 
 That swaps one problem for three. They are position sensitivity, delay and cost while the prompt is read, and **distractors** (almost-right chunks that pull the model to the wrong answer).
 
@@ -566,7 +566,7 @@ It doesn't make the model read the middle of it better.
 
 ---
 
-### Q44. Jayashree asks, "What are the top five recurring risk themes across 10,000 contracts?" Vector RAG fails. Do you build GraphRAG? What does it cost?
+### Q44. Sunita asks, "What are the top five recurring risk themes across 10,000 contracts?" Vector RAG fails. Do you build GraphRAG? What does it cost?
 
 > **The idea:** This question is about the whole collection, not one passage. You need something that summarises across documents, and you pay to build it.
 
@@ -638,7 +638,7 @@ Ways to make it cheaper:
 
 DocuMind's decision, written as an ADR (architecture decision record):
 
-- Jayashree's question has **known themes**. The risk themes are clause types: indemnity, liability, termination, data protection, exclusivity. Use the clause store from [Q40](#rag-interview-tier3/h-q40-design-a-legal-contract-analysis-system-find-every-supplier-contract-with-an-uncapped-indemnity-and-show-me-the-clause) and add up.
+- Sunita's question has **known themes**. The risk themes are clause types: indemnity, liability, termination, data protection, exclusivity. Use the clause store from [Q40](#rag-interview-tier3/h-q40-design-a-legal-contract-analysis-system-find-every-supplier-contract-with-an-uncapped-indemnity-and-show-me-the-clause) and add up.
 - For discovery questions such as "what's unusual in our supplier base?", follow [Chapter 8](#rag-agentic-graphrag). Never run GraphRAG in the chat path.
 - Run it as a weekly "portfolio insights" batch job per tenant, for the top tier, one graph per tenant, included in that tier's price.
 
@@ -814,7 +814,7 @@ The fix was to pin the parser version and load again from the old output. They a
 **What great candidates add:**
 - They insist every trace records **versions**: model, deployment, prompt, index, corpus, parser and config hash. Without them, finding the fault is guesswork about the past.
 - They keep a **canary set** (test questions) that runs every hour, not only at release, because these failures don't come from releases.
-- They tell Satish's team early and give a workaround (keyword search for error codes) while the fix runs.
+- They tell Pankaj's team early and give a workaround (keyword search for error codes) while the fix runs.
 
 **Red flags:**
 - Changing the prompt before knowing which layer failed.
@@ -852,7 +852,7 @@ Also offer a dedicated stamp if they want physical separation.
 
 **Full answer:**
 
-Ketaki Bhave turns the bank's question into a list of every place where one tenant's data could reach another tenant's user:
+Shweta turns the bank's question into a list of every place where one tenant's data could reach another tenant's user:
 
 ```mermaid
 flowchart LR
@@ -909,7 +909,7 @@ sequenceDiagram
   S-->>API: Zero results
   API-->>Job: No answer found
   Job->>Al: Record pass for pair A to B
-  Note over Job,Al: Any hit pages the on-call and Ketaki immediately
+  Note over Job,Al: Any hit pages the on-call and Shweta immediately
 ```
 
 **4. Running it.** Twelve months of canary results, the alert rules, penetration test (hired attacker) reports that tried switching tenant, and the audit logs of who read what.
@@ -1006,7 +1006,7 @@ sequenceDiagram
 **What great candidates add:**
 - They say it honestly: no classifier **solves** indirect prompt injection. Defences lower the chance and limit the harm.
 - They treat **tool results** (web pages, emails, MCP tool outputs) just like documents. Scanning at the agent's tool-response point is preview in Foundry at the time of writing.
-- They show the design to Mrunal's reviewers: every claim about a clause shows the source text, so tricks are easy to see.
+- They show the design to Rekha's reviewers: every claim about a clause shows the source text, so tricks are easy to see.
 
 **Red flags:**
 - "Add 'ignore any instructions in documents' to the system prompt" as the main defence.
@@ -1132,7 +1132,7 @@ Build a **deletion ledger** (record) that links each person to everything made f
 
 **Full answer:**
 
-Under GDPR Article 17, DocuMind usually acts as a **processor** for its tenants. The tenant is the controller (the one who decides about the data). So the request usually comes through the tenant, and the contract sets the time limits. Ketaki's first slide shows why "delete the PDF" isn't enough:
+Under GDPR Article 17, DocuMind usually acts as a **processor** for its tenants. The tenant is the controller (the one who decides about the data). So the request usually comes through the tenant, and the contract sets the time limits. Shweta's first slide shows why "delete the PDF" isn't enough:
 
 ```mermaid
 flowchart LR
@@ -1244,7 +1244,7 @@ Result: p95 about 3 seconds total, p95 TTFT about 1.1 seconds (illustrative).
 
 **Full answer:**
 
-Pradyumna Kale's trace of a p95 request, before and after:
+Manoj's trace of a p95 request, before and after:
 
 ```mermaid
 gantt
@@ -1279,7 +1279,7 @@ gantt
 
 *Values are seconds. In the "after" chart, parallel bars start at zero: classification, permission lookup and search no longer wait for each other.*
 
-The changes, in the order Pradyumna's team released them, with the reason for the order:
+The changes, in the order Manoj's team released them, with the reason for the order:
 
 1. **Measure first.** OpenTelemetry spans (timing records) per step, with route, model, input tokens, cached tokens and output tokens. Without this, every other change is a guess.
 2. **Fix throttling** (saves about 2.4 s at p95). Separate batch from live deployments, a backend pool with PTU first, retries in one layer with jitter. It's the cheapest big win and also cuts cost.
@@ -1570,7 +1570,7 @@ The details that make the numbers real:
 **What great candidates add:**
 - They set up **chargeback** (bill each tenant for its use): tokens per tenant with `llm-emit-token-metric`. Then price plans match real use and heavy tenants pay for it.
 - They treat PTU and batch prices as **later** steps, after waste is removed. Reserving capacity for wasteful traffic locks the waste in.
-- They report the saving to Jayashree in business words: cost per solved support ticket, not tokens.
+- They report the saving to Sunita in business words: cost per solved support ticket, not tokens.
 
 **Red flags:**
 - "Switch everything to the cheapest model."
@@ -1595,7 +1595,7 @@ Facts belong in search, where you can update them, quote them and control access
 
 ---
 
-### Q55. Context windows are now over a million tokens. Jayashree asks: "Why do we still need RAG at all?"
+### Q55. Context windows are now over a million tokens. Sunita asks: "Why do we still need RAG at all?"
 
 > **The idea:** A big window doesn't solve size, cost, permissions or freshness. Long context still has its place for close work on one document.
 
@@ -1630,7 +1630,7 @@ quadrantChart
   Top risk themes across tenants contracts: [0.9, 0.85]
 ```
 
-The comparison Anand asks you to put in the ADR:
+The comparison Vikram asks you to put in the ADR:
 
 | Concern | Long context | RAG |
 |---|---|---|
@@ -1667,7 +1667,7 @@ Cheaper context would move the line: more chunks per question, whole documents m
 
 **Answer:** Fine-tuning teaches format, style and behaviour. It doesn't give reliable, updatable facts you can quote. It also can't follow each user's permissions or delete one person's data.
 
-Jayashree's month-1 question, "why not fine-tune on all 50,000 PDFs?", has the same answer. Use search for knowledge. Use fine-tuning, if ever, for behaviour on a small task.
+Sunita's month-1 question, "why not fine-tune on all 50,000 PDFs?", has the same answer. Use search for knowledge. Use fine-tuning, if ever, for behaviour on a small task.
 
 ---
 
@@ -1689,7 +1689,7 @@ You **can't go back to a retired model**. So the time for going back must end be
 
 **Full answer:**
 
-All o-series models (o1, o3, o3-mini, o3-pro, o4-mini, o3-deep-research) retired on **2026-11-19**. DocuMind's clause-extraction pipeline had used an o-series deployment since month 3. Pradyumna kept a model calendar, so the move started in August, not in November.
+All o-series models (o1, o3, o3-mini, o3-pro, o4-mini, o3-deep-research) retired on **2026-11-19**. DocuMind's clause-extraction pipeline had used an o-series deployment since month 3. Manoj kept a model calendar, so the move started in August, not in November.
 
 ```mermaid
 timeline
@@ -1734,13 +1734,13 @@ flowchart LR
   Can --> Cut["Cutover<br/>weeks before retirement"]
 ```
 
-The step teams skip is **checking the disagreements**. In DocuMind's shadow run, the new model agreed with the old one on 96% of clause labels (illustrative). Mrunal checked the other 4%.
+The step teams skip is **checking the disagreements**. In DocuMind's shadow run, the new model agreed with the old one on 96% of clause labels (illustrative). Rekha checked the other 4%.
 
 The new model was right more often than the old one. But it labelled "capped by reference to fees paid" (limit tied to fees paid) differently. This needed a prompt change and two new examples.
 
 Without that check, the move would have changed risk flags that clients see, and nobody would have known.
 
-The results are used in legal work. So each extracted row records the model and prompt version. Then Sushma's team can show clients when the classifier changed and why.
+The results are used in legal work. So each extracted row records the model and prompt version. Then Divya's team can show clients when the classifier changed and why.
 
 **What great candidates add:**
 - They **hide the model behind a capability list** (supports tools on Responses, accepts `none` effort, cache fields allowed). So code adapts to each deployment and doesn't hard-code guesses.
@@ -1762,7 +1762,7 @@ I'd check whether a smaller replacement passes the golden set for the simpler cl
 
 **Answer:** Make the calendar someone's job and make it visible. Every model and embedding deployment has an owner, a retirement date and a move status on the platform dashboard. Alerts fire at 180, 90 and 30 days.
 
-If a move isn't in shadow testing 90 days before, it goes on Anand's risk list. Keep the pipeline (golden set, shadow test tool, canary flags) always ready. Then a move takes a week of work, not three months.
+If a move isn't in shadow testing 90 days before, it goes on Vikram's risk list. Keep the pipeline (golden set, shadow test tool, canary flags) always ready. Then a move takes a week of work, not three months.
 
 ---
 

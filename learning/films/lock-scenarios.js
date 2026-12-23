@@ -9,7 +9,7 @@ r: Names, birthdays, all visits. It's for a partner company. {sign Names, birthd
 j: That takes three minutes. And with a password, it's safe!
 p: People ask how much milk I need. I say a number. My notebook stays here. {table 🥛📒}
 @map a 🎬 Cinema > b 🔒 Road > c 🏢 Partner
-- Jyotsna is half right. A password protects the file on the road. {a>b file} {ok b}
+- Neha is half right. A password protects the file on the road. {a>b file} {ok b}
 - But then the partner opens it. Next year, it's still there. {b>c open} {hot c}
 - What you don't send can't get lost. {sign Not sent, not lost}
 @decide It's 10:20, and noon is near | ⏰

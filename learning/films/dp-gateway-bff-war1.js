@@ -3,7 +3,7 @@
   const T = window.LabFilm.people({});
   const WHO = ["raghunandan", "jyotsna", "phoolchand"];
   const stall = (d, extra = "", tea = true) => d.talk(d.stall(), WHO, { tea, extra: d.kettle() + extra });
-  // Phoolchand pours: a tilted kettle, a thin stream and a glass
+  // Gopal pours: a tilted kettle, a thin stream and a glass
   const pour = (d) => d.g("pour", 466, 292, `<g transform="rotate(-28)"><path d="M-26 0Q-32 -34 0 -36Q32 -34 26 0Z" fill="#b9bfc6"/><path d="M-25 -14L-46 -28l6 -5L-22 -24Z" fill="#a5acb4"/><path d="M-16 -36Q0 -62 16 -36" fill="none" stroke="#4a3020" stroke-width="5"/></g><path d="M-41 -12Q-50 8 -48 56" stroke="#c07a3c" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M-61 46h26l-4 30h-18z" fill="#fff"/><path d="M-58 55h20l-2 17h-16z" fill="#a85f2c"/>`, { c: "h" });
   // The quiet office of the shop in the evening, with one big sign
   const office = (d, sign) => `<rect width="640" height="400" fill="#4a4a6c"/><rect y="300" width="640" height="100" fill="#35324e"/>

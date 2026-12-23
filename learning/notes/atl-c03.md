@@ -76,35 +76,35 @@ These words describe the inside of one application.
 
 **Thursday, 11 June, 10:15. Naksha House, Bhopal.**
 
-Below the office, somebody is hitting a bicycle wheel with a hammer. Bhargavi Menon comes up the stairs. There are cat hairs all over her black jacket.
+Below the office, somebody is hitting a bicycle wheel with a hammer. Sarah comes up the stairs. There are cat hairs all over her black jacket.
 
-"You have a cat," says Tukaram Shinde. He's holding the back of an old radio.
+"You have a cat," says Suresh. He's holding the back of an old radio.
 
-"The office has one. Her name is Interest, because she grows every month." Bhargavi sighs. "The vet said one meal a day. So we put up notices, one in each room."
+"The office has one. Her name is Interest, because she grows every month." Sarah sighs. "The vet said one meal a day. So we put up notices, one in each room."
 
-"What do they say?" asks Gargi Vishwakarma.
+"What do they say?" asks Sunita.
 
 "The hall says once a day. The kitchen says twice. Accounts says *never feed the cat*. The meeting room says *poor cat, please feed her*."
 
 "And which one does the cat follow?"
 
-"All of them," says Bhargavi.
+"All of them," says Sarah.
 
 She is the product head. Vidya Loans gives loans to students, and they pay back a small part each month. If a part comes late, there's a late fee. On 1 June, that fee became kinder.
 
 "The old fee was ₹25 for each late day, up to ₹500," she says. "Now the first seven days are free. From day 8 it's ₹15 a day, up to ₹300. Two sentences. Do you know how long it took us to change two sentences?"
 
-"A week?" says Nachiket Pathak.
+"A week?" says Rohan.
 
 "Twenty-three working days."
 
-Nachiket opens his laptop so fast that his tea jumps. "You need clean architecture. Everywhere. I read about it on Monday."
+Rohan opens his laptop so fast that his tea jumps. "You need clean architecture. Everywhere. I read about it on Monday."
 
-"What did you read last Monday?" asks Gargi.
+"What did you read last Monday?" asks Sunita.
 
 "...Event sourcing."
 
-These are the numbers that Bhargavi brought.
+These are the numbers that Sarah brought.
 
 | Metric | Value |
 |---|---|
@@ -121,7 +121,7 @@ These are the numbers that Bhargavi brought.
 
 Auto-debit means that Vidya Loans asks the bank for the money. If there's not enough in the account, a night job asks again on day 4 and on day 12.
 
-Then Maitreyi Joshi asks her usual question. "You want it to be easy to change. How will we know?"
+Then Shweta asks her usual question. "You want it to be easy to change. How will we know?"
 
 Together they give the wish numbers.
 
@@ -131,13 +131,13 @@ Together they give the wish numbers.
 | a student asks for the fee in the app, at a counter or by auto-debit | give the same answer | 0 differences in a check of all late loans each night |
 | a developer changes the fee code | say within seconds if a known case is now wrong | all fee cases run in under 5 seconds, with no database |
 
-At the door, Bhargavi remembers something. "Oh, a small thing. A student sent us these on Tuesday."
+At the door, Sarah remembers something. "Oh, a small thing. A student sent us these on Tuesday."
 
 She shows two photos. A nursing student in Latur took them on the same morning. In the first, the app says: *4 days late. Fee: ₹0.* In the second, a message says: *₹100 late fee booked.*
 
-"Support gave the ₹100 back," says Bhargavi. "They say it's an old version of the app."
+"Support gave the ₹100 back," says Sarah. "They say it's an old version of the app."
 
-Gargi draws a small circle around the ₹100 with her carpenter's pencil, and says nothing. They agree to meet again in a week.
+Sunita draws a small circle around the ₹100 with her carpenter's pencil, and says nothing. They agree to meet again in a week.
 
 Later she'll call it the most expensive quiet week of her career.
 
@@ -262,7 +262,7 @@ The rule started on 1 June. Look at how quiet the first two weeks are.
 | 5 June | 30,000 parts are due. 4,200 aren't paid |
 | 9 June, 02:10 | The night job asks the bank again, on day 4. It gets the part from 840 students, and books a fee of ₹100 for each |
 | 9 June, 09:20 | A nursing student sends two photos. Support gives back ₹100 and closes the case |
-| 11 June | Bhargavi's first visit to Naksha House |
+| 11 June | Sarah's first visit to Naksha House |
 | 17 June, 02:10 | The night job asks again, on day 12. It gets the part from 420 more students, and books ₹300 for each |
 | 17 June, by 18:00 | 96 messages about fees. One is from a father who has made a table |
 | 18 June, 10:00 | The team from Naksha House sits in the war room in Indore |
@@ -275,21 +275,21 @@ In the meeting room, under the notice *poor cat, please feed her*, lies Interest
 ```plaintext
 #fees-do-not-match                                       Thursday 18 June
 
-bhargavi.m     10:02  96 students. every one has two numbers from us
-gargi.v        10:03  which number is right?
-bhargavi.m     10:04  the app. day 4 is free, day 12 is 75 rupees
-lopamudra.b    10:06  and who wrote the 300 in the ledger? who owns that number?
-bhargavi.m     10:07  the service calculates fees. I've seen the code
-lopamudra.b    10:09  the service didn't write this row. it says "nightly_agent"
-tukaram.s      10:10  who wakes up when nightly_agent breaks?
-bhargavi.m     10:11  nobody. it has never broken
-tukaram.s      10:11  that's what my radio said, too
-maitreyi.j     10:13  its tests are green, too
-dhananjay.r    10:15  it runs again tonight at 02:10. 380 students
-nachiket.p     10:17  I can change the numbers in the job by lunch
-gargi.v        10:18  you can. how many places will know the rule then?
-nachiket.p     10:19  more than one. but all correct
-gargi.v        10:19  like the four notices, on the day you wrote them
+sarah          10:02  96 students. every one has two numbers from us
+sunita         10:03  which number is right?
+sarah          10:04  the app. day 4 is free, day 12 is 75 rupees
+nisha          10:06  and who wrote the 300 in the ledger? who owns that number?
+sarah          10:07  the service calculates fees. I've seen the code
+nisha          10:09  the service didn't write this row. it says "nightly_agent"
+suresh         10:10  who wakes up when nightly_agent breaks?
+sarah          10:11  nobody. it has never broken
+suresh         10:11  that's what my radio said, too
+shweta         10:13  its tests are green, too
+manoj          10:15  it runs again tonight at 02:10. 380 students
+rohan          10:17  I can change the numbers in the job by lunch
+sunita         10:18  you can. how many places will know the rule then?
+rohan          10:19  more than one. but all correct
+sunita         10:19  like the four notices, on the day you wrote them
 ```
 
 ### You decide
@@ -318,7 +318,7 @@ Which program wrote the wrong fee? And, more useful, why did everybody miss it?
 
 ### Step 1 · Ask the ledger who wrote what
 
-Lopamudra Basu groups the fees of June by the program that booked them.
+Nisha groups the fees of June by the program that booked them.
 
 ```sql
 SELECT booked_by,
@@ -347,7 +347,7 @@ Two programs agree. The third follows the old rule: 4 × ₹25 and 12 × ₹25. 
 
 ### Step 2 · Search for the rule, not for its name
 
-In May the team searched for "late fee". Maitreyi searches for the numbers instead.
+In May the team searched for "late fee". Shweta searches for the numbers instead.
 
 ```bash
 $ grep -rniE --exclude="*test*" "late.?fee" db jobs service web | cut -d: -f1 | sort -u
@@ -367,7 +367,7 @@ web/src/PayLate.tsx:63:   Math.min(Math.max(days - 7, 0) * 15, 300)
 
 ### Step 3 · Ask why the tests were green
 
-"Each of them has tests," says Maitreyi. "So I read what the tests believe."
+"Each of them has tests," says Shweta. "So I read what the tests believe."
 
 ```python
 # jobs/nightly_agent/test_rules.py
@@ -383,7 +383,7 @@ The test is green because the code does what the test says. The test says the ol
 
 Support had a reason to believe this. Of the 96 students who wrote, 68 had an old version of the app. That's 71%.
 
-Dhananjay Rao asks a boring question. "And how many of *all* our students have the old version?"
+Manoj asks a boring question. "And how many of *all* our students have the old version?"
 
 It's 70%. So the old version is just as common among the people who had no trouble.
 
@@ -391,7 +391,7 @@ There's a second hint. The app showed ₹0, and ₹0 was *right*. The old rule c
 
 ### Step 4 · Count the homes of every rule
 
-Is the fee a special case? Nachiket lists the rules that Bhargavi can name from memory, and looks for all their copies.
+Is the fee a special case? Rohan lists the rules that Sarah can name from memory, and looks for all their copies.
 
 | Rule | Screen | Service | SQL | Night job | Homes |
 |---|---|---|---|---|---|
@@ -433,7 +433,7 @@ The father with the table answers with a corrected table.
 
 Now the design. It takes three of the nine developers four weeks.
 
-**1. Ask which inside each module needs.** Gargi draws two lines: how many rules a module has, and how often they change.
+**1. Ask which inside each module needs.** Sunita draws two lines: how many rules a module has, and how often they change.
 
 ```mermaid
 quadrantChart
@@ -455,9 +455,9 @@ quadrantChart
 - **Applications** have 31 different forms and steps, with little shared logic. Each becomes a slice.
 - **The college list and the statements** stay as they are: a query and a page.
 
-"So we don't use clean architecture everywhere?" asks Nachiket. He sounds like a boy who must give back a bicycle.
+"So we don't use clean architecture everywhere?" asks Rohan. He sounds like a boy who must give back a bicycle.
 
-"Where would it hurt you to have a wrong rule?" asks Gargi. "Put it there."
+"Where would it hurt you to have a wrong rule?" asks Sunita. "Put it there."
 
 **2. Write the rule once, as plain code.** No database, no web, no clock. Even the old rule stays, because old loans still need it.
 
@@ -559,7 +559,7 @@ def test_fee_cases():
         assert collect.quote("L-1", paid) == collect.charge("L-1", paid) == fee
 ```
 
-Bhargavi isn't a developer, but she reads the cases and finds one that's missing: a student who pays *early*.
+Sarah isn't a developer, but she reads the cases and finds one that's missing: a student who pays *early*.
 
 > **Wait, why this?** Why not keep the rule once in the *database*, as a procedure? Everybody calls the database anyway.
 >
@@ -588,7 +588,7 @@ flowchart TD
 
 ### Did it work?
 
-Three months later, Maitreyi goes back to the scenarios from the first day.
+Three months later, Shweta goes back to the scenarios from the first day.
 
 | Measure | Before | After |
 |---|---|---|
@@ -662,28 +662,28 @@ Two friends build a website for local news in their town. They've read three boo
 
 **Thursday, 1 October, 16:00. Naksha House.**
 
-Bhargavi is back with a flat parcel. She puts it on Gargi's table.
+Sarah is back with a flat parcel. She puts it on Sunita's table.
 
 "The bank asked us for a new fee rule last week," she says. "It went live on the third day. Nobody stayed late."
 
-"So," says Nachiket, "what's the best inside for an application?" Then he answers himself, because he can't wait. "It depends."
+"So," says Rohan, "what's the best inside for an application?" Then he answers himself, because he can't wait. "It depends."
 
 He's already looking for a coin.
 
-"Finish the sentence," says Gargi, "and keep your rupee."
+"Finish the sentence," says Sunita, "and keep your rupee."
 
 "It depends on the rules. Many rules, and a mistake hurts: a core with ports. Many small features that share little: slices. It only saves and shows: a script, and go home early."
 
-Gargi puts the lid back on the jar. It's the first time since spring. Then the team writes the new page.
+Sunita puts the lid back on the jar. It's the first time since spring. Then the team writes the new page.
 
 > **The inside of one application.** Four ways to sort code: by layer, by core and edge, by feature, or not at all.
 > *Fits:* choose for each module, never once for the whole system.
 > *Costs:* a core costs files and patience. Layers cost discipline. Slices cost tidying.
 > *Remember:* a rule needs one home and one name. Then it can have as many doors as you like.
 
-"And the parcel?" asks Tukaram.
+"And the parcel?" asks Suresh.
 
-Bhargavi opens it. It's a framed notice from the accounts room. The old words are gone. Now it says, in neat writing: *About the cat: please ask the notice in the hall.*
+Sarah opens it. It's a framed notice from the accounts room. The old words are gone. Now it says, in neat writing: *About the cat: please ask the notice in the hall.*
 
 "Three of the four say this now," she says. "And the hall has the only rule. Once a day."
 
@@ -691,7 +691,7 @@ Bhargavi opens it. It's a framed notice from the accounts room. The old words ar
 
 "She has lost a kilo. She isn't speaking to any of us."
 
-Tukaram hangs the notice next to the Atlas.
+Suresh hangs the notice next to the Atlas.
 
 His phone rings. It's a man from Rajkot, and he's shouting, because there seems to be a party behind him. He sells shop software to grocers. His fourteen developers have voted. They want microservices, all of them, by Christmas. "But first," he says, "can you explain why a change in my credit book stops my till?"
 

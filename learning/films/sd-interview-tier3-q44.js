@@ -37,7 +37,7 @@
           ${d.g("empty", 250, 130, d.phone("ph", 0, 0, d.text(0, 6, "empty", { size: 24, fill: "#5b6470" }), { s: 0.75 }), { c: "h" })}
           ${d.sign("changes", 430, 250, "Changes tonight: ?", { size: 22 })}`,
         lines: [
-          { say: "Tonight there's a worldwide sale. Nikhil keeps the site running." },
+          { say: "Tonight there's a worldwide sale. Suresh keeps the site running." },
           { say: "Suddenly, every test call to West Europe fails. Buyers there see an empty page.", gap: 0.6, do: (s) => { s.hide("we"); s.show("empty"); s.cam(340, 140, 1.25); } },
           { by: "nikhil", say: "It's quiet over there. Not the nice kind of quiet.", gap: 0.8, do: (s) => { s.cam(190, 240, 1.35); s.move("tea", -14, 6); } },
           { say: "Nobody touched anything tonight. Or did somebody?", gap: 0.8, do: (s) => { s.cam(); s.show("changes"); } },
@@ -53,7 +53,7 @@
           { say: "The guide asks each region again and again: are you well?", gap: 0.8, do: (s) => { s.send([[320, 140], [320, 250]], { t: "well?" }); s.send([[320, 250], [320, 140]], { t: "yes", fill: "#c9f2d6", wait: 1100 }); s.send([[320, 140], [110, 250]], { t: "well?", wait: 2000, stop: true }); } },
           { say: "And one region keeps the list of the stock.", do: (s) => { s.show("stock"); s.on("we", "hot"); } },
         ] },
-      { name: "Tanay's idea", draw: (d) => `${room(d)}${torchAt(d, "torch", 316, 316)}
+      { name: "Rohan's idea", draw: (d) => `${room(d)}${torchAt(d, "torch", 316, 316)}
           ${d.g("beams", 316, 170, [-64, -32, 0, 32, 64].map((r) => `<g transform="rotate(${r})"><path d="M-4 40L-18 -110H18L4 40Z" fill="#ffd54a" opacity=".5"/></g>`).join(""), { c: "h" })}
           ${d.g("move", 0, 0, stage(d, "dark", 150, 86, false, 0.65) + stage(d, "bright", 370, 86, true, 0.65) + `<path d="M212 46H300" stroke="#5b4a7a" stroke-width="7" stroke-linecap="round"/><path d="M290 32L312 46L290 60Z" fill="#5b4a7a"/>`, { c: "h" })}
           ${d.g("full", 370, 88, [-42, -26, -10, 6, 22, 38].map((x, k) => tiny(x, k % 2 * 8, ["#c96f4a", "#5c6f9e", "#4f7a55"][k % 3])).join("") + [-34, -16, 2, 20, 34].map((x, k) => tiny(x, 24, ["#b0812f", "#7d5a94"][k % 2])).join(""), { c: "h" })}`,
@@ -113,7 +113,7 @@
         lines: [
           { by: "tanay", say: "One leader, clear roles. And ask: is it us?", do: (s) => s.show("l1") },
           { by: "tanay", say: "Move people, check the data, and don't hurry back.", do: (s) => s.show("l2") },
-          { say: "If you never practised, you only hope. Tanay has a new battery now. And he tested it.", gap: 0.8, do: (s) => { s.show("l3", "beam"); } },
+          { say: "If you never practised, you only hope. Rohan has a new battery now. And he tested it.", gap: 0.8, do: (s) => { s.show("l3", "beam"); } },
           { say: "That's the story in three minutes. The full answer is on the page.", do: (s) => s.cam(320, 200, 1.04) },
         ] },
     ] };

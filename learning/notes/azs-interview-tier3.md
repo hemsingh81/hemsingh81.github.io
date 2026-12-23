@@ -41,9 +41,9 @@ The questions are grouped into five parts:
 
 ## How principal-level Azure answers differ
 
-A senior engineer knows how to set up a service. A principal knows **which services belong together, where their limits meet, and what happens where they join**. Kaustubh Dhavale, HorizonCloud's CTO, says it like this when he interviews architects:
+A senior engineer knows how to set up a service. A principal knows **which services belong together, where their limits meet, and what happens where they join**. Vikram, HorizonCloud's CTO, says it like this when he interviews architects:
 
-> **Kaustubh:** "Anyone can draw Front Door, a container platform and a database. I want to hear where that drawing breaks at twenty times the traffic. Which bill doubles? Which of those boxes is Microsoft retiring next year?"
+> **Vikram:** "Anyone can draw Front Door, a container platform and a database. I want to hear where that drawing breaks at twenty times the traffic. Which bill doubles? Which of those boxes is Microsoft retiring next year?"
 
 | Area | Senior answer | Principal answer |
 |---|---|---|
@@ -77,7 +77,7 @@ Interviewers at this level usually look for four things:
 1. **Joining services:** did you use the right service for each job, and say why the second choice lost?
 2. **Detail when asked:** when the interviewer pushes on one box, can you go down to the SKU, the setting, the policy or the KQL query?
 3. **Currency:** do you know what is retiring (Azure Cache for Redis, Purview data governance, Front Door classic) and what replaced it?
-4. **Communication:** could Pushpa Hardikar, the CEO, follow the first two minutes? Could Mangesh Ingle, the developer, build from the last ten?
+4. **Communication:** could Sunita, the CEO, follow the first two minutes? Could Amit, the developer, build from the last ten?
 
 Each question below has a **Short answer** and a **Full answer** with HorizonCloud diagrams and key settings. Then come **What great candidates add**, **Red flags**, and two or three **Interviewer follow-ups** with answers.
 
@@ -102,7 +102,7 @@ Split the data layer by how it is used. Use **Cosmos DB** for shopping carts (ma
 
 **Full answer:**
 
-First ask for clear numbers, because "20×" means different things at each layer. Using Manasi Gore's traffic data, you split the illustrative 40,000 requests a second at peak:
+First ask for clear numbers, because "20×" means different things at each layer. Using Nisha's traffic data, you split the illustrative 40,000 requests a second at peak:
 
 | Traffic type | Share | Requests/s at peak | Where it should be served |
 |---|---|---|---|
@@ -261,7 +261,7 @@ The first action is always to protect checkout. Then find the cause.
 
 ---
 
-### Q40. Sanika Barve wants every PaaS service in the estate to be private by default: no public endpoints, no surprise internet egress. Design it, including DNS and outbound traffic.
+### Q40. Shweta wants every PaaS service in the estate to be private by default: no public endpoints, no surprise internet egress. Design it, including DNS and outbound traffic.
 
 > **The idea:** Private means handling three paths together: traffic coming in, name lookup and traffic going out.
 
@@ -380,7 +380,7 @@ The query result goes to a workbook, and each finding opens a ticket automatical
 
 ---
 
-### Q41. Pushpa wants Horizon Shop to stay up through the loss of a whole region. Design multi-region active-active for the web tier and the data.
+### Q41. Sunita wants Horizon Shop to stay up through the loss of a whole region. Design multi-region active-active for the web tier and the data.
 
 > **The idea:** Running in two regions is easy for stateless web servers and hard for data. Decide for each data store what you can afford to lose.
 
@@ -393,7 +393,7 @@ Then state the honest RPO and RTO (data you can lose and time to recover) for ea
 
 **Full answer:**
 
-Start with this question to Pushpa: "When a region fails, what is the worst thing customers may see?" For carts, a missing last item is fine. For orders, losing a confirmed order is not fine, and selling the same last unit twice is not fine either. These answers decide the data design.
+Start with this question to Sunita: "When a region fails, what is the worst thing customers may see?" For carts, a missing last item is fine. For orders, losing a confirmed order is not fine, and selling the same last unit twice is not fine either. These answers decide the data design.
 
 | Data | Write model | Conflict handling | Region-loss RPO, illustrative |
 |---|---|---|---|
@@ -434,7 +434,7 @@ The check must be honest but not too sensitive. If it fails every time the share
 
 **Writes to the one-writer store.** The West Europe stamp writes orders across regions to the UK South primary. This adds delay to checkout only (reads stay local, from the geo-secondary copy or a named replica). The failover group gives a fixed listener name, so the connection string does not change after failover.
 
-**Failover decision.** For SQL, use a **customer-managed** failover policy (you decide), started by your runbook. Automatic failover sounds nice. But a copy that is updated later may be behind, and making it the primary means accepting that loss. A person makes that decision: the incident commander, using rules that Kaustubh approved in advance.
+**Failover decision.** For SQL, use a **customer-managed** failover policy (you decide), started by your runbook. Automatic failover sounds nice. But a copy that is updated later may be behind, and making it the primary means accepting that loss. A person makes that decision: the incident commander, using rules that Vikram approved in advance.
 
 ```mermaid
 sequenceDiagram
@@ -472,7 +472,7 @@ az cosmosdb update -g rg-horizon-shop-prod-uks -n cosmos-horizon-shop \
 **What great candidates add:**
 - They check what this means for **data residency** (where data must stay). If EU customers' orders must stay in the EU (Q55), a primary in UK South is the wrong place for them. A cleaner design is **stamps split by geography**: EU customers live in West Europe and UK customers in UK South. Each has its own primary, plus a disaster recovery copy in another region where the rules allow.
 - They count the **hidden regional dependencies**: Key Vault, the container registry, App Configuration, the identity provider and the CI pipeline (build system). A stamp that downloads images from a registry in the failed region cannot scale.
-- They point out that **traffic between zones is free** (since May 2024), but traffic between regions is billed. So many writes across regions appear on Jeevan Pawaskar's cost report.
+- They point out that **traffic between zones is free** (since May 2024), but traffic between regions is billed. So many writes across regions appear on Ashok's cost report.
 
 **Red flags:**
 - "Writes in several regions for everything." With last-writer-wins on stock, you sell more than you have, and nobody notices.
@@ -497,7 +497,7 @@ I would do the maths by hand with the published SLAs. I would not give a number 
 
 ---
 
-### Q42. After a connection string turned up in a public repository, Kaustubh wants "zero secrets everywhere". Design it for apps, pipelines, data services and the few third-party APIs that only accept keys.
+### Q42. After a connection string turned up in a public repository, Vikram wants "zero secrets everywhere". Design it for apps, pipelines, data services and the few third-party APIs that only accept keys.
 
 > **The idea:** The safest secret is one that doesn't exist. Use identities where you can, and lock away only what you must keep.
 
@@ -512,7 +512,7 @@ Azure Policy then blocks key-based login, so it cannot come back.
 
 **Full answer:**
 
-Start with a list. Sanika's scan found 41 secrets across HorizonCloud. You sort each one:
+Start with a list. Shweta's scan found 41 secrets across HorizonCloud. You sort each one:
 
 | Secret today | Replace with | Then switch off |
 |---|---|---|
@@ -721,7 +721,7 @@ stateDiagram-v2
 
 **Answer:** Record your plan before the call. Write a `payment_attempt` row with a unique reference and status `SENT`. Then call, then update the row.
 
-If the message arrives again and there is a `SENT` row with no result, **ask** the provider about your reference before you try again. If you cannot ask the provider either, that is a supplier risk to tell Kaustubh about.
+If the message arrives again and there is a `SENT` row with no result, **ask** the provider about your reference before you try again. If you cannot ask the provider either, that is a supplier risk to tell Vikram about.
 
 In rare cases, the system can then charge customers twice.
 
@@ -748,7 +748,7 @@ Azure Media Services was retired in 2024. So Azure has no service of its own for
 
 **Full answer:**
 
-Manasi estimates illustrative numbers: 400 hours of new video a month, 60,000 learners, and busy evenings in two time zones. Most of the cost is in **delivery**, not storage. So the number to protect is the cache hit rate (the share served from cache).
+Nisha estimates illustrative numbers: 400 hours of new video a month, 60,000 learners, and busy evenings in two time zones. Most of the cost is in **delivery**, not storage. So the number to protect is the cache hit rate (the share served from cache).
 
 ```mermaid
 flowchart LR
@@ -837,7 +837,7 @@ How you protect segment addresses at the edge depends on what Front Door support
 A common pattern is this: the Playback API makes a personal manifest for each user with segment paths that cannot be guessed. Premium courses also use DRM.
 
 **What great candidates add:**
-- They treat **egress cost** (data sent out) as the main bill. They set a target cache hit ratio (above 95% for segments), with a dashboard that Jeevan watches.
+- They treat **egress cost** (data sent out) as the main bill. They set a target cache hit ratio (above 95% for segments), with a dashboard that Ashok watches.
 - They use **GZRS** for renditions only if the loss of a region would otherwise stop playback. ZRS plus converting again from the mezzanine is cheaper and often enough.
 - They keep **metadata** (course, chapters, captions) in Learn's PostgreSQL database, and **media** in Blob. So search and progress tracking never touch the media store.
 
@@ -862,7 +862,7 @@ Event Grid is good at sending the event on. The queue is good at holding the wor
 
 ---
 
-### Q45. Jeevan reports the Azure bill grew 70% in a year. Pushpa asks you to cut it by 40% without breaking any SLA. How?
+### Q45. Ashok reports the Azure bill grew 70% in a year. Sunita asks you to cut it by 40% without breaking any SLA. How?
 
 > **The idea:** Make costs visible before you cut them. Start with safe savings, and check that service targets still hold.
 
@@ -877,7 +877,7 @@ Each action has an owner, an estimate and a way back. A 40% cut is usually possi
 
 **Full answer:**
 
-Start with where the money goes. This is Jeevan's illustrative split of £1.2 million a year:
+Start with where the money goes. This is Ashok's illustrative split of £1.2 million a year:
 
 ```mermaid
 pie title HorizonCloud annual Azure spend, illustrative
@@ -890,7 +890,7 @@ pie title HorizonCloud annual Azure spend, illustrative
   "Other" : 2
 ```
 
-Then set the safety rule. Rasika Patwardhan's SLO dashboard (availability and delay for each user journey, with error budgets, the allowed failures) becomes the gate. If a saving uses up the error budget faster, you undo it. Pushpa needs to hear this sentence, because it turns "cut costs" from a risk into a process.
+Then set the safety rule. Ritu's SLO dashboard (availability and delay for each user journey, with error budgets, the allowed failures) becomes the gate. If a saving uses up the error budget faster, you undo it. Sunita needs to hear this sentence, because it turns "cut costs" from a risk into a process.
 
 **The actions, by risk and size** (all savings are illustrative):
 
@@ -958,7 +958,7 @@ Usage
 
 **Interviewer follow-up:** *Engineering teams say cost is not their job. How do you change that?*
 
-**Answer:** Show each team its own bill every week, in the tools they already use, with the cost per unit of their product. Give them a small target and freedom to choose how. Jeevan runs a monthly review where each team presents one saving and one risk. Seeing the cost changes behaviour faster than orders do.
+**Answer:** Show each team its own bill every week, in the tools they already use, with the cost per unit of their product. Give them a small target and freedom to choose how. Ashok runs a monthly review where each team presents one saving and one risk. Seeing the cost changes behaviour faster than orders do.
 
 **Interviewer follow-up:** *Finance wants the 40% this quarter. You think 25% is safe this quarter and 40% by the next. What do you say?*
 
@@ -988,7 +988,7 @@ Each wave has a practice run, a switch time, a way back and a week of extra supp
 
 **Full answer:**
 
-Nine months is not enough to rewrite 120 VMs. Pretending that it is enough is the well-known failure. For four weeks, Rasika runs discovery with **Azure Catalyst** (formerly Azure Migrate), which records what depends on what and how much is really used. The illustrative result:
+Nine months is not enough to rewrite 120 VMs. Pretending that it is enough is the well-known failure. For four weeks, Ritu runs discovery with **Azure Catalyst** (formerly Azure Migrate), which records what depends on what and how much is really used. The illustrative result:
 
 | Group | VMs | Target | Why |
 |---|---|---|---|
@@ -1080,7 +1080,7 @@ The right answer here is the one that is finished by month 9.
 
 ---
 
-### Q47. Manasi wants a Horizon Insights assistant that answers staff questions from contracts, HR policies and finance reports in SharePoint and ADLS. Each person must only see answers from documents they're allowed to open. Design it on Microsoft Foundry and Foundry IQ (Azure AI Search).
+### Q47. Nisha wants a Horizon Insights assistant that answers staff questions from contracts, HR policies and finance reports in SharePoint and ADLS. Each person must only see answers from documents they're allowed to open. Design it on Microsoft Foundry and Foundry IQ (Azure AI Search).
 
 > **The idea:** An assistant must not read what the user can't open. So check permissions when it searches, not in the prompt.
 
@@ -1137,7 +1137,7 @@ sequenceDiagram
 
 For HR and finance, this gap matters, so add two controls. Index permissions again often for sensitive libraries. And **post-filter** the citations: before you show them, check the user's live access to the top documents.
 
-Enforcing Microsoft Purview sensitivity labels in Search is still in **preview** (`2026-11-01-preview`). So do not promise it to Sanika as a production control.
+Enforcing Microsoft Purview sensitivity labels in Search is still in **preview** (`2026-11-01-preview`). So do not promise it to Shweta as a production control.
 
 **Model and API.** Use the v1 API path (`/openai/v1/`) and the **Responses API**. The Assistants API and "On Your Data" are retired. Current model families are GPT-6.x and GPT-5.6.
 
@@ -1185,7 +1185,7 @@ The permission filter still applies to each query. I would start with plain hybr
 
 ---
 
-### Q48. Manasi must choose a data platform for Horizon Insights: Microsoft Fabric or Azure Databricks. The sources are Azure SQL, Cosmos DB and clickstream events. Users are analysts in Power BI and three data scientists. Recommend one, or both.
+### Q48. Nisha must choose a data platform for Horizon Insights: Microsoft Fabric or Azure Databricks. The sources are Azure SQL, Cosmos DB and clickstream events. Users are analysts in Power BI and three data scientists. Recommend one, or both.
 
 > **The idea:** Choose by who uses the platform and what work they do. If you use both, keep one copy of the data.
 
@@ -1227,7 +1227,7 @@ quadrantChart
   Finance reporting: [0.1, 0.2]
 ```
 
-**Why Fabric here.** Mirroring Azure SQL and Cosmos DB into OneLake removes most of the pipelines that Mangesh would otherwise write. The source publishes changes as often as every 15 seconds. Clickstream goes through an **Eventstream** into an Eventhouse (a store for event data).
+**Why Fabric here.** Mirroring Azure SQL and Cosmos DB into OneLake removes most of the pipelines that Amit would otherwise write. The source publishes changes as often as every 15 seconds. Clickstream goes through an **Eventstream** into an Eventhouse (a store for event data).
 
 Note: Eventstreams deliver at least once, so remove duplicates by event ID. Analysts query through the SQL analytics endpoint and Power BI's Direct Lake. The three data scientists can use Fabric notebooks on the same Delta tables.
 
@@ -1281,7 +1281,7 @@ I would show the item, the owner and the fix. If it keeps happening, I would mov
 ---
 ## Part D · Retirements and shared platforms
 
-### Q49. HorizonCloud has five Azure Cache for Redis instances: three Premium, one per product, and two Standard dev caches. Microsoft is retiring the service, and Manasi needs a semantic cache. Write the plan.
+### Q49. HorizonCloud has five Azure Cache for Redis instances: three Premium, one per product, and two Standard dev caches. Microsoft is retiring the service, and Nisha needs a semantic cache. Write the plan.
 
 > **The idea:** A retirement is a move with a deadline. List what you have, build the new one beside it, then switch.
 
@@ -1310,7 +1310,7 @@ timeline
   2028-09-30 : Basic, Standard and Premium retire
 ```
 
-**Step 1, make a list with a purpose.** For each cache, Rasika's team records the tier, size, clustering and persistence (saving to disk). They also record geo-replication, modules used (RediSearch, RedisJSON) and client libraries. The most important question is: **can the data be built again?**
+**Step 1, make a list with a purpose.** For each cache, Ritu's team records the tier, size, clustering and persistence (saving to disk). They also record geo-replication, modules used (RediSearch, RedisJSON) and client libraries. The most important question is: **can the data be built again?**
 
 | Cache | Holds | Rebuildable? | Migration approach |
 |---|---|---|---|
@@ -1401,7 +1401,7 @@ Purview **data security and compliance** (sensitivity labels, DLP, audit, DSPM f
 
 **Full answer:**
 
-Sanika and Manasi need different answers. So start with a map of what HorizonCloud really uses:
+Shweta and Nisha need different answers. So start with a map of what HorizonCloud really uses:
 
 | Capability in use | Purview component | Status | Target |
 |---|---|---|---|
@@ -1467,7 +1467,7 @@ For those, I would keep a data flow register, owned by the data protection offic
 
 **Answer:** Some of the governance work is wasted, but not the thinking. The glossary, domains, owners and quality rules are the hard part, and they move across as written definitions. I would also ask the Microsoft account team what help to migrate and what business options exist.
 
-That is a talk for Kaustubh and the buying team, not a technical one.
+That is a talk for Vikram and the buying team, not a technical one.
 
 > 🔗 **Deep dive:** what the retirement means and where to move is covered in [Data contracts, quality, governance and FinOps](#de-quality-governance/h-purview-data-governance-is-retiring-what-it-means-and-where-to-move). The governance service summary is in [Identity, secrets, security posture and governance](#azs-security).
 
@@ -1578,7 +1578,7 @@ sequenceDiagram
 
 **Interviewer follow-up:** *Finance wants a monthly AI bill for each team. Where does it come from?*
 
-**Answer:** From the token metrics that the gateway sends, with team and model labels. They are added up in Application Insights, and Jeevan's report joins them to the price list. Provisioned capacity is shared. So I would split its fixed cost by each team's share of the tokens served by the PTU.
+**Answer:** From the token metrics that the gateway sends, with team and model labels. They are added up in Application Insights, and Ashok's report joins them to the price list. Provisioned capacity is shared. So I would split its fixed cost by each team's share of the tokens served by the PTU.
 
 **Interviewer follow-up:** *A team wants to call Claude models through the same gateway. Can it?*
 
@@ -1682,7 +1682,7 @@ Data collection rule transformations remove health check noise before the data i
 
 **Interviewer follow-up:** *Teams complain that the new alerts wake them at night for nothing. What do you change?*
 
-**Answer:** Check each noisy alert with the question "would a user notice?". Turn resource alerts into tickets. Keep burn-rate alerts as calls (pages) to on-call staff. Require a runbook for every alert that pages. Review the noise every week with Rasika until each team gets only a few pages a week.
+**Answer:** Check each noisy alert with the question "would a user notice?". Turn resource alerts into tickets. Keep burn-rate alerts as calls (pages) to on-call staff. Require a runbook for every alert that pages. Review the noise every week with Ritu until each team gets only a few pages a week.
 
 **Interviewer follow-up:** *How does this help the cost programme in Q45?*
 
@@ -2054,7 +2054,7 @@ sequenceDiagram
   participant ARM as Azure Resource Manager
   participant Hub as Connectivity hub
   Dev->>Repo: Pull request, new subscription pay-prod, CIDR from IPAM, budget, owners
-  Repo->>Repo: Review by Rasika and Sanika, policy checks in CI
+  Repo->>Repo: Review by Ritu and Shweta, policy checks in CI
   CI->>ARM: Create subscription via billing alias, move to mg-horizon-pay
   CI->>ARM: Deploy spoke VNet, UDR to firewall, private DNS links
   CI->>Hub: Peer spoke to hub
@@ -2085,7 +2085,7 @@ module paySub 'br/public:avm/ptn/lz/sub-vending:0.4.0' = {
 **Current tools.** The classic ALZ-Bicep repository is deprecated and is archived on 2027-02-16. The AVM-based accelerators are the defaults for both Bicep and Terraform. If HorizonCloud uses Terraform, note that AzureRM 5.x (GA July 2026) no longer registers resource providers automatically. So the vending module must register them.
 
 **What great candidates add:**
-- They treat the landing zone as a **product with a promise (SLA)**. It gives a new subscription in one day, with a written request form and a named platform owner (Rasika).
+- They treat the landing zone as a **product with a promise (SLA)**. It gives a new subscription in one day, with a written request form and a named platform owner (Ritu).
 - They plan **day 2** (running it after setup): policy exemptions with end dates, a monthly compliance review, and the observability baseline from Q52 applied automatically.
 - They keep **dev** in the same hierarchy with lighter policies, so developers do not need the sandbox for everything. But test data that looks like card data is banned there.
 

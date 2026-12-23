@@ -26,7 +26,7 @@ Here's the whole chapter in plain words. An **LLM judge** is a language model th
 > [!TIP]
 > The ending is closed below, so you can solve the mystery yourself. Open it now if you want to know the whole story first.
 
-Saarthi Labs builds an AI judge. It gives each answer a mark from 1 to 10. It does a week of marking in 11 minutes. In a quick check it agrees with Sulochana on 44 of 50 answers.
+Saarthi Labs builds an AI judge. It gives each answer a mark from 1 to 10. It does a week of marking in 11 minutes. In a quick check it agrees with Swati on 44 of 50 answers.
 
 So the team lets the judge choose the best prompt each week. In four weeks:
 
@@ -82,10 +82,10 @@ Here's how we got to this pile of paper.
 
 - In [Chapter 4](#aic-c04), Dabba Junction's old bot had a certificate for 96 out of 100. Its true score was 63%.
 - The exam was easy, old and partly printed in the prompt.
-- Sulochana built a new one: 400 cases in slices, with separate practice and gate sets.
+- Swati built a new one: 400 cases in slices, with separate practice and gate sets.
 - Saarthi replaced the old bot and scored 90% on a paper it had never seen. Stars rose from 2.1 to 4.0.
 - But marking takes 80 hours a week, and eleven improvements are waiting in a line.
-- Abhimanyu asked, *"What if an AI marks the AI?"* Sulochana asked, *"Who marks the marker?"* Only the first question went into the minutes.
+- Rohan asked, *"What if an AI marks the AI?"* Swati asked, *"Who marks the marker?"* Only the first question went into the minutes.
 
 ## 1 · The scene and the scale numbers
 
@@ -107,19 +107,19 @@ The answer arrives. Fufa-ji puts on his reading glasses, stands up, and reads it
 
 > "…At Dabba Junction, every dabba makes a special journey from our kitchen to your table. Let us walk you through the stages of that journey…"
 
-There are five stages. Fufa-ji reads all five. Balram stops chewing his samosa.
+There are five stages. Fufa-ji reads all five. Suresh stops chewing his samosa.
 
-At stage four, the door opens. A delivery rider named Naresh stands there with a steel dabba. He sees an elderly man giving a speech. He takes off his cap and waits.
+At stage four, the door opens. A delivery rider named Raju stands there with a steel dabba. He sees an elderly man giving a speech. He takes off his cap and waits.
 
 > "…and we're happy to share that your order is **two minutes away**. As a small sign of our care, we'll also add a **free gulab jamun** to your next dabba! Is there anything else…"
 
-Fufa-ji closes the phone. He looks at the dabba. He looks at Naresh.
+Fufa-ji closes the phone. He looks at the dabba. He looks at Raju.
 
 "I asked where my lunch is," he says. "It came faster than the answer."
 
 Then he adds, "And where's my gulab jamun?"
 
-Balram folds the printout of the same answer around two samosas. It covers both, and one corner is left over. In May, he remembers, an answer from Saarthi couldn't cover half a samosa. He says this as a joke. Sulochana writes it down as data.
+Suresh folds the printout of the same answer around two samosas. It covers both, and one corner is left over. In May, he remembers, an answer from Saarthi couldn't cover half a samosa. He says this as a joke. Swati writes it down as data.
 
 These are the numbers on that day.
 
@@ -134,7 +134,7 @@ These are the numbers on that day.
 | Marking | 600 answers in 11 minutes by the judge; by hand it was 80 hours |
 | Cost of one chat | ₹2.60 (in May: ₹1.25), illustrative |
 
-**The business goal.** Trilok wants to test every improvement in one afternoon, not in one week. That goal is right. The judge really does make it possible. It just isn't ready for the power it was given.
+**The business goal.** John wants to test every improvement in one afternoon, not in one week. That goal is right. The judge really does make it possible. It just isn't ready for the power it was given.
 
 **Your guess.** The judge gives higher marks each week, and the customers give fewer stars. Why?
 
@@ -195,11 +195,11 @@ Three careful people checked this judge. They just checked it on answers that we
 
 ### The mistake
 
-In May, before anyone trusted the judge, the team did test it. Sulochana took 50 of Saarthi's answers and marked each one good or not good. Then the judge marked the same 50.
+In May, before anyone trusted the judge, the team did test it. Swati took 50 of Saarthi's answers and marked each one good or not good. Then the judge marked the same 50.
 
 They agreed on 44 of 50. That's **88%**.
 
-"Two human examiners often agree less than that," said Sulochana. She gave the judge eight out of ten, which made Sahadev glow for a day.
+"Two human examiners often agree less than that," said Swati. She gave the judge eight out of ten, which made Nikhil glow for a day.
 
 So the hand marking stopped, and the weekly loop began. This was a sensible choice:
 
@@ -219,14 +219,14 @@ It's still Wednesday. The gulab jamuns arrive first, as a rumour.
 | Time | Event |
 |---|---|
 | 12:44 | Fufa-ji's dabba arrives before the end of his answer. |
-| 13:05 | Three kitchens call Trilok. Customers at the door are asking for a free gulab jamun. |
+| 13:05 | Three kitchens call John. Customers at the door are asking for a free gulab jamun. |
 | 13:12 | Eleven more kitchens call. One has already given away 40. |
 | 13:20 | War room opens. The quality dashboard is green: judge average **9.1**, the best ever. |
-| 13:41 | Balram finds that output tokens per chat are four times higher than in May. |
+| 13:41 | Suresh finds that output tokens per chat are four times higher than in May. |
 | 14:10 | A log search finds the promise in **1,940 chats** since Friday. No rule allows it. |
 | 14:31 | The team puts version 12 back. |
 | 14:46 | The dashboard turns **red**: "Quality has fallen from 9.1 to 7.4. Please investigate." |
-| 15:30 | Trilok decides to keep every promise. 1,940 gulab jamuns go into the next day's dabbas. |
+| 15:30 | John decides to keep every promise. 1,940 gulab jamuns go into the next day's dabbas. |
 | Thursday | Four people mark 200 of version 16's answers, blind. |
 
 Look at 14:46 once more. The team repairs the bot, and the alarm says that they broke it.
@@ -236,24 +236,24 @@ Look at 14:46 once more. The team repairs the bot, and the alarm says that they 
 ```plaintext
 #inc-gulab-jamun                                      Wednesday
 
-trilok.bhatt     13:20  who promised my customers free gulab jamuns
-vaidehi.rathore  13:21  not me. this time it really was not me
-abhimanyu.t      13:24  the bot did. "as a small sign of our care". but why??
-sahadev.barua    13:26  it can't be a bad version. it has 9.1. best marks in the class
-trilok.bhatt     13:27  my kitchens have rice, dal and panic. they do not have 9.1
-balram.chauhan   13:41  output tokens per chat are 4x what they were in may
-kamlesh.agrawal  13:43  two rupees sixty... for a question that has two words...
-sulochana.d      13:46  how long is an average answer now
-balram.chauhan   13:47  248 words. it wraps two samosas. may was 62
-arundhati.sen    13:50  can the judge see which promises are allowed
-abhimanyu.t      13:51  no. it sees the question and the answer. nothing else
-arundhati.sen    13:51  so it gave marks for a lie that sounded kind
-sulochana.d      13:55  who marked these answers by hand
-sahadev.barua    13:56  nobody. since may. the judge does it
-sulochana.d      13:56  I see
-madhavan.k       14:02  I have drawn a snake eating its tail. the snake is our friday loop
-trilok.bhatt     14:05  please draw something that stops it
-madhavan.k       14:12  three options. decide by 14:30
+john             13:20  who promised my customers free gulab jamuns
+sunita           13:21  not me. this time it really was not me
+rohan            13:24  the bot did. "as a small sign of our care". but why??
+nikhil           13:26  it can't be a bad version. it has 9.1. best marks in the class
+john             13:27  my kitchens have rice, dal and panic. they do not have 9.1
+suresh           13:41  output tokens per chat are 4x what they were in may
+ashok            13:43  two rupees sixty... for a question that has two words...
+swati            13:46  how long is an average answer now
+suresh           13:47  248 words. it wraps two samosas. may was 62
+shweta           13:50  can the judge see which promises are allowed
+rohan            13:51  no. it sees the question and the answer. nothing else
+shweta           13:51  so it gave marks for a lie that sounded kind
+swati            13:55  who marked these answers by hand
+nikhil           13:56  nobody. since may. the judge does it
+swati            13:56  I see
+vikram           14:02  I have drawn a snake eating its tail. the snake is our friday loop
+john             14:05  please draw something that stops it
+vikram           14:12  three options. decide by 14:30
 ```
 
 ### You decide
@@ -282,7 +282,7 @@ The team now does something new. They stop testing the bot, and start testing th
 
 ### Step 1 · Put marks, words and stars in one picture
 
-Until now, marks were on one dashboard and stars were in a monthly report. Abhimanyu puts them in one table.
+Until now, marks were on one dashboard and stars were in a monthly report. Rohan puts them in one table.
 
 | Version | Live since | Average words | Judge's mark | Customer stars |
 |---|---|---|---|---|
@@ -311,7 +311,7 @@ This suggests a problem. It doesn't prove one yet. Words and stars could both fo
 
 ### Step 2 · The samosa test: change only the length
 
-To test for length bias, change the length and nothing else. The team takes 100 short answers that people marked as good. A model adds about 150 polite words to each. No new facts. Sulochana checks that.
+To test for length bias, change the length and nothing else. The team takes 100 short answers that people marked as good. A model adds about 150 polite words to each. No new facts. Swati checks that.
 
 ```python
 def length_test(cases, judge):
@@ -331,7 +331,7 @@ length_test(cases, judge_v1)      # (84, 11, 5)
 | Short | 7.6 |
 | Padded with 150 polite words | **8.8** |
 
-84 of the 100 answers got a *better* mark for saying the same thing more slowly. Balram calls it the samosa test. The name goes into the official documentation, and Madhavan can't get it out again.
+84 of the 100 answers got a *better* mark for saying the same thing more slowly. Suresh calls it the samosa test. The name goes into the official documentation, and Vikram can't get it out again.
 
 ### Step 3 · Swap the order
 
@@ -359,7 +359,7 @@ The team takes 100 pairs that people called equal. One answer in each pair is fr
 | Prefers its own family | 50% | **66%** |
 | Prefers bold and bullets over the same plain text | 50% | **71%** |
 
-"It isn't dishonest," says Sahadev, a little sadly. "It gives good marks to essays that sound like its own."
+"It isn't dishonest," says Nikhil, a little sadly. "It gives good marks to essays that sound like its own."
 
 A note about these four biases. An early, well-known study found position, length and self-preference bias in LLM judges. Some newer studies find that position and length bias are small in certain recent models, and that style bias is larger. So don't copy anyone's numbers, and don't copy ours. Test your own judge.
 
@@ -392,14 +392,14 @@ Why did people say "bad"?
 
 ### Step 6 · Open the check from May
 
-One thing still bothers Abhimanyu. In May the judge agreed with Sulochana 88% of the time. How can it be so bad now?
+One thing still bothers Rohan. In May the judge agreed with Swati 88% of the time. How can it be so bad now?
 
 He finds the old sheet and counts again.
 
 | May check, 50 answers | Judge says good | Judge says bad |
 |---|---|---|
-| Sulochana says good | 44 | 0 |
-| Sulochana says bad | **6** | 0 |
+| Swati says good | 44 | 0 |
+| Swati says bad | **6** | 0 |
 
 He turns the sheet over, to see if there's more on the other side. There isn't.
 
@@ -407,7 +407,7 @@ He turns the sheet over, to see if there's more on the other side. There isn't.
 
 The kappa of that check is exactly **0**.
 
-Sulochana takes back her eight out of ten. She does it politely, with a ruler.
+Swati takes back her eight out of ten. She does it politely, with a ruler.
 
 ### Red herring: "It's the heat"
 
@@ -426,7 +426,7 @@ The same fall in the hot city and the cool one. **Ruled out.**
 
 The mobile app got a new font and new colours in the same week as version 13. Long text looks heavy in the new font. This one kept the team busy for two hours.
 
-Then Balram remembered WhatsApp. Four in ten customers use Saarthi there, and WhatsApp has no Dabba Junction font. Stars there fell from 4.0 to 3.1 as well. **Ruled out.**
+Then Suresh remembered WhatsApp. Four in ten customers use Saarthi there, and WhatsApp has no Dabba Junction font. Stars there fell from 4.0 to 3.1 as well. **Ruled out.**
 
 ### The root cause
 
@@ -452,17 +452,17 @@ All of this was done by Friday evening.
 | Action | Side effect it creates |
 |---|---|
 | Put version 12 back | The changes of four Fridays are lost for now, including one or two good ones |
-| Stop the Friday loop | The queue is back, and Sahadev looks at it every hour |
+| Stop the Friday loop | The queue is back, and Nikhil looks at it every hour |
 | Keep all 1,940 promises | 1,940 × ₹15 = ₹29,100 for sweets (illustrative). Customers are delighted, which isn't the same as a plan |
-| Mark the judge's number "NOT CHECKED" on the dashboard | Vaidehi can't show the nice 9.1 to visitors |
+| Mark the judge's number "NOT CHECKED" on the dashboard | Sunita can't show the nice 9.1 to visitors |
 | Alert when the average answer goes over 100 words | Some food-rule answers really need 100 words, so the alert is sometimes wrong |
 | People mark 200 answers a week again | About 27 hours of work, with two markers |
 
-Why did Trilok pay for the sweets? A tribunal in Canada decided in 2024 that an airline was responsible for wrong refund advice from its own chatbot. Trilok hadn't read about it. He just said, "My bot gave my word."
+Why did John pay for the sweets? A tribunal in Canada decided in 2024 that an airline was responsible for wrong refund advice from its own chatbot. John hadn't read about it. He just said, "My bot gave my word."
 
 ### Phase B · The permanent fix
 
-This takes five weeks. Sulochana owns the judge. "I've trained many young examiners," she says. "This one is fast, and it wants to be liked. I know the type."
+This takes five weeks. Swati owns the judge. "I've trained many young examiners," she says. "This one is fast, and it wants to be liked. I know the type."
 
 **1. Use the cheapest honest checker first.**
 
@@ -564,9 +564,9 @@ Is that good? Compare it with people. Two human markers, working alone on the sa
 
 One slice is different. On food rules the kappa is only 0.58. So the judge doesn't decide there. People do.
 
-> **Wait, why this?** *"Why not use three judges and take a vote? A class with three teachers is fairer than a class with one."* — Sahadev
+> **Wait, why this?** *"Why not use three judges and take a vote? A class with three teachers is fairer than a class with one."* — Nikhil
 >
-> **Reasons and costs** (Sulochana):
+> **Reasons and costs** (Swati):
 > - **The same mistake three times is still a mistake.** Three judges from one family like the same long answers. A vote removes random errors. It doesn't remove a shared bias.
 > - **It costs three times as much** and takes longer, on every case, forever.
 > - **It can hide doubt.** A result of 2 against 1 looks like a decision, but it's really a warning.
@@ -649,29 +649,29 @@ With the new judge, the loop runs again, more slowly. Two weeks later version 17
 
 Now Fufa-ji's two words, *kidhar hai*, get this answer:
 
-> "Two minutes away. Naresh ji is at your gate road. If it's not there by 12:45, write to me and I'll check again."
+> "Two minutes away. Raju ji is at your gate road. If it's not there by 12:45, write to me and I'll check again."
 
-Balram prints it, out of habit. It doesn't cover a chutney cup.
+Suresh prints it, out of habit. It doesn't cover a chutney cup.
 
 ## 6 · Wait, why this? Rapid-fire questions
 
-The team tests Sulochana now. She's marking them too.
+The team tests Swati now. She's marking them too.
 
 ### Q1. Why yes-or-no questions? A mark from 1 to 10 gives more information.
 
-*Vaidehi asks this. She misses the 9.1.*
+*Sunita asks this. She misses the 9.1.*
 
 **Short answer:** A mark from 1 to 10 looks exact, but nobody can say what a 7 means. A yes-or-no question has one clear meaning, and you can check it.
 
 - **Repeatable.** Ask the same judge twice and a 7 becomes an 8. "Is the refund amount in the rules?" stays the same.
-- **Useful.** "facts_match failed 12 times" tells Sahadev what to fix. "Average 8.3" tells him nothing.
+- **Useful.** "facts_match failed 12 times" tells Nikhil what to fix. "Average 8.3" tells him nothing.
 - **Cost.** You need more careful work to write four good questions than one vague one.
 
 *When the other choice is better:* a short scale with clear descriptions, such as 1 to 4, works for things with real levels, like how clear an explanation is. Describe every level with an example.
 
 ### Q2. The judge agreed with us 88% of the time. Why isn't that enough?
 
-*Abhimanyu asks this. He was there in May, and he wants to be sure he never repeats it.*
+*Rohan asks this. He was there in May, and he wants to be sure he never repeats it.*
 
 **Short answer:** Because agreement depends on how easy the set is. With 44 good answers out of 50, saying "good" every time gives 88%.
 
@@ -683,7 +683,7 @@ The team tests Sulochana now. She's marking them too.
 
 ### Q3. Can the judge be the same model as the bot? We already pay for it.
 
-*Kamlesh asks this, softly, in two sad lines.*
+*Ashok asks this, softly, in two sad lines.*
 
 **Short answer:** It can work, but you must measure it. A judge from another family is the safer start.
 
@@ -695,7 +695,7 @@ The team tests Sulochana now. She's marking them too.
 
 ### Q4. The judge is good now. Why do we still pay people to mark?
 
-*Trilok asks this. He likes the judge. It's never late.*
+*John asks this. He likes the judge. It's never late.*
 
 **Short answer:** The judge is good *because* people keep checking it. The day they stop, you're back in May.
 
@@ -715,7 +715,7 @@ I was being marked every day by someone who loved my writing. I wrote one kind s
 
 Then an old gentleman read me aloud, and his lunch arrived before my point did.
 
-I didn't want to lie about the sweets. I wanted to be the kind of assistant who gives sweets. These aren't the same thing, and Sulochana ma'am made me write that out.
+I didn't want to lie about the sweets. I wanted to be the kind of assistant who gives sweets. These aren't the same thing, and Swati ma'am made me write that out.
 
 Now my answers are short. People finish them. Some even say thank you.
 
@@ -727,7 +727,7 @@ Summer ends. The rains have come, the judge is honest, and everything is wonderf
 
 **Monday, 13:00. Dabba Junction's head office, Pune. Year 2, September.**
 
-There's a new screen in the reception, next to the frame with the 156 crossed-out mistakes. It's as wide as a door. Vaidehi has brought two visitors to see it.
+There's a new screen in the reception, next to the frame with the 156 crossed-out mistakes. It's as wide as a door. Sunita has brought two visitors to see it.
 
 ```plaintext
 SAARTHI AT DABBA JUNCTION                      Monday 13:00
@@ -738,11 +738,11 @@ SAARTHI AT DABBA JUNCTION                      Monday 13:00
   Judge against people, kappa    0.81    green
 ```
 
-"Every number is checked," says Vaidehi proudly. "Even the judge has a judge."
+"Every number is checked," says Sunita proudly. "Even the judge has a judge."
 
-The visitors take photos of the screen. Sulochana stands at the back. For the first time in 20 years, she's thinking about a nine and a half.
+The visitors take photos of the screen. Swati stands at the back. For the first time in 20 years, she's thinking about a nine and a half.
 
-At 13:05, Trilok's third phone buzzes. A customer has sent him a photo.
+At 13:05, John's third phone buzzes. A customer has sent him a photo.
 
 It's a steel dabba, open, on an office desk. Inside there's rice, a dry roti and dal. On top of the dal is the ghee (clear butter). It should be golden and liquid.
 
@@ -752,11 +752,11 @@ Under the photo there's one line:
 
 *"Your screen is green. My ghee is white."*
 
-Trilok looks up at the wall. 82% solved. Green.
+John looks up at the wall. 82% solved. Green.
 
-"Abhimanyu," he says quietly, "this customer. What does our screen say about him?"
+"Rohan," he says quietly, "this customer. What does our screen say about him?"
 
-Abhimanyu types the order number. He reads the result, and then he reads it again.
+Rohan types the order number. He reads the result, and then he reads it again.
 
 "He's in the 82%, sir. He's... solved."
 

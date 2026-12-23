@@ -35,12 +35,12 @@ Chapter 2 tells the story behind these numbers: [Choosing and evaluating your Cl
 
 It is the same Monday, and there are two whiteboards.
 
-- Above the print shop, Pranav has drawn three columns. He wrote "FRIDAY" in red at the top.
-- Twelve floors up at ApexBank, Madhav's whiteboard has six gates on the left side. Shalini has already signed two of them. There is also a six-week Gantt chart (a schedule drawn as bars) that nobody may erase.
+- Above the print shop, Vikram has drawn three columns. He wrote "FRIDAY" in red at the top.
+- Twelve floors up at ApexBank, Manoj's whiteboard has six gates on the left side. Shweta has already signed two of them. There is also a six-week Gantt chart (a schedule drawn as bars) that nobody may erase.
 
 The models and tools are the same. The two questions are very different. This page holds the methods both of them used.
 
-> **Aha!** On Monday Pranav texted you: "I need to choose something by Friday." Madhav booked six weeks. Both were right. **The size of the test should match the cost of a wrong choice.** For SwiftLaunch, changing later means changing one environment variable (a setting on the machine). For ApexBank, it means a new security review, a new contract review and changes on 650 laptops.
+> **Aha!** On Monday Vikram texted you: "I need to choose something by Friday." Manoj booked six weeks. Both were right. **The size of the test should match the cost of a wrong choice.** For SwiftLaunch, changing later means changing one environment variable (a setting on the machine). For ApexBank, it means a new security review, a new contract review and changes on 650 laptops.
 
 ## The options at a glance
 
@@ -114,7 +114,7 @@ This comparison is not perfect. Some dishes work with only one supplier. For exa
 
 | Job | Who starts it | Harness | Model served by |
 |---|---|---|---|
-| Ojas adds retry handling to the webhook | A developer | Claude Code in his terminal | Anthropic API |
+| Vivek adds retry handling to the webhook | A developer | Claude Code in his terminal | Anthropic API |
 | Every SwiftLaunch PR gets a first review | A PR event | Claude Code GitHub Action | Anthropic API |
 | ApexBank's on-call agent checks a 3 a.m. alert | An alert | Agent SDK on Container Apps | Foundry, behind APIM |
 
@@ -196,7 +196,7 @@ flowchart LR
 
 <details><summary>Answer</summary>
 
-Only if nobody can name a backup control. People sign in through APIM with Entra, but the server behind it stores an API key for Anthropic. Shalini could accept that with conditions:
+Only if nobody can name a backup control. People sign in through APIM with Entra, but the server behind it stores an API key for Anthropic. Shweta could accept that with conditions:
 
 - the key is in Key Vault;
 - the key is changed regularly;
@@ -251,7 +251,7 @@ Give 2 or 4 when an option is between two descriptions.
 
 ### Worked scorecard: SwiftLaunch
 
-Pranav compared three options in one week. Tara ran the golden tasks.
+Vikram compared three options in one week. Ritu ran the golden tasks.
 
 - **A**: Claude Code, with the Anthropic API directly
 - **B**: Claude Code, through Claude in Microsoft Foundry
@@ -279,17 +279,17 @@ All three passed SwiftLaunch's gates.
 
 This is how A's total works: (8×4 + 8×5 + 12×4 + 6×3 + 2×2 + 2×2 + 2×1 + 4×3 + 18×4 + 20×5 + 10×5 + 8×4) ÷ 5 = 414 ÷ 5 = **82.8**.
 
-**The reasons, in Pranav's words:**
+**The reasons, in Vikram's words:**
 
 - **A and B are a tie.** 2.8 points out of 100 is smaller than the error in anyone's judgement. Both use the same Claude Code harness with the same `CLAUDE.md`, skills and hooks. So daily work is the same.
 - **A wins on time to value.** You need no Azure Marketplace subscription, no model deployments and no role setup. You also get every Claude Platform feature on day 1 (Code Review, Managed Agents, the newest models).
-- **B wins on everything a future large customer will ask about:** Entra sign-in, processing in Azure, private networking. So we don't throw B away. Tara writes the Foundry environment variables into the guide for new staff. Then changing is a one-line change.
+- **B wins on everything a future large customer will ask about:** Entra sign-in, processing in Azure, private networking. So we don't throw B away. Ritu writes the Foundry environment variables into the guide for new staff. Then changing is a one-line change.
 - **C scored lowest on context and governance.** SwiftLaunch's rules are in Claude Code files (`CLAUDE.md`, settings, hooks, skills). The Copilot coding agent has its own way to give instructions and settings (check GitHub's docs). So the team would keep two sets. It stays an option for very small issues.
 - **Decision: use A now, keep B ready.** We recorded it as a one-page ADR (Architecture Decision Record).
 
 > **Aha!** When two totals are within about five points, the scorecard tells you something important: **with your weights, the options are equal.** Do not use a decimal to break the tie. Use **how easy it is to undo** and **how fast you get value**.
 
-**Testing how much the weights matter.** Weights show a situation, and situations change. Suppose SwiftLaunch gets its first large customer (Chapter 9). Pranav changes the weights:
+**Testing how much the weights matter.** Weights show a situation, and situations change. Suppose SwiftLaunch gets its first large customer (Chapter 9). Vikram changes the weights:
 
 | | Security | Residency | Identity | Network | Governance | Cost | Developer experience | Ecosystem | Lock-in |
 |---|---|---|---|---|---|---|---|---|---|
@@ -329,7 +329,7 @@ ApexBank's six-week bake-off compared four options:
 | G5 · Every call logged with identity | Pass | Pass | Partial | Partial |
 | G6 · Contract review | Pass, after reviewing Anthropic's terms and DPA as well as Microsoft's | Pass | Pending | Pending |
 
-Only **P** passes all gates. Madhav still scored all four. The board wanted to see that the gates did not hide a much better option.
+Only **P** passes all gates. Manoj still scored all four. The board wanted to see that the gates did not hide a much better option.
 
 | Criterion | Weight | P · Foundry + APIM | Q · Direct + APIM | R · Copilot agent | S · Managed Agents |
 |---|---|---|---|---|---|
@@ -364,19 +364,19 @@ quadrantChart
   S Managed Agents: [0.63, 0.25]
 ```
 
-**The reasons, as Madhav showed them to Girish:**
+**The reasons, as Manoj showed them to Sandeep:**
 
 - **P passes every gate and is best on every control criterion.** Prompts stay in Azure. Entra signs in people and pipelines. APIM gives token limits and team billing. Azure Monitor keeps the audit records. Spend counts towards the MACC.
 - **P loses a point on ecosystem.** Azure-hosted deployments do not accept the Files API, code execution, API Agent Skills or programmatic tool calling. Managed Agents is not offered on Foundry. None of this stops Claude Code itself.
-- **"Hosted on Azure" does not end the contract work.** Anthropic still runs the model and is an independent data processor. So Rekha and Shalini also approved Anthropic's terms.
+- **"Hosted on Azure" does not end the contract work.** Anthropic still runs the model and is an independent data processor. So Rekha and Shweta also approved Anthropic's terms.
 - **Q is technically strong but fails the bank's gates.** It is the backup if a future need justifies an exception to the rules. An example is Fable 5.2 outside preview.
 - **R and S** score lower on governance. Their controls are outside ApexBank's managed settings and gateway. S is also not ZDR-eligible unless you host it.
 - **Rekha's conditions for approval:** fix model deployments to named versions (no automatic updates). Add them to the list of models. Run an eval suite on every model or settings change ([Chapter 12](#agentic-evals)).
-- **Shalini's conditions:** access only through the gateway, managed settings with bypass mode off, and MCP servers allowed by a central list ([Chapter 9](#agentic-enterprise)).
+- **Shweta's conditions:** access only through the gateway, managed settings with bypass mode off, and MCP servers allowed by a central list ([Chapter 9](#agentic-enterprise)).
 
 > **Enterprise tip:** Show the scorecard **and** the gate table to all engineers. Some developers wanted option Q. They accept P much more easily when they see why Q failed. A gate that the CISO can name removed it, not someone's favourite supplier.
 
-> **Mini-challenge:** ApexBank's P scored 4, not 5, on cost per merged PR. Bhavna says it should be 5 "because it's MACC-eligible". Is she right?
+> **Mini-challenge:** ApexBank's P scored 4, not 5, on cost per merged PR. Seema says it should be 5 "because it's MACC-eligible". Is she right?
 
 <details><summary>Answer</summary>
 
@@ -420,7 +420,7 @@ With less time, you only measure how new it feels. With more time, the products 
 
 | Phase | SwiftLaunch (about 2 weeks) | ApexBank (6 weeks) |
 |---|---|---|
-| **Frame** | Day 1: gates, weights and 20 golden tasks from the last three months of PRs | Week 1: Shalini and Rekha sign the gates. The architecture board agrees the weights. 30 golden tasks. A starting measure of DORA metrics and review time. |
+| **Frame** | Day 1: gates, weights and 20 golden tasks from the last three months of PRs | Week 1: Shweta and Rekha sign the gates. The architecture board agrees the weights. 30 golden tasks. A starting measure of DORA metrics and review time. |
 | **Set up** | Day 2: the same `CLAUDE.md`, settings and MCP servers for every option. Budget limits on. | Week 2: fixed Foundry deployments. APIM with token limits. MCP servers on Container Apps. Managed settings on trial laptops. Logs to Azure Monitor. |
 | **Golden tasks** | Days 3–5: every task three times per option, headless | Weeks 3–4: every task three times per option, on build servers with limited network |
 | **Real-work pilot** | Week 2: two engineers per option on real tasks | Weeks 3–5: the 40 trial engineers (Payments and Platform) use option P and record problems |
@@ -445,7 +445,7 @@ gantt
   ADR and sign-offs :a6, after a5, 7d
 ```
 
-> **Small team tip:** SwiftLaunch kept the bake-off fair with one rule: **the same settings everywhere.** If one option gets a better `CLAUDE.md`, you are testing Nupur's writing, not the tools.
+> **Small team tip:** SwiftLaunch kept the bake-off fair with one rule: **the same settings everywhere.** If one option gets a better `CLAUDE.md`, you are testing Pooja's writing, not the tools.
 
 > **Check the limits:** a bake-off measures this month's products on this month's code. Models and harnesses change, so the result is true only for that date. The golden tasks are what you keep. A bake-off also can't measure problems that appear only at large size, such as tired reviewers across 650 engineers. For that you need the launch measurements in [Chapter 10](#agentic-change-roi).
 
@@ -517,7 +517,7 @@ The trap exists to catch exactly this. In a real pipeline, those variables could
 | Turns, total time and time to first token | Headless JSON output, OpenTelemetry events, gateway logs | Speed and efficiency |
 | Tokens and cost per task | Headless JSON output; `claude_code.token.usage` and `claude_code.cost.usage` (an estimate); gateway token metrics. Compare with the bill. | Used for cost per merged PR |
 | Tool-error rate and permission questions per hour | OpenTelemetry `tool_result` and `tool_decision` events | Reliability, and how often people are interrupted |
-| Change size and files changed | `git diff --stat` | Can a person review it? Chirag's 41 files would show here. |
+| Change size and files changed | `git diff --stat` | Can a person review it? Amit's 41 files would show here. |
 | Human acceptance | Two reviewers who don't know which option made it: merge as it is, merge after edits, or reject | Shows what a pass rate can't see |
 | Review time per PR | PR times in GitHub or Azure Repos | The real slow point ([Chapter 10](#agentic-change-roi)) |
 | Rework and revert rate | Fix commits within 7 days; undone changes within 30 | Quality after merge |
@@ -625,7 +625,7 @@ fully loaded cost per PR  = cost per merged PR
 
 ### Example 1: one SwiftLaunch feature PR, bottom-up
 
-Ojas adds retry handling to the payment webhook. He uses `opusplan` (Opus plans, Sonnet does the work). CI runs a Claude review.
+Vivek adds retry handling to the payment webhook. He uses `opusplan` (Opus plans, Sonnet does the work). CI runs a Claude review.
 
 | Step | Model | Input tokens | Output tokens | Cost |
 |---|---|---|---|---|
@@ -658,7 +658,7 @@ pie title One merged PR at SwiftLaunch, illustrative rate
 
 > **Aha!** For most teams, **people's time costs much more than tokens**. If SwiftLaunch cuts tokens by 30%, it saves about $1.50 per PR. If it cuts review time by 30%, it saves over $11. You can do that with smaller PRs, better specs and a good AI first review. So improve ease of review and reduce rework first. Improve tokens second.
 
-> **Mini-challenge:** in month 3, SwiftLaunch spends $780 on tokens (illustrative) and merges 150 PRs. Twenty of them are undone within 30 days. What is the cost per merged PR? Which number is fairer to show Pranav?
+> **Mini-challenge:** in month 3, SwiftLaunch spends $780 on tokens (illustrative) and merges 150 PRs. Twenty of them are undone within 30 days. What is the cost per merged PR? Which number is fairer to show Vikram?
 
 <details><summary>Answer</summary>
 
@@ -668,7 +668,7 @@ $780 ÷ 150 = **$5.20** per merged PR. If you count only PRs that stayed merged:
 
 ### Example 3: ApexBank's monthly chargeback, top-down
 
-Bhavna takes one month of token numbers for each team from the APIM gateway:
+Seema takes one month of token numbers for each team from the APIM gateway:
 
 | Team | Sonnet 5.5 (in / out, millions) | Opus 5.5 (in / out, millions) | Token cost |
 |---|---|---|---|
@@ -680,7 +680,7 @@ Bhavna takes one month of token numbers for each team from the APIM gateway:
 
 Then add the cost of running the platform: APIM, MCP servers on Container Apps, dynamic sessions, and Log Analytics data. In this example it is **$4,000** for the month. Take your own number from Azure Cost Management.
 
-Bhavna splits the shared costs ($1,090 + $4,000 = $5,090) by each team's share of merged PRs:
+Seema splits the shared costs ($1,090 + $4,000 = $5,090) by each team's share of merged PRs:
 
 | Team | Merged PRs | Own tokens | Share of shared costs | Total | Cost per merged PR |
 |---|---|---|---|---|---|
@@ -689,7 +689,7 @@ Bhavna splits the shared costs ($1,090 + $4,000 = $5,090) by each team's share o
 | Core banking | 250 | $3,160 | 15.625% → $795.31 | $3,955.31 | **$15.82** |
 | **All** | **1,600** | **$11,620** | **$5,090** | **$16,710** | **$10.44** |
 
-> **Watch out!** Core banking's $15.82 is not waste. Old code needs more context and more planning with Opus ([Chapter 13](#agentic-legacy)). A simple ranking of teams by cost punishes the hardest work. Bhavna starts with **showback** (teams see their numbers). She moves to **chargeback** (teams pay) only when everyone trusts the data.
+> **Watch out!** Core banking's $15.82 is not waste. Old code needs more context and more planning with Opus ([Chapter 13](#agentic-legacy)). A simple ranking of teams by cost punishes the hardest work. Seema starts with **showback** (teams see their numbers). She moves to **chargeback** (teams pay) only when everyone trusts the data.
 
 > **Check the limits:** splitting shared costs by merged PRs is simple and easy to explain. But it is a choice, not a fact. Splitting by tokens would give Payments more of the shared cost. Splitting by number of people would give Cards more. Choose one rule, publish it, and don't change it in the middle of the year.
 
@@ -849,7 +849,7 @@ Project and local settings **can't** set `defaultMode` to `auto` or `bypassPermi
 - **A test database with real data.** A copy of production is production data. The answer to Q2 is "no", whatever the database is called.
 - **Limits that are too high.** A budget per run that is a hundred times the normal cost is not a real limit. Set limits a few times above a normal run, using bake-off data.
 
-> **Mini-challenge:** Chirag wants `bypassPermissions` for a CI job. It runs in a new container, has `--max-turns` and `--max-budget-usd`, and opens a PR for review. The container also has a read-only connection string for a copy of the production database, "for realistic tests". Follow the tree.
+> **Mini-challenge:** Amit wants `bypassPermissions` for a CI job. It runs in a new container, has `--max-turns` and `--max-budget-usd`, and opens a PR for review. The container also has a read-only connection string for a copy of the production database, "for realistic tests". Follow the tree.
 
 <details><summary>Answer</summary>
 
@@ -1037,7 +1037,7 @@ Events include `PreToolUse`, `PostToolUse`, `UserPromptSubmit`, `Stop`, `Subagen
 path=$(jq -r '.tool_input.file_path // empty')
 case "$path" in
   *apps/api/src/payments/*)
-    echo "Payments code needs Ojas's review: describe the change in the PR instead." >&2
+    echo "Payments code needs Vivek's review: describe the change in the PR instead." >&2
     exit 2 ;;
 esac
 exit 0
@@ -1147,7 +1147,7 @@ Because the bank can't trade this rule. As a weight, a very nice developer exper
 
 </details>
 
-**2.** SwiftLaunch's A scores 82.8 and B scores 80.0. What should Pranav do with that 2.8-point gap?
+**2.** SwiftLaunch's A scores 82.8 and B scores 80.0. What should Vikram do with that 2.8-point gap?
 
 <details><summary>Answer</summary>
 

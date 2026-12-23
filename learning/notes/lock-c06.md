@@ -71,27 +71,27 @@ Many of these words are used as if they meant the same. They don't.
 
 **Saturday 13 June 2026, 19:27. The entrance hall of Rang Manch, an open-air theatre near Lucknow.**
 
-For once, nobody calls. The team is already there. Gopinath of Pothi Bazaar has sent them six tickets, to say thank you. He was so proud that he put a photo on the page of his shop: a novel, a glass of tea and the six tickets, neatly side by side.
+For once, nobody calls. The team is already there. Robert of Pothi Bazaar has sent them six tickets, to say thank you. He was so proud that he put a photo on the page of his shop: a novel, a glass of tea and the six tickets, neatly side by side.
 
-Ratnakar arrives first. The gate looks at his ticket and turns green. He finds seat K12. In it sits a lady with an umbrella and a large bag of peanuts.
+Suresh arrives first. The gate looks at his ticket and turns green. He finds seat K12. In it sits a lady with an umbrella and a large bag of peanuts.
 
-"That's my seat," says Ratnakar politely.
+"That's my seat," says Suresh politely.
 
 "No," says the lady, just as politely, and shows him her ticket. K12. The gate was green for her too.
 
 Five minutes later, all six stand in the entrance hall again. More and more people come back from the rows, with a ticket in one hand and a blanket in the other. At 19:40, a colleague counts them. **212.**
 
-In the middle stands Urvashi Kapoor, head of ticketing. She has a radio in each hand. "All green!" she says into one of them. "I *know* they're all green!"
+In the middle stands Emma, head of ticketing. She has a radio in each hand. "All green!" she says into one of them. "I *know* they're all green!"
 
-"Good evening," says Damayanti. "We're a security practice. We've also lost our seats."
+"Good evening," says Sunita. "We're a security practice. We've also lost our seats."
 
-Urvashi looks at her for a second. "The tickets are safe," she says. "They're *encrypted*. Nobody can read them. We paid extra for that."
+Emma looks at her for a second. "The tickets are safe," she says. "They're *encrypted*. Nobody can read them. We paid extra for that."
 
-"I believe you," says Damayanti. "And what did we trust them to *say*?"
+"I believe you," says Sunita. "And what did we trust them to *say*?"
 
 At the wall stands the old doorkeeper, in his good uniform. He worked at the gate for 31 years, until the scanners came. From his belt hangs a ticket punch in the form of a green crocodile. He says nothing. But he looks at the scanners as a cook looks at a microwave.
 
-These are the numbers of the evening. Urvashi knows them by heart.
+These are the numbers of the evening. Emma knows them by heart.
 
 | Metric | Value |
 |---|---|
@@ -222,24 +222,24 @@ These are the times of the evening.
 
 ### The war room
 
-There's no table, so they stand around a popcorn machine. The chat is on Urvashi's phone.
+There's no table, so they stand around a popcorn machine. The chat is on Emma's phone.
 
 ```plaintext
 #gate-help                                Saturday 13 June, evening
 
-urvashi     19:35  about 200 people, all green. is the scanner broken?
-padmaja     19:36  what does "green" mean? what does the phone ask?
-urvashi     19:36  if it can open the code
-trivikram   19:37  and who made the code?
-urvashi     19:37  we did! nobody else can open it
-trivikram   19:38  I asked who made it. not who can open it
-somnath     19:38  someone has stolen the key! from a rented phone!
-ratnakar    19:39  19:43 minus four. how often was K12 scanned?
-urvashi     19:40  we don't count that
-ratnakar    19:40  please count
-urvashi     19:41  ... ten times
-kalindi     19:41  may I ask who looks at used tickets, please?
-urvashi     19:42  well. the crocodile did
+emma        19:35  about 200 people, all green. is the scanner broken?
+ritu        19:36  what does "green" mean? what does the phone ask?
+emma        19:36  if it can open the code
+sanjay      19:37  and who made the code?
+emma        19:37  we did! nobody else can open it
+sanjay      19:38  I asked who made it. not who can open it
+rohan       19:38  someone has stolen the key! from a rented phone!
+suresh      19:39  19:43 minus four. how often was K12 scanned?
+emma        19:40  we don't count that
+suresh      19:40  please count
+emma        19:41  ... ten times
+shweta      19:41  may I ask who looks at used tickets, please?
+emma        19:42  well. the crocodile did
 ```
 
 ### You decide
@@ -256,7 +256,7 @@ Choose first, then open the box.
 
 **A.** It might find the right buyers. But 6,114 people are inside already, and 278 more are coming. It takes hours, and most tickets were bought for friends. You'd punish everybody for a problem of 212 people.
 
-**B.** This is the best choice. The list of sold seats exists, and so does the list of scans. Padmaja puts both on one laptop, and the gates ask it over a small local network. It takes nine minutes. From now on, each ticket opens a gate once, and only if its order bought exactly this seat. And 220 seats are free: enough for 212 people.
+**B.** This is the best choice. The list of sold seats exists, and so does the list of scans. Ritu puts both on one laptop, and the gates ask it over a small local network. It takes nine minutes. From now on, each ticket opens a gate once, and only if its order bought exactly this seat. And 220 seats are free: enough for 212 people.
 
 **C.** It feels like changing the lock. But every *real* ticket was made with the old key, so the 278 buyers on their way would all see red. And the copies are real codes, so no key tells them from the originals.
 
@@ -264,13 +264,13 @@ Choose first, then open the box.
 
 ## 4 · Following the tracks
 
-The play starts at 20:09. All 212 people sit, and eight chairs stay empty. Urvashi has decided that nobody pays tonight and nobody is asked where the ticket came from. Many of them have paid somebody, only not the theatre.
+The play starts at 20:09. All 212 people sit, and eight chairs stay empty. Emma has decided that nobody pays tonight and nobody is asked where the ticket came from. Many of them have paid somebody, only not the theatre.
 
 On Monday 15 June, she climbs the stairs to Tala Chabi. In her bag, she has the logs and the crocodile.
 
 ### Step 1 · Count each code
 
-First Ratnakar asks how often each code was scanned.
+First Suresh asks how often each code was scanned.
 
 ```sql
 SELECT times_shown, count(*) AS codes, times_shown * count(*) AS scans
@@ -309,7 +309,7 @@ yes          40377        F02         F20                 yes
 - All 41 codes carry one of only **3** real order numbers.
 - The phone opened each one without a complaint. It looked at the first characters, found "Rang Manch, 13 June", and turned green.
 
-"So somebody had three real tickets," says Trivikram, "and made neighbours for them."
+"So somebody had three real tickets," says Sanjay, "and made neighbours for them."
 
 ### Step 3 · Read what the gate asks
 
@@ -330,27 +330,27 @@ Think of a letter in invisible ink. You can't read it. But you can still put a s
 
 ### Step 4 · Ask the crocodile
 
-Urvashi puts the old punch on the table. It's painted green, with one eye missing. When you press the tail, the teeth cut a small moon into the paper.
+Emma puts the old punch on the table. It's painted green, with one eye missing. When you press the tail, the teeth cut a small moon into the paper.
 
-Somnath bites a moon into his notebook. Then another one. "What was it for?" he asks.
+Rohan bites a moon into his notebook. Then another one. "What was it for?" he asks.
 
-"For the holes," says Urvashi. "So that a ticket couldn't..." She stops.
+"For the holes," says Emma. "So that a ticket couldn't..." She stops.
 
-Digambar takes the empty glasses from the table. "My uncle once went in with a ticket that had a moon already," he says. "He got as far as the crocodile."
+Gopal takes the empty glasses from the table. "My uncle once went in with a ticket that had a moon already," he says. "He got as far as the crocodile."
 
-"It wasn't a decoration," says Damayanti. "It was your *list of used tickets*. When the scanners came, someone made a table: what must the new system do? Print. Read. Show green. Did anybody write down what the crocodile did?"
+"It wasn't a decoration," says Sunita. "It was your *list of used tickets*. When the scanners came, someone made a table: what must the new system do? Print. Read. Show green. Did anybody write down what the crocodile did?"
 
-Urvashi shakes her head slowly. "We thought it was only his habit."
+Emma shakes her head slowly. "We thought it was only his habit."
 
 ### Red herring: "Somebody has stolen the key"
 
-Somnath's theory isn't silly. The key was in 24 rented phones, which travel from one event to the next. With the key, anybody could create perfect tickets. So the team tests it.
+Rohan's theory isn't silly. The key was in 24 rented phones, which travel from one event to the next. With the key, anybody could create perfect tickets. So the team tests it.
 
 - **What would a thief of the key do?** Make fresh tickets for the best seats. But all 41 use one of three real orders. And the front part of each code, a random start value, is exactly that of the three real tickets.
 - **And the other 171?** They're copies, character by character. A copy needs no key at all.
 - **Where did the 19 originals come from?** 11 of them can be found in public photos. Six are in *one* photo, between a novel and a glass of tea.
 
-**Ruled out** for this evening. But Trivikram takes a red label and writes on it: *One key in 24 pockets.* The theory was wrong, and the weak point is real.
+**Ruled out** for this evening. But Sanjay takes a red label and writes on it: *One key in 24 pockets.* The theory was wrong, and the weak point is real.
 
 ### The root cause
 
@@ -367,9 +367,9 @@ Nobody was stupid. The word "encrypted" sounds like "safe", and it was printed o
 
 ## 5 · The repair
 
-"So we need stronger encryption?" asks Urvashi.
+"So we need stronger encryption?" asks Emma.
 
-"We need *none*," says Trivikram. "The seat number isn't a secret. It's printed next to the code."
+"We need *none*," says Sanjay. "The seat number isn't a secret. It's printed next to the code."
 
 ### Phase A · Stop the harm
 
@@ -574,7 +574,7 @@ static byte[] Open(byte[] key, byte[] data, byte[] belongsTo)
 
 **7. Passwords: a slow hash, never encryption.**
 
-Trivikram also finds the table of the gate staff. The passwords are stored as SHA-256. That's a good hash, and wrong for this job: it's *fast*. Whoever copies the table can try guesses at enormous speed.
+Sanjay also finds the table of the gate staff. The passwords are stored as SHA-256. That's a good hash, and wrong for this job: it's *fast*. Whoever copies the table can try guesses at enormous speed.
 
 A password needs a slow hash with a salt for each person. OWASP recommends Argon2id first, with at least 19 MiB of memory, 2 rounds and 1 thread. In Python, that needs the package `argon2-cffi`. So this example uses PBKDF2 from the standard library, with the 600,000 rounds that OWASP gives for it.
 
@@ -600,9 +600,9 @@ print("same password, other value:", store("x", 1000) != store("x", 1000))
 
 The rounds are saved with the value. So you can raise them later, one person at a time, at the next sign-in.
 
-> **Wait, why this?** Somnath asks: *"Why not simply encrypt AND sign everything? Then we have all promises at once!"*
+> **Wait, why this?** Rohan asks: *"Why not simply encrypt AND sign everything? Then we have all promises at once!"*
 >
-> **Reasons and costs** (Trivikram, with 40 keys in his hand):
+> **Reasons and costs** (Sanjay, with 40 keys in his hand):
 > - Each key needs a home, an owner and a plan for its change. An extra key is extra work for years.
 > - It hides the real question: which promise do we need? They'd still have forgotten "only once".
 > - *When both are right:* for content that travels through strangers' hands and is really private, such as a medical letter. Then use a ready format, and don't combine the parts yourself.
@@ -716,29 +716,29 @@ Watch the numbers. They mustn't be 1 to 120, or somebody will guess tomorrow's l
 
 **Tuesday 7 July 2026, 11:30. Tala Chabi.**
 
-Urvashi has brought a new thing: a small green card. *Re-entry*, it says. In one corner there's a hole in the form of a moon.
+Emma has brought a new thing: a small green card. *Re-entry*, it says. In one corner there's a hole in the form of a moon.
 
 "One hundred and forty people wanted their tea in the break," she says. "The system said: used. And it was right. So I had to give them something when they go out." She smiles. "Something that's difficult to copy in ten minutes, in the dark. And quick."
 
-"No," says Padmaja. "Really?"
+"No," says Ritu. "Really?"
 
 "He started again last Friday. In his good uniform."
 
-"And the crocodile?" asks Somnath.
+"And the crocodile?" asks Rohan.
 
 "Bites better than ever."
 
-Somnath still has the page with the two moons in his red notebook. Under them, he has written: *I said that the key was stolen. But nobody needed a key. You can copy what you can't read.* And below: *When you replace something old, first ask what it does. Also if it's green.*
+Rohan still has the page with the two moons in his red notebook. Under them, he has written: *I said that the key was stolen. But nobody needed a key. You can copy what you can't read.* And below: *When you replace something old, first ask what it does. Also if it's green.*
 
-"May I?" asks Trivikram. He takes the old key that Damayanti gives him, a small one with fine teeth, and ties a label to it:
+"May I?" asks Sanjay. He takes the old key that Sunita gives him, a small one with fine teeth, and ties a label to it:
 
 > *"We couldn't read it, so we thought it was real."*
 
-Ratnakar hangs it up. He was in the theatre again last Friday, in K12. The play began at 20:04, he says. "Minus four. So they were on time."
+Suresh hangs it up. He was in the theatre again last Friday, in K12. The play began at 20:04, he says. "Minus four. So they were on time."
 
 The telephone rings. "Gaadi Seva, car repairs," says a voice. "We did a normal update this morning. Now our deploy key is deploying, and none of us is."
 
-"What was in the update?" asks Kalindi.
+"What was in the update?" asks Shweta.
 
 "Thirty-one packages," says the man. "They all had such friendly names."
 

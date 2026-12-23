@@ -73,31 +73,31 @@ Half of these words are about mail, and half are about money.
 
 The woman who comes running up the stairs has two empty tins in her hand. A red thread hangs between them.
 
-"Vaijayanti Rao," she says. "Finance head at Dhaga Exports. We're only two streets from here. My phone is busy with the bank's music, so I *ran*."
+"Linda," she says. "Finance head at Dhaga Exports. We're only two streets from here. My phone is busy with the bank's music, so I *ran*."
 
-"And the tins?" asks Somnath.
+"And the tins?" asks Rohan.
 
 "Oh. We were packing for the trade fair. It's a telephone for children. We give them away. *Dhaga* means thread, you know." She puts them on the table. "Three payments are gone. Six million rupees."
 
-"When was the last one?" asks Damayanti.
+"When was the last one?" asks Sunita.
 
 "On Monday."
 
 "Then sit down, and keep the bank on the line. What did you trust?"
 
-"Everything was *right*!" says Vaijayanti. "That's what I can't understand."
+"Everything was *right*!" says Linda. "That's what I can't understand."
 
 Dhaga sends embroidered cloth from Lucknow to 30 countries. For 11 years, Neel Rang has dyed the yarn. It's a small firm in another town. This morning at 10:02, the owner of Neel Rang called. She was very polite. She was sorry to disturb, but three invoices were still open. She'd written a reminder, too. Was there perhaps a problem?
 
-"I had all three on my screen," says Vaijayanti. "Paid. Paid. Paid. To the new account. And she said: which new account?"
+"I had all three on my screen," says Linda. "Paid. Paid. Paid. To the new account. And she said: which new account?"
 
 She takes a breath. "The mail about the new account had their logo. It had the right invoice numbers. My colleague even *asked back*, because he's careful. And they confirmed it! With a letter!"
 
-"Somebody has painted a copy of their mail address," says Somnath. He's writing quickly. "One letter is different. An artist. In a hoodie."
+"Somebody has painted a copy of their mail address," says Rohan. He's writing quickly. "One letter is different. An artist. In a hoodie."
 
-Digambar holds one of the tins to his ear. "Nobody there," he says. He puts it back between his four glasses, and the red thread falls into the sugar.
+Gopal holds one of the tins to his ear. "Nobody there," he says. He puts it back between his four glasses, and the red thread falls into the sugar.
 
-Ratnakar pulls it out. "Ten thirty-six, minus four. Ten thirty-two," he says. "Numbers, please."
+Suresh pulls it out. "Ten thirty-six, minus four. Ten thirty-two," he says. "Numbers, please."
 
 | What | Value |
 |---|---|
@@ -235,22 +235,22 @@ These are the events as Dhaga saw them.
 
 ### The war room
 
-Vaijayanti's phone lies on the table, on loudspeaker. The bank is still playing a flute.
+Linda's phone lies on the table, on loudspeaker. The bank is still playing a flute.
 
 ```plaintext
 #case-3-dhaga-exports                             Wednesday
 
-ratnakar     10:34  payment 3 left 47 hours ago. log starts
-somnath      10:34  I'll compare the letters in the mail address. one is false!
-vaijayanti   10:35  my colleague is crying. he thinks it's his fault
-damayanti    10:35  tell him he's the only one who asked a question at all
-vaijayanti   10:36  he can write to neel rang and get a statement?
-trivikram    10:36  to which address?
-vaijayanti   10:36  the one we always
-vaijayanti   10:37  oh no
-kalindi      10:38  may I ask who's on the phone with the bank, please?
-vaijayanti   10:38  a flute
-ratnakar     10:39  the money is moving while we type. decide
+suresh       10:34  payment 3 left 47 hours ago. log starts
+rohan        10:34  I'll compare the letters in the mail address. one is false!
+linda        10:35  my colleague is crying. he thinks it's his fault
+sunita       10:35  tell him he's the only one who asked a question at all
+linda        10:36  he can write to neel rang and get a statement?
+sanjay       10:36  to which address?
+linda        10:36  the one we always
+linda        10:37  oh no
+shweta       10:38  may I ask who's on the phone with the bank, please?
+linda        10:38  a flute
+suresh       10:39  the money is moving while we type. decide
 ```
 
 ### You decide
@@ -275,17 +275,17 @@ Choose first, then open the box.
 
 ## 4 · Following the tracks
 
-At 10:43, a second phone reaches the bank's emergency desk. Vaijayanti reads three numbers aloud. At 11:55, the bank calls back. The first two payments are gone. Of the third one, 1,240,000 rupees are still in the account, and now they're frozen.
+At 10:43, a second phone reaches the bank's emergency desk. Linda reads three numbers aloud. At 11:55, the bank calls back. The first two payments are gone. Of the third one, 1,240,000 rupees are still in the account, and now they're frozen.
 
 She puts her head on the table, between the tins. Then she sits up again. "How did they do it?"
 
 ### Step 1 · Is the mail real?
 
-Somnath has printed the mail address in very big letters. He compares it with an old invoice, letter by letter. Then he does it backwards.
+Rohan has printed the mail address in very big letters. He compares it with an old invoice, letter by letter. Then he does it backwards.
 
 "It's the same," he says. He sounds personally hurt.
 
-So Trivikram opens the hidden part of the mail, the headers. The receiving server writes its results there.
+So Sanjay opens the hidden part of the mail, the headers. The receiving server writes its results there.
 
 ```plaintext
 From:                    accounts@neelrang.example
@@ -329,7 +329,7 @@ It prints "fail", "pass" and "pass".
 
 ### Step 2 · What did the sender know?
 
-Kalindi makes a list of everything that the letter gets right.
+Shweta makes a list of everything that the letter gets right.
 
 | Detail | Where could somebody know it from? |
 |---|---|
@@ -338,13 +338,13 @@ Kalindi makes a list of everything that the letter gets right.
 | That Dhaga pays on Mondays | From two years of mails |
 | Logo, paper and stamp | From any old invoice |
 
-"That isn't an artist," says Kalindi. "That's a reader."
+"That isn't an artist," says Shweta. "That's a reader."
 
-And look at the times. The question went out at 11:41, and the answer with a letter came at 12:06. That's 25 minutes. "Neel Rang never answers in 25 minutes," says Vaijayanti slowly. "They usually need two days."
+And look at the times. The question went out at 11:41, and the answer with a letter came at 12:06. That's 25 minutes. "Neel Rang never answers in 25 minutes," says Linda slowly. "They usually need two days."
 
 ### Step 3 · Who sits in the mailbox?
 
-Trivikram calls the owner of Neel Rang, on the number from the contract of 2015. She agrees at once that he may look at the settings of her mailbox, together with her small IT partner. In the log of the mail system, they search for new rules.
+Sanjay calls the owner of Neel Rang, on the number from the contract of 2015. She agrees at once that he may look at the settings of her mailbox, together with her small IT partner. In the log of the mail system, they search for new rules.
 
 ```kql
 OfficeActivity
@@ -368,9 +368,9 @@ Thu 19 Feb 03:12   New-InboxRule   198.51.100.23   server network, first seen on
 
 The same search in Dhaga's own mailboxes finds nothing.
 
-"So we asked, and *they* answered," says Vaijayanti.
+"So we asked, and *they* answered," says Linda.
 
-"You asked the right question," says Damayanti. "You asked it at the wrong door."
+"You asked the right question," says Sunita. "You asked it at the wrong door."
 
 ### Step 4 · What did our own program let through?
 
@@ -400,29 +400,29 @@ How often does that happen? Of the 38 changes in 12 months, 35 were confirmed by
 
 ### Red herring: "The false domain was registered in February"
 
-At 14:10, Somnath jumps up. He's found it after all! There's a domain `dhaga-exports.example`, with a small line in the middle. It isn't on Dhaga's list of domains. It was registered on 27 February, one week before the mail. It has Dhaga's logo on the page. And it has sent 6,000 mails.
+At 14:10, Rohan jumps up. He's found it after all! There's a domain `dhaga-exports.example`, with a small line in the middle. It isn't on Dhaga's list of domains. It was registered on 27 February, one week before the mail. It has Dhaga's logo on the page. And it has sent 6,000 mails.
 
 It fits perfectly. A visitor who prepares a trick needs exactly such a name.
 
-Vaijayanti reads the page. Then she reads the small text at the bottom. "Holi sale," she says. "Twenty per cent on all cotton." She makes a short call. The domain belongs to Dhaga's own advertising agency. They'd told marketing, and marketing had told nobody.
+Linda reads the page. Then she reads the small text at the bottom. "Holi sale," she says. "Twenty per cent on all cotton." She makes a short call. The domain belongs to Dhaga's own advertising agency. They'd told marketing, and marketing had told nobody.
 
-**Ruled out.** Our mail came from `neelrang.example`, and this domain isn't in any of the headers. But Somnath gets a biscuit. A domain in your own name that you don't know about is a real hole. Your customers can't tell it from a false one, either.
+**Ruled out.** Our mail came from `neelrang.example`, and this domain isn't in any of the headers. But Rohan gets a biscuit. A domain in your own name that you don't know about is a real hole. Your customers can't tell it from a false one, either.
 
 ### The root cause
 
 **The change of bank details was confirmed over the same channel that asked for it.**
 
-Damayanti takes the two tins. She gives one to Somnath and sends him into the next room, with the red thread through the gap of the door.
+Sunita takes the two tins. She gives one to Rohan and sends him into the next room, with the red thread through the gap of the door.
 
 "Ask if it's really me," she calls after him.
 
-"Are you really Damayanti?" they hear from far away.
+"Are you really Sunita?" they hear from far away.
 
-Kalindi takes the second tin out of Damayanti's hand. "Yes," she says into it, very politely. "This is really Damayanti."
+Shweta takes the second tin out of Sunita's hand. "Yes," she says into it, very politely. "This is really Sunita."
 
-"It's her!" calls Somnath.
+"It's her!" calls Rohan.
 
-Vaijayanti begins to laugh, for the first time today. Then she stops. "That was us," she says.
+Linda begins to laugh, for the first time today. Then she stops. "That was us," she says.
 
 - The colleague's question was good. But if somebody sits at the other end of the thread, they answer *every* question. A second question over the same thread proves nothing.
 - Nobody at Dhaga was careless. No rule named a second channel, and the program didn't ask for one.
@@ -431,9 +431,9 @@ Vaijayanti begins to laugh, for the first time today. Then she stops. "That was 
 
 ## 5 · The repair
 
-"I'll never trust a mail again," says Vaijayanti.
+"I'll never trust a mail again," says Linda.
 
-"You may trust mails," says Damayanti. "For lunch, for meetings, for the colour of the yarn. Just not for *where the money goes*."
+"You may trust mails," says Sunita. "For lunch, for meetings, for the colour of the yarn. Just not for *where the money goes*."
 
 ### Phase A · Stop the harm
 
@@ -535,15 +535,15 @@ With `p=none`, it only watches and sends reports. After some weeks, when all rea
 
 **6. Voices and faces.**
 
-"And if *I* call them?" asks Vaijayanti. "They know my voice!"
+"And if *I* call them?" asks Linda. "They know my voice!"
 
-"A voice can be copied today," says Trivikram. "A face in a video call, too. So the rule isn't about how real it sounds."
+"A voice can be copied today," says Sanjay. "A face in a video call, too. So the rule isn't about how real it sounds."
 
 If somebody asks for money, data or haste, you say: "I'll call you right back." Then you call the known number. It's not an insult. The managing director has told everybody in a meeting: "If you hang up on me and call me back, I'll buy you lunch." It has cost her three lunches so far.
 
 **7. Prove it, with permission.**
 
-Kalindi has a signed letter from the management. For one morning, she plays a supplier in the *test* system. She proposes a change without a call, with a wrong number, with the same person twice, and after 47 hours. "May I have my money now, please?" she asks each time.
+Shweta has a signed letter from the management. For one morning, she plays a supplier in the *test* system. She proposes a change without a call, with a wrong number, with the same person twice, and after 47 hours. "May I have my money now, please?" she asks each time.
 
 This test does the same thing on every build. It runs the four wrong ways and the right one.
 
@@ -576,9 +576,9 @@ assert may_pay(good, NUMBER, 3, later) != "yes"                                 
 print("Five wrong ways are closed, one right way is open")
 ```
 
-> **Wait, why this?** Somnath asks: *"Why do people have to phone? Can't a clever program find the false mails?"*
+> **Wait, why this?** Rohan asks: *"Why do people have to phone? Can't a clever program find the false mails?"*
 >
-> **Reasons and costs** (Kalindi, with a tin at her ear):
+> **Reasons and costs** (Shweta, with a tin at her ear):
 > - This mail was real in every technical way. A program could only have said "unusual", and people click such a warning away.
 > - A call takes four minutes. With 38 changes a year, that's about two and a half hours a year.
 > - *When software is the better guard:* if you have thousands of changes a day. Then nobody can phone, and you need automatic checks and limits.
@@ -701,31 +701,31 @@ Watch the total: many small false changes on one day, with the same new account.
 
 **Friday, 10 April 2026, 10:45. Tala Chabi.**
 
-Vaijayanti Rao walks up the stairs. Today she isn't running. She has a flat parcel under her arm, and a man is with her. He looks at the floor.
+Linda walks up the stairs. Today she isn't running. She has a flat parcel under her arm, and a man is with her. He looks at the floor.
 
 "This is the colleague who asked back," she says.
 
-Damayanti gets up and shakes his hand for a long time. "You're the only one in this whole story who had a doubt," she says. "We've built the new rule around your question. It just has a better address now."
+Sunita gets up and shakes his hand for a long time. "You're the only one in this whole story who had a doubt," she says. "We've built the new rule around your question. It just has a better address now."
 
 He looks up for the first time. "On Wednesday, there was another one," he says quietly. "New bank details, a friendly letter. I called the old number. They had no idea." He coughs. "It took four minutes."
 
-Trivikram puts his glass down. "How much?"
+Sanjay puts his glass down. "How much?"
 
 "Three hundred and ten thousand."
 
-Somnath claps, and then everybody claps, and the poor man looks at the floor again. But now he's smiling.
+Rohan claps, and then everybody claps, and the poor man looks at the floor again. But now he's smiling.
 
-Vaijayanti unpacks the parcel. It's a picture frame. In it hang the two tins, with the red thread between them. Under it, somebody has embroidered in blue, with very small stitches: *If you doubt the thread, don't ask the thread.*
+Linda unpacks the parcel. It's a picture frame. In it hang the two tins, with the red thread between them. Under it, somebody has embroidered in blue, with very small stitches: *If you doubt the thread, don't ask the thread.*
 
 "That's for the accounts team," she says. "But they made two."
 
-Damayanti opens the drawer. The hairpin has a lot of work this year. She finds a tiny key from an old cash box, and this time the colleague writes the label. He needs three tries.
+Sunita opens the drawer. The hairpin has a lot of work this year. She finds a tiny key from an old cash box, and this time the colleague writes the label. He needs three tries.
 
 *We asked if it was true. We asked the same mailbox.*
 
-The key goes on the board, beside the flat one from the fridge. "Three," says Trivikram.
+The key goes on the board, beside the flat one from the fridge. "Three," says Sanjay.
 
-At 11:01, the telephone rings. The real one. Kalindi picks up.
+At 11:01, the telephone rings. The real one. Shweta picks up.
 
 "Swasth Lab? Yes, of course," she says. She listens. Her eyebrows go up, slowly, one after the other. "A music teacher. Seventy-one. And he's expecting a *what*, please?"
 

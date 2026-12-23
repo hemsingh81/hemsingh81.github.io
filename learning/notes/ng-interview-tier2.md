@@ -67,7 +67,7 @@ Use signals for **state** that the screen shows. Use observables for **events an
 
 **Full answer:**
 
-In year 2, Gopal's live order dashboard in QuickCart Admin had 300 widgets. Every total was in a getter that ran thousands of times. Moving that state to signals fixed the slow rendering ([Chapter 5](#ng-signals)).
+In year 2, Pankaj's live order dashboard in QuickCart Admin had 300 widgets. Every total was in a getter that ran thousands of times. Moving that state to signals fixed the slow rendering ([Chapter 5](#ng-signals)).
 
 But the live order **feed** stayed an observable. It is a stream of events that needs grouping and cancelling ([Chapter 6](#ng-rxjs)).
 
@@ -115,7 +115,7 @@ RxJS handles time (group the feed every 250 ms). The signal keeps the result. `c
 
 **Follow-up:** *Why is a signal a poor fit for click events?*
 
-**Answer:** A signal holds a value, not events. Suppose Ishita clicks "Add to cart" twice for the same product and you `set` the same data twice. The second set is ignored, because it is equal.
+**Answer:** A signal holds a value, not events. Suppose Geeta clicks "Add to cart" twice for the same product and you `set` the same data twice. The second set is ignored, because it is equal.
 
 Also, several sets in a row become only the latest value before anyone reads. Events belong in outputs, event handlers or observables, where every event counts.
 
@@ -145,7 +145,7 @@ The docs call effects "the last API you reach for". If you copy one signal into 
 
 **Full answer:**
 
-Gopal's order board has a region filter and a selected order. When the filter changes, the selection stays if the order is still visible. If not, it jumps to the first visible order. But Gopal can still click a different one. So the value is built from other data **and** is writable:
+Pankaj's order board has a region filter and a selected order. When the filter changes, the selection stays if the order is still visible. If not, it jumps to the first visible order. But Pankaj can still click a different one. So the value is built from other data **and** is writable:
 
 ```ts
 // order-board-selection.ts (QuickCart Admin is a client-only SPA)
@@ -174,13 +174,13 @@ export class OrderBoardSelection {
 }
 ```
 
-`selectedOrderId.set('QC-20417')` works when Gopal clicks a row. A filter change calculates it again. The effect saves to `localStorage`, a non-signal API, which is exactly its job.
+`selectedOrderId.set('QC-20417')` works when Pankaj clicks a row. A filter change calculates it again. The effect saves to `localStorage`, a non-signal API, which is exactly its job.
 
 This is why the selection is a `linkedSignal` and not an effect, followed through one region change:
 
 ```mermaid
 sequenceDiagram
-  participant G as Gopal
+  participant G as Pankaj
   participant R as region signal
   participant V as Order board view
   participant S as Selection
@@ -227,7 +227,7 @@ sequenceDiagram
 
 **Answer:**
 
-- Saving Gopal's filter to `localStorage`.
+- Saving Pankaj's filter to `localStorage`.
 - Sending a "cart changed" analytics event (with `untracked` around the call, Q21).
 - Sending new data into a third-party chart library on the Admin dashboard.
 
@@ -302,7 +302,7 @@ An effect that reads and writes the same signal starts itself again and can loop
 
 **Answer:** A few uses are normal, mostly for logging, analytics or calling services that you do not own. If every effect needs it, the effects probably do work that belongs in event handlers or `computed`. Then the code fights the reactive model instead of using it.
 
-**Follow-up:** *Yash's test sets a signal and immediately asserts that `localStorage` was written. It fails. Why?*
+**Follow-up:** *Rohan's test sets a signal and immediately asserts that `localStorage` was written. It fails. Why?*
 
 **Answer:** Effects are scheduled. They do not run at the moment of `set`. In tests, run them with `TestBed.tick()` (older code uses `TestBed.flushEffects()`, now deprecated), then check. In app code, do not depend on the exact moment an effect runs.
 
@@ -332,7 +332,7 @@ It is another sign that the value should be a `computed` or `linkedSignal`.
 Two QuickCart incidents from year 2 ([Chapter 6](#ng-rxjs)):
 
 - **The search race.** The Storefront search used `mergeMap`. A shopper typed "head", waited, then typed "headphones". Both requests ran. The "head" query was slower and arrived **last**, so its results replaced the "headphones" results.
-- **The double refund.** A support agent double-clicked **Refund** on Ishita's order QC-20417. Each click sent a POST. Pallavi was not happy.
+- **The double refund.** A support agent double-clicked **Refund** on Geeta's order QC-20417. Each click sent a POST. Anjali was not happy.
 
 ```mermaid
 flowchart TB
@@ -405,7 +405,7 @@ Note the `catchError` **inside** the `switchMap`. If it were outside, one failed
 
 For `HttpClient`, unsubscribing cancels the request. Even if the server answers, the response is not delivered. So only the newest query can update the results, and arrival order no longer matters.
 
-The same cancelling is dangerous for writes. Unsubscribing only stops the **browser from listening**. It does not undo anything on the server. Imagine a cart editor that sends `POST /cart/lines` with `switchMap` for each "add". Ishita adds item A, then quickly item B. The add-A request is cancelled, and one of two bad things happens:
+The same cancelling is dangerous for writes. Unsubscribing only stops the **browser from listening**. It does not undo anything on the server. Imagine a cart editor that sends `POST /cart/lines` with `switchMap` for each "add". Geeta adds item A, then quickly item B. The add-A request is cancelled, and one of two bad things happens:
 1. The cancel reached the server first, so item A was **never saved**, but the screen already showed it. That is data loss.
 2. The server processed A anyway, but the browser never saw the response. The screen and server now disagree.
 
@@ -413,7 +413,7 @@ The same cancelling is dangerous for writes. Unsubscribing only stops the **brow
 
 Some changes are small (add this, charge this, refund this). For these, use `concatMap` to keep all writes in order, or `exhaustMap` for submit buttons. Also add an idempotency key on the server.
 
-**Follow-up:** *Pallavi asks: "Does `exhaustMap` mean we can never refund twice?"*
+**Follow-up:** *Anjali asks: "Does `exhaustMap` mean we can never refund twice?"*
 
 **Answer:** No. It only protects one stream in one browser tab. These all get around it: two tabs, a browser retry, a bad proxy that repeats the request, or two agents on the same order.
 
@@ -421,11 +421,11 @@ The guarantee must be on the server. Vivek's refund API accepts an **idempotency
 
 The client creates the key once for each refund and sends it on every try. `exhaustMap` and a disabled button are a good user experience on top.
 
-**Follow-up:** *Your autosave uses `concatMap`, and Radhika types fast on a slow network. What goes wrong, and what would you change?*
+**Follow-up:** *Your autosave uses `concatMap`, and Divya types fast on a slow network. What goes wrong, and what would you change?*
 
 **Answer:** Every keystroke starts a save that waits behind the earlier one. The queue grows, saves arrive seconds late, and all of them send nearly the same data. First wait for a pause (`debounceTime(800)`).
 
-Each save sends the **full** draft as an idempotent PUT, so it is then fine to skip middle saves. Use an "one in progress plus the latest waiting" pattern, or `switchMap` on that idempotent PUT. Show "Saving…" and "Saved", so Radhika trusts it.
+Each save sends the **full** draft as an idempotent PUT, so it is then fine to skip middle saves. Use an "one in progress plus the latest waiting" pattern, or `switchMap` on that idempotent PUT. Show "Saving…" and "Saved", so Divya trusts it.
 
 ---
 
@@ -496,7 +496,7 @@ export class OrderFeed {
 
 **Answer:** By default, `refCount` is false. After the first subscribe, the source subscription stays **even when every subscriber has gone**. For an HTTP call that completes, this is a harmless cache.
 
-For Gopal's WebSocket feed, it keeps the connection and its buffers alive forever. With `refCount: true`, the source is unsubscribed when the last subscriber leaves. The next subscriber starts a new one.
+For Pankaj's WebSocket feed, it keeps the connection and its buffers alive forever. With `refCount: true`, the source is unsubscribed when the last subscriber leaves. The next subscriber starts a new one.
 
 **Follow-up:** *The cached categories request failed once. Does every later subscriber get the error?*
 
@@ -518,7 +518,7 @@ For Gopal's WebSocket feed, it keeps the connection and its buffers alive foreve
 
 **Full answer:**
 
-**Gopal's crash (year 2).** Gopal keeps QuickCart Admin open 10 hours a day on a shared warehouse PC. Every time he opened an order, the component subscribed to the live order feed and never unsubscribed.
+**Pankaj's crash (year 2).** Pankaj keeps QuickCart Admin open 10 hours a day on a shared warehouse PC. Every time he opened an order, the component subscribed to the live order feed and never unsubscribed.
 
 At about 40 opens an hour, after six hours there were about 240 "zombie" subscriptions. Each updated a destroyed component and kept its DOM in memory. The tab crashed. See [Chapter 6](#ng-rxjs).
 
@@ -588,7 +588,7 @@ Look for growing counts of the component class and for **detached** DOM elements
 
 So the leak stays. Put it last, so it unsubscribes from everything above it. The same rule applies to `shareReplay` and other operators that keep their own subscriptions.
 
-**Follow-up:** *Yash calls `takeUntilDestroyed()` inside `ngOnInit` and gets NG0203. Why, and what's the fix?*
+**Follow-up:** *Rohan calls `takeUntilDestroyed()` inside `ngOnInit` and gets NG0203. Why, and what's the fix?*
 
 **Answer:** With no argument, it calls `inject(DestroyRef)`. That only works in an injection context, and `ngOnInit` is not one. Either subscribe in the constructor (as above), or inject `DestroyRef` in a field (`private readonly destroyRef = inject(DestroyRef)`) and pass it: `takeUntilDestroyed(this.destroyRef)`.
 
@@ -972,7 +972,7 @@ export class MoneyInput implements FormValueControl<number | null> {
 
 **Answer:** Error messages usually show when the field is "touched". It becomes touched only when the CVA calls the touched function that was registered. If you never call it on blur, `touched` stays false until submit marks everything. Connect `(blur)` to it.
 
-**Follow-up:** *Radhika's product form is dirty as soon as it loads. Why?*
+**Follow-up:** *Divya's product form is dirty as soon as it loads. Why?*
 
 **Answer:** The CVA calls `onChange` inside `writeValue` (for example after it reformats the value). That reports a **user** change while the **model** is writing. The field becomes dirty (changed), and values can bounce back and forth. `writeValue` must only update the view.
 
@@ -1182,7 +1182,7 @@ export class AuthTokens {
 
 **What great candidates add:**
 - The stronger design is the **BFF pattern** (a backend for the frontend). The browser holds only an HTTP-only session cookie. The BFF holds and refreshes tokens on the server, so none of this code runs in the browser ([Chapter 9](#ng-http), and the [gateways and BFF](#services-gateways) page).
-- The order of registration matters: `withInterceptors([correlationId, auth, retry])` puts the correlation ID on every try, so Vivek and Chetan can follow a request through retries.
+- The order of registration matters: `withInterceptors([correlationId, auth, retry])` puts the correlation ID on every try, so Vivek and Suresh can follow a request through retries.
 - `HttpContextToken` is the clean way to pass flags for one request, not special headers.
 
 **Red flags:**
@@ -1219,7 +1219,7 @@ Guards return a boolean, a `UrlTree` or a `RedirectCommand`. Resolvers (`Resolve
 
 **Full answer:**
 
-Two incidents from year 2 ([Chapter 7](#ng-routing)): a curious shopper reached `/admin/refunds` by URL (the API refused, but the screen showed). And Radhika lost 40 minutes of product edits by pressing Back by mistake.
+Two incidents from year 2 ([Chapter 7](#ng-routing)): a curious shopper reached `/admin/refunds` by URL (the API refused, but the screen showed). And Divya lost 40 minutes of product edits by pressing Back by mistake.
 
 ```ts
 // admin-guards.ts
@@ -1288,7 +1288,7 @@ flowchart TB
 
 `canActivate` runs after matching. By then, the lazy code of a `loadChildren` route is already downloaded. (A `loadComponent` route downloads later, after its guards pass. So `canMatch` is the guard that reliably keeps both away from non-admins.) In both cases, the API is the real protection.
 
-**Follow-up:** *`canDeactivate` doesn't fire when Radhika closes the tab. Why, and what do you add?*
+**Follow-up:** *`canDeactivate` doesn't fire when Divya closes the tab. Why, and what do you add?*
 
 **Answer:** The router only sees navigation **inside the app**. Closing the tab, reloading or typing a new URL leaves the app without asking the router. Add a `beforeunload` listener while the form has changes (a host listener on `window:beforeunload` that calls `preventDefault()`).
 
@@ -1380,7 +1380,7 @@ stateDiagram-v2
 
 Search robots and link previews get real reviews. The browser downloads the reviews' JavaScript only when they scroll into view.
 
-**Follow-up:** *Asha taps "Size guide" before that block has hydrated. Is the tap lost?*
+**Follow-up:** *Radha taps "Size guide" before that block has hydrated. Is the tap lost?*
 
 **Answer:** No. With incremental hydration, **event replay** is automatic. Angular records the early event, hydrates the block (the tap is its trigger), and plays the event again on the now active component. On a slow phone there is a short delay, but no lost tap.
 
@@ -1470,7 +1470,7 @@ Measure with the Angular DevTools profiler and the browser's performance panel b
 
 **Full answer:**
 
-QuickCart Admin's order table can hold 50,000 orders, and Gopal scrolls through it all day. Drawing 50,000 rows would create hundreds of thousands of DOM nodes. The CDK's virtual scroll keeps only the visible rows (and a few extra) in the DOM:
+QuickCart Admin's order table can hold 50,000 orders, and Pankaj scrolls through it all day. Drawing 50,000 rows would create hundreds of thousands of DOM nodes. The CDK's virtual scroll keeps only the visible rows (and a few extra) in the DOM:
 
 ```ts
 // order-table.ts
@@ -1517,7 +1517,7 @@ The Storefront's 2,000-product category page uses other tools. It uses pages wit
 
 **Answer:** Offer a real search and filter in the screen, because browser find only sees drawn rows. For screen readers, show the full size and position (`aria-rowcount` and `aria-rowindex` on a grid, or `aria-setsize` and `aria-posinset` on a list).
 
-Test with Shreya on a real screen reader. For the Storefront, use pages instead. See [Chapter 13](#ng-a11y-i18n).
+Test with Simran on a real screen reader. For the Storefront, use pages instead. See [Chapter 13](#ng-a11y-i18n).
 
 **Follow-up:** *Rows have variable heights. Can you still virtualise?*
 
@@ -1547,7 +1547,7 @@ Usually a child changed parent state in a lifecycle hook, or a getter returned a
 
 **Full answer:**
 
-In year 2, Yash's order page set the page header's title in `ngAfterViewInit`. The header is higher in the tree, and Angular had already checked it with the old title. So the second pass saw a different value and threw NG0100.
+In year 2, Rohan's order page set the page header's title in `ngAfterViewInit`. The header is higher in the tree, and Angular had already checked it with the old title. So the second pass saw a different value and threw NG0100.
 
 ```ts
 // DON'T: the child writes state the parent already rendered
@@ -1629,7 +1629,7 @@ QuickCart's main bundle reached 4.8 MB in year 2 ([Chapter 7](#ng-routing)). The
 4. replacing a heavy date library with `Intl` and a small date-functions library;
 5. removing zone.js.
 
-Then Manav made the budgets fail the build:
+Then Manoj made the budgets fail the build:
 
 ```json
 {
@@ -1652,7 +1652,7 @@ To see what is in a bundle, build with `ng build --stats-json`. Load the statist
 | Fewer polyfills | Code modern browsers don't need |
 
 **What great candidates add:**
-- Compression (Brotli at Azure Front Door) reduces download size, not the time to read and run the code. That time is what hurts Asha's phone.
+- Compression (Brotli at Azure Front Door) reduces download size, not the time to read and run the code. That time is what hurts Radha's phone.
 - Budgets measure the **first** load size. Check lazy chunks too, because a 2 MB lazy chunk still hurts on the first visit to that page.
 - A bundle size report on every pull request shows the growth to the person who caused it.
 
@@ -1693,7 +1693,7 @@ To see what is in a bundle, build with `ng build --stats-json`. Load the statist
 
 **Full answer:**
 
-When QuickCart launched in APAC (year 3), LCP on Asha's cheap phone was **5.8 s**. The main image was a 2,400-pixel JPEG. It was lazy-loaded, so the browser found it late. It had no dimensions, so the page jumped when it arrived. See [Chapter 12](#ng-ssr).
+When QuickCart launched in APAC (year 3), LCP on Radha's cheap phone was **5.8 s**. The main image was a 2,400-pixel JPEG. It was lazy-loaded, so the browser found it late. It had no dimensions, so the page jumped when it arrived. See [Chapter 12](#ng-ssr).
 
 ```html
 <!-- product-hero.html -->
@@ -1717,7 +1717,7 @@ When QuickCart launched in APAC (year 3), LCP on Asha's cheap phone was **5.8 s*
 
 - `width` and `height` keep the space free, so CLS goes down.
 - `priority` loads the main image early with high priority, and with SSR adds a preload hint.
-- `sizes` and a loader create a `srcset` for different screens. So Asha's phone downloads a small image, not the 2,400-pixel one.
+- `sizes` and a loader create a `srcset` for different screens. So Radha's phone downloads a small image, not the 2,400-pixel one.
 - Every other product image lazy-loads by default.
 
 **What great candidates add:**
@@ -1754,7 +1754,7 @@ Also check which element really is the LCP element. Sometimes it is a heading th
 - heavy calculation moved to a Web Worker;
 - work that is not urgent done later.
 
-Incremental hydration also helps, because less JavaScript is hydrating on the main thread when Asha first taps. See [Chapter 11](#ng-change-detection).
+Incremental hydration also helps, because less JavaScript is hydrating on the main thread when Radha first taps. See [Chapter 11](#ng-change-detection).
 
 ---
 
@@ -1835,7 +1835,7 @@ export const CartStore = signalStore(
 
 **Answer:** When many teams change shared state and every change must be a named action that you can log, replay and inspect in devtools. Also when side effects across features are complex, and when consistency in a big organisation matters more than short code.
 
-The cost is extra code and indirection, so new developers such as Yash need longer to follow a feature.
+The cost is extra code and indirection, so new developers such as Rohan need longer to follow a feature.
 
 **Follow-up:** *Where should the category page's filters and sort order live?*
 

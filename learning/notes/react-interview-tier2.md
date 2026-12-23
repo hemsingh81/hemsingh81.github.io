@@ -104,7 +104,7 @@ sequenceDiagram
 
 **Legacy vs modern.** Class components read `this.state` and `this.props`, which change and always point to the *newest* values. This causes the opposite bug. A "Follow" button starts a request, waits, and then reads `this.props.creatorId`.
 
-If the user moved to another page, it can act on a *different* creator. Snapshots prevent this kind of bug by design. [Chapter 3](#react-state) tells the full story, with Mihir's cart bugs from month 3.
+If the user moved to another page, it can act on a *different* creator. Snapshots prevent this kind of bug by design. [Chapter 3](#react-state) tells the full story, with Rohan's cart bugs from month 3.
 
 **What great candidates add:**
 - Props are snapshots too, not just state.
@@ -115,7 +115,7 @@ If the user moved to another page, it can act on a *different* creator. Snapshot
 - "setState is asynchronous, so the variable updates a bit later."
 - Trying to `await` a setter.
 
-**Follow-up:** *Mihir wants the alert to show the latest value after three seconds. What are his options?*
+**Follow-up:** *Rohan wants the alert to show the latest value after three seconds. What are his options?*
 
 **Answer:** First ask if he should. "You claimed when 9 were left" is often the *correct* message, and the snapshot gives it for free. If he really needs the newest value, copy it into a ref (`latestLeft.current = left` in an effect) and read the ref in the timeout.
 
@@ -185,7 +185,7 @@ useEffect(() => {
 
 **Answer:** 42. The queue is "replace with 5", "add 1" (6), "replace with 42". The last replacement wins. Interviewers use this to check that you know the queue runs replacements and updater functions in order.
 
-**Follow-up:** *Mihir's updater calls `track("qty_changed")`, and analytics shows duplicates in development. Why?*
+**Follow-up:** *Rohan's updater calls `track("qty_changed")`, and analytics shows duplicates in development. Why?*
 
 **Answer:** In development, Strict Mode runs updater functions twice to find impure code. An updater runs during render, so React may also run it again when it renders again. Move the tracking into the event handler that called the setter. Calculate the next value there if you need it.
 
@@ -204,7 +204,7 @@ useEffect(() => {
 
 **Full answer:**
 
-Month 6. Mihir added a "Mute alerts" switch to the live Drop page. The button said "Unmute" (so sound was off), but restock sounds kept playing.
+Month 6. Rohan added a "Mute alerts" switch to the live Drop page. The button said "Unmute" (so sound was off), but restock sounds kept playing.
 
 ```tsx
 // LiveDropAlerts.tsx — the bug
@@ -229,7 +229,7 @@ export function LiveDropAlerts({ dropId }: { dropId: string }) {
 
 ```mermaid
 sequenceDiagram
-  participant U as Kunal
+  participant U as Raju
   participant R as React
   participant E as Effect closure
   participant S as Drop socket
@@ -293,7 +293,7 @@ Each of these keeps the dependency list honest. So the linter stays on and nothi
 
 **Full answer:**
 
-Month 6, 20:04. Nikhil gets an emergency call. The creator-stats API normally serves about 300 requests a second. Now it is serving **40,000**. The cause:
+Month 6, 20:04. Suresh gets an emergency call. The creator-stats API normally serves about 300 requests a second. Now it is serving **40,000**. The cause:
 
 ```tsx
 // CreatorStats.tsx — the loop
@@ -306,7 +306,7 @@ useEffect(() => {
 }, [query]);
 ```
 
-Every response caused a render. Every render created a new `query` object. Every new object ran the effect again. About 2,000 open creator profiles were each looping about 20 times a second, as fast as the API could answer. This is what Sid saw on his graph.
+Every response caused a render. Every render created a new `query` object. Every new object ran the effect again. About 2,000 open creator profiles were each looping about 20 times a second, as fast as the API could answer. This is what Amit saw on his graph.
 
 The fix:
 
@@ -365,19 +365,19 @@ Stop this in the cleanup, with an `ignore` flag or an `AbortController`. Even be
 
 **Full answer:**
 
-Month 6. On Anushka's profile, Kunal types "an", then "anushka". The search for "an" matches far more products and takes 900 ms. The search for "anushka" takes 200 ms.
+Month 6. On Priya's profile, Raju types "an", then "anushka". The search for "an" matches far more products and takes 900 ms. The search for "anushka" takes 200 ms.
 
 ```mermaid
 sequenceDiagram
-  participant K as Kunal
+  participant K as Raju
   participant C as Search component
   participant A as Search API
   K->>C: Types an
   C->>A: Request 1 for an
-  K->>C: Types anushka
-  C->>A: Request 2 for anushka
+  K->>C: Types priya
+  C->>A: Request 2 for priya
   A-->>C: Response 2 after 200 ms
-  C->>K: Shows anushka results
+  C->>K: Shows priya results
   A-->>C: Response 1 after 900 ms
   C->>K: Overwrites with an results
 ```
@@ -415,7 +415,7 @@ export function useCreatorSearch(creatorId: string, query: string) {
 In production, PulseStream does not write this by hand. In [Chapter 8](#react-server-state) it becomes `useQuery({ queryKey: ["creator-search", creatorId, query], queryFn })`. Each query key has its own cache entry. So a late "an" answer fills the "an" entry and cannot replace "anushka". TanStack Query also passes an `AbortSignal` (a cancel signal) to your `queryFn`.
 
 **What great candidates add:**
-- Cancelling saves network data and can save server work, if the server respects the cancel. ASP.NET Core provides `HttpContext.RequestAborted`, and Sid's endpoints pass that token down to the database call.
+- Cancelling saves network data and can save server work, if the server respects the cancel. ASP.NET Core provides `HttpContext.RequestAborted`, and Amit's endpoints pass that token down to the database call.
 - Strict Mode's mount, cleanup and mount cycle makes this race visible in development, which helps you a lot.
 - For work that cannot be cancelled, an `ignore` flag set in the cleanup does the same job.
 
@@ -542,7 +542,7 @@ It works, but it is extra code, easy to get a little wrong, and the linter canno
 
 **Full answer:**
 
-In month 6, Tejas reviewed the 212 `useEffect` calls in PulseStream Web. More than half did not touch anything outside React ([Chapter 5](#react-effects) shows the rewrites).
+In month 6, Karan reviewed the 212 `useEffect` calls in PulseStream Web. More than half did not touch anything outside React ([Chapter 5](#react-effects) shows the rewrites).
 
 | The effect people write | What it really is | Replace it with |
 |---|---|---|
@@ -608,7 +608,7 @@ The "before" version renders once with the old `visible` list, draws it, and the
 
 **Full answer:**
 
-The Mega Drop, year 3. Anushka's live chat has 5,000 messages. Typing in the chat box is very slow. Interaction to Next Paint (INP, the delay between an action and the screen change) is about 700 ms on middle-range phones. Tejas opens the React DevTools Profiler and records one key press:
+The Mega Drop, year 3. Priya's live chat has 5,000 messages. Typing in the chat box is very slow. Interaction to Next Paint (INP, the delay between an action and the screen change) is about 700 ms on middle-range phones. Karan opens the React DevTools Profiler and records one key press:
 
 ```mermaid
 flowchart TB
@@ -631,7 +631,7 @@ The DOM hardly changed, but React still called 5,000 component functions and com
 | A context it reads changes | The viewer count in a shared context ticks |
 | A hook it uses changes state | A custom `useOnlineStatus` hook flips |
 
-**The fixes, in the order that Tejas tried them:**
+**The fixes, in the order that Karan tried them:**
 1. **Move state down.** The draft moved into `ChatComposer`, so typing re-renders only the message box.
 2. **Stop the chain of renders.** `memo` on `MessageRow`, or React Compiler, skips rows whose props did not change.
 3. **Render less.** Virtualise the list (draw only the visible rows, Q29).
@@ -655,7 +655,7 @@ export function ResizablePanel({ children }: { children: ReactNode }) {
 
 **What great candidates add:**
 - Measure before you fix: use the Profiler (with "record why each component rendered" turned on) and React 19.2's Performance Tracks in Chrome DevTools. They show what rendered and why.
-- Profile with a slowed-down CPU, because PulseStream's real users have phones like Savita's, not a fast laptop.
+- Profile with a slowed-down CPU, because PulseStream's real users have phones like Geeta's, not a fast laptop.
 - Most re-renders are cheap. They matter when the part of the tree is huge, when render does heavy work, or when they block typing and taps.
 
 **Red flags:**
@@ -787,7 +787,7 @@ Neither one delays network requests. Neither one makes a slow render faster; the
 
 **Full answer:**
 
-The Mega Drop again ([Chapter 11](#react-performance)). The product grid has 1,200 items, with filter buttons and a search box. On Savita's cheap Android phone, tapping a filter freezes the screen for 900 ms, and typing in search loses characters.
+The Mega Drop again ([Chapter 11](#react-performance)). The product grid has 1,200 items, with filter buttons and a search box. On Geeta's cheap Android phone, tapping a filter freezes the screen for 900 ms, and typing in search loses characters.
 
 **Filter buttons: a transition.** The button's highlight must change at once. The grid can follow.
 
@@ -974,7 +974,7 @@ A pure `reducer(state, action)` over a discriminated-union state makes impossibl
 
 **Full answer:**
 
-Month 3: the checkout component had nine true/false values (`isLoading`, `isError`, `isPaid`, `isEditing`…). Once Kunal saw a spinner, an error message and a "Paid" tick at the same time. Nine true/false values allow 512 combinations, but checkout has about four real states. [Chapter 3](#react-state) rebuilt it as a state machine.
+Month 3: the checkout component had nine true/false values (`isLoading`, `isError`, `isPaid`, `isEditing`…). Once Raju saw a spinner, an error message and a "Paid" tick at the same time. Nine true/false values allow 512 combinations, but checkout has about four real states. [Chapter 3](#react-state) rebuilt it as a state machine.
 
 ```ts
 // checkoutMachine.ts
@@ -1234,7 +1234,7 @@ It prevents **tearing**, where different components show different versions of t
 
 The viewer badge in the header says 12,400 and the one in the chat says 12,950. `useSyncExternalStore` checks the value, and if it changed, forces a new render at once that is the same everywhere.
 
-Savita's phone often loses its connection. So PulseStream shows an "offline" banner and keeps her order in a queue:
+Geeta's phone often loses its connection. So PulseStream shows an "offline" banner and keeps her order in a queue:
 
 ```ts
 // useOnlineStatus.ts
@@ -1301,7 +1301,7 @@ TanStack Query v5 manages this cache by **query key**. `staleTime` is how long d
 
 **Full answer:**
 
-Year 2. PulseBoard launched, and Anushka's dashboard:
+Year 2. PulseBoard launched, and Priya's dashboard:
 
 - sent 23 requests on load, one after another;
 - loaded the same stats address six times;
@@ -1346,7 +1346,7 @@ flowchart LR
   IN -->|"observer returns"| ST
 ```
 
-**Writes and invalidation.** After Anushka changes a price, mark the affected queries as old, so they load again:
+**Writes and invalidation.** After Priya changes a price, mark the affected queries as old, so they load again:
 
 ```ts
 const queryClient = useQueryClient();
@@ -1401,7 +1401,7 @@ export function useLikeComment(dropId: string) {
 
 **Answer:** It is allowed. Data can still be "fresh" when it is removed because nothing uses it. The next mount then loads from the start with a spinner, instead of showing cached data at once. For screens that people go back and forth between, keep `gcTime` at least as long as `staleTime`.
 
-**Follow-up:** *Kunal likes a comment that a moderator deleted a second earlier. What does he see?*
+**Follow-up:** *Raju likes a comment that a moderator deleted a second earlier. What does he see?*
 
 **Answer:** The heart fills at once (optimistic). The server returns 404. `onError` restores the saved copy, and a small message says "That comment was removed".
 
@@ -1486,12 +1486,12 @@ sequenceDiagram
   end
 ```
 
-**Transitions and fallbacks.** When Anushka moves from Drop A to Drop B, the page should not fall back to grey loading boxes. If the page change runs in a transition (routers do this for you), React keeps showing Drop A, with a waiting sign, until Drop B is ready.
+**Transitions and fallbacks.** When Priya moves from Drop A to Drop B, the page should not fall back to grey loading boxes. If the page change runs in a transition (routers do this for you), React keeps showing Drop A, with a waiting sign, until Drop B is ready.
 
 If you *want* a fresh fallback, give the boundary `key={dropId}`.
 
 **What great candidates add:**
-- Where you put boundaries is a design decision. With too few, the whole page waits. With too many, the page appears in many small jumps. Avni reviews boundaries like any other layout.
+- Where you put boundaries is a design decision. With too few, the whole page waits. With too many, the page appears in many small jumps. Simran reviews boundaries like any other layout.
 - During server rendering, each boundary can send its HTML when ready ([Chapter 12](#react-server-components)). React 19.2 also groups Suspense boundary reveals during SSR.
 - When something suspends, React 19 shows the fallback sooner and then prepares the other suspended components, instead of rendering every one first (check react.dev for the details).
 
@@ -1522,7 +1522,7 @@ Components read search params and change them by navigating (push or replace). R
 
 **Full answer:**
 
-Year 2. Anushka filters PulseBoard's orders to "refunded, page 3", opens an order, presses Back and lands on "all, page 1". Her team lead pastes a link to the filtered view into chat, and it opens without filters. The filters were in `useState`.
+Year 2. Priya filters PulseBoard's orders to "refunded, page 3", opens an order, presses Back and lands on "all, page 1". Her team lead pastes a link to the filtered view into chat, and it opens without filters. The filters were in `useState`.
 
 ```tsx
 // useOrderFilters.ts — shape only; check the React Router v8 docs
@@ -1601,7 +1601,7 @@ The two work well together: RHF for complex interactive forms, Actions for simpl
 Year 2–3. The Drop creation form has 40 fields, variants, price levels and a schedule. All 40 fields re-rendered on every key press. The browser also accepted prices that the server refused, because each side had its own hand-written rules ([Chapter 10](#react-forms)).
 
 ```ts
-// drop-schema.ts — shared by the browser and Parth's Next.js server code
+// drop-schema.ts — shared by the browser and Vivek's Next.js server code
 import { z } from "zod";
 
 export const dropSchema = z.object({
@@ -1665,7 +1665,7 @@ export async function createDrop(input: unknown) {
 }
 ```
 
-(`z.flattenError` is Zod 4's error helper; check the Zod 4 docs on formatting errors.) Sid's ASP.NET Core API checks again with its own rules. The shared schema keeps the *user experience* the same, and the backend has the final word.
+(`z.flattenError` is Zod 4's error helper; check the Zod 4 docs on formatting errors.) Amit's ASP.NET Core API checks again with its own rules. The shared schema keeps the *user experience* the same, and the backend has the final word.
 
 | | React Hook Form + Zod | React 19 Actions |
 |---|---|---|
@@ -1781,10 +1781,10 @@ test("updates only after the delay", () => {
   const { result, rerender } = renderHook(({ v }) => useDebouncedValue(v, 300), {
     initialProps: { v: "an" },
   });
-  rerender({ v: "anushka" });
+  rerender({ v: "priya" });
   expect(result.current).toBe("an");
   act(() => vi.advanceTimersByTime(300));
-  expect(result.current).toBe("anushka");
+  expect(result.current).toBe("priya");
 });
 ```
 
@@ -1820,7 +1820,7 @@ React reports a recoverable error and renders that part again in the browser, so
 
 **Full answer:**
 
-Year 3, the move to Next.js ([Chapter 12](#react-server-components)). The Drop page's "Ends at 8:00 PM" rendered on the server in UTC ("2:30 PM") and in Kunal's browser in IST ("8:00 PM"). The countdown showed "4:59" on the server and "4:57" in the browser.
+Year 3, the move to Next.js ([Chapter 12](#react-server-components)). The Drop page's "Ends at 8:00 PM" rendered on the server in UTC ("2:30 PM") and in Raju's browser in IST ("8:00 PM"). The countdown showed "4:59" on the server and "4:57" in the browser.
 
 A rich-text bio also produced a `div` inside a `p`, which the browser's HTML reader changes before React even sees it.
 
@@ -1899,7 +1899,7 @@ MSW v2 catches requests with handlers such as `http.get(...)` that return `HttpR
 
 **Full answer:**
 
-Year 3–4. A release broke checkout although 1,900 tests passed. The tests checked internal state, replaced hooks with fakes and compared snapshots that nobody read. Kriti, the new QA and test-automation engineer, rebuilt the tests around behaviour ([Chapter 14](#react-testing)).
+Year 3–4. A release broke checkout although 1,900 tests passed. The tests checked internal state, replaced hooks with fakes and compared snapshots that nobody read. Swati, the new QA and test-automation engineer, rebuilt the tests around behaviour ([Chapter 14](#react-testing)).
 
 ```ts
 // test/server.ts — MSW v2
@@ -1971,7 +1971,7 @@ test("tells the viewer when the last item sells out during checkout", async () =
 
 **Answer:** Module mocks skip the code that breaks most often: building URLs, headers, converting data, reading errors, retries and caching. MSW runs all of it. The same handlers are used in unit tests, Storybook and local development, so they do not drift apart so easily.
 
-Combine them with typed API contracts (generated from Sid's OpenAPI description), so the compiler checks the shapes in the handlers.
+Combine them with typed API contracts (generated from Amit's OpenAPI description), so the compiler checks the shapes in the handlers.
 
 **Follow-up:** *A test passes locally but fails in CI with "not wrapped in act" warnings. What's going on?*
 

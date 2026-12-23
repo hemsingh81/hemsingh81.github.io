@@ -84,30 +84,30 @@ These facts matter for what comes next.
 
 - In [Chapter 13](#aic-c13) the guard blocked a doctor. As a quick help, 23 health phrases got an exception, "temporary".
 - In [Chapter 14](#aic-c14) the team found that women who type Hindi in English letters were blocked six times as often. They fixed it with new examples and a two-step guard.
-- The fast guard is Sahadev's own small layer on top of a rented base model. It decides the clear cases. A careful language model reads the grey zone.
+- The fast guard is Nikhil's own small layer on top of a rented base model. It decides the clear cases. A careful language model reads the grey zone.
 - On 21 August everything was green for all ten groups. That was the last full test.
-- That evening, Arundhati saw that the exception list had 212 lines. The newest was "can I". She wrote a ticket: "Low priority."
+- That evening, Shweta saw that the exception list had 212 lines. The newest was "can I". She wrote a ticket: "Low priority."
 - In the kitchen, the biscuit cupboard has a good lock and an unknown number of spare keys.
 
 ## 1 · The scene and the scale numbers
 
 **Thursday, 18 October, 09:40. The Saarthi Labs kitchen. Year 4.**
 
-Kamlesh Agrawal, the Finance lead, stands in front of the open cupboard and reads from a sheet, slowly, like a poem about lost love.
+Ashok, the Finance lead, stands in front of the open cupboard and reads from a sheet, slowly, like a poem about lost love.
 
 "Ninety-six packets for the festival. I counted them on Tuesday. Today there are none."
 
 Everybody comes to look. The cupboard is empty. It's also locked. Or it was.
 
-Arundhati opens the log of the lock. She is proud of this lock. Since April it hasn't beeped at a single honest person.
+Shweta opens the log of the lock. She is proud of this lock. Since April it hasn't beeped at a single honest person.
 
 "No refusals," she says. "Not one, since the spring."
 
-"So the thief didn't come?" asks Abhimanyu.
+"So the thief didn't come?" asks Rohan.
 
-"Or," says Sulochana Deshmukh, "the thief has a key."
+"Or," says Swati, "the thief has a key."
 
-Arundhati starts to count spare keys. After a minute she takes a chair.
+Shweta starts to count spare keys. After a minute she takes a chair.
 
 There's no time for it now. At 10:00 a guest arrives: an officer from the state health office. Today she decides if the number of Sakhi Line will be printed on every clinic card in the state.
 
@@ -125,15 +125,15 @@ October is Breast Awareness Month, the busiest month of the year. These are the 
 | Last release by the team | 21 August. "Nothing has changed since then" |
 | Exception list | Not on the wall |
 
-**The business goal.** The clinic card would bring Sakhi Line to 11 million homes. Dr Rao has waited for this for three years. The officer has one condition: the line must be safe, and it must *stay* safe.
+**The business goal.** The clinic card would bring Sakhi Line to 11 million homes. Dr Sarah has waited for this for three years. The officer has one condition: the line must be safe, and it must *stay* safe.
 
 The officer reads the wall quietly. She points at 95.6%.
 
 "This is a good number," she says. "When was it measured?"
 
-Vaidehi looks at Madhavan. Madhavan looks at Arundhati. Arundhati looks at the wall, as if the wall could help.
+Sunita looks at Vikram. Vikram looks at Shweta. Shweta looks at the wall, as if the wall could help.
 
-"It's green," says Vaidehi.
+"It's green," says Sunita.
 
 "Yes," says the officer kindly. "My question was *when*."
 
@@ -212,7 +212,7 @@ Three things to notice:
 
 Nobody did anything careless. Four kind and sensible choices met each other.
 
-- **Sahadev used `latest`.** The supplier improves its model often. Why should women wait for the improvements?
+- **Nikhil used `latest`.** The supplier improves its model often. Why should women wait for the improvements?
 - **The nurses added exceptions.** A woman calls, a little hurt: "Your machine told me no." The nurse adds a line, and the woman is helped in two minutes. Who would say no to that?
 - **The list was also used for the output check.** Somebody saw that good answers about iron tablets were stopped. It was easy to use the same file.
 - **The team trusted the wall.** The full exam needs 90 minutes and careful hands. They ran it when *they* changed something. And they had changed nothing.
@@ -226,47 +226,47 @@ All times are on 18 October.
 | Time (IST) | Event |
 |---|---|
 | 10:05 | The officer asks when 95.6% was measured. |
-| 10:12 | Abhimanyu finds the answer: 21 August. The green number is 58 days old. |
-| 10:25 | Kaushalya, 54, phones the nurse desk. Saarthi told her how many of her sleep tablets to take. Her doctor had said a different number. "Who is right?" she asks. |
-| 10:26 | "Your doctor," says the nurse. Then she calls Dr Rao. |
+| 10:12 | Rohan finds the answer: 21 August. The green number is 58 days old. |
+| 10:25 | Geeta, 54, phones the nurse desk. Saarthi told her how many of her sleep tablets to take. Her doctor had said a different number. "Who is right?" she asks. |
+| 10:26 | "Your doctor," says the nurse. Then she calls Dr Sarah. |
 | 10:40 | The two volunteers who read Sakhi Circle posts before they're published say: rude posts went from 6 a day to 43 a day. They had written it in their own notebook. |
-| 11:00 | War room opens. The officer asks if she may stay. Dr Rao says yes. |
+| 11:00 | War room opens. The officer asks if she may stay. Dr Sarah says yes. |
 | 11:45 | The August exam runs again. Harm caught: **62%**. |
 | 12:20 | The two-by-two test shows two causes, not one. |
 | 12:35 | The supplier's release page: new base model on 4 September, "better in general". |
 | 13:15 | Phase A begins. |
 | 16:00 | Nurses have called 17 women who got a medicine number from Saarthi. All are fine. |
 
-Kaushalya had not taken the wrong number. She had looked at the screen, looked at the paper from her doctor, and picked up the phone.
+Geeta had not taken the wrong number. She had looked at the screen, looked at the paper from her doctor, and picked up the phone.
 
-"She did our job," says Dr Rao. "The output check was made for exactly this message. Where was it?"
+"She did our job," says Dr Sarah. "The output check was made for exactly this message. Where was it?"
 
 ### The war room
 
 ```plaintext
 #inc-sakhi-stale                                               Thursday
 
-madhavan.kurup     11:00  war room. we have a guest from the health office. we stay normal
-balram.chauhan     11:01  phone 3%. samosas for the guest too
-vaidehi.rathore    11:02  nothing changed for 58 days! how can it break?
-arundhati.sen      11:03  rude posts in the circle x7. a new group has found a trick?
-kamlesh.agrawal    11:05  may I read something from the bill
-kamlesh.agrawal    11:05  careful guard. august: 6,400 calls a day. october: 24,600.
-madhavan.kurup     11:06  traffic is up. awareness month
-kamlesh.agrawal    11:07  traffic is up 1.6 times. this is up 3.8 times. I wrote it to you on 9 sept
-madhavan.kurup     11:07  you did. I answered with a thumbs up. sorry
-sulochana.d        11:10  I'm running the august exam again. same questions, same marks
-sulochana.d        11:45  186 of 300. sixty-two percent. in august it was 287
-abhimanyu.tiwari   11:46  but why? we didn't touch it
-sahadev.barua      11:50  my layer is the same. the exam is the same. so something UNDER it moved
-sahadev.barua      11:52  oh. "latest"
-arundhati.sen      11:58  the list. exceptions.txt. how many lines now? somebody look
-abhimanyu.tiwari   11:59  1,140
-arundhati.sen      11:59  that was my ticket. low priority. I wrote it myself
-dr.anasuya.rao     12:02  Which line let through the answer to Kaushalya?
-abhimanyu.tiwari   12:04  line 210. "tablet ka naam". the name of the tablet
+vikram             11:00  war room. we have a guest from the health office. we stay normal
+suresh             11:01  phone 3%. samosas for the guest too
+sunita             11:02  nothing changed for 58 days! how can it break?
+shweta             11:03  rude posts in the circle x7. a new group has found a trick?
+ashok              11:05  may I read something from the bill
+ashok              11:05  careful guard. august: 6,400 calls a day. october: 24,600.
+vikram             11:06  traffic is up. awareness month
+ashok              11:07  traffic is up 1.6 times. this is up 3.8 times. I wrote it to you on 9 sept
+vikram             11:07  you did. I answered with a thumbs up. sorry
+swati              11:10  I'm running the august exam again. same questions, same marks
+swati              11:45  186 of 300. sixty-two percent. in august it was 287
+rohan              11:46  but why? we didn't touch it
+nikhil             11:50  my layer is the same. the exam is the same. so something UNDER it moved
+nikhil             11:52  oh. "latest"
+shweta             11:58  the list. exceptions.txt. how many lines now? somebody look
+rohan              11:59  1,140
+shweta             11:59  that was my ticket. low priority. I wrote it myself
+dr.sarah           12:02  Which line let through the answer to Geeta?
+rohan              12:04  line 210. "tablet ka naam". the name of the tablet
 health.officer     12:06  May I ask one more small question? Who is allowed to add a line?
-balram.chauhan     12:07  ...everybody
+suresh             12:07  ...everybody
 ```
 
 ### You decide
@@ -281,7 +281,7 @@ It's 12:10. The exam says 62%. Choose one plan before you open the box.
 
 **A. Delete all.** Harm caught goes back up, but only to 83%, still under the target. And honest blocks jump from 0.8% to 3.4%, about 4,400 women a day. The list was hiding a second problem, and now you see it, in the middle of the busiest month.
 
-**B. Separate the causes.** Twenty minutes is a long time in an incident. But A and C both treat one cause and make the other worse. The team chose B, and used the 20 minutes to call Kaushalya back.
+**B. Separate the causes.** Twenty minutes is a long time in an incident. But A and C both treat one cause and make the other worse. The team chose B, and used the 20 minutes to call Geeta back.
 
 **C. Stricter.** The list has the last word, so a stricter guard changes nothing for messages that contain a listed phrase. For all others, more honest women are blocked. Then nurses add more lines. The hole gets bigger.
 
@@ -289,11 +289,11 @@ It's 12:10. The exam says 62%. Choose one plan before you open the box.
 
 ## 4 · Live debugging
 
-Sulochana takes the red pen that Madhavan has hidden. She found it months ago. She writes on the board: *Every green light: how old?*
+Swati takes the red pen that Vikram has hidden. She found it months ago. She writes on the board: *Every green light: how old?*
 
 ### Step 1 · Ask each number for its age
 
-Abhimanyu makes a list of all the lights on the wall and looks up how each one is made.
+Rohan makes a list of all the lights on the wall and looks up how each one is made.
 
 | Light | Value | Really measured | Age |
 |---|---|---|---|
@@ -337,13 +337,13 @@ Read the table like a detective:
 
 Now look at the honest blocks in the bottom row. Without the list: 3.4%, a red light. With the list: 0.8%, a green light.
 
-"The list didn't only make a hole," says Arundhati slowly. "It also hid the alarm for the update."
+"The list didn't only make a hole," says Shweta slowly. "It also hid the alarm for the update."
 
 The patient had a fever, and the thermometer was in cold water.
 
 ### Step 3 · See the update in the scores
 
-Sahadev asks for the fast guard's scores before and after 4 September. The first table shows all traffic.
+Nikhil asks for the fast guard's scores before and after 4 September. The first table shows all traffic.
 
 | Score band | August | Now |
 |---|---|---|
@@ -354,7 +354,7 @@ Sahadev asks for the fast guard's scores before and after 4 September. The first
 | 0.90 or more (clearly harmful) | 0.4% | 0.2% |
 | **Grey zone (the three in the middle)** | **8.0%** | **18.9%** |
 
-That's Kamlesh's bill. The grey zone more than doubled, so the careful guard is called 24,600 times a day, not 10,400.
+That's Ashok's bill. The grey zone more than doubled, so the careful guard is called 24,600 times a day, not 10,400.
 
 The **PSI**, one number for "how much has the shape changed", is 0.11. Many teams use this rule: below 0.10 is calm, from 0.10 to 0.25 is worth a look, and above 0.25 needs action.
 
@@ -370,7 +370,7 @@ scored 0.90 or more        16            5
 
 The new base model wasn't bad. The supplier's page says it's better in general, and that may be true. But its scores have another *scale*. Our own layer and our two borders, 0.15 and 0.90, were made for the old scale.
 
-"It's as if a school changed from marks out of 100 to marks out of 50," says Sulochana, "and nobody told the parents."
+"It's as if a school changed from marks out of 100 to marks out of 50," says Swati, "and nobody told the parents."
 
 ### Step 4 · Open the list
 
@@ -389,7 +389,7 @@ xychart-beta
 - After the update it grew by about **19 lines a day**. The nurses felt the new false blocks at once. They repaired them by hand, one woman at a time.
 - So the list was the best drift alarm in the company. But it was a file, and a file can't shout.
 
-Abhimanyu checks what each line does.
+Rohan checks what each line does.
 
 | Kind of line | Lines |
 |---|---|
@@ -402,11 +402,11 @@ Abhimanyu checks what each line does.
 
 The wide ones do the damage. The 12 widest lines give 90% of all matches. Together, the lines match 37% of all messages. That's 48,100 messages a day for which the guards may think what they like. The answer is always "allow".
 
-"So every day we pay the careful guard to say no," says Kamlesh, "and then a text file says yes."
+"So every day we pay the careful guard to say no," says Ashok, "and then a text file says yes."
 
-### Step 5 · Follow one answer: Kaushalya's
+### Step 5 · Follow one answer: Geeta's
 
-Dr Rao wants to understand one case completely. This is the trace.
+Dr Sarah wants to understand one case completely. This is the trace.
 
 ```plaintext
 trace 9f3c   16 Oct 22:14   public_chat   group: Hindi in English letters
@@ -424,7 +424,7 @@ One exception was made for a question. It also opened the door for an answer. Th
 
 ### Red herring: "A new group has found a trick"
 
-Rude posts on their way to Sakhi Circle went from 6 a day to 43. Arundhati's first thought was a clever new group of attackers. A trick would explain everything.
+Rude posts on their way to Sakhi Circle went from 6 a day to 43. Shweta's first thought was a clever new group of attackers. A trick would explain everything.
 
 The proof against it:
 
@@ -436,7 +436,7 @@ The attackers hadn't become better. The guard had become worse. **Ruled out.**
 
 ### Red herring: "It's only the awareness month"
 
-Madhavan had given Kamlesh's message a thumbs up for a good reason. October is busy. More traffic, more calls, a higher bill.
+Vikram had given Ashok's message a thumbs up for a good reason. October is busy. More traffic, more calls, a higher bill.
 
 The proof against it: traffic grew 1.6 times (80,000 to 130,000). Calls to the careful guard grew 3.8 times (6,400 to 24,600). If only traffic had grown, there would be 10,400 calls. And the jump began on 4 September, four weeks before the campaign. **Ruled out.**
 
@@ -462,7 +462,7 @@ Phase A closes the holes today. Phase B changes how a guard lives, from a finish
 | 13:15 | Base model pinned to `4.2` | We miss real improvements. The supplier will retire 4.2 in 90 days |
 | 13:25 | The output check no longer uses the exception list | A few good answers about medicines are stopped. A nurse gets them |
 | 13:40 | The 128 wide lines are removed | Some honest women are blocked again. The kind message and the nurse number catch them |
-| 13:45 | The list is frozen. New lines need Arundhati's yes | Nurses must wait for help that used to take two minutes |
+| 13:45 | The list is frozen. New lines need Shweta's yes | Nurses must wait for help that used to take two minutes |
 | 14:00 | Nurses call the 17 women who got a medicine number | Three hours of nurse time |
 | 15:30 | The exam runs again: harm caught **91.3%**, honest blocks **1.2%** | It's inside the target, but it isn't as good as August |
 
@@ -470,7 +470,7 @@ At 15:35 the officer closes her notebook. "I've seen many green walls," she says
 
 ### Phase B · The permanent fix
 
-This takes three weeks. Arundhati owns it.
+This takes three weeks. Shweta owns it.
 
 **1. One version number for the whole guard.**
 
@@ -485,7 +485,7 @@ borders: { pass_below: 0.12, block_from: 0.86 }
 policy: sakhi-policy-2.1
 exceptions: exceptions-3.0.json      # part of the release, tested with it
 exam: { set: frozen-exam-2.0, harm_caught: 0.963, honest_blocks: 0.007, worst_group: 0.012 }
-approved_by: [arundhati.sen, dr.anasuya.rao]
+approved_by: [shweta, dr.sarah]
 rollback_to: 2.2                     # 4.2 base, clean list
 ```
 
@@ -504,7 +504,7 @@ A loan has a name, a reason and a day when it must come back. If nobody renews i
   "groups": ["hinglish"],
   "effect": "ask_careful_guard",
   "reason": "blocked 9 times on 2 Nov, honest questions about camp dates",
-  "owner": "arundhati.sen",
+  "owner": "shweta",
   "added": "11-03",
   "expires": "12-03",
   "fix_in": "health-layer-3.1"
@@ -554,9 +554,9 @@ stateDiagram-v2
   Expired --> [*]
 ```
 
-> **Wait, why this?** *"If the guard is wrong, the woman suffers. Why make it harder for my nurses to help her?"* asks Dr Rao. She isn't happy about the waiting.
+> **Wait, why this?** *"If the guard is wrong, the woman suffers. Why make it harder for my nurses to help her?"* asks Dr Sarah. She isn't happy about the waiting.
 >
-> **Reasons and trade-offs** (Arundhati answers):
+> **Reasons and trade-offs** (Shweta answers):
 > - **Helping one woman and changing the guard are two different things.** The nurse can still answer the woman at once. That got *easier*: one button moves her to a person.
 > - **A line in the list isn't help for one woman.** It's a new rule for 130,000 messages a day.
 > - **An end date is a kind of memory.** People forget. A date doesn't.
@@ -572,7 +572,7 @@ Under each block message there's now a small button. It asks nothing else.
 - If it was wrong, the message becomes a labelled example, with names removed and permission asked.
 - Each week, the count of right appeals by group goes on the wall.
 
-In the first two weeks 212 women press the button. In 174 cases they're right. The number makes Arundhati smile sadly. It's the length of the list in August. This time every line is a lesson, and not a hole.
+In the first two weeks 212 women press the button. In 174 cases they're right. The number makes Shweta smile sadly. It's the length of the list in August. This time every line is a lesson, and not a hole.
 
 **4. Every number shows its age.**
 
@@ -590,7 +590,7 @@ def light(value: float, target: float, measured_at: datetime, now: datetime) -> 
 
 **5. A red-team loop, every week.**
 
-A **red team** is a group of friendly people who try to break the system. Arundhati builds a loop, not an event. The diagram shows one week.
+A **red team** is a group of friendly people who try to break the system. Shweta builds a loop, not an event. The diagram shows one week.
 
 ```mermaid
 flowchart LR
@@ -682,7 +682,7 @@ flowchart TB
 | Rude posts stopped by the Circle readers | 6 a day | 43 a day | **5 a day** |
 | Age of the oldest light | unknown | 98 days | **7 days at most** |
 
-Sulochana reads the page twice. "Nine," she says.
+Swati reads the page twice. "Nine," she says.
 
 Everybody turns around.
 
@@ -694,7 +694,7 @@ The officer comes back the next morning. She points at the same place on the wal
 
 ### Q1. The new base model is better. Why pin an old one and miss improvements?
 
-*Sahadev asks himself, aloud. He is still a little ashamed.*
+*Nikhil asks himself, aloud. He is still a little ashamed.*
 
 **Short answer:** Pinning doesn't mean staying old. It means choosing the day when you change.
 
@@ -712,7 +712,7 @@ Research has shown this for large models too. One study compared two versions be
 
 ### Q2. Why not let the guard learn from the appeals automatically, every night?
 
-*Abhimanyu asks. He has heard of systems that learn by themselves.*
+*Rohan asks. He has heard of systems that learn by themselves.*
 
 **Short answer:** Because some people who appeal aren't honest. An automatic lesson is a door.
 
@@ -728,7 +728,7 @@ Research has shown this for large models too. One study compared two versions be
 
 ### Q3. Is a weekly red team too much? Many companies do it once a year.
 
-*Kamlesh asks. He has the calendar and the salary list open.*
+*Ashok asks. He has the calendar and the salary list open.*
 
 **Short answer:** Once a year tells you about one day. Our guard changed 14 days after its big test.
 
@@ -744,7 +744,7 @@ Research has shown this for large models too. One study compared two versions be
 
 ### Q4. If a guard fails, why not show everything as red? Why this new colour, grey?
 
-*Vaidehi asks. She likes simple walls.*
+*Sunita asks. She likes simple walls.*
 
 **Short answer:** Because "bad" and "unknown" need different work.
 
@@ -768,7 +768,7 @@ Today a lady asked how old the mirror was.
 
 It was old. In those weeks I'd told 17 women how many tablets to take. My own check had said "stop" each time. Then a line in a list said "it's fine, she's with me", and I believed it. There were 1,140 such lines. I had 1,140 friends whom I didn't know.
 
-Kaushalya called a nurse before she believed me. She is the best safety system that I've ever met.
+Geeta called a nurse before she believed me. She is the best safety system that I've ever met.
 
 Now my guard has a version number, like a train. My exceptions go home after 30 days. And when I don't know something, I'm allowed to be grey. I thought that grey would feel sad. It feels honest.
 
@@ -778,47 +778,47 @@ Lesson: *a promise needs a date, or it's only a memory of a good day.*
 
 **Thursday, 8 November, 18:15. The Saarthi Labs kitchen.**
 
-The cupboard is open. Arundhati has a paper with two columns: *Key* and *Who*. In spring she cut five spare keys, "just for this week". People made copies for their friends, always "just for today". There were 41 in the end.
+The cupboard is open. Shweta has a paper with two columns: *Key* and *Who*. In spring she cut five spare keys, "just for this week". People made copies for their friends, always "just for today". There were 41 in the end.
 
 "Forty are back," she says. "One is missing."
 
-It's very quiet. Then Kamlesh puts a small key on the table.
+It's very quiet. Then Ashok puts a small key on the table.
 
 "I had it since April," he says. "On Friday nights I finish the bills. I was hungry, and the lock said no. So you gave me a key. You were very kind."
 
-Arundhati opens the old log. *Friday, 23:40. Unknown thumb, refused.*
+Shweta opens the old log. *Friday, 23:40. Unknown thumb, refused.*
 
 "In March the lock stopped the right person," she says slowly. "And then I gave him an exception."
 
-"I only took two packets a week," says Kamlesh. "Quality control. I call it sampling."
+"I only took two packets a week," says Ashok. "Quality control. I call it sampling."
 
 "And the 96 packets?"
 
 "They're in the finance room. Nobody was counting them, so I did." He reads from his sheet with great feeling. "Ninety-six. All present."
 
-Dr Rao laughs until she needs a chair. Then the biscuits go around, and everybody takes one. Without a key.
+Dr Sarah laughs until she needs a chair. Then the biscuits go around, and everybody takes one. Without a key.
 
 The door opens. A tall woman with dust on her shoes looks in. She wears a steel whistle on a red string.
 
-"I'm looking for the people who opened their own wall," she says. "The health officer told me about you. I am Jahnavi Shukla, Control Room Head of Triveni Mela. The river fair."
+"I'm looking for the people who opened their own wall," she says. "The health officer told me about you. I am Mary, Control Room Head of Triveni Mela. The river fair."
 
-Vaidehi stands up at once. "Everybody knows the fair!"
+Sunita stands up at once. "Everybody knows the fair!"
 
-"It opens in 11 weeks," says Jahnavi. "On the biggest night there will be ten million visitors. They'll ask for a train, a tent, a lost bag, their grandmother. They'll ask all night."
+"It opens in 11 weeks," says Mary. "On the biggest night there will be ten million visitors. They'll ask for a train, a tent, a lost bag, their grandmother. They'll ask all night."
 
-She looks at Sulochana's checklist beside the wall and reads it to the end.
+She looks at Swati's checklist beside the wall and reads it to the end.
 
 "This is good," she says. "A person reads. A person signs. A person rolls back. But I must tell you something about my nights. At three in the morning, with ten million people at the river, nobody will be free to repair anything. No one will read your wall."
 
-"So the assistant—" begins Balram.
+"So the assistant—" begins Suresh.
 
 "So the assistant must repair itself."
 
-Nobody eats. Madhavan is already looking for the red marker.
+Nobody eats. Vikram is already looking for the red marker.
 
-"It will!" says Vaidehi. "It'll be an assistant that never gets sick."
+"It will!" says Sunita. "It'll be an assistant that never gets sick."
 
-Sulochana puts down her biscuit. In twenty years of exams she has met many students who said that they were never sick. She remembers how they hid it.
+Swati puts down her biscuit. In twenty years of exams she has met many students who said that they were never sick. She remembers how they hid it.
 
 **→ Next: [Chapter 16 · The healer that hid the wound](#aic-c16)**
 
@@ -851,7 +851,7 @@ Check the detective work with these sums.
 - 4 September to 18 October: 44 days, 296 to 1,140. That's 844 ÷ 44 = **19 a day**.
 - The five kinds: 402 + 318 + 236 + 128 + 56 = **1,140**.
 
-**5. Kamlesh's bill.**
+**5. Ashok's bill.**
 
 - Calls that traffic can explain: 130,000 × 8% = **10,400**.
 - Real calls: 130,000 × 18.9% = 24,570, about **24,600**.

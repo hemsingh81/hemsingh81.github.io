@@ -69,9 +69,9 @@ This story shows a number that looked valid to every schema check but was badly 
 
 ### Month 7, Tuesday 6:00 AM: Home and Garden is up 9,900%
 
-Shubhangi does what she has done every weekday for two years. She opens the 7:00 AM executive dashboard an hour early and checks every part of it, as a pilot checks a plane before flying. Her tea goes cold beside the laptop.
+Anita does what she has done every weekday for two years. She opens the 7:00 AM executive dashboard an hour early and checks every part of it, as a pilot checks a plane before flying. Her tea goes cold beside the laptop.
 
-At 6:00 AM, one hour before the executive dashboard is due, **Shubhangi Nerurkar** does her morning check. Everything is green. Every pipeline succeeded, every table refreshed on time, and every row count is in its normal range.
+At 6:00 AM, one hour before the executive dashboard is due, **Anita** does her morning check. Everything is green. Every pipeline succeeded, every table refreshed on time, and every row count is in its normal range.
 
 Then she looks at the numbers. "Revenue at list price" for the Home and Garden category is up **9,900%** compared with last Tuesday. The average list price of a garden hose is $2,499.
 
@@ -104,7 +104,7 @@ timeline
     04.10 : gold.fact_sales list-price measures rebuilt
     05.45 : Chatbot tells customers no garden hoses under 50 dollars
   section Tuesday morning
-    06.00 : Shubhangi sees revenue at list price up 9,900 percent
+    06.00 : Anita sees revenue at list price up 9,900 percent
     07.30 : Root cause found, pricing team rolls back the engine
     11.00 : Corrections run, 3,100 members flagged for points reversal
 ```
@@ -113,29 +113,29 @@ timeline
 
 The damage, with the story's illustrative numbers:
 
-- **Executive dashboard:** wrong for one morning. Shubhangi caught it before it was sent out, but only because she looked.
+- **Executive dashboard:** wrong for one morning. Anita caught it before it was sent out, but only because she looked.
 - **Search and chatbot:** for seven hours, filters such as "under $50" removed every Home and Garden product. Customers were told that items in stock did not exist.
 - **Loyalty points:** a nightly bonus-points job reads silver prices and writes to the loyalty database in PostgreSQL. It gave **3,100 members** 100 times their promotion points. Taking back points that members can already see is a customer problem, not a SQL problem.
 - **Finance extract:** the margin data sent to the finance team's Snowflake account carried the bad prices into a month-end draft.
 
 ### What the review found
 
-You run the review with the pricing team's lead, **Vrushali Dandekar** (platform), **Kalpana Bhonsle** (governance), **Abhay Kolhatkar** (chatbot), **Shubhangi** and **Swati Mhatre** (FinOps). You start: "The pricing team made a reasonable change through a reasonable process. Our platform had no way to tell them it would break us, and no way to stop it when it did."
+You run the review with the pricing team's lead, **Nisha** (platform), **Rekha** (governance), **Nikhil** (chatbot), **Anita** and **Seema** (FinOps). You start: "The pricing team made a reasonable change through a reasonable process. Our platform had no way to tell them it would break us, and no way to stop it when it did."
 
 The findings:
 
 - **No contract.** `ProductPrices` had no written meaning for `price`. That it was "dollars" was only known by some people. The producer was never told who used the column.
 - **Only schema checks.** The loading layer checked column names and types. Nothing checked **values**: ranges, spread of values or units.
 - **No gate between bronze and silver.** Bad rows went straight into the tables that eleven consumers read. Suspicious data had only one place to go: "published".
-- **Finding the lineage took four hours.** Kalpana had to list every user of `price`. She used Unity Catalog lineage, a Purview scan that had not run for weeks, and questions in chat. The loyalty job and the finance extract were found last.
+- **Finding the lineage took four hours.** Rekha had to list every user of `price`. She used Unity Catalog lineage, a Purview scan that had not run for weeks, and questions in chat. The loyalty job and the finance extract were found last.
 - **The governance tool is retiring.** In the same month, Microsoft announced the end of Purview's Unified Catalog and Data Map governance. It held OmniRetail's business glossary and its "critical data elements" list (the most important fields). `price` was on that list. Nobody had connected the list to any check.
 - **Freshness had a promise; correctness did not.** Every dashboard tile showed "updated 06:12". None showed "passed checks".
 
-One more finding was not about prices. During the review, Swati forwarded finance's monthly question: **"Which team owns which part of the $60K?"** Chapter 6 had removed some waste. But more than a third of the Databricks and Fabric spend still had no owner tag, so nobody could answer.
+One more finding was not about prices. During the review, Seema forwarded finance's monthly question: **"Which team owns which part of the $60K?"** Chapter 6 had removed some waste. But more than a third of the Databricks and Fabric spend still had no owner tag, so nobody could answer.
 
 ### Why "be more careful" is the wrong fix
 
-The first suggestion is a process rule: "All changes to shared tables must be announced in the data channel." Kalpana points out that the pricing team did not know `ProductPrices` was shared. It was their own table, in their own database.
+The first suggestion is a process rule: "All changes to shared tables must be announced in the data channel." Rekha points out that the pricing team did not know `ProductPrices` was shared. It was their own table, in their own database.
 
 A process that needs the producer to know every consumer fails exactly when it matters.
 
@@ -209,7 +209,7 @@ The contract lives in Git next to the producer's code. It is reviewed like code,
 
 The pull request changes the writer to minor units. The contract next to it still says `unit: major_currency_unit`, so the contract test fails. A unit change is marked as breaking and refused without a major version.
 
-So the quiet 11 PM release becomes a daytime talk with Kalpana and the consumers. The result is v2.0.0 with 60 days of publishing both forms, not 3,100 surprised loyalty members.
+So the quiet 11 PM release becomes a daytime talk with Rekha and the consumers. The result is v2.0.0 with 60 days of publishing both forms, not 3,100 surprised loyalty members.
 
 > **Boundary check:** a contract promises what the producer **publishes**, not how consumers use it. It cannot guarantee data that only passes through, such as a supplier's file. A contract that nobody runs goes out of date faster than a wiki page, because people trust it more.
 
@@ -276,7 +276,7 @@ Under ODCS, the change from dollars to cents is clearly a **major** version, bec
 
 #### Worked example: four changes, four version numbers
 
-Kalpana's review sorts the pricing team's next proposals. The dangerous one looks harmless:
+Rekha's review sorts the pricing team's next proposals. The dangerous one looks harmless:
 
 | Proposed change | Version | Why |
 |---|---|---|
@@ -332,13 +332,13 @@ For the pricing team, contract v2.0.0 of `product_prices` adds `price_minor` (in
 
 #### Worked example: sixty days of dual publication
 
-Every Monday, Kalpana posts the number of `price` readers from lineage. The last ones are slow (illustrative). Seven of eleven moved in two weeks. Finance moved on day 58, after the problem was raised to managers.
+Every Monday, Rekha posts the number of `price` readers from lineage. The last ones are slow (illustrative). Seven of eleven moved in two weeks. Finance moved on day 58, after the problem was raised to managers.
 
 ```mermaid
 sequenceDiagram
   participant PD as Pricing developer
   participant CI as Producer CI
-  participant Kal as Kalpana, governance
+  participant Kal as Rekha, governance
   participant Lin as Lineage query
   participant Con as Consumer owners
   PD->>CI: Pull request changes the unit of price
@@ -773,9 +773,9 @@ gantt
 
 *Nine months of work, with ten weeks spare before end of support. The spare time is for surprises you have not found yet.*
 
-#### Worked example: Kalpana's inventory triage
+#### Worked example: Rekha's inventory triage
 
-Kalpana sorts every Purview item with one test: **has anyone made a decision with this in the last year?** (Splits illustrative.)
+Rekha sorts every Purview item with one test: **has anyone made a decision with this in the last year?** (Splits illustrative.)
 
 | Asset | Decision | New home |
 |---|---|---|
@@ -808,7 +808,7 @@ Where this comparison fails: a cheap night price does not cut your power in the 
 - full scans because pruning (skipping data) failed,
 - all-purpose clusters running scheduled jobs.
 
-This chapter turns those findings, and the rest of the bill, into a plan with owners. Swati splits the month-5 starting bill into Chapter 6's six parts (illustrative). The "planned work" part includes the $6.5K a month of nightly re-embedding that [Chapter 7](#de-vector-pipelines) later replaces:
+This chapter turns those findings, and the rest of the bill, into a plan with owners. Seema splits the month-5 starting bill into Chapter 6's six parts (illustrative). The "planned work" part includes the $6.5K a month of nightly re-embedding that [Chapter 7](#de-vector-pipelines) later replaces:
 
 ```mermaid
 pie title The month-5 compute bill of 60K dollars, by cause
@@ -908,7 +908,7 @@ If development really needs more, ask for a bigger size. Do not use the pause bu
 
 **An everyday example:** "I'll lose ten kilos" is a wish. "I stop buying biscuits" is a plan with a guard: the empty cupboard stops you when your will does not. Where this comparison fails: the business adds new work during the walk-down. That is why growth has its own line.
 
-With owners and tags in place, Swati and Vrushali build the walk-down. Every action belongs to one of Chapter 6's parts. Lines 1 to 5 are Chapter 6's quick wins and policies, which took the monthly cost to about $27K.
+With owners and tags in place, Seema and Nisha build the walk-down. Every action belongs to one of Chapter 6's parts. Lines 1 to 5 are Chapter 6's quick wins and policies, which took the monthly cost to about $27K.
 
 Lines 6 to 10 come later. Every number is illustrative. Every line has an owner and a check that proves the saving stayed:
 
@@ -916,16 +916,16 @@ Lines 6 to 10 come later. Every number is illustrative. Every line has an owner 
 |---|---|---|---|---|---|
 | | **Month-5 baseline** | | | **$60.0K** | |
 | 1 | Snowflake X-Large: auto-suspend on, right-sized, resource monitor | Snowflake X-Large ($14K) | finance data lead | −$11.0K | resource monitor alerts, warehouse settings in code |
-| 2 | Scheduled jobs moved from all-purpose to job compute | All-purpose clusters ($17K) | Vrushali | −$8.0K | cluster policy blocks all-purpose for jobs |
-| 3 | Filters rewritten, liquid clustering and predictive optimization restore pruning | Full scans ($9K) | Vrushali | −$6.0K | bytes scanned per query tracked |
-| 4 | Fabric back from F128 to F64 (`fcomnibiprod`), background loads moved off the dashboard window | Fabric F64 to F128 ($8K) | Shubhangi | −$4.0K | carryforward chart, scale-up needs a ticket |
-| 5 | Dev SQL warehouses: auto-stop limits, classic ones moved to serverless | Idle dev warehouses ($5K) | Vrushali | −$4.0K | warehouse settings in code, weekly drift check |
+| 2 | Scheduled jobs moved from all-purpose to job compute | All-purpose clusters ($17K) | Nisha | −$8.0K | cluster policy blocks all-purpose for jobs |
+| 3 | Filters rewritten, liquid clustering and predictive optimization restore pruning | Full scans ($9K) | Nisha | −$6.0K | bytes scanned per query tracked |
+| 4 | Fabric back from F128 to F64 (`fcomnibiprod`), background loads moved off the dashboard window | Fabric F64 to F128 ($8K) | Anita | −$4.0K | carryforward chart, scale-up needs a ticket |
+| 5 | Dev SQL warehouses: auto-stop limits, classic ones moved to serverless | Idle dev warehouses ($5K) | Nisha | −$4.0K | warehouse settings in code, weekly drift check |
 | | **After Chapter 6** | | | **$27.0K** | |
-| 6 | Incremental vector pipeline replaces nightly re-embed | Planned work ($7K, incl. $6.5K re-embedding) | Abhay | −$6.1K | tokens per day alert |
-| 7 | Spot workers with on-demand driver for batch | All-purpose clusters ($17K) | Vrushali | −$1.5K | policy default, opt-out by exception |
-| 8 | Photon kept only where cost per run fell | All-purpose clusters ($17K) | Vrushali | −$0.4K | per-job comparison, reviewed quarterly |
-| 9 | Serverless for ad hoc and short jobs, net of new serverless spend | All-purpose clusters ($17K) | Vrushali | −$0.3K | serverless usage by tag |
-| 10 | Zombie jobs and clusters found through untagged spend | All-purpose clusters ($17K) | Swati | −$0.7K | untagged spend under 5% |
+| 6 | Incremental vector pipeline replaces nightly re-embed | Planned work ($7K, incl. $6.5K re-embedding) | Nikhil | −$6.1K | tokens per day alert |
+| 7 | Spot workers with on-demand driver for batch | All-purpose clusters ($17K) | Nisha | −$1.5K | policy default, opt-out by exception |
+| 8 | Photon kept only where cost per run fell | All-purpose clusters ($17K) | Nisha | −$0.4K | per-job comparison, reviewed quarterly |
+| 9 | Serverless for ad hoc and short jobs, net of new serverless spend | All-purpose clusters ($17K) | Nisha | −$0.3K | serverless usage by tag |
+| 10 | Zombie jobs and clusters found through untagged spend | All-purpose clusters ($17K) | Seema | −$0.7K | untagged spend under 5% |
 | | Growth against forecast: new Fabric workloads and a second chatbot | | product owners | +$6.0K | forecast reviewed monthly |
 | | **Target** | | | **$24.0K** | |
 
@@ -1231,7 +1231,7 @@ slaProperties:
 team:                                   # shape only: check v3.2 for the team structure
   - username: pricing-engineering-lead
     role: owner
-  - username: kalpana.bhonsle
+  - username: rekha
     role: data governance approver
 
 roles:

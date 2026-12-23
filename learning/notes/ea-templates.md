@@ -178,7 +178,7 @@ work this creates. Include at least one honest negative.]
 
 - Status: Accepted
 - Date: Month 2, week 3
-- Deciders: Ankita Bhosale (Head of Platform Engineering)
+- Deciders: Ritu (Head of Platform Engineering)
 
 ## Context
 New services land on 4 different compute platforms. 3 teams run their own
@@ -310,7 +310,7 @@ Azure Policy audits the ledger's SKU.
 | Field | Value |
 |---|---|
 | Title | RFC-012: Consolidate commerce-payments and payhub |
-| Driver / Approver / Agree | Mohit Chawla / Sushant Grover / Jagdish Naidu (PCI scope) |
+| Driver / Approver / Agree | Amit / Vikram / Sanjay (PCI scope) |
 | Door type | One-way (hard to undo): team ownership, data migration, PCI scope (systems that must follow card rules) |
 | Summary | Two payment services do the same job. Make one Payments capability on commerce-payments. Over three quarters, payhub users move behind an anti-corruption layer (a translator between old and new). |
 | Options | 1 keep both with a shared code library · 2 combine step by step (strangler) · 3 combine all at once (big-bang) · 4 buy a platform that coordinates payments |
@@ -624,7 +624,7 @@ Sensitivity: if message volume grows three times, NotifyHub's tiered licence (pr
 - Quadrant: Languages and frameworks
 - Ring: Hold (for new work)
 - Previous ring: none recorded; 1 of 5 front-end frameworks in use
-- Proposed by: Front-end guild     - Sponsor: Ankita Bhosale
+- Proposed by: Front-end guild     - Sponsor: Ritu
 - Why Hold: NexaCorp runs 5 front-end frameworks across 22 teams. Each one
   needs its own component library, security patching and hiring pipeline.
   React is Adopt (ADR-0008); Angular is Hold except for 2 existing apps.
@@ -747,9 +747,9 @@ Unallocated spend (untagged) %:
 | Unit cost | Cost per active policy-month £0.79 (target £0.70) |
 | Top mover up | Log Analytics ingestion +£14K: debug logging left on after an incident in Claims. Action: reset log level; move verbose tables to a cheaper log tier (check current tier options) |
 | Top mover down | Payments compute −£11K after right-sizing and scale-to-zero in dev |
-| Pipeline | Savings plan for compute: est. £18K a month, owner Vandana Shetty, awaiting Kamini Sarin's approval |
+| Pipeline | Savings plan for compute: est. £18K a month, owner Anita, awaiting Seema's approval |
 | Unallocated spend | 9% (was 34% in month 5) |
-| Decisions | Ankita to add a log-level policy to the paved road; savings plan memo to Kamini this week |
+| Decisions | Ritu to add a log-level policy to the paved road; savings plan memo to Seema this week |
 
 ### 16. Unit-economics sheet
 
@@ -835,7 +835,7 @@ These templates record new rules, technical debt, risks and design reviews.
 - Remediation: paved-road Bicep module with private endpoints; office hours
 - Exemption: marketing static site account, 60 days, compensating control:
   only public assets, no customer data; owner Marketing tech lead
-- Approver: Jagdish Naidu · Linked ADR: ADR-0021
+- Approver: Sanjay · Linked ADR: ADR-0021
 ```
 
 ### 19. Tech-debt register
@@ -855,7 +855,7 @@ These templates record new rules, technical debt, risks and design reviews.
 | TD-027 | No contract tests between quotes and pricing | Prudent-inadvertent | 3 incidents last quarter, \~40 hours each | 3 weeks | Next incident or quarter 4 | Quotes |
 | TD-031 | Ledger is one large shared database | Prudent-deliberate (ADR-0007) | Schema changes need 3 teams to coordinate | 2–3 quarters | When a 4th team needs to write to it | Policy Core |
 
-> **Aha!** The interest column is what gets money for fixing debt. Kamini Sarin can approve this in a minute: "TD-027 costs about 120 engineer-hours a quarter in incidents. Fixing it costs about 120 hours once." She cannot act on "We should add contract tests".
+> **Aha!** The interest column is what gets money for fixing debt. Seema can approve this in a minute: "TD-027 costs about 120 engineer-hours a quarter in incidents. Fixing it costs about 120 hours once." She cannot act on "We should add contract tests".
 
 ### 20. Risk register entry
 
@@ -881,16 +881,16 @@ These templates record new rules, technical debt, risks and design reviews.
 # Risk R-044: Customer personal data used in unapproved AI pilots,
 # causing a GDPR breach and EU AI Act exposure
 
-- Category: Data and AI          - Owner: Tanuja Rege (Head of Data)
+- Category: Data and AI          - Owner: Nisha (Head of Data)
 - Raised: month 7                - Review: monthly until residual <= 8
 - Cause: teams spin up AI pilots with production extracts; no data
   ownership or AI use policy yet
 - Impact: regulatory action, customer trust, forced shutdown of pilots
 - Likelihood 4 · Impact 5 · Score 20 · Outside appetite
 - Response: Reduce
-- Actions: AI use policy (Jagdish Naidu, month 8); Purview sensitivity
-  labels on customer data (Tanuja Rege, month 8); approved AI landing
-  zone with no production personal data by default (Ankita Bhosale,
+- Actions: AI use policy (Sanjay, month 8); Purview sensitivity
+  labels on customer data (Nisha, month 8); approved AI landing
+  zone with no production personal data by default (Ritu,
   month 9); inventory of AI pilots (principal architect, 2 weeks)
 - Residual: likelihood 2 · impact 5 · score 10
 - Note: EU AI Act timelines for high-risk systems may change; check the
@@ -987,8 +987,8 @@ Appendix (optional, not required reading): technical detail, ADR links
 # Approve £480K over three quarters to give every customer the same
 # payment options
 
-To: Anirudh Bhalla, Kamini Sarin   From: Principal architect, with
-Nitin Ahluwalia and Mohit Chawla   Decision by: end of month 8
+To: Rajesh, Seema                  From: Principal architect, with
+Sandeep and Amit                   Decision by: end of month 8
 
 ## The ask
 Approve £480K (illustrative, mostly existing staff time redirected) to
@@ -1069,12 +1069,12 @@ These templates help you work with people: stakeholders, a mentoring plan and yo
 
 | Stakeholder | Role | Infl. | Int. | Cares about | Now | Want | Approach | Cadence |
 |---|---|---|---|---|---|---|---|---|
-| Anirudh Bhalla | CEO | 5 | 2 | Growth, customers, risk | Neutral | Supportive | One-page memos only; customer outcomes | Quarterly |
-| Kamini Sarin | CFO | 5 | 4 | Unit economics, predictability | Sceptical | Supportive | Unit-cost trend monthly; no jargon | Monthly |
-| Gayatri Khanna | VP Product | 4 | 5 | Speed, no bottlenecks | Opposed to ARB | Supportive | ARB SLA scorecard; co-own the roadmap | Fortnightly |
-| Nitin Ahluwalia | VP Eng, Commerce | 4 | 5 | His team's roadmap, peak season | Cautious | Supportive | Involve in RFC-012 early; protect peak | Weekly |
-| Jagdish Naidu | CISO | 4 | 4 | Audit evidence, PCI scope | Supportive | Champion | Share ADRs as audit evidence | Fortnightly |
-| Mohit Chawla | Eng manager | 2 | 5 | His team's future after consolidation | Anxious | Supportive | New mission agreed before announcement | Weekly |
+| Rajesh | CEO | 5 | 2 | Growth, customers, risk | Neutral | Supportive | One-page memos only; customer outcomes | Quarterly |
+| Seema | CFO | 5 | 4 | Unit economics, predictability | Sceptical | Supportive | Unit-cost trend monthly; no jargon | Monthly |
+| Divya | VP Product | 4 | 5 | Speed, no bottlenecks | Opposed to ARB | Supportive | ARB SLA scorecard; co-own the roadmap | Fortnightly |
+| Sandeep | VP Eng, Commerce | 4 | 5 | His team's roadmap, peak season | Cautious | Supportive | Involve in RFC-012 early; protect peak | Weekly |
+| Sanjay | CISO | 4 | 4 | Audit evidence, PCI scope | Supportive | Champion | Share ADRs as audit evidence | Fortnightly |
+| Amit | Eng manager | 2 | 5 | His team's future after consolidation | Anxious | Supportive | New mission agreed before announcement | Weekly |
 
 ```mermaid
 quadrantChart
@@ -1085,13 +1085,13 @@ quadrantChart
     quadrant-2 Keep satisfied
     quadrant-3 Monitor
     quadrant-4 Keep informed
-    Anirudh: [0.3, 0.95]
-    Kamini: [0.7, 0.92]
-    Gayatri: [0.92, 0.78]
-    Nitin: [0.88, 0.72]
-    Jagdish: [0.72, 0.75]
-    Mohit: [0.9, 0.35]
-    Tanuja: [0.6, 0.55]
+    Rajesh: [0.3, 0.95]
+    Seema: [0.7, 0.92]
+    Divya: [0.92, 0.78]
+    Sandeep: [0.88, 0.72]
+    Sanjay: [0.72, 0.75]
+    Amit: [0.9, 0.35]
+    Nisha: [0.6, 0.55]
 ```
 
 ### 25. Mentoring plan: senior engineer to architect
@@ -1114,7 +1114,7 @@ quadrantChart
 **NexaCorp example:**
 
 ```markdown
-# Mentoring plan: Saurabh Kohli → architect   Mentor: principal architect
+# Mentoring plan: Arjun → architect           Mentor: principal architect
 # Period: months 9–15
 
 ## Now
@@ -1125,14 +1125,14 @@ people. Two teams avoid inviting him to reviews.
 ## Ready looks like
 1. Runs an RFC to a decision without being the loudest voice
 2. Writes ADRs that people on the losing side call fair
-3. Explains a trade-off to Kamini Sarin in business words, in 2 minutes
+3. Explains a trade-off to Seema in business words, in 2 minutes
 4. Gets invited to reviews he isn't required at
 
 ## Stretch assignments
 | Assignment | Builds | Support | Done when |
 | Drive RFC-014 (event schema standard) | Facilitation, disagree and commit | Pre-read each draft | Closed on time, ADR merged |
 | Co-chair ARB office hours for a quarter | Advice, not approval | Debrief after each | 2 teams return voluntarily |
-| Write the payments section of the year-2 narrative | Executive writing | Two rounds of edits | Kamini reads it without questions on jargon |
+| Write the payments section of the year-2 narrative | Executive writing | Two rounds of edits | Seema reads it without questions on jargon |
 | Mentor a mid-level engineer | Patience, coaching | Monthly check-in | Mentee's feedback is positive |
 
 ## Feedback
@@ -1157,9 +1157,9 @@ pyramid principle.
 
 | Phase | Goal | Activities | Deliverables | Success looks like |
 |---|---|---|---|---|
-| Days 1–30 | Understand before you change anything | 1:1s (one-to-one talks) with all 10 leaders and 22 tech leads; read the bill; join 5 team stand-ups (short daily meetings); search for old decisions | A one-page "what I heard" note to Sushant Grover; list of the top 10 decisions that people keep reopening | Leaders say "you listened"; no new process announced |
+| Days 1–30 | Understand before you change anything | 1:1s (one-to-one talks) with all 10 leaders and 22 tech leads; read the bill; join 5 team stand-ups (short daily meetings); search for old decisions | A one-page "what I heard" note to Vikram; list of the top 10 decisions that people keep reopening | Leaders say "you listened"; no new process announced |
 | Days 31–60 | Two visible wins that make teams faster | ADR-0001 and the first 10 ADRs written for past decisions; ARB office hours; first capability map draft | ADR-0007 accepted; ARB charter (written rules) v1 drafted; capability map L1–L2 | The ledger argument ends; the first team asks for office hours |
-| Days 61–90 | Promise change that can be measured | ARB SLAs (promised times) start; RFC-012 opened; draft tagging standard with platform and finance | ARB scorecard; quarterly roadmap one-pager; RFC-012 | Typical (median) ARB decision time under 2 weeks; Gayatri Khanna agrees the scorecard measures |
+| Days 61–90 | Promise change that can be measured | ARB SLAs (promised times) start; RFC-012 opened; draft tagging standard with platform and finance | ARB scorecard; quarterly roadmap one-pager; RFC-012 | Typical (median) ARB decision time under 2 weeks; Divya agrees the scorecard measures |
 
 > **Try this Monday:** Pick the three templates that would have saved you most time last quarter. Copy them into your team's repo under `docs/templates`. Delete every section you would not fill in. Use them on the next real decision. Then improve them in a later pull request.
 

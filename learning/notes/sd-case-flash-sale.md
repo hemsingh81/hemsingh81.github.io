@@ -67,17 +67,17 @@ It is Monday, 09:10, three weeks before the Drop (a timed limited sale). The big
 
 Nobody has sat down yet.
 
-It is year 5. PulseStream Drops are now the company's biggest source of money. Ishaan Kapoor, the CEO, has just signed the biggest deal of the year. It is a limited sneaker line made with Anushka Rathore. **10,000 pairs. One Drop. 18:00 India time on a Saturday.** Anushka tells her 40 million followers.
+It is year 5. PulseStream Drops are now the company's biggest source of money. Rajesh, the CEO, has just signed the biggest deal of the year. It is a limited sneaker line made with Priya. **10,000 pairs. One Drop. 18:00 India time on a Saturday.** Priya tells her 40 million followers.
 
-Ira Deshpande, the CTO, calls a meeting in the big room.
+Meera, the CTO, calls a meeting in the big room.
 
-"Last month's Drop was 800 hoodies, and it went badly," she says. "The API crashed at 18:00:04. People refreshed. The refreshes made it worse. When it came back, we had sold **837** hoodies. Thirty-seven people paid for a hoodie that did not exist. Tanvi spent a week sending refunds and saying sorry."
+"Last month's Drop was 800 hoodies, and it went badly," she says. "The API crashed at 18:00:04. People refreshed. The refreshes made it worse. When it came back, we had sold **837** hoodies. Thirty-seven people paid for a hoodie that did not exist. Nisha spent a week sending refunds and saying sorry."
 
-Tanvi Reddy, the database engineer, nods. "The stock check and the stock update were two separate statements. Under heavy load, two requests read 'one left' at the same time. A very common bug."
+Nisha, the database engineer, nods. "The stock check and the stock update were two separate statements. Under heavy load, two requests read 'one left' at the same time. A very common bug."
 
-Nikhil Bose, who leads the SRE team (keeps the site running), adds the numbers. "Anushka has fifty times more followers than that hoodie creator. Marketing expects **5 million** people on the page at 18:00. Say even a third of them press Buy in the same ten seconds, with retries and refreshes. Then we get well over a million requests a second at the edge."
+Suresh, who leads the SRE team (keeps the site running), adds the numbers. "Priya has fifty times more followers than that hoodie creator. Marketing expects **5 million** people on the page at 18:00. Say even a third of them press Buy in the same ten seconds, with retries and refreshes. Then we get well over a million requests a second at the edge."
 
-Ira looks at you. "I want three things. We never sell a pair we do not have. The site stays up for everyone, including people who are not in the Drop. And it is **fair**. A teenager in Pune on a slow phone has the same chance as a bot farm (many automated programs) on fast fibre. You have three weeks."
+Meera looks at you. "I want three things. We never sell a pair we do not have. The site stays up for everyone, including people who are not in the Drop. And it is **fair**. A teenager in Pune on a slow phone has the same chance as a bot farm (many automated programs) on fast fibre. You have three weeks."
 
 > **Aha!** The number of orders is tiny. 10,000 orders is a slow afternoon for PulseStream. The problem is the **ratio**: 500 people want each pair, all at the same time. Every idea in this design makes it cheap to turn away the 499 who will not get one.
 
@@ -104,7 +104,7 @@ These are the things the system must do.
 
 **Worked example: F3 and F4 together.**
 
-1. Kunal reserves at 18:00:07 and pays at 18:04.
+1. Raju reserves at 18:00:07 and pays at 18:04.
 2. Another winner reserves at 18:00:08 and walks away.
 3. At 18:10:08 that pair returns to stock.
 4. The threshold (the line that decides whose turn it is) rises a little more.
@@ -134,7 +134,7 @@ These say how well the system must work.
 
 > **Boundary check:** no oversell does not mean no refunds. Someone who pays twice still gets a refund. So does someone who pays after their slot was safely given away. And "the rest of PulseStream is not affected" is true only if the Drop has its own servers, Redis and database, not shared ones.
 
-> **Mini-challenge:** Ishaan asks for first come, first served, "for the excitement". Name two requirements it breaks.
+> **Mini-challenge:** Rajesh asks for first come, first served, "for the excitement". Name two requirements it breaks.
 
 <details><summary>Answer</summary>
 
@@ -306,14 +306,14 @@ Why two tokens? The queue token proves you are in the lottery. The checkout pass
 
 **The everyday analogy:** a fair gives you a raffle ticket at the gate. If your number comes up, you get a wristband for the ride. The ticket proves you entered. The wristband proves it is your turn. It is on your wrist, so you cannot sell it.
 
-**Worked example: Kunal's calls.**
+**Worked example: Raju's calls.**
 
 1. `join` at 17:53 returns his queue token.
 2. An older version of the app calls `admit` as soon as its countdown reaches zero. It gets **425 Too Early**, because his score is not below the threshold yet.
 3. It goes back to watching `state.json` and calls again at 18:00:06. Now it gets a checkout pass.
 4. He taps Buy twice. This sends two `reservations` calls with the **same** `Idempotency-Key` (an ID that marks a repeat). Both return reservation `r_9c1`.
 
-> **Boundary check:** a signed token proves who made it. It does not hide its content. Anyone who holds a JWT can read the data inside. That is fine here (Kunal may see his own score). But never put another user's data in one.
+> **Boundary check:** a signed token proves who made it. It does not hide its content. Anyone who holds a JWT can read the data inside. That is fine here (Raju may see his own score). But never put another user's data in one.
 
 **Edge cases and exceptions:**
 
@@ -355,7 +355,7 @@ CREATE INDEX IX_DropSlots_Expiry ON dbo.DropSlots (DropId, Status, ExpiresAt);
 **Worked example: what happens to slot 4,817 that evening.**
 
 1. At 18:00:07 it is `Free`.
-2. Kunal's claim sets `Reserved`, his `UserId`, a `ReservationId` and `ExpiresAt` of 18:10:07.
+2. Raju's claim sets `Reserved`, his `UserId`, a `ReservationId` and `ExpiresAt` of 18:10:07.
 3. At 18:04 the webhook changes it to `Sold`.
 4. If he had walked away, the expiry worker (a background job) would have set it back to `Free` at about 18:10:10.
 
@@ -417,21 +417,21 @@ flowchart TB
 
 **The everyday analogy:** a theme-park ride. There is a long queue outside (the waiting room), a timed wristband (the checkout pass) and a ride with a fixed number of seats (the slot rows). The queue can be any length. The ride never seats more people than it has seats.
 
-This is the path of one lucky shopper, Kunal in Pune:
+This is the path of one lucky shopper, Raju in Pune:
 
-1. **17:52.** Kunal opens the Drop page. It is static HTML from the Front Door edge. The origin does nothing.
+1. **17:52.** Raju opens the Drop page. It is static HTML from the Front Door edge. The origin does nothing.
 2. **17:53.** He taps **Join**. The Drop API checks that he is signed in, pre-registered (signed up earlier) and not a bot. It adds him to the waiting room. It returns a queue token with a secret random score, say 0.0021.
 3. **17:53 → 18:00.** His app reads `state.json` every 2 seconds (from the edge cache) and shows a countdown.
 4. **18:00:00.** The controller starts raising the admission threshold from 0, by about 0.0004 a second (2,000 of 5 million joiners).
    - At 18:00:02 it is 0.0008.
-   - At 18:00:06 it reaches 0.0024. Kunal's app sees `threshold = 0.0024 > 0.0021`. It is his turn. This is well before the Drop sells out at about 0.004 (18:00:10).
+   - At 18:00:06 it reaches 0.0024. Raju's app sees `threshold = 0.0024 > 0.0021`. It is his turn. This is well before the Drop sells out at about 0.004 (18:00:10).
 5. His app calls **admit**. It swaps the queue token for a checkout pass tied to his device.
 6. He taps **Buy**. The API checks the fast Redis stock gate, then **claims one slot row** in SQL. He has a reservation and 10 minutes.
 7. He pays on the provider's page. The provider sends a signed webhook. The order worker marks his slot **Sold** and his order **Paid**.
 
 The path of an unlucky shopper is the important part. Their app sees `soldOut: true` in `state.json` and **never calls the origin at all**.
 
-> **Mini-challenge:** Kunal's score is 0.0045. The Drop sells out at a threshold of about 0.004 at 18:00:10. What does he see at 18:00:12 and at 18:10:30?
+> **Mini-challenge:** Raju's score is 0.0045. The Drop sells out at a threshold of about 0.004 at 18:00:10. What does he see at 18:00:12 and at 18:10:30?
 
 <details><summary>Answer</summary>
 
@@ -514,7 +514,7 @@ This is the lottery as one app sees it:
 
 ```mermaid
 sequenceDiagram
-  participant C as Kunal's app
+  participant C as Raju's app
   participant API as Drop API
   participant R as Azure Managed Redis
   participant CTL as Admission controller
@@ -571,7 +571,7 @@ public sealed class JoinService(IConnectionMultiplexer redis, IQueueTokenSigner 
 
 500 people ÷ 5,000 per band = 0.1 of a band = **0.0001**.
 
-That is 0.0004 a second, the same rate as in Kunal's story.
+That is 0.0004 a second, the same rate as in Raju's story.
 
 </details>
 
@@ -757,7 +757,7 @@ The checkout is a short **saga** ([Services Chapter 5](#services-resilience)). I
 
 ```mermaid
 sequenceDiagram
-  participant K as Kunal's app
+  participant K as Raju's app
   participant API as Drop API
   participant SQL as Azure SQL
   participant PSP as Payment provider
@@ -1065,7 +1065,7 @@ To cache `state.json` for exactly 2 seconds, use a Front Door rule set with a **
 - [ ] Reservation, payment and webhook steps are safe to repeat, using the reservation ID as the key.
 - [ ] `minReplicas` is raised before the Drop, and connection pools are warm.
 - [ ] A **kill switch** (emergency stop): phase `paused` in `state.json` stops all entry at once.
-- [ ] Reconciliation runs after every Drop. Any oversell pages (urgently alerts) Nikhil's on-call person.
+- [ ] Reconciliation runs after every Drop. Any oversell pages (urgently alerts) Suresh's on-call person.
 
 ## The Drop day runbook
 
@@ -1075,19 +1075,19 @@ T means the time of the Drop. So T-7 days is 7 days before it.
 
 | Time (IST) | Who | Action |
 |---|---|---|
-| T-7 days | Nikhil, you | Full practice with Azure Load Testing: 50,000 joins/s, 5,000 claims/s, edge `state.json` at 1M requests/s from many places. Chaos Studio: Redis failover and SQL failover during the test. |
-| T-3 days | Tanvi | Create 10,000 slot rows. Check the counts. Practise reconciliation on a test Drop. |
-| T-1 day | Gauri | Front Door: Drop page published and cached. `state.json` rule checked. WAF rules in prevention mode (they block, not just log). |
-| T-1 h | Ishaan's team | Pre-registration closes. The final number of people is shared with SRE. |
+| T-7 days | Suresh, you | Full practice with Azure Load Testing: 50,000 joins/s, 5,000 claims/s, edge `state.json` at 1M requests/s from many places. Chaos Studio: Redis failover and SQL failover during the test. |
+| T-3 days | Nisha | Create 10,000 slot rows. Check the counts. Practise reconciliation on a test Drop. |
+| T-1 day | Ritu | Front Door: Drop page published and cached. `state.json` rule checked. WAF rules in prevention mode (they block, not just log). |
+| T-1 h | Rajesh's team | Pre-registration closes. The final number of people is shared with SRE. |
 | T-60 min | Everyone | No deploys for any PulseStream service. War room (shared incident room) open. Dashboards on the wall. |
 | T-30 min | Pipeline | Scale up Container Apps. Raise SQL and Redis capacity if needed. Warm the pools. Load the Redis gate from SQL. |
 | T-15 min (17:45) | Controller | Phase `joining`: Join button goes live |
 | T-1 min | War room | Check: join rate, edge hit ratio for `state.json`, error rate, Redis CPU |
 | 18:00:00 | Controller | Phase `admitting`: threshold starts to rise |
 | 18:00:10 (about) | Controller | Gate total reaches zero → `soldOut: true` |
-| 18:00 → 18:10 | Sid | Watch payments, webhooks, DLQ depth (number of messages in it, must be 0), PaymentUnknown count |
+| 18:00 → 18:10 | Amit | Watch payments, webhooks, DLQ depth (number of messages in it, must be 0), PaymentUnknown count |
 | 18:10 → 18:20 | Controller | Expired holds release pairs. Second-chance entries from the waiting room. |
-| 18:30 | Tanvi | First reconciliation: Sold slots vs paid orders vs provider |
+| 18:30 | Nisha | First reconciliation: Sold slots vs paid orders vs provider |
 | T+60 min | Pipeline | Scale back down. Allow deploys again. |
 | T+1 day | You | Blameless review (no one is blamed): what almost broke, and what we will change next Drop |
 

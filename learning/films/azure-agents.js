@@ -3,7 +3,7 @@ LabFilm.kit("azure-agents", `
 @title 👦 💰
 - Your nephew helps in the shop. May he open the cash box? {hop 2}
 @stall
-r: A helper program wrote to Priya: a replacement is on its way! {sign A replacement is on its way!}
+r: A helper program wrote to Geeta: a replacement is on its way! {sign A replacement is on its way!}
 r: She waited a week. There was no such order. {sign 📦 No such order}
 j: So give it all the buttons. Then it can really send one!
 p: My nephew counts the money. But he asks me before he gives any back. {table 👦💰}

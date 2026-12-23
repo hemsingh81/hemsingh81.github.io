@@ -62,7 +62,7 @@
           { say: "Region two has a copy, and waits. The door asks all the time: are you up?", gap: 0.4, do: (s) => { s.show("up"); s.send([[244, 158], [396, 158]], { t: "up?", fill: "#ffd54a", ms: 1300 }); } },
           { say: "Region one says yes, every time. So why do the customers wait?", gap: 0.9, do: (s) => { s.hide("up"); s.show("yes", "three"); s.send([[396, 158], [244, 158]], { t: "yes…", fill: "#c9f2d6", ms: 2600 }); } },
         ] },
-      { name: "Tanay thinks", draw: (d) => iroom(d, `
+      { name: "Rohan thinks", draw: (d) => iroom(d, `
           ${d.g("open", 508, 302, open)}
           ${d.g("sand", 320, 318, `<path d="M-24 -44H24M-24 34H24" stroke="#7a4b2a" stroke-width="8" stroke-linecap="round"/><path d="M-18 -40Q-18 -14 -3 -5Q-18 4 -18 30H18Q18 4 3 -5Q18 -14 18 -40Z" fill="#dff0f6" stroke="#8aa6b3" stroke-width="2.5"/><path d="M-10 -22H10L1 -7H-1ZM-15 28Q0 2 15 28Z" fill="#e0a93a"/>`, { c: "h" })}
           ${d.sign("number", 220, 362, "A number", { size: 22, fill: "#ffd54a" })}${d.sign("name", 420, 362, "A name", { size: 22, fill: "#ffd54a" })}`),

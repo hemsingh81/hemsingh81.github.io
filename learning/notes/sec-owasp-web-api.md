@@ -70,22 +70,22 @@ The frontend parts of XSS, CSRF and CSP are in the framework tracks. This chapte
 
 A penetration test is a planned attack by hired testers. This story shows what such a test found at VaultPay.
 
-The report arrives at 07:12 on a Monday: 64 pages and eleven findings, two marked **Critical** in red. Revati opens it on the train. She reaches page 3, reads the word "export", and misses her stop.
+The report arrives at 07:12 on a Monday: 64 pages and eleven findings, two marked **Critical** in red. Anjali opens it on the train. She reaches page 3, reads the word "export", and misses her stop.
 
-It is month 5. Four months ago, VaultPay found that one merchant could read another merchant's invoices by changing an ID in the URL. Revati Dixit's team fixed that endpoint within a day. Since then:
+It is month 5. Four months ago, VaultPay found that one merchant could read another merchant's invoices by changing an ID in the URL. Anjali's team fixed that endpoint within a day. Since then:
 
-- Aniket Pawar has rebuilt the identity setup ([Chapter 3](#sec-entra-authz));
-- Keshav Nanda's leaked connection string has been changed and secrets moved into Key Vault ([Chapter 4](#sec-managed-identity));
+- Vivek has rebuilt the identity setup ([Chapter 3](#sec-entra-authz));
+- Amit's leaked connection string has been changed and secrets moved into Key Vault ([Chapter 4](#sec-managed-identity));
 - the network has been split into segments ([Chapter 5](#sec-zero-trust));
 - the instant payouts feature now has a threat model ([Chapter 6](#sec-threat-modeling)).
 
-Mukund Saran, the CISO, wants proof before the SOC 2 Type II audit period and the PCI DSS assessment. He books an outside penetration test of the merchant web app, the React admin tools, the mobile API and the public partner API.
+Sanjay, the CISO, wants proof before the SOC 2 Type II audit period and the PCI DSS assessment. He books an outside penetration test of the merchant web app, the React admin tools, the mobile API and the public partner API.
 
 There are two testers for ten working days. It is grey-box (they get some inside information): two merchant accounts, one support staff account and the OpenAPI documents.
 
 ### Monday, 10:00: the readout
 
-The penetration tester shares a screen with eleven findings. Usha Raman, the compliance and audit manager, takes notes for the auditors. Brijesh Talwar, the CEO, has joined "for ten minutes", because two large company deals depend on a clean report. He stays for ninety.
+The penetration tester shares a screen with eleven findings. Rekha, the compliance and audit manager, takes notes for the auditors. Rajesh, the CEO, has joined "for ten minutes", because two large company deals depend on a clean report. He stays for ninety.
 
 | ID | Finding | Severity | OWASP Top 10:2025 | API Security Top 10 2023 |
 |---|---|---|---|---|
@@ -101,27 +101,27 @@ The penetration tester shares a screen with eleven findings. Usha Raman, the com
 | F10 | No rate limit on `POST /api/auth/otp/verify` or the CSV export | Medium | A07 Authentication Failures / A06 Insecure Design | API4 Unrestricted Resource Consumption, API6 Sensitive Business Flows |
 | F11 | Stack traces and SQL text in 500 responses; Swagger UI live in production | Medium | A02 Security Misconfiguration, A10 Mishandling of Exceptional Conditions | API8, API9 Improper Inventory Management |
 
-Revati goes quiet at F1. Her team fixed the BOLA bug on `GET /api/invoices/{id}` four months ago. F1 is the same bug on a *different* endpoint, the PDF export. A different developer wrote it six weeks before the first fix. Nobody had gone looking for similar places.
+Anjali goes quiet at F1. Her team fixed the BOLA bug on `GET /api/invoices/{id}` four months ago. F1 is the same bug on a *different* endpoint, the PDF export. A different developer wrote it six weeks before the first fix. Nobody had gone looking for similar places.
 
 > **War story:** This is the most common pattern when teams fix BOLA. The team fixes the endpoint named in the incident ticket. But the bug comes from a *habit*, so it is in every endpoint written the same way. The fix must change the design (a shared authorisation handler, and a test that runs against every route), not patch one place.
 
 ### Monday, 11:30: the finding that scares everyone
 
-F3 is the one that makes Shobha Venkat, the CTO, lean forward. VaultPay lets merchants add a receipt by pasting an image URL. A worker on a VM scale set downloads it, runs OCR (reads the text in the image) and attaches the result. The tester pasted `http://169.254.169.254/metadata/instance?api-version=2021-02-01`. The fetcher obeyed and called it.
+F3 is the one that makes Meera, the CTO, lean forward. VaultPay lets merchants add a receipt by pasting an image URL. A worker on a VM scale set downloads it, runs OCR (reads the text in the image) and attaches the result. The tester pasted `http://169.254.169.254/metadata/instance?api-version=2021-02-01`. The fetcher obeyed and called it.
 
 What came back was not a token. It was an error, **"Required metadata header not specified"**, which the receipt preview page showed in full. Azure's Instance Metadata Service (IMDS) refuses any request without the `Metadata: true` header, and the fetcher did not add custom headers.
 
 So the managed identity token endpoint could not be reached *this time*.
 
-"So we're fine?" asks Brijesh.
+"So we're fine?" asks Rajesh.
 
-"We were lucky," says Mukund. "The tester also reached `http://payouts-internal.vaultpay.local/health` and the internal Elasticsearch on port 9200. And the error message told them exactly what to try next."
+"We were lucky," says Sanjay. "The tester also reached `http://payouts-internal.vaultpay.local/health` and the internal Elasticsearch on port 9200. And the error message told them exactly what to try next."
 
 > **Attacker's view:** SSRF turns your server into my browser *inside your network*. I do not need your firewall rules to let me in. I need your server to make one request for me. The prizes are metadata services, internal admin panels and anything that "only trusts the VNet".
 
 ### Monday, 14:00: the auditors' question
 
-Usha writes down the question that the QSA (card industry assessor) will ask on the first day. *"Show me how you prevent these kinds of bug in all your software, not how you fixed these eleven."*
+Rekha writes down the question that the QSA (card industry assessor) will ask on the first day. *"Show me how you prevent these kinds of bug in all your software, not how you fixed these eleven."*
 
 PCI DSS v4.0.1 expects:
 
@@ -205,7 +205,7 @@ Supply chain (A03) has its own chapter. [Chapter 9](#sec-devsecops) covers SBOMs
 
 > **Boundary check:** the lists are for awareness. They are not standards. "We covered the Top 10" does not mean you are secure. An auditor will not accept it alone as a secure coding standard. Use the lists to organise findings and training. Use a standard such as OWASP ASVS, plus your own threat models, to define what "done" means.
 
-> **Mini-challenge:** Usha asks why F3, the SSRF, is filed under A01 Broken Access Control and not as "its own thing". What is the reason, and does it change the fix?
+> **Mini-challenge:** Rekha asks why F3, the SSRF, is filed under A01 Broken Access Control and not as "its own thing". What is the reason, and does it change the fix?
 
 <details><summary>Answer</summary>
 
@@ -479,7 +479,7 @@ builder.Services.AddAuthorization(options =>
 
 Then move admin functions to a **separate API with its own app registration and audience**. A merchant's token for `api://vaultpay-merchant-api` cannot be used on `api://vaultpay-admin-api`, because the audience check fails at APIM *and* at the service. That prevents BFLA by design, not by remembering an attribute.
 
-**A real-life example: what the route list test printed.** In week 2, Revati's team adds a test that lists every endpoint and its authorisation settings. Its first run on the merchant API, before the fixes:
+**A real-life example: what the route list test printed.** In week 2, Anjali's team adds a test that lists every endpoint and its authorisation settings. Its first run on the merchant API, before the fixes:
 
 | Route | Policy found | Test result |
 |---|---|---|
@@ -497,7 +497,7 @@ There were two failures, and nobody had noticed one of them. Both routes are now
 - **The old version is still running.** `/api/v1/admin/...` without the policy, next to `/api/v2/admin/...` with it. Authorisation fixes must reach every version and host name. This is where API9 meets API5.
 - **Method overrides.** Middleware that obeys `X-HTTP-Method-Override` can turn an allowed `POST` into a `DELETE` that the policy never saw. Leave it off unless you need it.
 
-> **Mini-challenge:** Revati suggests hiding admin routes from the public OpenAPI document as the fix for F2. Is that enough?
+> **Mini-challenge:** Anjali suggests hiding admin routes from the public OpenAPI document as the fix for F2. Is that enough?
 
 <details><summary>Answer</summary>
 
@@ -1220,7 +1220,7 @@ flowchart LR
 - **URLs with user info.** In `https://receipts.partner-one.example@169.254.169.254/`, the part before `@` is a user name and the host is the IP. Compare `Uri.Host` exactly with the allow list. Never use `StartsWith` on the URL text.
 - **One check, many addresses.** A host that resolves to one public and one private address passes a check that looks only at the first. The policy above blocks if **any** resolved address is blocked, then connects to an address it checked.
 
-> **Mini-challenge:** A partner asks to send receipts from `https://cdn.partner-four.example`, which is served by a large shared CDN. Shobha's team adds the host name to the allow list in code and the FQDN rule in the firewall. What risk is left?
+> **Mini-challenge:** A partner asks to send receipts from `https://cdn.partner-four.example`, which is served by a large shared CDN. Meera's team adds the host name to the allow list in code and the FQDN rule in the firewall. What risk is left?
 
 <details><summary>Answer</summary>
 
@@ -1357,7 +1357,7 @@ Two details matter. `CryptographicOperations.FixedTimeEquals` avoids showing, th
 
 If you stay on ASP.NET Core Identity instead, its default hasher uses PBKDF2. Check its round count against the current OWASP number, and raise it with `PasswordHasherOptions.IterationCount`.
 
-The design answer is that **VaultPay should not store reseller passwords at all**. Aniket is moving resellers to **Microsoft Entra External ID** ([Chapter 3](#sec-entra-authz)). It then handles hashing, leak detection, MFA and passkeys.
+The design answer is that **VaultPay should not store reseller passwords at all**. Vivek is moving resellers to **Microsoft Entra External ID** ([Chapter 3](#sec-entra-authz)). It then handles hashing, leak detection, MFA and passkeys.
 
 Check the External ID docs for the current ways to move users who already have passwords. Even if you move them at their next sign-in, you keep this hasher for the last users, so it still must be right.
 
@@ -1628,7 +1628,7 @@ quadrantChart
     F11 Verbose errors: [0.9, 0.3]
 ```
 
-Mukund used the chart to explain the order of work to Brijesh. Everything in the top-right was fixed and re-tested within ten working days. F10 and F11 were cheap, quick fixes done in the same sprint. Nothing went to the backlog without an owner and a date.
+Sanjay used the chart to explain the order of work to Rajesh. Everything in the top-right was fixed and re-tested within ten working days. F10 and F11 were cheap, quick fixes done in the same sprint. Nothing went to the backlog without an owner and a date.
 
 ### How to choose: one rule
 
@@ -1642,16 +1642,16 @@ These are checklists and patterns you can use in code review and testing.
 
 | ID | Owner | Immediate fix | Structural control | Regression test | Re-test |
 |---|---|---|---|---|---|
-| F1 BOLA export | Revati Dixit | Tenant-scoped query on export | `InvoiceAuthorizationHandler` on every invoice route; RLS on `dbo.Invoices` | Cross-tenant route matrix in CI | Week 2 |
-| F2 BFLA payout limit | Revati Dixit | `PlatformAdmin` policy | Fallback policy; admin API split with its own audience | Route catalogue test: every route has a named policy | Week 2 |
-| F3 SSRF | Shobha Venkat's platform team | Disable URL fetch for merchants | Direct-to-Blob upload with SAS; IP policy at connect; Azure Firewall egress; identity removed from fetcher | Unit tests for blocked ranges and redirects | Week 3 |
+| F1 BOLA export | Anjali | Tenant-scoped query on export | `InvoiceAuthorizationHandler` on every invoice route; RLS on `dbo.Invoices` | Cross-tenant route matrix in CI | Week 2 |
+| F2 BFLA payout limit | Anjali | `PlatformAdmin` policy | Fallback policy; admin API split with its own audience | Route catalogue test: every route has a named policy | Week 2 |
+| F3 SSRF | Meera's platform team | Disable URL fetch for merchants | Direct-to-Blob upload with SAS; IP policy at connect; Azure Firewall egress; identity removed from fetcher | Unit tests for blocked ranges and redirects | Week 3 |
 | F4 Stored XSS | Admin tools team | Render notes as text | Sanitiser for rich text; strict CSP; Trusted Types; lint rule for escape hatches | Payload corpus test on note rendering | Week 2 |
 | F5 SQL injection | Reports team | Sort allow-list | Static analysis rule for string-built SQL; least-privilege DB identity | Fuzz tests on all query parameters | Week 2 |
 | F6 CSRF | Legacy apps team | SameSite Lax and anti-forgery | Global `AutoValidateAntiforgeryTokenAttribute`; step-up for payout changes | Cross-site form test | Week 3 |
 | F7 CORS | Legacy apps team | Exact origin list | Shared CORS config in APIM; BFF on same origin | Preflight test with a foreign origin | Week 2 |
-| F8 Mass assignment | Revati Dixit | DTO for `PATCH /merchants/me` | Unmapped JSON members rejected; APIM `validate-content` | Test that extra fields return 400 | Week 2 |
-| F9 MD5 | Aniket Pawar | Wrap all hashes in Argon2id | Rehash on login; move resellers to Entra External ID | Hasher unit tests, scheme coverage | Week 1 |
-| F10 Rate limits | Revati Dixit | OTP attempt cap | Layered limits at Front Door, APIM and service | Load test asserting 429s | Week 3 |
+| F8 Mass assignment | Anjali | DTO for `PATCH /merchants/me` | Unmapped JSON members rejected; APIM `validate-content` | Test that extra fields return 400 | Week 2 |
+| F9 MD5 | Vivek | Wrap all hashes in Argon2id | Rehash on login; move resellers to Entra External ID | Hasher unit tests, scheme coverage | Week 1 |
+| F10 Rate limits | Anjali | OTP attempt cap | Layered limits at Front Door, APIM and service | Load test asserting 429s | Week 3 |
 | F11 Errors and Swagger | Platform team | ProblemDetails, Swagger off | API inventory in APIM; old hostnames removed | Smoke test for stack traces in 5xx | Week 1 |
 
 ### Template 2: STRIDE view of the findings

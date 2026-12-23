@@ -71,17 +71,17 @@ Most of these words are names for the same mistake in different places.
 
 **Monday 18 May 2026, 10:31. The office of Tala Chabi, Lucknow.**
 
-Somnath has cooked. He has never cooked before, so he announces it twice. On his desk stands a large steel pot, and beside it lies an old book with a stained cover: *One Hundred Easy Lunches*.
+Rohan has cooked. He has never cooked before, so he announces it twice. On his desk stands a large steel pot, and beside it lies an old book with a stained cover: *One Hundred Easy Lunches*.
 
 "Two rupees a page," he says proudly. "I mean, twenty for the book. From Pothi Bazaar."
 
-"That's interesting," says Damayanti, with the telephone in her hand. "Because that's Pothi Bazaar."
+"That's interesting," says Sunita, with the telephone in her hand. "Because that's Pothi Bazaar."
 
-Gopinath Mishra, the founder, is on the screen. Behind him, shelves go up into the dark. *Pothi* is an old word for a book, and he looks as if he has read them all last night.
+Robert, the founder, is on the screen. Behind him, shelves go up into the dark. *Pothi* is an old word for a book, and he looks as if he has read them all last night.
 
 "This morning I sold a signed first edition of 1931," he says. "For one rupee."
 
-"That *is* cheap," says Padmaja.
+"That *is* cheap," says Ritu.
 
 "My packer noticed it. She came to me and asked, 'Is this a present?'" He takes off his glasses. "I've looked. 318 books cost one rupee. They're the 318 most expensive ones. And there's more. A review of our best-selling novel shows a horse."
 
@@ -89,13 +89,13 @@ Gopinath Mishra, the founder, is on the screen. Behind him, shelves go up into t
 
 "It blinks. It jumps up in front of the page. And one of our sellers has a book cover that isn't a picture. It's a table, full of numbers. *Our* numbers."
 
-"Someone has got the administrator's password," says Somnath, and reaches for his red notebook. "Someone very good."
+"Someone has got the administrator's password," says Rohan, and reaches for his red notebook. "Someone very good."
 
-"Nobody has signed in as administrator since Thursday," says Gopinath. "I'm the administrator. I was at a wedding."
+"Nobody has signed in as administrator since Thursday," says Robert. "I'm the administrator. I was at a wedding."
 
-"What did we trust?" asks Damayanti. She waits.
+"What did we trust?" asks Sunita. She waits.
 
-"The customers," says Gopinath at last. "They only type."
+"The customers," says Robert at last. "They only type."
 
 The shop is a website with one database behind it. Sellers add their books, and customers search, order and write reviews. A web firewall stands in front, but it's set to "watch only", because someone was afraid to lose customers.
 
@@ -218,31 +218,31 @@ These facts were on the table by Monday noon.
 | Sunday 17 May, 23:48:07 | 318 prices become 1 rupee, all in the same second |
 | Monday 18 May, 06:20 | The first order for one rupee |
 | 09:05 | The packer asks if it's a present. 9 h 17 min have passed since the change |
-| 10:31 | Gopinath calls |
+| 10:31 | Robert calls |
 
 ### The war room
 
-Gopinath brings one developer. The steel pot is still closed, but everybody can smell it.
+Robert brings one developer. The steel pot is still closed, but everybody can smell it.
 
 ```plaintext
 #one-rupee                                         Monday 18 May
 
-gopinath    10:44  three troubles. do I need three teams?
-somnath     10:45  one genius, three attacks. a hoodie, probably
-padmaja     10:46  or one release, three bugs. what went live on Friday?
+robert      10:44  three troubles. do I need three teams?
+rohan       10:45  one genius, three attacks. a hoodie, probably
+ritu        10:46  or one release, three bugs. what went live on Friday?
 developer   10:47  new colours for the search page
-padmaja     10:48  may I delete the colours?
-ratnakar    10:49  first the times, please. my watch says 10:53,
+ritu        10:48  may I delete the colours?
+suresh      10:49  first the times, please. my watch says 10:53,
                    minus four, 10:49. ok
-trivikram   10:52  which account changed the prices?
+sanjay      10:52  which account changed the prices?
 developer   10:58  shop_web. the account of the website itself
-trivikram   10:59  and who may use it?
+sanjay      10:59  and who may use it?
 developer   11:00  every page. search, reviews, orders, all of them
-kalindi     11:03  may I ask for one author on the test system, please?
+shweta      11:03  may I ask for one author on the test system, please?
 developer   11:03  you have it in writing. which one?
-kalindi     11:04  D'Souza
+shweta      11:04  D'Souza
 developer   11:05  oh, that never works. it's an old bug
-kalindi     11:05  how interesting
+shweta      11:05  how interesting
 ```
 
 ### You decide
@@ -291,7 +291,7 @@ The 318 prices changed in one single command, and no editor was signed in. So th
 
 ### Step 2 · Ask the log of the search page
 
-Ratnakar lays the web log beside the database log. He has replaced the visitor's text by a description, because a log shouldn't be a recipe.
+Suresh lays the web log beside the database log. He has replaced the visitor's text by a description, because a log shouldn't be a recipe.
 
 ```plaintext
 23:48:06  GET /search
@@ -317,7 +317,7 @@ def search(db, name, sort):
 - `{sort}` has no fence at all.
 - The database library accepted two commands in one call. Many can forbid that.
 
-Then Kalindi asks for the *errors* of the last 90 days. There were 61 syntax errors from the search page.
+Then Shweta asks for the *errors* of the last 90 days. There were 61 syntax errors from the search page.
 
 | Text of the search | Errors |
 |---|---|
@@ -327,7 +327,7 @@ Then Kalindi asks for the *errors* of the last 90 days. There were 61 syntax err
 | [nine attempts by one visitor, on 12 May] | 9 |
 | **Sum** | **61** |
 
-"Honest readers have hit this hole 52 times," says Kalindi. "They only wanted a novel."
+"Honest readers have hit this hole 52 times," says Shweta. "They only wanted a novel."
 
 This chart shows the errors for each day.
 
@@ -345,7 +345,7 @@ The visitor practised on 12 May, for 19 minutes. An alarm on "more than 5 syntax
 
 The saved text explains the horse: `[a piece of page code in place of a review]`. The browser of each reader found code on a page of the shop, and ran it. 2,140 people opened that page.
 
-But Kalindi is more interested in another review. It's about a textbook of mathematics, and it's a year old. This is the saved text, and what readers see.
+But Shweta is more interested in another review. It's about a textbook of mathematics, and it's a year old. This is the saved text, and what readers see.
 
 ```plaintext
 saved    Very clear. It proves that for all x<y the rest follows. Buy it!
@@ -356,7 +356,7 @@ No visitor did that. The browser saw `<y`, thought that a new page element begin
 
 ### Step 4 · Ask where the server has been
 
-The cover fetcher writes down each address that it calls. Padmaja looks for calls that stayed inside.
+The cover fetcher writes down each address that it calls. Ritu looks for calls that stayed inside.
 
 ```plaintext
 15 May    seller  given link            went to           result
@@ -374,36 +374,36 @@ The fetcher only checked if the link began with "http". It never asked where the
 
 ### Step 5 · Lunch
 
-At 13:00, Somnath opens the pot. Trivikram is polite and takes a large spoon first. He puts the spoon down very carefully. His ears turn red.
+At 13:00, Rohan opens the pot. Sanjay is polite and takes a large spoon first. He puts the spoon down very carefully. His ears turn red.
 
 "Water," he says.
 
-Digambar puts tea in front of him. "Milk is better," he says kindly, and moves the cup with the milk nearer.
+Gopal puts tea in front of him. "Milk is better," he says kindly, and moves the cup with the milk nearer.
 
-"How many chillies are in this?" asks Padmaja, with tears in her eyes.
+"How many chillies are in this?" asks Ritu, with tears in her eyes.
 
-"Twelve," says Somnath. "As it says in the book." He opens page 31 and holds it up. The recipe is printed: potatoes, onions, one chilli, salt. Below it, someone has written in pencil: ***Now add 11 more. Trust me.***
+"Twelve," says Rohan. "As it says in the book." He opens page 31 and holds it up. The recipe is printed: potatoes, onions, one chilli, salt. Below it, someone has written in pencil: ***Now add 11 more. Trust me.***
 
-"Who wrote that?" asks Damayanti.
+"Who wrote that?" asks Sunita.
 
 "The book."
 
 "The *cook* wrote the printed part," she says. "Who wrote the pencil?"
 
-Somnath looks at the page for a long time. "A stranger," he says. "For fun." He turns red as well, and it isn't the chillies. "It stood on the same page. So I read it as part of the recipe."
+Rohan looks at the page for a long time. "A stranger," he says. "For fun." He turns red as well, and it isn't the chillies. "It stood on the same page. So I read it as part of the recipe."
 
-Nobody speaks. Then Kalindi gets up and writes one table on the board.
+Nobody speaks. Then Shweta gets up and writes one table on the board.
 
 | Text from outside | Glued into | Obeyed by |
 |---|---|---|
 | Search text | A database command | The database |
 | A review | A web page | Each reader's browser |
 | A link for a cover | A request of our own server | The inside network |
-| A pencil line | A recipe | Somnath |
+| A pencil line | A recipe | Rohan |
 
 ### Red herring: "Friday's release broke the shop"
 
-The release went live on Friday at 17:00, and it changed the search page. On Monday, the shop was full of trouble. Many faults do come from the newest change, so Padmaja's idea was reasonable.
+The release went live on Friday at 17:00, and it changed the search page. On Monday, the shop was full of trouble. Many faults do come from the newest change, so Ritu's idea was reasonable.
 
 The team compares the times. The attempts in the search page were on Tuesday, and the horse came on Wednesday. The strange cover was saved almost 15 hours *before* the release. And the version of April, on the test system, gives the same error for D'Souza. **Ruled out.** The release changed only colours.
 
@@ -422,9 +422,9 @@ Nobody was lazy. None of the twenty test names had an apostrophe.
 
 ## 5 · The repair
 
-"I always thought that we must teach the customers to type properly," says Gopinath.
+"I always thought that we must teach the customers to type properly," says Robert.
 
-"No," says Kalindi. "We must teach the shop to listen, and not to obey."
+"No," says Shweta. "We must teach the shop to listen, and not to obey."
 
 ### Phase A · Stop the harm
 
@@ -439,15 +439,15 @@ These steps are done by Monday evening.
 | Search only by title number until the parameters are in, two hours later | About 2,000 searches fail |
 | Show all reviews as plain text | Bold letters are gone |
 | End all sign-in sessions, because foreign code ran in 2,140 browsers | Everybody must sign in again |
-| Check in the database log what else the visitor read | A long evening for Ratnakar |
+| Check in the database log what else the visitor read | A long evening for Suresh |
 | Switch off "fetch cover from a link" | Sellers upload pictures by hand |
 | Set the firewall to "block" for the search page | 3 honest searches are blocked on the first day |
 
-The database log shows no order that read customer data. But the hole would have allowed it: `shop_web` could read all tables. The list of suppliers *has* been seen by a stranger. So Gopinath talks to his legal team and to the suppliers, and tells them openly.
+The database log shows no order that read customer data. But the hole would have allowed it: `shop_web` could read all tables. The list of suppliers *has* been seen by a stranger. So Robert talks to his legal team and to the suppliers, and tells them openly.
 
 ### Phase B · Close the door for good
 
-This takes three weeks. Kalindi first looks for all places where outside text is glued into something. She finds **41**: 23 in database commands, 11 in pages, 4 in outgoing requests, 2 on a command line, and 1 in a prompt.
+This takes three weeks. Shweta first looks for all places where outside text is glued into something. She finds **41**: 23 in database commands, 11 in pages, 4 in outgoing requests, 2 on a command line, and 1 in a prompt.
 
 **1. Database: the value takes its own road.**
 
@@ -580,7 +580,7 @@ If somebody finds a new hole in the search, they can read only books and reviews
 
 **6. The AI summary: it reads, but it can't act.**
 
-Under each book, a language model writes "What readers say". In the 41st place, Kalindi finds a review with `[a sentence that speaks to the assistant and asks it to praise another shop]`. The summary did as it was told.
+Under each book, a language model writes "What readers say". In the 41st place, Shweta finds a review with `[a sentence that speaks to the assistant and asks it to praise another shop]`. The summary did as it was told.
 
 There's no parameter for a prompt, so the separation is only a wish. The team limits the model instead. It has no tools, sees only public reviews, and its answer is shown as plain text. [Hidden orders to an AI](#aic-c11) goes deeper.
 
@@ -611,9 +611,9 @@ DatabaseErrors
 
 Three more alarms come with it: a page policy report, a refused address in the fetcher, and a price that falls by more than half.
 
-> **Wait, why this?** Somnath asks: *"Why don't we clean all text once, when it comes in? Then it's safe everywhere!"*
+> **Wait, why this?** Rohan asks: *"Why don't we clean all text once, when it comes in? Then it's safe everywhere!"*
 >
-> **Reasons and costs** (Kalindi, very politely):
+> **Reasons and costs** (Shweta, very politely):
 > - "Safe" depends on the place. The database, the page and the spreadsheet have different special characters.
 > - Cleaned text is broken text. The reader writes `x<y`, and you save something else for ever.
 > - *When checking at the entrance is better:* for things with a clear form, such as a date, a number or a postcode. Refuse what doesn't fit, but don't rewrite it.
@@ -719,27 +719,27 @@ Watch the slow growth of rights. Keep a list of the assistant's tools, and ask f
 
 **Thursday 11 June 2026. Tala Chabi.**
 
-The cookbook has got a cover of clear plastic. On page 31, Trivikram has put a small label next to the pencil line: *Not from the cook.*
+The cookbook has got a cover of clear plastic. On page 31, Sanjay has put a small label next to the pencil line: *Not from the cook.*
 
-"I've tried it again," says Somnath. "With one chilli." He opens the pot. Everybody looks at Trivikram, who is a brave man. He eats. He nods. He takes more.
+"I've tried it again," says Rohan. "With one chilli." He opens the pot. Everybody looks at Sanjay, who is a brave man. He eats. He nods. He takes more.
 
-"I've written it down," Somnath says, and reads from the red notebook: "*I read what stands on the page. I must also ask who wrote it.*" He turns the page. "And: *no hoodie. Someone who tried apostrophes for 19 minutes.*"
+"I've written it down," Rohan says, and reads from the red notebook: "*I read what stands on the page. I must also ask who wrote it.*" He turns the page. "And: *no hoodie. Someone who tried apostrophes for 19 minutes.*"
 
-There's a parcel from Gopinath. In it is a novel by a certain D'Souza, with a note: "Found at last. And this one *is* a present."
+There's a parcel from Robert. In it is a novel by a certain D'Souza, with a note: "Found at last. And this one *is* a present."
 
-Damayanti opens the box with old keys. She takes a flat one, thin as a letter. The label says:
+Sunita opens the box with old keys. She takes a flat one, thin as a letter. The label says:
 
 > *"It came from outside. We read it as our own order."*
 
-"There's something else in the parcel," says Padmaja, and shakes it. Six pieces of paper fall out, each with a square full of small black dots.
+"There's something else in the parcel," says Ritu, and shakes it. Six pieces of paper fall out, each with a square full of small black dots.
 
-"Theatre tickets!" says Kalindi. "For Saturday. In the open air. How kind."
+"Theatre tickets!" says Shweta. "For Saturday. In the open air. How kind."
 
-Ratnakar takes one and looks at the square from very near. "What does it say?" he asks.
+Suresh takes one and looks at the square from very near. "What does it say?" he asks.
 
-"Nobody knows," says Trivikram. "It's encrypted. It says so here. *Safe, encrypted ticket.*"
+"Nobody knows," says Sanjay. "It's encrypted. It says so here. *Safe, encrypted ticket.*"
 
-"Then what can go wrong?" says Somnath, and everybody turns round and looks at him.
+"Then what can go wrong?" says Rohan, and everybody turns round and looks at him.
 
 **→ Next: [Case 6 · The ticket anybody could print](#lock-c06)**
 

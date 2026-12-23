@@ -61,7 +61,7 @@ By the end:
 
 This story shows the problem first. A small side feature slows down checkout during a big sale, because checkout waits for it.
 
-It is 10:04, the morning the **Monsoon Beats** tour goes on sale. A big screen in the operations corner shows checkout's latency (waiting time). The flat line has suddenly shot up. Rajendra's phone buzzes, then buzzes again. The support inbox gets the same subject line forty times a minute: "Did my order go through?"
+It is 10:04, the morning the **Monsoon Beats** tour goes on sale. A big screen in the operations corner shows checkout's latency (waiting time). The flat line has suddenly shot up. Suresh's phone buzzes, then buzzes again. The support inbox gets the same subject line forty times a minute: "Did my order go through?"
 
 Nobody has touched checkout for weeks. The service that is in trouble is **loyalty points**, a small side project. So how did a side project stop thousands of people from paying? Let's go back a few weeks.
 
@@ -69,14 +69,14 @@ It is **month 12**, and MelaPass is part of the way through the split in [Chapte
 
 - `tickets-worker`, `notify-worker` and, this month, `payments-api` run on Azure Container Apps. Each owns its own data.
 - `catalogue-api` follows in month 13 and `booking-api` in month 14.
-- Checkout still runs inside the monolith (one big app). But Ganesh has already separated it as a booking module with its own tables.
+- Checkout still runs inside the monolith (one big app). But Amit has already separated it as a booking module with its own tables.
 - So this chapter calls it `booking-api`, and its database `sqldb-booking`, from the start. The code is the same before and after the move.
 
 The team has already taken one step towards events. `booking-api` publishes `OrderPlaced` to the Service Bus topic `orders`. `tickets-worker` and `notify-worker` each read their own copy.
 
-Then, in month 11, Milind Dabholkar, the product manager, launched **loyalty points**. The analytics team also asked for one data row per order. The launch date was close.
+Then, in month 11, Mohan, the product manager, launched **loyalty points**. The analytics team also asked for one data row per order. The launch date was close.
 
-The fastest way was two small direct calls from the monolith's checkout code. Ganesh Mirajkar, the lead developer, added them in one afternoon. It was a reasonable shortcut at the time.
+The fastest way was two small direct calls from the monolith's checkout code. Amit, the lead developer, added them in one afternoon. It was a reasonable shortcut at the time.
 
 So now, after `payments-api` says the card payment worked, `booking-api` does this before it replies to the fan:
 
@@ -94,15 +94,15 @@ At 10:00, the first London date opens. In the first ten minutes, 18,000 fans pla
 - Fans see a loading spinner, think it is broken and press **Pay** again.
 - Support spends two days answering "did my order go through?".
 
-Rajendra Vaidya, who is on call, writes in the incident channel: "The **loyalty** service was slow. Why did that make *checkout* slow?"
+Suresh, who is on call, writes in the incident channel: "The **loyalty** service was slow. Why did that make *checkout* slow?"
 
 That is the right question.
 
-The next morning, Milind adds more pressure. "For the next Diwali on the Common drop, I want a text message to fans and a live feed to the venue. Can we add two more calls?"
+The next morning, Mohan adds more pressure. "For the next Diwali on the Common drop, I want a text message to fans and a live feed to the venue. Can we add two more calls?"
 
 Every new call means changing and redeploying `booking-api`. It is the most important service in the company, and this is the middle of a sales season.
 
-Sudhir Karnik, the principal cloud architect, draws two pictures on the whiteboard:
+Arjun, the principal cloud architect, draws two pictures on the whiteboard:
 
 - On the left, a waiter walks to the kitchen, the bar, the till and the manager before coming back to your table.
 - On the right, a waiter pins your order on the kitchen rail and comes straight back.
@@ -115,13 +115,13 @@ A fan held seat **F12** at that first **Monsoon Beats** London date, paid, and g
 
 Support asks a simple question: "Who held F12, and when?"
 
-Ganesh opens the seats table. It has one row: `F12 | Sold`. That is all it knows. Every hold, release and retry was written over. The history is gone.
+Amit opens the seats table. It has one row: `F12 | Sold`. That is all it knows. Every hold, release and retry was written over. The history is gone.
 
-"It's a bank balance with no passbook," Sudhir says. "You can see what you have. You can't see how you got there."
+"It's a bank balance with no passbook," Arjun says. "You can see what you have. You can't see how you got there."
 
-Pournima Lele, the junior developer, asks what everyone is thinking: "Why not just add logging?"
+Neha, the junior developer, asks what everyone is thinking: "Why not just add logging?"
 
-"Logging helps you debug," says Sudhir. "But a log is a diary someone *might* write. We need a ledger that the system *must* write. And the only way to change a seat is to add a line to it."
+"Logging helps you debug," says Arjun. "But a log is a diary someone *might* write. We need a ledger that the system *must* write. And the only way to change a seat is to add a line to it."
 
 So this chapter has three parts:
 
@@ -299,7 +299,7 @@ Where the analogy breaks: the bank always catches up, because the card network g
 
 At MelaPass, after step (5), the order exists. But for a few seconds the ticket may not exist, the email has not arrived, and the loyalty points are not on the fan's account yet. That is fine, **as long as the app says so honestly**.
 
-Rupali Gadre, the mobile developer, changes the confirmation screen. It said "Here are your tickets". Now it says "Order confirmed. Your tickets will appear here in a moment", with a small spinner that turns into the ticket when `TicketIssued` arrives.
+Pooja, the mobile developer, changes the confirmation screen. It said "Here are your tickets". Now it says "Order confirmed. Your tickets will appear here in a moment", with a small spinner that turns into the ticket when `TicketIssued` arrives.
 
 > **Watch out!** Eventual consistency is a product decision, not only a technical one. For every screen, ask "what will the fan see during those seconds?" If the answer is "a wrong number that looks final", fix the screen, not the broker.
 
@@ -324,7 +324,7 @@ Service Bus keeps the `OrderPlaced` copies for loyalty safely in its subscriptio
 
 **Failure 2: a message that can never succeed.** One `OrderPlaced` has a broken loyalty member number. The loyalty consumer tries, fails and tries again. There is a set number of tries (Service Bus calls this the **max delivery count**). After that, Service Bus moves the message to a **dead-letter queue**: a side place for messages that need a person.
 
-The other messages keep flowing. Rajendra gets an alert, fixes the member number and sends the message again.
+The other messages keep flowing. Suresh gets an alert, fixes the member number and sends the message again.
 
 **Failure 3: the broker itself cannot be reached.** If `booking-api` cannot publish `OrderPlaced` in step (4), it must not act as if all is well. The simplest safe answer for a beginner is to fail the request and let the fan try again.
 
@@ -346,7 +346,7 @@ The fix is in the consumer. It remembers the latest state for each order ID. It 
 - **Save works, publish fails.** The order is in `sqldb-booking`, but no ticket will ever be issued. This is the dual-write (two separate writes) gap that the outbox closes.
 - **An action outside your database.** `notify-worker` gives the email to the partner, then crashes before completing the message. The message is delivered again, and a second email is sent. Record what was sent, or give the partner an idempotency key if it accepts one.
 
-> **Mini-challenge:** Milind wants the confirmation screen to show the fan's **new loyalty balance**. "It's one number. Can't `booking-api` just include it?" Say what happens at the next drop if you agree, and suggest something better.
+> **Mini-challenge:** Mohan wants the confirmation screen to show the fan's **new loyalty balance**. "It's one number. Can't `booking-api` just include it?" Say what happens at the next drop if you agree, and suggest something better.
 
 <details><summary>Answer</summary>
 
@@ -478,13 +478,13 @@ In a real service, you would create the sender once and reuse it. Here it is cre
 
 **The live drop dashboard.**
 
-Milind wants to watch a drop while it happens: how many fans are on the event page, how many reach checkout, and where they give up.
+Mohan wants to watch a drop while it happens: how many fans are on the event page, how many reach checkout, and where they give up.
 
-Before month 12, the web app wrote a row to Azure SQL for every click. During the Monsoon Beats drop, that was 40,000 inserts a minute into the same database that takes orders. Ganesh found that the clickstream table was the second-busiest thing in `sqldb-melapass`.
+Before month 12, the web app wrote a row to Azure SQL for every click. During the Monsoon Beats drop, that was 40,000 inserts a minute into the same database that takes orders. Amit found that the clickstream table was the second-busiest thing in `sqldb-melapass`.
 
-Pournima asks, "Why not just put the clicks on the `orders` topic too? We already have Service Bus."
+Neha asks, "Why not just put the clicks on the `orders` topic too? We already have Service Bus."
 
-Sudhir shakes his head. "You don't send every footstep by registered post. Clicks are a conveyor belt: millions of tiny items, in order, that you may want to watch again. That is Event Hubs."
+Arjun shakes his head. "You don't send every footstep by registered post. Clicks are a conveyor belt: millions of tiny items, in order, that you may want to watch again. That is Event Hubs."
 
 The team makes three changes:
 
@@ -497,7 +497,7 @@ The team makes three changes:
 - The clickstream reaches about 3,000 events a second.
 - Azure SQL's load from clicks drops to zero.
 - Checkout's database time falls by roughly a third.
-- Milind watches the funnel (the steps from page to payment) live. He sees that fans on one phone model leave at the seat map. Rupali fixes it before the next drop.
+- Mohan watches the funnel (the steps from page to payment) live. He sees that fans on one phone model leave at the seat map. Pooja fixes it before the next drop.
 
 **Elsewhere in industry:** most ride-booking apps do the same. The phone streams location updates into an event stream. Trip bookings, which must never be lost, go through a reliable message queue. Two kinds of data, two kinds of broker.
 
@@ -716,7 +716,7 @@ It does **not** help with the restart story above. That duplicate is the same co
 
 The other three subscriptions stay near zero, and checkout does not notice at all. `notify-worker` adds copies based on the backlog and clears it in about 12 minutes once the partner recovers. Fans get their emails late, not never.
 
-**Failure 2: a forgotten subscription.** Six weeks later, Rajendra sees that the namespace is filling up. Someone created a `test-sms` subscription on `orders` for a demo and never connected a consumer. Every `OrderPlaced` since then has been copied into it, and nothing reads it.
+**Failure 2: a forgotten subscription.** Six weeks later, Suresh sees that the namespace is filling up. Someone created a `test-sms` subscription on `orders` for a demo and never connected a consumer. Every `OrderPlaced` since then has been copied into it, and nothing reads it.
 
 The fix:
 
@@ -854,20 +854,20 @@ In production, MelaPass keeps this in Bicep (Azure's setup-as-code language), no
 
 **The `OrderPlaced` fan-out, before and after.**
 
-After the Monsoon Beats incident, Sudhir sits down with Ganesh, Pournima and Rajendra. The plan fits on one sticky note:
+After the Monsoon Beats incident, Arjun sits down with Amit, Neha and Suresh. The plan fits on one sticky note:
 
 - `booking-api` stops calling the loyalty service and the analytics endpoint.
 - It keeps publishing one `OrderPlaced` to the topic `orders`, as it already does for tickets and email.
 - Loyalty and analytics each get their own subscription and their own dead-letter queue, like tickets and email.
 - Every consumer must be idempotent before it goes live.
 
-Pournima asks, "What if a fan opens the app before the ticket exists?"
+Neha asks, "What if a fan opens the app before the ticket exists?"
 
-"Then the app tells the truth," says Sudhir. "'Order confirmed. Your tickets will appear here in a moment.' Rupali, can the app listen for `TicketIssued`?"
+"Then the app tells the truth," says Arjun. "'Order confirmed. Your tickets will appear here in a moment.' Pooja, can the app listen for `TicketIssued`?"
 
-Rupali Gadre can. The app asks a small status endpoint every two seconds for up to a minute (this is called polling). It is simple and easy on phone batteries. Most fans see their ticket within five seconds.
+Pooja can. The app asks a small status endpoint every two seconds for up to a minute (this is called polling). It is simple and easy on phone batteries. Most fans see their ticket within five seconds.
 
-Ganesh does most of the work in a week, and it is mostly deleting code. Two HTTP clients, their retry settings and their timeout handling come out of `booking-api`. Rajendra adds alerts for "any dead-letter queue above zero" and "any subscription whose oldest message is older than five minutes".
+Amit does most of the work in a week, and it is mostly deleting code. Two HTTP clients, their retry settings and their timeout handling come out of `booking-api`. Suresh adds alerts for "any dead-letter queue above zero" and "any subscription whose oldest message is older than five minutes".
 
 **The outcome at the next big drop, the Monsoon Beats Birmingham date** (illustrative numbers):
 
@@ -880,9 +880,9 @@ Ganesh does most of the work in a week, and it is mostly deleting code. Two HTTP
 | Duplicate loyalty points | n/a | 0 (idempotent handler) |
 | Code changes to add a new listener | Change and redeploy `booking-api` | Add a subscription |
 
-Two weeks later, Milind asks for the live venue feed. The team builds it as a new subscription in the test namespace in one afternoon. `booking-api` is not touched.
+Two weeks later, Mohan asks for the live venue feed. The team builds it as a new subscription in the test namespace in one afternoon. `booking-api` is not touched.
 
-Ujwala Sabnis, the CEO, has one question at the review: "Did anything get lost?" Rajendra shows her the dashboard. All four subscriptions completed every `OrderPlaced`. The dead-letter queues hold three messages, all with bad loyalty numbers. All were fixed and sent again by lunchtime.
+Sunita, the CEO, has one question at the review: "Did anything get lost?" Suresh shows her the dashboard. All four subscriptions completed every `OrderPlaced`. The dead-letter queues hold three messages, all with bad loyalty numbers. All were fixed and sent again by lunchtime.
 
 **Elsewhere in industry:** most online shops do the same at checkout. One "order placed" announcement goes to the warehouse, the email service, the product suggestion system and finance. So a slow suggestion system can never stop people from paying.
 
@@ -924,7 +924,7 @@ Ujwala Sabnis, the CEO, has one question at the review: "Did anything get lost?"
 
 **Rule of thumb:** one fact, many listeners, nobody waiting: use a topic. One job, one worker: use a queue.
 
-> **Mini-challenge:** for Milind's live venue feed, Pournima suggests letting each venue's own system subscribe directly to the `orders` topic. "It's pub/sub, isn't it? That's the point." What do you answer?
+> **Mini-challenge:** for Mohan's live venue feed, Neha suggests letting each venue's own system subscribe directly to the `orders` topic. "It's pub/sub, isn't it? That's the point." What do you answer?
 
 <details><summary>Answer</summary>
 
@@ -987,7 +987,7 @@ Compare the two ways of storing seat F12:
 | | 21 · `SeatHeld` F12 by fan 4410 at 10:10:20 |
 | | ... and so on, every change, in order |
 
-The left column is what Ganesh found on the day of the F12 complaint. The right column is what Sudhir wanted.
+The left column is what Amit found on the day of the F12 complaint. The right column is what Arjun wanted.
 
 ```mermaid
 stateDiagram-v2
@@ -1115,7 +1115,7 @@ No seat is ever sold twice. If the two fans wanted **different** seats in the bl
 
 **Failure 2: a bug in the projector.** In month 13, a bug makes the seat map show some sold seats as "Held". The events are fine. Only the view is wrong.
 
-Ganesh fixes the projector. He builds a **new** copy of the view by reading the change feed from the beginning with a new lease. He waits for it to catch up, then moves the screens to it.
+Amit fixes the projector. He builds a **new** copy of the view by reading the change feed from the beginning with a new lease. He waits for it to catch up, then moves the screens to it.
 
 Nobody touches the events. That is replay doing its job.
 
@@ -1231,24 +1231,24 @@ async Task<bool> TryAppendAsync(Container seatEvents, string eventId, string blo
 
 Nobody can rebuild the history of F12 from before month 12. That history was written over and is gone.
 
-But two weeks after the switch, support sends on a very similar complaint from a fan at the **Monsoon Beats** Birmingham date. This time, Pournima answers it in five minutes. She reads the block's stream and finds, for the fan's seat:
+But two weeks after the switch, support sends on a very similar complaint from a fan at the **Monsoon Beats** Birmingham date. This time, Neha answers it in five minutes. She reads the block's stream and finds, for the fan's seat:
 
 - `SeatHeld` by the fan at 10:00:12.
 - `SeatReleased`, reason "hold expired", at 10:10:12.
 - `SeatHeld` by another fan at 10:10:20.
 - The card payment partner's success message for the first fan arrived at 10:10:40, 28 seconds after the hold expired.
 
-The bug is not in booking at all. The card payment partner sometimes takes longer than the hold. Sudhir and Ganesh change the rule. Before releasing an expired hold, `booking-api` checks with `payments-api` if a payment is still in progress. (The full hold-pay-issue flow becomes a saga in [Chapter 8](#arch-data-workflow-patterns).)
+The bug is not in booking at all. The card payment partner sometimes takes longer than the hold. Arjun and Amit change the rule. Before releasing an expired hold, `booking-api` checks with `payments-api` if a payment is still in progress. (The full hold-pay-issue flow becomes a saga in [Chapter 8](#arch-data-workflow-patterns).)
 
 Then the ledger helps in ways nobody planned:
 
-- **Milind's map of dropped seats.** The team replays every `SeatHeld` that was followed by `SeatReleased`. This builds a heat map (colour map) of seats that fans pick and then give up. Front-row seats on the Monsoon Beats tour are held and released an average of nine times each during a drop. Milind changes the seat map to show prices before fans tap. Dropped holds fall by a quarter (illustrative).
-- **Ujwala's dispute pack.** When a fan disputes a charge, support can now send a timeline of every change to their seat. Ujwala says it is the first time she has trusted a database answer without asking an engineer to "double-check".
-- **Rajendra's rebuild.** When the projector bug from month 13 appears, the view is built again from the events in about 40 minutes. The old view keeps serving fans until the switch.
+- **Mohan's map of dropped seats.** The team replays every `SeatHeld` that was followed by `SeatReleased`. This builds a heat map (colour map) of seats that fans pick and then give up. Front-row seats on the Monsoon Beats tour are held and released an average of nine times each during a drop. Mohan changes the seat map to show prices before fans tap. Dropped holds fall by a quarter (illustrative).
+- **Sunita's dispute pack.** When a fan disputes a charge, support can now send a timeline of every change to their seat. Sunita says it is the first time she has trusted a database answer without asking an engineer to "double-check".
+- **Suresh's rebuild.** When the projector bug from month 13 appears, the view is built again from the events in about 40 minutes. The old view keeps serving fans until the switch.
 
-**What it cost:** Ganesh estimates that the seat ledger took three times as long to build as the old seats table. The team also had to learn folding, optimistic concurrency, snapshots, event versioning and the change feed.
+**What it cost:** Amit estimates that the seat ledger took three times as long to build as the old seats table. The team also had to learn folding, optimistic concurrency, snapshots, event versioning and the change feed.
 
-Sudhir is clear at the review: "We did this for **seats** because seats are disputed, competed for and audited. We are **not** doing it for venue addresses or fan profiles."
+Arjun is clear at the review: "We did this for **seats** because seats are disputed, competed for and audited. We are **not** doing it for venue addresses or fan profiles."
 
 **Edge cases and exceptions:**
 
@@ -1287,7 +1287,7 @@ Sudhir is clear at the review: "We did this for **seats** because seats are disp
 
 #### Changing an event's shape, worked through
 
-In month 14 (illustrative), Milind wants to know if holds come from the app or the web site. So new `SeatHeld` events get a `Channel` field. Thousands of old events don't have it, and never will, because events are never edited.
+In month 14 (illustrative), Mohan wants to know if holds come from the app or the web site. So new `SeatHeld` events get a `Channel` field. Thousands of old events don't have it, and never will, because events are never edited.
 
 | | `SeatHeld` version 1 | `SeatHeld` version 2 |
 |---|---|---|
@@ -1340,7 +1340,7 @@ These are the traps teams fall into when they start using events. Check your des
 
 ## Check yourself
 
-1. Milind wants a message that tells `notify-worker` to send a reminder email to one fan. Is that an event or a command? Should it go on a topic or a queue?
+1. Mohan wants a message that tells `notify-worker` to send a reminder email to one fan. Is that an event or a command? Should it go on a topic or a queue?
 
 <details><summary>Answer</summary>
 
@@ -1382,7 +1382,7 @@ The second request reads the stream again, sees that the seat is held and tells 
 
 </details>
 
-6. Milind's new `venue-feed` subscription on `orders` is created at 11:00. Will its consumer see the orders placed at 10:00 that morning?
+6. Mohan's new `venue-feed` subscription on `orders` is created at 11:00. Will its consumer see the orders placed at 10:00 that morning?
 
 <details><summary>Answer</summary>
 

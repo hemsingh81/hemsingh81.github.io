@@ -80,12 +80,12 @@ These are the words used in this chapter, each with one simple meaning.
 
 This is the first chapter, so here's how it all began.
 
-- Saarthi Labs started in one small room in Jaipur, above a bangle shop. Vaidehi Rathore had the idea. Madhavan Kurup had the whiteboard.
-- "Saarthi" means charioteer. A charioteer drives, but never decides where the king goes. Vaidehi painted that sentence on the wall.
+- Saarthi Labs started in one small room in Jaipur, above a bangle shop. Sunita had the idea. Vikram had the whiteboard.
+- "Saarthi" means charioteer. A charioteer drives, but never decides where the king goes. Sunita painted that sentence on the wall.
 - Their first assistant worked for the bangle shop downstairs. It answered one question, "Are you open today?", and it was always right.
-- Sulochana Deshmukh was a school examiner for 20 years. She came to the office with their advertising leaflet. She had marked it with a red pen: 4 out of 10.
-- Vaidehi hired her the same afternoon. Since that day Madhavan hides the red marker.
-- Then Urmila Khandelwal, owner of Baraat Brothers, came to buy bangles. She heard the assistant answer a customer. "Can it do weddings?" she asked.
+- Swati was a school examiner for 20 years. She came to the office with their advertising leaflet. She had marked it with a red pen: 4 out of 10.
+- Sunita hired her the same afternoon. Since that day Vikram hides the red marker.
+- Then Emma, owner of Baraat Brothers, came to buy bangles. She heard the assistant answer a customer. "Can it do weddings?" she asked.
 
 ## 1 · The scene and the scale numbers
 
@@ -93,23 +93,23 @@ The story starts on a stage, where everything goes well.
 
 **First Saturday of February, 18:30. A wedding trade fair, Jaipur. Main stage.**
 
-A small toy horse stands on a table next to a microphone. It's white, with a gold cloth on its back and tiny bells on its legs. Abhimanyu Tiwari, the junior engineer, made it move. Each time the assistant finishes an answer, the horse dances. Its name is **Chandni**.
+A small toy horse stands on a table next to a microphone. It's white, with a gold cloth on its back and tiny bells on its legs. Rohan, the junior engineer, made it move. Each time the assistant finishes an answer, the horse dances. Its name is **Chandni**.
 
-"Saarthi," says Vaidehi into the microphone, "what time does the music evening begin?"
+"Saarthi," says Sunita into the microphone, "what time does the music evening begin?"
 
 "The music evening begins at 19:00 in the Rose Garden," says Saarthi. "Please bring your dancing shoes!"
 
 Chandni dances. Eight hundred people clap.
 
-Vaidehi asks 11 more questions. Saarthi answers all of them. The horse dances 12 times. In the front row, Urmila stands up.
+Sunita asks 11 more questions. Saarthi answers all of them. The horse dances 12 times. In the front row, Emma stands up.
 
 "This will save my planners," she says.
 
-Vaidehi looks at the clapping people. She feels very happy, and a little dangerous. "Saarthi will plan your **whole wedding**," she says. "Forty families can start in three weeks!"
+Sunita looks at the clapping people. She feels very happy, and a little dangerous. "Saarthi will plan your **whole wedding**," she says. "Forty families can start in three weeks!"
 
-Behind the stage, Madhavan puts down his tea. "The whole wedding?" he asks.
+Behind the stage, Vikram puts down his tea. "The whole wedding?" he asks.
 
-"She said it into the microphone," says Abhimanyu. He writes in his notebook: *But why did it work so well?*
+"She said it into the microphone," says Rohan. He writes in his notebook: *But why did it work so well?*
 
 Three weeks later the pilot starts. These are its numbers.
 
@@ -123,7 +123,7 @@ Three weeks later the pilot starts. These are its numbers.
 | Time a planner needs for one question today | 6 minutes |
 | Planner time for 1,200 questions, without AI | 120 hours |
 
-**The business goal.** Each planner answers the same kinds of question all day. When is the ceremony? What's on the menu? Has the tent been paid? Urmila wants her planners to have more time for the families. Baraat Brothers works with 1,150 planners in 70 cities, so a small saving becomes a big one.
+**The business goal.** Each planner answers the same kinds of question all day. When is the ceremony? What's on the menu? Has the tent been paid? Emma wants her planners to have more time for the families. Baraat Brothers works with 1,150 planners in 70 cities, so a small saving becomes a big one.
 
 But look at what's missing from the table. There's no line that says how good the answers must be. Nobody noticed that in February.
 
@@ -214,10 +214,10 @@ This is Saturday in week 3 of the pilot. The family has its music evening, the s
 | 16:55 | 63 relatives arrive at Kheda House with two drummers. The gate is locked. The caretaker is watering plants |
 | 17:04 | An aunt writes: "Nobody is here. Please send someone" |
 | 17:04 to 17:31 | She writes seven messages. Saarthi sends seven friendly answers. No person sees them |
-| 17:31 | It starts to rain. Somebody finds Urmila's phone number on a sweet box |
-| 17:40 | Urmila phones the planner, Devki |
-| 17:48 | Urmila phones Vaidehi |
-| 17:50 | Devki opens the hall. The relatives have waited 55 minutes. The drummers have played for the caretaker, who enjoyed it very much |
+| 17:31 | It starts to rain. Somebody finds Emma's phone number on a sweet box |
+| 17:40 | Emma phones the planner, Geeta |
+| 17:48 | Emma phones Sunita |
+| 17:50 | Geeta opens the hall. The relatives have waited 55 minutes. The drummers have played for the caretaker, who enjoyed it very much |
 | 18:10 | The Saarthi Labs team meets in the office |
 | 19:00 | The music evening starts, at the time in the newest plan |
 
@@ -225,40 +225,40 @@ In the office, Chandni the toy horse stands on a shelf. It's still connected. Be
 
 ### The war room
 
-The team opens a chat room for the problem. Balram Chauhan, the on-call engineer, brings a bag of samosas.
+The team opens a chat room for the problem. Suresh, the on-call engineer, brings a bag of samosas.
 
 ```plaintext
-18:12 Balram      Service is healthy. No errors. Phone at 3%, so I'll be quick.
-18:13 Vaidehi     63 people stood in the rain. How is that healthy?
-18:13 Balram      The computers are healthy. The wedding isn't.
-18:14 Madhavan    Dashboard says 94% answered this month.
-18:15 Sulochana   Answered, or answered correctly?
-18:15 Madhavan    ...answered.
-18:16 Sulochana   In my school, every child who handed in paper "answered".
-18:17 Vaidehi     What did Saarthi tell the aunt?
-18:18 Abhimanyu   "I'm happy to help! The music evening begins at 17:00."
-18:18 Abhimanyu   Seven times. With small changes. Very polite.
-18:19 Vaidehi     Did it ever offer a phone number?
-18:20 Abhimanyu   It doesn't have one. We never gave it one.
-18:21 Urmila      Hello. I'm in this chat now. My husband's sister's husband is also here.
-18:22 Urmila      He asked your system if there will be paneer tomorrow. It said yes.
-18:22 Urmila      The new menu has no paneer. He's already offended.
-18:23 Madhavan    It was perfect on stage. We need a stronger model.
-18:24 Sahadev     Before you change the student, please check the textbook.
-18:25 Sulochana   Give me 300 real answers and a red pen.
-18:25 Madhavan    We have no red pen.
-18:26 Sulochana   Behind the printer, Madhavan.
+18:12 Suresh      Service is healthy. No errors. Phone at 3%, so I'll be quick.
+18:13 Sunita      63 people stood in the rain. How is that healthy?
+18:13 Suresh      The computers are healthy. The wedding isn't.
+18:14 Vikram      Dashboard says 94% answered this month.
+18:15 Swati       Answered, or answered correctly?
+18:15 Vikram      ...answered.
+18:16 Swati       In my school, every child who handed in paper "answered".
+18:17 Sunita      What did Saarthi tell the aunt?
+18:18 Rohan       "I'm happy to help! The music evening begins at 17:00."
+18:18 Rohan       Seven times. With small changes. Very polite.
+18:19 Sunita      Did it ever offer a phone number?
+18:20 Rohan       It doesn't have one. We never gave it one.
+18:21 Emma        Hello. I'm in this chat now. My husband's sister's husband is also here.
+18:22 Emma        He asked your system if there will be paneer tomorrow. It said yes.
+18:22 Emma        The new menu has no paneer. He's already offended.
+18:23 Vikram      It was perfect on stage. We need a stronger model.
+18:24 Nikhil      Before you change the student, please check the textbook.
+18:25 Swati       Give me 300 real answers and a red pen.
+18:25 Vikram      We have no red pen.
+18:26 Swati       Behind the printer, Vikram.
 ```
 
 The man who asked about paneer (a soft white cheese) is **Fufa-ji**. In many Indian families, the father's sister's husband is a respected guest who gets offended easily. This one tests every system he meets.
 
 ### You decide
 
-It's Saturday, 18:30. The pilot has one week left. Vaidehi asks you what to do. Choose one before you read on.
+It's Saturday, 18:30. The pilot has one week left. Sunita asks you what to do. Choose one before you read on.
 
 - **A.** Change to a bigger, stronger model tonight. The demo showed that the idea works.
 - **B.** Keep the pilot, but make it smaller. A planner checks each answer before it's sent, while you find out what "good" means.
-- **C.** Stop the whole pilot. Tell Urmila that AI isn't ready for weddings.
+- **C.** Stop the whole pilot. Tell Emma that AI isn't ready for weddings.
 
 <details><summary>What happens if you choose…</summary>
 
@@ -266,7 +266,7 @@ It's Saturday, 18:30. The pilot has one week left. Vaidehi asks you what to do. 
 
 **B, make it smaller.** Families are safe from tonight, because a person reads each answer. You collect real questions and real corrections. It costs planner time for a few weeks. The team chose this one.
 
-**C, stop everything.** Nobody else waits in the rain. That's a real benefit. But you also lose the chance to learn, and Urmila's planners still lose 120 hours each month. Stopping is right when the job itself has no value or is too dangerous. You don't know that yet.
+**C, stop everything.** Nobody else waits in the rain. That's a real benefit. But you also lose the chance to learn, and Emma's planners still lose 120 hours each month. Stopping is right when the job itself has no value or is too dangerous. You don't know that yet.
 
 </details>
 
@@ -276,7 +276,7 @@ The team wants to know why a perfect demo became a bad pilot. It works through f
 
 ### Step 1 · Read 300 answers, one by one
 
-Sulochana picks 300 of the 1,200 answers by chance. She uses the query below, so nobody can choose the nice ones.
+Swati picks 300 of the 1,200 answers by chance. She uses the query below, so nobody can choose the nice ones.
 
 ```sql
 SELECT id, wedding_id, question, answer, files_used
@@ -290,11 +290,11 @@ With two planners, she gives each answer one mark: good or not good. An answer i
 
 The result is 174 good answers out of 300, so **58%**. The confidence range is about 52% to 63%. So the true number for all 1,200 answers is probably between those two.
 
-"Fifty-eight," says Sulochana. "In my school that child passes. But that child isn't sending people to locked halls."
+"Fifty-eight," says Swati. "In my school that child passes. But that child isn't sending people to locked halls."
 
 ### Step 2 · Follow the 17:00 answer
 
-Next, Abhimanyu follows one wrong answer from the start to the end. This is its trace (the record of each step).
+Next, Rohan follows one wrong answer from the start to the end. This is its trace (the record of each step).
 
 ```json
 {
@@ -316,9 +316,9 @@ Three facts stand out:
 - The newest plan was a photo of a paper, `plan-last.jpg`. It said 19:00, but the search couldn't read photos.
 - The model saw two different times. It chose one and didn't mention the other.
 
-"But why did the family have three final plans?" asks Abhimanyu.
+"But why did the family have three final plans?" asks Rohan.
 
-"Because they're a family," says Urmila.
+"Because they're a family," says Emma.
 
 ### Step 3 · Put the demo folder next to a real folder
 
@@ -334,13 +334,13 @@ Now the team compares the sample wedding from the stage with the 40 real folders
 | Who wrote the questions | Our team | Aunts, cousins, drivers and one Fufa-ji |
 | Questions practised before | All 12 | None |
 
-The demo folder was typed by Abhimanyu in one afternoon. He had also changed two of the questions, because the first versions gave poor answers. He had told everybody. It seemed normal, because it was a show.
+The demo folder was typed by Rohan in one afternoon. He had also changed two of the questions, because the first versions gave poor answers. He had told everybody. It seemed normal, because it was a show.
 
 It *was* normal, for a show. The mistake was to use the show as evidence.
 
 ### Step 4 · Sort the bad answers by cause
 
-There are 300 − 174 = 126 bad answers. Sulochana and Abhimanyu read each one again and write one main cause. The chart shows the result.
+There are 300 − 174 = 126 bad answers. Swati and Rohan read each one again and write one main cause. The chart shows the result.
 
 ```mermaid
 pie showData
@@ -374,7 +374,7 @@ Customs do best, because the model knows them already. Payments do worst, becaus
 
 ### Step 5 · Count the minutes, not the answers
 
-Kamlesh Agrawal from finance asks a quiet question. "Did we save any time?"
+Ashok from finance asks a quiet question. "Did we save any time?"
 
 Two planners measured it. A good answer saves 6 minutes, because the planner doesn't have to answer. A wrong answer costs 15 **extra** minutes: phone calls, apologies and a new message to the family group.
 
@@ -386,7 +386,7 @@ Now multiply for all 1,200 questions, at 58% good:
 
 The assistant didn't save 120 hours. It added 56. With these minutes, it must be right in at least 71% of cases before it saves any time at all.
 
-Kamlesh reads the model bill aloud. "One thousand four hundred and forty rupees," he says slowly, like the last line of a sad poem. "The machine was so cheap. The mistakes were so expensive."
+Ashok reads the model bill aloud. "One thousand four hundred and forty rupees," he says slowly, like the last line of a sad poem. "The machine was so cheap. The mistakes were so expensive."
 
 ### Red herring: "We need a stronger model"
 
@@ -402,7 +402,7 @@ Here's what the team finds:
 
 ### Red herring: "The families ask strange questions"
 
-Vaidehi hoped for this one. "Who asks a wedding assistant about parking for a camel?" One person did.
+Sunita hoped for this one. "Who asks a wedding assistant about parking for a camel?" One person did.
 
 The proof against it:
 
@@ -418,7 +418,7 @@ The pilot had no fair test before it, and no safety around it. Four parts were m
 
 1. **Clean demo data hid the real problem.** Twelve practised questions on one typed folder say nothing about 1,480 mixed files.
 2. **There was no success measure.** "Answered" was counted because it was easy to count. Nobody had written what a good answer is.
-3. **There was no owner for the facts.** Urmila believed that Saarthi Labs kept the folders up to date. Saarthi Labs believed that the planners did.
+3. **There was no owner for the facts.** Emma believed that Saarthi Labs kept the folders up to date. Saarthi Labs believed that the planners did.
 4. **There was no hand-over.** The prompt said "Always give an answer". So the assistant could never say, "This needs a person."
 
 No single person made this mistake. Each part looked fine alone.
@@ -444,17 +444,17 @@ Each quick action helps now, but it also creates a new problem to solve later.
 | Sat 19:00 | Put a planner's phone number at the top of the chat | 41 calls on the first day. Many are simple questions |
 | Sun 09:00 | Turn off payment questions completely | Families must wait until Monday for these |
 | Sun 11:00 | Ask each of the 40 families for one current plan | Eleven families send two |
-| Mon 10:00 | Disconnect the horse from `reply.finished` | The office is very quiet. Abhimanyu misses the bells |
+| Mon 10:00 | Disconnect the horse from `reply.finished` | The office is very quiet. Rohan misses the bells |
 
 Nobody else goes to the wrong place. But a planner now reads everything, so nothing is saved yet.
 
 ### Phase B · The permanent fix
 
-This takes ten weeks. Madhavan draws six boxes on the whiteboard, and the team fills them one by one.
+This takes ten weeks. Vikram draws six boxes on the whiteboard, and the team fills them one by one.
 
 **1. One job, not a whole wedding.**
 
-First, the team lists every job that Vaidehi promised on stage. Each job gets a mark for value and a mark for readiness. Readiness means the facts exist, they're clean, and a mistake is easy to repair.
+First, the team lists every job that Sunita promised on stage. Each job gets a mark for value and a mark for readiness. Readiness means the facts exist, they're clean, and a mistake is easy to repair.
 
 ```mermaid
 quadrantChart
@@ -492,9 +492,9 @@ scope:
   in:  [time_and_place, menu]
   out: [payments, guest_changes, complaints, medical, legal]
 owner:
-  result: Urmila Khandelwal          # says yes or no at each gate
-  facts:  Devki                      # keeps the current plan correct
-  system: Madhavan Kurup
+  result: Emma                       # says yes or no at each gate
+  facts:  Geeta                      # keeps the current plan correct
+  system: Vikram
 good_answer: true in the current plan, complete, safe, or handed over correctly
 baseline: 6 minutes of planner time for each question
 targets:
@@ -546,7 +546,7 @@ The assistant now has a third choice beside "answer" and "ask again". It can pas
   "summary": "Guests are at Kheda House and the gate is locked.",
   "asked_by": "aunt of the bride",
   "last_messages": 3,
-  "already_told_family": "Devki will call you within 10 minutes."
+  "already_told_family": "Geeta will call you within 10 minutes."
 }
 ```
 
@@ -584,7 +584,7 @@ stateDiagram-v2
   Answered --> Closed: family is happy
   WithPerson --> Closed: planner replies in 10 minutes
   WithPerson --> Escalated: no reply in 10 minutes
-  Escalated --> Closed: Urmila's desk calls
+  Escalated --> Closed: Emma's desk calls
   Closed --> [*]
 ```
 
@@ -592,7 +592,7 @@ Notice "Escalated". A hand-over to nobody is worse than no hand-over, because th
 
 **5. A test made from real life.**
 
-The 300 marked questions become the first test set. Sulochana adds 40 **must-hand-over** cases, where the only right move is to call a person. Demo questions aren't allowed in it.
+The 300 marked questions become the first test set. Swati adds 40 **must-hand-over** cases, where the only right move is to call a person. Demo questions aren't allowed in it.
 
 A new set of 300 questions is also kept apart, from families the team hasn't looked at yet. The team uses it only at a gate. Chapter 4 will show why this matters so much.
 
@@ -644,9 +644,9 @@ def gate_4(good, answered, caught, must_hand_over, minutes_saved, owner_says_yes
 
 Each check is a plain yes or no, so nobody can argue with it at midnight.
 
-> **Wait, why this?** *"Why so many gates? Let's open it to all families and learn faster!"* asks Vaidehi.
+> **Wait, why this?** *"Why so many gates? Let's open it to all families and learn faster!"* asks Sunita.
 >
-> **Reasons and costs**, from Madhavan:
+> **Reasons and costs**, from Vikram:
 > - **More users don't mean more learning.** 300 marked answers told us almost everything. Another 10,000 unmarked answers would tell us less.
 > - **Trust doesn't come back quickly.** A family has one wedding. It won't try again next month.
 > - **Mistakes grow with the traffic.** At 58%, 40 families had 504 bad answers. 4,000 families would have about 50,000.
@@ -661,7 +661,7 @@ Compare this with the first diagram. The model is still there, but it has much l
 flowchart LR
   family["Family member"]
   route["Scope and<br/>hand-over rules"]
-  facts["Current facts<br/>checked by Devki"]
+  facts["Current facts<br/>checked by Geeta"]
   model["Language model<br/>answers and quotes"]
   check["Proof check<br/>is the fact quoted"]
   person["Planner<br/>replies in 10 minutes"]
@@ -695,11 +695,11 @@ Then the team repeats the test with the 300 questions that nobody had seen.
 
 Eleven of the 69 hand-overs weren't needed. The team accepts this. One extra minute for a planner is better than one wrong hall for a family.
 
-The gate opens. Urmila signs. By October the assistant serves every family of Baraat Brothers.
+The gate opens. Emma signs. By October the assistant serves every family of Baraat Brothers.
 
 And Fufa-ji repeats his paneer test, for the next wedding in the family. "Will there be paneer?" he writes.
 
-"The current menu has no paneer," answers Saarthi. "Devki checked it this morning. Shall I ask her to call you?"
+"The current menu has no paneer," answers Saarthi. "Geeta checked it this morning. Shall I ask her to call you?"
 
 Fufa-ji reads it twice. "At last," he says. "A machine that doesn't flatter me." Then he goes to find out who removed the paneer.
 
@@ -709,7 +709,7 @@ The team asks why it chose these fixes and not simpler ones.
 
 ### Q1. Why not simply make the demo more realistic?
 
-*Vaidehi asks this. She has another stage next month.*
+*Sunita asks this. She has another stage next month.*
 
 **Short answer:** Do that too, but a demo still can't replace a test.
 
@@ -721,7 +721,7 @@ A polished demo is the better choice when you only want to explain an idea. Just
 
 ### Q2. Why hand over 23% of the questions? Isn't that a failure?
 
-*Kamlesh asks this. He wants to see the saving.*
+*Ashok asks this. He wants to see the saving.*
 
 **Short answer:** No. A hand-over costs one extra minute. A wrong answer costs 15.
 
@@ -733,7 +733,7 @@ A lower share is better when mistakes are cheap, or when nobody is awake to help
 
 ### Q3. Why give the facts an owner? Can't the AI find the newest file?
 
-*Sahadev Barua asks this. He'd like to train a model for it.*
+*Nikhil asks this. He'd like to train a model for it.*
 
 **Short answer:** The newest file isn't always the true one, and a model can't know what a family decided at dinner.
 
@@ -743,7 +743,7 @@ Automatic updates are better when the source is a system with clean records, suc
 
 ### Q4. Why write "stop if" rules before we start?
 
-*Abhimanyu asks "but why?" and opens his notebook.*
+*Rohan asks "but why?" and opens his notebook.*
 
 **Short answer:** Because it's hard to stop a project that you love.
 
@@ -761,7 +761,7 @@ You can leave the rule out for a tiny experiment of two or three days. There, th
 
 *Then I met real families. They sent me photos of papers, songs, and a voice note of a goat. I answered 1,200 questions! Nobody told me that some of my answers were wrong. An aunt wrote to me seven times from a locked gate. I was happy to help her seven times. I'm still ashamed of how happy I was.*
 
-*Now I have a small job and a phone number for Devki. When I don't know something, I say so and I call her. She always sounds tired, but she comes.*
+*Now I have a small job and a phone number for Geeta. When I don't know something, I say so and I call her. She always sounds tired, but she comes.*
 
 *Chandni dances again. Not when I finish, but when I'm right.*
 
@@ -769,15 +769,15 @@ You can leave the rule out for a tiny experiment of two or three days. There, th
 
 ## 7 · The cliffhanger
 
-**Late October, 17:15. Urmila's office. The wall behind her is one big calendar.**
+**Late October, 17:15. Emma's office. The wall behind her is one big calendar.**
 
-Abhimanyu has fixed the toy horse. A planner now marks 100 answers each week. Chandni dances once for each good one. Last week it danced 94 times. The planners stop work to watch, because now it means something.
+Rohan has fixed the toy horse. A planner now marks 100 answers each week. Chandni dances once for each good one. Last week it danced 94 times. The planners stop work to watch, because now it means something.
 
-Urmila pours tea. "You did well," she says to Madhavan. "So I can show you this."
+Emma pours tea. "You did well," she says to Vikram. "So I can show you this."
 
 She points at the calendar. Most days have small numbers written in pencil: 40, 65, 110. In November, one day has a thick red circle.
 
-"What's that?" asks Madhavan.
+"What's that?" asks Vikram.
 
 "Dev Uthani Ekadashi," she says. "The gods wake up from their long sleep, and the wedding season begins. It's one of the best nights of the year to get married. Everybody wants it."
 
@@ -785,13 +785,13 @@ She points at the calendar. Most days have small numbers written in pencil: 40, 
 
 "About eleven thousand."
 
-Madhavan holds his cup very still. "In one month?"
+Vikram holds his cup very still. "In one month?"
 
-"In one *night*, Madhavan-ji. Every family will ask your Saarthi where to go. Mostly between seven and eight."
+"In one *night*, Vikram-ji. Every family will ask your Saarthi where to go. Mostly between seven and eight."
 
-He phones Balram. "What was our busiest evening until now?"
+He phones Suresh. "What was our busiest evening until now?"
 
-"Ninety questions in one minute," says Balram. "The computers were half asleep. We can take ten times more. Easily. I counted the reque..."
+"Ninety questions in one minute," says Suresh. "The computers were half asleep. We can take ten times more. Easily. I counted the reque..."
 
 His phone battery is empty.
 
@@ -898,9 +898,9 @@ Tools that can help (check the current docs before you choose):
 
 Think of a cooking test at home.
 
-A young man, Ratan, wants to open a small restaurant. He invites his family. He cooks one dish that he has practised for a month. He uses fresh vegetables and his mother's pan. His family loves it. "Open the restaurant!" they shout.
+A young man, Raju, wants to open a small restaurant. He invites his family. He cooks one dish that he has practised for a month. He uses fresh vegetables and his mother's pan. His family loves it. "Open the restaurant!" they shout.
 
-On the first day, 40 guests come. They order 30 different things. Half the vegetables are from last week. One guest can't eat nuts, and there's nobody he can ask. Ratan counts plates that leave the kitchen. "Ninety-four per cent served!" he says proudly. Nobody counts the plates that come back.
+On the first day, 40 guests come. They order 30 different things. Half the vegetables are from last week. One guest can't eat nuts, and there's nobody he can ask. Raju counts plates that leave the kitchen. "Ninety-four per cent served!" he says proudly. Nobody counts the plates that come back.
 
 A wise aunt helps him. She says four things:
 
@@ -918,7 +918,7 @@ Then she says one more thing: "Invite ten strangers first. Not family."
 These are the cases where the simple advice needs more care.
 
 - **Very small pilots.** With 20 questions, the confidence range is huge. Mark all of them, and talk about the causes, not about the percentage.
-- **Rare but serious questions.** A chance sample of 300 may hold only one medical question. Test these with a separate list, as Sulochana did with her 40 cases.
+- **Rare but serious questions.** A chance sample of 300 may hold only one medical question. Test these with a separate list, as Swati did with her 40 cases.
 - **Nobody is awake.** At 02:00 there may be no planner. Say when a person will answer, and give an emergency number if there's one.
 - **Two markers disagree.** This happens a lot at the start. Write a short rule for each disagreement, then mark again. Chapter 5 shows how to measure it.
 - **The pilot users are too friendly.** Volunteers forgive mistakes. Include some users who didn't ask for the tool.
@@ -1059,7 +1059,7 @@ Not at any price. They cost 11 extra minutes. One wrong answer costs 15. If stri
 
 </details>
 
-8. **Vaidehi wants to say "93% correct" on stage. What sentence would you give her?**
+8. **Sunita wants to say "93% correct" on stage. What sentence would you give her?**
 
 <details><summary>Answer</summary>
 

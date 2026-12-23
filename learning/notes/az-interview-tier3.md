@@ -53,7 +53,7 @@ The three tiers ask different things:
 - **Tier 2:** *how* it works and where it breaks.
 - **Tier 3:** you get a situation, and they watch **how you decide**.
 
-Jitendra Kaul, AetherCorp's CIO, said this after he interviewed three candidates for your job: *"Two of them told me which Azure services they'd use. You told me what we'd stop doing, what it would cost, what could go wrong in month 3, and how we'd know."*
+Sandeep, AetherCorp's CIO, said this after he interviewed three candidates for your job: *"Two of them told me which Azure services they'd use. You told me what we'd stop doing, what it would cost, what could go wrong in month 3, and how we'd know."*
 
 | Lens | Tier 2 answer | Tier 3 / AZ-305 architect answer |
 |---|---|---|
@@ -139,7 +139,7 @@ Decisions for AetherCorp, each linked to a limit or need:
 
 | Design area | Decision | Driven by |
 |---|---|---|
-| Tenant and billing | One Entra tenant and one billing account. The billing structure follows cost centres. | One company. Sunanda needs showback by product. |
+| Tenant and billing | One Entra tenant and one billing account. The billing structure follows cost centres. | One company. Seema needs showback by product. |
 | Resource organisation | Subscriptions **per workload per environment**. Management groups by **archetype** (type of workload), not by environment. | Policy differs by exposure (Corp or Online), not by dev or prod |
 | Network | First, hub-and-spoke in UK South and West Europe. Think about Virtual WAN when the number of branches grows (Q46). | Two regions, one datacentre today |
 | Identity | Entra ID with PIM, no permanent Owner, managed identities everywhere | The resource group deleted in month 1 |
@@ -236,7 +236,7 @@ gantt
 
 Five rules prevent outages:
 
-1. **List everything first.** Use Resource Graph, tags and a short talk with each team. Every resource gets an owner or a delete date. Unused things (unattached disks, idle public IPs) are removed first, in wave 0. This also lowers Sunanda's bill.
+1. **List everything first.** Use Resource Graph, tags and a short talk with each team. Every resource gets an owner or a delete date. Unused things (unattached disks, idle public IPs) are removed first, in wave 0. This also lowers Seema's bill.
 2. **Dependencies decide the order of waves**, not team politics. Shared things (DNS, identity, the data warehouse) move first, or get a temporary bridge.
 3. **Connect the old and new networks during migration.** Peer the old VNet to the new hub, so old and new can talk while you switch. Where address ranges overlap with Leeds or the new plan, give the workload new IPs when you redeploy it. There is no other way.
 4. **Switch traffic gradually, not all at once.** Use Front Door origin weights (shares of traffic), or DNS changes with short TTLs. Then you can undo with one change.
@@ -244,7 +244,7 @@ Five rules prevent outages:
 
 **What great candidates add:**
 - They plan **RBAC and Key Vault access** for moved resources. Managed identities may change. Role assignments do not move with a resource. You must give Key Vault access again.
-- They keep **cost history**. They tag and export cost data before moves, so Sunanda's month-by-month view does not break.
+- They keep **cost history**. They tag and export cost data before moves, so Seema's month-by-month view does not break.
 - They mention **Azure Resource Mover** for moves between *regions*, which is different from moves between subscriptions.
 
 **Red flags:**
@@ -265,7 +265,7 @@ Five rules prevent outages:
 **Answer:** Make the cost of staying visible, and make moving easy.
 
 - Their workload stays in the old subscription under audit policies.
-- Jitendra agrees a shutdown date, and it is published.
+- Sandeep agrees a shutdown date, and it is published.
 - The platform team offers helpers (a migration squad) and a template.
 - Their rule breaks show on the same dashboard as everyone else's.
 
@@ -519,7 +519,7 @@ AetherCorp's decisions:
 
 | Service | Decision | Why |
 |---|---|---|
-| ExpressRoute and gateways | **Shared** in Connectivity | Expensive, one physical path, Madhuri runs it |
+| ExpressRoute and gateways | **Shared** in Connectivity | Expensive, one physical path, Ritu runs it |
 | Hub Azure Firewall | **Shared**, with rule collection groups per team | One point to control outgoing traffic. A firewall policy hierarchy lets teams own their rules. |
 | Private DNS zones | **Shared**, centrally | Without this you get split-brain DNS (different answers in different places, Chapter 4) |
 | Log Analytics | **Shared**, by region and purpose | Resource-context access keeps teams apart ([Chapter 9](#az-ops-hybrid)) |
@@ -590,7 +590,7 @@ There are two good designs:
 | **Flexibility** | Full control: any NVA, your own routing | Some limits. Routing intent **does not work with static routes in the default route table that point to VNet connections**. Forced tunnelling of internet traffic needs routing intent with a private policy. |
 | **Running cost** | More engineering time | Higher platform cost, less routing work |
 
-AetherCorp's month-8 design moves to Virtual WAN for two reasons. The business has just signed two EU factory sites that need SD-WAN. And Madhuri's UDR spreadsheet now causes incidents:
+AetherCorp's month-8 design moves to Virtual WAN for two reasons. The business has just signed two EU factory sites that need SD-WAN. And Ritu's UDR spreadsheet now causes incidents:
 
 ```mermaid
 flowchart LR
@@ -624,7 +624,7 @@ Points worth saying:
 
 **What great candidates add:**
 - They make **the VPN a real backup**. BGP runs on both paths. ExpressRoute is preferred by route weight or AS-path (BGP settings). A test every quarter really fails over.
-- They note that **data between regions and to the internet costs money**. So hub-to-hub traffic, and sending everything through one region, appear on Sunanda's bill (Q57).
+- They note that **data between regions and to the internet costs money**. So hub-to-hub traffic, and sending everything through one region, appear on Seema's bill (Q57).
 - They do not use Virtual WAN for two VNets. It is the wrong tool at that size.
 
 **Red flags:**
@@ -672,7 +672,7 @@ Azure Firewall Premium in the hub, with TLS inspection and URL filtering, usuall
 
 **Full answer:**
 
-In month 3, the 9 a.m. outage happened for this reason. Lalit's private endpoint record was in a zone linked to *one* VNet. Peered spokes and Leeds still got the public IP. The fix is one true copy of each zone, and one path to it from everywhere.
+In month 3, the 9 a.m. outage happened for this reason. Rahul's private endpoint record was in a zone linked to *one* VNet. Peered spokes and Leeds still got the public IP. The fix is one true copy of each zone, and one path to it from everywhere.
 
 ```mermaid
 sequenceDiagram
@@ -826,7 +826,7 @@ I would choose it unless a requirement says otherwise.
 
 ---
 
-### Q49. Jitendra wants "zero public endpoints" for AetherCorp's Corp landing zones. Design it, and tell me what can't be private.
+### Q49. Sandeep wants "zero public endpoints" for AetherCorp's Corp landing zones. Design it, and tell me what can't be private.
 
 > **The idea:** Private means traffic stays on your network. Some front doors and control services are public by design, so identity must protect them.
 
@@ -970,7 +970,7 @@ What each step does:
 - A range outside it that is also private (RFC 1918), such as a block from `172.16.0.0/12`. First check that Leeds and partner networks do not use it.
 - If even that is not possible, take small spoke ranges from `192.168.0.0/16` and use overlay for pods.
 
-The real answer is a talk with Madhuri and the Leeds network team, written down as an ADR. This decision will last longer than the jobs of the people in the room.
+The real answer is a talk with Ritu and the Leeds network team, written down as an ADR. This decision will last longer than the jobs of the people in the room.
 
 **Interviewer / AZ-305 scenario follow-up:** *A spoke overlaps with the network of a company you bought, and they must connect next month. What are the options?*
 
@@ -1062,7 +1062,7 @@ Whether this meets 1 hour depends on two things: the measured time to scale up, 
 
 **Answer:** Write the rules before you need them. For example: "if the primary region's health is red for 15 minutes, and Microsoft has not given an ETA (expected fix time) under 30 minutes, fail over."
 
-The on-call incident commander (on Payal's rota) has the authority, without waking the CIO. Automate everything after the decision. Failover groups can fail the database over automatically. But for a tier-1 app with an RPO, many teams let a person decide. This avoids switching back and forth because of a short problem.
+The on-call incident commander (on Kiran's rota) has the authority, without waking the CIO. Automate everything after the decision. Failover groups can fail the database over automatically. But for a tier-1 app with an RPO, many teams let a person decide. This avoids switching back and forth because of a short problem.
 
 ---
 
@@ -1124,7 +1124,7 @@ All these blockers have the same root cause: **the second region was not a deplo
 5. **Write the failover runbook as code**: scale, switch, check, and time each step.
 6. **Practise every quarter.** Take turns between a planned failover and an unannounced game day (surprise practice) on non-production.
 
-Report to Jitendra on one page: "RTO target 1 hour, measured 4 hours 5 minutes, five causes, all fixable in six weeks, next drill on this date." Leaders forgive a failed test. They do not forgive a failed test that someone hid.
+Report to Sandeep on one page: "RTO target 1 hour, measured 4 hours 5 minutes, five causes, all fixable in six weeks, next drill on this date." Leaders forgive a failed test. They do not forgive a failed test that someone hid.
 
 > 🔗 **Workload deep dive:** [System Design Ch 11 · Failover and failback](#sd-multi-region/h-failover-and-failback-runbooks-split-brain-and-who-presses-the-button) covers runbooks, split brain (both sides think they are primary) and failback.
 
@@ -1409,7 +1409,7 @@ The fix is a coverage map: each requirement, the control that meets it, how you 
 - mutual TLS or signed callbacks;
 - allow only the provider's published IP ranges.
 
-Sometimes a direct public endpoint really cannot be avoided. Then give a narrow exemption with an end date, approved by Akhil, and write down the extra controls. Never exempt the whole subscription.
+Sometimes a direct public endpoint really cannot be avoided. Then give a narrow exemption with an end date, approved by Sanjay, and write down the extra controls. Never exempt the whole subscription.
 
 ---
 
@@ -1471,7 +1471,7 @@ flowchart LR
 
 **Network decisions:**
 
-- A **separate spoke** with its own firewall rule collection group, reviewed by Akhil.
+- A **separate spoke** with its own firewall rule collection group, reviewed by Sanjay.
 - **Azure Firewall Premium** for outgoing traffic: TLS inspection and IDPS that matches known attack patterns. Only Premium has these; Standard is not enough here. With IDPS and TLS inspection on, Premium is slower than its top number. Check the current performance docs and load-test.
 - **No traffic in from the internet**, except through the approved edge, if the service needs it at all.
 - **Flow logs** to the security workspace, kept as long as the regulator requires.
@@ -1498,7 +1498,7 @@ The [Security and Identity track](#sec-story) covers the identity design in dept
 
 ---
 
-### Q57. Sunanda shows you a £180K bill line labelled "bandwidth" that nobody predicted. Find the cause and stop it happening again.
+### Q57. Seema shows you a £180K bill line labelled "bandwidth" that nobody predicted. Find the cause and stop it happening again.
 
 > **The idea:** A bill line tells you what was charged, not why. Trace it from the meter to the resource to the traffic.
 
@@ -1519,7 +1519,7 @@ Traffic between zones is **free since May 2024**, so it is not the cause. Fix th
 
 **Full answer:**
 
-This is how Sunanda and you investigated in month 7:
+This is how Seema and you investigated in month 7:
 
 1. **Cost analysis, grouped by meter subcategory and meter.** The "bandwidth" bill line split into inter-region transfer, internet egress and data processing meters.
 2. **Group by resource.** The jump in inter-region traffic came from the NAT Gateway of the UK South AKS cluster and the SQL server in West Europe.

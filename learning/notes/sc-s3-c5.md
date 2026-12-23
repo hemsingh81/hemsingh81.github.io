@@ -28,7 +28,7 @@ Sangam is now a social network with 240 million users, running in three regions.
 
 - After Chapter 4, the push sender was rebuilt to send 250,000 notifications a second.
 - Nobody linked that speed to how many app opens the system could serve.
-- Sharan Ahuja posts a surprise wedding photo on results night. 39 million phones are woken in 156 seconds.
+- Varun posts a surprise wedding photo on results night. 39 million phones are woken in 156 seconds.
 - People open the app in one huge wave of cold starts (the app starting from nothing). Each cold start makes 9 API calls.
 - Users who have been away need their timelines built again.
 - One like counter gets 310,000 increments a second.
@@ -78,13 +78,13 @@ The fix:
 
 Here's a short recap of the block problem.
 
-At the end of Chapter 4, blocks were fixed and Charcha was stable. Kishore Das was staring at one number. The largest Sitara notification send of the day, to 12.4 million followers, had taken 20 minutes 41 seconds.
+At the end of Chapter 4, blocks were fixed and Charcha was stable. Rohan was staring at one number. The largest Sitara notification send of the day, to 12.4 million followers, had taken 20 minutes 41 seconds.
 
-The sender was limited to 10,000 a second. Then Kalyani announced that film star Sharan Ahuja was joining Sangam and would "post something special" on results night.
+The sender was limited to 10,000 a second. Then Sunita announced that film star Varun was joining Sangam and would "post something special" on results night.
 
 In the ten months since:
 
-- Kishore rebuilt the push sender. It now uses groups of long-lived HTTP/2 connections to APNs (Apple) and several FCM (Google) senders.
+- Rohan rebuilt the push sender. It now uses groups of long-lived HTTP/2 connections to APNs (Apple) and several FCM (Google) senders.
 - It went from 10,000 to 250,000 pushes a second. Sangam agreed this capacity with both providers.
 - He got a standing ovation at the all-company meeting.
 - Sangam also went active-active (all regions serve users at once) across three regions.
@@ -99,11 +99,11 @@ It's results night in the command centre. These are the biggest numbers of the s
 The Kolkata command centre is a long room with a wall of dashboards. It smells of filter coffee and of phuchka (a street snack) that someone brought in secretly.
 
 - Hyderabad and Singapore are on the group call.
-- **Keerthi Shetty** is incident commander (the person in charge) tonight. It is her turn on the list, not because anyone expects trouble. Duckworth, the rubber duck, sits on her desk.
+- **Kiran** is incident commander (the person in charge) tonight. It is her turn on the list, not because anyone expects trouble. Duckworth, the rubber duck, sits on her desk.
 - The whiteboard says **"Days since last fan-out incident: 397."**
-- **Kalyani Verma** is not in the room. A media partner invited her to its Mumbai studio, to talk about "how India is online tonight". The whole country is awake and refreshing results on their phones. The partner's news host likes a live graph, and Sangam's traffic is that graph.
-- **Sharan Ahuja** joined Sangam three months ago. He has 90 million followers and has posted twice. His agency has said nothing about tonight.
-- **Kishore** is now a mid-level engineer on the notifications team. He has a screen open that shows the push sender doing very little, at 4,000 a second.
+- **Sunita** is not in the room. A media partner invited her to its Mumbai studio, to talk about "how India is online tonight". The whole country is awake and refreshing results on their phones. The partner's news host likes a live graph, and Sangam's traffic is that graph.
+- **Varun** joined Sangam three months ago. He has 90 million followers and has posted twice. His agency has said nothing about tonight.
+- **Rohan** is now a mid-level engineer on the notifications team. He has a screen open that shows the push sender doing very little, at 4,000 a second.
 
 | Metric | Value |
 |---|---|
@@ -112,22 +112,22 @@ The Kolkata command centre is a long room with a wall of dashboards. It smells o
 | Normal evening peak | 1.6M RPS. Results-night level before 22:30: **2.6M RPS** |
 | Peak (22:32) | **4.2M RPS** |
 | Reads | 3.57M: feed 2.4M; post/profile 620,000; notification reads 220,000; Charcha and search 180,000; other 150,000 |
-| Writes | 0.63M: likes 480,000 (of which **310,000/s on Sharan's post**); comments 60,000; posts 40,000; follows 50,000 |
+| Writes | 0.63M: likes 480,000 (of which **310,000/s on Varun's post**); comments 60,000; posts 40,000; follows 50,000 |
 | Read:write | 3.57M:0.63M, about **5.7:1** |
 | Fan-out (authors in push mode) | 40,000 posts/s, 0.5% by Sitaras: 39,800 × 140 active followers = **5.57M ZADD/s** (adds to Redis lists), inside each region |
 | Push | 90M followers → **71M** devices that can get a push; the sender does 250,000/s → 71M in **284 s** |
 | App opens | 18% of people who get a push open the app within 3 min = **12.8M**; peak **120,000 opens/s**; a cold open = **9 API calls** |
 | Inactive openers | 23% have not used the app for more than 30 days → **27,600 timeline rebuilds/s**, but `rebuild-svc` can only do 8,000/s |
 | Data | 9.6B posts; 38B follow links; graph store 7 TB × 3 replicas (copies); timelines 130M × 500 × 64 B = **4.16 TB** of RAM, split by the user's home region |
-| Message sizes | Sharan's photo, feed version 140 KB; public post object 4.2 KB JSON; push message limit we set 3.2 KB |
-| Bandwidth | Sharan's photo: 25M views in 10 min → **46.7 Gbit/s** from the CDN; copying posts between regions about 1.3 Gbit/s per link (illustrative) |
+| Message sizes | Varun's photo, feed version 140 KB; public post object 4.2 KB JSON; push message limit we set 3.2 KB |
+| Bandwidth | Varun's photo: 25M views in 10 min → **46.7 Gbit/s** from the CDN; copying posts between regions about 1.3 Gbit/s per link (illustrative) |
 | Regions | Mumbai 55% of users, Hyderabad 35%, Singapore 10%. Round trip time Mumbai–Hyderabad about 20 ms, Mumbai–Singapore about 60 ms (illustrative) |
 | Latency SLO (written target) | feed p50 40 ms, p95 150 ms, p99 350 ms |
 | Availability target | 99.99% reads, 99.95% posting |
-| Team | 410 engineers. Tonight: Keerthi (IC, incident commander), three regional SREs (engineers who keep the site running), and on-call people for feed, notify and graph |
+| Team | 410 engineers. Tonight: Kiran (IC, incident commander), three regional SREs (engineers who keep the site running), and on-call people for feed, notify and graph |
 | Monthly cost | about $14M (illustrative) |
 
-**The business goal.** Be the place where India watches the night happen: the partner's graph on TV, Charcha's results-night tags, and the hope that Sharan posts. Sangam takes no political side on screen. The company cares about traffic, not about the results.
+**The business goal.** Be the place where India watches the night happen: the partner's graph on TV, Charcha's results-night tags, and the hope that Varun posts. Sangam takes no political side on screen. The company cares about traffic, not about the results.
 
 ## 2 · The architecture before it breaks
 
@@ -152,7 +152,7 @@ flowchart LR
 
 **What happens when a Sitara posts, step by step:**
 
-1. Sharan's app calls `POST /v2/posts` in his home region, Mumbai. `adda-core` writes the post to the Mumbai post shard. In the same transaction it writes an `outbox_events` row (a message waiting to be sent).
+1. Varun's app calls `POST /v2/posts` in his home region, Mumbai. `adda-core` writes the post to the Mumbai post shard. In the same transaction it writes an `outbox_events` row (a message waiting to be sent).
 2. He is in Sitara mode, so fan-out is one `ZADD celeb:{author_id}`. Nobody's timeline is written. This part is perfect.
 3. The outbox sender publishes to `post-events`. A copying tool sends the event to Hyderabad and Singapore in about 0.4 s. The post row itself is copied more slowly, in 2 to 6 s under load.
 4. `notify-svc` in each region sees the event. It sends pushes to the followers whose home is that region, as fast as the sender allows: 250,000 a second in total.
@@ -189,23 +189,23 @@ Four things made the wave worse:
 - one counter key per post;
 - pushes sent in a region before the post had arrived there.
 
-Kishore built the fast sender. Ramesh and Lalita reviewed it. The company meeting applauded it. Nobody did anything wrong. There was simply no wire between the doorbell and the door.
+Rohan built the fast sender. Vikram and Kavita reviewed it. The company meeting applauded it. Nobody did anything wrong. There was simply no wire between the doorbell and the door.
 
 ### Live incident timeline
 
 | Time | Event |
 |---|---|
 | 22:00:00 | Results night. Normal level 2.6M RPS. All green. |
-| 22:30:00 | Sharan posts a surprise wedding photo. He warns nobody. Sitara mode: 1 `ZADD` to `celeb:`. Perfect. |
+| 22:30:00 | Varun posts a surprise wedding photo. He warns nobody. Sitara mode: 1 `ZADD` to `celeb:`. Perfect. |
 | 22:30:04 | `notify-svc` starts sending 250,000 pushes/s. |
 | 22:30:40 | Likes on the post reach 120,000/s. |
 | 22:31:10 | The wave of app opens: 120,000 opens/s. Mumbai gateway CPU is 92%. |
 | 22:31:30 | Alerts: `rebuild-svc queue > 500k`, `redis counters shard-41 CPU 100%`, `feed p99 > 2s`. |
 | 22:32:00 | Peak: **4.2M RPS**; 17% errors; feed p99 11 s. |
 | 22:32:20 | Singapore: 4.1% of opens from a push get 404 "post not found". |
-| 22:32:40 | Kishore watches his graph of sends against opens. He slows the sender to 60,000/s, most recently active devices first. 39M pushes have already gone. |
+| 22:32:40 | Rohan watches his graph of sends against opens. He slows the sender to 60,000/s, most recently active devices first. 39M pushes have already gone. |
 | 22:33:00 | The CEO interrupts from the studio: "The anchor just said 'even Sangam is down' ON AIR." |
-| 22:34:00 | Keerthi splits the work into three parts: push speed (Kishore), reduced mode (Lalita), regions (Ramesh). |
+| 22:34:00 | Kiran splits the work into three parts: push speed (Rohan), reduced mode (Kavita), regions (Vikram). |
 | 22:36:00 | Degradation level 2 (reduced mode): rough counts, comment previews hidden, Charcha updates every 5 min, "lite" rebuilds. |
 | 22:37:30 | Dark jokes, and a paper flower garland for Duckworth. |
 | 22:39:00 | The like counter is switched to 64 split keys with a live config change. |
@@ -213,14 +213,14 @@ Kishore built the fast sender. Ramesh and Lalita reviewed it. The company meetin
 | 22:41:33 | The push send finishes: the last 32M, at 60,000/s, took about 533 s. |
 | 22:44:00 | Singapore notify gate: wait 10 s after `post-events` before sending pushes. |
 | 22:52:00 | Errors 0.6%; feed p99 480 ms. |
-| 23:40:00 | Back to degradation level 0 (normal). All green. Kalyani leaves the studio. |
+| 23:40:00 | Back to degradation level 0 (normal). All green. Sunita leaves the studio. |
 
 ### The war room
 
 ```plaintext
 #inc-3318-results-night
 
-keerthi.shetty    22:31  IC here. gateway mumbai 92% CPU, feed p99 2.4s and going up. graphs first.
+kiran             22:31  IC here. gateway mumbai 92% CPU, feed p99 2.4s and going up. graphs first.
 
   ┌───────────────────────────────────────────────────────────────┐
   │ PAGERDUTY  [TRIGGERED]  P1  feed-svc p99 > 2s (3 regions)     │
@@ -228,36 +228,36 @@ keerthi.shetty    22:31  IC here. gateway mumbai 92% CPU, feed p99 2.4s and goin
   │ value: p99 2,410 ms   error rate 6.2%   since 22:31:30        │
   └───────────────────────────────────────────────────────────────┘
 
-ramesh.bose       22:31  is this a DDoS attack? requests went 2.6M -> 3.9M in 60s
-lalita.krishnan   22:32  WAF (web firewall) says 99% are logged in, on current app
+vikram            22:31  is this a DDoS attack? requests went 2.6M -> 3.9M in 60s
+kavita            22:32  WAF (web firewall) says 99% are logged in, on current app
                          versions. that's our own users.
-kishore.das       22:32  it's sharan. he posted at 22:30. pushes at 250k/s since 22:30:04.
+rohan             22:32  it's varun. he posted at 22:30. pushes at 250k/s since 22:30:04.
                          opens come about 40s after sends. look at my graph.
-kishore.das       22:32  slowing sender to 60k/s, most recently active first. 39M already out.
-keerthi.shetty    22:32  seen. good call. do it.
-kalyani.verma     22:33  The anchor just said "even Sangam is down" ON AIR. I am smiling at
+rohan             22:32  slowing sender to 60k/s, most recently active first. 39M already out.
+kiran             22:32  seen. good call. do it.
+sunita            22:33  The anchor just said "even Sangam is down" ON AIR. I am smiling at
                          a camera. Tell me something good.
-keerthi.shetty    22:33  something good: posting and blocks are fine. feeds are slow, not
+kiran             22:33  something good: posting and blocks are fine. feeds are slow, not
                          gone. 10 minutes for a real answer.
-keerthi.shetty    22:34  work split. push speed: kishore. reduced mode: lalita. regions:
-                         ramesh. everyone else, do not touch the console unless asked.
-lalita.krishnan   22:35  most feed errors are waiting on rebuild-svc. 1.4M in queue. limit
+kiran             22:34  work split. push speed: rohan. reduced mode: kavita. regions:
+                         vikram. everyone else, do not touch the console unless asked.
+kavita            22:35  most feed errors are waiting on rebuild-svc. 1.4M in queue. limit
                          8k/s. going to reduced mode level 2: lite rebuilds, no comment
                          previews, rough counts, charcha every 5 min.
-ramesh.bose       22:35  singapore: 404s on the post. post-events arrive at +0.4s, the row
+vikram            22:35  singapore: 404s on the post. post-events arrive at +0.4s, the row
                          at +2 to +6s. we push before we have the post. (humming stops)
-keerthi.shetty    22:37  good news: the block button works. bad news: so does the
+kiran             22:37  good news: the block button works. bad news: so does the
                          "everyone open the app at once" button.
-lalita.krishnan   22:37  duckworth is wearing a garland
-keerthi.shetty    22:37  duckworth is at a wedding. stay on task.
-kishore.das       22:38  counters shard-41 at 100%. one key, likes:{p_sharan}, 310k INCR/s
+kavita            22:37  duckworth is wearing a garland
+kiran             22:37  duckworth is at a wedding. stay on task.
+rohan             22:38  counters shard-41 at 100%. one key, likes:{p_varun}, 310k INCR/s
                          coming in, 178k served. turning on counter.sharded=64 for that post.
-ramesh.bose       22:41  moved 15% of mumbai to hyderabad. +20ms for them, mumbai CPU 78%.
-kishore.das       22:42  I built the sender. this is my fault.
-lalita.krishnan   22:42  You built a fast sender. We all reviewed it and none of us asked
+vikram            22:41  moved 15% of mumbai to hyderabad. +20ms for them, mumbai CPU 78%.
+rohan             22:42  I built the sender. this is my fault.
+kavita            22:42  You built a fast sender. We all reviewed it and none of us asked
                          how much the door could take. Fix now, review later, no blame.
-keerthi.shetty    22:52  errors 0.6%. feed p99 480ms. keeping level 2 until 23:30.
-kalyani.verma     22:53  The anchor just showed our graph going back down and said "they
+kiran             22:52  errors 0.6%. feed p99 480ms. keeping level 2 until 23:30.
+sunita            22:53  The anchor just showed our graph going back down and said "they
                          fixed it in twenty minutes". I'll take it.
 ```
 
@@ -267,7 +267,7 @@ The team asks who is calling and why now. Then they check each pile of errors.
 
 ### Step 1 · Who is calling, and why now?
 
-Keerthi's first question was about the gateway: which endpoints are being called, and in what state are the apps?
+Kiran's first question was about the gateway: which endpoints are being called, and in what state are the apps?
 
 ```plaintext
 gateway · all regions · 22:32:00 (1-min window)
@@ -283,7 +283,7 @@ A quarter of all requests came from apps that had just cold-started. The same 9 
 
 ### Step 2 · Overlay the pushes on the opens
 
-Kishore had built this graph for himself months ago, because he was curious. It puts push sends and app opens on top of each other.
+Rohan had built this graph for himself months ago, because he was curious. It puts push sends and app opens on top of each other.
 
 ```plaintext
 push send rate vs app opens · 22:29:30 to 22:34:00 (10 s buckets)
@@ -299,9 +299,9 @@ push send rate vs app opens · 22:29:30 to 22:34:00 (10 s buckets)
 
 The push started it, and the crowd made it bigger.
 
-> **Wait, why this?** *"Why not just send pushes slower, forever? Say 20,000 a second and never think about it again."* — Kishore
+> **Wait, why this?** *"Why not just send pushes slower, forever? Say 20,000 a second and never think about it again."* — Rohan
 >
-> **Reasoning and trade-offs:** A fixed slow speed is safe and simple. Sangam lived that way until Chapter 4. But then every big moment is late for everyone. At 20,000 a second, the last of 71 million phones hears about Sharan's photo an hour later, from a friend, not from Sangam. People then use the app less, and notifications feel random.
+> **Reasoning and trade-offs:** A fixed slow speed is safe and simple. Sangam lived that way until Chapter 4. But then every big moment is late for everyone. At 20,000 a second, the last of 71 million phones hears about Varun's photo an hour later, from a friend, not from Sangam. People then use the app less, and notifications feel random.
 >
 > Pacing to capacity means sending as fast as the system can handle the opens. It is fast when there is spare room and slower when there is not. The people most likely to open always get it first. The cost is a control loop (code that keeps adjusting the speed) that you must build and trust. It also needs good live signals about capacity.
 >
@@ -309,7 +309,7 @@ The push started it, and the crowd made it bigger.
 
 ### Step 3 · Where were the feed requests waiting?
 
-Feed errors were 44% of all errors. Lalita looked at a sample of traces (records of one request's steps).
+Feed errors were 44% of all errors. Kavita looked at a sample of traces (records of one request's steps).
 
 ```plaintext
 feed-svc · trace sample, slow requests (p99 bucket) · 22:32
@@ -336,7 +336,7 @@ It was a cache stampede with extra steps: many empty keys at once, each one expe
 
 ```bash
 $ redis-cli -h redis-counters-41 --hotkeys
-[00.00%] Hot key '"likes:{p_sharan}"' found so far with counter 255
+[00.00%] Hot key '"likes:{p_varun}"' found so far with counter 255
 $ redis-cli -h redis-counters-41 INFO commandstats | grep incr
 cmdstat_incr:calls=91420117,usec=40113402,usec_per_call=0.44
 $ redis-cli -h redis-counters-41 INFO cpu | grep used_cpu_user_main
@@ -345,11 +345,11 @@ used_cpu_user_main_thread:3611.42   # main thread at 100% for the last 3 minutes
 
 - Apps were sending 310,000 increments a second to one key.
 - Sangam's own test shows that one shard on this hardware handles about 180,000 simple operations a second. It was serving 178,000.
-- Every other key on shard 41 had to wait behind Sharan's wedding photo.
+- Every other key on shard 41 had to wait behind Varun's wedding photo.
 
 ### Step 5 · Singapore's 404s
 
-Ramesh took the regions. He took every post ID that returned 404 (not found) in Singapore. He compared when the event arrived with when the row arrived.
+Vikram took the regions. He took every post ID that returned 404 (not found) in Singapore. He compared when the event arrived with when the row arrived.
 
 ```sql
 SELECT percentile_disc(ARRAY[0.5, 0.99]) WITHIN GROUP (ORDER BY ev_arrived - committed) AS event_lag,
@@ -362,11 +362,11 @@ WHERE  post_id IN (SELECT post_id FROM sg_404s WHERE ts > '22:30');
  {00:00:00.4,0.7}    | {00:00:02.1,05.9}
 ```
 
-The event arrived first, by up to six seconds. `notify-svc` in Singapore saw the event and sent pushes. People opened the app, and it asked a local post store that did not have the row yet. Kishore remembered Chapter 2. "It's the disappearing post again. Just with an ocean in the middle."
+The event arrived first, by up to six seconds. `notify-svc` in Singapore saw the event and sent pushes. People opened the app, and it asked a local post store that did not have the row yet. Rohan remembered Chapter 2. "It's the disappearing post again. Just with an ocean in the middle."
 
 ### Red herring: a DDoS
 
-A red herring is a clue that leads the wrong way. At 22:31, the request graph looked like an attack (DDoS, a flood of fake traffic): 2.6 million to 3.9 million in one minute. Ramesh asked about it. Lalita answered using the WAF.
+A red herring is a clue that leads the wrong way. At 22:31, the request graph looked like an attack (DDoS, a flood of fake traffic): 2.6 million to 3.9 million in one minute. Vikram asked about it. Kavita answered using the WAF.
 
 ```plaintext
 WAF · 22:31 to 22:33
@@ -407,7 +407,7 @@ And here is where the extra 1.6M RPS came from:
 | Normal results-night level | 2.60M |
 | Cold-start calls: 120,000 opens/s × 9 | 1.08M |
 | App retries (fixed 1 s, no jitter) | 0.38M |
-| Extra likes on Sharan's post | 0.14M |
+| Extra likes on Varun's post | 0.14M |
 | **Total at 22:32** | **4.20M** |
 
 ## 5 · The two-phase fix
@@ -447,7 +447,7 @@ client_retry:
 
 ### Phase B · The permanent fix
 
-The next Monday, at the post-mortem (incident review), Kishore presented the timeline himself. He was nervous. Lalita had asked him to, just as Ramesh had once asked her to present the block incident.
+The next Monday, at the post-mortem (incident review), Rohan presented the timeline himself. He was nervous. Kavita had asked him to, just as Vikram had once asked her to present the block incident.
 
 He reached the graph of sends and opens. Then she said the line that went on the cover of the document: *"We built a faster doorbell and forgot the door."*
 
@@ -541,7 +541,7 @@ When many requests miss at once, each edge location and the origin shield (one m
 
 Personal data ("liked by me") comes from the very small `post_viewer_state` field in bootstrap.
 
-> **Wait, why this?** *"Why edge-cache a post for only 5 seconds? Cache it for an hour and the origin never hears about it."* — Ramesh
+> **Wait, why this?** *"Why edge-cache a post for only 5 seconds? Cache it for an hour and the origin never hears about it."* — Vikram
 >
 > **Reasoning and trade-offs:** The post object holds the like count, and it can be edited or removed. So it must look alive, and it must not stay long after it is removed. With `max-age=5` and stale-while-revalidate (serve the old copy while getting a new one), each edge location asks for a new copy about once every 5 seconds per object. The number of viewers does not matter, and coalescing turns many misses at once into one. So the load on the origin depends on the number of edge locations, not on the 41,700 views a second. A removed post is also cleared from the caches on purpose. The 5 seconds is the worst case if that clearing is lost.
 >
@@ -647,7 +647,7 @@ The team asks about counters, autoscaling and priorities.
 
 ### Q1. Why G-counters per region instead of one global counter?
 
-*Asked by Lalita.*
+*Asked by Kavita.*
 
 **Reasoning and trade-offs:**
 
@@ -661,7 +661,7 @@ The team asks about counters, autoscaling and priorities.
 
 ### Q2. Why not autoscale through it?
 
-*Asked by Keerthi.*
+*Asked by Kiran.*
 
 **Reasoning and trade-offs:**
 
@@ -670,11 +670,11 @@ The team asks about counters, autoscaling and priorities.
 - Slack's outage on 4 January 2021 is the warning. After the holidays, many apps with empty caches arrived at once. Autoscaling tried to add 1,200 servers, and the system that creates servers hit its own limits.
 - Autoscaling reacts slowly. A push storm is a sudden jump.
 
-So prepare extra servers early for events you know about (results night was known; Sharan's post was not). And control the speed of the triggers you own. **Autoscaling is better** for slow growth: the evening peak, or a slow campaign.
+So prepare extra servers early for events you know about (results night was known; Varun's post was not). And control the speed of the triggers you own. **Autoscaling is better** for slow growth: the evening peak, or a slow campaign.
 
 ### Q3. Why show "1.2 Cr" instead of the exact number?
 
-*Asked by Kalyani.*
+*Asked by Sunita.*
 
 **Reasoning and trade-offs:**
 
@@ -687,7 +687,7 @@ So prepare extra servers early for events you know about (results night was know
 
 ### Q4. Why is blocking P0 when likes are P2?
 
-*Asked by Gauravi.*
+*Asked by Rekha.*
 
 **Reasoning and trade-offs:**
 
@@ -708,7 +708,7 @@ The move to the new graph store finished three weeks ago, region by region. Read
 
 The clusters are waiting to be shut down. The reverse CDC stream (new store to old) is still on, as planned, for the 30 days in which they can go back.
 
-Kishore has a new habit: once a week, he opens screens that nobody is responsible for. This one shows the old servers.
+Rohan has a new habit: once a week, he opens screens that nobody is responsible for. This one shows the old servers.
 
 ```plaintext
 legacy graph shards (read-only since cutover, decommission in 30 days)
@@ -720,12 +720,12 @@ legacy graph shards (read-only since cutover, decommission in 30 days)
 
 Three writes a second, to a database that nothing should be writing to. He half-remembers the name from the night of the comedian's five million doorbells. He thought it had been switched off.
 
-At the Monday company meeting, Kalyani had announced two things:
+At the Monday company meeting, Sunita had announced two things:
 
 - The board had approved shutting down the 32 old graph clusters this quarter. It saves about $380,000 a month (illustrative).
 - The leaders' offsite (a meeting away from the office) would be in ten days, in Prayagraj, "at the actual Sangam" (where the rivers meet). The first morning would be a chaos game day (breaking things on purpose to test them). "We'll turn the old graph off on purpose and watch nothing happen."
 
-Kishore stares at `3.1`. Then he opens the Why Book.
+Rohan stares at `3.1`. Then he opens the Why Book.
 
 **→ Next: [Chapter 6 · The Confluence](#sc-s3-c6)**
 
@@ -749,7 +749,7 @@ This section works out push speed, app opens and the busy counter.
 
 - 40,000 posts/s × 0.5% Sitara = 200 posts/s in pull mode (followers fetch them when they read).
 - The rest: 39,800 × 140 = **5,572,000 ZADD/s**, split across three regions by each follower's home.
-- Sharan's post added **1** `ZADD`.
+- Varun's post added **1** `ZADD`.
 
 **4. Push time.**
 
@@ -773,7 +773,7 @@ This section works out push speed, app opens and the busy counter.
 
 - 23% of 120,000 opens/s = **27,600 rebuilds/s**, but capacity is 8,000/s.
 - The queue grows by 27,600 − 8,000 = **19,600/s**.
-- After about 71 s: 19,600 × 71 ≈ **1.39M**. This is the 1.4M that Lalita saw.
+- After about 71 s: 19,600 × 71 ≈ **1.39M**. This is the 1.4M that Kavita saw.
 
 **8. The like hot key.**
 
@@ -918,7 +918,7 @@ Together, about 1.15M RPS of load that Sangam created itself is gone. That is mo
 
 </details>
 
-> **Mini-challenge:** Sharan's post gets 310,000 like increments a second. The counter is sharded into 64 keys spread across 8 Redis shards, and 2,000 API pods pre-aggregate for 1 second. How many operations per second hit each shard with sharding alone, and with sharding plus pre-aggregation?
+> **Mini-challenge:** Varun's post gets 310,000 like increments a second. The counter is sharded into 64 keys spread across 8 Redis shards, and 2,000 API pods pre-aggregate for 1 second. How many operations per second hit each shard with sharding alone, and with sharding plus pre-aggregation?
 
 <details><summary>Answer</summary>
 

@@ -289,13 +289,13 @@ Taught in [Chapter 9](#fin-risk-settlement).
 
 ## Money rules
 
-Taught in [Chapter 2](#fin-ledger). These rules would have stopped Padmini's **$14,000** gap.
+Taught in [Chapter 2](#fin-ledger). These rules would have stopped Seema's **$14,000** gap.
 
 ### Never float
 
 `double` stores numbers in binary (only 0s and 1s). Most decimal fractions cannot be stored exactly in binary. In `double`, `0.1 + 0.2` gives `0.30000000000000004`. One record that is wrong by part of a cent does not matter. Millions of them do.
 
-Padmini's $14,000.00 came from 8,110,000 operations:
+Seema's $14,000.00 came from 8,110,000 operations:
 
 - 410,000 fees were cut short by a cent ($4,100).
 - 6,600,000 cashback amounts were rounded at every step, about a tenth of a cent each ($6,600).
@@ -809,7 +809,7 @@ Taught in [Chapter 6](#fin-rebalancing-risk). All numbers are illustrative.
 
 **Backtesting VaR** (testing it against real results). At 99% over 250 trading days, expect about 2.5 days with a loss bigger than VaR. The traditional Basel traffic-light method says 0–4 such days is green, 5–9 is amber and 10 or more is red. Check the current rules that apply to you.
 
-Ambika's model in Chapter 6 had never been counted. Then Damodar asked. Her one-day 99% VaR of $988,550 had been passed on **11** days in 250. That is red.
+Nisha's model in Chapter 6 had never been counted. Then Prakash asked. Her one-day 99% VaR of $988,550 had been passed on **11** days in 250. That is red.
 
 **Drift and rebalancing.** A 60/40 model allows a band of ±5 percentage points.
 

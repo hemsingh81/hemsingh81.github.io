@@ -81,7 +81,7 @@ The Rashtriya Kabaddi League final handled 26.8 million viewers at once and 32.2
 
 On the last graph of the night, one line had no owner: `dl.chitra.app`. It was sending 1.9 Gbit/s of MP4 straight from object storage during a live match.
 
-Gokul promised the league three more seasons, every match live. Damini sent one line to the team: "Post-mortem on Wednesday. Bring the graphs."
+Rajesh promised the league three more seasons, every match live. Divya sent one line to the team: "Post-mortem on Wednesday. Bring the graphs."
 
 ## 1 · The scene and the scale numbers
 
@@ -89,15 +89,15 @@ The team meets in Coorg. First they review the final and the whole season.
 
 **Wednesday, 10:00. Year 4, April. A hired hall on a coffee estate in Coorg.**
 
-The hall smells of coffee flowers and printer ink. Damini has printed everything: the plan from the final, the incident timeline, and 40 pages of graphs that Murali chose. No laptop is open. That was Sharada's rule for the morning.
+The hall smells of coffee flowers and printer ink. Divya has printed everything: the plan from the final, the incident timeline, and 40 pages of graphs that Suresh chose. No laptop is open. That was Meera's rule for the morning.
 
-Murali stands at the whiteboard. He has written one sentence at the top: **"We are here to understand what the system allowed, not who did what."**
+Suresh stands at the whiteboard. He has written one sentence at the top: **"We are here to understand what the system allowed, not who did what."**
 
 "Rules," he says. "No names in the causes column. If you want to write a person's name, write the thing that let them do it. And nobody says sorry today. We've all done the thing."
 
-Raghunath, from the back: "In TV, after a fault on air, we had one question. Not 'who', but 'why didn't the backup catch it'."
+Arjun, from the back: "In TV, after a fault on air, we had one question. Not 'who', but 'why didn't the backup catch it'."
 
-Pavitra's notebook is at page 211. She has three pages left.
+Neha's notebook is at page 211. She has three pages left.
 
 ### The post-mortem of the final
 
@@ -117,7 +117,7 @@ The last row has no owner. Nobody in the room knows who should own it. That itse
 
 ### Six chapters, six things the system allowed
 
-After lunch, Sharada asks for something unusual. She wants the whole season on one board: every big mistake, with its date and what made it possible.
+After lunch, Meera asks for something unusual. She wants the whole season on one board: every big mistake, with its date and what made it possible.
 
 | Chapter | When | The decision that bit | What the system allowed |
 |---|---|---|---|
@@ -128,13 +128,13 @@ After lunch, Sharada asks for something unusual. She wants the whole season on o
 | C4 | Year 3, September | Comments split by `/videoId` only | RU averages for the whole container; no graph per partition |
 | C5 | Year 4, March | Replay buffers in memory plus a 5 s client timeout | Shared auth; practice runs without a surge |
 
-Then Sharada takes two steel "debt jars" off the table. One has been full since Chapter 3 and the second is nearly full. The team puts ₹10 in for every shortcut taken on purpose, for four years. She counts the money out loud: ₹2,140.
+Then Meera takes two steel "debt jars" off the table. One has been full since Chapter 3 and the second is nearly full. The team puts ₹10 in for every shortcut taken on purpose, for four years. She counts the money out loud: ₹2,140.
 
-"Two hundred and fourteen shortcuts," she says. "Most of them were right. The ones that hurt were the ones we stopped watching." The money goes to the team dinner. Pavitra notices the number and checks her notebook. She is about to start page 212.
+"Two hundred and fourteen shortcuts," she says. "Most of them were right. The ones that hurt were the ones we stopped watching." The money goes to the team dinner. Neha notices the number and checks her notebook. She is about to start page 212.
 
-Then Damini stands up with one sheet of paper. "The league's new season starts in six weeks. Their board wants proof that we can lose a CDN in the middle of a match and nobody notices. Not a slide. A drill." (a practice test) She looks at Murali. "Can you do it on a real Sunday?"
+Then Divya stands up with one sheet of paper. "The league's new season starts in six weeks. Their board wants proof that we can lose a CDN in the middle of a match and nobody notices. Not a slide. A drill." (a practice test) She looks at Suresh. "Can you do it on a real Sunday?"
 
-"Yes," Murali says. "A small one, with stop rules, at the Sunday peak. If we only test at 3 a.m., we only learn about 3 a.m."
+"Yes," Suresh says. "A small one, with stop rules, at the Sunday peak. If we only test at 3 a.m., we only learn about 3 a.m."
 
 **The game-day Sunday, in numbers:**
 
@@ -154,7 +154,7 @@ Then Damini stands up with one sheet of paper. "The league's new season starts i
 | Team | 420 |
 | Monthly cost (illustrative) | **$11M** (illustrative) |
 
-The business goal: a clean drill report for the league's board, signed by Damini, before the season starts in six weeks.
+The business goal: a clean drill report for the league's board, signed by Divya, before the season starts in six weeks.
 
 ## 2 · The architecture before it breaks
 
@@ -208,9 +208,9 @@ You'll see the plan for the test, the timeline and what the team notices.
 
 There is no single mistake here. That is what makes it useful to study. There is a path that lived longer than anyone's memory of it.
 
-- In Chapter 1, **Sharada** created `dl.chitra.app` to send MP4 files straight from object storage. With 3,800 users, that was smart: no app server in between, no VM disk, no new system.
+- In Chapter 1, **Meera** created `dl.chitra.app` to send MP4 files straight from object storage. With 3,800 users, that was smart: no app server in between, no VM disk, no new system.
 - In Year 2, a web team (known only by its role) built the embed SDK for partner news sites. It added a fallback to `dl.chitra.app` for browsers that could not play HLS. "Something is better than nothing" is a sensible rule for a player on someone else's page.
-- In Year 3, Sharada had planned to split storage ("one account per workload, next quarter"). It kept being delayed. So `chitra-media` still served VOD misses, video conversion reads and writes, small preview images and downloads.
+- In Year 3, Meera had planned to split storage ("one account per workload, next quarter"). It kept being delayed. So `chitra-media` still served VOD misses, video conversion reads and writes, small preview images and downloads.
 
 Each decision was right on its own day. Together they made a path from a partner's web page, around the CDNs, straight into the storage account that all other work depended on.
 
@@ -224,19 +224,19 @@ The system allowed it:
 
 | Time | Event |
 |---|---|
-| 18:30:00 | Briefing in the operations room. Murali reads the test card aloud: what we expect, how many users, when to stop, how to undo. |
+| 18:30:00 | Briefing in the operations room. Suresh reads the test card aloud: what we expect, how many users, when to stop, how to undo. |
 | 18:55:00 | Normal values written down: start success 99.8%, rebuffer 0.5%, storage 503s 0.00%, `chitra-media` egress 70 Gbit/s. |
-| 19:00:00 | Murali turns on the rule for the cohort: steering removes A; CDN-A returns 503 for cohort requests. |
+| 19:00:00 | Suresh turns on the rule for the cohort: steering removes A; CDN-A returns 503 for cohort requests. |
 | 19:01:00 | HLS players in the cohort move to B and C. Cohort start success 99.6%. **Hypothesis holding.** |
 | 19:02:30 | Cohort viewers on SDK 1.8 start switching to `dl.chitra.app`. |
 | 19:03:00 | Object-storage 503s (throttling) on `chitra-media` rise to 2%. |
 | 19:03:40 | Alert: `chitra-media 503 rate > 1% for 1m`. It was not on the game-day watch list. |
 | 19:04:00 | VOD shield misses slow down. Start p95 **outside** the cohort rises from 2.5 s to 3.4 s. Video conversion ready time (p95) is up 8 minutes. |
 | 19:05:00 | Cause found: `dl.chitra.app` range requests at about 31 Gbit/s from 12,400 embed viewers. |
-| 19:06:00 | **Stop rule met:** storage errors on a path outside the cohort. Murali: "Abort." The rule is undone. |
+| 19:06:00 | **Stop rule met:** storage errors on a path outside the cohort. Suresh: "Abort." The rule is undone. |
 | 19:08:00 | Storage 503s back to 0.00%. Start p95 2.5 s. |
-| 19:10:00 | **The CEO steps in,** this time as planned. Gokul arrives with a tray of tea: "Did Amma notice?" |
-| 19:15:00 | Pavitra opens the service list entry for `dl.chitra.app`. Owner: "sharada (C1)". |
+| 19:10:00 | **The CEO steps in,** this time as planned. Rajesh arrives with a tray of tea: "Did Amma notice?" |
+| 19:15:00 | Neha opens the service list entry for `dl.chitra.app`. Owner: "meera (C1)". |
 | 19:40:00 | Game day ends. The quick review meeting (hot wash) begins. |
 
 **Customer impact:**
@@ -252,43 +252,43 @@ The system allowed it:
 ```plaintext
 #gameday-cdn-a-5pct (created 18:30)
 
-murali.gowda      18:30  I lead the game day. The test card is pinned. What we expect:
+suresh            18:30  I lead the game day. The test card is pinned. What we expect:
                          if CDN-A disappears for 5% of viewers, steering moves them
                          to B and C within 60s. Start success stays above 99%,
                          rebuffer below 1.5%. Stop if: cohort start failures > 3%
                          for 2 min, any SLO burn > 10x, or ANY other alert in the
                          media path. Undo: one switch, practised twice on Friday.
-damini.kapoor     18:32  The league observer is on the call. Plan is printed.
-murali.gowda      19:00  Rule applied. Cohort 155,000 viewers. 49,600 on CDN-A.
-pavitra.joshi     19:01  Cohort start success 99.6%, rebuffer 0.7%. Players moving.
-raghunath.s       19:01  The backup transmitter came up. This is the boring part.
+divya             18:32  The league observer is on the call. Plan is printed.
+suresh            19:00  Rule applied. Cohort 155,000 viewers. 49,600 on CDN-A.
+neha              19:01  Cohort start success 99.6%, rebuffer 0.7%. Players moving.
+arjun             19:01  The backup transmitter came up. This is the boring part.
                          I love it.
 
 [PagerDuty] TRIGGERED  P2  object-storage
   alert:    chitra-media 503 rate > 1% for 1m        value: 2.0%
   scope:    NOT in game-day watch list
   service:  storage / chitra-media (shared: vod, transcode, thumbnails, dl)
-  assigned: murali.gowda
+  assigned: suresh
 
-murali.gowda      19:03  A different alert in the media path. That is a stop rule,
+suresh            19:03  A different alert in the media path. That is a stop rule,
                          unless someone proves in 120 seconds it is not related.
-sharada.pillai    19:04  Storage is refusing requests. Shield misses are slow. VOD
+meera             19:04  Storage is refusing requests. Shield misses are slow. VOD
                          starts outside the cohort at 3.4s p95. This is spreading.
-pavitra.joshi     19:05  Storage logs by server name: dl.chitra.app, 31 Gbit/s of
+neha              19:05  Storage logs by server name: dl.chitra.app, 31 Gbit/s of
                          range requests. They come from news sites. User agent:
                          chitra-embed/1.8
-murali.gowda      19:05  The embeds are going around the CDNs, straight into the
+suresh            19:05  The embeds are going around the CDNs, straight into the
                          bucket. Stop rule met.
-murali.gowda      19:06  ABORT. Undoing the Pathway rule now.
-murali.gowda      19:08  Storage 503s 0.00%. Start p95 2.5s. Cohort back on A.
-gokul.sharma      19:10  I brought tea. Did Amma notice?
-murali.gowda      19:10  Amma isn't in the 5%.
-gokul.sharma      19:10  Then put her in it next time.
-pavitra.joshi     19:15  Service list, dl.chitra.app. Owner: "sharada (C1)".
+suresh            19:06  ABORT. Undoing the Pathway rule now.
+suresh            19:08  Storage 503s 0.00%. Start p95 2.5s. Cohort back on A.
+rajesh            19:10  I brought tea. Did Amma notice?
+suresh            19:10  Amma isn't in the 5%.
+rajesh            19:10  Then put her in it next time.
+neha              19:15  Service list, dl.chitra.app. Owner: "meera (C1)".
                          Last change: three years ago.
-sharada.pillai    19:15  I'd like to formally give ownership to the debt jar.
-damini.kapoor     19:16  The league observer asks if this counts as a failed drill.
-raghunath.s       19:16  Tell them it's the most successful drill we've ever run. It
+meera             19:15  I'd like to formally give ownership to the debt jar.
+divya             19:16  The league observer asks if this counts as a failed drill.
+arjun             19:16  Tell them it's the most successful drill we've ever run. It
                          found the thing that would have hurt us during a final.
 ```
 
@@ -312,7 +312,7 @@ game day · cohort (5%) vs control (95%) · 18:55-19:02
   storage 503s           0.00%          0.00%          0.00%
 ```
 
-At 19:01, the expectation was true. Players on CDN-A had moved to B and C in under a minute. Start success stayed above 99% and rebuffering under 1.5%. Except for 310 viewers who had not moved. Pavitra pointed to them: "Who are the 310?"
+At 19:01, the expectation was true. Players on CDN-A had moved to B and C in under a minute. Start success stayed above 99% and rebuffering under 1.5%. Except for 310 viewers who had not moved. Neha pointed to them: "Who are the 310?"
 
 ### Step 2 · Who is getting throttled?
 
@@ -351,7 +351,7 @@ GROUP  BY 1, 2 ORDER BY gbit_s DESC LIMIT 5;
 
 ### Step 4 · Following one embed session
 
-The 310 slow ones were paused browser tabs. The embeds had not been slow; they had left. Pavitra picked one of the 12,400 embed viewers and followed it through the CDN and storage logs:
+The 310 slow ones were paused browser tabs. The embeds had not been slow; they had left. Neha picked one of the 12,400 embed viewers and followed it through the CDN and storage logs:
 
 ```plaintext
 session 9f2c...e1  (cohort: yes)  page: a national news site  sdk: chitra-embed/1.8
@@ -366,7 +366,7 @@ The old SDK never asked `steering-svc` for anything. It saw an error, gave up on
 
 ### Red herring: CDN-B and CDN-C can't take the extra share
 
-A red herring is a clue that looks important but is not the cause. Sharada's first worry was capacity: 49,600 viewers had just moved to B and C at the Sunday peak.
+A red herring is a clue that looks important but is not the cause. Meera's first worry was capacity: 49,600 viewers had just moved to B and C at the Sunday peak.
 
 ```plaintext
 19:04 · CDN-B and CDN-C
@@ -389,9 +389,9 @@ transcode-orchestrator · storage traffic
 
 Its traffic was flat for five hours. Its retries started only after the throttling started. It suffered from the problem and was large, but did not cause it. **Ruled out.**
 
-> **Wait, why this?** *"Why break production on purpose? We just watched a drill slow down VOD for people who never signed up for it."* — Pavitra, at the 19:40 hot wash
+> **Wait, why this?** *"Why break production on purpose? We just watched a drill slow down VOD for people who never signed up for it."* — Neha, at the 19:40 hot wash
 >
-> **Reasoning and trade-offs** (Murali):
+> **Reasoning and trade-offs** (Suresh):
 > - **Only production has the forgotten paths.** The test copy of the system (staging) had no partner news sites and no SDK 1.8 in real use. It had a storage account with 2% of production's load. This failure could not have happened there.
 > - **The pain was limited by design.** 5% of viewers, stop rules that included "any other alert in the media path", and an undo practised twice. It cost about 2,100 failed starts over five minutes, 14% of one hour's error budget. A real CDN-A failure in the season's first match would have sent every embed on the internet to that bucket at once.
 > - **Latency and consistency.** The test did not touch data. It only moved traffic, which can be undone within one steering period.
@@ -537,9 +537,9 @@ observers: [league, trust-and-safety]
 owner: sre
 ```
 
-> **Wait, why this?** *"Why 5% the first time, and only 25% now? If we believe the design, run it at 50% and learn more."* — Murali, asked by Gokul to defend the numbers
+> **Wait, why this?** *"Why 5% the first time, and only 25% now? If we believe the design, run it at 50% and learn more."* — Suresh, asked by Rajesh to defend the numbers
 >
-> **Reasoning and trade-offs** (Murali, answering his own question for the room):
+> **Reasoning and trade-offs** (Suresh, answering his own question for the room):
 > - **The lesson does not grow with the cohort.** At 5%, the forgotten path pushed storage from 70% to 101% of its target. At 50%, the same path would have sent about 310 Gbit/s to a 100 Gbit/s account and stopped VOD for everyone, not 2%. You learn the same thing with a tenth of the pain.
 > - **The blast radius grows only after a clean run.** First 5%, then 25% after the fix. Then a whole CDN at a quiet hour, then a whole CDN at peak. Each step must earn the next one.
 > - **Latency of learning.** Small groups give noisy numbers. So each step needs enough viewers for a clear result. 155,000 viewers gave stable percentiles within a minute.
@@ -636,7 +636,7 @@ The league's board got its drill report.
 
 ### The ten design principles
 
-Pavitra copied these onto pages 212 and 213 of her notebook, each with the chapter that taught it (by paying for it).
+Neha copied these onto pages 212 and 213 of her notebook, each with the chapter that taught it (by paying for it).
 
 | # | Principle | Paid for in |
 |---|---|---|
@@ -657,7 +657,7 @@ The team asks about blame, storage and when to run tests.
 
 ### Q1. Why blameless? Somebody did write that fallback.
 
-*Asked by Gokul, who has run marketing teams where "who" was always the first question.*
+*Asked by Rajesh, who has run marketing teams where "who" was always the first question.*
 
 **Reasoning and trade-offs:** Blame makes systems less safe. People hide what they are blamed for. So the next near-miss (an almost-accident) is not reported, and the company learns less each time.
 
@@ -671,7 +671,7 @@ The costs: blameless reviews take longer to write. Leaders who want a name may n
 
 ### Q2. Why split storage per workload? One big account is simpler to manage.
 
-*Asked by Sharada, who has to approve four new accounts and their access policies.*
+*Asked by Meera, who has to approve four new accounts and their access policies.*
 
 **Reasoning and trade-offs:** Object stores throttle at some level: per account, per partition or per prefix, depending on the provider. Everything at that level shares one limit.
 
@@ -690,7 +690,7 @@ The costs are real:
 
 ### Q3. Why run game days at the Sunday peak? A quiet Tuesday at 3 a.m. would hurt nobody.
 
-*Asked by Damini, who has to explain the timing to the league's board.*
+*Asked by Divya, who has to explain the timing to the league's board.*
 
 **Reasoning and trade-offs:** The failure you want to find only shows with real traffic. At 3 a.m. on a Tuesday, `chitra-media` runs at about 20% of its target. An extra 31 Gbit/s would cause no throttling at all.
 
@@ -704,7 +704,7 @@ The costs: real users are exposed. So the blast radius must be small, the stop r
 
 ### Q4. Why a path inventory? Wouldn't better documentation do the same job?
 
-*Asked by Raghunath, playing devil's advocate, because he has seen a broadcaster's binders of wiring diagrams.*
+*Asked by Arjun, playing devil's advocate, because he has seen a broadcaster's binders of wiring diagrams.*
 
 ("Devil's advocate" means arguing the other side on purpose.)
 
@@ -724,7 +724,7 @@ Two weeks later, they test again. The season comes to a close.
 
 **Two weeks later. Sunday, 19:00. Game day 2.**
 
-The cohort is 25% this time. Gokul insisted on one change: Amma's phone in Hubballi is in it. The league's observer is on the call. Murali turns on the rule, and the room watches the graphs:
+The cohort is 25% this time. Rajesh insisted on one change: Amma's phone in Hubballi is in it. The league's observer is on the call. Suresh turns on the rule, and the room watches the graphs:
 
 ```plaintext
 Game day 2 · Sunday 19:00 · blast radius 25%
@@ -734,21 +734,21 @@ Game day 2 · Sunday 19:00 · blast radius 25%
   path inventory    1,214 rows · new this week 3 · without owner 1
 ```
 
-Gokul's phone buzzes. It is a screenshot from Amma: a kabaddi highlight, playing perfectly, with a thumbs-up. He holds it up for the room like a prize cup.
+Rajesh's phone buzzes. It is a screenshot from Amma: a kabaddi highlight, playing perfectly, with a thumbs-up. He holds it up for the room like a prize cup.
 
-Pavitra is looking at the last line. There is one new row with no owner, three days old: a server name called `preview.chitra.app`, made for the league's new season trailer. Nothing is wrong with it.
+Neha is looking at the last line. There is one new row with no owner, three days old: a server name called `preview.chitra.app`, made for the league's new season trailer. Nothing is wrong with it.
 
-Yet. She writes on page 214, the last page: *"Systems add doors by themselves. Who checks the new ones every week?"* Then she closes the notebook, and Raghunath gives her a new one.
+Yet. She writes on page 214, the last page: *"Systems add doors by themselves. Who checks the new ones every week?"* Then she closes the notebook, and Arjun gives her a new one.
 
 On the first page he has written: *"Why, though? Volume 2."*
 
-That night, driving home from the team dinner that the debt jars paid for, Murali's phone buzzes. It is a friend who is on call at **Sangam**, a fast-growing social network for photos and text.
+That night, driving home from the team dinner that the debt jars paid for, Suresh's phone buzzes. It is a friend who is on call at **Sangam**, a fast-growing social network for photos and text.
 
 "Every time a film star posts, our feeds melt," the friend writes. "Fan-out on write, they said. It'll scale, they said. Celebrity hot key, they said. Can your team come and talk to ours?"
 
 ("Fan-out on write" means copying each new post into every follower's feed at once.)
 
-Murali reads it aloud. Raghunath, in the passenger seat, smiles.
+Suresh reads it aloud. Arjun, in the passenger seat, smiles.
 
 "Sounds like comments on a super raid," he says. "With more mirrors."
 
@@ -841,7 +841,7 @@ Here the season's key numbers are worked out again, along with the test numbers.
 - At a 96.4% hit rate, origin = 70 × 0.036 = **2.5 Gbit/s**.
 - Plus about 1.5 Gbit/s of normal downloads = **4 Gbit/s** from storage, as the graph shows.
 
-**The debt jars.** ₹2,140 ÷ ₹10 per shortcut = **214 shortcuts**, one for every page of Pavitra's first notebook.
+**The debt jars.** ₹2,140 ÷ ₹10 per shortcut = **214 shortcuts**, one for every page of Neha's first notebook.
 
 ## In plain English
 

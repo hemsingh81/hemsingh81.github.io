@@ -41,7 +41,7 @@
           ${d.laptop("lap", 320, 270, `${d.g("btn", 0, 0, `<rect x="-78" y="-26" width="156" height="50" rx="12" fill="#ffd54a"/>${d.text(0, 7, "Make film", { size: 24, w: 800 })}`)}${d.g("err", 0, 8, d.text(0, 0, "Error", { size: 36, w: 800, fill: "#ffab9c" }), { c: "h" })}`, { s: 0.9, c: "h" })}
           ${d.g("clock", 320, 150, `<rect x="-96" y="-30" width="196" height="60" rx="14" fill="#fffdf6"/><circle cx="-56" r="18" fill="none" stroke="#c98a5a" stroke-width="5"/><path d="M-56 -10V0L-48 6" stroke="#22303c" stroke-width="3" fill="none"/>${d.text(29, 9, "56 minutes", { size: 23, w: 800 })}`, { c: "h" })}`,
         lines: [
-          { say: "Devdutt makes puppet films. He talks to the architects through the camel.", gap: 0.6, do: (s) => s.look("devdutt", 1.25) },
+          { say: "Robert makes puppet films. He talks to the architects through the camel.", gap: 0.6, do: (s) => s.look("devdutt", 1.25) },
           { by: "devdutt", say: "A school channel wants nine hundred films. By Friday, six in the evening!", cap: "A school channel wants 900 films by Friday, 18:00!", gap: 0.6, do: (s) => { s.cam(); s.show("ask"); } },
           { by: "devdutt", say: "My people press \"Make film\". It thinks for four minutes. Then it says \"Error\".", cap: "My people press “Make film”. It thinks for 4 minutes. Then it says “Error”.", gap: 0.6, do: (s) => { s.hide("ask"); s.show("lap"); s.cam(320, 250, 1.35); setTimeout(() => { s.hide("btn"); s.show("err"); }, 3200); } },
           { by: "gargi", say: "One film needs almost an hour of work. Your app isn't slow. It's polite.", gap: 0.8, do: (s) => { s.hide("btn"); s.show("err", "clock"); s.cam(400, 220, 1.3); } },

@@ -3,11 +3,11 @@ LabFilm.kit("services-resilience", `
 @title 👆 🛗
 - You press the lift button five times. How many lifts will come? {hop 2}
 @stall
-r: Ananya ordered dinner at SwiftBite. Her bank showed the payment twice. {sign 💳💳 1 order, 2 payments}
+r: Geeta ordered dinner at SwiftBite. Her bank showed the payment twice. {sign 💳💳 1 order, 2 payments}
 j: Did she tap twice?
 r: No, only once. The system asked twice. {sign She tapped only once}
 p: In my sister's house, I press the lift button five times. Only one lift comes. {table 👆🛗}
-@map a 📱 Ananya > s 🛒 SwiftBite > p 💳 Payment
+@map a 📱 Geeta > s 🛒 SwiftBite > p 💳 Payment
 - SwiftBite asks the payment company for the money. It works. {a>s order} {s>p pay} {ok p}
 - But the answer gets lost on the way back. {shake s} {sign The answer is lost}
 - After 3 seconds, SwiftBite stops waiting. Did it fail? Nobody knows. {sign No answer: we don't know}

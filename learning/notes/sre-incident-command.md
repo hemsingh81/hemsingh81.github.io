@@ -73,7 +73,7 @@ This story is a confused 76-minute slowdown with a card network. It shows what g
 
 Not every 3 AM outage happens at 3 AM. This one started at 17:48 on payday Friday (the day people get their salary). At this hour, PulsePay's merchants take more card payments than at any other hour of the month.
 
-At 17:52 Anjali Wagh is standing on a crowded train on the way home. Her phone buzzes twice: "Checkout SLO, fast burn, Sev1 alert". She gets off at the next stop, opens her laptop on a bench on the platform and connects it to her phone's internet.
+At 17:52 Anjali is standing on a crowded train on the way home. Her phone buzzes twice: "Checkout SLO, fast burn, Sev1 alert". She gets off at the next stop, opens her laptop on a bench on the platform and connects it to her phone's internet.
 
 Around her, half of London is buying dinner with a card. Within 15 minutes, about one in six of those payments, if it goes through PulsePay, will fail.
 
@@ -101,7 +101,7 @@ One scheme that fails badly can push the *whole* checkout below the SEV1 line. T
 
 ### 17:52 to 18:42: fifty minutes without a status update
 
-The fast-burn page reached **Anjali Wagh** at 17:52. She acknowledged it in a minute, opened the incident channel and wrote "checkout errors rising, investigating". That was the last clear thing that happened for some time.
+The fast-burn page reached **Anjali** at 17:52. She acknowledged it in a minute, opened the incident channel and wrote "checkout errors rising, investigating". That was the last clear thing that happened for some time.
 
 ```mermaid
 timeline
@@ -110,13 +110,13 @@ timeline
     17.48 : Acquirer 1 to scheme B degrades
     17.52 : Fast-burn page to Anjali
     17.55 : Bridge opens, six people join
-    18.05 : Chandrakant orders a deploy freeze and a rollback
-    18.08 : Sharad joins and questions engineers directly
-    18.12 : Ninad chases high CPU on the AKS nodes
+    18.05 : Pankaj orders a deploy freeze and a rollback
+    18.08 : Vikram joins and questions engineers directly
+    18.12 : Manoj chases high CPU on the AKS nodes
   section Second half hour
     18.20 : Unrelated checkout-api release rolled back
     18.24 : Cold caches add a burst of errors
-    18.31 : Mandar's query isolates scheme B on acquirer 1
+    18.31 : Amit's query isolates scheme B on acquirer 1
     18.38 : Acquirer 1 status page confirms degradation
     18.42 : First PulsePay status page post
   section Recovery
@@ -130,28 +130,28 @@ timeline
 The review listed what went wrong:
 
 - **Twenty-two people joined the bridge** (the call), and nobody was in charge. Three people gave instructions, and two of the instructions disagreed.
-- **Chandrakant Mahale**, Head of Operations, ordered a deploy freeze (no new releases) and a rollback of the newest `checkout-api` release within 13 minutes. It was an understandable reaction, but there was no proof for it. The rollback restarted every `checkout-api` pod, cleared their in-memory caches and added a burst of errors on top of the real problem.
-- **Vidya Panse**, Head of Product, asked for an ETA (expected time of the fix) every five minutes. Each question took an engineer away from the investigation to say "we don't know yet".
-- **Sharad Gharpure**, the CTO, joined at 18:08. He wanted to help, so he asked engineers directly what they saw. Four separate conversations started at the same time.
-- **Ninad Sapre** spent twenty minutes on high CPU on the AKS nodes (servers). This was only a *symptom*: retries against a slow acquirer were using the CPU.
-- **Ashwini Kher**, who owns the status page, got emails from merchants and had nothing to tell them. Nobody had told her what was broken. The first public post went up at **18:42, fifty minutes after the page**, and said only "investigating".
-- **Mandar Bhagwat**, who knows the payments path best, found the proof at 18:31 with the query by scheme and acquirer from [Chapter 7](#sre-kql). Then he fixed it by editing a JSON routing document by hand in Azure App Configuration, during a SEV1, with twenty people talking. The first edit had a typing mistake that broke scheme A routing for three minutes.
+- **Pankaj**, Head of Operations, ordered a deploy freeze (no new releases) and a rollback of the newest `checkout-api` release within 13 minutes. It was an understandable reaction, but there was no proof for it. The rollback restarted every `checkout-api` pod, cleared their in-memory caches and added a burst of errors on top of the real problem.
+- **Divya**, Head of Product, asked for an ETA (expected time of the fix) every five minutes. Each question took an engineer away from the investigation to say "we don't know yet".
+- **Vikram**, the CTO, joined at 18:08. He wanted to help, so he asked engineers directly what they saw. Four separate conversations started at the same time.
+- **Manoj** spent twenty minutes on high CPU on the AKS nodes (servers). This was only a *symptom*: retries against a slow acquirer were using the CPU.
+- **Kavya**, who owns the status page, got emails from merchants and had nothing to tell them. Nobody had told her what was broken. The first public post went up at **18:42, fifty minutes after the page**, and said only "investigating".
+- **Amit**, who knows the payments path best, found the proof at 18:31 with the query by scheme and acquirer from [Chapter 7](#sre-kql). Then he fixed it by editing a JSON routing document by hand in Azure App Configuration, during a SEV1, with twenty people talking. The first edit had a typing mistake that broke scheme A routing for three minutes.
 - **Nobody kept a timeline.** The review rebuilt it from chat logs and Grafana notes, and argued for two days about when things happened.
 
 ### Monday: "we had twenty-two people and no one in charge"
 
-Sharad started the review with the line above. Then he said the more important thing: "That includes me. I made it worse by joining the bridge and asking questions. Tell me where I should be next time."
+Vikram started the review with the line above. Then he said the more important thing: "That includes me. I made it worse by joining the bridge and asking questions. Tell me where I should be next time."
 
-Mandar's hand edit was the riskiest moment of the evening. The review said clearly that Mandar did the right thing with the only tool he had. Changing the route to a secondary acquirer is a known task that happens again and again.
+Amit's hand edit was the riskiest moment of the evening. The review said clearly that Amit did the right thing with the only tool he had. Changing the route to a secondary acquirer is a known task that happens again and again.
 
-PulsePay had left it as a manual JSON edit with no checking, no approval and no record. The system let a typing mistake reach production under pressure. That is a toil problem and an automation problem, not a Mandar problem.
+PulsePay had left it as a manual JSON edit with no checking, no approval and no record. The system let a typing mistake reach production under pressure. That is a toil problem and an automation problem, not a Amit problem.
 
-Month 5's ticket-sale outage ([Chapter 7](#sre-kql)) went well because three people at 3 AM organised themselves around Sayali. At 17:48 on payday, with the whole company awake and watching, this did not work. The findings became the plan for this chapter:
+Month 5's ticket-sale outage ([Chapter 7](#sre-kql)) went well because three people at 3 AM organised themselves around Kiran. At 17:48 on payday, with the whole company awake and watching, this did not work. The findings became the plan for this chapter:
 
 1. **No roles.** → ICS roles, with a schedule of trained ICs.
 2. **No severity definition.** It took 20 minutes for anyone to say "this is a SEV1". → A severity matrix with PulsePay's own rules.
 3. **No script for the first 15 minutes.** → A sequence that everyone practises.
-4. **No rhythm for updates.** → A status page schedule and templates owned by Ashwini.
+4. **No rhythm for updates.** → A status page schedule and templates owned by Kavya.
 5. **Leaders got involved in the wrong way.** → A channel for leaders, fed by the Comms Lead.
 6. **A risky manual fix.** → Runbook automation with approval and safety limits.
 7. **Anjali was on her fourth night page that week.** → On-call health and an alert budget.
@@ -188,7 +188,7 @@ The person who talks to the press is the Communications Lead. The officer in com
 
 Where the comparison fails: at a fire, everyone can see the fire. On a call, most people see only their own dashboard. This is why an incident needs a Scribe and a regular update rhythm that a fire crew does not need.
 
-> **Boundary check:** incident command organises people. It does not find the cause, and it cannot replace missing telemetry or a missing backup path. On payday it would have saved most of the 68 wasted minutes. The eight minutes of real fixing would still need Mandar's query and a second acquirer.
+> **Boundary check:** incident command organises people. It does not find the cause, and it cannot replace missing telemetry or a missing backup path. On payday it would have saved most of the 68 wasted minutes. The eight minutes of real fixing would still need Amit's query and a second acquirer.
 
 ### Severity: how big a response?
 
@@ -236,7 +236,7 @@ Three rules make the matrix work:
 | 18:03 | Under 95% for five minutes | **SEV1**: page the Comms Lead, tell the CTO |
 | 19:04 | Overall back above 99.5% | Stay SEV1 in Monitoring; downgrade slowly |
 
-On the real payday it took about 20 minutes for anyone to say "SEV1". Those were the minutes between Ashwini needing to know and Ashwini knowing.
+On the real payday it took about 20 minutes for anyone to say "SEV1". Those were the minutes between Kavya needing to know and Kavya knowing.
 
 > **Boundary check:** severity decides how many people you wake. It says nothing about how hard the bug is, whose fault it is or how fast it will be fixed. Do not make the number of incidents at each severity a team target (KPI), or people will start to declare low.
 
@@ -285,23 +285,23 @@ flowchart TD
 
 The IC must **not** debug, type commands or read logs in detail. When the IC starts to debug, nobody watches the whole incident. At PulsePay, the IC schedule is separate from the engineering on-call schedule.
 
-It has Sayali Jog, you, two senior engineers and, after training, Chandrakant. Chandrakant's habit (stop changes, make things stable) is useful in the IC role, once it has to pass through the Tech Lead's proof.
+It has Kiran, you, two senior engineers and, after training, Pankaj. Pankaj's habit (stop changes, make things stable) is useful in the IC role, once it has to pass through the Tech Lead's proof.
 
 **Tech Lead (ops lead).** The most experienced engineer for the failing area. They lead the investigation: who looks at what, which theories to follow, and when to stop following one. They suggest mitigations to the IC, with the risks.
 
-**All changes to production go through them.** This stops two engineers from doing a rollback and a failover at the same time. On payday, this would have been Mandar from 17:55.
+**All changes to production go through them.** This stops two engineers from doing a rollback and a failover at the same time. On payday, this would have been Amit from 17:55.
 
 **Communications Lead.** Owns every message that leaves the war room: the status page, contacts with large merchants, the leaders' channel, and the support team's ready-made replies. They get facts from the IC at fixed times and put them into words that customers understand.
 
-This is Ashwini's role, with a trained deputy from the merchant success team.
+This is Kavya's role, with a trained deputy from the merchant success team.
 
 **Scribe.** Writes a record with times of observations, decisions, actions and owners in the incident document. The timeline is used in the postmortem, but its first job is during the incident: a person who joins late reads the notes instead of interrupting.
 
 At PulsePay, the on-call engineer who opened the incident often gives the IC role to someone on the IC schedule. The engineer then becomes the Scribe, because they already know the first ten minutes.
 
-**Subject-matter experts** (specialists, such as Ninad for AKS or someone from the fraud team) join when the Tech Lead asks, and leave when they are done. **Leaders** do not join the call by default. They join the leaders' channel, where the Communications Lead posts updates every 15 minutes during a SEV1.
+**Subject-matter experts** (specialists, such as Manoj for AKS or someone from the fraud team) join when the Tech Lead asks, and leave when they are done. **Leaders** do not join the call by default. They join the leaders' channel, where the Communications Lead posts updates every 15 minutes during a SEV1.
 
-If a leader has information or authority that the incident needs (approving a costly mitigation, calling the acquirer's CEO), they talk to the IC. For long SEV1s, PulsePay also names a **leaders' contact person**, usually Chandrakant.
+If a leader has information or authority that the incident needs (approving a costly mitigation, calling the acquirer's CEO), they talk to the IC. For long SEV1s, PulsePay also names a **leaders' contact person**, usually Pankaj.
 
 This person keeps leaders' questions away from the room and brings decisions that need authority.
 
@@ -317,9 +317,9 @@ Where the comparison fails: a kitchen knows its menu before the evening starts. 
 
 | Moment | What happened on payday | What happens with roles |
 |---|---|---|
-| 18:05, the rollback | Chandrakant orders a `checkout-api` rollback on the call | He suggests it to the IC, who asks the Tech Lead for proof. Mandar: "Only scheme B is failing; a checkout release doesn't explain that." The answer is no, and the burst of errors at 18:24 from empty caches never happens. |
-| 18:08, the CTO joins | Sharad asks engineers questions; four conversations start | Sharad reads the leaders' channel and asks the Comms Lead one question there |
-| 18:12, the CPU theory | Ninad spends twenty minutes on node CPU | The Tech Lead gives it five minutes. CPU went up after 17:48 and follows the number of retries: a symptom. Closed by 18:17. |
+| 18:05, the rollback | Pankaj orders a `checkout-api` rollback on the call | He suggests it to the IC, who asks the Tech Lead for proof. Amit: "Only scheme B is failing; a checkout release doesn't explain that." The answer is no, and the burst of errors at 18:24 from empty caches never happens. |
+| 18:08, the CTO joins | Vikram asks engineers questions; four conversations start | Vikram reads the leaders' channel and asks the Comms Lead one question there |
+| 18:12, the CPU theory | Manoj spends twenty minutes on node CPU | The Tech Lead gives it five minutes. CPU went up after 17:48 and follows the number of retries: a symptom. Closed by 18:17. |
 
 > **Boundary check:** roles do not make anyone cleverer; they stop people getting in each other's way. They cost a few minutes and four people's evenings, which is why in a SEV3 one person does all of them. If few people are available at night, fill IC and Tech Lead first. Page the Comms Lead as soon as customers can see anything.
 
@@ -329,11 +329,11 @@ Where the comparison fails: a kitchen knows its menu before the evening starts. 
 - **The IC and the Tech Lead disagree.** The IC decides, but the Tech Lead can ask for a time limit to test their idea. The Scribe writes down both views, which keeps the postmortem honest.
 - **A person with a role must leave.** They hand over out loud. A role that nobody holds is worse than one held badly, because everyone thinks someone has it.
 
-> **Mini-challenge:** at 18:20 Ninad says: "CPU is at 85% on the payments nodes. I'm scaling the node pool from 6 to 12." You are the IC. What do you say?
+> **Mini-challenge:** at 18:20 Manoj says: "CPU is at 85% on the payments nodes. I'm scaling the node pool from 6 to 12." You are the IC. What do you say?
 >
 > <details><summary>Answer</summary>
 >
-> "Ninad, wait. Mandar, as Tech Lead, do you want that change?" Changes go through the Tech Lead. The proof says high CPU is a symptom of retries. More pods means more connections to an acquirer that is already struggling, costs money, and does not touch the cause. The IC does not need to know this. The IC only needs to make sure that someone with proof decides first.
+> "Manoj, wait. Amit, as Tech Lead, do you want that change?" Changes go through the Tech Lead. The proof says high CPU is a symptom of retries. More pods means more connections to an acquirer that is already struggling, costs money, and does not touch the cause. The IC does not need to know this. The IC only needs to make sure that someone with proof decides first.
 >
 > </details>
 
@@ -346,9 +346,9 @@ sequenceDiagram
   autonumber
   participant AM as Azure Monitor
   participant OC as Anjali on call
-  participant ICR as Sayali IC rota
-  participant TL as Mandar Tech Lead
-  participant CL as Ashwini Comms Lead
+  participant ICR as Kiran IC rota
+  participant TL as Amit Tech Lead
+  participant CL as Kavya Comms Lead
   participant SP as Status page
   participant EX as Exec channel
   AM->>OC: Fast-burn page at minute 0
@@ -390,11 +390,11 @@ Merchants are like passengers who cannot look out of the window. So the first st
 | Minute | Actual payday | Replay with the script |
 |---|---|---|
 | 3 | Call opens; no roles | SEV2 declared, IC schedule paged |
-| 6 | Everyone reports from their own dashboard | Sayali is IC; Mandar, Ashwini and Anjali have roles |
+| 6 | Everyone reports from their own dashboard | Kiran is IC; Amit, Kavya and Anjali have roles |
 | 8 | Nothing public | "Investigating" on the status page |
 | 10 | Theories in parallel | The table by scheme and acquirer from the evidence runbook is in the channel |
 | 11 | Still no severity | SEV1: under 95% for five minutes |
-| 13 | Chandrakant orders a rollback | The IC chooses between waiting and failing over |
+| 13 | Pankaj orders a rollback | The IC chooses between waiting and failing over |
 
 In the replay, nobody needs to be cleverer. The replay only needs the proof to arrive before the opinions.
 
@@ -406,7 +406,7 @@ In the replay, nobody needs to be cleverer. The replay only needs the proof to a
 - **The harm started before the page.** Write down both times (17:48 and 17:52). The gap is a measure of detection for [Chapter 5](#sre-burn-rate/h-detection-time-from-first-principles).
 - **A merchant reports it first,** as in week 1. The script starts from the report.
 
-> **Mini-challenge:** minute 9. Ashwini says: "I don't want to post yet, we don't know what's wrong." What does the IC say?
+> **Mini-challenge:** minute 9. Kavya says: "I don't want to post yet, we don't know what's wrong." What does the IC say?
 >
 > <details><summary>Answer</summary>
 >
@@ -448,11 +448,11 @@ These are the important rules, each with an example from payday:
 - **Say it before you touch production.** "I'm about to roll back `checkout-api` to the previous release, objections in 30 seconds." Imagine someone had said this on payday. Another person would have asked "why?", and nobody had proof.
 - **Facts first, then the request.** "Scheme B auth p99 is 9 seconds on acquirer 1 and normal on acquirer 2. I'd like approval to fail over." Not "I think it might be the acquirer, what do people think?"
 - **Report back.** Every action given to someone gets a "done" or "blocked" reply, and the Scribe writes it down.
-- **No ETAs on request.** The IC gives the time of the next *update*, not the time of the fix, until a mitigation is in progress. Vidya's ETA questions every five minutes now go to the leaders' channel, where the Comms Lead answers on schedule.
+- **No ETAs on request.** The IC gives the time of the next *update*, not the time of the fix, until a mitigation is in progress. Divya's ETA questions every five minutes now go to the leaders' channel, where the Comms Lead answers on schedule.
 - **Leave when you are done.** A call with 22 people has 18 who should be somewhere else. The IC thanks people and releases them clearly.
 - **Words without blame, during the incident.** Ask "What did the system let us do?" not "who did this?" The postmortem cannot be blameless if the war room was not.
 
-> **Watch out!** The most senior person on the call attracts everyone's attention. If the CTO joins, everyone starts reporting to the CTO and the IC loses control. Sharad himself proposed PulsePay's rule. Leaders join the leaders' channel. If they join the call, they say who they are and "I'm listening, the IC is in charge."
+> **Watch out!** The most senior person on the call attracts everyone's attention. If the CTO joins, everyone starts reporting to the CTO and the IC loses control. Vikram himself proposed PulsePay's rule. Leaders join the leaders' channel. If they join the call, they say who they are and "I'm listening, the IC is in charge."
 
 **In plain English:** a few strict habits about who speaks, when and through whom, so the people fixing the problem can think.
 
@@ -462,8 +462,8 @@ These are the important rules, each with an example from payday:
 
 | Before | After |
 |---|---|
-| "Has anyone looked at the acquirer? I think maybe it's them? What does everyone think?" | "Mandar, Tech Lead. Scheme B p99 is 9 seconds on acquirer 1 and normal on acquirer 2. I'd like approval to fail over." |
-| Three people answer at once | IC: "Approved. Run the routing runbook. Next update 19:00." Scribe: "18:52 Decision, failover approved, Sayali." |
+| "Has anyone looked at the acquirer? I think maybe it's them? What does everyone think?" | "Amit, Tech Lead. Scheme B p99 is 9 seconds on acquirer 1 and normal on acquirer 2. I'd like approval to fail over." |
+| Three people answer at once | IC: "Approved. Run the routing runbook. Next update 19:00." Scribe: "18:52 Decision, failover approved, Kiran." |
 
 > **Boundary check:** the rules protect attention but cannot replace missing knowledge. If used too strictly, they silence the quiet engineer who has the answer. At each review point, the IC asks the quiet people "anything we're missing?"
 
@@ -500,7 +500,7 @@ gantt
 
 *The clock, not the news, drives updates. Leaders get updates twice as often as the public. Large merchants hear from a named person, not only from the status page.*
 
-Ashwini's rules for every public update:
+Kavya's rules for every public update:
 
 1. **Describe the harm in merchant words.** "Some card payments are failing or slow for one card network" is better than "elevated latency in the authorisation path".
 2. **Say what is affected and what is not.** "Payment links, payouts and other card networks are working normally."
@@ -534,11 +534,11 @@ This is five posts instead of the one on the real evening, and none of them need
 - **A wrong post.** Post a correction; never change it silently. Someone has a screenshot of both.
 - **Only some merchants are affected.** Use components (card networks, payment links, payouts), so merchants who are not affected can see that they are fine.
 
-> **Mini-challenge:** at 18:35 Vidya asks Ashwini to add "fixed within 30 minutes". The failover is not approved yet. What is wrong?
+> **Mini-challenge:** at 18:35 Divya asks Kavya to add "fixed within 30 minutes". The failover is not approved yet. What is wrong?
 >
 > <details><summary>Answer</summary>
 >
-> It is an ETA for a fix that has not started, which breaks rule 3. If the failover is rejected or goes wrong (as the 18:50 hand edit did), the promise is broken in public. Ashwini gives the time of the next update instead.
+> It is an ETA for a fix that has not started, which breaks rule 3. If the failover is rejected or goes wrong (as the 18:50 hand edit did), the promise is broken in public. Kavya gives the time of the next update instead.
 >
 > </details>
 
@@ -611,12 +611,12 @@ stateDiagram-v2
 
 **IC handover** (during an incident), always spoken on the call and written by the Scribe:
 
-1. "I'm handing IC to Chandrakant."
+1. "I'm handing IC to Pankaj."
 2. Current severity and harm, in one sentence.
 3. Current goal and work in progress, with owners.
 4. Decisions made, and the one decision still open.
 5. Times of the next updates (status page and leaders' channel).
-6. "Chandrakant, do you accept?" "I have IC."
+6. "Pankaj, do you accept?" "I have IC."
 
 **Shift change handover**, a 15-minute call and a written note. It covers:
 
@@ -634,30 +634,30 @@ PulsePay does it on Mondays at 10:00, never on Fridays, and never during a SEV1.
 
 **The everyday comparison:** nurses hand over at the patient's bed at shift change, often in a fixed order so nothing is missed. Where the comparison fails: patients rarely change during a five-minute handover; incidents can. So the IC who is leaving stays on the call until the new one says "I have IC".
 
-**Worked example (illustrative).** Suppose the incident had gone past 20:00, with Sayali two hours in the role:
+**Worked example (illustrative).** Suppose the incident had gone past 20:00, with Kiran two hours in the role:
 
 ```plaintext
 IC HANDOVER · 20:05 BST
-From Sayali to Chandrakant
+From Kiran to Pankaj
 Severity and impact:   SEV1. Scheme B on acquirer 2, 93%.
 Objective:             Keep scheme B above 95% until
                        acquirer 1 confirms recovery.
-In flight:             Mandar watching acquirer 2, 20:15.
+In flight:             Amit watching acquirer 2, 20:15.
 Decisions made:        Failover 18:52. No rollback.
 Decision pending:      Fail back tonight, or wait.
 Next updates:          status 20:30, exec 20:15
-Accepted:              "Chandrakant has IC" at 20:07
+Accepted:              "Pankaj has IC" at 20:07
 ```
 
-Chandrakant spent two minutes reading the Scribe's notes before accepting. This is cheaper than repeating a decision that was already made.
+Pankaj spent two minutes reading the Scribe's notes before accepting. This is cheaper than repeating a decision that was already made.
 
-> **Boundary check:** a handover passes on what is known, not things that nobody wrote down. And never hand over in the middle of a change. Finish it, or hand it over clearly as "in flight, owned by Mandar".
+> **Boundary check:** a handover passes on what is known, not things that nobody wrote down. And never hand over in the middle of a change. Finish it, or hand it over clearly as "in flight, owned by Amit".
 
-> **Mini-challenge:** at 19:58 Sayali hands the IC role to Chandrakant while Mandar's failback (moving traffic back) is half done. What is wrong?
+> **Mini-challenge:** at 19:58 Kiran hands the IC role to Pankaj while Amit's failback (moving traffic back) is half done. What is wrong?
 >
 > <details><summary>Answer</summary>
 >
-> The new IC does not know whether to wait, continue or undo it. Sayali should keep the IC role until the failback is checked. Or she should list it as "in flight, owned by Mandar, verify by 20:10", so that Chandrakant's first decision is clear.
+> The new IC does not know whether to wait, continue or undo it. Kiran should keep the IC role until the failback is checked. Or she should list it as "in flight, owned by Amit, verify by 20:10", so that Pankaj's first decision is clear.
 >
 > </details>
 
@@ -687,7 +687,7 @@ The four parts of on-call health:
 
 **1. Load.** Measure it; do not guess it. The Google SRE book says operational work should take at most about half of an SRE's time, and on-call at most about a quarter.
 
-It also says that more than a couple of incidents in a 12-hour shift leaves no time to handle them well or follow up. PulsePay's targets, set by Sayali and Chandrakant:
+It also says that more than a couple of incidents in a 12-hour shift leaves no time to handle them well or follow up. PulsePay's targets, set by Kiran and Pankaj:
 
 | Measure | Target | Month 6 | Month 8 |
 |---|---|---|---|
@@ -795,7 +795,7 @@ pie title Two-week toil log, operations and SRE hours by category
   "Access requests" : 11
 ```
 
-*Ninety-two hours of toil in two weeks: about 42% of the team's time (illustrative). Chandrakant had guessed 15%.*
+*Ninety-two hours of toil in two weeks: about 42% of the team's time (illustrative). Pankaj had guessed 15%.*
 
 **Formula:** toil percentage = toil hours ÷ total team working hours. PulsePay's 42% was under Google's maximum of 50%, but far above the team's goal of 30%, and it rose with the number of merchants.
 
@@ -913,7 +913,7 @@ Automation can, so it also needs a limit on how often it runs and a record of wh
 - At about 17:55, the next five-minute check of the scheme alert sees scheme B on acquirer 1 well under 90%, and the alert fires.
 - By 17:57 the file of proof is in the channel.
 - By 17:58 the approval card is waiting for the IC.
-- Sayali approves at 18:04 after Mandar checks the proof.
+- Kiran approves at 18:04 after Amit checks the proof.
 - The Function writes one setting, and `payments-svc` reads it within about 30 seconds.
 
 The harm lasts about 20 minutes instead of 76, with no typing mistake and a record at every step.
@@ -990,7 +990,7 @@ The decision: let it help on SEV1 and SEV2, read-only, with its summaries marked
 >
 > <details><summary>Answer</summary>
 >
-> The Scribe writes it down as a theory, not a finding. The IC gives the Tech Lead five minutes to test it. CPU rose after the acquirer became slow, and it follows the retries. So it is a symptom, and the scale-out is rejected. It is Ninad's 20-minute detour, only faster. The protection is the same.
+> The Scribe writes it down as a theory, not a finding. The IC gives the Tech Lead five minutes to test it. CPU rose after the acquirer became slow, and it follows the retries. So it is a symptom, and the scale-out is rejected. It is Manoj's 20-minute detour, only faster. The protection is the same.
 >
 > </details>
 
@@ -1051,8 +1051,8 @@ The incident channel bot creates this document when an incident is declared. The
 ```plaintext
 INCIDENT  INC-2026-0612 · SEV1 · Card payments failing for one card scheme
 Status    Mitigating | Monitoring | Resolved
-IC        Sayali Jog            Tech Lead   Mandar Bhagwat
-Comms     Ashwini Kher          Scribe      Anjali Wagh
+IC        Kiran                 Tech Lead   Amit
+Comms     Kavya                 Scribe      Anjali
 Channel   #inc-2026-0612        Bridge      (link)
 Start of impact     17:48 BST (from telemetry, confirmed later)
 Detected            17:52 BST (fast-burn page)
@@ -1068,18 +1068,18 @@ TIMELINE
   Time   | Type        | Entry                                              | Who
   17:52  | Observation | Fast-burn page, checkout SLO, 1 h and 5 m windows  | Anjali
   17:55  | Decision    | Declared SEV2, IC paged                            | Anjali
-  17:58  | Role        | Sayali IC, Mandar Tech Lead, Ashwini Comms         | Sayali
-  18:03  | Decision    | Upgraded to SEV1, checkout under 95%               | Sayali
-  18:31  | Observation | Scheme B p99 9 s on acquirer 1, normal on acq 2    | Mandar
-  18:52  | Decision    | Approved failover of scheme B to acquirer 2        | Sayali
-  18:58  | Action      | Routing runbook run, change ID RT-0441              | Mandar
-  19:04  | Observation | Technical success above 99.5%                      | Mandar
+  17:58  | Role        | Kiran IC, Amit Tech Lead, Kavya Comms              | Kiran
+  18:03  | Decision    | Upgraded to SEV1, checkout under 95%               | Kiran
+  18:31  | Observation | Scheme B p99 9 s on acquirer 1, normal on acq 2    | Amit
+  18:52  | Decision    | Approved failover of scheme B to acquirer 2        | Kiran
+  18:58  | Action      | Routing runbook run, change ID RT-0441              | Amit
+  19:04  | Observation | Technical success above 99.5%                      | Amit
 
   Types: Observation, Hypothesis, Decision, Action, Role, Comms, Escalation
 
 ACTIONS IN FLIGHT
   Owner  | Action                                   | Due    | Status
-  Mandar | Watch scheme B on acquirer 2 for 30 min  | 19:34  | Done
+  Amit | Watch scheme B on acquirer 2 for 30 min  | 19:34  | Done
 
 COMMS LOG
   18:05 status page Investigating · 18:12 exec update · 18:30 enterprise emails ...
@@ -1092,7 +1092,7 @@ FOLLOW-UPS FOR THE POSTMORTEM (not fixed now)
 
 ### Template 3: communications templates
 
-Ashwini saves these as drafts in the status page tool. So the Comms Lead only fills in the gaps, and does not have to write under pressure.
+Kavya saves these as drafts in the status page tool. So the Comms Lead only fills in the gaps, and does not have to write under pressure.
 
 **Status page: Investigating** (within 10 minutes of a SEV1, 15 of a SEV2)
 
@@ -1150,7 +1150,7 @@ Trend:        Stable | Worsening | Improving
 Doing now:    Failing over scheme B to acquirer 2, IC approved at 18:52.
 Decision needed from execs: None | [specific decision]
 Next update:  [time]
-IC: Sayali · Comms: Ashwini
+IC: Kiran · Comms: Kavya
 ```
 
 **Enterprise merchant email** (named contact, within 30 minutes of a SEV1 that affects them)
@@ -1535,7 +1535,7 @@ The exact setup steps, permissions and price of Azure SRE Agent change faster th
 3. **Connect it to the incident process, not to paging.** Its findings go to the incident channel for the Scribe; it does not page anyone.
 4. **Changes only through runbooks.** When PulsePay later allowed actions, the agent could *ask for* the routing switch through the same approval card as a person. It never calls App Configuration directly.
 5. **Test it on past incidents.** Replay the payday and month-5 incidents in a GameDay. Compare its first theory and its time to proof with the people's ([Chapter 9](#sre-postmortems-chaos)).
-6. **Watch the cost.** It's billed in Azure Agent Units; Aparna added it to the monthly FinOps review ([the FinOps chapter explains the why](#ea-finops)).
+6. **Watch the cost.** It's billed in Azure Agent Units; Seema added it to the monthly FinOps review ([the FinOps chapter explains the why](#ea-finops)).
 
 ### Production checklist
 

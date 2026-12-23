@@ -69,25 +69,25 @@ This section shows PulseStream as one server in Pune with users far away. It sho
 
 PulseStream is one virtual machine (a rented server) in Azure's **Central India** region, in Pune.
 
-- Ira Deshpande, co-founder and CTO, picked this region. She lives twenty minutes from the data centre, and "it feels safer".
-- Sid Nair, backend engineer #1, put everything on that one machine: an ASP.NET Core app, a PostgreSQL database and the video files.
-- Kunal, a college student in Pune, is one of the first hundred users. He says the app is "insanely fast".
+- Meera, co-founder and CTO, picked this region. She lives twenty minutes from the data centre, and "it feels safer".
+- Amit, backend engineer #1, put everything on that one machine: an ASP.NET Core app, a PostgreSQL database and the video files.
+- Raju, a college student in Pune, is one of the first hundred users. He says the app is "insanely fast".
 
-Then Ishaan Kapoor, co-founder and CEO, promotes the app, as CEOs do.
+Then Rajesh, co-founder and CEO, promotes the app, as CEOs do.
 
-**Month 2, Tuesday, 21:40 IST.** Ishaan's friend is a creator in São Paulo with a few thousand followers. He posts a PulseStream link.
+**Month 2, Tuesday, 21:40 IST.** Rajesh's friend is a creator in São Paulo with a few thousand followers. He posts a PulseStream link.
 
 By 22:10 there are **400 new users from Brazil, Portugal and the US**. Many messages in the support inbox say one thing, in four languages: *"Is this app broken? It takes forever to load."*
 
-At 22:15 Ishaan sends one of these messages to the team chat with a single word: "Why??"
+At 22:15 Rajesh sends one of these messages to the team chat with a single word: "Why??"
 
-Sid opens the dashboard on his phone. CPU use is 6%. Every request is handled in a few milliseconds. "The server's bored," he types. "It's not us."
+Amit opens the dashboard on his phone. CPU use is 6%. Every request is handled in a few milliseconds. "The server's bored," he types. "It's not us."
 
 He is right that the server is not the problem. He is wrong that the team is not responsible.
 
-Gauri Patil joined last week as network and edge engineer. She opens a browser in a test location in São Paulo. She records a waterfall (a list showing how long each loading step takes):
+Ritu joined last week as network and edge engineer. She opens a browser in a test location in São Paulo. She records a waterfall (a list showing how long each loading step takes):
 
-Gauri Patil, who joined last week as network and edge engineer, opens a browser in a São Paulo test location and records a waterfall:
+Ritu, who joined last week as network and edge engineer, opens a browser in a São Paulo test location and records a waterfall:
 
 ```text
 DNS lookup ............  180 ms
@@ -99,25 +99,25 @@ HTML + 38 small files over HTTP/1.1 ... 2.4 s
 First meaningful paint  ~ 3.6 s
 ```
 
-"Nothing is broken," Gauri says. "The server answers in 9 milliseconds. All the other time is the **road** (the network path). Pune to São Paulo and back takes about 330 milliseconds. We pay that again and again, before the server does any work."
+"Nothing is broken," Ritu says. "The server answers in 9 milliseconds. All the other time is the **road** (the network path). Pune to São Paulo and back takes about 330 milliseconds. We pay that again and again, before the server does any work."
 
-**Month 3, Friday, 18:00.** Sid moves PulseStream to a bigger VM (virtual machine) with a new public IP address.
+**Month 3, Friday, 18:00.** Amit moves PulseStream to a bigger VM (virtual machine) with a new public IP address.
 
 He updates the DNS A record (the entry that maps the name to the address). Then he goes to dinner.
 
-The record's TTL (time to live) is **86,400 seconds: 24 hours**. For the next day, **about half of all users still go to the old server**. Sid had already stopped it. Kunal's app shows an empty feed all Saturday morning.
+The record's TTL (time to live) is **86,400 seconds: 24 hours**. For the next day, **about half of all users still go to the old server**. Amit had already stopped it. Raju's app shows an empty feed all Saturday morning.
 
-**Month 4, Sunday, 20:00.** Anushka Rathore is a fast-growing creator with 50,000 followers on other apps. She does PulseStream's first live stream.
+**Month 4, Sunday, 20:00.** Priya is a fast-growing creator with 50,000 followers on other apps. She does PulseStream's first live stream.
 
 The live-comments panel was built quickly. Every viewer's browser asks "any new comments?" **once a second**. 900 viewers means **900 requests per second**, and most answers are empty.
 
 The VM's CPU reaches 100%. The database connection pool (the shared set of open database connections) runs out. The video stream starts to stop and start for everyone.
 
-Ira calls you, Sid and Gauri together:
+Meera calls you, Amit and Ritu together:
 
 > "Three bad weeks. The app is slow for anyone outside India. A server move left half our users stuck. A live stream attacked our own server, like a DDoS (a flood of requests). What do we not understand?"
 
-Gauri draws one line on the whiteboard, with a phone on the left and a server on the right. She says: "Everything that happens on this line."
+Ritu draws one line on the whiteboard, with a phone on the left and a server on the right. She says: "Everything that happens on this line."
 
 This chapter is about that line.
 
@@ -147,7 +147,7 @@ Each one is a message there and back. Each one travels the full distance every t
 
 Where the analogy breaks: network messages take only milliseconds. But the **number** of messages still matters a lot. No step can start until the previous answer arrives.
 
-Kunal's cousin in London opens `https://pulsestream.com`. This is what happens before the first byte of the home page arrives:
+Raju's cousin in London opens `https://pulsestream.com`. This is what happens before the first byte of the home page arrives:
 
 ```mermaid
 sequenceDiagram
@@ -236,7 +236,7 @@ DNS turns a name (`pulsestream.com`) into an address (`20.193.12.45`). It is a d
 - **cached** (answers are saved for a while);
 - **hierarchical** (arranged in levels).
 
-The caching makes DNS very fast. It is also the reason Sid's move went wrong.
+The caching makes DNS very fast. It is also the reason Amit's move went wrong.
 
 **In plain English:** computers find each other by number. People use names. DNS is the worldwide system that turns a name into a number. It stays fast because every server on the way remembers recent answers for a while.
 
@@ -271,7 +271,7 @@ flowchart TB
 
 **TTL is a promise.** A TTL of 86,400 tells every resolver in the world: "This answer is good for a day. Do not ask me again."
 
-When Sid changed the IP, some resolvers had already saved the old answer. They kept using it until their copy expired, up to 24 hours later. Some resolvers keep it even longer than they should. Once a DNS answer is sent out, you cannot take it back.
+When Amit changed the IP, some resolvers had already saved the old answer. They kept using it until their copy expired, up to 24 hours later. Some resolvers keep it even longer than they should. Once a DNS answer is sent out, you cannot take it back.
 
 > **Aha!** DNS changes are **not** instant, and you do not control the caches. You control only the TTL you published **before** the change.
 
@@ -283,7 +283,7 @@ When Sid changed the IP, some resolvers had already saved the old answer. They k
 4. Watch the users move. When the old server gets almost nothing, stop it.
 5. Raise the TTL again (to an hour or more), so resolvers do not send too many questions to your DNS.
 
-#### Worked example: Sid's migration, replayed with the playbook
+#### Worked example: Amit's migration, replayed with the playbook
 
 Here is Month 3 again, done the careful way. You start at least one old TTL early:
 
@@ -292,7 +292,7 @@ Here is Month 3 again, done the careful way. You start at least one old TTL earl
 | Wednesday 18:00 | Lower the TTL from 86,400 to 300 | Copies saved on Tuesday still keep their old 24-hour TTL |
 | Thursday 18:00 | Do nothing. Wait for one old TTL to pass. | Every saved copy now lasts at most 5 minutes |
 | Friday 18:00 | Point the A record at the new VM. The old one keeps serving. | Most move within 5 minutes |
-| Saturday 18:00 | The old server gets almost nothing. Stop it. Raise the TTL to 3,600. | Nobody notices. Kunal's feed loads on Saturday morning. |
+| Saturday 18:00 | The old server gets almost nothing. Stop it. Raise the TTL to 3,600. | Nobody notices. Raju's feed loads on Saturday morning. |
 
 > **Boundary check:** a TTL limits only resolvers that follow the rules. It does not limit browser caches, caches inside your app's runtime, or open pooled connections that never look up the name again. A very short TTL also has costs. It creates many more DNS queries. And a DNS provider failure reaches your users within a minute.
 
@@ -301,7 +301,7 @@ Here is Month 3 again, done the careful way. You start at least one old TTL earl
 - **Negative caching** (saving a "not found" answer). Someone may look up a name before you create it. Then the "no such name" answer is saved too. The zone's SOA record (its main settings record) sets how long. Create records before you announce them.
 - **Apps that look up a name only once.** Some runtimes and long-lived connection pools find the address at start-up. They never look again (see the `PooledConnectionLifetime` fix below). Restart or refresh them as part of the move.
 
-> **Mini-challenge:** at 10:00 Gauri lowers a record's TTL from 3,600 to 60 seconds. At 10:30 she changes the IP and stops the old server. Is anyone stuck, and until when?
+> **Mini-challenge:** at 10:00 Ritu lowers a record's TTL from 3,600 to 60 seconds. At 10:30 she changes the IP and stops the old server. Is anyone stuck, and until when?
 
 <details><summary>Answer</summary>
 
@@ -368,10 +368,10 @@ Azure Front Door also used anycast, until May 2026. It now uses **unicast routin
 
 Either way, a London user's TCP and TLS handshakes with Front Door happen in London, not in Pune.
 
-**A worked example from PulseStream's own setup.** Kunal is in Pune and another viewer is in São Paulo.
+**A worked example from PulseStream's own setup.** Raju is in Pune and another viewer is in São Paulo.
 
 - Both send their DNS question to the same Azure DNS name-server address, `ns1-01.azure-dns.com`.
-- A site in Asia answers Kunal. A site in South America answers the São Paulo viewer (illustrative).
+- A site in Asia answers Raju. A site in South America answers the São Paulo viewer (illustrative).
 - It is the same address in two buildings, each a few milliseconds away.
 - Both answers point to Front Door. There, DNS gives each of them a **different** nearby edge address.
 
@@ -497,7 +497,7 @@ sequenceDiagram
 
 > **Watch out!** Say your edge turns on 0-RTT. Make sure it does not accept non-idempotent requests (POST, PUT, DELETE) as early data. Non-idempotent means not safe to repeat. Good CDNs and front doors handle this for you, but you should know about it. It is closely linked to idempotency in [Services Ch 5](#services-resilience).
 
-**Worked example: the São Paulo handshake cost.** On Gauri's 330 ms path, TCP costs one round trip with either TLS version. The TLS part costs:
+**Worked example: the São Paulo handshake cost.** On Ritu's 330 ms path, TCP costs one round trip with either TLS version. The TLS part costs:
 
 | Setup | TLS round trips | Time on a 330 ms path |
 |---|---|---|
@@ -546,7 +546,7 @@ In numbers:
 - 38 files ÷ 6 connections ≈ 7 groups.
 - 7 groups × 330 ms ≈ 2.3 seconds.
 
-This is almost exactly the 2.4 s that Gauri measured. Over HTTP/2, all 38 requests leave in the first group. Only slow start limits them.
+This is almost exactly the 2.4 s that Ritu measured. Over HTTP/2, all 38 requests leave in the first group. Only slow start limits them.
 
 > **Boundary check:** HTTP/2 and HTTP/3 make **many small requests** cheap. They do not make files smaller or make a slow server faster. They help only the part of the path that uses them.
 
@@ -576,7 +576,7 @@ In .NET, a common bug is `new HttpClient()` for every request. Each one opens ne
 
 The fix is `IHttpClientFactory`, or one long-lived `HttpClient` with a connection lifetime. Then pooled connections are replaced from time to time and notice DNS changes.
 
-> **Watch out!** A connection that is pooled **forever** never looks up DNS again. If a service you call moves to a new IP (as Sid's VM did), the old connections still go to the old place. Set `PooledConnectionLifetime` (code below), so connections are replaced every few minutes.
+> **Watch out!** A connection that is pooled **forever** never looks up DNS again. If a service you call moves to a new IP (as Amit's VM did), the old connections still go to the old place. Set `PooledConnectionLifetime` (code below), so connections are replaced every few minutes.
 
 **Worked example: how `new HttpClient()` for each call breaks the feed service.** Say the feed service calls payments 500 times a second and creates a new client each time. Each closed connection stays in the TIME_WAIT state (a waiting period after closing).
 
@@ -600,7 +600,7 @@ Pooled HttpClient: a few dozen connections, reused
 
 ### Real-time: polling, long polling, SSE, WebSockets and WebTransport
 
-Anushka's live stream needed **live comments**. The server has new information. But in HTTP, the client asks and the server answers. So how can the server speak first?
+Priya's live stream needed **live comments**. The server has new information. But in HTTP, the client asks and the server answers. So how can the server speak first?
 
 **The everyday analogy:** a long car journey with children.
 
@@ -609,7 +609,7 @@ Anushka's live stream needed **live comments**. The server has new information. 
 - A parent who announces each town is SSE.
 - A real two-way chat is a WebSocket.
 
-Where the analogy breaks: Anushka's stream has 900 children. Every open conversation uses memory, even when nobody speaks.
+Where the analogy breaks: Priya's stream has 900 children. Every open conversation uses memory, even when nobody speaks.
 
 **1. Short polling.** The client asks every N seconds: "anything new?" Usually the answer is "no".
 
@@ -665,7 +665,7 @@ sequenceDiagram
 | Order status after checkout | One update in the next minute | **Long polling or SSE** | Not worth a WebSocket |
 | Back-office dashboards | A refresh every 30–60 seconds is fine | **Short polling** | The simplest thing that works |
 
-#### Worked example: Anushka's 900 viewers, four ways
+#### Worked example: Priya's 900 viewers, four ways
 
 Live comments arrive at about 4 a second. This is what each method costs the server:
 
@@ -744,7 +744,7 @@ That last 4% makes a **5× difference** in the load on the origin.
 
 #### Worked example: one thumbnail's first hour
 
-At 19:00 Anushka posts a video. Its thumbnail (small preview image) is 40 KB. It is viewed 50,000 times in the first hour, through 30 different edge sites (illustrative):
+At 19:00 Priya posts a video. Its thumbnail (small preview image) is 40 KB. It is viewed 50,000 times in the first hour, through 30 different edge sites (illustrative):
 
 | | Without a CDN | With edge caching |
 |---|---|---|
@@ -838,7 +838,7 @@ Then DNS rarely needs to change at all.
 
 **How to choose:** let the **edge** use HTTP/2 and HTTP/3 with users. Keep HTTP/1.1 or HTTP/2 from the edge to the origin. You get the benefits without changing your app.
 
-> **Mini-challenge:** five million people are waiting for Anushka's 20:00 Drop. Sid suggests that every app asks `GET /drop/status` every second from 19:55. What would you build instead?
+> **Mini-challenge:** five million people are waiting for Priya's 20:00 Drop. Amit suggests that every app asks `GET /drop/status` every second from 19:55. What would you build instead?
 
 <details><summary>Answer</summary>
 
@@ -1013,7 +1013,7 @@ sequenceDiagram
 
 **How to choose:** send HTTP traffic through **Front Door**. For global routing of other traffic (game servers, MQTT, SMTP), use **Traffic Manager** or the **cross-region load balancer** ([Chapter 2](#sd-load-balancing)).
 
-> **Mini-challenge:** PulseStream's new ring light for creators reports stream health over MQTT (a small message protocol on plain TCP) to two regions. Ishaan asks, "Can't Front Door just do it?" What do you answer?
+> **Mini-challenge:** PulseStream's new ring light for creators reports stream health over MQTT (a small message protocol on plain TCP) to two regions. Rajesh asks, "Can't Front Door just do it?" What do you answer?
 
 <details><summary>Answer</summary>
 
@@ -1098,7 +1098,7 @@ This is how one comment moves through those steps:
 
 ```mermaid
 sequenceDiagram
-  participant K as Kunal
+  participant K as Raju
   participant SIG as Azure SignalR Service
   participant APP as Any app instance
   participant DB as Comment store
@@ -1265,7 +1265,7 @@ The team added a rule to the deploy checklist: "TTL ≤ 300 s, 48 hours before a
 
 After Front Door was added, the rule rarely mattered. Servers now move behind Front Door, and DNS never changes.
 
-**2. The campaign that destroyed the hit ratio (PulseStream, month 6).** Ishaan's marketing team started a campaign with links like `/p/anushka?utm_source=insta&utm_campaign=drop1&uid=83742`.
+**2. The campaign that destroyed the hit ratio (PulseStream, month 6).** Rajesh's marketing team started a campaign with links like `/p/priya?utm_source=insta&utm_campaign=drop1&uid=83742`.
 
 - Each person got a different `uid`.
 - The cache key used the whole query string.
@@ -1273,7 +1273,7 @@ After Front Door was added, the rule rarely mattered. Servers now move behind Fr
 
 The hit ratio on creator pages fell from 96% to 4%. The origin CPU reached 100% at 7 p.m.
 
-Gauri changed the route to ignore all query parameters except a small allowed list. Ten minutes later, the hit ratio was back to 95%.
+Ritu changed the route to ignore all query parameters except a small allowed list. Ten minutes later, the hit ratio was back to 95%.
 
 **3. When DNS itself cannot be reached (public, 2021).** In October 2021, a large social network was offline for about six hours.
 

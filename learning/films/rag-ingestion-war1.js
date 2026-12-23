@@ -52,7 +52,7 @@
           ${d.bubble("stop", 508, 150, "Stop, please.", { fill: "#fff", w: 160 })}`,
         lines: [
           { say: "Invoices that nobody could find! The first wish was: read them all, now.", gap: 0.5, do: (s) => { s.show("all", "now"); } },
-          { say: "But Pradyumna Kale looked at the pile, and said: stop.", gap: 0.8, do: (s) => { s.hide("all", "now"); s.show("stop"); s.cam(440, 220, 1.25); } },
+          { say: "But Manoj looked at the pile, and said: stop.", gap: 0.8, do: (s) => { s.hide("all", "now"); s.show("stop"); s.cam(440, 220, 1.25); } },
         ] },
       { name: "How papers get in", draw: (d) => `${d.grid()}
           ${d.wire("w1", 190, 110, 245, 110)}${d.wire("w2", 395, 110, 450, 110, "h")}${d.wire("w3", 525, 137, 525, 223, "h")}
@@ -112,7 +112,7 @@
         lines: [
           { say: "So the old papers got their own queue, slowly, overnight. New papers went first.", gap: 0.5, do: (s) => { s.show("old", "nig", "w4", "w5", "first"); s.send([[115, 250], [320, 250], [525, 110]], { t: "old", fill: "#c3cbd4", ms: 2200 }); s.send([[115, 110], [320, 110], [525, 110]], { t: "new", fill: "#fff", ms: 900, wait: 900 }); } },
           { say: "By Thursday morning, every scan could be found.", gap: 0.7, do: (s) => { s.show("before", "after"); } },
-          { say: "Two hundred twelve pages were hard to read. Satish's team got that list.", cap: "212 pages were hard to read. Satish's team got that list.", gap: 0.6, do: (s) => { s.hide("first", "before", "after", "new", "que", "wor", "rea", "old", "nig"); s.show("sat"); } },
+          { say: "Two hundred twelve pages were hard to read. Pankaj's team got that list.", cap: "212 pages were hard to read. Pankaj's team got that list.", gap: 0.6, do: (s) => { s.hide("first", "before", "after", "new", "que", "wor", "rea", "old", "nig"); s.show("sat"); } },
         ] },
       { name: "The lesson", draw: (d) => d.lesson("Told at the tea stall", ["Reading old papers", "again is real work."], "Its own queue. Live work goes first.", "The elephant walks at night", `
           <rect x="20" y="70" width="170" height="270" rx="14" fill="#2a2f5c"/><circle cx="148" cy="112" r="20" fill="#ffe9b0"/><circle cx="139" cy="106" r="17" fill="#2a2f5c"/><path d="M20 306H190V326Q190 340 176 340H34Q20 340 20 326Z" fill="#8c7a60"/>

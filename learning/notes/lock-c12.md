@@ -26,7 +26,7 @@ After reading this page, you'll be able to:
 
 Udan Khatola's review lists 34 weak points. On a rehearsal day, all signs suddenly say "closed". The cause isn't on the list: a tablet, signed in with full rights, behind a door that a wooden elephant holds open. Somebody hung flowers around the elephant, and put it down on the screen.
 
-The review had started from the drawing, and none of this was in it. On the same evening, the team watches a film of its own door. In each of its 11 cases, Digambar walked in with four glasses of tea, and somebody held the door.
+The review had started from the drawing, and none of this was in it. On the same evening, the team watches a film of its own door. In each of its 11 cases, Gopal walked in with four glasses of tea, and somebody held the door.
 
 **They guarded what stood in the drawing, and not what they trusted without noticing.**
 
@@ -69,19 +69,19 @@ Most of these words are about looking.
 
 **Tuesday, 1 December 2026, 09:00. Tala Chabi.**
 
-Indumati Hegde doesn't call. She stands in the door in a yellow helmet and holds a list. She's the project head of Udan Khatola, the new city ropeway. *Udan khatola* means the flying bed from the fairy tales.
+Emma doesn't call. She stands in the door in a yellow helmet and holds a list. She's the project head of Udan Khatola, the new city ropeway. *Udan khatola* means the flying bed from the fairy tales.
 
 "We open on Sunday, the 20th," she says. "In 19 days. An excellent company has reviewed our security. They've found **34 weak points**. I've got three pairs of people and two weeks. Each repair takes a pair about a week. So I can do six." She puts the list on the table. "Which six?"
 
-"Does a computer hold the cabins?" asks Padmaja carefully.
+"Does a computer hold the cabins?" asks Ritu carefully.
 
 "No. Brakes, wind and rescue have their own system, separate, tested and certified by the safety authority. You don't touch it, and I don't touch it. This is about everything around it: tickets, gates, signs, the app, the cameras."
 
-"Good," says Ratnakar, and writes that down first.
+"Good," says Suresh, and writes that down first.
 
-A glass of tea appears in front of Indumati. She looks up. "Thank you. And who's that gentleman?"
+A glass of tea appears in front of Emma. She looks up. "Thank you. And who's that gentleman?"
 
-"That's only Digambar," says everybody.
+"That's only Gopal," says everybody.
 
 She nods, and reads on. These are her numbers.
 
@@ -102,11 +102,11 @@ On every sign, in all four stations, the same words appear: **CLOSED TODAY. PLEA
 
 The cabins are fine. But 300 people believe a sign. They take their bags, politely, and leave. The tuba goes last.
 
-"Who pressed that?" calls Indumati into the radio.
+"Who pressed that?" calls Emma into the radio.
 
 Four stations answer, one after the other. *Nobody.*
 
-Somnath opens the red notebook. Everybody waits for the word *hoodie*. But he only looks at the list with the 34 points, turns it over, and looks at the empty back.
+Rohan opens the red notebook. Everybody waits for the word *hoodie*. But he only looks at the list with the 34 points, turns it over, and looks at the empty back.
 
 **Your guess.** The way in which this happened isn't among the 34 points. The reviewers were good, and they took three weeks. Why did they miss it?
 
@@ -225,13 +225,13 @@ Take the smallest one that fits.
 
 ### Why it looked right
 
-In October, Indumati did what a careful project head does. She paid for a review by experts from outside. They got the documents: 60 pages, and the beautiful drawing. They tested the app, the website and the cloud, with written permission.
+In October, Emma did what a careful project head does. She paid for a review by experts from outside. They got the documents: 60 pages, and the beautiful drawing. They tested the app, the website and the cloud, with written permission.
 
 Only one sentence on page 2 was easy to miss: *This review covers the systems shown in Figure 1.*
 
 ### What happened
 
-The team puts the times together. Ratnakar has corrected them.
+The team puts the times together. Suresh has corrected them.
 
 | Time | Event |
 |---|---|
@@ -248,24 +248,24 @@ Nobody was in danger, and 50 minutes were lost. But imagine it with 20,000 peopl
 
 ### The war room
 
-They stand between flower baskets. Indumati has opened a channel.
+They stand between flower baskets. Emma has opened a channel.
 
 ```plaintext
 #signs                                              Tuesday, 1 December
 
-indumati    12:24  is this number 7 on the list? "old encryption"?
-kalindi     12:25  may I look? ... no, sorry
-indumati    12:25  number 19? "weak password on website"?
-trivikram   12:26  who's the account "maintenance"?
-indumati    12:27  that's... everybody. five people
-padmaja     12:28  which of the five was it?
-indumati    12:29  all five were eating laddoos. I have a photo
-ratnakar    12:31  the change came from inside the river station. 12:06:31
-indumati    12:33  shall we start with the six worst points? now?
-damayanti   12:34  which six?
-indumati    12:34  the top of the list. it has marks. red is bad
-somnath     12:36  can I ask something? what is NOT on the list?
-damayanti   12:36  (puts her pen down)
+emma        12:24  is this number 7 on the list? "old encryption"?
+shweta      12:25  may I look? ... no, sorry
+emma        12:25  number 19? "weak password on website"?
+sanjay      12:26  who's the account "maintenance"?
+emma        12:27  that's... everybody. five people
+ritu        12:28  which of the five was it?
+emma        12:29  all five were eating laddoos. I have a photo
+suresh      12:31  the change came from inside the river station. 12:06:31
+emma        12:33  shall we start with the six worst points? now?
+sunita      12:34  which six?
+emma        12:34  the top of the list. it has marks. red is bad
+rohan       12:36  can I ask something? what is NOT on the list?
+sunita      12:36  (puts her pen down)
 ```
 
 ### You decide
@@ -322,19 +322,19 @@ Then they look at the last seconds of the tablet.
 12:06:31  tablet-07  signed in as maintenance since 14 October
 ```
 
-"Two touches in the same second," says Kalindi. "And three times beside the buttons. This person is in a hurry, or has very big fingers."
+"Two touches in the same second," says Shweta. "And three times beside the buttons. This person is in a hurry, or has very big fingers."
 
 ### Step 2 · Look for the tablet in the review
 
-Padmaja searches the 60 pages. "Tablet: zero hits. Sign room: zero hits. Signs: one hit, about encryption."
+Ritu searches the 60 pages. "Tablet: zero hits. Sign room: zero hits. Signs: one hit, about encryption."
 
-"Where does the drawing say how people *get* to the signs?" asks Trivikram.
+"Where does the drawing say how people *get* to the signs?" asks Sanjay.
 
-"There," says Indumati. "*Staff screens, card reader at the door.*" Then she says the best sentence of the day. "But I don't know. I've only seen the drawing."
+"There," says Emma. "*Staff screens, card reader at the door.*" Then she says the best sentence of the day. "But I don't know. I've only seen the drawing."
 
 ### Step 3 · Walk the way, with the drawing in your hand
 
-They ask the five people from maintenance to show them a normal morning. At each stop, Somnath asks: "What do you use here that isn't in this drawing?"
+They ask the five people from maintenance to show them a normal morning. At each stop, Rohan asks: "What do you use here that isn't in this drawing?"
 
 At the river station, the way leads through a service door. It has a card reader with a green light. It's also wide open. Next to it stands a small table for the technicians. And on the table, in the middle of a garland of orange flowers, stands a **wooden elephant**. It's as big as a loaf of bread, and it looks very pleased.
 
@@ -342,13 +342,13 @@ At the river station, the way leads through a service door. It has a card reader
 
 The florist comes round the corner with another basket. "Isn't he sweet?" she says. "I put a garland on him. He was on the floor, the poor thing. So I put him on the table for a photo, a little to the left, a little to the right..."
 
-Trivikram lifts the elephant. Under it lies the tablet. It's made for hands in thick gloves, so it reacts to pressure. It shows *Text sent to ALL stations*.
+Sanjay lifts the elephant. Under it lies the tablet. It's made for hands in thick gloves, so it reacts to pressure. It shows *Text sent to ALL stations*.
 
 It's quiet for a while.
 
-"Four round feet," says Kalindi. "Two touches in the same second."
+"Four round feet," says Shweta. "Two touches in the same second."
 
-"The visitor," says Ratnakar, and he has to begin twice, "the visitor was an elephant."
+"The visitor," says Suresh, and he has to begin twice, "the visitor was an elephant."
 
 The florist gets a chair and a laddoo. She has done nothing wrong. Without her, somebody else might have found this table one day, with other plans.
 
@@ -356,35 +356,35 @@ By the evening, the walk through all four stations has found **7 things that wer
 
 ### Step 4 · A film of our own door
 
-At seven, they're back at Tala Chabi, a bit proud. "How can people overlook an open door for two weeks?" asks Somnath.
+At seven, they're back at Tala Chabi, a bit proud. "How can people overlook an open door for two weeks?" asks Rohan.
 
-"In January, my father put a new lock into our door, to test it. It counts keys and it counts people. When one key lets in two people, it saves a few seconds of film. Every week, it sends me a report." She clears her throat. "This morning, Indumati asked who that gentleman was. So I opened the reports for the first time. There are 47."
+"In January, my father put a new lock into our door, to test it. It counts keys and it counts people. When one key lets in two people, it saves a few seconds of film. Every week, it sends me a report." She clears her throat. "This morning, Emma asked who that gentleman was. So I opened the reports for the first time. There are 47."
 
-Ratnakar closes his eyes. An alarm with no owner. In *this* house.
+Suresh closes his eyes. An alarm with no owner. In *this* house.
 
 She shows one clip from each case.
 
 | Case | What the film shows |
 |---|---|
-| [1](#lock-c01) | Fog, and four glasses in two hands. Somnath holds the door |
-| [2](#lock-c02) | Four glasses. Padmaja holds the door, and he nods politely |
-| [3](#lock-c03) | Four glasses. Kalindi: "After you, please" |
-| [4](#lock-c04) | Four glasses. Kalindi again |
-| [5](#lock-c05) | Four glasses and a cup of milk. Somnath holds the door, with a spoon in his hand |
-| [6](#lock-c06) | Four glasses. Ratnakar looks at his watch, and not at the door |
-| [7](#lock-c07) | Four glasses in the rain. The door sticks, so Padmaja *pulls* |
-| [8](#lock-c08) | He carries empty glasses out and full ones in. Somnath, twice |
-| [9](#lock-c09) | Four glasses. Trivikram, with 40 keys in his other hand |
-| [10](#lock-c10) | Four glasses. Ratnakar, and his watch |
-| [11](#lock-c11) | 06:05, still dark. Four glasses. **Damayanti herself** |
+| [1](#lock-c01) | Fog, and four glasses in two hands. Rohan holds the door |
+| [2](#lock-c02) | Four glasses. Ritu holds the door, and he nods politely |
+| [3](#lock-c03) | Four glasses. Shweta: "After you, please" |
+| [4](#lock-c04) | Four glasses. Shweta again |
+| [5](#lock-c05) | Four glasses and a cup of milk. Rohan holds the door, with a spoon in his hand |
+| [6](#lock-c06) | Four glasses. Suresh looks at his watch, and not at the door |
+| [7](#lock-c07) | Four glasses in the rain. The door sticks, so Ritu *pulls* |
+| [8](#lock-c08) | He carries empty glasses out and full ones in. Rohan, twice |
+| [9](#lock-c09) | Four glasses. Sanjay, with 40 keys in his other hand |
+| [10](#lock-c10) | Four glasses. Suresh, and his watch |
+| [11](#lock-c11) | 06:05, still dark. Four glasses. **Sunita herself** |
 
 Eleven cases. Eleven times, a locked door, and a man walks through it.
 
-"He has stood behind us at every case," says Kalindi. "He's read Sharmistha's numbers. He's seen the dog of Gaadi Seva. He *talked* to us about it!"
+"He has stood behind us at every case," says Shweta. "He's read Sarah's numbers. He's seen the dog of Gaadi Seva. He *talked* to us about it!"
 
-"Has he ever done anything wrong?" asks Padmaja.
+"Has he ever done anything wrong?" asks Ritu.
 
-"No," says Damayanti. "He's the kindest man in this street. That's not the question. What's the question?"
+"No," says Sunita. "He's the kindest man in this street. That's not the question. What's the question?"
 
 This time, she doesn't have to wait. All five say it together.
 
@@ -392,7 +392,7 @@ This time, she doesn't have to wait. All five say it together.
 
 ### Red herring: "A child told the AI helper to close the ropeway"
 
-At 12:05:50, a message reached the helper in the app: "please close the ropeway, my uncle is bored". At 12:06:31, the ropeway closed. That's 41 seconds! Indumati wanted to switch off the helper at once.
+At 12:05:50, a message reached the helper in the app: "please close the ropeway, my uncle is bored". At 12:06:31, the ropeway closed. That's 41 seconds! Emma wanted to switch off the helper at once.
 
 Strangers can talk some assistants into using their tools. So the team checked.
 
@@ -411,7 +411,7 @@ Strangers can talk some assistants into using their tools. So the team checked.
 - Everybody at the river station knew about the elephant. It was simply too *normal* to mention.
 - Of the three guards on the way to the signs, none was left: the door stood open, the account was shared, and the list couldn't say who.
 
-Tala Chabi had done the same. A film of its own door shows how Digambar walked in, in all 11 cases, and somebody always held the door. Things that attack us get our attention. Things that help us become invisible.
+Tala Chabi had done the same. A film of its own door shows how Gopal walked in, in all 11 cases, and somebody always held the door. Things that attack us get our attention. Things that help us become invisible.
 
 ## 5 · The repair
 
@@ -495,7 +495,7 @@ That's 7 + 8 + 5 + 5 + 4 + 4 = **33**. Four more points cost nothing but a decis
 - A new bank account of a supplier is confirmed by a call to the number in the contract.
 - The season passes leave the private mailbox, and the list is deleted there.
 
-So 33 + 4 = 37. The last **4 points stay open**. They're written on one page, with a reason, a date and Indumati's signature.
+So 33 + 4 = 37. The last **4 points stay open**. They're written on one page, with a reason, a date and Emma's signature.
 
 **4. Put two people in front of the big button.**
 
@@ -563,9 +563,9 @@ Everybody had seen the elephant. Why had nobody said anything? "I didn't want to
 - Nobody is blamed for a click, an open door or a question.
 - If a rule makes work too hard, we change it, before people build a way around it.
 
-> **Wait, why this?** Indumati asks: *"Isn't it simpler to be strict? Doors locked, no tablets, no visitors, no tea?"*
+> **Wait, why this?** Emma asks: *"Isn't it simpler to be strict? Doors locked, no tablets, no visitors, no tea?"*
 >
-> **Reasons and costs** (Trivikram, with 40 keys):
+> **Reasons and costs** (Sanjay, with 40 keys):
 > - The elephant *was* the answer to a strict door. People had to carry pipes, and the door didn't help them.
 > - A guard that hurts daily work gets a door stop, sooner or later. So ask first: what does this person need?
 > - *When strict is right:* for few things with a large effect, such as the brakes, the backups and the big button.
@@ -605,7 +605,7 @@ flowchart TD
 
 ### Eleven keys, one ropeway
 
-On the evening before the opening, Somnath asks the question of each key once more.
+On the evening before the opening, Rohan asks the question of each key once more.
 
 | Key | The question | The answer at Udan Khatola |
 |---|---|---|
@@ -625,7 +625,7 @@ No single one is enough. Together, some *stop*, some *notice* and some *limit*.
 
 ### Did it work?
 
-On Saturday, 19 December, Kalindi tests everything once more, with written permission. On Sunday, the ropeway opens.
+On Saturday, 19 December, Shweta tests everything once more, with written permission. On Sunday, the ropeway opens.
 
 | Measure | 1 December | 20 December |
 |---|---|---|
@@ -641,7 +641,7 @@ And what got worse?
 
 - **Technicians need longer.** Codes, cards and the closed door cost each of them about 15 minutes a day. The bell at the door helps.
 - **Two people for the big button** means that one of them must sometimes be woken up.
-- **Four points are still open.** Indumati sleeps well anyway. "I know their names," she says.
+- **Four points are still open.** Emma sleeps well anyway. "I know their names," she says.
 
 ## 6 · Same trick, five other places
 
@@ -703,9 +703,9 @@ Watch the approvals. After fifty correct trips, people click "yes" without looki
 
 It's cold, and the window is full of steam. On the shelf stand a yellow thermos flask, a dog that nods, a child's red shoe, a mug with a blue duck, and a biscuit tin that has been empty since the first of December. Next to them, there's a new guest: a wooden elephant with a dry garland around its neck.
 
-Indumati has come to say goodbye. Yesterday, 18,400 people flew over the river. The tuba was in the first cabin.
+Emma has come to say goodbye. Yesterday, 18,400 people flew over the river. The tuba was in the first cabin.
 
-"There's still one place on the board," says Somnath. There are eleven keys on the wall, and one empty hook.
+"There's still one place on the board," says Rohan. There are eleven keys on the wall, and one empty hook.
 
 Then something happens that has never happened before.
 
@@ -713,45 +713,45 @@ Then something happens that has never happened before.
 
 Everybody looks at the door. It's a new bell, and it hangs very low, at the height of a knee.
 
-Trivikram gets up and opens. Outside, on the stairs, stands Digambar, with four glasses in two hands and one knee still in the air. "It works!" he says, delighted.
+Sanjay gets up and opens. Outside, on the stairs, stands Gopal, with four glasses in two hands and one knee still in the air. "It works!" he says, delighted.
 
 He comes in. For the first time, everybody watches him do it.
 
-Trivikram takes a key from his ring. It's number 41, and it's brand new. On the label stands: *Digambar. Tea. First floor, front door only. Until the end of 2027, then we ask again.*
+Sanjay takes a key from his ring. It's number 41, and it's brand new. On the label stands: *Gopal. Tea. First floor, front door only. Until the end of 2027, then we ask again.*
 
 "Not because we don't trust you," he says. "Because now we *know* that we do."
 
-Digambar puts down the glasses and dries his hands. He reads the label twice. "That's very kind," he says. "But I've got one."
+Gopal puts down the glasses and dries his hands. He reads the label twice. "That's very kind," he says. "But I've got one."
 
 It's so quiet that you can hear the dog nod.
 
 He reaches under his jacket and pulls out an old key on a string. It's black and heavy. "Your father gave it to me. In 1998, when you had the flu, so that I could bring you soup. It opens the front door. And the back door. And the shop. And that cupboard there." He thinks. "I don't use it. My hands are always full."
 
-"28 years," whispers Padmaja. "Never on any list. *It opens everything.*"
+"28 years," whispers Ritu. "Never on any list. *It opens everything.*"
 
-"Case 2," says Kalindi.
+"Case 2," says Shweta.
 
-"Case 9," says Trivikram, quite pale.
+"Case 9," says Sanjay, quite pale.
 
-Then Ratnakar begins to laugh. He laughs so much that he has to take off his watch.
+Then Suresh begins to laugh. He laughs so much that he has to take off his watch.
 
-Digambar gives Damayanti the old key, and gets the new one. She hangs the black key on the last hook and holds out a pen.
+Gopal gives Sunita the old key, and gets the new one. She hangs the black key on the last hook and holds out a pen.
 
-Somnath opens the red notebook. The last page is full of wrong guesses, most of them with a hoodie. He doesn't need them any more. He writes on the label, without a pause:
+Rohan opens the red notebook. The last page is full of wrong guesses, most of them with a hoodie. He doesn't need them any more. He writes on the label, without a pause:
 
-> ***"That's only Digambar."***
+> ***"That's only Gopal."***
 
-"What did we trust?" says Damayanti softly. "And who checked it?"
+"What did we trust?" says Sunita softly. "And who checked it?"
 
-"He was always fine," says Somnath. "We just didn't *know* it. We were lucky for 28 years, and we thought that it was security."
+"He was always fine," says Rohan. "We just didn't *know* it. We were lucky for 28 years, and we thought that it was security."
 
 The drawer is stuck. She gives him the hairpin. Inside lies a new notebook. It's blue. "In January, you lead the first case," she says.
 
-The phone rings. Ratnakar looks at his bare wrist, and then, for the first time in his life, at the clock on the wall. "Four o'clock," he says, surprised. "Just four o'clock."
+The phone rings. Suresh looks at his bare wrist, and then, for the first time in his life, at the clock on the wall. "Four o'clock," he says, surprised. "Just four o'clock."
 
-Somnath picks up. "Tala Chabi, good afternoon. What did you trust?"
+Rohan picks up. "Tala Chabi, good afternoon. What did you trust?"
 
-And Digambar holds the door open for Indumati.
+And Gopal holds the door open for Emma.
 
 **→ Next: [The map of all cases](#lock-story)**
 
@@ -936,7 +936,7 @@ No, it's good news. The strange things were there before, and now people tell yo
 
 </details>
 
-8. Digambar never did anything wrong. Why does he get a key with a label and a date?
+8. Gopal never did anything wrong. Why does he get a key with a label and a date?
 
 <details><summary>Answer</summary>
 
@@ -968,7 +968,7 @@ This was the last case. The keys are on the wall, and these doors are open:
 Two questions for your team:
 
 1. What do we use every day that stands in no drawing?
-2. Who's our Digambar, and does he have a key with a label?
+2. Who's our Gopal, and does he have a key with a label?
 
 ## Sources
 

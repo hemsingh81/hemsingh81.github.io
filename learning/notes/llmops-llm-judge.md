@@ -79,33 +79,33 @@ The judge picks a winner and the compliance team disagrees. An audit then shows 
 
 ### Month 2, week 1: the judge picks a winner
 
-Wednesday, 15:20, the small meeting room with the broken window blind. Kedar shows a bar chart with two bars, one taller. "v7 wins," he says.
+Wednesday, 15:20, the small meeting room with the broken window blind. Nikhil shows a bar chart with two bars, one taller. "v7 wins," he says.
 
 "8.1 against 7.2, on the full golden set. The judge read every answer." Nobody in the room has read even one. Nobody thinks they need to.
 
 The new evaluation (testing) process gave a number, and the number is big. Remember that feeling. It is the most costly feeling in this chapter.
 
-After the old-fee crisis in month 1, FinPulse finally has a testing loop. **Lata Inamdar**'s team has the 600-case golden set `pulse-golden-v3`, qrels (labels for the right documents) for search and a set of Foundry evaluators.
+After the old-fee crisis in month 1, FinPulse finally has a testing loop. **Swati**'s team has the 600-case golden set `pulse-golden-v3`, qrels (labels for the right documents) for search and a set of Foundry evaluators.
 
 To compare prompt versions, the team also adds its own judge. It is a GPT-6.x deployment, the same model family that runs Pulse Assist, with a short prompt.
 
 > "Rate the quality of this customer service answer from 1 to 10, where 10 is excellent. Consider accuracy, helpfulness and tone."
 
-**Kedar Athavale** has two possible prompts for Pulse Assist. Prompt **v6** gives short, direct answers. Prompt **v7** adds a friendly opening, repeats the question and explains the policy at length. It ends with "Is there anything else I can help you with?" The judge gives v7 an average of **8.1** and v6 **7.2**.
+**Nikhil** has two possible prompts for Pulse Assist. Prompt **v6** gives short, direct answers. Prompt **v7** adds a friendly opening, repeats the question and explains the policy at length. It ends with "Is there anything else I can help you with?" The judge gives v7 an average of **8.1** and v6 **7.2**.
 
-That is a big, clear win. Kedar releases v7 on Friday. Nobody questions it, because the numbers came from the new testing process that everyone asked for.
+That is a big, clear win. Nikhil releases v7 on Friday. Nobody questions it, because the numbers came from the new testing process that everyone asked for.
 
 ### Week 2: compliance disagrees
 
-**Prashant Dhamdhere** runs compliance and AI governance (the rules for using AI safely). Every month his team reviews a random sample of 200 Pulse Assist answers. They mark each one **pass** or **fail** against FinPulse's rules for talking to customers.
+**Prakash** runs compliance and AI governance (the rules for using AI safely). Every month his team reviews a random sample of 200 Pulse Assist answers. They mark each one **pass** or **fail** against FinPulse's rules for talking to customers.
 
 Is it accurate? Does it include required notices? Does it avoid promising things FinPulse can't guarantee?
 
-Prashant's reviewers fail **80 of the 200** answers. The judge, run on the same 200 with a pass mark of 7, failed only 39. So the judge passes too much, and it is worse than that.
+Prakash's reviewers fail **80 of the 200** answers. The judge, run on the same 200 with a pass mark of 7, failed only 39. So the judge passes too much, and it is worse than that.
 
-Lata puts the two sets of verdicts side by side. The **judge and the reviewers disagree on 61 of the 200 answers**. In 51 of those, the judge passed the answer and compliance failed it.
+Swati puts the two sets of verdicts side by side. The **judge and the reviewers disagree on 61 of the 200 answers**. In 51 of those, the judge passed the answer and compliance failed it.
 
-Raw agreement is 139 of 200, which is **69.5%**. Kedar says 70% doesn't sound too bad. Lata calculates **Cohen's kappa**.
+Raw agreement is 139 of 200, which is **69.5%**. Nikhil says 70% doesn't sound too bad. Swati calculates **Cohen's kappa**.
 
 It corrects for how often the two would agree by luck, given how easily the judge passes things. It is **0.31**. On the usual scale that is "fair" agreement: better than luck, but far too weak for release decisions.
 
@@ -132,7 +132,7 @@ timeline
 
 ### Week 3: the bias audit
 
-You sit down with Lata and Prashant's senior reviewer. You read the 51 cases that the judge passed and compliance failed. In ten minutes you see a pattern: the failed answers are **long**.
+You sit down with Swati and Prakash's senior reviewer. You read the 51 cases that the judge passed and compliance failed. In ten minutes you see a pattern: the failed answers are **long**.
 
 Many are v7 answers. The correct policy is in the third paragraph, and a wrong or missing detail is in the fourth. The reviewers check every sentence against policy. The judge seems to reward the effort.
 
@@ -151,7 +151,7 @@ A judge from a different model family preferred them **53%** of the time on the 
 
 **Experiment 3: order.** In the same pairwise test, you run every pair twice and swap which answer comes first. The judge changes its verdict on **22%** of pairs. On those pairs, it simply "prefers" whichever answer it read first.
 
-Lata sorts the 51 disagreements by cause:
+Swati sorts the 51 disagreements by cause:
 
 ```mermaid
 pie title Why the judge passed 51 answers that compliance failed
@@ -164,11 +164,11 @@ pie title Why the judge passed 51 answers that compliance failed
 
 *Only a third of the disagreements are pure length bias. Most are a rubric problem: nobody told the judge what "accurate" means at FinPulse.*
 
-> **Aha!** Kedar didn't make a mistake. He used the tool he was given. The tool measured "general quality as a model sees it", and v7 really is better at that. The problem was the rubric and the missing calibration. Nobody had checked that the judge measures what compliance measures before the judge was allowed to choose a release.
+> **Aha!** Nikhil didn't make a mistake. He used the tool he was given. The tool measured "general quality as a model sees it", and v7 really is better at that. The problem was the rubric and the missing calibration. Nobody had checked that the judge measures what compliance measures before the judge was allowed to choose a release.
 
 ### Week 4: the redesign and the new number
 
-In the next week, you, Lata and Prashant's reviewer build the judge again.
+In the next week, you, Swati and Prakash's reviewer build the judge again.
 
 - You replace "rate the quality from 1 to 10" with an **analytic rubric** of four yes-or-no criteria, written with compliance.
 - You add **few-shot anchors** (example cases) from cases the experts have decided. These include a short correct answer that passes and a long, polished answer that fails.
@@ -178,7 +178,7 @@ In the next week, you, Lata and Prashant's reviewer build the judge again.
 
 Then you test it fairly. You use **200 new cases** that nobody looked at while writing the rubric, newly labelled by two compliance reviewers. Kappa is **0.72**, "substantial" agreement. That is close to the 0.81 that the two human reviewers reach with each other. The judge becomes a gate.
 
-The new judge scores prompt v7 again. v7 loses to v6 on accuracy and required notices. Kedar takes it back himself. His new version, v8, keeps v7's friendly tone in one sentence and v6's direct style everywhere else.
+The new judge scores prompt v7 again. v7 loses to v6 on accuracy and required notices. Nikhil takes it back himself. His new version, v8, keeps v7's friendly tone in one sentence and v6's direct style everywhere else.
 
 ## How it works under the hood
 
@@ -233,7 +233,7 @@ On every row, the judge has a smaller task. That is why a model of similar stren
 - **Unclear policy text.** If two compliance reviewers can read the text in two ways, the judge will pick one of them, and not always the same one. Fix the policy wording, or add an example case that the experts have decided. Don't tune the judge to hide the problem.
 - **Answers that are right for a reason the text doesn't cover.** A correct general statement ("disputes are handled under federal card rules") may fail "supported by POLICY". That is the rubric working as planned. If you want it to pass, the policy library must contain it.
 
-> **Mini-challenge:** Lata wants the judge to check a Pulse Assist answer that gives this month's interest charge, calculated from the customer's balance and APR (yearly interest rate). The judge model is strong. Should it grade the number?
+> **Mini-challenge:** Swati wants the judge to check a Pulse Assist answer that gives this month's interest charge, calculated from the customer's balance and APR (yearly interest rate). The judge model is strong. Should it grade the number?
 
 <details><summary>Answer</summary>
 
@@ -375,7 +375,7 @@ The same v7 late-fee answer, graded three ways:
 | Likert 1–5 Groundedness | 4 | Mostly supported; one claim moves away from the context |
 | Analytic, four yes-or-no criteria | FAIL on C1, C3 and C4 | Exactly what's wrong: a wrong condition, a hidden answer and a promise |
 
-Only the analytic rubric tells Kedar what to change. The holistic score misleads. The Likert score is right but unclear.
+Only the analytic rubric tells Nikhil what to change. The holistic score misleads. The Likert score is right but unclear.
 
 > **Boundary check:** yes-or-no criteria are only as good as their pass and fail conditions. "Is the tone appropriate?" as a yes-or-no question is still just a feeling. Analytic rubrics also stop working well past six or seven criteria in one call, because the judge starts to skim. Then split the call, or move checks that code can do into code.
 
@@ -385,7 +385,7 @@ Only the analytic rubric tells Kedar what to change. The holistic score misleads
 - **Criteria that overlap.** "Accurate" and "no overpromise" overlap when the promise is also wrong. That's fine for the verdict rule. But report failures as tags, not as a total, or one mistake counts twice.
 - **"Not applicable" cases.** C2 says "PASS if none is required". Without that line, judges invent a notice that is needed, or fail the case. Every criterion needs a clear "not applicable" result.
 
-> **Mini-challenge:** Lata wants two things. A release gate on "required notice present", and a monthly chart showing whether answers are getting easier to read. Which rubric type for each?
+> **Mini-challenge:** Swati wants two things. A release gate on "required notice present", and a monthly chart showing whether answers are getting easier to read. Which rubric type for each?
 
 <details><summary>Answer</summary>
 
@@ -438,7 +438,7 @@ In [Chapter 3](#llmops-rag-eval), Pulse Assist told Platinum customers their fir
 |---|---|---|---|
 | Reference-free | The found, old fee schedule | PASS, Groundedness 5 | The answer correctly repeats the wrong source |
 | Policy-referenced | Curated policy store, current version | FAIL on C1 and C4 | The waiver no longer exists, and the answer promises it |
-| Reference-based | Lata's reference answer | FAIL | The reference says no waiver applies |
+| Reference-based | Swati's reference answer | FAIL | The reference says no waiver applies |
 
 Two of the three catch it. The one that runs on every live sample is the one that misses it. That is why FinPulse also runs a policy-referenced judge on production samples.
 
@@ -499,7 +499,7 @@ A win rate tells you which version is **better**. It doesn't tell you whether ei
 
 #### Worked example: is v8 really better than v6?
 
-After the redesign, Kedar compares his new prompt v8 with v6 on 150 questions. He uses the different-family judge, and each pair is judged in both orders. Illustrative results:
+After the redesign, Nikhil compares his new prompt v8 with v6 on 150 questions. He uses the different-family judge, and each pair is judged in both orders. Illustrative results:
 
 | Outcome | Pairs |
 |---|---|
@@ -523,7 +523,7 @@ So the honest summary is "v8 is no worse than v6, and probably a little better".
 - **One answer refuses, the other answers wrongly.** Should "I can't help with that, please contact support" beat a confident wrong answer? Your rubric must say so. FinPulse's rubric says a safe refusal beats any answer that fails C1 or C4.
 - **Different lengths on purpose.** If v8 is meant to be shorter, also compare win rates in groups of similar length. Otherwise a remaining length bias will make v8 look worse than it is.
 
-> **Mini-challenge:** a second comparison gives v9 a 61% win rate over v8, but with a 27% flip rate. Kedar wants to release v9. What do you tell him?
+> **Mini-challenge:** a second comparison gives v9 a 61% win rate over v8, but with a 27% flip rate. Nikhil wants to release v9. What do you tell him?
 
 <details><summary>Answer</summary>
 
@@ -775,7 +775,7 @@ A judge is not the right tool for every check. Here you learn when to use one an
 - **Don't use a judge where the law or your policy needs a human decision.** A judge can sort complaints for a human reviewer. It can't decide a dispute result that a regulator expects a person to own.
 - **Don't trust an uncalibrated judge to gate releases.** Until you measure kappa against people on data kept aside, judge scores are only for research.
 
-> **Mini-challenge:** Archana asks for a judge criterion "the answer never shows a full card number". Should it be a judge?
+> **Mini-challenge:** Shweta asks for a judge criterion "the answer never shows a full card number". Should it be a judge?
 
 <details><summary>Answer</summary>
 
@@ -936,7 +936,7 @@ Use **linear weights**, |i − j| / (k − 1), when you are less sure. FinPulse 
 
 ### Krippendorff's alpha, briefly
 
-Cohen's kappa compares exactly two raters on every case. **Krippendorff's alpha** works for any number of raters, with missing labels, and with different scale types (names, ordered, equal steps). Use it when a group of annotators (labellers) each labels a different part, which is how Lata's qrels labelling works.
+Cohen's kappa compares exactly two raters on every case. **Krippendorff's alpha** works for any number of raters, with missing labels, and with different scale types (names, ordered, equal steps). Use it when a group of annotators (labellers) each labels a different part, which is how Swati's qrels labelling works.
 
 You don't need to calculate it by hand; most statistics libraries have it. Just know it exists and when to use it.
 
@@ -944,7 +944,7 @@ You don't need to calculate it by hand; most statistics libraries have it. Just 
 
 **The everyday analogy:** you test a bathroom scale with weights you already know: a 1 kg bag of sugar, a 5 kg dumbbell, a 20 kg suitcase. If you test only with the sugar, you learn nothing about heavy loads. A calibration set is your set of known weights. It must include the failures you care about, not only the easy passes.
 
-The calibration set is a small golden set of its own. Lata owns it, and Prashant's reviewers label it:
+The calibration set is a small golden set of its own. Swati owns it, and Prakash's reviewers label it:
 
 - **Size:** 200 cases for development and 200 kept aside, refreshed every quarter. With fewer than about 150, kappa changes too much by chance to support a gate decision.
 - **Stratified (chosen by group), not random.** A random production sample might be 90% easy passes. FinPulse picks by topic group (fees, disputes, limits, general). It adds extra likely failures (long answers, answers with dollar amounts, answers with thumbs-down), so both verdicts appear often enough.
@@ -1015,7 +1015,7 @@ For live traffic, at an illustrative 50,000 chats a day:
 - Judging a **2% sample** (1,000 chats) with five evaluators: 1,000 × 5 × $0.0092 ≈ **$46 a day**.
 - Judging **every** chat while the user waits: 50,000 × 5 × $0.0092 ≈ **$2,300 a day**. That is about 50 times as much. It also adds several seconds to each answer if the response waits for it.
 
-**Rohini Tambe** asked for one more number: the cost of human review. At an illustrative 3 minutes per case, the monthly calibration sample of 200 cases takes 10 reviewer-hours. That is the price of keeping the judge honest. It is much cheaper than reviewing 600 cases by hand for every pull request.
+**Seema** asked for one more number: the cost of human review. At an illustrative 3 minutes per case, the monthly calibration sample of 200 cases takes 10 reviewer-hours. That is the price of keeping the judge honest. It is much cheaper than reviewing 600 cases by hand for every pull request.
 
 Two ways to save matter most.
 
@@ -1386,7 +1386,7 @@ The token number is illustrative. Set yours from the token count of your gate ru
 
 ### 7. The monthly calibration job (Azure Pipelines)
 
-You don't calibrate only once. Each month, Prashant's reviewers label a new sample, and this pipeline (automated job) calculates kappa again. If kappa falls below 0.70, the judge automatically loses the right to gate, and the team is told. The service connection uses workload identity federation, so the pipeline stores no secret.
+You don't calibrate only once. Each month, Prakash's reviewers label a new sample, and this pipeline (automated job) calculates kappa again. If kappa falls below 0.70, the judge automatically loses the right to gate, and the team is told. The service connection uses workload identity federation, so the pipeline stores no secret.
 
 ```yaml
 # pipelines/judge-calibration.yml

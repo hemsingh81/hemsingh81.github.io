@@ -92,9 +92,9 @@
           ${d.rule("Don't read everything to find a little.", "Build with the door open.")}`,
         lines: [
           { say: "Think of a library without a catalogue. For every question, somebody walks past every book.", gap: 0.5, do: (s) => { s.move("walk", 190, 0); s.show("s1", "s2"); } },
-          { say: "Then Kishore builds the catalogue. The quick way closes the door.", cap: "Then Kishore builds the catalogue. The quick way closes the door for 44 seconds.", gap: 0.8, do: (s) => { s.move("walk", 0, 0); s.show("cab", "door", "closed"); } },
+          { say: "Then Rohan builds the catalogue. The quick way closes the door.", cap: "Then Rohan builds the catalogue. The quick way closes the door for 44 seconds.", gap: 0.8, do: (s) => { s.move("walk", 0, 0); s.show("cab", "door", "closed"); } },
           { by: "keerthi", say: "Good news: the database is calm. Bad news: so is everything else.", gap: 0.8, do: (s) => { s.hide("libr"); s.show("dark"); s.cam(320, 215, 1.05); } },
-          { by: "ramesh", say: "Kishore, that's my fault. I said \"just\".", gap: 0.8, do: (s) => { s.cam(); s.hide("dark"); s.show("desk"); s.move("duck", 340, -22); } },
+          { by: "ramesh", say: "Rohan, that's my fault. I said \"just\".", gap: 0.8, do: (s) => { s.cam(); s.hide("dark"); s.show("desk"); s.move("duck", 340, -22); } },
           { say: "Don't read everything to find a little. And never close the door while you build.", gap: 1.1, do: (s) => s.show("rule") },
         ] },
       { name: "The repair", draw: (d) => sys(d, { phone: [1, 2, "Phone", "📱"], app: [2, 2, "App", "🖥️"], list: [3, 2, "List", "🗂️", { fill: "#ffd54a" }], db: [4, 2, "Database", "", { drum: true }], photos: [2, 3.6, "Photos", "🖼️"] }, ["phone>app", "app>list", "list>db", "app>photos"],

@@ -52,7 +52,7 @@ This section shows how a small app ended up with many cards that look almost the
 
 **Month 2. Monday, 10:00.**
 
-Avni Chaturvedi joined two weeks ago as product designer. She will later lead the design system. In her first two weeks, she listed all the UI.
+Simran joined two weeks ago as product designer. She will later lead the design system. In her first two weeks, she listed all the UI.
 
 Now she pins the list to the wall: **14 card components** (`Card`, `CardV2`, `ProductTile`, `DropCard`, `MiniCard`, `CreatorCard` and eight more). They use **9 border radii (corner sizes), 6 shadows and 4 slightly different purples**.
 
@@ -75,25 +75,25 @@ type ProductCardProps = {
 };
 ```
 
-> **Avni:** "How many different cards can this draw?"
+> **Simran:** "How many different cards can this draw?"
 >
-> **Tejas Iyengar (senior React developer):** "Twenty-three booleans. Two to the 23rd: **8,388,608**."
+> **Karan (senior React developer):** "Twenty-three booleans. Two to the 23rd: **8,388,608**."
 >
-> **Avni:** "And how many did I design?"
+> **Simran:** "And how many did I design?"
 >
-> **Tejas:** "Six."
+> **Karan:** "Six."
 
-**11:30.** Ishaan Kapoor (CEO) wants a "Mega Drop card" for Anushka Rathore's headphones Drop. It needs a countdown, a "Hot" badge, the creator's picture and a stock bar. It must appear on the home feed, her profile, search and the checkout upsell (extra offer). By Friday.
+**11:30.** Rajesh (CEO) wants a "Mega Drop card" for Priya's headphones Drop. It needs a countdown, a "Hot" badge, the creator's picture and a stock bar. It must appear on the home feed, her profile, search and the checkout upsell (extra offer). By Friday.
 
-Tejas types `isMegaDrop?: boolean;`, then `showStockBar?: boolean;`. Now there are twenty-five. Avni says nothing, but her face says a lot.
+Karan types `isMegaDrop?: boolean;`, then `showStockBar?: boolean;`. Now there are twenty-five. Simran says nothing, but her face says a lot.
 
-**Tuesday, 16:20.** On the search page, a sold-out jacket shows a **Quick buy** button. The page passes `isSoldOut` *and* `hasQuickBuy`, and nobody ever decided what that pair means. In one hour, 41 viewers tap it. Sid's checkout API rejects every one with `409 Conflict`.
+**Tuesday, 16:20.** On the search page, a sold-out jacket shows a **Quick buy** button. The page passes `isSoldOut` *and* `hasQuickBuy`, and nobody ever decided what that pair means. In one hour, 41 viewers tap it. Amit's checkout API rejects every one with `409 Conflict`.
 
-**Wednesday, 21:00.** Pre-registration (signing up early) opens on Anushka's headphones Drop page. The countdown says **2d 04h 13m**. On some phones it is **bright red and bold**. That style is meant only for the last 60 seconds.
+**Wednesday, 21:00.** Pre-registration (signing up early) opens on Priya's headphones Drop page. The countdown says **2d 04h 13m**. On some phones it is **bright red and bold**. That style is meant only for the last 60 seconds.
 
-**21:20.** Kunal, in Pune, sees red and thinks the Drop is closing. Hundreds of others think the same: **212 support tickets** in two hours. QA cannot repeat the problem, because every freshly loaded page shows a calm grey timer.
+**21:20.** Raju, in Pune, sees red and thinks the Drop is closing. Hundreds of others think the same: **212 support tickets** in two hours. QA cannot repeat the problem, because every freshly loaded page shows a calm grey timer.
 
-**23:40.** Tejas compares the `<head>` (the top part of the page) on a "red" phone and a "grey" phone. The red phones have one extra `<style>` tag. It comes from the **checkout** route (page), where someone styled the payment countdown weeks ago:
+**23:40.** Karan compares the `<head>` (the top part of the page) on a "red" phone and a "grey" phone. The red phones have one extra `<style>` tag. It comes from the **checkout** route (page), where someone styled the payment countdown weeks ago:
 
 ```css
 /* checkout.css: imported by the lazy-loaded checkout route */
@@ -107,15 +107,15 @@ The Drop page also uses the name `.timer`. In a single-page app, a page's CSS is
 
 **Thursday, 10:00. The post-mortem.**
 
-> **Ira Deshpande (CTO):** "A sold-out Quick buy button and a red timer. Different bugs?"
+> **Meera (CTO):** "A sold-out Quick buy button and a red timer. Different bugs?"
 >
 > **You:** "They have the same root cause. Our components have no clear edges. Their *props* become a mix of flags that nobody can understand. Their *styles* spread across the whole app. We fix the API with composition and typed variants. We fix the CSS with scoping (keeping styles local) and tokens."
 >
-> **Avni:** "I want six cards built from one set of parts, styled from one set of tokens."
+> **Simran:** "I want six cards built from one set of parts, styled from one set of tokens."
 >
-> **Ishaan:** "And the Mega Drop card by Friday?"
+> **Rajesh:** "And the Mega Drop card by Friday?"
 >
-> **Tejas:** "Friday. Built from parts, not from a twenty-fourth boolean."
+> **Karan:** "Friday. Built from parts, not from a twenty-fourth boolean."
 
 > **Aha!** A true/false prop splits your component's code into two paths. Twenty-three of them give 8 million paths through one file, and you have tested maybe twenty. Every change in this chapter **removes paths that should never exist**.
 
@@ -150,10 +150,10 @@ Three rules decide everything else:
 
 The example is not perfect. A vending machine cannot call you back, but a component can. A prop can be a function, such as `onBuy`. A child calls it to "talk up" without breaking the one-way flow.
 
-**A worked example: Kunal taps Buy.**
+**A worked example: Raju taps Buy.**
 
 1. `DropPage` renders `<DropBuyButton onBuy={startCheckout} />`.
-2. Kunal taps. The button calls `onBuy("drop_hp_01")` and changes nothing itself.
+2. Raju taps. The button calls `onBuy("drop_hp_01")` and changes nothing itself.
 3. `startCheckout` sets state in `DropPage`, the only owner of that state.
 4. React renders `DropPage` again, and it passes new props down.
 
@@ -266,8 +266,8 @@ Now `<ProductCard variant="drop" product={p} />` is a **compile error** (the bui
 
 **A worked example: the compiler checks your code.**
 
-- On Thursday, Tejas types `<ProductCard variant="drop" product={headphones} onBuy={startCheckout} />`. The editor underlines it at once: `drop` is missing.
-- Mihir copies code from search and writes a `variant="standard"` card with `onBuy`. He gets the opposite error.
+- On Thursday, Karan types `<ProductCard variant="drop" product={headphones} onBuy={startCheckout} />`. The editor underlines it at once: `drop` is missing.
+- Rohan copies code from search and writes a `variant="standard"` card with `onBuy`. He gets the opposite error.
 
 The bug that caused 41 failed checkouts on Tuesday now only causes two red underlines.
 
@@ -304,7 +304,7 @@ It is not *wrong*, only extra. Write `export function Card(props: CardProps)`.
 
 **In plain English:** every yes/no prop doubles the number of versions that a component can draw. Most of those versions were never designed or tested.
 
-**An everyday example:** a hotel room with 23 unnamed light switches. Nobody knows what all 23 do together. Avni's six designs are like six named settings on one panel, such as "Reading", "Night" and "Wake up".
+**An everyday example:** a hotel room with 23 unnamed light switches. Nobody knows what all 23 do together. Simran's six designs are like six named settings on one panel, such as "Reading", "Night" and "Wake up".
 
 The example is not perfect. A wrong light does no harm. A wrong card can sell a jacket that does not exist.
 
@@ -374,7 +374,7 @@ So a caller can put a video in the `eyebrow` slot (the small area above the titl
 
 ```tsx
 <Card title="Denim jacket, signed">
-  <CreatorByline creator={anushka} />
+  <CreatorByline creator={priya} />
   <StockBar left={37} total={500} />
 </Card>
 ```
@@ -390,7 +390,7 @@ So a caller can put a video in the `eyebrow` slot (the small area above the titl
   title={jacket.title}
   footer={<BuyRow price={jacket.price} />}
 >
-  <CreatorByline creator={anushka} />
+  <CreatorByline creator={priya} />
 </Card>
 ```
 
@@ -404,7 +404,7 @@ No badge? Do not pass `eyebrow`. There is no more `showBadge`. The card's API sa
 | Search result | Image | (empty) | Price and Add to cart |
 | Checkout upsell | Small image | (empty) | Price and Add |
 
-`Card` got no new prop for any row. Later, Ishaan may want a "Live now" label on search cards. That is one element passed to `eyebrow` in one place.
+`Card` got no new prop for any row. Later, Rajesh may want a "Live now" label on search cards. That is one element passed to `eyebrow` in one place.
 
 > **Aha!** A slot moves a decision from inside the component (an `if` on a flag) to the place where you use it. There you pass an element or you do not. Each slot removes at least one boolean and its `if`. The caller's code then looks like the UI it creates.
 
@@ -502,7 +502,7 @@ Hooks are now the usual way to share logic. They add no extra layers, you can co
 
 > **Legacy vs modern:** Before hooks, teams shared logic with render props and **higher-order components** (HOCs: a function that wraps a component), like `withCountdown(DropCard)`. HOCs hid where props came from, had clashing prop names and made very deep trees in DevTools. Today: hooks for logic, render props only when the component must own the loop or the element, and HOCs almost never.
 
-**A worked example: 5,000 chat messages.** During a Mega Drop, the chat holds 5,000 messages, but only about 30 fit on Kunal's screen (illustrative). A virtualised list calls your `renderItem` about 30 times for each scroll position, not 5,000 times.
+**A worked example: 5,000 chat messages.** During a Mega Drop, the chat holds 5,000 messages, but only about 30 fit on Raju's screen (illustrative). A virtualised list calls your `renderItem` about 30 times for each scroll position, not 5,000 times.
 
 A hook could calculate which rows are visible. But only the list can own the scroll box and the empty spacers that it measures.
 
@@ -511,7 +511,7 @@ A hook could calculate which rows are visible. But only the list can own the scr
 **Special cases:**
 
 - **No hooks inside the render function.** `renderItem` runs inside the list's render, in a loop. So `useState` there breaks the rules of hooks ([Chapter 6](#react-custom-hooks)). Return `<Row item={item} />` and put the hook in `Row`.
-- **Keys belong to what you return.** The list cannot guess identity. So the element you return needs a fixed `key`, or rows swap state when Kunal scrolls.
+- **Keys belong to what you return.** The list cannot guess identity. So the element you return needs a fixed `key`, or rows swap state when Raju scrolls.
 
 ### 7. Polymorphic `as` components
 
@@ -609,7 +609,7 @@ export function QuantityStepper({ value, defaultValue = 1, onValueChange, min = 
 
 **A worked example: the cart limits quantity to stock.** Three jackets are left.
 
-1. Kunal taps + at 2. The stepper asks for 3, the parent accepts, and the screen shows 3.
+1. Raju taps + at 2. The stepper asks for 3, the parent accepts, and the screen shows 3.
 2. He taps + again. The stepper asks for 4. The parent limits it to the stock and passes `value={3}` back with an "Only 3 left" hint.
 
 An uncontrolled stepper would have shown 4. **If the parent must be able to say no, make it controlled.**
@@ -659,7 +659,7 @@ In a Vite SPA, each page's CSS is added as a `<style>` or `<link>` tag when its 
 
 ```mermaid
 sequenceDiagram
-  participant K as Kunal
+  participant K as Raju
   participant A as PulseStream SPA
   participant H as Document head
   K->>A: opens the Drop page
@@ -676,7 +676,7 @@ There are four types of fix.
 **A worked example: why QA never saw it.** Both `.timer` rules are equally strong, so the order decides.
 
 - QA, new tab, Drop page only: only `drop.css` loads, so grey.
-- Kunal, Drop page, then checkout, then back: `checkout.css` loads after `drop.css`, so red and bold.
+- Raju, Drop page, then checkout, then back: `checkout.css` loads after `drop.css`, so red and bold.
 - A viewer who opened checkout first: `drop.css` loads last, so grey again.
 
 The same code gives three results, decided by browsing history.
@@ -815,7 +815,7 @@ flowchart TB
   q4 -->|"no"| plain["Plain props are enough"]
 ```
 
-> **Mini-challenge:** Avni wants a `Dialog` (pop-up box) with a title, a body and optional footer buttons. It has one "is it open?" state, which the close button, the background and the Escape key all change. A menu three components away must be able to open it too. Which patterns do you combine?
+> **Mini-challenge:** Simran wants a `Dialog` (pop-up box) with a title, a body and optional footer buttons. It has one "is it open?" state, which the close button, the background and the Escape key all change. A menu three components away must be able to open it too. Which patterns do you combine?
 
 <details><summary>Answer</summary>
 
@@ -1234,7 +1234,7 @@ export const Drop = {
 
 A sold-out Drop can no longer show a working Buy button. The button reads `status` from the same place as everything else, and `disabled` follows from it.
 
-> **Mini-challenge:** Mihir notices that `DropStock` renders again every second and wraps it in `memo`. Does it stop? What would stop it?
+> **Mini-challenge:** Rohan notices that `DropStock` renders again every second and wraps it in `memo`. Does it stop? What would stop it?
 
 <details><summary>Answer</summary>
 
@@ -1389,7 +1389,7 @@ export function ProductCard(props: ProductCardProps) {
 }
 ```
 
-And Ishaan's Mega Drop card, on Friday, is one use of the component, not a new component:
+And Rajesh's Mega Drop card, on Friday, is one use of the component, not a new component:
 
 ```tsx
 <ProductCard

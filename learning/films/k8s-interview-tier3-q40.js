@@ -40,7 +40,7 @@
           { say: "Its memory has a limit. Who goes over it is stopped at once.", cap: "Its memory has a limit. Who goes over it is stopped at once.", gap: 0.4, do: (s) => { s.show("bar"); } },
           { say: "Once a minute, a graph reads the number. It never saw a problem. So why?", gap: 0.8, do: (s) => { s.show("gr", "sec", "q"); } },
         ] },
-      { name: "Tanay thinks", draw: (d) => interview(d, `${d.g("small", 582, 330, suitcase(d, 0, 0, 0.3))}${d.g("big", 568, 312, suitcase(d, 0, 0, 0.55), { c: "h" })}${d.g("noon", 318, 82, `<rect x="-112" y="-30" width="224" height="60" rx="20" fill="#fff"/><path d="M86 28l26 24l0 -34z" fill="#fff"/>${d.text(0, 8, "Weighed at noon", { size: 22, w: 800 })}`, { c: "h" })}`),
+      { name: "Rohan thinks", draw: (d) => interview(d, `${d.g("small", 582, 330, suitcase(d, 0, 0, 0.3))}${d.g("big", 568, 312, suitcase(d, 0, 0, 0.55), { c: "h" })}${d.g("noon", 318, 82, `<rect x="-112" y="-30" width="224" height="60" rx="20" fill="#fff"/><path d="M86 28l26 24l0 -34z" fill="#fff"/>${d.text(0, 8, "Weighed at noon", { size: 22, w: 800 })}`, { c: "h" })}`),
         lines: [
           { by: "tanay", say: "Easy! Give it twice the memory.", gap: 0.4, do: (s) => { s.cam(470, 250, 1.25); s.show("big"); } },
           { by: "madhavi", say: "And if it grows every day, what happens next month?", gap: 0.8, do: (s) => { s.hide("big"); s.look("madhavi", 1.3); } },

@@ -73,25 +73,25 @@ Most of these words are about who may open what.
 
 **Thursday, 30 July 2026, 10:20. Tala Chabi, Lucknow.**
 
-"She found *all* of us," says Mandira Ghosh again. She's the director of services at Shiksha Setu, "the bridge to education". She has turned on her camera, and behind her is a shelf. On the shelf stands one red shoe.
+"She found *all* of us," says Lisa again. She's the director of services at Shiksha Setu, "the bridge to education". She has turned on her camera, and behind her is a shelf. On the shelf stands one red shoe.
 
-"Tell us what the mother saw," says Damayanti.
+"Tell us what the mother saw," says Sunita.
 
-"Her daughter has a rare name. She typed the name and the word *swimming* into a search engine. The second result was ours. A list. Names, dates of birth, addresses, telephone numbers, and who has asked for lower fees." Mandira breathes in. "Sixty-one thousand applications. She scrolled for a while. Then she did a very decent thing. She closed it and called us."
+"Her daughter has a rare name. She typed the name and the word *swimming* into a search engine. The second result was ours. A list. Names, dates of birth, addresses, telephone numbers, and who has asked for lower fees." Lisa breathes in. "Sixty-one thousand applications. She scrolled for a while. Then she did a very decent thing. She closed it and called us."
 
-"Did you thank her?" asks Damayanti.
+"Did you thank her?" asks Sunita.
 
 "I... I said, 'What?' I said it four times."
 
-"Then thank her today," says Ratnakar. "She's the best alarm you've got."
+"Then thank her today," says Suresh. "She's the best alarm you've got."
 
-"Has somebody broken in?" asks Mandira. "I've looked at our cloud portal. Everything is green. It says *Private*."
+"Has somebody broken in?" asks Lisa. "I've looked at our cloud portal. Everything is green. It says *Private*."
 
-"Private with a hole," says Digambar. He's collecting the glasses from the window sill, next to a plastic dog that nods. "My sister has a cupboard like this. The front is locked. The back is missing."
+"Private with a hole," says Gopal. He's collecting the glasses from the window sill, next to a plastic dog that nods. "My sister has a cupboard like this. The front is locked. The back is missing."
 
-Somnath writes in the red notebook. *Guess 1: a genius in a hoodie has broken into the search engine.* Kalindi reads it over his shoulder. "May I ask how he then found time for the swimming?" she says.
+Rohan writes in the red notebook. *Guess 1: a genius in a hoodie has broken into the search engine.* Shweta reads it over his shoulder. "May I ask how he then found time for the swimming?" she says.
 
-Mandira explains the system while they listen. Parents fill in one form for several schools. Schools read the applications, invite families and publish brochures. Files lie in the cloud.
+Lisa explains the system while they listen. Parents fill in one form for several schools. Schools read the applications, invite families and publish brochures. Files lie in the cloud.
 
 | Metric | Value |
 |---|---|
@@ -103,15 +103,15 @@ Mandira explains the system while they listen. Parents fill in one form for seve
 | Owner of these accounts, as written in a list | There's no list |
 | Audit last winter | Passed, with "storage is private" ticked |
 
-"Perhaps twenty-seven?" asks Padmaja, very gently.
+"Perhaps twenty-seven?" asks Ritu, very gently.
 
-"And the shoe?" asks Somnath, who can't hold it any longer.
+"And the shoe?" asks Rohan, who can't hold it any longer.
 
-Mandira turns round. "Oh. Lost property. This was a school building once. Somebody left it here in 2016, and we've kept it. In case the child comes back."
+Lisa turns round. "Oh. Lost property. This was a school building once. Somebody left it here in 2016, and we've kept it. In case the child comes back."
 
-"How old is the child now?" asks Damayanti.
+"How old is the child now?" asks Sunita.
 
-Mandira counts. "Nineteen," she says slowly.
+Lisa counts. "Nineteen," she says slowly.
 
 **Your guess.** The portal says that the storage is private. How could a search engine read the list?
 
@@ -219,7 +219,7 @@ It was quick, it was tidy, and an auditor had seen the switch. What more could y
 
 ### What happened
 
-Ratnakar writes the times on the window with a marker. His watch says 10:44, so he writes 10:40.
+Suresh writes the times on the window with a marker. His watch says 10:44, so he writes 10:40.
 
 | Time | Event |
 |---|---|
@@ -229,28 +229,28 @@ Ratnakar writes the times on the window with a marker. His watch says 10:44, so 
 | February 2026 | The admissions app moves to a new region, in one hurried weekend |
 | Some day before 30 July | A search engine reads the list |
 | 30 July, 09:35 | A mother looks for a swimming certificate |
-| 10:20 | Mandira calls Tala Chabi |
+| 10:20 | Lisa calls Tala Chabi |
 
 ### The war room
 
-Mandira's team joins the chat. Some of them have already seen the search result, and one can't stop looking at it.
+Lisa's team joins the chat. Some of them have already seen the search result, and one can't stop looking at it.
 
 ```plaintext
 #the-list                                              Thursday
 
-mandira     10:31  portal says private. private!! i made a screenshot
-padmaja     10:32  anonymous access is off. that's true. and not enough
-kalindi     10:33  may i see the full address of the search result, please?
-mandira     10:34  it's very long. it ends with sig= and noise
-trivikram   10:35  that noise is a key. see se=2031? five more years
-somnath     10:36  who gave our key to a search engine??
-kalindi     10:37  nobody. a search engine reads what a page links to
-mandira     10:38  what does "sr=c" mean
-trivikram   10:39  c for container. the whole drawer
-padmaja     10:39  how many files are in it?
-mandira     10:41  4,870. i thought 200
-damayanti   10:42  what else lies in there?
-mandira     10:42  ...i don't know. nobody knows
+lisa        10:31  portal says private. private!! i made a screenshot
+ritu        10:32  anonymous access is off. that's true. and not enough
+shweta      10:33  may i see the full address of the search result, please?
+lisa        10:34  it's very long. it ends with sig= and noise
+sanjay      10:35  that noise is a key. see se=2031? five more years
+rohan       10:36  who gave our key to a search engine??
+shweta      10:37  nobody. a search engine reads what a page links to
+lisa        10:38  what does "sr=c" mean
+sanjay      10:39  c for container. the whole drawer
+ritu        10:39  how many files are in it?
+lisa        10:41  4,870. i thought 200
+sunita      10:42  what else lies in there?
+lisa        10:42  ...i don't know. nobody knows
 ```
 
 ### You decide
@@ -275,9 +275,9 @@ Choose first, then open the box.
 
 ## 4 · Following the tracks
 
-At 10:52, Padmaja changes both keys. "Click," she says happily. "Sixty-three links that the logs know, and all the others. Gone." Then the first school calls.
+At 10:52, Ritu changes both keys. "Click," she says happily. "Sixty-three links that the logs know, and all the others. Gone." Then the first school calls.
 
-At 10:55, Mandira sends the removal request to the search engine. At 11:10, she calls the mother and says thank you. This time, she says it four times.
+At 10:55, Lisa sends the removal request to the search engine. At 11:10, she calls the mother and says thank you. This time, she says it four times.
 
 ### Step 1 · Who has opened the list?
 
@@ -304,21 +304,21 @@ StorageBlobLogs
 - From 12 June to 30 July, that's 48 days.
 - The logs begin on 1 May. The list has lain there since March 2025. For the 14 months before, there's no answer.
 
-"So can we say that only a few people saw it?" asks Mandira.
+"So can we say that only a few people saw it?" asks Lisa.
 
-"We can say what we know, and what we don't," says Ratnakar. "Don't make the hole smaller than it is. People will forgive a leak sooner than a second letter."
+"We can say what we know, and what we don't," says Suresh. "Don't make the hole smaller than it is. People will forgive a leak sooner than a second letter."
 
 ### Step 2 · How did the robot find the link?
 
 The logs show the page that visitors came from. The robot came from the website of one school, from a page called *All our downloads*.
 
-Kalindi calls the school. A father looks after the website in his free time. On 9 June, he built a page that updates itself. It takes the link that the school had got for its brochure, asks for the list of files, and shows them all.
+Shweta calls the school. A father looks after the website in his free time. On 9 June, he built a page that updates itself. It takes the link that the school had got for its brochure, asks for the list of files, and shows them all.
 
 "I tested it," he says. "It showed our brochure! Then I noticed that it also showed the others. I thought, how nice, a service for all schools."
 
 The link allowed listing, and he used it. The page had 4,870 lines, and no parent scrolls that far. A robot does.
 
-Why could a brochure link do that? Mandira finds the old mail, from 3 August 2021. A colleague had made the link in the portal. The form offered "container", and that saved work for the next brochure. He chose ten years, so that no school would have to call again. On that day, there was nothing in the drawer that could be stolen.
+Why could a brochure link do that? Lisa finds the old mail, from 3 August 2021. A colleague had made the link in the portal. The form offered "container", and that saved work for the next brochure. He chose ten years, so that no school would have to call again. On that day, there was nothing in the drawer that could be stolen.
 
 ### Step 3 · What else lies in the cupboard?
 
@@ -358,17 +358,17 @@ It calls the brochure and the bus times `public?`, the guests `personal`, and th
 | Personal | 755 | Guest lists, lists for interviews |
 | Special | 13 | Exports with requests for lower fees |
 
-That's 755 + 13 = 768 private files between 4,102 harmless ones. "Like a love letter in a pile of newspapers," says Somnath.
+That's 755 + 13 = 768 private files between 4,102 harmless ones. "Like a love letter in a pile of newspapers," says Rohan.
 
 ### Step 4 · Is this the only cupboard?
 
-Padmaja asks the cloud for all storage accounts. There are 29. Mandira had said 26, or perhaps 27.
+Ritu asks the cloud for all storage accounts. There are 29. Lisa had said 26, or perhaps 27.
 
 For 11 of the 29, nobody can say who owns them. One is called `test2final`. It holds a full copy of the applications of 2022.
 
-"It's not a storage problem," says Damayanti. "Storage worked perfectly. What's missing?"
+"It's not a storage problem," says Sunita. "Storage worked perfectly. What's missing?"
 
-"A list," says Mandira.
+"A list," says Lisa.
 
 ### Red herring: "Somebody set the storage to public"
 
@@ -392,9 +392,9 @@ The colleague of 2021 did a good job for a drawer full of brochures. The father 
 
 ## 5 · The repair
 
-"Two repairs," says Trivikram. "The keys, and the cupboard."
+"Two repairs," says Sanjay. "The keys, and the cupboard."
 
-"Three," says Mandira. "The families."
+"Three," says Lisa. "The families."
 
 ### Phase A · Stop the harm
 
@@ -421,7 +421,7 @@ The letter to the families isn't a legal text. It has five short parts:
 4. What you can do: be careful with calls that mention the application. We'll never ask for a fee by telephone.
 5. Who answers your questions: a name, a number, and hours after work.
 
-"No sentence that begins with *We take your privacy very seriously*," says Damayanti. "They'll decide that themselves."
+"No sentence that begins with *We take your privacy very seriously*," says Sunita. "They'll decide that themselves."
 
 ### Phase B · Close the door for good
 
@@ -469,7 +469,7 @@ quadrantChart
 
 **2. Keep less.**
 
-Mandira's team kept every application since 2020: 287,000 in total. "In case the child comes back," says Damayanti.
+Lisa's team kept every application since 2020: 287,000 in total. "In case the child comes back," says Sunita.
 
 They ask for each kind of data: who still uses it, and who demands that we keep it? Accepted applications belong to the schools. The others are deleted one year after the season, once the legal adviser has agreed. What stays: 64,000.
 
@@ -617,11 +617,11 @@ Settings drift. Someone needs something quickly on a Friday. So a policy refuses
 
 The brochure house has a written exception. Existing accounts aren't changed by `deny`. They show up as non-compliant until somebody repairs them. So begin with `audit`, count, repair, and switch to `deny` later. [Policy in depth](#az-governance-policy) explains the steps.
 
-Then there's a small robot of their own. Every hour, it tries to open private addresses from outside, without a sign-in and with an old link. It must always fail. If it succeeds once, Mandira's phone rings. It only visits their own accounts, with written permission.
+Then there's a small robot of their own. Every hour, it tries to open private addresses from outside, without a sign-in and with an old link. It must always fail. If it succeeds once, Lisa's phone rings. It only visits their own accounts, with written permission.
 
-> **Wait, why this?** Somnath asks: *"Why do we use links at all? Let the app fetch the file and hand it over. Then no link can escape!"*
+> **Wait, why this?** Rohan asks: *"Why do we use links at all? Let the app fetch the file and hand it over. Then no link can escape!"*
 >
-> **Reasons and costs** (Padmaja):
+> **Reasons and costs** (Ritu):
 > - He's right for small and very private files. The app can check each request, and write down who read what.
 > - But with links, large files don't flow through the app. In admission week, that's 900 gigabytes.
 > - *When handing over by the app is better:* health data, few readers, or a rule that every reading must be logged with a name.
@@ -728,35 +728,35 @@ The guard moves to another place: the **door in**. Before a data set is publishe
 
 **Tuesday, 1 September. Tala Chabi.**
 
-Mandira has come herself. She puts a small box on the table. Inside is the red shoe.
+Lisa has come herself. She puts a small box on the table. Inside is the red shoe.
 
 "We've emptied the lost property," she says. "I made a list, as you taught me. What is it, whose is it, until when do we keep it? We had 43 umbrellas, a trumpet and this shoe. The trumpet had an owner! She's a dentist now. She cried a little."
 
-"And the shoe?" asks Somnath.
+"And the shoe?" asks Rohan.
 
-"Nobody uses it. Nobody asks for it. No law tells me to keep it." Mandira smiles. "I couldn't throw it away. So I'm handing it over to you, with an owner and an end date."
+"Nobody uses it. Nobody asks for it. No law tells me to keep it." Lisa smiles. "I couldn't throw it away. So I'm handing it over to you, with an owner and an end date."
 
-A paper label hangs on the shoe. *Owner: Somnath. Class: harmless. Delete after: one year.*
+A paper label hangs on the shoe. *Owner: Rohan. Class: harmless. Delete after: one year.*
 
-Somnath is so proud that he forgets to be offended.
+Rohan is so proud that he forgets to be offended.
 
 He opens the red notebook. Under *genius in a hoodie* he writes: *There was nobody. The cupboard stood on the pavement, and the door had been open since before I had this job.* He thinks. "It's almost worse," he says. "I'd like to be angry with somebody."
 
-"That's why people invent the hoodie," says Damayanti.
+"That's why people invent the hoodie," says Sunita.
 
-Trivikram chooses the key for the board. It's a tiny one, from a letter box. Kalindi writes the label.
+Sanjay chooses the key for the board. It's a tiny one, from a letter box. Shweta writes the label.
 
 *"One small key for one small drawer. We never tried it on the big door."*
 
-Mandira looks at it for a long time. "The mother has written to me," she says. "She found the swimming certificate. It was in the shoe cupboard."
+Lisa looks at it for a long time. "The mother has written to me," she says. "She found the swimming certificate. It was in the shoe cupboard."
 
 At half past four, the telephone rings. A man speaks, and he keeps his voice low, as if someone could hear him.
 
-"Shrinivas Kamath, Godown Grid. We look after 85 grain stores. Somebody is changing our numbers at night." He stops. "The account belongs to a colleague. He left us in March. And now everybody here says that they always knew."
+"Robert, Godown Grid. We look after 85 grain stores. Somebody is changing our numbers at night." He stops. "The account belongs to a colleague. He left us in March. And now everybody here says that they always knew."
 
-Damayanti puts her tea down. "What do they know?" she asks.
+Sunita puts her tea down. "What do they know?" she asks.
 
-It's quiet on the line. "That," says Shrinivas, "is why I'm calling."
+It's quiet on the line. "That," says Robert, "is why I'm calling."
 
 **→ Next: [Case 9 · The colleague who left in March](#lock-c09)**
 

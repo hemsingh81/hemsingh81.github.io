@@ -39,11 +39,11 @@
     title: "The parcel that heard everything",
     cast: {
       maker: { name: "Clockmaker", color: "#ffd08a", voice: "bm_fable", like: /daniel|george|arthur/i, pitch: 0.8 },
-      narottam: { name: "Narottam, head of operations", color: "#8fc1ff", voice: "am_michael", like: /rishi|aman|alex/i, pitch: 0.95 },
-      gargi: { name: "Gargi, principal architect", color: "#7fe0d8", voice: "bf_emma", like: /tessa|moira|karen/i, pitch: 0.95 },
-      nachiket: { name: "Nachiket, junior architect", color: "#ffb08a", voice: "am_fenrir", like: /rishi|aman|alex/i, pitch: 1.3 },
-      lopamudra: { name: "Lopamudra, data architect", color: "#ff9fcb", voice: "af_bella", like: /karen|moira|samantha/i, pitch: 1.1 },
-      tukaram: { name: "Tukaram, operations lead", color: "#b9dda9", voice: "bm_george", like: /daniel|george|arthur/i, pitch: 1 },
+      narottam: { name: "John, head of operations", color: "#8fc1ff", voice: "am_michael", like: /rishi|aman|alex/i, pitch: 0.95 },
+      gargi: { name: "Sunita, principal architect", color: "#7fe0d8", voice: "bf_emma", like: /tessa|moira|karen/i, pitch: 0.95 },
+      nachiket: { name: "Rohan, junior architect", color: "#ffb08a", voice: "am_fenrir", like: /rishi|aman|alex/i, pitch: 1.3 },
+      lopamudra: { name: "Nisha, data architect", color: "#ff9fcb", voice: "af_bella", like: /karen|moira|samantha/i, pitch: 1.1 },
+      tukaram: { name: "Suresh, operations lead", color: "#b9dda9", voice: "bm_george", like: /daniel|george|arthur/i, pitch: 1 },
       parcel: { name: "The parcel", color: "#ffdf57", voice: "af_bella", like: /samantha|tessa|karen/i, pitch: 1.7 },
     },
     scenes: [

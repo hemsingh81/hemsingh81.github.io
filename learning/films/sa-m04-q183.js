@@ -27,7 +27,7 @@
         ] },
       { name: "The question", draw: (d) => room(d, `${book(d, "red", 430, 316, 0.95, "#a8392f", "Orders")}${hands(430, 320)}${d.sign("miss", 320, 72, "Missing: 2 hours of orders", { fill: "#22303c", ink: "#ffd54a", size: 22 })}`),
         lines: [
-          { say: "Tanay has an interview today. He has his uncle's order book with him.", do: (s) => s.cam(420, 270, 1.3) },
+          { say: "Rohan has an interview today. He has his uncle's order book with him.", do: (s) => s.cam(420, 270, 1.3) },
           { by: "madhavi", say: "A factory's website moves to the cloud during a problem. Later it moves back by itself, and two hours of orders are missing. Why?", cap: "A factory's website moves to the cloud during a problem. Later it moves back by itself, and 2 hours of orders are missing. Why?", gap: 0.8, do: (s) => { s.cam(300, 200, 1.15); s.show("miss"); } },
           { by: "tanay", say: "It moved back by itself? My uncle does that too.", gap: 0.8, do: (s) => { s.hide("miss"); s.cam(410, 240, 1.35); } },
         ] },

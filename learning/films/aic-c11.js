@@ -87,7 +87,7 @@
           ${[["p1", 320, 130], ["p2", 210, 270], ["p3", 430, 270]].map(([id, x, y]) => d.g(id, x, y, `<rect x="-24" y="-30" width="48" height="60" rx="5" fill="#fffdf6"/>${[-14, 0, 14].map((v) => `<path d="M-14 ${v}h28" stroke="#a9b2bd" stroke-width="5" stroke-linecap="round"/>`).join("")}`, { c: "h slow" })).join("")}
           ${d.rule("Reading isn't obeying.", "Your system must know that.")}`,
         lines: [
-          { say: "Arundhati checks fifty-seven thousand files. Three of them have a hidden order from a stranger.", cap: "Arundhati checks 57,200 files. 3 of them have a hidden order from a stranger.", gap: 0.6, do: (s) => { s.move("lamp", 480, 0); s.show("b1", "b2", "b3"); } },
+          { say: "Shweta checks fifty-seven thousand files. Three of them have a hidden order from a stranger.", cap: "Shweta checks 57,200 files. 3 of them have a hidden order from a stranger.", gap: 0.6, do: (s) => { s.move("lamp", 480, 0); s.show("b1", "b2", "b3"); } },
           { say: "They ask the tutor for the child's name, class and weak topics. For eleven children, that left the house.", cap: "They ask the tutor for the child's name, class and weak topics. For 11 children, that left the house.", gap: 0.9, do: (s) => { s.show("out", "card", "eleven"); s.move("card", 335, -14); } },
           { say: "Three things came together: private data, a stranger's text, and a way out.", gap: 0.8, do: (s) => { s.hide("out", "card", "eleven"); s.show("tri", "c1", "c2", "c3"); } },
           { say: "The model can't see who is speaking. For it, everything is just text.", gap: 0.8, do: (s) => { s.show("mid", "p1", "p2", "p3"); s.move("p1", 0, 34); s.move("p2", 40, -30); s.move("p3", -40, -30); } },

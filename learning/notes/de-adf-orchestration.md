@@ -86,13 +86,13 @@ This story shows a dashboard that was wrong while every status light was green. 
 
 ### Month 2, Monday 02:14: the failure nobody saw
 
-At 08:31 on Monday, Shubhangi stands at your desk. She holds her phone with the dashboard open. Every tile is green.
+At 08:31 on Monday, Anita stands at your desk. She holds her phone with the dashboard open. Every tile is green.
 
 "It says we have 1,400 coffee machines in Columbus," she says. "We have 300. Every light on this screen is green. So which light was supposed to be red?" You open the ADF monitor.
 
 It shows five hundred rows, and every one says **Succeeded**. This chapter answers her question.
 
-By month 2, the 6:00 AM crash from week 1 is fixed. **Dinesh Lokhande** wrote nightly cron scripts (jobs on a timer) years ago. They ran OmniRetail's reports for longer than anyone expected. Azure Data Factory has now replaced them.
+By month 2, the 6:00 AM crash from week 1 is fixed. **Rahul** wrote nightly cron scripts (jobs on a timer) years ago. They ran OmniRetail's reports for longer than anyone expected. Azure Data Factory has now replaced them.
 
 In month 1 the team fixed the `SELECT *` query that locked the database. They also put a Self-Hosted integration runtime in the distribution centre. This lets ADF reach the on-premises ERP (the business system in the company's own building) ([Chapter 2](#de-oltp-ingestion)).
 
@@ -110,15 +110,15 @@ Chapter 2 gave it two nodes for high availability (so one can fail safely). Nobo
 
 Nineteen ERP pipelines are in the middle of copying. Their Copy activities fail with a connection error. Their error steps run, write nineteen rows into `adf_error_log`, and succeed.
 
-The failure path succeeded. So ADF marks all nineteen **pipeline runs as Succeeded**. Dinesh had correctly set up an Azure Monitor alert for failed pipeline runs. It never fires. Nobody looks at `adf_error_log` at 2 a.m., or at 6 a.m., or ever.
+The failure path succeeded. So ADF marks all nineteen **pipeline runs as Succeeded**. Rahul had correctly set up an Azure Monitor alert for failed pipeline runs. It never fires. Nobody looks at `adf_error_log` at 2 a.m., or at 6 a.m., or ever.
 
 ### 06:00 to 08:20: the dashboard is wrong, not broken
 
-At 06:00 the gold refresh (building the final report tables) runs on time. It uses Sunday's inventory, because Monday's never arrived. At 07:00 **Shubhangi Nerurkar**'s dashboard for senior managers loads with no problem. No red tiles and no errors. But every number is one day old.
+At 06:00 the gold refresh (building the final report tables) runs on time. It uses Sunday's inventory, because Monday's never arrived. At 07:00 **Anita**'s dashboard for senior managers loads with no problem. No red tiles and no errors. But every number is one day old.
 
 At 08:20 a regional manager calls. The dashboard says 1,400 units of a coffee machine on offer are in the distribution centre. The warehouse floor says 300.
 
-Store managers have spent an hour ordering stock that had already shipped on Sunday. Shubhangi asks you a short question: "How did the platform know and not tell anyone?"
+Store managers have spent an hour ordering stock that had already shipped on Sunday. Anita asks you a short question: "How did the platform know and not tell anyone?"
 
 ### Tuesday 10:05: the backfill storm
 
@@ -133,7 +133,7 @@ ADF does exactly what it is told. Each trigger now has about 4,300 hourly window
 
 Every run opens a connection to the loyalty database on Azure Database for PostgreSQL flexible server. ADF puts the rest in a queue. But enough runs start to use up all the server's connections and keep its CPU at full load.
 
-At 10:35 the tills in the shops start to time out when they look up loyalty points. Customers cannot use their points. **Umesh Bendre** is the DBA (database administrator).
+At 10:35 the tills in the shops start to time out when they look up loyalty points. Customers cannot use their points. **Suresh** is the DBA (database administrator).
 
 He has feared exactly this since week 1. He ends database sessions by hand, then turns off all 64 triggers at 10:52. Thousands of windows stay in the triggers' queue. Someone must decide what to do with them.
 
@@ -151,7 +151,7 @@ timeline
     10.05 : 64 loyalty triggers restarted with a start time 180 days back
     10.20 : PostgreSQL connections exhausted and CPU pinned
     10.35 : In-store loyalty redemption times out
-    10.52 : Umesh disables every loyalty trigger
+    10.52 : Suresh disables every loyalty trigger
   section Wednesday
     09.00 : You count the pipelines, datasets and triggers
   section Thursday
@@ -162,7 +162,7 @@ timeline
 
 ### Wednesday: counting what you own
 
-On Wednesday you list everything in the factory with **Vrushali Dandekar**, the data platform lead.
+On Wednesday you list everything in the factory with **Nisha**, the data platform lead.
 
 ```mermaid
 pie title The 500 hard-coded ADF pipelines in month 2, by source
@@ -196,7 +196,7 @@ If that environment breaks, you cannot create a new one.
 
 ### What the review found
 
-On Friday you hold a blameless review (find the cause, do not blame a person) with **Bharat Ketkar**, the Chief Data Officer. You open it like this: "The contractor did what the template taught. Dinesh set up the failure alert correctly. The system let one bad pattern be copied 500 times. It also let one trigger reload ask the database for 276,000 runs. We are fixing the system."
+On Friday you hold a blameless review (find the cause, do not blame a person) with **Vikram**, the Chief Data Officer. You open it like this: "The contractor did what the template taught. Rahul set up the failure alert correctly. The system let one bad pattern be copied 500 times. It also let one trigger reload ask the database for 276,000 runs. We are fixing the system."
 
 The findings become the design goals for this chapter:
 
@@ -532,7 +532,7 @@ The fixed pattern is "log, then fail again". The failure path writes its log row
 | Run status | **Succeeded** | **Failed**, error code `INGEST_TABLE_FAILED` |
 | Metric alert on failed runs | Silent | Fires once per master run |
 | Watermark | Untouched | Untouched |
-| What Shubhangi hears by 07:00 | Nothing. A green dashboard with day-old stock | That the ERP owner got an alert at about 02:20 and the reload is running |
+| What Anita hears by 07:00 | Nothing. A green dashboard with day-old stock | That the ERP owner got an alert at about 02:20 and the reload is running |
 
 This is the full documented rule:
 
@@ -557,7 +557,7 @@ The Fail activity is still useful. It gives a clear message and error code. And 
 >
 > <details><summary>Answer</summary>
 >
-> No. With both paths, the failed Copy leaves the success step **skipped**. For a skipped leaf, the documented rule checks its parent. The parent (the Copy) failed, so the run is marked Failed and Dinesh's alert fires. The template had only a failure path after the Copy. So the log step was the only leaf, and its success decided the run.
+> No. With both paths, the failed Copy leaves the success step **skipped**. For a skipped leaf, the documented rule checks its parent. The parent (the Copy) failed, so the run is marked Failed and Rahul's alert fires. The template had only a failure path after the Copy. So the log step was the only leaf, and its success decided the run.
 >
 > </details>
 
@@ -621,7 +621,7 @@ Month 2's fixes for the SHIR are simple and a bit boring, which is good:
 - With one node down for patching, 8 slots remain. That is still enough for the 6 copies, so the batch finishes late but does not fail.
 - With both nodes patched together, there are 0 slots while they restart, and every running copy fails.
 
-Umesh's worst case is 6 ERP queries at once. All numbers are OmniRetail's settings from the throttling table below. The timings are illustrative.
+Suresh's worst case is 6 ERP queries at once. All numbers are OmniRetail's settings from the throttling table below. The timings are illustrative.
 
 > **Limit check:** two SHIR nodes give high availability for *new* work, not for work already running. If a node dies during a copy, that copy fails and must be retried. It does not move to the other node. The SHIR's speed is also limited by its own CPU, memory and network. So adding DIUs in the Copy settings does nothing for a SHIR copy.
 
@@ -759,11 +759,11 @@ gantt
 
 *A limited backfill takes more hours, but puts much less load on the source. The spare capacity of the source database sets the speed, not ADF's maximum values.*
 
-> **Mini-challenge:** Umesh says the loyalty replica (read-only copy) can take 40 queries at once. Vrushali wants a faster backfill. She suggests raising the backfill trigger's `maxConcurrency` from 4 to 8, with ForEach `batchCount` 8 and reads split two ways. Do you approve or reject?
+> **Mini-challenge:** Suresh says the loyalty replica (read-only copy) can take 40 queries at once. Nisha wants a faster backfill. She suggests raising the backfill trigger's `maxConcurrency` from 4 to 8, with ForEach `batchCount` 8 and reads split two ways. Do you approve or reject?
 >
 > <details><summary>Answer</summary>
 >
-> Reject it as it is. 8 windows × 8 tables × 2 parts = 128 queries at once. That is more than three times Umesh's limit. Choices that stay under 40:
+> Reject it as it is. 8 windows × 8 tables × 2 parts = 128 queries at once. That is more than three times Suresh's limit. Choices that stay under 40:
 >
 > - `maxConcurrency` 4 with `batchCount` 5 and no splitting (20 queries);
 > - or `maxConcurrency` 2 with `batchCount` 8 and two-way reads (32 queries).
@@ -783,7 +783,7 @@ You must limit **every layer**, because the parallel counts multiply:
 | Runtime | SHIR concurrent jobs per node | 8 per node |
 | Source | Read-only copy, connection limits, resource limits | Loyalty reads go to a read replica |
 
-Multiply the values in the right-hand column to get the real worst case: 4 windows × 8 tables × parallel reads per table. If the result is more than Umesh says the source can take, change one of the numbers before the backfill starts.
+Multiply the values in the right-hand column to get the real worst case: 4 windows × 8 tables × parallel reads per table. If the result is more than Suresh says the source can take, change one of the numbers before the backfill starts.
 
 **A worked example: checking Tuesday's numbers.**
 
@@ -793,7 +793,7 @@ Multiply the values in the right-hand column to get the real worst case: 4 windo
 
 The limited design has **one** backfill trigger for the whole loyalty batch group, not 64. So the worst case is 4 windows × 8 tables = 32 copies at once, or 64 if each copy splits its read in two.
 
-Umesh says his read replica can easily take this (his estimate), so the backfill runs. Peak connections fall 100 times, for a few more hours of running.
+Suresh says his read replica can easily take this (his estimate), so the backfill runs. Peak connections fall 100 times, for a few more hours of running.
 
 > **Limit check:** throttling limits the *speed*, not the *total*. 276,000 hourly windows are still 276,000 pipeline runs of activity runs, at any level of parallel work. Where you can, use bigger windows on the backfill trigger (daily, or one window per month). This cuts the number of runs by 24 times or more, and the source does not work harder.
 
@@ -863,9 +863,9 @@ The numbers here are documented limits at the time of writing. Check the current
 - Mapping Data Flow cluster time;
 - pipelines that are not in use.
 
-The framework has fewer pipelines but more activity runs per table. So Swati Mhatre, the FinOps analyst (FinOps means managing cloud cost), tracks the cost per table loaded. The wider FinOps topic is in [Chapter 8](#de-quality-governance) and in the [FinOps chapter](#ea-finops) of the Enterprise Architecture track.
+The framework has fewer pipelines but more activity runs per table. So Seema, the FinOps analyst (FinOps means managing cloud cost), tracks the cost per table loaded. The wider FinOps topic is in [Chapter 8](#de-quality-governance) and in the [FinOps chapter](#ea-finops) of the Enterprise Architecture track.
 
-> **Mini-challenge:** Swati sees an Until loop in one SaaS child pipeline. It checks an export API with a 1-second Wait and a 2-hour time limit. The export usually takes 40 minutes. About how many activity runs does one export use, and what would you change?
+> **Mini-challenge:** Seema sees an Until loop in one SaaS child pipeline. It checks an export API with a 1-second Wait and a 2-hour time limit. The export usually takes 40 minutes. About how many activity runs does one export use, and what would you change?
 >
 > <details><summary>Answer</summary>
 >
@@ -1092,7 +1092,7 @@ Fourteen DAGs, two answers, no Airflow.
 
 > **Watch out!** "Let's put everything in one orchestrator" sounds neat but usually is not. Use one orchestrator **per layer**, with **hand-offs through data** (a file lands, a table updates). This is better than one orchestrator that must reach into every system with logins and polling loops.
 
-> **Mini-challenge:** Abhay's chatbot team needs a nightly job. It reads the gold product table in Databricks, calls an embedding API (turns text into numbers), and writes to a vector index (a search index over those numbers). Every step is a Databricks notebook. A colleague wants to add it to ADF "so everything is in one monitor". Which orchestrator do you use, and what one risk do you check?
+> **Mini-challenge:** Nikhil's chatbot team needs a nightly job. It reads the gold product table in Databricks, calls an embedding API (turns text into numbers), and writes to a vector index (a search index over those numbers). Every step is a Databricks notebook. A colleague wants to add it to ADF "so everything is in one monitor". Which orchestrator do you use, and what one risk do you check?
 >
 > <details><summary>Answer</summary>
 >
@@ -2020,7 +2020,7 @@ Observability means seeing what a system is doing. The full topic is in the [Obs
 }
 ```
 
-Three choices control the storm: **daily** windows (180 runs, not 4,320), **`maxConcurrency` 4**, and `batchCount` 8 against a **read replica**. Umesh approves the numbers first. If the replica falls behind, he stops the trigger. Windows that already succeeded stay succeeded.
+Three choices control the storm: **daily** windows (180 runs, not 4,320), **`maxConcurrency` 4**, and `batchCount` 8 against a **read replica**. Suresh approves the numbers first. If the replica falls behind, he stops the trigger. Windows that already succeeded stay succeeded.
 
 **Storage event** for the SaaS partner files:
 

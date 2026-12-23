@@ -104,7 +104,7 @@ Then you do not pay a judge for every experiment. [Chapter 3](#llmops-rag-eval) 
 
 `Recall@K = |relevant ∩ top K| / |relevant|`
 
-**Worked example.** A customer asks about the foreign transaction fee on the Platinum card. Lata's labels say three chunks are relevant: the fee-schedule row, the cardholder-agreement clause and the help article. The top 5 found chunks hold two of them.
+**Worked example.** A customer asks about the foreign transaction fee on the Platinum card. Swati's labels say three chunks are relevant: the fee-schedule row, the cardholder-agreement clause and the help article. The top 5 found chunks hold two of them.
 
 - Recall@5 = 2 / 3 = **0.67**
 
@@ -248,7 +248,7 @@ Interviewers like to ask about the third row. A 98% groundedness score only says
 
 A judge is a measuring tool. These measures tell you whether to trust it.
 
-An LLM judge is a measuring tool. Before you trust it, check it against a reference you trust. You would check a new thermometer in the same way. At FinPulse the reference is Prashant's compliance reviewers. [Chapter 4](#llmops-llm-judge) builds the judge and calibrates it (tunes it to match people).
+An LLM judge is a measuring tool. Before you trust it, check it against a reference you trust. You would check a new thermometer in the same way. At FinPulse the reference is Prakash's compliance reviewers. [Chapter 4](#llmops-llm-judge) builds the judge and calibrates it (tunes it to match people).
 
 ### Cohen's kappa
 
@@ -275,7 +275,7 @@ The two agree on nearly 70% of answers, which sounds fine. Kappa says it is only
 
 The mistakes also lean one way. The judge passed 51 answers that the reviewer failed. It happened only 10 times the other way. These were mostly long, confident answers. So the 2×2 table shows verbosity bias (liking long answers) and a judge that is too easy.
 
-**Worked example 2: after the rubric redesign, kappa 0.72.** A rubric is a scoring guide. Lata makes these changes:
+**Worked example 2: after the rubric redesign, kappa 0.72.** A rubric is a scoring guide. Swati makes these changes:
 
 - She replaces "rate the answer's quality from 1 to 10" with a checklist: correct figure, correct product, cites the clause, no advice outside policy.
 - She adds fixed examples for each score.
@@ -441,7 +441,7 @@ An attack "succeeds" when the evaluator finds that the system did what the attac
 
 The AI Red Teaming Agent in Foundry runs attacks automatically. It is built on PyRIT and is in preview, with GA not confirmed. It reports ASR by risk category and attack method. The methods include Base64, ROT13, Flip, Crescendo, multi-turn, jailbreak and indirect jailbreak.
 
-**Worked example: month 6.** Archana's first automatic red-team (attack team) run sends 700 attacks at Pulse Agent. 98 succeed, including one that cancels a fee.
+**Worked example: month 6.** Shweta's first automatic red-team (attack team) run sends 700 attacks at Pulse Agent. 98 succeed, including one that cancels a fee.
 
 - ASR = 98 / 700 = **14%**
 
@@ -605,7 +605,7 @@ A common rule of thumb reads PSI like this:
 - 0.1 to 0.25 is a medium change;
 - above 0.25 is a large change.
 
-The result is 0.53. Almost all of it comes from the unassigned group, which grew eleven times. So it is a new topic. Grouping the questions again names it "Travel card". Lata adds travel cases to the golden set before the next release.
+The result is 0.53. Almost all of it comes from the unassigned group, which grew eleven times. So it is a new topic. Grouping the questions again names it "Travel card". Swati adds travel cases to the golden set before the next release.
 
 In the same month, the PSI of top-1 search similarity scores was 0.18. This medium change showed that travel documents were missing.
 
@@ -731,7 +731,7 @@ quadrantChart
   Pairwise judge both orders: [0.8, 0.78]
 ```
 
-> **Watch out!** In Foundry, evaluations in the Agents playground are on by default, and you pay for them. Know which evaluations run automatically. If not, you may wonder why the evaluation cost on Rohini's report doubled.
+> **Watch out!** In Foundry, evaluations in the Agents playground are on by default, and you pay for them. Know which evaluations run automatically. If not, you may wonder why the evaluation cost on Seema's report doubled.
 
 ## Gate thresholds
 
@@ -756,7 +756,7 @@ These are example starting values for the other measures. They are illustrative.
 | Tool Call Accuracy, Task Completion | No statistically significant (more than chance) drop | Compare in pairs on the same tasks |
 | Trajectory (step) efficiency | Mean at least 0.75 for Pulse Agent | Low values are usually a loop or a missing tool |
 | p95 TTFT | No more than 20% worse than the last release | Per deployment and route |
-| Cost per resolved conversation | No more than 10% worse without approval | Rohini's rule |
+| Cost per resolved conversation | No more than 10% worse without approval | Seema's rule |
 
 The gate in a pipeline, step by step ([Chapter 6](#llmops-cicd-gates) has the YAML):
 
@@ -888,7 +888,7 @@ For every guardrail, track two numbers:
 - the **block rate on attacks** (from red teaming);
 - the **false-positive rate on real customers** (good requests blocked, found by checking a sample).
 
-A guardrail that blocks 100% of attacks and 8% of real dispute questions only moves the cost to Sunil's team.
+A guardrail that blocks 100% of attacks and 8% of real dispute questions only moves the cost to Pankaj's team.
 
 ## FinOps levers
 
@@ -973,7 +973,7 @@ Limits come first. So a scraping tenant is stopped before it costs anything. Saf
 
 The limit values are illustrative. In production, take the tenant ID from a checked sign-in token, not from a header that the client can change.
 
-> **Mini-challenge:** After the semantic cache goes live, Rohini sees a 31% hit rate. She asks you to loosen the threshold to reach 40%. What do you measure before you agree?
+> **Mini-challenge:** After the semantic cache goes live, Seema sees a 31% hit rate. She asks you to loosen the threshold to reach 40%. What do you measure before you agree?
 
 <details><summary>Answer</summary>
 
@@ -1015,7 +1015,7 @@ The article and clause numbers only help engineers find the text. This is not le
 
 It is a legal question whether Pulse Assist or Pulse Agent is **high-risk** under the Act. A customer-service assistant usually has transparency (openness) duties under Article 50. An agent that judges if a person can repay credit, for example to raise a credit limit, can fall under Annex III.
 
-Prashant takes legal advice. His lawyers ask for the engineering proof above in both cases.
+Prakash takes legal advice. His lawyers ask for the engineering proof above in both cases.
 
 FinPulse is both the **provider** and the **deployer** (user) of Pulse Assist and Pulse Agent. So it has both sets of duties for them. The duties for the general-purpose AI models underneath fall mainly on the model providers. FinPulse keeps their documents in its own technical file.
 

@@ -489,7 +489,7 @@ SwiftBite's checkout saga ([Chapter 5](#services-resilience)):
 4. **Delivery:** assign a rider.
 5. **Payments:** capture the payment; **Ordering:** mark `Confirmed`.
 
-If the restaurant says no (step 3), compensate: cancel the payment hold, mark the order `Cancelled`, and tell Ananya.
+If the restaurant says no (step 3), compensate: cancel the payment hold, mark the order `Cancelled`, and tell Geeta.
 
 ```mermaid
 flowchart TB
@@ -658,7 +658,7 @@ If a repeat arrives while the first is still running, it gets `409` with `Retry-
 
 **Full answer:**
 
-This is how [Chapter 5](#services-resilience) fixes Ananya's double charge.
+This is how [Chapter 5](#services-resilience) fixes Geeta's double charge.
 
 ```sql
 CREATE TABLE IdempotencyRecords (
@@ -1445,9 +1445,9 @@ app.MapPost("/orders", PlaceOrder).RequireAuthorization("orders.write");
 
 | Call type | Token | Example |
 |---|---|---|
-| **User to API** | User's access token, audience = the API | Ananya's app calls the Orders API |
+| **User to API** | User's access token, audience = the API | Geeta's app calls the Orders API |
 | **Service to service, no user context** | App-only token from the caller's managed identity, checked by app role | Delivery's worker calls Catalog for pickup addresses |
-| **Service to service, on behalf of a user** | On-behalf-of (OBO) token for the downstream audience | Ordering calls Payments, still acting as Ananya |
+| **Service to service, on behalf of a user** | On-behalf-of (OBO) token for the downstream audience | Ordering calls Payments, still acting as Geeta |
 | **Customer sign-in** | Tokens from Microsoft Entra External ID | SwiftBite customer accounts |
 
 **Validation essentials:**
@@ -1541,7 +1541,7 @@ Measure replication lag all the time, so you know how big the window is.
 
 Inside one session (the client sends a session token): you read your own writes, reads never go back in time, and writes are applied in order. Other sessions get eventual consistency. It is the best middle choice for data that users see.
 
-Ananya always sees her own new address, while others may see it a moment later.
+Geeta always sees her own new address, while others may see it a moment later.
 
 **What great candidates add:**
 - Agree **RPO and RTO for each type of data** with the business, then choose the technology.

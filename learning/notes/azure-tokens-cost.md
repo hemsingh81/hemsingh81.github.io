@@ -57,7 +57,7 @@ This page shows you how to:
 
 This story shows a bill that was three times bigger than expected, with no new users.
 
-It is the first working day of the month, 08:40. Nandini opens an email from Cost Management. Its subject is "Forecast: 312% of budget".
+It is the first working day of the month, 08:40. Kavya opens an email from Cost Management. Its subject is "Forecast: 312% of budget".
 
 She forwards it to the team with one line. It says: "Before I take this to the managers, tell me what we bought." It is the AirPure team's first month in production. The pilot cost almost nothing.
 
@@ -100,7 +100,7 @@ The taxi example fails in one way: a taxi has one price. Tokens have several (Pa
 
 > **Boundary check:** "4 characters per token" works for normal English text. Order numbers, JSON, code, web addresses and long numbers usually need more tokens per character. This is because the tokenizer has seen fewer of them as whole words.
 
-> **Mini-challenge:** Priya's next email is 300 English words. About how many input tokens is that? What is the only way to know exactly?
+> **Mini-challenge:** Geeta's next email is 300 English words. About how many input tokens is that? What is the only way to know exactly?
 
 <details><summary>Answer</summary>
 
@@ -172,7 +172,7 @@ def estimate_chat_tokens(messages, enc, per_message=3, reply_priming=3):
 
 > **Aha!** The **only** count that matters is `usage.prompt_tokens` in a real response. Your estimate is for planning. The response is the truth. Log it on every call ([Calling the model](#azure-api-calls)).
 
-**A real-life worked example.** The agent's 18 tool definitions are about 100 tokens each on average (illustrative). That is 1,800 tokens on every call. Over the four rounds of [Example 3](#azure-tokens-cost/h-example-3-an-agent-with-three-tool-calls), that is 7,200 input tokens used only to describe tools. The agent never uses most of them for Priya's ticket. If you show only the three tools that apply, this falls to 1,200.
+**A real-life worked example.** The agent's 18 tool definitions are about 100 tokens each on average (illustrative). That is 1,800 tokens on every call. Over the four rounds of [Example 3](#azure-tokens-cost/h-example-3-an-agent-with-three-tool-calls), that is 7,200 input tokens used only to describe tools. The agent never uses most of them for Geeta's ticket. If you show only the three tools that apply, this falls to 1,200.
 
 ## Part 2: Every kind of token on your bill
 
@@ -376,7 +376,7 @@ Every cost question on this page is these four steps.
 
 ```plaintext
 System rules + schema   1,500 tokens   (stable, cacheable prefix)
-Priya's ticket            300 tokens   (variable, last)
+Geeta's ticket            300 tokens   (variable, last)
 Output (the form)         250 tokens
 
 First call of the day (no cache):
@@ -623,7 +623,7 @@ quadrantChart
 
 > **Aha!** The cheapest token is the one you never send. The second cheapest is the one the cache has already stored. The most expensive is the one that a big model writes and nobody reads.
 
-> **Boundary check:** every lever costs you something: quality, speed, fresh data or control. Judge each one by **cost per correct answer** on your eval set, not cost per call. A cheaper model that sends twice as many tickets back to Sameer is not cheaper.
+> **Boundary check:** every lever costs you something: quality, speed, fresh data or control. Judge each one by **cost per correct answer** on your eval set, not cost per call. A cheaper model that sends twice as many tickets back to Pankaj is not cheaper.
 
 > **Mini-challenge:** from the five leaks at the start of this page, which two levers do you use first? Which leak needs no lever at all?
 
@@ -827,7 +827,7 @@ Output. Keep schemas tight: enums, short fields, no unused or chatty fields.
 
 </details>
 
-6. Nandini's budget email says 312%. Which two numbers do you pull first?
+6. Kavya's budget email says 312%. Which two numbers do you pull first?
 
 <details><summary>Answer</summary>
 

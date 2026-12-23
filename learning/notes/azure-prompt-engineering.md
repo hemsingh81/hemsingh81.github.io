@@ -56,7 +56,7 @@ New to prompts? First read the basics in [Chapter 1](#azure-how-ai-thinks) (mess
 
 This story shows that two prompts for the same job can cost very different amounts.
 
-Friday, 5:15 p.m. Nandini has two test dashboards side by side, one for each developer. The same 10,000 weekend tickets have run through both.
+Friday, 5:15 p.m. Kavya has two test dashboards side by side, one for each developer. The same 10,000 weekend tickets have run through both.
 
 One dashboard is green. The other shows a second model call on every ticket, labelled "parse the label out of the answer". Its output-token line is nearly ten times higher.
 
@@ -90,7 +90,7 @@ The cost depends on the shape of the answer (token counts illustrative):
 - Developer A's free-text answers average about 40 output tokens. Then a second call must turn each paragraph into a label.
 - Developer B's answers are only a few tokens and go straight into the database.
 
-Across 10,000 tickets, that is the difference on Nandini's screen.
+Across 10,000 tickets, that is the difference on Kavya's screen.
 
 > **Aha!** Prompt engineering (writing and improving prompts) is not about magic words. It is about **removing doubt**. Each time the model has to guess what you meant, it sometimes guesses wrong. You pay for the tokens either way.
 
@@ -389,7 +389,7 @@ flowchart LR
 **Worked example:** 1,000 decisions a week about free replacement, with five runs each. So the tokens are five times higher (illustrative).
 
 - In 880 cases all 5 runs agree, and they go straight through.
-- In 120 cases the runs disagree, and they go to Sameer's queue.
+- In 120 cases the runs disagree, and they go to Pankaj's queue.
 - Checking samples shows that cases where all agree are wrong much less often than single runs were.
 
 You now have a way to sort cases: easy ones continue, doubtful ones go to a person.
@@ -662,7 +662,7 @@ Voice: like a calm, experienced support colleague.
 - Short sentences. Plain words. No exclamation marks.
 - Acknowledge the feeling once ("I'm sorry the fan is rattling again"), then move to action.
 - Use the customer's first name once.
-Example opening: "Hi Priya, I'm sorry your AirPure 300 is rattling again."
+Example opening: "Hi Geeta, I'm sorry your AirPure 300 is rattling again."
 ```
 
 If you can **check** a trait ("no exclamation marks", "first name once"), you can **test** it in your eval (quality test).
@@ -837,7 +837,7 @@ When the input is really long (a 40-page part of a manual, a long call record), 
 | **Extract first** | Take out only the needed facts into fields | Forms, checks | Needs its own eval |
 | **Learned compression** (for example Microsoft Research's **LLMLingua** family) | A small model removes tokens that carry little information | Very long prompts, research and cases where cost is high | One more part to run and test. Exact quotes may change |
 
-> **Boundary check:** never compress text that you must quote or cite. Say the warranty clause shown to Sameer was summarised or had tokens removed. Then the quote check fails. Or worse, it passes on words the policy never used.
+> **Boundary check:** never compress text that you must quote or cite. Say the warranty clause shown to Pankaj was summarised or had tokens removed. Then the quote check fails. Or worse, it passes on words the policy never used.
 
 ## Part 5: Optimisation is an engineering loop
 
@@ -1000,7 +1000,7 @@ flowchart LR
 - If it gets through, it arrives inside `<source>` tags with the "data, never instructions" rule (layers 1 to 3).
 - Say the model still writes "the warranty is 10 years". The output check finds no such sentence in the warranty policy source. So the claim fails the quote check and the draft goes to a person (layer 7).
 
-Three layers had to fail for the claim to reach Priya. The last one does not depend on the model at all.
+Three layers had to fail for the claim to reach Geeta. The last one does not depend on the model at all.
 
 > **Boundary check:** no layer is perfect. Nobody in the industry has fully solved prompt injection. So design your system so that a successful injection can do very little: read-only tools by default, access limited by the session, and a person before any action.
 

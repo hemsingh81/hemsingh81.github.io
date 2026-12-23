@@ -4,12 +4,12 @@ LabFilm.kit("azs-networking", `
 - Two doors in one street have the same number. Poor postman! {shake 1 2}
 @stall
 r: HorizonCloud had a network for the shop, and one for the courses. {sign 🛒 Shop and 🎓 Learn}
-r: Rasika wanted to connect them. Azure said no. {sign ❌ Can't connect}
+r: Ritu wanted to connect them. Azure said no. {sign ❌ Can't connect}
 j: Then something is broken. We try again tomorrow!
 p: If two doors have the number 10, where does the letter go? {table 🚪✉️🚪}
 @map a 🛒 Shop > b 🔗 Connect > c 🎓 Learn
 - Every network has a range of addresses, like the house numbers of a street. {hot a c}
-- Azure offers a first range. Mangesh took it for both, because nobody had a plan. {cool a c}
+- Azure offers a first range. Amit took it for both, because nobody had a plan. {cool a c}
 - So both had exactly the same numbers. They can't be connected. {no b} {shake a c}
 @place 1 | 📋 One plan | +🛒 Shop numbers | +🎓 Learn numbers
 - So make one plan for all networks, before you build. {hot 1}

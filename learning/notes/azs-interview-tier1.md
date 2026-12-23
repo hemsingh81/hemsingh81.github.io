@@ -23,9 +23,9 @@ This is part 1 of the interview questions for the Azure Services Field Guide. It
 
 Every answer follows HorizonCloud. This is a UK and EU company, and you joined it as principal (most senior) Azure architect. It is building three products from nothing: Horizon Shop (online shop), Horizon Learn (video learning) and Horizon Insights (data analysis with an AI assistant).
 
-Mangesh Ingle, a developer, built the first versions. He chose whatever worked first in the portal (the Azure website). There were no standards yet, so nobody blames him.
+Amit, a developer, built the first versions. He chose whatever worked first in the portal (the Azure website). There were no standards yet, so nobody blames him.
 
-Rasika Patwardhan, the cloud platform lead, now owns the service standards. She uses these sixteen questions to check that new hires can write those standards.
+Ritu, the cloud platform lead, now owns the service standards. She uses these sixteen questions to check that new hires can write those standards.
 
 The questions cover:
 
@@ -118,15 +118,15 @@ For a VM, use an availability zone or a scale set (a group of VMs), and no publi
 
 Here is a simple comparison. App Service is a **hotel room**. You bring your bags (your code), and the hotel handles the water, cleaning and security. A VM is **renting an empty flat**. You can break down walls, but you must also repair the boiler.
 
-**HorizonCloud's month-1 story.** Mangesh needed the Horizon Shop storefront API to be live in one week. He created a Windows VM and installed IIS (the Windows web server). He copied the build (the compiled app) over RDP (remote desktop) and opened port 3389 to the internet "just for now".
+**HorizonCloud's month-1 story.** Amit needed the Horizon Shop storefront API to be live in one week. He created a Windows VM and installed IIS (the Windows web server). He copied the build (the compiled app) over RDP (remote desktop) and opened port 3389 to the internet "just for now".
 
 It worked. Then three things happened in the same two weeks:
 
 - a monthly patch restart took the shop offline for eleven minutes, because there was only one VM;
-- Sanika Barve, the security engineer, found 40,000 failed RDP logins in one week;
-- Kaustubh Dhavale, the CTO, asked for a blue-green release (switch between an old and a new copy), and nobody knew how to do that with one VM.
+- Shweta, the security engineer, found 40,000 failed RDP logins in one week;
+- Vikram, the CTO, asked for a blue-green release (switch between an old and a new copy), and nobody knew how to do that with one VM.
 
-In month 3, Rasika moved it to App Service in one afternoon. The code did not change.
+In month 3, Ritu moved it to App Service in one afternoon. The code did not change.
 
 ```mermaid
 flowchart TB
@@ -225,7 +225,7 @@ resource app 'Microsoft.Web/sites@2024-04-01' = {
 - Opening RDP or SSH (remote login) to the internet, with a strong password as the only protection.
 - Running one App Service instance in production "because the SLA (promised uptime) covers it".
 
-**Interviewer follow-up:** *Mangesh asks a question. "Why can't I keep the VM's public IP, and add an NSG rule that allows RDP only from my home IP?" What do you say?*
+**Interviewer follow-up:** *Amit asks a question. "Why can't I keep the VM's public IP, and add an NSG rule that allows RDP only from my home IP?" What do you say?*
 
 **Answer:** It is better than open to everyone. But home IPs change. Then someone makes the rule wider "for a short time" and never makes it narrow again.
 
@@ -260,12 +260,12 @@ Here is a simple comparison. Functions are **taxis**. Consumption is like stoppi
 
 Premium is a taxi company that keeps two cars waiting at your door. Dedicated is owning the car. Flex Consumption is a ride app: you can pay to keep one car near you, and still get many cars when needed.
 
-**HorizonCloud's month-2 story.** Mangesh built the "order placed" function on Linux Consumption, because an old tutorial used it as the default. It worked for a few weeks. Then two problems appeared:
+**HorizonCloud's month-2 story.** Amit built the "order placed" function on Linux Consumption, because an old tutorial used it as the default. It worked for a few weeks. Then two problems appeared:
 
 - the first order after a quiet time took several seconds, while a new instance started (a cold start);
-- Sanika put the order database behind a Private Endpoint (a private network address), and then the function could not reach it. Linux Consumption has no VNet integration.
+- Shweta put the order database behind a Private Endpoint (a private network address), and then the function could not reach it. Linux Consumption has no VNet integration.
 
-Rasika moved it to Flex Consumption with one always-ready instance and VNet integration. Then she added a rule to the standards: **no new Linux Consumption apps**.
+Ritu moved it to Flex Consumption with one always-ready instance and VNet integration. Then she added a rule to the standards: **no new Linux Consumption apps**.
 
 | Plan | Scale | Cold start | VNet | Best for |
 |---|---|---|---|---|
@@ -357,7 +357,7 @@ resource orders 'Microsoft.Web/sites@2024-04-01' = {
 - Putting the storage account key in `AzureWebJobsStorage` when a managed identity works.
 - Choosing Linux Consumption for a new app in 2026.
 
-**Interviewer follow-up:** *Kaustubh asks: "Why not use Premium everywhere to stop cold starts?"*
+**Interviewer follow-up:** *Vikram asks: "Why not use Premium everywhere to stop cold starts?"*
 
 **Answer:** Premium always bills for at least one instance per plan, even at 3 a.m. With many small functions, you pay for capacity that does nothing. Use Flex Consumption with always-ready instances only on the busy trigger.
 
@@ -396,7 +396,7 @@ A workload-profiles environment has two styles of plan: **Consumption** (pay for
 
 Here is a simple comparison. ACA is a **serviced apartment**. The building, lifts and cleaning are done for you (the Kubernetes cluster). You choose the furniture (your containers) and how many rooms you need tonight (replicas).
 
-**HorizonCloud's month-4 story.** Horizon Shop's catalogue API and its order worker (background program) already ran in containers. Mangesh asked for an AKS cluster (Azure's managed Kubernetes). Rasika asked one question: "Who will upgrade the cluster every few months?" Nobody had the time.
+**HorizonCloud's month-4 story.** Horizon Shop's catalogue API and its order worker (background program) already ran in containers. Amit asked for an AKS cluster (Azure's managed Kubernetes). Ritu asked one question: "Who will upgrade the cluster every few months?" Nobody had the time.
 
 So both went on ACA, in the shared environment `cae-horizon-prod-uks`. The order worker scales on the length of the Service Bus queue. The API scales on HTTP requests and keeps two replicas warm (running and ready).
 
@@ -484,7 +484,7 @@ resource worker 'Microsoft.App/containerApps@2025-01-01' = {   // shape only: ch
 - No `maxReplicas` on an app driven by a queue.
 - Saving the registry admin password as an app secret.
 
-**Interviewer follow-up:** *Manasi wants to run a small open-weight model (a model you can download) for Horizon Insights on a GPU, but only in working hours. Is ACA a good fit?*
+**Interviewer follow-up:** *Nisha wants to run a small open-weight model (a model you can download) for Horizon Insights on a GPU, but only in working hours. Is ACA a good fit?*
 
 **Answer:** Yes, it fits uneven AI request load (inference) well. Serverless GPUs on a Consumption GPU profile scale to zero and bill per second. So nights and weekends cost nothing.
 
@@ -496,7 +496,7 @@ Check that GPUs are available in your region before you promise anything.
 
 **Answer:** These choices shape the infrastructure under the environment. Azure does not change a running environment from one shape to another. If you start with a public environment without zones, the fix later is a new environment and a new deployment.
 
-That is why Rasika's standard says: from day one, every production environment is connected to a VNet and zone redundant.
+That is why Ritu's standard says: from day one, every production environment is connected to a VNet and zone redundant.
 
 ---
 
@@ -522,7 +522,7 @@ Rules are checked by **priority** (lowest number first). Every NSG has default r
 
 Here is a simple comparison. A VNet is the **private phone network of an office building**. Subnets are floors. NSGs are the **receptionists on each floor** with a list: "deliveries from the post room are fine, nobody from the street goes to finance".
 
-**HorizonCloud's month-1 story.** Mangesh created a VNet with the portal's default range `10.0.0.0/16` and one subnet, `default`, which held everything. In month 2, your first week, Rasika needed to peer it with Horizon Learn's VNet, which was also `10.0.0.0/16`.
+**HorizonCloud's month-1 story.** Amit created a VNet with the portal's default range `10.0.0.0/16` and one subnet, `default`, which held everything. In month 2, your first week, Ritu needed to peer it with Horizon Learn's VNet, which was also `10.0.0.0/16`.
 
 Peering does not allow ranges that overlap, so one VNet had to be built again. That is why IP planning is a decision you cannot undo.
 
@@ -564,7 +564,7 @@ flowchart TB
 | NSGs | One per subnet. Block by default, allow by service tag or ASG, no "any to any" rules | Separates parts inside the spoke. |
 | Logging | VNet flow logs (records of traffic) to a storage account, and Traffic Analytics | Proof for audits and for looking into incidents. Check the current docs for when NSG flow logs retire. |
 | Outbound | Private subnets (`defaultOutboundAccess=false` is the default for new VNets). NAT Gateway or a hub firewall for outgoing traffic | Clear outgoing IPs that you can predict. |
-| Hub | Peer to the platform hub for the shared firewall, DNS and links to company networks | Rasika's landing zone (standard Azure setup) keeps shared services in one place. |
+| Hub | Peer to the platform hub for the shared firewall, DNS and links to company networks | Ritu's landing zone (standard Azure setup) keeps shared services in one place. |
 | Cost trap | Peering between regions and outgoing data cost money. Traffic between zones is free since May 2024 | Keep services that talk a lot in the same region. |
 
 **Configure it:**
@@ -648,7 +648,7 @@ Here is a simple comparison. A PaaS service normally has a **front door on the m
 
 Everyone still uses the same street address. So the **receptionist (DNS)** must send your staff to the corridor and not out to the street.
 
-**HorizonCloud's month-2 story.** Sanika told Mangesh to put the Horizon Shop database behind a Private Endpoint. He did the right things in the wrong order. First he set "Public network access: Disabled".
+**HorizonCloud's month-2 story.** Shweta told Amit to put the Horizon Shop database behind a Private Endpoint. He did the right things in the wrong order. First he set "Public network access: Disabled".
 
 Then he created the endpoint. The storefront kept working, because the Shop spoke network was already linked to the `privatelink.database.windows.net` zone. But the month-end report job in the Milton Keynes warehouse centre failed.
 
@@ -784,7 +784,7 @@ Cold is the **basement**. Archive is a **warehouse far away**. Each step is chea
 
 The warehouse also charges you if you take a box back too soon.
 
-**HorizonCloud's month-3 story.** Jeevan Pawaskar, the FinOps (cloud cost) analyst, found that Horizon Learn's storage bill had doubled in one month. Everything was in Hot: every uploaded lecture, every converted video copy and every raw camera file.
+**HorizonCloud's month-3 story.** Ashok, the FinOps (cloud cost) analyst, found that Horizon Learn's storage bill had doubled in one month. Everything was in Hot: every uploaded lecture, every converted video copy and every raw camera file.
 
 This included raw uploads that the video converter had finished with in their first hour. A single clean-up was not the fix. The fix was a lifecycle policy, so that next year's videos would move between tiers automatically.
 
@@ -895,9 +895,9 @@ Compute can be **provisioned** (fixed size) or **serverless** (scales by itself,
 
 Here is a simple comparison. DTU is a **set meal**: one price, one size, no changes. vCore is **ordering from the menu**: you choose the main dish (compute), the side dish (storage) and how fast it is served (tier).
 
-**HorizonCloud's month-5 story.** Mangesh created the orders database on DTU Standard S3, because it was the first option in the portal. During a sale, the database reached 100% DTU. But nobody could tell whether the limit was CPU, log writes or reads.
+**HorizonCloud's month-5 story.** Amit created the orders database on DTU Standard S3, because it was the first option in the portal. During a sale, the database reached 100% DTU. But nobody could tell whether the limit was CPU, log writes or reads.
 
-Rasika moved it to vCore, where she could see each one separately. The limit was the speed of writing the log. So the fix was a tier with faster log storage, not only more CPU.
+Ritu moved it to vCore, where she could see each one separately. The limit was the speed of writing the log. So the fix was a tier with faster log storage, not only more CPU.
 
 | Tier (vCore) | Storage | HA design | Best for |
 |---|---|---|---|
@@ -1004,7 +1004,7 @@ Here is a simple comparison. Cosmos DB is a **warehouse with numbered aisles**. 
 
 **HorizonCloud's month-5 story.** The first design of the Insights assistant's store used `/tenantId` as the partition key for learner activity and chat history. It seemed to make sense, because most reports are for one business customer.
 
-In the design review, Rasika pointed at the largest customer. It has 40,000 learners. That is enough history to pass the 20 GB limit of a logical partition.
+In the design review, Ritu pointed at the largest customer. It has 40,000 learners. That is enough history to pass the 20 GB limit of a logical partition.
 
 It is also enough writers to make one partition hot (overloaded, with HTTP 429 "too many requests"). Meanwhile the rest of the container's RU/s would sit unused. The store went live with a hierarchical key, `/tenantId` then `/learnerId`.
 
@@ -1116,7 +1116,7 @@ Use Queue Storage for simple background jobs where order and extra features do n
 
 Here is a simple comparison. Queue Storage is a **mail box on the wall**. Service Bus is a **post office**. It has signed delivery, a desk for returned post (dead-letter queue), sorting by customer (sessions) and mailing lists (topics).
 
-**HorizonCloud's month-1 story.** Before you joined, Mangesh used a storage queue for Horizon Shop's "payment captured" messages. A new release of the receiving app made the visibility timeout (how long a taken message stays hidden) shorter.
+**HorizonCloud's month-1 story.** Before you joined, Amit used a storage queue for Horizon Shop's "payment captured" messages. A new release of the receiving app made the visibility timeout (how long a taken message stays hidden) shorter.
 
 At the same time, the payment provider was slow. So messages appeared again and a second receiver processed them again. 14 customers got two confirmation emails. Also, one badly formed message kept failing and coming back, and there was no dead-letter queue to catch it.
 
@@ -1225,9 +1225,9 @@ Here is a simple comparison. Key Vault is the **safe box room in a bank**. RBAC 
 
 Soft delete means the bank keeps emptied boxes for 90 days. Purge protection means that even the bank manager cannot destroy a box before that time ends.
 
-**HorizonCloud's month-2 story.** Mangesh had one vault, `kv-hzn-shared-prod-uks`, shared by every app and every environment. It used access policies (the older permission model) that gave "Get, List, Set, Delete" on secrets to everyone. So development code could read the production secrets for payment partners.
+**HorizonCloud's month-2 story.** Amit had one vault, `kv-hzn-shared-prod-uks`, shared by every app and every environment. It used access policies (the older permission model) that gave "Get, List, Set, Delete" on secrets to everyone. So development code could read the production secrets for payment partners.
 
-Rasika split it into one vault for each app and environment, and changed to RBAC. Now access is one more role assignment, shown in the same place as every other permission.
+Ritu split it into one vault for each app and environment, and changed to RBAC. Now access is one more role assignment, shown in the same place as every other permission.
 
 ```mermaid
 flowchart LR
@@ -1328,7 +1328,7 @@ Here is a simple comparison. A managed identity is a **staff card printed by the
 
 The card reader (Entra) trusts it because the building made it. A system-assigned card is destroyed when that employee leaves. A user-assigned card belongs to a job, like "night security", and you give it to whoever does the job.
 
-**HorizonCloud's month-2 story.** Mangesh's apps used storage account keys and a SQL password saved in app settings. One key ended up in a public code example. Changing it broke three apps at once, because nobody knew which apps used it.
+**HorizonCloud's month-2 story.** Amit's apps used storage account keys and a SQL password saved in app settings. One key ended up in a public code example. Changing it broke three apps at once, because nobody knew which apps used it.
 
 After the move to managed identities, there was nothing to leak and nothing to change. Every permission could be seen as a role assignment.
 
@@ -1433,7 +1433,7 @@ Here is a simple comparison. Metrics are the **dials in your car**. Logs are the
 
 **HorizonCloud's month-4 story.** Horizon Shop's checkout was broken for 40 minutes before a customer posted about it on Twitter. There were no alerts. Half the resources had no diagnostic settings, so the logs that could explain the problem did not exist.
 
-Rasika's standard now says: no resource goes to production without diagnostic settings. Every app that users see has alerts for availability and failure rate.
+Ritu's standard now says: no resource goes to production without diagnostic settings. Every app that users see has alerts for availability and failure rate.
 
 ```mermaid
 flowchart LR
@@ -1475,7 +1475,7 @@ az monitor diagnostic-settings create -n to-log --resource "$KV_ID" --workspace 
 - Classic Application Insights or OpenCensus in new code.
 - Hundreds of alerts that call nobody, or everybody.
 
-**Interviewer follow-up:** *Jeevan says the Log Analytics bill has doubled. Where do you look first?*
+**Interviewer follow-up:** *Ashok says the Log Analytics bill has doubled. Where do you look first?*
 
 **Answer:** Look at the `Usage` table, grouped by `DataType`, to find which tables grew. Then find what writes to them. Usually it is very detailed app traces, container console output or a noisy diagnostic category.
 
@@ -1569,7 +1569,7 @@ Each rule has an **effect** (what it does). There are 11: `addToNetworkGroup`, `
 
 Here is a simple comparison. Azure Policy is the **office for building rules**. RBAC decides *who* may build. Policy decides *what* may be built, no matter who builds it.
 
-**HorizonCloud's month-3 story.** Rasika wrote a standard: "no public storage accounts". Two weeks later, Mangesh created one for a quick demo, because the portal still allowed it. A written standard that nothing enforces is only a suggestion. The next day the standard became a `deny` policy. Now the portal showed a clear error.
+**HorizonCloud's month-3 story.** Ritu wrote a standard: "no public storage accounts". Two weeks later, Amit created one for a quick demo, because the portal still allowed it. A written standard that nothing enforces is only a suggestion. The next day the standard became a `deny` policy. Now the portal showed a clear error.
 
 ```mermaid
 flowchart LR
@@ -1715,9 +1715,9 @@ An example is the semantic cache in APIM (API Management). Then do not use Flash
 
 Here is a simple comparison. Redis is the **sticky note pad on your screen**. It is faster than opening the filing cabinet (the database), but it is small and not the official record.
 
-**HorizonCloud's month-5 story.** In month 1, Mangesh had created an Azure Cache for Redis Premium instance for each product, for sessions and the product catalogue. In month 5, Rasika sent on the retirement notice. She decided that every new cache is Azure Managed Redis.
+**HorizonCloud's month-5 story.** In month 1, Amit had created an Azure Cache for Redis Premium instance for each product, for sessions and the product catalogue. In month 5, Ritu sent on the retirement notice. She decided that every new cache is Azure Managed Redis.
 
-The first one is the semantic cache that Manasi needed. The three Premium caches move into one shared Azure Managed Redis cache in month 6. None was on Enterprise, so nothing had to move before 2028.
+The first one is the semantic cache that Nisha needed. The three Premium caches move into one shared Azure Managed Redis cache in month 6. None was on Enterprise, so nothing had to move before 2028.
 
 But waiting would only mean building new caches on the old service and moving twice. Tier 2 [Q27](#azs-interview-tier2) tells the full story of the move.
 

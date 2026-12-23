@@ -29,7 +29,7 @@ Accountants have used the same design for five centuries, and every serious FinT
 4. **Money is exact.** Amounts are stored as **integer minor units** (cents, paise, fils) with an ISO 4217 currency code. Calculate with `decimal`. Round **once**, at a known step, with a named rounding mode. Never use `double`.
 5. **Writes are safe with many requests and retries.** The balance check and the debit happen together under a lock or a version check. Every record carries an **idempotency key**.
 
-This fact surprises engineers most: **a customer's wallet balance is a liability (debt) for ApexWealth.** It is money ApexWealth owes the customer. The cash in the bank is the matching asset (thing owned). If the two differ by even one cent, something is wrong. That is exactly what **Padmini Chitnis** finds in month 2.
+This fact surprises engineers most: **a customer's wallet balance is a liability (debt) for ApexWealth.** It is money ApexWealth owes the customer. The cash in the bank is the matching asset (thing owned). If the two differ by even one cent, something is wrong. That is exactly what **Seema** finds in month 2.
 
 Key facts to remember:
 
@@ -63,9 +63,9 @@ Key facts to remember:
 
 This section tells how money went missing and was spent twice at ApexWealth. It also shows why nobody could explain it afterwards. These problems are the reason for every rule that follows.
 
-### Year 1, month 2, close day 3: Padmini's $14,000
+### Year 1, month 2, close day 3: Seema's $14,000
 
-It is 18:40 on a Monday. Only the finance corner of the office still has its lights on. Padmini Chitnis turns her screen towards you. It shows two numbers next to each other, in a spreadsheet she has rebuilt three times since lunch.
+It is 18:40 on a Monday. Only the finance corner of the office still has its lights on. Seema turns her screen towards you. It shows two numbers next to each other, in a spreadsheet she has rebuilt three times since lunch.
 
 "One of these is wrong," she says. "Tell me which one before I approve the month."
 
@@ -76,7 +76,7 @@ At month-end close, a finance team proves that its numbers are right. For a wall
 
 The two should be equal.
 
-On close day 3 of month 2, Padmini runs the check:
+On close day 3 of month 2, Seema runs the check:
 
 | Item | Amount |
 |---|---|
@@ -84,15 +84,15 @@ On close day 3 of month 2, Padmini runs the check:
 | Balance of the USD safeguarding bank account (after in-transit items) | $38,600,212.36 |
 | **Difference: customer balances exceed cash held** | **$14,000.00** |
 
-Customers are owed $14,000 more than ApexWealth holds for them. Until someone explains it, ApexWealth must cover the gap with its own money. Safeguarding rules differ by country and licence; **Sudha Kelkar**, head of compliance, checks the current rules for each. Padmini asks the next question: "Which accounts are wrong?"
+Customers are owed $14,000 more than ApexWealth holds for them. Until someone explains it, ApexWealth must cover the gap with its own money. Safeguarding rules differ by country and licence; **Rekha**, head of compliance, checks the current rules for each. Seema asks the next question: "Which accounts are wrong?"
 
 Nobody can tell her. `Account.Balance` is one number per customer. It is overwritten every time money moves. It has been overwritten about 41 million times since launch. There is no record of what any balance was yesterday, or why it changed.
 
-Padmini points out that you could compare with last week's backup. That would show **which** balances changed, but not **why**. Every wallet changed for many good reasons. At this moment, the problem is no longer just a bug. The design itself must change.
+Seema points out that you could compare with last week's backup. That would show **which** balances changed, but not **why**. Every wallet changed for many good reasons. At this moment, the problem is no longer just a bug. The design itself must change.
 
 ### How fractions of a cent became $14,000
 
-In the next week, you work with **Yogesh Nadkarni**, the backend developer who wrote most of the wallet service. You rebuild every balance from the original gateway, UPI and bank records. The original code looked like this:
+In the next week, you work with **Amit**, the backend developer who wrote most of the wallet service. You rebuild every balance from the original gateway, UPI and bank records. The original code looked like this:
 
 ```csharp
 // Simplified from the month-1 wallet service. Do not copy.
@@ -156,7 +156,7 @@ This customer loses a cent. The direction depends on the prices. In month 1, the
 
 ### The same week: $500 spent twice
 
-On the Wednesday of the same week, Venkatesh's recon marks one customer. The wallet shows **$100.00**, but the two transfers sent that day total **$800.00**. The customer started the day with **$500.00**.
+On the Wednesday of the same week, Pankaj's recon marks one customer. The wallet shows **$100.00**, but the two transfers sent that day total **$800.00**. The customer started the day with **$500.00**.
 
 The customer tapped "Send $400" on their phone. A moment later, they tapped "Send $400" on their tablet, to a different person. The two requests reached two API servers 6 milliseconds apart. Each server did this:
 
@@ -193,28 +193,28 @@ The correct result was: one transfer approved, one rejected for not enough money
 
 ### Why nobody could audit it
 
-Padmini asks how the $500 became $100. The honest answer is: "We cannot show you." The `Account` table has one row per customer and one `Balance` column. The application log has the API calls. But logs keep only some events, are deleted after 30 days and are not made to be proof.
+Seema asks how the $500 became $100. The honest answer is: "We cannot show you." The `Account` table has one row per customer and one `Balance` column. The application log has the API calls. But logs keep only some events, are deleted after 30 days and are not made to be proof.
 
 ```mermaid
 timeline
   title Year 1, month 2, the ledger crisis
   section Close day 3
-    Monday : Padmini finds customer balances exceed safeguarded cash by 14,000 dollars
+    Monday : Seema finds customer balances exceed safeguarded cash by 14,000 dollars
     Monday evening : ApexWealth covers the gap from its own funds
   section Same week
     Wednesday : A 500 dollar balance pays out 800 dollars
-    Thursday : Yogesh and you start rebuilding balances from gateway and bank records
+    Thursday : Amit and you start rebuilding balances from gateway and bank records
   section Week after
     Monday : Forensic breakdown explains the full 14,000 dollars
     Wednesday : Design review approves double-entry, append-only, integer minor units
-    Friday : Sudha asks for an audit trail that admins cannot edit
+    Friday : Rekha asks for an audit trail that admins cannot edit
 ```
 
 ### The review
 
-You start the design review with the month-1 code on the screen. You say what Padmini had already told you in private: "Yogesh wrote this the way almost every tutorial writes it. `double` is the default number type in half the examples on the internet. The code review approved it. The type system accepted it. We had no `Money` type, no ledger and no reconciliation. The system allowed it."
+You start the design review with the month-1 code on the screen. You say what Seema had already told you in private: "Amit wrote this the way almost every tutorial writes it. `double` is the default number type in half the examples on the internet. The code review approved it. The type system accepted it. We had no `Money` type, no ledger and no reconciliation. The system allowed it."
 
-Yogesh, to his credit, writes most of the new version.
+Amit, to his credit, writes most of the new version.
 
 The findings:
 
@@ -272,7 +272,7 @@ This is also why your own bank "credits" your account when you get paid. Your ac
 
 **The everyday example:** a coat desk at a wedding. Each coat taken in adds a coat to the rail (something held) and a ticket to a guest's pocket (something owed). At midnight, coats must equal tickets.
 
-If there is one ticket too many, somebody goes home cold. That is Padmini's check, with coats instead of dollars. The example is not perfect: a missing coat has an owner.
+If there is one ticket too many, somebody goes home cold. That is Seema's check, with coats instead of dollars. The example is not perfect: a missing coat has an owner.
 
 Money has no name on it. So a shortage belongs to nobody until a ledger lets you follow every movement.
 
@@ -354,11 +354,11 @@ mindmap
 
 **A worked example: cashback gets its own account.** In month 1, cashback went straight into `Balance`, so nobody knew what it cost. In the rebuild:
 
-1. You ask Padmini what cashback **is**: a marketing cost.
+1. You ask Seema what cashback **is**: a marketing cost.
 2. You add one account, for example **5030 Cashback expense** (an illustrative code).
 3. You write one template: debit 5030, credit the customer's 2010 account, rounded once on the order total.
 
-Three months later, one query on 5030 tells Vishwanath what cashback cost.
+Three months later, one query on 5030 tells Rajesh what cashback cost.
 
 > **Boundary check:** the chart is an agreement with finance and the auditors. Adding an account is cheap. Changing what an existing account **means** silently changes every old report. Whether cashback is a cost or a reduction of revenue is an accounting decision. You build it; you do not decide it.
 
@@ -950,7 +950,7 @@ quadrantChart
 
 ApexWealth chooses a **relational, append-only double-entry ledger in Azure SQL Database**. The transfer **process** state (requested, held, posted, reversed) is kept as an event history next to it. The two are saved in one transaction.
 
-Most regulated ledgers end up with this pattern. The Design Patterns track's principal interview question about event sourcing in a regulated area argues the same ([Q43](#dp-interview-principal/h-q43-himani-needs-a-tamper-evident-history-of-every-credit-limit-change-would-you-event-source-the-credit-domain-in-a-regulated-setting)). The full pattern is in [Pattern: Event Sourcing](#dp-cqrs-event-sourcing/h-pattern-event-sourcing).
+Most regulated ledgers end up with this pattern. The Design Patterns track's principal interview question about event sourcing in a regulated area argues the same ([Q43](#dp-interview-principal/h-q43-seema-needs-a-tamper-evident-history-of-every-credit-limit-change-would-you-event-source-the-credit-domain-in-a-regulated-setting)). The full pattern is in [Pattern: Event Sourcing](#dp-cqrs-event-sourcing/h-pattern-event-sourcing).
 
 **A worked example: one $40 transfer, both ways.**
 
@@ -1027,7 +1027,7 @@ This is not legal, tax or accounting advice. Check the current rules with compli
 
 **In plain English:** regulators care about three things. Customer money is kept separate and fully covered. Every movement can be proved years later. And nobody, including your own staff, can secretly change the record.
 
-- **Safeguarding customer money.** Wallet and e-money licences in most countries require customer money to be kept separate from company money and reconciled often. The exact rules (how often, which accounts count, what happens if money is missing) differ between US state licences, India's prepaid instrument rules and others. Sudha is responsible for matching each rule. The ledger's job is to make the daily "customer liabilities vs safeguarded cash" check exact and easy to explain.
+- **Safeguarding customer money.** Wallet and e-money licences in most countries require customer money to be kept separate from company money and reconciled often. The exact rules (how often, which accounts count, what happens if money is missing) differ between US state licences, India's prepaid instrument rules and others. Rekha is responsible for matching each rule. The ledger's job is to make the daily "customer liabilities vs safeguarded cash" check exact and easy to explain.
 - **Audit trail.** Auditors and regulators expect a full record of every movement that cannot be changed, with who and why. Append-only entries plus Azure SQL ledger digests stored outside the database give **tamper evidence**: you can prove history was not changed, not only promise it.
 - **Record retention** (how long to keep records). In year 3, broker-dealer records follow rules such as SEC 17a-4. Cohasset Associates has assessed Azure immutable Blob Storage for **SEC 17a-4(f), FINRA 4511 and CFTC 1.31(c)-(d)**, but only with a **locked** time-based retention policy. How long to keep records comes from the rules that apply to you; check them.
 - **Personal data in a store that cannot change.** Keep names, addresses and free-text notes **out** of ledger entries. Entries point to a customer ID. Personal data lives in a profile store, where it can be corrected or deleted under data-protection law. Never put a card number or account number in an entry's memo ([Chapter 3](#fin-compliance)'s audit is about this).
@@ -1041,7 +1041,7 @@ This is not legal, tax or accounting advice. Check the current rules with compli
 **Edge cases and exceptions:**
 
 - **A locked retention policy cannot be made shorter**, only longer. Test while it is unlocked. Lock it when compliance approves the period (check the current docs).
-- **Requests to delete data.** Entries stay, because they hold only a customer ID. The profile store handles the person's data, within the record-keeping duties that Sudha decides field by field.
+- **Requests to delete data.** Entries stay, because they hold only a customer ID. The profile store handles the person's data, within the record-keeping duties that Rekha decides field by field.
 
 ## Data model and state machine
 
@@ -1667,7 +1667,7 @@ Receivers still keep an inbox, because duplicate detection works only on the sen
 
 **The everyday example:** counting controlled drugs when hospital shifts change. Two nurses count against the register and both sign. If one tablet is missing, nobody goes home.
 
-Every night, a Container Apps job runs the checks that let Padmini approve the books:
+Every night, a Container Apps job runs the checks that let Seema approve the books:
 
 ```sql
 -- 1. Trial balance per currency. Must return zero rows.
@@ -1767,7 +1767,7 @@ gantt
   Three-way recon from Chapter 1 :a7, after a6, 90m
   section Finance
   Safeguarding check and top-up decision :a8, 2026-04-01 08:30, 45m
-  Padmini signs off the day :milestone, m2, 2026-04-01 09:30, 0m
+  Seema signs off the day :milestone, m2, 2026-04-01 09:30, 0m
 ```
 
 *The ledger checks itself at night. Recon proves by morning that the outside world agrees. Finance approves before the business day is two hours old.*
@@ -1808,7 +1808,7 @@ These short stories show how ledgers can fail. Each one ends with a lesson.
 
 Use these short answers to practise. Try to say your own answer first, then compare.
 
-These are short answers. The full answers, with follow-ups from Chief Risk Officer **Damodar Pai**, are in the [Tier 1](#fin-interview-tier1), [Tier 2](#fin-interview-tier2) and [Tier 3](#fin-interview-tier3) interview banks.
+These are short answers. The full answers, with follow-ups from Chief Risk Officer **Prakash**, are in the [Tier 1](#fin-interview-tier1), [Tier 2](#fin-interview-tier2) and [Tier 3](#fin-interview-tier3) interview banks.
 
 **Q1. Why use double-entry for a simple wallet? Isn't a balance column enough?**
 

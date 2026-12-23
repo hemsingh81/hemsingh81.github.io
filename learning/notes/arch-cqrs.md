@@ -52,15 +52,15 @@ This story shows the problem first. So many people look at one page that paying 
 
 It is 10:03 on the day of a ticket drop. The room is very quiet and tense.
 
-Rajendra's left screen shows **database CPU, 100%**. The line stays flat at the top of the chart. His right screen shows the support inbox.
+Suresh's left screen shows **database CPU, 100%**. The line stays flat at the top of the chart. His right screen shows the support inbox.
 
-It is filling with the same message, written many ways: "It took my money and then said something went wrong." Milind is reading them aloud without noticing. No seat has been sold twice. Everybody is waiting.
+It is filling with the same message, written many ways: "It took my money and then said something went wrong." Mohan is reading them aloud without noticing. No seat has been sold twice. Everybody is waiting.
 
 Now go back five minutes.
 
 It is **month 15**. MelaPass now runs as services on **Azure Container Apps** (Chapter 2). Events move through a **Service Bus** topic (Chapter 3). Jobs that come in sudden bursts run on **Azure Functions** (Chapter 4). Things feel calm. Then the **Monsoon Beats** concert tour announces an extra London date.
 
-At 09:58 you are standing behind **Rajendra Vaidya**, the on-call engineer, looking at his dashboard. **Milind Dabholkar**, the product manager, has promised the promoter a smooth sale. At 10:00 the sale opens.
+At 09:58 you are standing behind **Suresh**, the on-call engineer, looking at his dashboard. **Mohan**, the product manager, has promised the promoter a smooth sale. At 10:00 the sale opens.
 
 By 10:01 the event page gets **50,000 views a minute**. That is about 830 page loads every second. Fans are not booking yet. They are only looking:
 
@@ -86,23 +86,23 @@ By 10:03 the database CPU is stuck at 100%.
 - Some fans see "Something went wrong" just after paying.
 - The projector that updates the seat map view falls behind too. So the page shows older and older numbers.
 
-Rajendra moves the database to a bigger size. It helps for four minutes. Then the waiting page loads fill it up again.
+Suresh moves the database to a bigger size. It helps for four minutes. Then the waiting page loads fill it up again.
 
-No seat is sold twice, because the seat ledger's add-only rule still works. But the sale is slow and annoying. About 1,900 fans give up at the payment page. **Ujwala Sabnis**, the CEO, sees that number the next morning.
+No seat is sold twice, because the seat ledger's add-only rule still works. But the sale is slow and annoying. About 1,900 fans give up at the payment page. **Sunita**, the CEO, sees that number the next morning.
 
-At the review meeting, **Ganesh Mirajkar**, the lead developer, looks unhappy. He wrote the availability queries in month 12.
+At the review meeting, **Amit**, the lead developer, looks unhappy. He wrote the availability queries in month 12.
 
-"That query was right," says **Sudhir Karnik**, the principal architect, at once. "It was built for a few hundred views an hour. It did that job for months. Nobody asked it to handle 50,000 views a minute. The system let it share the same path as the bookings. That is a gap in the design. It is not one person's mistake."
+"That query was right," says **Arjun**, the principal architect, at once. "It was built for a few hundred views an hour. It did that job for months. Nobody asked it to handle 50,000 views a minute. The system let it share the same path as the bookings. That is a gap in the design. It is not one person's mistake."
 
-**Pournima Lele**, the junior developer, asks what everyone is thinking. "Why not just buy a much bigger database for drop days?"
+**Neha**, the junior developer, asks what everyone is thinking. "Why not just buy a much bigger database for drop days?"
 
-"You can," Sudhir says. "Rajendra did, and it gave us four minutes. But look at what the database was doing. It counted the same 20,000 seats hundreds of times a second. The answer only changes a few times a second. You would be using the database that protects every paid order as a noticeboard. And you would pay for that big size all month, even on a quiet Tuesday."
+"You can," Arjun says. "Suresh did, and it gave us four minutes. But look at what the database was doing. It counted the same 20,000 seats hundreds of times a second. The answer only changes a few times a second. You would be using the database that protects every paid order as a noticeboard. And you would pay for that big size all month, even on a quiet Tuesday."
 
 He draws two boxes on the whiteboard. "Booking and browsing are different jobs. Bookings need to be correct, one at a time. Browsing needs to be fast, for thousands of people at once. It is fine if it is one second old. Let's give each job its own path. That is CQRS."
 
-Milind has one question: "Can we do it before the second Monsoon Beats date? That is six weeks away."
+Mohan has one question: "Can we do it before the second Monsoon Beats date? That is six weeks away."
 
-"We will do it in two steps," Sudhir says. "This week, a small change in the code that costs nothing. Then, before the next drop, a proper read side that never touches the booking database."
+"We will do it in two steps," Arjun says. "This week, a small change in the code that costs nothing. Then, before the next drop, a proper read side that never touches the booking database."
 
 Here is the picture before and after.
 
@@ -140,7 +140,7 @@ Look at what happened that morning. Bookings did not cause the problem. They suf
 
 Holds are added to `seat-events` in Cosmos DB, which the crowd never touched. Orders go to `sqldb-booking`, which was answering 250,000 availability queries a minute. A bigger database does nothing for holds.
 
-It only gives orders a few more minutes, as Rajendra saw, because the crowd grows and the database does not. So move the crowd away. Do not just make the database bigger.
+It only gives orders a few more minutes, as Suresh saw, because the crowd grows and the database does not. So move the crowd away. Do not just make the database bigger.
 
 </details>
 
@@ -230,7 +230,7 @@ Most teams should start with **simple CQRS**. Move to **full CQRS** only for the
 
 > **Interview tip:** when asked "what is CQRS?", first give the one-line answer: "separate the model that changes data from the model that reads it". Then say there are two levels: one database, or separate stores. Say you would start with the first. Interviewers check whether you know that CQRS does **not** need event sourcing (saving every change as an event) or a second database.
 
-> **Mini-challenge:** Milind wants a "selling fast" label based on page views. Ganesh's first idea is to add one line to the availability query code. It would add 1 to a `ViewCount` column in `sqldb-booking` on every call. What does this do to the CQRS split, and what would you suggest instead?
+> **Mini-challenge:** Mohan wants a "selling fast" label based on page views. Amit's first idea is to add one line to the availability query code. It would add 1 to a `ViewCount` column in `sqldb-booking` on every call. What does this do to the CQRS split, and what would you suggest instead?
 
 <details><summary>Answer</summary>
 
@@ -251,7 +251,7 @@ A **read model** is that store. It holds the answer ready, in the shape the scre
 > [!IMPORTANT]
 > The read model is only a copy. Every command must check the real data again before it changes anything.
 
-MelaPass took the two steps Sudhir promised.
+MelaPass took the two steps Arjun promised.
 
 - Step one, simple CQRS, went live in the first week.
 - Step two, full CQRS, went live before the second Monsoon Beats date.
@@ -264,7 +264,7 @@ Go through both, because you will see both in real jobs.
 
 **The everyday analogy:** the restaurant keeps one kitchen. The cooks keep a running count on a note near the serving counter: "lamb curry: 2 left". People who ask get the number from the note. Nobody counts the fridge again. Where the analogy does not fit: the note is still inside the busy kitchen. So every look still takes some kitchen attention. That is why step one helps but does not finish the job.
 
-In the first week, Ganesh and Pournima changed only the code and one table. Nothing new was set up in Azure.
+In the first week, Amit and Neha changed only the code and one table. Nothing new was set up in Azure.
 
 1. They split `booking-api` into **command handlers** (`HoldSeat`, `PlaceOrder`, `ReleaseSeat`) and **query handlers** (`GetAvailability`). The two never share a class.
    - Command handlers load everything they need and check every rule.
@@ -312,7 +312,7 @@ Here are the numbers behind that drop, for one busiest minute:
 
 Queries fell by four-fifths. Rows per read fell by more than a thousand times. But 50,000 queries a minute still reach the booking database. That number still grows as the crowd grows.
 
-So it was not enough. Milind's marketing plan for the second date was bigger. If today's traffic gives 60%, tomorrow's traffic gives 100% again. Browsing and paid orders still shared one CPU, one memory and one transaction log.
+So it was not enough. Mohan's marketing plan for the second date was bigger. If today's traffic gives 60%, tomorrow's traffic gives 100% again. Browsing and paid orders still shared one CPU, one memory and one transaction log.
 
 Azure SQL Database keeps old versions of rows by default (read committed snapshot isolation is on). So readers do not block writers with locks. But they still share the same machine.
 
@@ -539,7 +539,7 @@ Three rules keep stale reads harmless:
 | `booking-api`'s copy in memory | Up to 1 second | Nothing. It is fixed. |
 | The fan's screen | Instant | A phone left open on the page without refreshing |
 
-Rajendra's alert watches the **whole** gap: from the event's time to the moment it reaches the read model.
+Suresh's alert watches the **whole** gap: from the event's time to the moment it reaches the read model.
 
 > **Boundary check:** "eventually" has no built-in maximum time. If the projector is down for ten minutes, the page is ten minutes old, and nothing fails loudly. That is acceptable only because no decision is made on the read side. Never let an old value become a **promise**. The order command checks the price on the page again, and the fan sees the final price before paying.
 
@@ -548,7 +548,7 @@ Rajendra's alert watches the **whole** gap: from the event's time to the moment 
 - **Numbers that go backwards.** Each replica keeps its own one-second copy. So refreshes that reach different replicas can show an older count after a newer one. Return each block's `seq`. The app ignores anything older than what it already shows. This is a cheap way to make sure values never go back in time ("monotonic reads").
 - **A hold that expires.** An unpaid hold creates `SeatReleased` after ten minutes, and the count goes **up**. Say "currently sold out" until the event closes.
 
-> **Mini-challenge:** a fan emails support: "Your page said Block F had 4 seats. I refreshed and it said 6. I refreshed again and it said 4. Is your system broken?" Rajendra checks: the projector is healthy and the lag is 1.2 seconds. What is happening, and is it a bug?
+> **Mini-challenge:** a fan emails support: "Your page said Block F had 4 seats. I refreshed and it said 6. I refreshed again and it said 4. Is your system broken?" Suresh checks: the projector is healthy and the lag is 1.2 seconds. What is happening, and is it a bug?
 
 <details><summary>Answer</summary>
 
@@ -568,7 +568,7 @@ Or the refreshes reached replicas that took their one-second copies at different
 
 **The projector stops.** One evening, a bad release makes the projector fail on every batch. The availability panel stays at its old numbers. Bookings continue without any problem, because they never touch the read side.
 
-Rajendra's alert fires when the change feed lag (how far behind the projector is) passes 30 seconds. He goes back to the previous version. The projector continues from its last saved position.
+Suresh's alert fires when the change feed lag (how far behind the projector is) passes 30 seconds. He goes back to the previous version. The projector continues from its last saved position.
 
 The Functions trigger stores this position in a small **lease** container. It catches up in under a minute and no data is lost. That is the great benefit of a change feed: progress is saved, so a stopped reader continues from where it was. It does not start again.
 
@@ -582,7 +582,7 @@ The projector is **idempotent**: doing the same update twice has the same effect
 
 It writes a block's count only if the event's number is newer than the stored one.
 
-**The read model is wrong.** A bug in a new projector version writes wrong counts for an hour. The seat ledger is fine, because the read model is only a copy. Pournima:
+**The read model is wrong.** A bug in a new projector version writes wrong counts for an hour. The seat ledger is fine, because the read model is only a copy. Neha:
 
 1. fixes the projector;
 2. builds a new copy of `event-page-view` by reading the change feed from the beginning, with a new lease;
@@ -595,7 +595,7 @@ This is the same replay you saw in Chapter 3.
 
 #### Rebuilding without a blackout
 
-Here is Pournima's rebuild, step by step (times are illustrative):
+Here is Neha's rebuild, step by step (times are illustrative):
 
 1. **Create a new container**, `event-page-view-v2`, with the same `/eventId` partition key.
 2. **Start a second projector** on it. Give it a **new lease prefix** and make it read from the beginning. **Switch off its Redis writes**, or it would push weeks-old counts into the live cache. The old projector keeps serving fans in the meantime.
@@ -617,7 +617,7 @@ Here is Pournima's rebuild, step by step (times are illustrative):
 
 Nothing happens to them. The buggy projector wrote wrong **counts** with correct `seq` values. During the replay, no event is newer than what is stored.
 
-So every patch is refused with 412, and the wrong numbers stay exactly as they were. That is why Pournima rebuilds into a new container, where every block starts at `seq` 0. The check that blocks duplicates also blocks the repair.
+So every patch is refused with 412, and the wrong numbers stay exactly as they were. That is why Neha rebuilds into a new container, where every block starts at `seq` 0. The check that blocks duplicates also blocks the repair.
 
 </details>
 
@@ -661,7 +661,7 @@ A few notes for beginners:
 
 #### Sizing it on the back of an envelope
 
-Sudhir asked Pournima to estimate the size of the read side first (illustrative figures):
+Arjun asked Neha to estimate the size of the read side first (illustrative figures):
 
 1. **Peak reads:** 62,000 page loads a minute is about 1,030 a second.
 2. **Cache misses:** at a 99.6% hit rate, about 4 a second reach Cosmos DB.
@@ -672,7 +672,7 @@ Sudhir asked Pournima to estimate the size of the read side first (illustrative 
    - One logical partition can take about 10,000 RU/s, so it fits.
    - This is why `/eventId` is a safe key, and why the in-memory copy exists as a second shield.
 
-Pournima's note to herself: "Size for the **cold cache** (an empty one). The full cache is the easy day."
+Neha's note to herself: "Size for the **cold cache** (an empty one). The full cache is the easy day."
 
 > **Boundary check:** this set of services is designed for **one busy page per event**, owned by one service. If many services need seat availability, build their read models from a public Service Bus event, not from the private change feed. Say one event's traffic with an empty cache is more than one logical partition can take. Then you need a stronger shield in front, not a bigger Cosmos DB.
 
@@ -793,7 +793,7 @@ The `CosmosClient` and Redis connection are set up once in `Program.cs` with `De
 
 > **Try this yourself:** run the projector on your computer against the Cosmos DB emulator (a local copy for testing). Insert two `SeatEvent` items for the same block, with `Seq` 5 and then `Seq` 3. Watch the second one get skipped. Then insert the `Seq` 5 event again. Nothing changes. You have just tested idempotency.
 
-> **Mini-challenge:** Ganesh reviews the projector and suggests one change. Instead of **writing** the new page into Redis, just **delete** the key `event-page:{eventId}`. The next reader refills it from `event-page-view`. "Simpler, and no risk of writing an old page over a new one." Is he right? What do you give up?
+> **Mini-challenge:** Amit reviews the projector and suggests one change. Instead of **writing** the new page into Redis, just **delete** the key `event-page:{eventId}`. The next reader refills it from `event-page-view`. "Simpler, and no risk of writing an old page over a new one." Is he right? What do you give up?
 
 <details><summary>Answer</summary>
 
@@ -809,22 +809,22 @@ Here you see CQRS used on MelaPass's busiest screen, the event page. The team do
 
 **The feature:** the event page for the second Monsoon Beats London date, and the "what's on" list that links to it.
 
-**The problem.** Six weeks earlier, the event page got 50,000 views a minute. It pushed `sqldb-booking` to 100% CPU and slowed saving paid orders to 9 seconds. About 1,900 fans were lost at the payment page. Milind expected the second date to be bigger.
+**The problem.** Six weeks earlier, the event page got 50,000 views a minute. It pushed `sqldb-booking` to 100% CPU and slowed saving paid orders to 9 seconds. About 1,900 fans were lost at the payment page. Mohan expected the second date to be bigger.
 
-**The choice.** In week one, Ganesh and Pournima released simple CQRS: separate command and query handlers in `booking-api`, and the `BlockSummary` table. In practice runs, the database went from 100% to about 60%. This gave the team some time.
+**The choice.** In week one, Amit and Neha released simple CQRS: separate command and query handlers in `booking-api`, and the `BlockSummary` table. In practice runs, the database went from 100% to about 60%. This gave the team some time.
 
 Over the next four weeks, they built full CQRS for the event page only.
 
-- Pournima wrote the projector, and Ganesh reviewed it.
-- Ganesh wrote `booking-api`'s new query endpoint. It reads Redis and never touches SQL.
-- Rajendra added two alerts: change feed lag over 30 seconds, and the Redis hit rate falling below 95%.
+- Neha wrote the projector, and Amit reviewed it.
+- Amit wrote `booking-api`'s new query endpoint. It reads Redis and never touches SQL.
+- Suresh added two alerts: change feed lag over 30 seconds, and the Redis hit rate falling below 95%.
 - He also wrote a runbook (instructions for problems) page called "the event page looks frozen". Its first line is in bold: **bookings are not affected; check the projector**.
 
-Pournima asked a good question while building it. "Why do we need Cosmos DB and Redis? Isn't one enough?"
+Neha asked a good question while building it. "Why do we need Cosmos DB and Redis? Isn't one enough?"
 
-"Think of a shop," Sudhir said. "Redis is the shelf by the till. It is fast, but small, and you refill it. Cosmos DB is the storeroom. It is a bit further away, but it keeps everything and never forgets. If Redis restarts empty, the storeroom refills the shelf in seconds. With only Redis, a restart would send the whole crowd back to the booking database. That is exactly the problem we are solving."
+"Think of a shop," Arjun said. "Redis is the shelf by the till. It is fast, but small, and you refill it. Cosmos DB is the storeroom. It is a bit further away, but it keeps everything and never forgets. If Redis restarts empty, the storeroom refills the shelf in seconds. With only Redis, a restart would send the whole crowd back to the booking database. That is exactly the problem we are solving."
 
-**Rupali Gadre**, the mobile developer, checked one more thing. The phone app calls the same availability endpoint, plus `catalogue-api` for the event details. She noticed that the phone now makes several calls to draw one screen, and uses only about a third of the data it receives. This became part of the story in [Chapter 6](#arch-gateway-bff).
+**Pooja**, the mobile developer, checked one more thing. The phone app calls the same availability endpoint, plus `catalogue-api` for the event details. She noticed that the phone now makes several calls to draw one screen, and uses only about a third of the data it receives. This became part of the story in [Chapter 6](#arch-gateway-bff).
 
 They practised with a load test at 70,000 views a minute. Once, they stopped the projector on purpose for five minutes. The page stopped changing, bookings continued, and after restart the projector caught up in 40 seconds.
 
@@ -844,9 +844,9 @@ They practised with a load test at 70,000 views a minute. Once, they stopped the
 
 The last row matters most. Being correct never depended on the read side, before or after. CQRS gave the booking database back to bookings.
 
-Ujwala asked about cost. The team made `sqldb-booking` its normal size again, because it no longer had to handle the page crowd. The new Redis cache and Cosmos DB container added to the monthly bill.
+Sunita asked about cost. The team made `sqldb-booking` its normal size again, because it no longer had to handle the page crowd. The new Redis cache and Cosmos DB container added to the monthly bill.
 
-But they cost less than keeping the database too big all month. "We stopped paying a bank vault to work as a noticeboard," Sudhir said.
+But they cost less than keeping the database too big all month. "We stopped paying a bank vault to work as a noticeboard," Arjun said.
 
 **Elsewhere in the industry.** Most large online shops work this way. Product pages and search results come from stores built for fast reading and from search indexes. The checkout writes to a transactional database that checks stock and payment.
 
@@ -854,15 +854,15 @@ Many banking apps do the same. They show your balance from a read copy, while ev
 
 #### What CQRS did not fix
 
-In the review after the sale, Rajendra showed a graph nobody had watched during the sale: the seat ledger. At 10:00:30, Block F, nearest the stage, got several hundred hold attempts in a few seconds.
+In the review after the sale, Suresh showed a graph nobody had watched during the sale: the seat ledger. At 10:00:30, Block F, nearest the stage, got several hundred hold attempts in a few seconds.
 
 For each sequence number in a stream, only one attempt can win. So the others read again and retried, and some fans waited noticeably.
 
-"That is the next problem," Sudhir said, "and it is not a read problem. CQRS gave reads their own path. It cannot help many writes that all want the same seat." Making writers wait in a fair queue is the waiting room in [Chapter 9](#arch-change-scale-patterns/h-queue-based-load-levelling).
+"That is the next problem," Arjun said, "and it is not a read problem. CQRS gave reads their own path. It cannot help many writes that all want the same seat." Making writers wait in a fair queue is the waiting room in [Chapter 9](#arch-change-scale-patterns/h-queue-based-load-levelling).
 
 > **Boundary check:** CQRS removed all the read work from the write store. It did nothing for many writes competing for the same seats, for the payment provider's speed, or for the ledger's one-winner-per-sequence rule in each block. Your own read-to-write ratio, page size and hit rate decide whether the same split is worth it for you.
 
-> **Mini-challenge:** Milind expects 200,000 page views a minute for a third date, in the same 20,000-seat arena. Order these from most worrying to least: Redis, the projector, `event-page-view`, `sqldb-booking`, the seat ledger.
+> **Mini-challenge:** Mohan expects 200,000 page views a minute for a third date, in the same 20,000-seat arena. Order these from most worrying to least: Redis, the projector, `event-page-view`, `sqldb-booking`, the seat ledger.
 
 <details><summary>Answer</summary>
 
@@ -917,7 +917,7 @@ CQRS solved MelaPass's problem, but it is not free. Every benefit below has a ma
 
 ### When CQRS is overkill
 
-Most of MelaPass does **not** use full CQRS, and this is on purpose. Here is a quick test from Sudhir's whiteboard:
+Most of MelaPass does **not** use full CQRS, and this is on purpose. Here is a quick test from Arjun's whiteboard:
 
 | Question | If "no" | If "yes" |
 |---|---|---|
@@ -937,7 +937,7 @@ Three MelaPass screens that failed the test:
 - **You already have CQRS but did not call it that.** A search index, a nightly reporting database, a cached page: each one is a read model. Treat them with the same care: one owner, lag alerts, a way to rebuild.
 - **The test passes for one field, not the whole screen.** Seat counts needed a read model. Titles and prices did not. Split by field when fields have different needs.
 
-> **Mini-challenge:** the event organisers want a live sales dashboard during drops: tickets sold, money taken and sales per block, updated every five seconds. About 40 organiser staff watch it at once. Use Sudhir's four-question test. Simple CQRS, full CQRS, or plain CRUD?
+> **Mini-challenge:** the event organisers want a live sales dashboard during drops: tickets sold, money taken and sales per block, updated every five seconds. About 40 organiser staff watch it at once. Use Arjun's four-question test. Simple CQRS, full CQRS, or plain CRUD?
 
 <details><summary>Answer</summary>
 

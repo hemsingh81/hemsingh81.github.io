@@ -41,7 +41,7 @@
           ${d.table()}
           ${d.phone("p1", 80, 320, `<circle r="14" fill="#35c46a"/>`, { s: 0.45 })}${d.phone("p2", 166, 320, `<circle r="14" fill="#e5484d"/>`, { s: 0.45 })}${d.phone("p3", 252, 320, `<circle r="14" fill="#e5484d"/>`, { s: 0.45 })}
           ${d.g("arm", 0, 0, `<path d="M548 300Q612 270 572 218" stroke="#4f7d8e" stroke-width="22" fill="none" stroke-linecap="round"/><rect x="554" y="164" width="30" height="54" rx="7" fill="#23282f"/><circle cx="570" cy="214" r="12" fill="#b97a4b"/>`, { c: "h" })}
-          ${d.g("name", 500, 360, `<rect x="-92" y="-20" width="184" height="36" rx="8" fill="#fffdf6"/>${d.text(0, 5, "Sonal Gokhale", { size: 19, w: 800 })}`)}
+          ${d.g("name", 500, 360, `<rect x="-92" y="-20" width="184" height="36" rx="8" fill="#fffdf6"/>${d.text(0, 5, "Pooja", { size: 19, w: 800 })}`)}
           ${d.phone("msg", 280, 150, `${d.text(0, -8, "Payout:", { size: 17, w: 800, fill: "#b3261e" })}${d.text(0, 16, "not", { size: 17, w: 800, fill: "#b3261e" })}${d.text(0, 38, "possible", { size: 17, w: 800, fill: "#b3261e" })}`, { s: 1.25, c: "h" })}
           ${d.g("queue", 0, 0, `<rect width="640" height="400" fill="#dccfae"/><path d="M0 326H640V400H0Z" fill="#b49a6c"/>
               ${d.person("q1", 80, 260, { style: "side", hair: "#8d8681", moustache: "#8d8681", cloth: "#5c6f9e", skin: "#b97a4b" })}
@@ -51,7 +51,7 @@
               <rect x="482" y="218" width="96" height="44" rx="9" fill="#e5484d"/>${d.text(530, 248, "Closed", { size: 23, w: 800, fill: "#fff" })}
               ${d.text(230, 76, "Honest shops", { size: 32, w: 800, fill: "#4a3020" })}`, { c: "h" })}`,
         lines: [
-          { by: "raghunandan", say: "Within an hour, Sonal from the mobile team called. Payouts from Android phones failed.", cap: "Within 1 hour, Sonal from the mobile team called. Payouts from Android phones failed.", gap: 0.4, do: (s) => { s.show("arm", "msg"); } },
+          { by: "raghunandan", say: "Within an hour, Pooja from the mobile team called. Payouts from Android phones failed.", cap: "Within 1 hour, Pooja from the mobile team called. Payouts from Android phones failed.", gap: 0.4, do: (s) => { s.show("arm", "msg"); } },
           { by: "raghunandan", say: "The guard had stopped honest shops!", gap: 0.8, do: (s) => { s.hide("msg", "arm", "sg", "name"); s.show("queue"); } },
         ] },
       { name: "How it works", draw: (d) => `${d.grid()}
@@ -105,14 +105,14 @@
           ${d.wire("w1", 182, 130, 250, 130)}${d.wire("w2", 390, 130, 456, 130)}
           ${d.node("shops", 112, 130, "Shops", { icon: "🏪", w: 140 })}${d.node("gd", 320, 130, "Guard", { icon: "💂", w: 140 })}${d.node("pay", 528, 130, "Payouts", { icon: "💸", w: 144 })}
           ${d.g("ticket", 320, 230, `<rect x="-106" y="-40" width="212" height="86" rx="10" fill="#fff1cf" stroke="#c9a86a" stroke-width="3" stroke-dasharray="9 6"/>${d.text(0, -8, "Only this field", { size: 21, w: 800 })}`)}
-          ${d.g("owner", 320, 262, d.text(0, 0, "Owner: Revati", { size: 20, w: 800, fill: "#8a3a22" }), { c: "h" })}
+          ${d.g("owner", 320, 262, d.text(0, 0, "Owner: Anjali", { size: 20, w: 800, fill: "#8a3a22" }), { c: "h" })}
           ${d.g("lock", 528, 214, lock, { c: "h" })}
           ${d.g("n1", 528, 286, `<circle r="21" fill="#ffd54a"/>${d.text(0, 9, "1", { size: 26, w: 800 })}`, { c: "h" })}
           ${d.g("n2", 320, 66, `<circle r="21" fill="#ffd54a"/>${d.text(0, 9, "2", { size: 26, w: 800 })}`, { c: "h" })}
           ${d.g("cal", 132, 290, `<rect x="-90" y="-72" width="180" height="140" rx="12" fill="#fffdf6"/><rect x="-90" y="-72" width="180" height="36" rx="12" fill="#d2452f"/>${d.text(0, -47, "1 week", { size: 22, w: 800, fill: "#fff" })}${d.text(0, 8, "of notes", { size: 24, w: 800 })}<g fill="#8a9bb0">${[0, 1, 2, 3, 4, 5, 6].map((k) => `<rect x="${-75 + k * 22}" y="30" width="15" height="15" rx="3"/>`).join("")}</g>`, { c: "h" })}
           ${d.g("g1", 310, 350, gate(d, 58, true), { c: "h" })}${d.g("g2", 424, 350, gate(d, 90), { c: "h" })}${d.g("g3", 560, 350, gate(d, 122), { c: "h" })}`,
         lines: [
-          { by: "raghunandan", say: "The exception got a ticket, with Revati as owner.", gap: 0.5, do: (s) => { s.show("owner"); s.go("shops", "gd", { t: "payout" }); s.go("gd", "pay", { t: "payout", wait: 1600 }); } },
+          { by: "raghunandan", say: "The exception got a ticket, with Anjali as owner.", gap: 0.5, do: (s) => { s.show("owner"); s.go("shops", "gd", { t: "payout" }); s.go("gd", "pay", { t: "payout", wait: 1600 }); } },
           { by: "raghunandan", say: "It was safe: the payouts never take a note as an order. The guard is only the second protection.", gap: 0.5, do: (s) => { s.show("lock", "n1", "n2"); s.on("pay", "hot"); } },
           { by: "raghunandan", say: "The price is patience. First read its notes for a week. Then switch on one route at a time.", cap: "The price is patience. First read its notes for 1 week. Then switch on one route at a time.", gap: 0.8, do: (s) => { s.off("pay", "hot"); s.hide("ticket", "owner", "lock", "n1", "n2"); s.show("cal", "g1", "g2", "g3"); } },
         ] },

@@ -91,10 +91,10 @@ Choose it for apps that live a long time and have many developers, who benefit f
 
 **Full answer:**
 
-In QuickCart's launch month, Naina (the CTO) asked two questions about the frontend. "What does it cost us?" And "What happens at 3 a.m. in year 4, when the person who chose the libraries has left?" The second question is the real reason for Angular.
+In QuickCart's launch month, Meera (the CTO) asked two questions about the frontend. "What does it cost us?" And "What happens at 3 a.m. in year 4, when the person who chose the libraries has left?" The second question is the real reason for Angular.
 
 1. **Everything included, versioned together.** Router, forms, HTTP, animations, SSR, i18n and the CLI are released together. One `ng update` moves them all. With a library-first setup, you choose and upgrade a dozen separate packages yourself.
-2. **Structure for many teams.** Dependency injection, a style guide, CLI code generators and strict template type checking make nine teams' code look like one team's code. QuickCart's backend is ASP.NET Core. So .NET developers like Tarun know DI, classes and TypeScript from day one.
+2. **Structure for many teams.** Dependency injection, a style guide, CLI code generators and strict template type checking make nine teams' code look like one team's code. QuickCart's backend is ASP.NET Core. So .NET developers like Amit know DI, classes and TypeScript from day one.
 3. **A modern reactive core.** Signals update only what changed. New apps are zoneless by default since v21. In v22 **OnPush is the default** change detection strategy. The idea that "Angular re-checks everything on every click" is out of date.
 4. **Rendering options.** SSR, prerendering, hydration (incremental hydration is on by default in v22) and `@defer` for lazy parts of a page. This is important for the Storefront, which needs good search ranking (SEO).
 5. **A predictable lifecycle.** From v22, Angular releases one major version every 12 months. Each major gets 12 months of active support and then 12 months of LTS (long-term support).
@@ -123,9 +123,9 @@ In QuickCart's launch month, Naina (the CTO) asked two questions about the front
 - "Angular is MVC" or "Angular is slow because of dirty checking", with no mention of signals or zoneless.
 - Loyal-fan answers ("React is better") with no context.
 
-**Follow-up:** *Isn't Angular too heavy for a mobile-first storefront, like Asha's budget Android phone on patchy data?*
+**Follow-up:** *Isn't Angular too heavy for a mobile-first storefront, like Radha's budget Android phone on patchy data?*
 
-**Answer:** Angular has a real base size. But Asha pays for the JavaScript needed for the **first view**. These things make it smaller:
+**Answer:** Angular has a real base size. But Radha pays for the JavaScript needed for the **first view**. These things make it smaller:
 
 - standalone components drop unused code well (tree-shaking);
 - zoneless removes zone.js;
@@ -163,9 +163,9 @@ Standalone is the default since v19, so you no longer write `standalone: true`. 
 
 **Full answer:**
 
-On Riya's first day, Tarun's prototype had one very large `AppModule` and a `SharedModule` with 140 declarations. A teammate's template failed with "pipe could not be found". The pipe existed.
+On Pooja's first day, Amit's prototype had one very large `AppModule` and a `SharedModule` with 140 declarations. A teammate's template failed with "pipe could not be found". The pipe existed.
 
-But it was declared in a module that the failing component's module did not import. Riya spent the morning following module imports. This is the usual cost of NgModules. See [Chapter 1](#ng-mental-model).
+But it was declared in a module that the failing component's module did not import. Pooja spent the morning following module imports. This is the usual cost of NgModules. See [Chapter 1](#ng-mental-model).
 
 A standalone component **has its own compile rules**. It says itself what it needs:
 
@@ -285,7 +285,7 @@ In both cases, keep it fast, because nothing appears until it finishes. Decide w
 | `{{ expr }}` | Binds text; converts to string, escaped | product name |
 | `[(x)]="sig"` | `[x]` in, `(xChange)` out | quantity stepper |
 
-The key idea: **attributes set the start value, properties hold the current value**. The `value` attribute of an input is its *first* value. After Asha types, the `value` *property* changes and the attribute does not. Angular binds to properties by default, because they hold the live state.
+The key idea: **attributes set the start value, properties hold the current value**. The `value` attribute of an input is its *first* value. After Radha types, the `value` *property* changes and the attribute does not. Angular binds to properties by default, because they hold the live state.
 
 Since v22 makes OnPush the default, Angular runs template expressions only when it checks the component. But they still run on every check. Keep them cheap: read signals and `computed` values. Do not call methods that filter 2,000 products. See [Chapter 2](#ng-templates).
 
@@ -386,9 +386,9 @@ sequenceDiagram
 
 **Answer:** It is fine for fixed lists that never reorder, add or delete, such as a fixed list of footer links. It is wrong for anything that changes order or has state in a row.
 
-If Riya deletes row 3 of a list tracked by index, every row after it is "the same row" with different data. An input that Yash typed into stays at position 3 and now belongs to a different product. Focus goes to the wrong item.
+If Pooja deletes row 3 of a list tracked by index, every row after it is "the same row" with different data. An input that Rohan typed into stays at position 3 and now belongs to a different product. Focus goes to the wrong item.
 
-**Follow-up:** *You track by the object itself (`track product`). Gopal's admin list polls the API every 10 seconds. What happens?*
+**Follow-up:** *You track by the object itself (`track product`). Pankaj's admin list polls the API every 10 seconds. What happens?*
 
 **Answer:** Every poll (repeated request) returns new objects. No reference matches. So Angular destroys and creates every row every 10 seconds, and loses open rows and selection. Track by a stable business key (`product.id`). Or keep the same objects in your store by merging updates instead of replacing them.
 
@@ -412,7 +412,7 @@ For a heavy chart that nobody has opened yet, use `@if` or `@defer`.
 
 **Full answer:**
 
-In month 3, Yash built a quantity stepper (plus and minus buttons). It had an `@Input() qty`, a private `localQty` copy, an `ngOnChanges` to update the copy, and an `@Output() qtyChange`. With fast clicks, the copy and the parent's value became different: two sources of truth. `model()` gives only one.
+In month 3, Rohan built a quantity stepper (plus and minus buttons). It had an `@Input() qty`, a private `localQty` copy, an `ngOnChanges` to update the copy, and an `@Output() qtyChange`. With fast clicks, the copy and the parent's value became different: two sources of truth. `model()` gives only one.
 
 ```ts
 // qty-stepper.ts
@@ -470,7 +470,7 @@ The parent writes `<qc-qty-stepper [(qty)]="quantity" max="5" (limitReached)="sh
 
 If the child needs to change the value and tell the parent, use `model()`. If the child needs a local value that it can edit, and that **resets** when the input changes (a draft quantity in a dialog), use `linkedSignal(() => this.qty())`.
 
-**Follow-up:** *Yash reads a required input in the constructor and gets NG0950. Why?*
+**Follow-up:** *Rohan reads a required input in the constructor and gets NG0950. Why?*
 
 **Answer:** Angular sets inputs after it creates the component. So in the constructor (and in field initializers) a required input has no value yet. Reading it throws "input is required but no value is available yet".
 
@@ -695,7 +695,7 @@ Since v15 you can also add behaviour to a component with `hostDirectives`.
 
 **Full answer:**
 
-In month 5, Yash wrote a "zoom on hover" directive. It called `document.querySelector('.product-image')` and added event listeners that it never removed. So it zoomed the **first** image on the page, not the one under the mouse.
+In month 5, Rohan wrote a "zoom on hover" directive. It called `document.querySelector('.product-image')` and added event listeners that it never removed. So it zoomed the **first** image on the page, not the one under the mouse.
 
 It leaked listeners on every page change and crashed the server render. See [Chapter 3](#ng-directives-pipes). The fix is an attribute directive that only touches its own host element through the `host` property:
 
@@ -785,7 +785,7 @@ An **impure** pipe (`pure: false`) runs on **every** change detection pass of it
 
 **Full answer:**
 
-In month 5, Yash's "discounted price" pipe was impure. It read the current promotion from a service, and he wanted it to "notice" changes. On the 2,000-product page it ran about **40,000 times a minute**. The fix is to make it pure and pass the discount as an argument:
+In month 5, Rohan's "discounted price" pipe was impure. It read the current promotion from a service, and he wanted it to "notice" changes. On the 2,000-product page it ran about **40,000 times a minute**. The fix is to make it pure and pass the discount as an argument:
 
 ```ts
 // discounted-price-pipe.ts
@@ -836,7 +836,7 @@ flowchart TB
 - Making a pipe impure to "fix" old output that was caused by changing data in place.
 - Injecting a service into a pure pipe and reading changing state from it.
 
-**Follow-up:** *Your pure `sortByPrice` pipe stopped updating after Yash added a product with `products.push(newProduct)`. Why, and what's the fix?*
+**Follow-up:** *Your pure `sortByPrice` pipe stopped updating after Rohan added a product with `products.push(newProduct)`. Why, and what's the fix?*
 
 **Answer:** `push` changes the same array, so the reference is the same and the pure pipe returns its saved result. Do not make the pipe impure; stop changing data in place. Make a new array (`products.update((list) => [...list, newProduct])` with a signal), so the reference changes.
 
@@ -897,7 +897,7 @@ QuickCart needed exactly this when three teams built components. See [Chapter 3]
 | `ShadowDom` | Native shadow root | No | No, except inherited properties and custom properties |
 | `None` | Plain global CSS | Yes | Yes |
 
-Shreya's design tokens (named design values) are CSS custom properties (`--qc-surface`, `--qc-radius-md`). Custom properties **pass down through** encapsulation, also into shadow roots. That is why they are the right tool for themes.
+Simran's design tokens (named design values) are CSS custom properties (`--qc-surface`, `--qc-radius-md`). Custom properties **pass down through** encapsulation, also into shadow roots. That is why they are the right tool for themes.
 
 **What great candidates add:**
 - Components are **inline** by default, because browsers do not know their tags. `:host { display: block }` fixes most "zero height" bugs.
@@ -1006,7 +1006,7 @@ In `app.config.ts`, the EU deployment provides `{ provide: APP_CONFIG, useValue:
 
 There is a migration: `ng generate @angular/core:inject`.
 
-**Follow-up:** *Yash calls `inject(CartStore)` inside a click handler and gets NG0203. Why?*
+**Follow-up:** *Rohan calls `inject(CartStore)` inside a click handler and gets NG0203. Why?*
 
 **Answer:** A click handler runs long after the object is built, outside any injection context. So there is no current injector to ask. Inject the dependency in a field initializer and use it in the handler.
 
@@ -1108,7 +1108,7 @@ Remember that types disappear at runtime, so data from the network still needs c
 
 **Full answer:**
 
-In launch month, Tarun's prototype ran with strict mode off. The API sometimes left out `price`, the type said `price: any`, and 300 products showed "NaN" (not a number). With strict mode and honest types, this is a compile error where the template formats the price. See [Chapter 1](#ng-mental-model).
+In launch month, Amit's prototype ran with strict mode off. The API sometimes left out `price`, the type said `price: any`, and 300 products showed "NaN" (not a number). With strict mode and honest types, this is a compile error where the template formats the price. See [Chapter 1](#ng-mental-model).
 
 ```ts
 // models/product.ts
@@ -1255,7 +1255,7 @@ sequenceDiagram
 **What great candidates add:**
 - Routes match **in order**, the first match wins, and the `**` catch-all route goes last.
 - `providers` on a route create an environment injector for that part (Q12).
-- Preloading (`withPreloading(...)`) downloads lazy chunks in the background after the first page is usable. Use it on fast networks. Think twice for Asha's paid mobile data.
+- Preloading (`withPreloading(...)`) downloads lazy chunks in the background after the first page is usable. Use it on fast networks. Think twice for Radha's paid mobile data.
 
 **Red flags:**
 - Thinking lazy loading or a guard is a security boundary.
@@ -1353,9 +1353,9 @@ protected readonly form = this.fb.group({
 
 **Follow-up:** *What's the difference between `form.value` and `form.getRawValue()`?*
 
-**Answer:** `value` **leaves out disabled fields**; `getRawValue()` includes them. Radhika's product form disables the SKU (product code) field after creation. If you send `form.value` to the API, the SKU is silently missing. That is also why the type of `value` marks every field as possibly `undefined`.
+**Answer:** `value` **leaves out disabled fields**; `getRawValue()` includes them. Divya's product form disables the SKU (product code) field after creation. If you send `form.value` to the API, the SKU is silently missing. That is also why the type of `value` marks every field as possibly `undefined`.
 
-**Follow-up:** *Yash reads `f.controls['email']` in `ngAfterViewInit` of a template-driven form and gets `undefined`. Why?*
+**Follow-up:** *Rohan reads `f.controls['email']` in `ngAfterViewInit` of a template-driven form and gets `undefined`. Why?*
 
 **Answer:** Template-driven forms register their fields **later (asynchronously)**, after the directives start. So they are not there on the first pass. This is a classic timing bug, and one reason to prefer reactive forms (which are synchronous) for anything more than simple.
 
@@ -1425,11 +1425,11 @@ For **reads** inside components, modern code often uses `httpResource()`. It giv
 
 **Answer:** Not to stop a memory leak: the observable completes after one response, and the subscription closes itself. But unsubscribing when the component is destroyed still matters. It **cancels** a slow request, so the callback does not run for a dead component and the browser stops downloading. `takeUntilDestroyed()`, `AsyncPipe`, `toSignal` and `httpResource` all do this.
 
-**Follow-up:** *How would you retry a failed GET on Asha's flaky network?*
+**Follow-up:** *How would you retry a failed GET on Radha's flaky network?*
 
 **Answer:** Use `retry({ count: 2, delay: (_, attempt) => timer(attempt * 500) })`, which waits longer each time (backoff). Retry only reads that are safe to repeat, and only for network errors and 5xx responses, never for 4xx.
 
-Never retry a POST that charges money without care. That needs an idempotency key (a key that stops double charges) on the server. This is Pallavi's rule.
+Never retry a POST that charges money without care. That needs an idempotency key (a key that stops double charges) on the server. This is Anjali's rule.
 
 The full pattern, with jitter and interceptors, is in [Chapter 9](#ng-http) and on the [retries and backoff](#sd-resilience) page.
 
@@ -1483,7 +1483,7 @@ Three properties matter in interviews:
 2. **Locality.** Each component compiles with only its own metadata and the public metadata of its imports. So builds are incremental (only changed parts) and libraries can move between apps.
 3. **Build-time checking.** With `strictTemplates`, `{{ product().nmae }}` is a compile error, not an empty space in production.
 
-In Riya's first month, QuickCart moved from the old webpack builder to the application builder, based on esbuild and Vite. This greatly shortened its 4-minute builds. That is the **build tool**, separate from the compiler. Interviewers like it when you keep the two apart. See [Chapter 1](#ng-mental-model).
+In Pooja's first month, QuickCart moved from the old webpack builder to the application builder, based on esbuild and Vite. This greatly shortened its 4-minute builds. That is the **build tool**, separate from the compiler. Interviewers like it when you keep the two apart. See [Chapter 1](#ng-mental-model).
 
 **What great candidates add:**
 - Libraries are published in **partial** compilation mode, and a linker finishes them in the app's build. So a library does not need a new build for every Angular patch.

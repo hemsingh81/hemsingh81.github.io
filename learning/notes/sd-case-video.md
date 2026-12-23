@@ -61,9 +61,9 @@ If these three are right, PulseStream can serve 100 million viewers. If they are
 
 This story shows a creator's video stuck in processing just before a big sale.
 
-It is 19:04 on the Friday before Diwali. Anushka Rathore has just posted a 58-second teaser for her biggest Drop of the year.
+It is 19:04 on the Friday before Diwali. Priya has just posted a 58-second teaser for her biggest Drop of the year.
 
-For four minutes, her phone has shown the same grey card: **Processing… this may take a while.** Her manager takes a screenshot and sends it to Ishaan Kapoor with one word: "Seriously?"
+For four minutes, her phone has shown the same grey card: **Processing… this may take a while.** Her manager takes a screenshot and sends it to Rajesh with one word: "Seriously?"
 
 You open the pipeline dashboard. The transcode queue is very long and still growing. Its oldest task has been waiting since yesterday afternoon.
 
@@ -77,16 +77,16 @@ It worked fine for 100 creators.
 
 By year five there are 100 million daily users. Now it fails in four ways at once:
 
-- **Festival week.** Anushka Rathore now has 40 million followers. At 19:00 she uploads a teaser for her Diwali Drop. So do 300,000 other creators.
+- **Festival week.** Priya now has 40 million followers. At 19:00 she uploads a teaser for her Diwali Drop. So do 300,000 other creators.
   - Raw video fills the network cards of the upload API.
   - The transcoding servers are a day behind.
-  - Anushka's video says "processing…" for **four hours**.
-  - Ishaan Kapoor, the CEO, is upset: "Our biggest creator's biggest launch, and we showed her a loading icon."
-- **Buffering in small towns** (the video stops to load). Kunal watches from Pune on a good connection. His cousins in smaller towns have weak 3G/4G. One 720p file at 3 Mbps either buffers forever or uses up their data plan. "Make it as smooth as TikTok," Ishaan says. "Everywhere."
-- **The bill.** Ira Deshpande, the CTO, opens the cloud invoice. The biggest line is not compute or databases. It is **data leaving Azure** (egress). Next is storage for videos nobody has watched in two years.
+  - Priya's video says "processing…" for **four hours**.
+  - Rajesh, the CEO, is upset: "Our biggest creator's biggest launch, and we showed her a loading icon."
+- **Buffering in small towns** (the video stops to load). Raju watches from Pune on a good connection. His cousins in smaller towns have weak 3G/4G. One 720p file at 3 Mbps either buffers forever or uses up their data plan. "Make it as smooth as TikTok," Rajesh says. "Everywhere."
+- **The bill.** Meera, the CTO, opens the cloud invoice. The biggest line is not compute or databases. It is **data leaving Azure** (egress). Next is storage for videos nobody has watched in two years.
 - **A fake product video spread fast.** A video showing a banned item stayed live for six hours. "Moderation" (checking content) was one person looking at a dashboard when they had time.
 
-Siddharth Nair (Sid) now leads Core Platform. You and Sid get the task: **"Upload in seconds, playable in under a minute, smooth on any network, cheap to serve, safe to publish."** This page is that design.
+Amit now leads Core Platform. You and Amit get the task: **"Upload in seconds, playable in under a minute, smooth on any network, cheap to serve, safe to publish."** This page is that design.
 
 > **Aha!** A video system is really **two systems joined by storage**:
 > - *processing*: many writes and heavy compute. It runs once per video.
@@ -319,7 +319,7 @@ Look up the prices for your regions in the Azure pricing calculator. The order b
 
 > **Boundary check:** the formulas leave out agreed discounts and peering (direct network links). At this size, these change unit prices a lot. The order usually stays the same. The exact totals rarely do.
 
-> **Mini-challenge:** Ishaan wants previews in the feed to start at 720p "because it looks premium". Say the average delivered bitrate moves from 2 to 3 Mbps. Estimate the new edge and origin egress at a 97% hit ratio.
+> **Mini-challenge:** Rajesh wants previews in the feed to start at 720p "because it looks premium". Say the average delivered bitrate moves from 2 to 3 Mbps. Estimate the new edge and origin egress at a 97% hit ratio.
 
 <details><summary>Answer</summary>
 
@@ -412,7 +412,7 @@ The partition key decides which part of the database stores a record. Most reads
 {
   "id": "01JD8K3X7F5Q2Z9M4T6B8N0R1C",
   "videoId": "01JD8K3X7F5Q2Z9M4T6B8N0R1C",
-  "creatorId": "c_anushka",
+  "creatorId": "c_priya",
   "status": "ready",
   "statusHistory": [
     { "s": "uploading", "at": "…" }, { "s": "processing", "at": "…" },
@@ -431,7 +431,7 @@ The partition key decides which part of the database stores a record. Most reads
 
 ### Cosmos DB: `creatorVideos` container, partition key `/creatorId`
 
-This is a read model for profile pages ("all of Anushka's videos, newest first"). It is built from the `videos` change feed, which is a list of changes (see [CQRS in the Services track](#services-data)).
+This is a read model for profile pages ("all of Priya's videos, newest first"). It is built from the `videos` change feed, which is a list of changes (see [CQRS in the Services track](#services-data)).
 
 Some creators have tens of thousands of videos. For them, add a time bucket with a hierarchical (two-level) partition key (`/creatorId`, `/yearMonth`). Then no single logical partition grows without limit.
 
@@ -471,11 +471,11 @@ Video IDs are ULIDs that look random. So file names spread naturally across Blob
 - **Deletes.** The default (latest version) change feed does not send deletes. So mark the record as deleted and give it a TTL (time to live), so the copies can see the change. (A mode that captures deletes exists; check the current docs.)
 - **Updates in the wrong order.** A retried update can arrive after a newer one. Keep `_ts` or a version number, and ignore older writes ([materialised views with the change feed](#db-cosmos-modeling/h-materialised-views-with-the-change-feed)).
 
-> **Mini-challenge:** Why not partition `videos` by `/creatorId`, so that Anushka's videos stay together?
+> **Mini-challenge:** Why not partition `videos` by `/creatorId`, so that Priya's videos stay together?
 
 <details><summary>Answer</summary>
 
-The busiest reads ask for one video by `videoId`. They would then need the creator ID too, or search all partitions. Also, Anushka's partition would get all her viral traffic while it grows towards the 20 GB limit ([the celebrity problem](#sd-replication-sharding/h-hotspots-and-the-celebrity-problem)). Partition by the key you read by.
+The busiest reads ask for one video by `videoId`. They would then need the creator ID too, or search all partitions. Also, Priya's partition would get all her viral traffic while it grows towards the 20 GB limit ([the celebrity problem](#sd-replication-sharding/h-hotspots-and-the-celebrity-problem)). Partition by the key you read by.
 
 </details>
 
@@ -514,7 +514,7 @@ The three boxes **scale separately**:
 - **Processing** is limited by worker cores. We can add or remove them, and use spot machines.
 - **Delivery** is limited by CDN capacity and cache-hit ratio. We buy this; we do not build it.
 
-**A worked example: Anushka's teaser, second by second (illustrative timings).**
+**A worked example: Priya's teaser, second by second (illustrative timings).**
 
 | Time | What happens |
 |---|---|
@@ -649,7 +649,7 @@ public async Task CompleteUploadAsync(string videoId, IReadOnlyList<string> bloc
 
 **A worked example:** the teaser is 61,234,567 bytes. That is seven full 8 MiB blocks plus a last block of 2,514,311 bytes, with IDs `000001` to `000008`.
 
-- Anushka uploads on a train.
+- Priya uploads on a train.
 - Blocks 1–5 arrive. Block 6 is half sent when the train enters a tunnel.
 - Later the app asks `GET /upload`, gets back five IDs, and sends 6, 7 and 8.
 - Wasted data: half of one block, not 61 MB.
@@ -936,7 +936,7 @@ For PulseStream, use a well-tested player (the built-in player on iOS, ExoPlayer
 >
 > Watch the player move to lower renditions in the network tab. That is ABR, live.
 
-**A worked example:** Kunal's cousin watches the teaser on a bus leaving town (illustrative).
+**A worked example:** Raju's cousin watches the teaser on a bus leaving town (illustrative).
 
 | Segment | Throughput | Buffer | Choice | Why |
 |---|---|---|---|---|
@@ -1102,7 +1102,7 @@ stateDiagram-v2
 
 > **Watch out!** Cooler tiers are cheap to store in, but have **minimum storage periods** and **higher read charges**. Say a rule cools segments after 7 days, on a platform where old videos often become popular again. It can cost *more*. Set the limits from your own data on how often files are read.
 
-**A worked example:** a two-year-old cooking video of Anushka's becomes popular after a TV mention.
+**A worked example:** a two-year-old cooking video of Priya's becomes popular after a TV mention.
 
 - Its segments are in Cold. Reads work at once, at a higher price per read.
 - Front Door serves repeat requests after the first one.
@@ -1152,7 +1152,7 @@ Delivery is where most of the money goes. The goal is a **very high cache-hit ra
 - **Versioned paths that never change.** If a segment must change, write a **new path** (`v/{videoId}/v2/…`) and point the manifest to it. Never write over a cached URL and hope.
 - **A clean cache key.** Remove tracking query strings. Same object = same key.
 - **Protect the origin.** Connect Front Door to the storage account over **Private Link** (Premium tier), so only Front Door can read `v/`. Then users cannot skip the CDN and use up origin bandwidth.
-- **The first viral minutes.** A new video from Anushka gets many requests from many edges at once. The `VideoPublished` handler can **pre-warm** (load in advance) a few of the busiest edge locations by fetching the first segments and manifests. Check what Front Door offers for request collapsing (joining identical requests) and origin shielding in your setup. Measure your origin request rate during a test Drop.
+- **The first viral minutes.** A new video from Priya gets many requests from many edges at once. The `VideoPublished` handler can **pre-warm** (load in advance) a few of the busiest edge locations by fetching the first segments and manifests. Check what Front Door offers for request collapsing (joining identical requests) and origin shielding in your setup. Measure your origin request rate during a test Drop.
 - **Private or paid videos.** An edge cache cannot check a signature for each user unless the CDN supports token authentication. **Check what Front Door can do today.** There are three common designs:
   1. **Paths that cannot be guessed, with the manifest behind sign-in.** The API gives the manifest only to users who are allowed. Segment URLs contain long random IDs and can be cached. This is good enough for "followers-only" content.
   2. **Short-lived signed segment URLs, checked at the origin.** Every request misses the cache, which is expensive at scale. Use this only for low-volume content.
@@ -1220,7 +1220,7 @@ Almost nobody. Edges and players keep the old master for up to a year. Keep the 
 
 ### Deep dive 8 · Counting views at 100,000 per second
 
-A view counter looks very easy (`UPDATE videos SET views = views + 1`). It is a classic trap. Anushka's new video can get **tens of thousands of views per second**. A single counter row or record becomes the busiest object in the system. Every add has to wait for the same lock or partition.
+A view counter looks very easy (`UPDATE videos SET views = views + 1`). It is a classic trap. Priya's new video can get **tens of thousands of views per second**. A single counter row or record becomes the busiest object in the system. Every add has to wait for the same lock or partition.
 
 **The everyday analogy:** counting an election. Each polling station counts its own box and phones one number to the centre. Voters do not each phone the officer in charge. Where it does not fit: a beacon can be lost (the app is closed). So view counts are a little low, and we accept that.
 
@@ -1295,7 +1295,7 @@ public async Task<(long views, long uniques)> ReadAsync(string videoId)
 - **The busy Event Hubs partition.** If you split by `videoId`, all beacons of a viral video go in **one** partition. It has its own speed limit ([Event Hubs throughput and partitions](#sd-numbers/h-event-hubs-throughput-and-partitions)). For viral traffic, split by a hash of the session and add up in two stages.
 - **Bots.** Fake views raise payments. The stream job should score and remove bots before the number is used for money.
 
-> **Mini-challenge:** The stream job crashes and restarts from a checkpoint (saved position) 2 minutes old. What happens to Anushka's shown count, and to her payment?
+> **Mini-challenge:** The stream job crashes and restarts from a checkpoint (saved position) 2 minutes old. What happens to Priya's shown count, and to her payment?
 
 <details><summary>Answer</summary>
 
@@ -1498,7 +1498,7 @@ The video goes to `failed` with "longer than 3 minutes" before any money is spen
 **2. "Two `BlobCreated` events arrive for the same upload. Do we encode twice?"**
 No. Event Grid delivers at least once, so we expect repeats. The workflow **instance ID is the `videoId`**. Starting a run that already exists does nothing. (Check with `GetStatus` before `Start`, or rely on how the framework handles duplicate runs; check your Durable Functions version.) Every step writes to fixed paths. So even a repeated step only writes the same output again.
 
-**3. "Anushka's teaser goes viral 10 minutes after publishing. Walk me through the first minute of traffic."**
+**3. "Priya's teaser goes viral 10 minutes after publishing. Walk me through the first minute of traffic."**
 
 - The `VideoPublished` event reaches followers ([Case study 3](#sd-case-news-feed)). Notifications arrive on millions of phones.
 - The first requests find most edge caches empty. So the pre-warm job has already put the master playlist and the first segments of the lower renditions into the busiest POPs (edge locations).

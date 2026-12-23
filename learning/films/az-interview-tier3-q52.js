@@ -30,7 +30,7 @@
           ${d.g("list", 414, 306, `<rect x="-34" y="-42" width="68" height="84" rx="5" fill="#fffdf6" stroke="#8a6a4a" stroke-width="2"/><path d="M-22 -24h44M-22 -6h44M-22 12h44M-22 28h28" stroke="#9fb3c4" stroke-width="4"/>`)}
           ${d.g("app", 526, 300, `<rect x="-38" y="-26" width="76" height="52" rx="12" fill="#fffdf6" stroke="#3b6ea5" stroke-width="4"/>${d.text(0, 7, "Apps", { size: 20, w: 800 })}`, { c: "h" })}`,
         lines: [
-          { say: "Test day. Chitralekha switches to the second site. The data moves over nicely.", gap: 0.5, do: (s) => { s.send([[210, 100], [430, 100]], { t: "data", ms: 1600 }); s.show("ok"); } },
+          { say: "Test day. Kiran switches to the second site. The data moves over nicely.", gap: 0.5, do: (s) => { s.send([[210, 100], [430, 100]], { t: "data", ms: 1600 }); s.show("ok"); } },
           { by: "chitralekha", say: "Twelve minutes later, our apps start, stop, and start again.", cap: "00:12. 12 minutes later, our apps start, stop, and start again.", gap: 0.8, do: (s) => { s.hide("t0"); s.show("t12", "app"); s.cam(390, 220, 1.12); s.on("app", "hop"); } },
         ] },
       { name: "The puzzle", draw: (d) => `${d.grid()}

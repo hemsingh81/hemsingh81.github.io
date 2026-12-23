@@ -67,7 +67,7 @@ This story shows how a new wallet got into money trouble in two months. It ends 
 
 ### Monday, week 1, 09:10: the founder's three slides
 
-Vishwanath Kamat is the CEO (chief executive) and founder. He does not make welcome presentations for new staff. He shows three slides.
+Rajesh is the CEO (chief executive) and founder. He does not make welcome presentations for new staff. He shows three slides.
 
 **Pay.** The wallet goes live on Thursday. US customers add money by card or by ACH (a US bank transfer). Indian customers use UPI (India's instant payment system). They pay friends and shops and keep a balance.
 
@@ -75,9 +75,9 @@ Vishwanath Kamat is the CEO (chief executive) and founder. He does not make welc
 
 **Trade.** In year 3, customers and institutions (big organisations) buy and sell shares directly. Small and fractional (part of a share) orders cross inside ApexWealth's own engine. All other orders go to exchanges (stock markets) through brokers (firms that place trades).
 
-"Same customer, same money, three businesses," Vishwanath says. "If we build the base correctly in year 1, years 2 and 3 are just new features. If the base is wrong, we must rewrite everything."
+"Same customer, same money, three businesses," Rajesh says. "If we build the base correctly in year 1, years 2 and 3 are just new features. If the base is wrong, we must rewrite everything."
 
-You ask where the true record of a customer's balance is kept. Yogesh Nadkarni is the backend developer who built most of the wallet. He shows the database design. It has a table called `Account` with a column called `Balance`, of type `float` (an inexact number type). You write that down and say nothing yet.
+You ask where the true record of a customer's balance is kept. Amit is the backend developer who built most of the wallet. He shows the database design. It has a table called `Account` with a column called `Balance`, of type `float` (an inexact number type). You write that down and say nothing yet.
 
 ### Monday, week 2, 08:10: "Why was I charged twice?"
 
@@ -116,11 +116,11 @@ Nobody noticed until customers complained. Nothing compared the money the proces
 - The acquirer (the shop's card bank) sent a settlement file (a list of money paid) every morning. Nobody read it. So 4,300 paid top-ups worth $412,000 stayed as "Processing".
 - In India, on Wednesday evening, 1,870 UPI collect requests (requests asking a user to pay) got no answer in time. They were worth ₹3,140,000. The app called them failures. Nobody knew if the money had left the customers' accounts.
 
-Venkatesh Gowda runs operations. He starts a spreadsheet with three tabs: "charged twice", "settled but never credited" and "status unknown". That spreadsheet is [Chapter 1](#fin-payments).
+Pankaj runs operations. He starts a spreadsheet with three tabs: "charged twice", "settled but never credited" and "status unknown". That spreadsheet is [Chapter 1](#fin-payments).
 
-### Month 2, close day 3: Padmini's number
+### Month 2, close day 3: Seema's number
 
-Padmini Chitnis is the CFO (head of finance). She adds up every US wallet balance: $38,614,212.36. She also checks the safeguarding account (a separate bank account for customer money): $38,600,212.36. The two should match to the cent. They differ by **$14,000.00**.
+Seema is the CFO (head of finance). She adds up every US wallet balance: $38,614,212.36. She also checks the safeguarding account (a separate bank account for customer money): $38,600,212.36. The two should match to the cent. They differ by **$14,000.00**.
 
 "There is no single bad transaction," she says. "It is tiny parts of a cent, everywhere."
 
@@ -132,7 +132,7 @@ There were three causes:
 
 Each operation was wrong by less than a cent. After 8,110,000 operations, the error was $14,000.
 
-Yogesh feels very bad. You stop him before he says sorry a second time. "The type system allowed it. The code review did not catch it. There was no ledger to show it. You were only the last person to touch it. You are not the cause."
+Amit feels very bad. You stop him before he says sorry a second time. "The type system allowed it. The code review did not catch it. There was no ledger to show it. You were only the last person to touch it. You are not the cause."
 
 In the same week, a customer has a **$500.00** balance. The customer sends two **$400.00** transfers, from a phone and a tablet, 6 milliseconds apart. Both requests read $500.00. Both pass the "enough money?" check. Both save $100.00.
 
@@ -140,7 +140,7 @@ The customer has spent $800.00. Nobody can say what the balance was an hour ago,
 
 ### Friday, month 2: what you write on the whiteboard
 
-You bring these people into one room: Vishwanath, Padmini, Yogesh and Venkatesh. Also Hrishikesh Apte, who will later run trading technology, and Sudha Kelkar, the head of compliance. You draw the wallet as it is today. Under it, you write five rules.
+You bring these people into one room: Rajesh, Seema, Amit and Pankaj. Also Vikram, who will later run trading technology, and Rekha, the head of compliance. You draw the wallet as it is today. Under it, you write five rules.
 
 > 1. **Money is an integer with a currency.** Store amounts in minor units (cents, paise) or `decimal` (an exact number type), never `float` or `double`. Round once, at a known step, with a named rule.
 > 2. **Nothing is edited. Everything is appended** (added at the end). A balance is the total of the ledger entries. To correct a mistake, add a new entry that reverses the old one.
@@ -148,7 +148,7 @@ You bring these people into one room: Vishwanath, Padmini, Yogesh and Venkatesh.
 > 4. **Reconcile (compare) with someone else's records, every day.** The processor, bank, custodian (firm that holds investments) and broker each keep their own books. Yours are right only when they agree.
 > 5. **Every number has a source and a time.** A price, an FX rate (exchange rate) or a NAV means nothing unless you know who said it, and when.
 
-Sudha adds a sixth rule in the corner: **If you can't prove it, it didn't happen.** Damodar Pai joins as Chief Risk Officer in month 4. He later adds the seventh: **When money or risk is unknown, fail closed** (stop and do not allow it).
+Rekha adds a sixth rule in the corner: **If you can't prove it, it didn't happen.** Prakash joins as Chief Risk Officer in month 4. He later adds the seventh: **When money or risk is unknown, fail closed** (stop and do not allow it).
 
 > **Aha!** Every year-1 problem was a *bookkeeping* (record keeping) failure, not a coding failure. The processor did exactly what it was asked, twice. The `double` sums did exactly what IEEE 754 (the computer number standard) says. The missing part was a way to record money so that every mistake can be seen. That way is double-entry bookkeeping. Traders in Venice used it five centuries before C#.
 
@@ -194,7 +194,7 @@ So the **ledger** from [Chapter 2](#fin-ledger) is the backbone (central part) o
 
 - **Not financial advice.** You will calculate Sharpe ratios (return compared with risk) and rebalance portfolios. You will not be told what to buy.
 - **Not a rule book for regulations.** Rules appear only because they force design decisions: T+1, the Market Access Rule, PCI DSS, SEBI's NAV cut-offs (daily time limits).
-- **Not quant (heavy maths) finance.** Ambika's models appear as formulas with worked numbers, so you can build the systems that run them.
+- **Not quant (heavy maths) finance.** Nisha's models appear as formulas with worked numbers, so you can build the systems that run them.
 - **Not a security or database course.** Sometimes a sibling (related) track already teaches a topic. Then this track explains it in two lines and links to it. The [cross-link map](#fin-story/h-the-cross-link-map) lists every one.
 
 ## Meet the cast
@@ -205,15 +205,15 @@ Each person has one fixed role on every page of this track. An MLRO is the offic
 
 | Who | Role | Where they shine |
 |---|---|---|
-| **Vishwanath Kamat** | CEO and founder | The three slides; the board updates after each crisis |
-| **Padmini Chitnis** | CFO and financial controller | Finds the **$14,000** discrepancy ([Ch 2](#fin-ledger)); signs off every reconciliation |
-| **Yogesh Nadkarni** | Backend developer | The `double` rounding bug ([Ch 2](#fin-ledger)); later the loudest advocate of minor units and append-only entries |
-| **Damodar Pai** | Chief Risk Officer | The risk register; the follow-up questions in every interview bank |
-| **Sudha Kelkar** | Head of compliance and MLRO | The partner bank audit ([Ch 3](#fin-compliance)); KYC, AML, sanctions and regulators |
-| **Venkatesh Gowda** | Operations and reconciliation lead | The unread settlement file ([Ch 1](#fin-payments)); breaks and settlement fails ([Ch 9](#fin-risk-settlement)) |
-| **Smita Chandran** | Head of asset management and portfolio manager | The fund launch and the NAV crisis ([Ch 5](#fin-portfolio-nav)) |
-| **Ambika Sawant** | Quant and risk analyst | VaR, Sharpe and the rebalancing models ([Ch 6](#fin-rebalancing-risk)) |
-| **Hrishikesh Apte** | Head of trading technology | The OMS, FIX gateways and crossing engine ([Ch 7](#fin-trading-anatomy), [Ch 8](#fin-matching-engine)) |
+| **Rajesh** | CEO and founder | The three slides; the board updates after each crisis |
+| **Seema** | CFO and financial controller | Finds the **$14,000** discrepancy ([Ch 2](#fin-ledger)); signs off every reconciliation |
+| **Amit** | Backend developer | The `double` rounding bug ([Ch 2](#fin-ledger)); later the loudest advocate of minor units and append-only entries |
+| **Prakash** | Chief Risk Officer | The risk register; the follow-up questions in every interview bank |
+| **Rekha** | Head of compliance and MLRO | The partner bank audit ([Ch 3](#fin-compliance)); KYC, AML, sanctions and regulators |
+| **Pankaj** | Operations and reconciliation lead | The unread settlement file ([Ch 1](#fin-payments)); breaks and settlement fails ([Ch 9](#fin-risk-settlement)) |
+| **Anita** | Head of asset management and portfolio manager | The fund launch and the NAV crisis ([Ch 5](#fin-portfolio-nav)) |
+| **Nisha** | Quant and risk analyst | VaR, Sharpe and the rebalancing models ([Ch 6](#fin-rebalancing-risk)) |
+| **Vikram** | Head of trading technology | The OMS, FIX gateways and crossing engine ([Ch 7](#fin-trading-anatomy), [Ch 8](#fin-matching-engine)) |
 | **You** | Principal FinTech architect | Every chapter |
 
 People outside ApexWealth are named by role only:
@@ -221,12 +221,12 @@ People outside ApexWealth are named by role only:
 - **the partner bank's auditor** (checker), in year 1, month 6;
 - **the card processor**;
 - **the custodian** that holds the fund's securities;
-- **the fund administrator** who checks Smita's NAV;
+- **the fund administrator** who checks Anita's NAV;
 - **the executing brokers** that receive orders over FIX;
 - **a retail (ordinary) customer** who places a market order (buy now at any price) in LUMORA at exactly the wrong moment;
 - **an institutional client** whose fills (completed trades) arrive in the wrong order.
 
-> **Watch out!** Yogesh appears in year 1 because he wrote the code. He is not the bad person in the story. A review after an incident should find a missing safety check. If it only finds a person to blame, the same incident happens again with a different name.
+> **Watch out!** Amit appears in year 1 because he wrote the code. He is not the bad person in the story. A review after an incident should find a missing safety check. If it only finds a person to blame, the same incident happens again with a different name.
 
 ## The crisis map
 
@@ -237,7 +237,7 @@ Every chapter starts with a money problem. Money is lost or copied, a wrong numb
 | Ch | Stage | The crisis | What it forces you to learn |
 |---|---|---|---|
 | [1](#fin-payments) | Year 1, week 2 | Approved card payments are captured twice. Paid card money never reaches wallets, because nobody compares the settlement file. Many chargebacks (disputed payments reversed) arrive. UPI collect requests time out, and the status is unknown. | Authorisation, capture, clearing and settlement. Cards, ACH and UPI. Payment calls that are safe to repeat. Reconciliation. Chargebacks |
-| [2](#fin-ledger) | Year 1, month 2 | Padmini's **$14,000** gap, from parts of a cent. Two **$400.00** transfers spend one **$500.00** balance twice. `Account.Balance` is a column that anyone can change, and nobody can check it. | Double-entry, normal balances, append-only journals, holds, `decimal` and minor units, concurrency (many requests at once) |
+| [2](#fin-ledger) | Year 1, month 2 | Seema's **$14,000** gap, from parts of a cent. Two **$400.00** transfers spend one **$500.00** balance twice. `Account.Balance` is a column that anyone can change, and nobody can check it. | Double-entry, normal balances, append-only journals, holds, `decimal` and minor units, concurrency (many requests at once) |
 | [3](#fin-compliance) | Year 1, month 6 | The partner bank's audit (check). 3% of accounts have no completed KYC. AML alerts wait for weeks. Card numbers are in logs. Admins can edit an audit table. A sanctions (banned persons) list update was never loaded. | KYC and KYB (checking businesses), AML monitoring, sanctions screening, PCI DSS v4.0.1 and tokenisation (replacing card numbers), WORM (cannot be changed) audit trails |
 | [4](#fin-security-master) | Year 2, month 2 | A **10-for-1 split** in **NorthPeak Industries (NPKIND)** is missed. It damages **50,000** portfolios, and returns jump by 900%. A ticker change breaks history, because the ticker is the primary key. Clean and dirty bond prices are mixed up. | Asset classes, identifiers (ISIN, CUSIP, FIGI, LEI, MIC), the security master, corporate actions (company events), accrued interest (interest built up so far) |
 | [5](#fin-portfolio-nav) | Year 2, month 5 | The NAV of the **Apex Balanced Growth Fund** is late and wrong. The FX rate was taken at the wrong time, one accrual was missed, and a cut-off was ignored. Customers see "+12%" (MWR). The factsheet says "+7%" (TWR). Tax lots are wrong after part of a holding is sold. | Positions and tax lots, P&L (profit and loss), the NAV pipeline, valuation points and cut-offs, TWR vs MWR, GIPS |
@@ -245,7 +245,7 @@ Every chapter starts with a money problem. Money is lost or copied, a wrong numb
 | [7](#fin-trading-anatomy) | Year 3, month 1 | A FIX resend with PossDup (maybe a repeat) creates duplicate orders. Market data is 4.1 seconds old, but the prices still show. People confuse the OMS and EMS. Partial fills are lost. | OMS, EMS and smart order routing (choosing where to send), market data, FIX sessions and messages, the order lifecycle |
 | [8](#fin-matching-engine) | Year 3, month 3 | The multi-threaded crossing engine breaks price-time priority when threads wait for locks. Fills come out of order, and a client complains. p99 latency (99 of 100 are faster) is 40 ms. Stop orders start on old prices. | Order types, time-in-force, the limit order book, single-threaded matching with repeatable results, latency (delay) budgets |
 | [9](#fin-risk-settlement) | Year 3, month 6 | **Lumora Health (LUMORA)** jumps up 18% in 50 ms on company results while a market order is on its way. A fat-finger (typing mistake) order asks for 1,000,000 shares instead of 1,000. An LULD (price band) halt happens during an order. T+1 fails because of late allocations and affirmations (trade confirmations). | Pre-trade risk and the Market Access Rule, buying-power collars (price safety limits), LULD and circuit breakers, clearing, T+1, settlement fails |
-| [I–III](#fin-interview-tier1) | Any time | The interviews for ApexWealth's next senior staff | 56 questions in three tiers, with Damodar's follow-ups |
+| [I–III](#fin-interview-tier1) | Any time | The interviews for ApexWealth's next senior staff | 56 questions in three tiers, with Prakash's follow-ups |
 
 The same crises across three years:
 
@@ -266,11 +266,11 @@ timeline
     Month 6 : LUMORA gaps 18 percent : Fat finger : LULD halt : T+1 fails
 ```
 
-Damodar keeps a risk register (a list of risks) from the day he joins. In year 1, month 4, he places every known issue on a chart. One side shows how often it may happen. The other shows how much money it costs. Everything in the top-right is fixed before the next stage starts.
+Prakash keeps a risk register (a list of risks) from the day he joins. In year 1, month 4, he places every known issue on a chart. One side shows how often it may happen. The other shows how much money it costs. Everything in the top-right is fixed before the next stage starts.
 
 ```mermaid
 quadrantChart
-  title Damodar's first risk register, illustrative
+  title Prakash's first risk register, illustrative
   x-axis Rare --> Frequent
   y-axis Small loss --> Large loss
   quadrant-1 Fix before the next launch
@@ -289,7 +289,7 @@ quadrantChart
   Ticker as primary key: [0.2, 0.6]
 ```
 
-> **Interview tip:** Someone may ask, "What is the biggest risk in this design?" Answer with Damodar's two measures: how often, and how much money. For example: "Double capture happens every time the processor is slow. It costs the refund plus a chargeback fee." This is better than only saying "idempotency is important".
+> **Interview tip:** Someone may ask, "What is the biggest risk in this design?" Answer with Prakash's two measures: how often, and how much money. For example: "Double capture happens every time the processor is slow. It costs the refund plus a chargeback fee." This is better than only saying "idempotency is important".
 
 ## Following one dollar and one rupee
 
@@ -562,7 +562,7 @@ erDiagram
 
 Notice what is missing: there is no `balance` column anywhere. A balance is a query over `ENTRY_LINE`. It is cached for speed, but the cache is never the true record. Also, `INSTRUMENT` has no ticker. Tickers are in `INSTRUMENT_IDENTIFIER` with a start date, next to ISINs and FIGIs.
 
-By year 3, ApexWealth earns money from all three pillars. This tells Damodar where an outage (system down) costs the most:
+By year 3, ApexWealth earns money from all three pillars. This tells Prakash where an outage (system down) costs the most:
 
 ```mermaid
 pie title ApexWealth revenue mix in year 3, illustrative
@@ -775,7 +775,7 @@ flowchart TB
 | 7 | Chapter 6 | Drift on a 60/40 portfolio and the trade that fixes it; VaR and its backtest |
 | 8 | Tier 2 bank | Three minutes per answer, boundaries first |
 | 9 | Chapters 7, 8 and 9 | A FIX order from NewOrderSingle to Filled; price-time priority; a buying-power collar |
-| 10 | Tier 3 bank | The LUMORA earnings gap end to end, as if Damodar were asking |
+| 10 | Tier 3 bank | The LUMORA earnings gap end to end, as if Prakash were asking |
 
 ApexWealth's research team scored how one customer felt during the three years:
 
@@ -829,7 +829,7 @@ More than sixty terms that you will meet in week 1. The [cheat sheet](#fin-cheat
 | **KYC** | Know Your Customer: verifying who a customer is | [Ch 3](#fin-compliance) |
 | **AML** | Anti-money laundering: detecting and reporting suspicious money | [Ch 3](#fin-compliance) |
 | **Sanctions screening** | Checking people and payments against government lists | [Ch 3](#fin-compliance) |
-| **MLRO** | Money Laundering Reporting Officer; Sudha at ApexWealth | [Ch 3](#fin-compliance) |
+| **MLRO** | Money Laundering Reporting Officer; Rekha at ApexWealth | [Ch 3](#fin-compliance) |
 | **PCI DSS** | The card industry's security standard; v4.0.1 is the only active version | [Ch 3](#fin-compliance) |
 | **Tokenisation** | Replacing a card number with a token. The token is useless outside one merchant or channel | [Ch 3](#fin-compliance) |
 | **WORM** | Write once, read many: storage that cannot be changed for a fixed period | [Ch 3](#fin-compliance) |
@@ -875,11 +875,11 @@ More than sixty terms that you will meet in week 1. The [cheat sheet](#fin-cheat
 
 This section says honestly what the story will and won't do.
 
-This track will not hide the finance behind the code. If you cannot explain a design to Padmini in words, you do not understand it yet. It also will not pretend that ApexWealth gets everything right:
+This track will not hide the finance behind the code. If you cannot explain a design to Seema in words, you do not understand it yet. It also will not pretend that ApexWealth gets everything right:
 
-- Smita's first NAV pipeline publishes on time, but the number is wrong.
-- Hrishikesh's first crossing engine is fast, but unfair.
-- Damodar accepts two risks in writing, with end dates, so the trading launch is not delayed by three months.
+- Anita's first NAV pipeline publishes on time, but the number is wrong.
+- Vikram's first crossing engine is fast, but unfair.
+- Prakash accepts two risks in writing, with end dates, so the trading launch is not delayed by three months.
 
 The goal is not to memorise FIX tags (field numbers). The goal is to look at any design that touches money and ask these questions for each arrow:
 

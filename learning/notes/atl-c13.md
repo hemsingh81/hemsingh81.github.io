@@ -82,13 +82,13 @@ A *mandi* is a market where farmers sell their harvest. *Bhav* means price. The 
 
 On the gate sits a rooster. He belongs to nobody. Before the sun comes up, he crows once every three seconds, for a long time.
 
-Chitrangada Singh Deo, product head of Mandi Bhav, has brought a cheap phone. It's four years old. "Now watch," she says. "This is our test. I open the soybean price at the first crow."
+Sarah, product head of Mandi Bhav, has brought a cheap phone. It's four years old. "Now watch," she says. "This is our test. I open the soybean price at the first crow."
 
 She touches the screen. The page shows a lovely green field, and a circle that turns.
 
-The rooster crows. And again. Nachiket counts on his fingers. At the seventh crow, the price appears.
+The rooster crows. And again. Rohan counts on his fingers. At the seventh crow, the price appears.
 
-"Seven crows," says Chitrangada. "The old page needed less than one. It was ugly and grey. But the farmer had his number before the rooster closed his beak."
+"Seven crows," says Sarah. "The old page needed less than one. It was ugly and grey. But the farmer had his number before the rooster closed his beak."
 
 A farmer next to them has watched too. He holds up his own phone and laughs. "I ring your helpline," he says. "The woman there is quicker than the picture of the field."
 
@@ -107,11 +107,11 @@ At a tea stall, she shows them the numbers.
 
 "It won a prize," she adds. She doesn't sound happy about it. "Four teams built it. Prices, Weather, Transport and Shop. Each works alone and releases when it wants."
 
-Nachiket has read about this on Monday. "Micro-frontends!" he says. "I love micro-frontends. Which framework?"
+Rohan has read about this on Monday. "Micro-frontends!" he says. "I love micro-frontends. Which framework?"
 
-"Which one?" says Chitrangada. "All of them."
+"Which one?" says Sarah. "All of them."
 
-Maitreyi takes out a pencil. "How will we know that it's good again?"
+Shweta takes out a pencil. "How will we know that it's good again?"
 
 They write it down on the paper that the snacks came in.
 
@@ -124,9 +124,9 @@ They write it down on the paper that the snacks came in.
 
 The first line isn't a free choice. For web pages, a main content time of 2.5 seconds or less counts as good. It must hold for three in four visits.
 
-"And who wakes up when the price is wrong?" asks Tukaram.
+"And who wakes up when the price is wrong?" asks Suresh.
 
-"I do," says Chitrangada. "And the rooster."
+"I do," says Sarah. "And the rooster."
 
 **Your guess.** The price shows after seven crows. What takes so long?
 
@@ -240,7 +240,7 @@ These relatives answer the question in different ways. None of them is "the mode
 
 That's why Google's web team generally prefers server or static rendering to full rehydration. Islands and server components are two ways to wake up less.
 
-"And micro-frontends aren't really on this list," says Gargi. "The others say *where* a page is made. Micro-frontends say *who* makes it. You can mix the two."
+"And micro-frontends aren't really on this list," says Sunita. "The others say *where* a page is made. Micro-frontends say *who* makes it. You can mix the two."
 
 ## 3 · The day it went wrong
 
@@ -287,18 +287,18 @@ helpline         14:02  11,400 calls yesterday. each one takes 40 seconds
 helpline         14:03  most callers know us by name now. it's nice. it's too much
 prices-team      14:05  all our servers are green. 180 ms at 05:45
 weather-team     14:06  our part is fast. I just opened it
-tukaram.s        14:07  on which phone?
+suresh           14:07  on which phone?
 weather-team     14:07  mine
-chitrangada.s    14:09  my phone is also fast. so is the prize jury's
-nachiket.p       14:11  weather, trucks and a shop on one page! it's like a museum
-dhananjay.r      14:12  who pays the entry ticket?
+sarah            14:09  my phone is also fast. so is the prize jury's
+rohan            14:11  weather, trucks and a shop on one page! it's like a museum
+manoj            14:12  who pays the entry ticket?
 transport-team   14:14  it's the network. you can't fix a village network
 shop-team        14:15  we could compress more, and buy a bigger CDN
-maitreyi.j       14:17  what does the farmer want in the first three seconds?
-chitrangada.s    14:18  one number
-gargi.v          14:19  and what do we send him first?
+shweta           14:17  what does the farmer want in the first three seconds?
+sarah            14:18  one number
+sunita           14:19  and what do we send him first?
 prices-team      14:21  ...a green field
-gargi.v          14:22  who has an old, cheap phone? we meet at the mandi. 05:30
+sunita           14:22  who has an old, cheap phone? we meet at the mandi. 05:30
 ```
 
 ### You decide
@@ -327,7 +327,7 @@ The plain page is on its way. Meanwhile, the team wants to know where 21 seconds
 
 ### Step 1 · Film one visit and use a ruler
 
-Dhananjay connects the phone to a laptop and records one visit. Then he writes a price on each part. This time, the price is seconds.
+Manoj connects the phone to a laptop and records one visit. Then he writes a price on each part. This time, the price is seconds.
 
 ```mermaid
 xychart-beta
@@ -345,7 +345,7 @@ xychart-beta
 
 "So it's the download," says the transport team. "With a better network, it's solved."
 
-Dhananjay puts the same phone on fast office Wi-Fi. The download falls to 0.4 seconds, but the price still needs 6.9 seconds. Then he compares the two phones, both on Wi-Fi.
+Manoj puts the same phone on fast office Wi-Fi. The download falls to 0.4 seconds, but the price still needs 6.9 seconds. Then he compares the two phones, both on Wi-Fi.
 
 | Part of the visit | New office phone | Mandi phone |
 |---|---|---|
@@ -358,7 +358,7 @@ The same script takes more than eight times as long on the cheap phone. A script
 
 ### Step 3 · Open the four boxes
 
-What's inside 2.8 MB? Lopamudra lays the four pieces next to each other and puts tags on them.
+What's inside 2.8 MB? Nisha lays the four pieces next to each other and puts tags on them.
 
 | Team | Framework and router | Design parts | Dates, charts, language | Own code | Total KB |
 |---|---|---|---|---|---|
@@ -391,7 +391,7 @@ Nearly everybody at Mandi Bhav's office is in the last group. Most farmers are i
 
 Between 05:30 and 06:30, the traffic is nine times as high as at noon. And the page feels slowest just then. It fits perfectly.
 
-But look at the server's own numbers at 05:45. The processors are at 41%, and 95 in 100 answers leave within 180 milliseconds. Dhananjay also repeats his test at 14:00, when nearly nobody is there. The mandi phone needs 20.8 seconds.
+But look at the server's own numbers at 05:45. The processors are at 41%, and 95 in 100 answers leave within 180 milliseconds. Manoj also repeats his test at 14:00, when nearly nobody is there. The mandi phone needs 20.8 seconds.
 
 **Ruled out.** The page is slow at every hour. At sunrise, there are only more people who notice it.
 
@@ -431,7 +431,7 @@ This took from Wednesday morning to the next Tuesday.
 | The CDN keeps each price page for 60 seconds | A price can be one minute old, so each page shows its time |
 | The helpline sends callers a link by SMS | Some people don't trust links, and they ring to ask if it's real |
 
-On Thursday at 05:40, Chitrangada opens the page at the first crow. The price is there. The rooster looks offended.
+On Thursday at 05:40, Sarah opens the page at the first crow. The price is there. The rooster looks offended.
 
 ### Phase B · Change the shape
 
@@ -667,7 +667,7 @@ What to watch: the page *before* the planner. The product pages and the price li
 
 **A Friday in March, 06:30. The gate of the mandi in Sehore.**
 
-The whole team has come. Chitrangada has brought the mandi phone. A few farmers stand around her, because they've heard that the rooster has a race today.
+The whole team has come. Sarah has brought the mandi phone. A few farmers stand around her, because they've heard that the rooster has a race today.
 
 "Ready?" she says. The sun comes over the grain hall. The rooster takes a deep breath and stretches his neck.
 
@@ -677,21 +677,21 @@ The rooster is still breathing in.
 
 The farmers clap. The rooster looks at them, and then at the phone. He crows only half a crow, and walks away along the wall.
 
-"Now he has nothing to do," says Lopamudra.
+"Now he has nothing to do," says Nisha.
 
 "He still wakes *me* up," says the tea seller. "Your page can't do that."
 
-On the way back, Nachiket sits quietly for a long time. "So single-page apps are wrong," he says.
+On the way back, Rohan sits quietly for a long time. "So single-page apps are wrong," he says.
 
-"Always?" asks Gargi.
+"Always?" asks Sunita.
 
 "It depends."
 
-Five people look at the jar, which stands between the seats. Nachiket puts his hand on the lid.
+Five people look at the jar, which stands between the seats. Rohan puts his hand on the lid.
 
 "It depends on **how long people stay**," he says quickly. "If they come for one glance, the server makes the page. If they work in it for hours, the browser may do more. And I look at *their* phone first, not at mine."
 
-"Free," says Dhananjay, and writes 0 on the lid.
+"Free," says Manoj, and writes 0 on the lid.
 
 At Naksha House, the page for the Atlas is already half full.
 
@@ -699,15 +699,15 @@ At Naksha House, the page for the Atlas is already half full.
 
 The postman brings one letter. A real one, on paper, with a pine needle in the envelope and mud on the stamp. It's nine days old.
 
-*"Dear Naksha House,"* reads Tukaram. *"I write by hand because we have no signal here. My guards count trees. They count well. But the computer forgets half of them. Please come. Bring warm socks. With respect, Janardan Negi, Van Rakshak."*
+*"Dear Naksha House,"* reads Suresh. *"I write by hand because we have no signal here. My guards count trees. They count well. But the computer forgets half of them. Please come. Bring warm socks. With respect, John, Van Rakshak."*
 
 He turns the page over.
 
 *"P.S. A langur has taken phone 17."*
 
-"What's a langur?" asks Maitreyi.
+"What's a langur?" asks Shweta.
 
-"A monkey," says Tukaram. "A big one."
+"A monkey," says Suresh. "A big one."
 
 **→ Next: [Chapter 14 · No signal in the valley](#atl-c14)**
 

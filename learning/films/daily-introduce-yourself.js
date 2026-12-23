@@ -29,6 +29,6 @@ C My plan to change everything = You don't know their work yet. A is better: hel
 @lesson 🎬 | Today, one proof, an open door. | Another trailer for other people. | Leave them curious
 r: Tomorrow, end your introduction with a question.
 j: Today, a proof, and an open door.
-p: I'm Phoolchand. My tea woke up this whole street. What are you drinking? {hop thing}
+p: I'm Gopal. My tea woke up this whole street. What are you drinking? {hop thing}
 - That's the idea in two minutes. The details are on the page.
 `);

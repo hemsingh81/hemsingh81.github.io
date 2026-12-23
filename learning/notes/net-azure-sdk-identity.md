@@ -68,7 +68,7 @@ This story shows replicas that started too slowly. The cause was in how the serv
 
 ### Wednesday 2 December: "one line to connect any service"
 
-You had been at ParcelPath for a day when **Prachi Naik**'s pull request was merged. Prachi was in her first year and had taken a job nobody else wanted. Forty services each had their own copy of the same Azure connection code, written over five years in five styles.
+You had been at ParcelPath for a day when **Neha**'s pull request was merged. Neha was in her first year and had taken a job nobody else wanted. Forty services each had their own copy of the same Azure connection code, written over five years in five styles.
 
 Some used connection strings with keys. Some built a new `BlobServiceClient` on every request. Some used managed identity directly and some did not.
 
@@ -85,11 +85,11 @@ Inside, it did four things, each the way the quickstart guides show:
 3. `builder.Services.AddAzureClients(c => c.UseCredential(new DefaultAzureCredential()))`.
 4. It rewrote SQL connection strings to `Authentication=Active Directory Default`.
 
-It worked on every laptop and in the test environment. **Tushar Jadhav**'s platform team liked it, because it removed keys from 14 services in one week. The review approved it and nobody asked a question, because it looked exactly like the documentation. By Thursday morning, 23 services used it, including `tracking-api` and `carrier-gateway`.
+It worked on every laptop and in the test environment. **Manoj**'s platform team liked it, because it removed keys from 14 services in one week. The review approved it and nobody asked a question, because it looked exactly like the documentation. By Thursday morning, 23 services used it, including `tracking-api` and `carrier-gateway`.
 
 ### Thursday 3 December, 14:10: the scale-out rehearsal
 
-Peak week starts on Tuesday 15 December. ParcelPath expects up to **9 million tracking lookups an hour** (illustrative). **Sumedha Bhosle**, who owns the tracking API, ran a practice scale-out with production settings on Thursday afternoon.
+Peak week starts on Tuesday 15 December. ParcelPath expects up to **9 million tracking lookups an hour** (illustrative). **Kavita**, who owns the tracking API, ran a practice scale-out with production settings on Thursday afternoon.
 
 It was a load test that raised traffic fast enough to push `tracking-api` from 12 replicas to its maximum of 30 on Azure Container Apps.
 
@@ -97,11 +97,11 @@ The app in each new replica took about **44 seconds** to start and begin listeni
 
 The p99 for tracking lookups went from about 180 ms to 2.4 s, far past the 300 ms target. The scaling rule saw many requests at once and asked for even more replicas. They were also slow to become ready.
 
-At 14:16 Sumedha turned her screen towards you. The replica count said 30, but the ready column said 12, then 13, then 14. Each new replica took its time. "They're running," she said, "they're just not listening. What are they *doing* for forty seconds?"
+At 14:16 Kavita turned her screen towards you. The replica count said 30, but the ready column said 12, then 13, then 14. Each new replica took its time. "They're running," she said, "they're just not listening. What are they *doing* for forty seconds?"
 
 ### 16:30: what the logs said
 
-**Harshad Vyas**, ParcelPath's security engineer, turned on the Azure SDK's identity logging in staging and ran the practice again. He expected to see managed identity. The `Azure-Identity` event source said something else:
+**Sanjay**, ParcelPath's security engineer, turned on the Azure SDK's identity logging in staging and ran the practice again. He expected to see managed identity. The `Azure-Identity` event source said something else:
 
 ```text
 EnvironmentCredential.GetToken invoked
@@ -149,7 +149,7 @@ flowchart LR
 
 *Four separate chains, each with an empty cache, each choosing the old service principal, each going out through the firewall.*
 
-You and Sumedha divided the 40 extra seconds roughly like this (illustrative, from the replayed logs):
+You and Kavita divided the 40 extra seconds roughly like this (illustrative, from the replayed logs):
 
 ```mermaid
 pie title Extra start-up time per new replica, illustrative
@@ -165,11 +165,11 @@ The Key Vault line needs a note. The provider loads **every** secret in the vaul
 
 ### Friday 4 December, 09:40: the identity that wasn't a service
 
-On Friday morning, Harshad brought a second finding to your desk. Before peak, he was checking Microsoft Entra sign-in logs for the test environment for anything odd. One user account, of a developer on the carrier integrations team, signed in through the Azure CLI's application about once an hour.
+On Friday morning, Sanjay brought a second finding to your desk. Before peak, he was checking Microsoft Entra sign-in logs for the test environment for anything odd. One user account, of a developer on the carrier integrations team, signed in through the Azure CLI's application about once an hour.
 
 It came from one IP address, day and night. That included the days the developer had been on leave.
 
-The IP belonged to `vm-contract-test-01`, the long-lived test virtual machine (VM) where **Yatin Shirodkar**'s team runs `carrier-gateway` against carrier test systems. It has to be a VM because one carrier's test system only accepts traffic from a listed fixed IP.
+The IP belonged to `vm-contract-test-01`, the long-lived test virtual machine (VM) where **Deepak**'s team runs `carrier-gateway` against carrier test systems. It has to be a VM because one carrier's test system only accepts traffic from a listed fixed IP.
 
 It took an hour to rebuild the chain of events:
 
@@ -193,14 +193,14 @@ timeline
   section Friday 4 December
     09.40 : sign-in logs show a developer account used by a test VM
     11.00 : roles removed, sp-tracking-legacy disabled, VM identity restored
-    15.00 : review with Shirish, rules agreed
+    15.00 : review with Vikram, rules agreed
 ```
 
 *Two symptoms, one cause: the code did not say who it was, so the environment decided.*
 
 ### What the review found
 
-On Friday afternoon you ran a blameless review (it looks for system causes, not guilty people) with **Shirish Kamble**, the CTO. Prachi, Tushar, Harshad, Sumedha and Yatin joined. Prachi expected to be blamed.
+On Friday afternoon you ran a blameless review (it looks for system causes, not guilty people) with **Vikram**, the CTO. Neha, Manoj, Sanjay, Kavita and Deepak joined. Neha expected to be blamed.
 
 She was not, and you said so at the start. Her change did exactly what the official quickstarts do. It removed keys from 14 services.
 
@@ -215,7 +215,7 @@ What the team found:
 5. **Key Vault was used as a settings store.** 230 secrets were loaded at start-up, and most were not secrets at all.
 6. **People had permanent access to production data**, and **test environments drifted** (slowly became different). A rebuilt VM silently lost its identity. This is the same failure as [a recreated scale set losing its managed identity](#sa-m18/h-q898-recreated-scale-set-loses-its-managed-identity).
 
-The target you agreed with Shirish, to be done before Tuesday 15 December:
+The target you agreed with Vikram, to be done before Tuesday 15 December:
 
 - **Explicit identity**: every deployed service uses `ManagedIdentityCredential` with its user-assigned client ID. Developer credentials exist only when `ASPNETCORE_ENVIRONMENT` is `Development`.
 - **One credential, one registration**: `ParcelPath.Common` builds one credential and gives the same object to everyone who needs it.
@@ -224,7 +224,7 @@ The target you agreed with Shirish, to be done before Tuesday 15 December:
 - **Settings in App Configuration, secrets in Key Vault**, with only the secrets that remain after going passwordless.
 - **Guard rails**: an architecture test that fails the build if `DefaultAzureCredential` appears outside development code, and a policy check on the identities of test VMs.
 
-Prachi asked to own the fix to her own change. That was the right choice, and the rest of this chapter is what she built.
+Neha asked to own the fix to her own change. That was the right choice, and the rest of this chapter is what she built.
 
 ## How it works under the hood
 
@@ -624,7 +624,7 @@ flowchart TB
 
 *One credential, one place for defaults, one object of each client.*
 
-> **Watch out!** The configuration providers (App Configuration and Key Vault) run while the settings are being loaded, **before** the DI container exists. So they cannot get the credential from DI. That is why Prachi's first package created new credentials for them. The fix is to build the credential first, as a plain object, and give the same object to the providers and to `UseCredential`.
+> **Watch out!** The configuration providers (App Configuration and Key Vault) run while the settings are being loaded, **before** the DI container exists. So they cannot get the credential from DI. That is why Neha's first package created new credentials for them. The fix is to build the credential first, as a plain object, and give the same object to the providers and to `UseCredential`.
 
 > **Boundary check:** `AddAzureClients` manages clients in the DI container. It cannot reach the configuration providers, a client you create with `new` yourself, or SqlClient's own authentication. You must give those the same credential by hand.
 
@@ -684,7 +684,7 @@ The Kubernetes provider is in [Azure App Configuration and the Kubernetes provid
 - **Key Vault references** are App Configuration keys whose value points to a Key Vault secret. The provider reads them through `ConfigureKeyVault`, using a registered `SecretClient` or `SetCredential`. If the app loads a reference without Key Vault set up, it throws at start-up. `SetSecretRefreshInterval` reads secrets again even when App Configuration has not changed, with a minimum of one minute.
 - **Health checks and tracing**: `AddHealthChecks().AddAzureAppConfiguration()` reports unhealthy when the last load or refresh failed. The provider also creates an `ActivitySource` named `Microsoft.Extensions.Configuration.AzureAppConfiguration`.
 
-Why use a sentinel? Say Devika's team changes three related settings for a retailer: the address, the timeout and the batch size. With `RegisterAll`, a replica might refresh after the first change.
+Why use a sentinel? Say Divya's team changes three related settings for a retailer: the address, the timeout and the batch size. With `RegisterAll`, a replica might refresh after the first change.
 
 It then runs for 30 seconds with a new address and an old timeout. With a sentinel, the operator changes all three and then changes `TrackingApi:Sentinel`. Every replica reloads all three together on its next refresh.
 
@@ -735,9 +735,9 @@ The parts:
 - **Variants** return a value, not just on or off, for A/B tests (comparing two versions) or settings per audience.
 - **Telemetry**: the provider can add the flag's choice and ETag to evaluation events. So you can see which flag state a request saw.
 
-**Devika Menon**, who owns retailer integrations, wanted to move three large retailers to a new webhook format during peak without a deployment. The flag `RetailerWebhooksV2` targets those retailers' tenant IDs as a group, and 0% of everyone else. If the new format goes wrong, turning the flag off reaches every replica within one refresh interval.
+**Divya**, who owns retailer integrations, wanted to move three large retailers to a new webhook format during peak without a deployment. The flag `RetailerWebhooksV2` targets those retailers' tenant IDs as a group, and 0% of everyone else. If the new format goes wrong, turning the flag off reaches every replica within one refresh interval.
 
-> **Mini-challenge:** Devika asks for the flag to change "instantly" on every replica. The refresh interval is 30 seconds, and tracking-api runs up to 30 replicas at peak. What do you tell her, and what would you change if 30 seconds really is not good enough?
+> **Mini-challenge:** Divya asks for the flag to change "instantly" on every replica. The refresh interval is 30 seconds, and tracking-api runs up to 30 replicas at peak. What do you tell her, and what would you change if 30 seconds really is not good enough?
 >
 > <details><summary>Answer</summary>
 >
@@ -843,7 +843,7 @@ This section says when these tools fit, when they don't, and where their limits 
 - **The Azure.Identity chain changes between versions.** Fix the package version, and read the changelog when you upgrade.
 - **Tracing for the messaging libraries is still behind an experimental switch.** Check before you rely on traces from start to end through Service Bus.
 
-> **Mini-challenge:** Yatin's `carrier-gateway` must run on `vm-contract-test-01` because of its fixed IP. Choose an identity design so that a rebuild cannot silently turn it into a person again.
+> **Mini-challenge:** Deepak's `carrier-gateway` must run on `vm-contract-test-01` because of its fixed IP. Choose an identity design so that a rebuild cannot silently turn it into a person again.
 >
 > <details><summary>Answer</summary>
 >
@@ -873,7 +873,7 @@ Every service's README has this table, and the pull request template asks if it 
 | Storage | none |
 | Local auth off on targets | SQL Entra-only, Service Bus, Storage: yes |
 | Start-up budget | Ready in under 4 s, tested in the pipeline |
-| Owner | Sumedha Bhosle |
+| Owner | Kavita |
 
 ### Template 2: the configuration layering contract
 
@@ -929,7 +929,7 @@ az role assignment list --assignee <object-id> --all -o table
 
 To see which credential a service really used, set the `Azure.Identity` log category to `Information` on one replica. Look for the line that starts `DefaultAzureCredential credential selected:`. If that line appears in a deployed service at all, the service still uses the chain.
 
-This KQL over Microsoft Entra sign-in logs finds Harshad's pattern. A user account signs in through a developer tool's application, with no person present, from a server address. (Table and column names are shape only; check the current schema in your workspace.)
+This KQL over Microsoft Entra sign-in logs finds Sanjay's pattern. A user account signs in through a developer tool's application, with no person present, from a server address. (Table and column names are shape only; check the current schema in your workspace.)
 
 ```kusto
 AADNonInteractiveUserSignInLogs
@@ -950,7 +950,7 @@ Here the rules become code and Bicep.
 
 ### 1. The credential, chosen once
 
-Prachi's rewrite of the Azure setup in `ParcelPath.Common` starts with a credential factory. It runs first in `Program.cs`, before the configuration providers are added.
+Neha's rewrite of the Azure setup in `ParcelPath.Common` starts with a credential factory. It runs first in `Program.cs`, before the configuration providers are added.
 
 ```csharp
 using Azure.Core;

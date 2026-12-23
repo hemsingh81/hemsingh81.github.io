@@ -54,15 +54,15 @@ Two incidents start this chapter. One makes pages slow, and one puts users at ri
 
 The complaint arrives at 09:12 on a Tuesday, in a chat window, with no capital letters: "your headphones page gets slower the more i look at it. is that a feature." By Thursday it will be QuickCart's smallest problem.
 
-QuickCart is five months old. Shreya Bhat, the UX designer, has just delivered the spring redesign of the product card:
+QuickCart is five months old. Simran, the UX designer, has just delivered the spring redesign of the product card:
 
 - **hover to zoom** the photo;
 - a **was/now price** for the Spring Sale;
 - **richer seller descriptions** on product pages.
 
-Yash Saxena built most of it in a week. It goes live on Monday.
+Rohan built most of it in a week. It goes live on Monday.
 
-**09:12, Tuesday.** A shopper's chat message says the "Headphones" page "gets slower the more I look at it". Riya Malhotra opens it (48 product cards). She records sixty seconds of normal browsing in Chrome DevTools. The flame chart (a picture of where time goes) is one long wall of one function:
+**09:12, Tuesday.** A shopper's chat message says the "Headphones" page "gets slower the more I look at it". Pooja opens it (48 product cards). She records sixty seconds of normal browsing in Chrome DevTools. The flame chart (a picture of where time goes) is one long wall of one function:
 
 ```text
 Function                          Calls     Total
@@ -74,7 +74,7 @@ There were forty thousand price calculations in one minute, for 48 prices that n
 
 **09:40.** She takes two heap snapshots (pictures of memory), and browses thirty category pages between them. The heap (memory in use) grows from **38 MB to 212 MB**. It is full of product cards that are no longer on the page. `getEventListeners(window)` in the console shows **1,440 `scroll` listeners**: thirty pages times 48 cards.
 
-**10:05.** She opens Yash's zoom directive:
+**10:05.** She opens Rohan's zoom directive:
 
 ```ts
 // zoom-on-hover.directive.ts — the month-5 version. Do not copy.
@@ -98,11 +98,11 @@ export class ZoomOnHoverDirective implements OnInit {
 
 There are three bugs in fifteen lines:
 
-1. `document.querySelector('.product-image')` searches the **whole page** and returns the **first** match. So all 48 directives attach to card number one. This explains Shreya's QA ticket, "zoom only works on the first product". It was closed as "can't reproduce" because Yash tested on a page with one image.
+1. `document.querySelector('.product-image')` searches the **whole page** and returns the **first** match. So all 48 directives attach to card number one. This explains Simran's QA ticket, "zoom only works on the first product". It was closed as "can't reproduce" because Rohan tested on a page with one image.
 2. The `scroll` listener on `window` is **never removed**. It keeps a link to the directive, and the directive keeps its card. So every card from every visited page stays in memory.
 3. With Zone.js, every `mousemove` and `scroll` listener tells Angular "something may have changed, check everything". This keeps running the price pipe.
 
-**11:05.** Marketing wants product pages in search results. So Riya does a quick test of server-side rendering ([Chapter 12](#ng-ssr) does it properly). The server crashes on the first request:
+**11:05.** Marketing wants product pages in search results. So Pooja does a quick test of server-side rendering ([Chapter 12](#ng-ssr) does it properly). The server crashes on the first request:
 
 ```text
 ReferenceError: document is not defined
@@ -112,11 +112,11 @@ ReferenceError: document is not defined
 
 ### Thursday: the description that asked for your password
 
-**14:22.** A support ticket arrives from Ishita, one of QuickCart's most loyal customers. "On the 4K TV wall mount page, a box said my session had expired and asked me to sign in again. The font looked wrong so I didn't type anything. Is this you?"
+**14:22.** A support ticket arrives from Geeta, one of QuickCart's most loyal customers. "On the 4K TV wall mount page, a box said my session had expired and asked me to sign in again. The font looked wrong so I didn't type anything. Is this you?"
 
 It is not.
 
-**14:40.** Riya opens the page. The seller's description contains a size chart. Near the bottom it also contains:
+**14:40.** Pooja opens the page. The seller's description contains a size chart. Near the bottom it also contains:
 
 ```html
 <img src="x" onerror="/* loads a script from an outside domain */">
@@ -124,7 +124,7 @@ It is not.
 
 The image fails to load, so `onerror` runs. A script from an outside server draws a realistic sign-in box. Whatever you type goes to that server.
 
-**14:51.** Yash finds the binding. It is his own code, from month 4:
+**14:51.** Rohan finds the binding. It is his own code, from month 4:
 
 ```ts
 // seller-description.ts — the month-4 version. Do not copy.
@@ -133,23 +133,23 @@ protected readonly description = computed(() =>
 );
 ```
 
-He explains quietly. Shreya's size chart tables had coloured cells. With plain `[innerHTML]`, the colours disappeared, and the console said `WARNING: sanitizing HTML stripped some content`. A popular forum answer said to use `bypassSecurityTrustHtml`. The colours came back.
+He explains quietly. Simran's size chart tables had coloured cells. With plain `[innerHTML]`, the colours disappeared, and the console said `WARNING: sanitizing HTML stripped some content`. A popular forum answer said to use `bypassSecurityTrustHtml`. The colours came back.
 
-**15:03.** Vivek Chauhan removes the description through the API. Someone had taken over the seller's account using a password that the seller also used elsewhere. The fake box was live for **3 hours and 10 minutes**.
+**15:03.** Vivek removes the description through the API. Someone had taken over the seller's account using a password that the seller also used elsewhere. The fake box was live for **3 hours and 10 minutes**.
 
 QuickCart's logs show **37 customers** who saw the page and then had an unusual sign-in. All of them must reset their password, and each gets a personal email.
 
 ### The review
 
-Naina Oberoi, the CTO, asks her usual question: "If this had started at 3 a.m., who would have noticed?" The answer is nobody. Ishita noticed at 2 p.m., because a font looked wrong.
+Meera, the CTO, asks her usual question: "If this had started at 3 a.m., who would have noticed?" The answer is nobody. Geeta noticed at 2 p.m., because a font looked wrong.
 
-Riya writes three lines on the whiteboard:
+Pooja writes three lines on the whiteboard:
 
 1. **A directive reached outside its own element.**
 2. **A pipe ran on every change-detection pass.**
 3. **A binding switched off Angular's security.**
 
-Yash looks at the floor. Riya does not leave him like that. "Each of those is the top answer somewhere on the internet. So we will learn how these things work inside. Then the next top answer cannot fool any of us."
+Rohan looks at the floor. Pooja does not leave him like that. "Each of those is the top answer somewhere on the internet. So we will learn how these things work inside. Then the next top answer cannot fool any of us."
 
 ## How it works in plain English
 
@@ -186,7 +186,7 @@ A directive finds its elements with a **selector**, like in CSS. `[qcTooltip]` m
 
 ### Attribute directives: you own your host, and only your host
 
-Here is the rule that Yash's directive broke:
+Here is the rule that Rohan's directive broke:
 
 > **A directive's world is its host element.** It may listen to its host, change its host's classes, styles and attributes, and measure its host. It never searches for other elements.
 
@@ -205,11 +205,11 @@ Angular lets you do all of this by declaring it: the **`host` property** of `@Di
 
 This is better than adding listeners by hand, for three reasons:
 
-1. **Angular removes every host listener when the directive is destroyed**, global ones too. Yash's 1,440 leaked listeners cannot happen.
+1. **Angular removes every host listener when the directive is destroyed**, global ones too. Rohan's 1,440 leaked listeners cannot happen.
 2. **It works on the server.** Bindings are written as plain attributes and classes. Listeners attach only in the browser.
 3. **Host bindings are checked like template bindings.** Read a signal there, and the host updates when the signal changes.
 
-**A real-life example:** the same 30-page browsing session, before and after Riya's rewrite.
+**A real-life example:** the same 30-page browsing session, before and after Pooja's rewrite.
 
 | | Month-5 directive | Directive with `host` |
 |---|---|---|
@@ -279,7 +279,7 @@ A structural directive gets two things through `inject()`:
 
 `viewContainer.createEmbeddedView(template, context)` makes a copy. `viewContainer.clear()` removes everything. The **context** is an object that the copy can read. This is how `@for` gives you `$index`.
 
-**A real-life example:** Gopal signs in to QuickCart Admin. His permissions arrive 300 ms after the order page is drawn.
+**A real-life example:** Pankaj signs in to QuickCart Admin. His permissions arrive 300 ms after the order page is drawn.
 
 | Moment | `grant()` | What the directive does |
 |---|---|---|
@@ -330,7 +330,7 @@ The text inside the quotes is a small language called **microsyntax**:
 
 The last row is why good directives put the main value in the context **twice**: as `$implicit` and under their own name. Then both `let grant` and `as grant` work. Also, one element can have only **one** `*`. Put the other one on an `<ng-container>` around it.
 
-> **Mini-challenge:** Riya writes `*qcHasPermission="'refunds:write' as grant; else askLead"`. What is the long form (without `*`), and why does `grant` still work?
+> **Mini-challenge:** Pooja writes `*qcHasPermission="'refunds:write' as grant; else askLead"`. What is the long form (without `*`), and why does `grant` still work?
 
 <details><summary>Answer</summary>
 
@@ -368,7 +368,7 @@ The fridge example is not perfect: there is not one fridge. Every place where a 
 
 An **impure** pipe (`pure: false`) has no note. Angular calls it **every time it checks that view**. This caused the 40,000 calls.
 
-In month 5, the storefront used Zone.js with the old check-everything default ([Chapter 11](#ng-change-detection) tells that story). So every DOM event with a listener started a check of the whole tree ([Zone.js: a doorbell wired to every door](#ng-change-detection/h-zone-js-a-doorbell-wired-to-every-door)). Yash's mouse and scroll listeners kept this going at about **14 checks a second**:
+In month 5, the storefront used Zone.js with the old check-everything default ([Chapter 11](#ng-change-detection) tells that story). So every DOM event with a listener started a check of the whole tree ([Zone.js: a doorbell wired to every door](#ng-change-detection/h-zone-js-a-doorbell-wired-to-every-door)). Rohan's mouse and scroll listeners kept this going at about **14 checks a second**:
 
 > 48 prices × 14 passes a second × 60 seconds = **40,320 calls a minute**
 
@@ -376,7 +376,7 @@ Each call built a new `Intl.NumberFormat` and searched 300 promotion rules. That
 
 So why was it impure? Because of a **mutation** (changing an object in place). The promotion service added rules with `this.rules.push(rule)`: the same array with new contents.
 
-The pure pipe saw the same reference and kept the old price. Yash set `pure: false` and the price updated. That is like removing the smoke alarm to stop the noise.
+The pure pipe saw the same reference and kept the old price. Rohan set `pure: false` and the price updated. That is like removing the smoke alarm to stop the noise.
 
 > **Aha!** When a pure pipe shows an old value, the pipe is almost never the problem. Someone **changed** an object instead of replacing it. Replace it (`signal.update(list => [...list, rule])`), and the pure pipe updates by itself.
 
@@ -482,7 +482,7 @@ Most DOM changes should be **bindings**: `[class.x]`, `[style.y]`, `[attr.z]`, `
 
 Why does direct DOM access break **server-side rendering (SSR)**? On the server, your app runs in Node.js. There is no `window`, no global `document` and no layout engine. So:
 
-- **Globals throw errors.** `document.querySelector` gives `ReferenceError: document is not defined`. This stopped Riya's test.
+- **Globals throw errors.** `document.querySelector` gives `ReferenceError: document is not defined`. This stopped Pooja's test.
 - **Layout does not exist.** `getBoundingClientRect()` has nothing to measure.
 - **Nothing ends.** A `setInterval` or global listener started on the server keeps running for nobody, for every request.
 
@@ -546,7 +546,7 @@ Each phase receives the return value of the phase before. So a measurement goes 
 
 > **Boundary check:** render hooks run after Angular draws. In a zoneless app, Angular draws only when something tells it to. If nothing changes, `afterEveryRender` does not run, so it is not a timer. A hook inside a component that has not been drawn yet, for example inside a `@defer` block that is still waiting, does not run at all.
 
-> **Mini-challenge:** Yash's first tooltip measures its host in the `write` phase and sets the bubble's position in the `read` phase. It works. What is wrong, and when would you notice?
+> **Mini-challenge:** Rohan's first tooltip measures its host in the `write` phase and sets the bubble's position in the `read` phase. It works. What is wrong, and when would you notice?
 
 <details><summary>Answer</summary>
 
@@ -590,7 +590,7 @@ flowchart TB
   BY["bypassSecurityTrustHtml"] -.->|"skips the sanitiser"| DOM["Raw HTML in the page<br/>onerror runs"]
 ```
 
-The warning Yash saw was not a bug. The bouncer was **doing its job**. The coloured cells were lost as a side effect, because the sanitiser removes `style` attributes together with everything dangerous.
+The warning Rohan saw was not a bug. The bouncer was **doing its job**. The coloured cells were lost as a side effect, because the sanitiser removes `style` attributes together with everything dangerous.
 
 The bouncer example is not perfect. A bouncer checks only people who come through **his** door. Angular's sanitiser checks only Angular's bindings. HTML written through `nativeElement.innerHTML`, `Renderer2.setProperty`, or a third-party library that sets `innerHTML` itself comes in through a side door.
 
@@ -810,7 +810,7 @@ export class ZoomOnHover {
   cursor: zoom-in;
 }
 
-// Shreya's rule: motion is opt-out for people who ask their OS for less of it.
+// Simran's rule: motion is opt-out for people who ask their OS for less of it.
 @media (prefers-reduced-motion: reduce) {
   .qc-zoomable {
     transition: none;
@@ -956,7 +956,7 @@ export class HasPermission {
 </ng-template>
 ```
 
-`grant` has the type `Grant`, so a spelling mistake fails the build. Pallavi Shah's rule still applies: **the API checks the permission again**. This directive helps the user experience. It is not a lock ([Chapter 7](#ng-routing) covers guards, [Chapter 9](#ng-http) the API side).
+`grant` has the type `Grant`, so a spelling mistake fails the build. Anjali's rule still applies: **the API checks the permission again**. This directive helps the user experience. It is not a lock ([Chapter 7](#ng-routing) covers guards, [Chapter 9](#ng-http) the API side).
 
 ### 3. Tooltip, built from bricks with `hostDirectives`
 
@@ -1140,7 +1140,7 @@ Usage on the product page:
 
 A screen reader reads the name ("About delivery estimates") and then the description (the hint). Keyboard users see the tooltip when the button gets focus and close it with Escape. The WCAG rule "content on hover or focus" asks for this.
 
-The `.qc-tooltip` CSS goes in the **global** stylesheet, because the bubble sits under `<body>`, outside any component's own styles. This version sets the position once when it opens. To flip at screen edges and follow scrolling, Shreya's design system uses the CDK Overlay ([Chapter 13](#ng-a11y-i18n)).
+The `.qc-tooltip` CSS goes in the **global** stylesheet, because the bubble sits under `<body>`, outside any component's own styles. This version sets the position once when it opens. To flip at screen edges and follow scrolling, Simran's design system uses the CDK Overlay ([Chapter 13](#ng-a11y-i18n)).
 
 ### 4. DiscountedPrice: a pure pipe with immutable inputs
 

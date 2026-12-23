@@ -1,6 +1,6 @@
 /* The film of chapter 16 of The AI Chronicles: the healer that hid the wound */
 (() => {
-  const T = window.LabFilm.people({ shanti: ["w52", "Shanti-ji, a grandmother", { style: "knot", hair: "#eeeeee", cloth: "#7a3a5e", shawl: "#e2842f", skin: "#b57748", glasses: true, bindi: true }] });
+  const T = window.LabFilm.people({ shanti: ["w52", "Asha-ji, a grandmother", { style: "knot", hair: "#eeeeee", cloth: "#7a3a5e", shawl: "#e2842f", skin: "#b57748", glasses: true, bindi: true }] });
   const brass = (d, id, x, y, r, inner = "") => d.g(id, x, y, `<circle r="${r + 10}" fill="#c9973f"/><circle r="${r + 4}" fill="#8f6a2a"/><circle r="${r}" fill="#fffaf0"/>${Array.from({ length: 12 }, (_, k) => `<path d="M0 ${-r + 4}v7" transform="rotate(${k * 30})" stroke="#5a4418" stroke-width="3"/>`).join("")}<path d="M0 0L${-r * 0.4} ${-r * 0.25}" stroke="#333" stroke-width="6" stroke-linecap="round"/>${inner}<circle r="5" fill="#c0392b"/>`);
   const hand = (r, a) => `<path d="M0 0V${-r * 0.75}" transform="rotate(${a})" stroke="#333" stroke-width="4" stroke-linecap="round"/>`;
   const jar = (x, y) => `<rect x="${x - 13}" y="${y - 30}" width="26" height="32" rx="7" fill="#f2c531" stroke="#a9801a" stroke-width="2"/><rect x="${x - 11}" y="${y - 38}" width="22" height="9" rx="2" fill="#a6583c"/><path d="M${x - 6} ${y - 18}q6 6 12 0" stroke="#a9801a" stroke-width="3" fill="none"/>`;
@@ -27,7 +27,7 @@
           ${d.g("saarthi", 540, 290, `<rect x="-44" y="-96" width="88" height="176" rx="12" fill="#39434f"/><rect x="-34" y="-84" width="68" height="70" rx="6" fill="#20303f"/><path d="M-18 -49v0M-8 -60v22M4 -68v38M16 -58v18" stroke="#7df0a8" stroke-width="6" stroke-linecap="round" fill="none"/>`)}
           ${d.bubble("plat", 506, 146, "06:50, platform 1", { fill: "#fff" })}`,
         lines: [
-          { say: "A river fair opens in twelve days. Shanti-ji wants to go home by train.", cap: "A river fair opens in 12 days. Shanti-ji wants to go home by train.", do: (s) => s.look("shanti", 1.2) },
+          { say: "A river fair opens in twelve days. Asha-ji wants to go home by train.", cap: "A river fair opens in 12 days. Asha-ji wants to go home by train.", do: (s) => s.look("shanti", 1.2) },
           { by: "saarthi", say: "Your train leaves at six fifty, from platform one.", cap: "Your train leaves at 06:50, from platform 1.", do: (s) => { s.cam(); s.show("plat"); } },
           { by: "shanti", say: "I came early, with eleven jars of lemon pickle. I'm still waiting.", cap: "I came early, with 11 jars of lemon pickle. I'm still waiting.", gap: 0.8, do: (s) => { s.hide("plat"); s.cam(320, 300, 1.35); } },
           { say: "Her train has gone. It left at six twenty-five, from platform five.", cap: "Her train has gone. It left at 06:25, from platform 5.", gap: 0.9, do: (s) => { s.cam(); s.hide("saarthi"); s.show("five", "train"); s.move("train", 240, 0); } },
@@ -37,7 +37,7 @@
           ${d.sign("four", 500, 62, "4 of 20 trains", { fill: "#fff1cf", size: 22 })}`,
         lines: [
           { say: "The helper has a timetable. The screen says: two minutes old. All green.", cap: "The helper has a timetable. The screen says: 2 minutes old. All green." },
-          { say: "Ganpat looks at the station board. Four of twenty trains are wrong. How can that be?", cap: "Ganpat looks at the station board. 4 of 20 trains are wrong. How can that be?", gap: 1, do: (s) => s.show("board", "four", "w0", "w1", "w2", "w3") },
+          { say: "Raju looks at the station board. Four of twenty trains are wrong. How can that be?", cap: "Raju looks at the station board. 4 of 20 trains are wrong. How can that be?", gap: 1, do: (s) => s.show("board", "four", "w0", "w1", "w2", "w3") },
         ] },
       { name: "How it works", draw: (d) => sys(d, { c: "h" }),
         lines: [

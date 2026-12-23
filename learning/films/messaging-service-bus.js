@@ -3,7 +3,7 @@ LabFilm.kit("messaging-service-bus", `
 @title 📕 ⏰
 - You borrow a library book, and read very slowly. One day, somebody else has it too. How? {hop 2}
 @stall
-r: A customer, Ishita, got the same invoice four times. {sign 1 order, 4 invoices}
+r: A customer, Geeta, got the same invoice four times. {sign 1 order, 4 invoices}
 j: So the shop sent four messages. Somebody clicked too often!
 r: No. There was only one message, in Azure Service Bus. {sign Only one message!}
 p: I lend my umbrella for an hour. After that, I lend it again. {table ☂️⏰}

@@ -33,8 +33,8 @@ Every answer uses **VaultPay** as the example. It is the fintech (financial tech
 
 It runs an Angular web app, React admin tools, iOS and Android apps and 20 .NET microservices on Azure. It is preparing for **SOC 2 Type II** and **PCI DSS** audits after three bad incidents:
 
-- Keshav put a connection string (a database password line) into Git.
-- Revati's invoices API had a BOLA leak (users could read other users' records).
+- Amit put a connection string (a database password line) into Git.
+- Anjali's invoices API had a BOLA leak (users could read other users' records).
 - Nobody could draw the identity setup on a whiteboard.
 
 Each question shows how a strong candidate explains how it works, where the trap is and how to fix it.
@@ -128,7 +128,7 @@ The key card opens room 412 but not room 413, and the gym but not the kitchen. T
 
 It is only "secure" in the way VaultPay's invoices API was.
 
-Here is what Revati's team released:
+Here is what Anjali's team released:
 
 ```csharp
 // VULNERABLE: authenticated, never authorised for this object
@@ -211,7 +211,7 @@ For extra depth, add Row-Level Security (the database hides other tenants' rows)
 
 **Answer:** No. It makes **guessing** harder, but IDs leak all the time: in emails, URLs, logs, support tickets, browser history and other API answers. An ID that is hard to guess only slows an attacker.
 
-It is not a permission check. Keep GUIDs (they are good practice and stop someone listing records one by one), but the ownership check is what really fixes it. The pen tester (hired attacker) who found Revati's bug used an invoice ID copied from a shared PDF.
+It is not a permission check. Keep GUIDs (they are good practice and stop someone listing records one by one), but the ownership check is what really fixes it. The pen tester (hired attacker) who found Anjali's bug used an invoice ID copied from a shared PDF.
 
 **Interviewer / CISO follow-up:** *How would you prove to the PCI QSA that this class of bug is fixed everywhere, not just on one endpoint?*
 
@@ -221,7 +221,7 @@ It is not a permission check. Keep GUIDs (they are good practice and stop someon
 2. **Automatic permission tests** in CI: for every endpoint, call it as merchant A with merchant B's object IDs and expect 404.
 3. **Detection while running**: log every 403 and 404 on record addresses with the caller's merchant ID. Raise an alert when one caller tries many different IDs that are not theirs.
 
-Usha keeps the test reports and alert history as audit evidence for the period.
+Rekha keeps the test reports and alert history as audit evidence for the period.
 
 ---
 
@@ -229,7 +229,7 @@ Usha keeps the test reports and alert history as audit evidence for the period.
 
 > **The idea:** The difference is where the facts live. A session keeps them on the server, while a self-contained token carries them with it.
 
-**Short answer:** A **session** is data kept on the server. The server stores "session 8c1e belongs to Shobha, signed in at 09:02". It gives the browser only a random **session ID** with no meaning, in a cookie.
+**Short answer:** A **session** is data kept on the server. The server stores "session 8c1e belongs to Meera, signed in at 09:02". It gives the browser only a random **session ID** with no meaning, in a cookie.
 
 A **self-contained token** (usually a JWT) carries the claims (facts about the user) itself, signed by the issuer. Any service with the public key can check it **without looking anything up**.
 
@@ -261,7 +261,7 @@ flowchart LR
 | **What leaks if stolen** | A session ID that the server can cancel | A bearer token (whoever holds it can use it), valid until it expires |
 | **Typical client** | Browser to its own backend | Native app, service to service, outside API callers |
 
-**VaultPay's week-1 crisis** shows this choice going wrong. The old admin tool made its own JWTs that lasted **30 days**. A support engineer left, and Mukund asked Aniket to "log her out everywhere".
+**VaultPay's week-1 crisis** shows this choice going wrong. The old admin tool made its own JWTs that lasted **30 days**. A support engineer left, and Sanjay asked Vivek to "log her out everywhere".
 
 There was nothing to delete. The token was valid, signed and self-contained. Every service would accept it for three more weeks.
 
@@ -298,7 +298,7 @@ stateDiagram-v2
 - Storing a long-lived JWT in `localStorage` (browser storage that scripts can read) for your own web app "because sessions don't scale". Redis session stores handle millions of users.
 - No answer to "how do you cancel it?"
 
-**Interviewer / CISO follow-up:** *Shobha says, "Let's just add a token block list checked on every request." Good idea?*
+**Interviewer / CISO follow-up:** *Meera says, "Let's just add a token block list checked on every request." Good idea?*
 
 **Answer:** It works, but understand what you pay:
 
@@ -510,8 +510,8 @@ Your 20 microservices hold only public keys and can never fake a token. That is 
 
 **At VaultPay** this confusion appeared twice in week 1:
 
-1. Keshav's team wanted to "encrypt the JWT so users can't see their roles". There is no need. It does no harm if users see their own roles. What matters is that they **cannot change** them. The signature already makes sure of this, *if you check it*.
-2. An old internal service signed its own tokens with **HS256**. The secret was copied into the config of nine services. Any of those nine, or anyone who read the config or Keshav's leaked connection-string commit, could create an admin token. The fix was to remove the home-made issuer and use tokens from Entra, checked with public keys.
+1. Amit's team wanted to "encrypt the JWT so users can't see their roles". There is no need. It does no harm if users see their own roles. What matters is that they **cannot change** them. The signature already makes sure of this, *if you check it*.
+2. An old internal service signed its own tokens with **HS256**. The secret was copied into the config of nine services. Any of those nine, or anyone who read the config or Amit's leaked connection-string commit, could create an admin token. The fix was to remove the home-made issuer and use tokens from Entra, checked with public keys.
 
 In TLS (the protocol behind HTTPS, Q18) you see both together. Certificates and handshake (setup) messages are **signed** to prove the server's identity. The session data is **encrypted** with keys agreed during the handshake.
 
@@ -543,7 +543,7 @@ The full list of JWT checking mistakes is Tier 2, Q37.
 
 Put a random ID in the token, and let the receiver look up the sensitive data over a protected channel. VaultPay uses no JWE at all. Its tokens carry only IDs and permissions.
 
-**Interviewer / CISO follow-up:** *Usha asks whether signed tokens satisfy the PCI requirement to protect cardholder data in transit. What do you tell her?*
+**Interviewer / CISO follow-up:** *Rekha asks whether signed tokens satisfy the PCI requirement to protect cardholder data in transit. What do you tell her?*
 
 **Answer:** No, and tokens should not contain card data at all. Signing gives integrity, not secrecy. Data in transit is protected by **TLS 1.2 or later** on every step (PCI DSS v4.0.1 requires strong cryptography in transit).
 
@@ -581,7 +581,7 @@ sequenceDiagram
   participant API as Invoices API
   App->>E: POST /oauth2/v2.0/token with grant_type authorization_code, code, code_verifier, client credential
   E-->>App: access_token for invoices API, id_token for the app, refresh_token
-  App->>App: Read id_token, show Shobha as signed in
+  App->>App: Read id_token, show Meera as signed in
   App->>API: GET /invoices with Authorization Bearer access_token
   API-->>App: 200 OK
   Note over App: 55 minutes later the access token is near expiry
@@ -615,7 +615,7 @@ Two mistakes VaultPay found in week 1:
 
 Then important events such as "user disabled" arrive within 15 minutes. **ID tokens** do not matter for API access.
 
-VaultPay's own APIs do not read CAE events. So Mukund's answer to the auditor is "within about an hour, and at once for payouts". The payouts service checks a "cancelled after" time on every high-value request.
+VaultPay's own APIs do not read CAE events. So Sanjay's answer to the auditor is "within about an hour, and at once for payouts". The payouts service checks a "cancelled after" time on every high-value request.
 
 **Interviewer / CISO follow-up:** *Why not just make access tokens last a day and skip refresh tokens?*
 
@@ -638,7 +638,7 @@ Short access tokens keep the damage small. The refresh token travels only to Ent
 - **Authorization server:** issues tokens after it checks the user's identity and gets consent.
 - **Resource server:** the API that holds the data and accepts tokens.
 
-At VaultPay: Shobha, the merchant admin, is the resource owner. The Angular web app (through its BFF) is the client. **Microsoft Entra ID** is the authorization server. The invoices API is the resource server.
+At VaultPay: Meera, the merchant admin, is the resource owner. The Angular web app (through its BFF) is the client. **Microsoft Entra ID** is the authorization server. The invoices API is the resource server.
 
 **Full answer:**
 
@@ -648,7 +648,7 @@ OAuth gives a **valet key** instead (a car key with limited use): a limited toke
 
 ```mermaid
 flowchart LR
-  RO["Resource owner<br/>Shobha, a merchant admin"] -->|"uses"| CL["Client<br/>VaultPay web app via BFF"]
+  RO["Resource owner<br/>Meera, a merchant admin"] -->|"uses"| CL["Client<br/>VaultPay web app via BFF"]
   CL -->|"asks for a token"| AS["Authorization server<br/>Microsoft Entra ID"]
   RO -->|"authenticates and consents"| AS
   AS -->|"issues access token"| CL
@@ -658,7 +658,7 @@ flowchart LR
 
 | Role | VaultPay example | What it must protect |
 |---|---|---|
-| **Resource owner** | Shobha, or a merchant's finance clerk | Their password and MFA |
+| **Resource owner** | Meera, or a merchant's finance clerk | Their password and MFA |
 | **Client** | Web BFF, iOS app, Android app, React admin tool, the nightly reconciliation job | Its own client secret or key (if it can keep one) and the tokens it holds |
 | **Authorization server** | Microsoft Entra ID (staff), Entra External ID (merchants) | Signing keys, user directory, policies |
 | **Resource server** | Invoices API, Payouts API, Ledger API | Checking every token and permission for every record |
@@ -668,7 +668,7 @@ flowchart LR
 - **Confidential clients** can keep a secret. They run on a server you control (the BFF, a background job). They prove their identity to the token endpoint with a certificate, a federated credential (a trusted token from another system). The least preferred choice is a client secret.
 - **Public clients** cannot. SPAs and mobile apps send their code to the user's device, so any "secret" inside them is not secret. They rely on **PKCE** (a one-time proof for each sign-in) and exact redirect addresses instead.
 
-Sonal's iOS and Android apps are public clients. The React admin tools became confidential clients when they moved behind a BFF. The nightly reconciliation job is a confidential client with **no user at all** (Q9).
+Pooja's iOS and Android apps are public clients. The React admin tools became confidential clients when they moved behind a BFF. The nightly reconciliation job is a confidential client with **no user at all** (Q9).
 
 > **Aha!** One service can play two roles. VaultPay's payouts API is a **resource server** when the web app calls it. It is a **client** when it calls the ledger API for the user. That is where On-Behalf-Of comes in (Tier 2).
 
@@ -710,11 +710,11 @@ Using Entra gives one place for Conditional Access, MFA, sign-in logs and key ch
 
 **Full answer:**
 
-Here is VaultPay's web BFF signing Shobha in with Entra, with every parameter:
+Here is VaultPay's web BFF signing Meera in with Entra, with every parameter:
 
 ```mermaid
 sequenceDiagram
-  participant U as Shobha browser
+  participant U as Meera browser
   participant B as VaultPay web BFF
   participant E as Microsoft Entra ID
   U->>B: GET /login
@@ -771,13 +771,13 @@ builder.Services
 - Redirect URIs with wildcards.
 - Putting the client secret in the SPA's JavaScript.
 
-**Interviewer / CISO follow-up:** *An attacker tricks Shobha into completing a login that drops the attacker's authorization code into her session. What happens, and which parameter stops it?*
+**Interviewer / CISO follow-up:** *An attacker tricks Meera into completing a login that drops the attacker's authorization code into her session. What happens, and which parameter stops it?*
 
-**Answer:** This is **login CSRF / code injection**. Shobha ends up signed in as the attacker. Anything she uploads (for example a bank statement) goes into the attacker's account.
+**Answer:** This is **login CSRF / code injection**. Meera ends up signed in as the attacker. Anything she uploads (for example a bank statement) goes into the attacker's account.
 
 The BFF stops it: it checks that the `state` on return matches the value it saved for **her** session. The attacker's return carries a `state` the BFF never gave her. PKCE adds a second lock.
 
-The attacker's code is tied to the attacker's `code_challenge`. The BFF uses Shobha's `code_verifier`, which does not match.
+The attacker's code is tied to the attacker's `code_challenge`. The BFF uses Meera's `code_verifier`, which does not match.
 
 **Interviewer / CISO follow-up:** *Why is the token exchange a POST in the back channel rather than a redirect?*
 
@@ -839,7 +839,7 @@ timeline
   August 2026 : RFC 10017 browser based apps BCP ranks BFF first
 ```
 
-**VaultPay's move** (Chapter 2): on the React admin app's registration, Aniket turned off "Access tokens" and "ID tokens" under the implicit grant settings. He changed its platform from "Web" to a confidential web app backed by a BFF.
+**VaultPay's move** (Chapter 2): on the React admin app's registration, Vivek turned off "Access tokens" and "ID tokens" under the implicit grant settings. He changed its platform from "Web" to a confidential web app backed by a BFF.
 
 The admin tool now gets a cookie session from its BFF. The Angular app followed in week 3.
 
@@ -855,7 +855,7 @@ The admin tool now gets a cookie session from its BFF. The Angular app followed 
 
 **Interviewer / CISO follow-up:** *The ROPC grant is also discouraged. What is it, and why does RFC 9700 say MUST NOT rather than SHOULD NOT?*
 
-**Answer:** It means **Resource Owner Password Credentials**: the app collects the username and password itself and sends them to the token endpoint. Sonal's first mobile app did exactly that. It is worse than implicit:
+**Answer:** It means **Resource Owner Password Credentials**: the app collects the username and password itself and sends them to the token endpoint. Pooja's first mobile app did exactly that. It is worse than implicit:
 
 - the app **sees the password**, which teaches users to type passwords into anything;
 - it cannot do MFA, passkeys, Conditional Access prompts or federation (sign-in through another provider);
@@ -907,7 +907,7 @@ Things to notice:
 | **Certificate** (client assertion) | A private key, best kept in Key Vault | Running outside Azure with no federation option |
 | **Client secret** | A password, which will leak | Last choice, short expiry, alerts on expiry |
 
-**VaultPay's month-2 crisis** was a client secret. Keshav committed a connection string, and the audit that followed found **140 secrets** across pipelines. The reconciliation job had a client secret that lasted two years.
+**VaultPay's month-2 crisis** was a client secret. Amit committed a connection string, and the audit that followed found **140 secrets** across pipelines. The reconciliation job had a client secret that lasted two years.
 
 It was stored in a pipeline variable that 40 people could read. The job moved to a **user-assigned managed identity** on its Container Apps job. There is no secret left to change or leak.
 
@@ -922,7 +922,7 @@ var token = await credential.GetTokenAsync(
 > 🔗 **Deep dive:** [Chapter 4 · Eliminating secrets](#sec-managed-identity) covers managed identities, workload identity federation and Key Vault. The microservices view is in [Services: a managed identity for every service](#services-security/h-step-1-a-managed-identity-for-every-service).
 
 **What great candidates add:**
-- **Do not use client credentials when there is a user.** If a call happens because Shobha clicked something, the next API should know it is Shobha. Use On-Behalf-Of or a delegated token, not the service's own powerful app permissions. Otherwise every service is a confused deputy (a helper tricked into using its own power).
+- **Do not use client credentials when there is a user.** If a call happens because Meera clicked something, the next API should know it is Meera. Use On-Behalf-Of or a delegated token, not the service's own powerful app permissions. Otherwise every service is a confused deputy (a helper tricked into using its own power).
 - The API should **check which app is calling** (the `azp` or `appid` claim, or require an app role that only certain apps have). Checking only that the token is valid.
 - Application permissions like `Files.Read.All` on Microsoft Graph cover the **whole tenant**. Treat giving them like giving a domain admin role.
 
@@ -931,7 +931,7 @@ var token = await credential.GetTokenAsync(
 - Using client credentials for actions a user started, so audit logs show "payouts-service did it" instead of who did it.
 - Secrets with multi-year expiry and no owner.
 
-**Interviewer / CISO follow-up:** *The ledger API accepts any token with the `Ledger.Read.All` role. Revati asks why the payouts service can read the whole ledger. What went wrong?*
+**Interviewer / CISO follow-up:** *The ledger API accepts any token with the `Ledger.Read.All` role. Anjali asks why the payouts service can read the whole ledger. What went wrong?*
 
 **Answer:** The app permissions were too wide. Payouts only needed to read **its own merchant's** ledger entries, for a user's request. So it should call with an **On-Behalf-Of** token (delegated, limited to the user), not a tenant-wide app role. The fix:
 
@@ -961,7 +961,7 @@ Use OIDC to sign users in. Use OAuth access tokens to call APIs.
 
 **Full answer:**
 
-The analogy: OAuth is a **valet key**. It lets the valet drive your car, but says nothing about who you are. OIDC adds an **ID card** tied to the key, signed by the issuer: "this is Shobha, she proved it with a passkey at 09:02".
+The analogy: OAuth is a **valet key**. It lets the valet drive your car, but says nothing about who you are. OIDC adds an **ID card** tied to the key, signed by the issuer: "this is Meera, she proved it with a passkey at 09:02".
 
 ```mermaid
 sequenceDiagram
@@ -1008,7 +1008,7 @@ An ID token made for the quiz app has the wrong audience.
 
 Also, RFC 9068 access tokens carry `typ: at+jwt` in the header, which you can require. The real fix is in the client: ask for an access token for `api://vaultpay-invoices/invoices.read`.
 
-**Interviewer / CISO follow-up:** *Brijesh wants "Sign in with Google" for merchants. Where does that fit?*
+**Interviewer / CISO follow-up:** *Rajesh wants "Sign in with Google" for merchants. Where does that fit?*
 
 **Answer:** Set up Google (and Apple, for iOS users) as an **identity provider in Entra External ID**. Google checks the merchant's identity, External ID accepts the result, and **External ID stays VaultPay's authorization server**. It issues VaultPay's own tokens with VaultPay's claims.
 
@@ -1022,8 +1022,8 @@ The apps only ever trust External ID. That keeps one token format, one set of Co
 
 **Short answer:**
 
-- A **scope** (`scp` claim, a **delegated permission**) says what the **client application** may do **for the user**: "this web app may read invoices for Shobha".
-- A **role** (`roles` claim, an **app role**) says what the **user or app** is: "Shobha is a `Merchant.Admin`", or "the reconciliation job holds `Ledger.Read.All`".
+- A **scope** (`scp` claim, a **delegated permission**) says what the **client application** may do **for the user**: "this web app may read invoices for Meera".
+- A **role** (`roles` claim, an **app role**) says what the **user or app** is: "Meera is a `Merchant.Admin`", or "the reconciliation job holds `Ledger.Read.All`".
 
 In a delegated call, the real permission is where the two **overlap**: the client must have the scope *and* the user must have the right. An API should check **both** where needed, and then still check the record itself, because neither says *which* invoice.
 
@@ -1049,7 +1049,7 @@ flowchart TB
 
 Here is why you need both. The **expense-receipt scanner** is an outside tool that a merchant can connect. It gets only the `invoices.read` scope.
 
-Shobha is a `Merchant.Admin`, so she can approve payouts in VaultPay's own app. When she uses the scanner, its token carries `scp: invoices.read` and `roles: ["Merchant.Admin"]`. If the payouts API checked only roles, the scanner could approve payouts as Shobha.
+Meera is a `Merchant.Admin`, so she can approve payouts in VaultPay's own app. When she uses the scanner, its token carries `scp: invoices.read` and `roles: ["Merchant.Admin"]`. If the payouts API checked only roles, the scanner could approve payouts as Meera.
 
 Checking the scope too stops it: the scanner never got `payouts.approve`.
 
@@ -1253,9 +1253,9 @@ byte[] hash = argon2.GetBytes(32);
 - "We require passwords to change every 90 days and contain a symbol." (NIST clearly dropped that old advice.)
 - Building your own password storage when an identity provider is available.
 
-**Interviewer / CISO follow-up:** *Mukund asks: "Can we just force-reset all 30,000 merchants tonight?" What do you advise?*
+**Interviewer / CISO follow-up:** *Sanjay asks: "Can we just force-reset all 30,000 merchants tonight?" What do you advise?*
 
-**Answer:** Wrap the hashes tonight. That removes most of the risk at once, with no cost to users. A forced reset for everyone tomorrow means 30,000 reset emails and a support queue that Brijesh will hear about.
+**Answer:** Wrap the hashes tonight. That removes most of the risk at once, with no cost to users. A forced reset for everyone tomorrow means 30,000 reset emails and a support queue that Rajesh will hear about.
 
 It is also a perfect cover story for phishing ("VaultPay password reset required, click here"). Better: wrap now, move users at sign-in for 90 days with clear messages in the app, then force-reset the rest.
 
@@ -1535,7 +1535,7 @@ Parameters make injection of values **impossible by design**. Allowed lists do t
 
 **Answer:** Because the code will not stay fixed for ever: the next endpoint, the next contractor, the next raw query. If the report service's account can only `SELECT` from report views, and RLS (row-level security) limits rows by merchant, things change.
 
-An injection bug becomes a small problem instead of a breach. And with a managed identity, there is no SQL password in a connection string to leak. That also stops the kind of incident Keshav had in month 2.
+An injection bug becomes a small problem instead of a breach. And with a managed identity, there is no SQL password in a connection string to leak. That also stops the kind of incident Amit had in month 2.
 
 ---
 
@@ -1686,7 +1686,7 @@ Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
 ```
 
 > **Auditor's view:** PCI DSS v4.0.1 requires strong cryptography for card data over open, public networks. It also requires a list of trusted keys and certificates.
-> Usha's evidence includes the TLS policy on Front Door and APIM (TLS 1.2 minimum, 1.3 preferred). It also includes the certificate list in Key Vault with expiry alerts, and the HSTS setup.
+> Rekha's evidence includes the TLS policy on Front Door and APIM (TLS 1.2 minimum, 1.3 preferred). It also includes the certificate list in Key Vault with expiry alerts, and the HSTS setup.
 
 > 🔗 **Deep dive:** [Chapter 5 · Zero Trust network and application architecture](#sec-zero-trust) covers private endpoints, WAF and mTLS. The front-door choices are in [Azure: global and regional load balancing](#az-load-balancing). The path of a request from DNS to TLS is in [System Design Q1](#sd-interview-tier1).
 

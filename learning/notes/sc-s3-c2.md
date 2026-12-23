@@ -86,7 +86,7 @@ Aalo nearly broke Sangam.
 - An emergency index was built without `CONCURRENTLY`. It stopped the whole site for 44 seconds.
 - The team then fixed it properly. They built indexes concurrently with a lock timeout and used keyset cursors. They moved pushes to Sidekiq (background jobs), and sent photos straight from object storage.
 
-Then Kalyani announced big news. **Utsav Bangla**, a festival network of 38 colleges across West Bengal, Odisha and Assam, had chosen Sangam as its official app. They expected 150,000 signups in two weeks.
+Then Sunita announced big news. **Utsav Bangla**, a festival network of 38 colleges across West Bengal, Odisha and Assam, had chosen Sangam as its official app. They expected 150,000 signups in two weeks.
 
 In the five months since, the team has added:
 
@@ -94,7 +94,7 @@ In the five months since, the team has added:
 - PgBouncer (a tool that shares database connections) in transaction mode;
 - ten days before the festival, a **Redis timeline cache with fan-out on write**.
 
-Ramesh has been humming again.
+Vikram has been humming again.
 
 ## 1 · The scene and the scale numbers
 
@@ -102,15 +102,15 @@ A festival is about to open in a college hall. Note how much Sangam has grown.
 
 **Wednesday, February, 19:30. Two places at once.**
 
-In a college hall in South Kolkata, 1,800 students are on their feet. The Utsav Bangla opening night has just started. Kalyani is on stage with a microphone and her phone.
+In a college hall in South Kolkata, 1,800 students are on their feet. The Utsav Bangla opening night has just started. Sunita is on stage with a microphone and her phone.
 
 "Post your first fest photo with #UtsavBangla," she tells the crowd. "The best one goes on the big screen at midnight." Behind her, a Sangam feed scrolls on the screen.
 
-Eight kilometres away, in a rented office in Sector V, Sangam's nine engineers have built a war room out of beanbags. A borrowed TV shows two Grafana boards. Keerthi has brought Duckworth and a full flask.
+Eight kilometres away, in a rented office in Sector V, Sangam's nine engineers have built a war room out of beanbags. A borrowed TV shows two Grafana boards. Kiran has brought Duckworth and a full flask.
 
-Lalita has a new napkin folder, because the old one is full. Kishore is on his second Why Book. Ramesh, at the back, is humming.
+Kavita has a new napkin folder, because the old one is full. Rohan is on his second Why Book. Vikram, at the back, is humming.
 
-The whiteboard still says *"Days since last fan-out incident"*. Keerthi has set it to 0 again, because the new fan-out job had a small retry bug last week. When Kishore asks, she says, "Hoping is not the same as monitoring."
+The whiteboard still says *"Days since last fan-out incident"*. Kiran has set it to 0 again, because the new fan-out job had a small retry bug last week. When Rohan asks, she says, "Hoping is not the same as monitoring."
 
 | Metric | Value |
 |---|---|
@@ -129,7 +129,7 @@ The whiteboard still says *"Days since last fan-out incident"*. Keerthi has set 
 | Team | 9 engineers |
 | Monthly cost | about $46,000 (illustrative), of which image egress about $31,000 (illustrative) |
 
-**The business goal.** Utsav Bangla runs for six weeks across 38 campuses. Tonight is the opening. The organisers are watching to see if Sangam can handle it. Kalyani has promised them "it just works". Ramesh has promised Kalyani nothing. That is his way of being honest.
+**The business goal.** Utsav Bangla runs for six weeks across 38 campuses. Tonight is the opening. The organisers are watching to see if Sangam can handle it. Sunita has promised them "it just works". Vikram has promised Sunita nothing. That is his way of being honest.
 
 **The traffic jump.** A normal Wednesday evening peaks at about 900 RPS and 12 posts per second. Tonight, one announcement on stage will make 1,800 people in one room, and their friends watching the live stream, all post at the same moment.
 
@@ -210,24 +210,24 @@ All `GET` requests went to replicas. There was no rule for read-your-writes. An 
 - With 32 GB of memory, the replica found only 81% of pages in cache. The primary found 99.2%. So replay kept waiting for slow disk reads, and the 3,000 IOPS ran out.
 - At the festival's write rate, `replay_lag` rose to 11.8 seconds, with a peak of 14.
 
-**Who.** Ramesh made the routing change. The smaller size came from a finance ticket that two people approved. No one is blamed. The router did not know how fresh each replica was. Nothing connected "replica size" to "what users see after they post".
+**Who.** Vikram made the routing change. The smaller size came from a finance ticket that two people approved. No one is blamed. The router did not know how fresh each replica was. Nothing connected "replica size" to "what users see after they post".
 
 ### Live incident timeline
 
 | Time | Event |
 |---|---|
-| 19:30:00 | The festival opens. Kalyani asks 1,800 students on stage to post #UtsavBangla. |
+| 19:30:00 | The festival opens. Sunita asks 1,800 students on stage to post #UtsavBangla. |
 | 19:41:20 | Posts per second rise from 12 to 45. Likes are 420 per second. |
 | 19:44:00 | First support ticket: "My post disappeared." |
 | 19:47:30 | replica-1 `replay_lag` goes above 5 s. There is no alert for it. |
 | 19:52:10 | **Alert:** `duplicate_post_ratio > 2%`. The growth team built this product measure. It fires before any server alert. |
 | 19:58:00 | #SangamAteMyPost trends on another network. |
-| 20:03:30 | Keerthi opens the incident. replica-1 `replay_lag` is 9.6 s. |
-| 20:09:00 | False clue: "the new Redis cache is losing posts" (Kishore). |
+| 20:03:30 | Kiran opens the incident. replica-1 `replay_lag` is 9.6 s. |
+| 20:09:00 | False clue: "the new Redis cache is losing posts" (Rohan). |
 | 20:14:45 | **The CEO steps in** from backstage: "The vice-chancellor just asked me on stage why his post vanished. I said 'magic'. Fix it before the dance competition." |
-| 20:18:00 | Lalita finds the link: a re-post within 30 s matches the replica that served the author's profile page. |
+| 20:18:00 | Kavita finds the link: a re-post within 30 s matches the replica that served the author's profile page. |
 | 20:21:00 | Phase A: users who just wrote now read profile and post pages from the primary. |
-| 20:26:00 | Kishore: "So the post didn't disappear, it was just… in Kolkata traffic." Keerthi: "11.8 seconds. Faster than a Howrah bridge crossing." |
+| 20:26:00 | Rohan: "So the post didn't disappear, it was just… in Kolkata traffic." Kiran: "11.8 seconds. Faster than a Howrah bridge crossing." |
 | 20:31:00 | For the 40 minutes from 19:41 to 20:21, 6.9% of posts are duplicates. The five-minute rate is falling. |
 | 20:40:00 | replica-1 is removed from the read group. Its lag no longer matters. |
 | 20:55:00 | The five-minute duplicate rate is 0.3%. |
@@ -236,45 +236,45 @@ All `GET` requests went to replicas. There was no rule for read-your-writes. An 
 ### The war room
 
 ```plaintext
-#inc-utsav-opening (created 20:03 by keerthi.shetty)
+#inc-utsav-opening (created 20:03 by kiran)
 
 [PagerDuty] TRIGGERED  #41  sangam-product-health
   duplicate_post_ratio > 2% (5m)      current: 4.8%
   definition: same author, same caption hash, within 60 s
-  since: 19:52:10                     assigned: keerthi.shetty
+  since: 19:52:10                     assigned: kiran
 
-keerthi.shetty    20:03  I'm IC (incident lead). A product measure fired before any server alert.
+kiran             20:03  I'm IC (incident lead). A product measure fired before any server alert.
                          Error rate 0.1%, feed p99 410 ms. Nothing is "down". People are posting twice.
-kalyani.verma     20:04  Support has 140 tickets saying "my post disappeared". Ma says hers came back
+sunita            20:04  Support has 140 tickets saying "my post disappeared". Ma says hers came back
                          after she posted it again, so now she has two. She is not pleased.
-kishore.das       20:05  if the post is missing and then shows up, it's the new timeline cache, right?
+rohan             20:05  if the post is missing and then shows up, it's the new timeline cache, right?
                          we released it 10 days ago. maybe evictions under load?
-keerthi.shetty    20:06  Possible. Check it with numbers, not feelings. Redis INFO, evicted_keys.
-lalita.krishnan   20:06  Also: where are people NOT seeing it? Their own profile, or their followers' feed?
+kiran             20:06  Possible. Check it with numbers, not feelings. Redis INFO, evicted_keys.
+kavita            20:06  Also: where are people NOT seeing it? Their own profile, or their followers' feed?
                          Those use different code.
-keerthi.shetty    20:07  pg_stat_replication: replica-1 replay_lag 9.6s. replica-2 3.1s.
+kiran             20:07  pg_stat_replication: replica-1 replay_lag 9.6s. replica-2 3.1s.
                          Anyone know why replica-1 is so far behind?
-ramesh.bose       20:08  ...it was made smaller in the cost sprint. 8 cores, 32 GB, 3k IOPS.
-kishore.das       20:09  Redis: evicted_keys:0. ZSCORE on followers' timelines: the post IS there.
+vikram            20:08  ...it was made smaller in the cost sprint. 8 cores, 32 GB, 3k IOPS.
+rohan             20:09  Redis: evicted_keys:0. ZSCORE on followers' timelines: the post IS there.
                          so followers can see it. it's the author who can't.
-lalita.krishnan   20:10  The author's profile grid is SQL. On a replica. Each in turn.
-kalyani.verma     20:14  The vice-chancellor just asked me ON STAGE why his post vanished. I said "magic".
+kavita            20:10  The author's profile grid is SQL. On a replica. Each in turn.
+sunita            20:14  The vice-chancellor just asked me ON STAGE why his post vanished. I said "magic".
                          Fix it before the dance competition. That's 30 minutes.
-keerthi.shetty    20:15  OK. Lalita, can you prove the replica link with request logs?
-lalita.krishnan   20:18  I matched duplicates to access logs. For each pair, the profile GET between post 1
+kiran             20:15  OK. Kavita, can you prove the replica link with request logs?
+kavita            20:18  I matched duplicates to access logs. For each pair, the profile GET between post 1
                          and post 2: 96% hit replica-1, 4% replica-2, 0% primary.
-ramesh.bose       20:19  Fastest fix: send a writer's reads to the primary for 30s after they write.
+vikram            20:19  Fastest fix: send a writer's reads to the primary for 30s after they write.
                          Cookie, 10 lines. The primary has spare power.
-keerthi.shetty    20:19  Do it. Put it behind a flag. I'll watch primary CPU.
-ramesh.bose       20:21  Deployed. sg_wrote_at cookie is live.
-kishore.das       20:26  so the post didn't disappear, it was just... in Kolkata traffic
-keerthi.shetty    20:26  11.8 seconds. Faster than a Howrah bridge crossing.
-keerthi.shetty    20:40  Removing replica-1 from the group. replica-2 takes all reads. CPU 71%, steady.
-kalyani.verma     20:41  The big screen just showed the vice-chancellor's post. Once. I could cry.
-keerthi.shetty    20:55  5-min duplicate rate 0.3%. Harm stopped. Dedupe job at 21:00, Lalita reviewing.
+kiran             20:19  Do it. Put it behind a flag. I'll watch primary CPU.
+vikram            20:21  Deployed. sg_wrote_at cookie is live.
+rohan             20:26  so the post didn't disappear, it was just... in Kolkata traffic
+kiran             20:26  11.8 seconds. Faster than a Howrah bridge crossing.
+kiran             20:40  Removing replica-1 from the group. replica-2 takes all reads. CPU 71%, steady.
+sunita            20:41  The big screen just showed the vice-chancellor's post. Once. I could cry.
+kiran             20:55  5-min duplicate rate 0.3%. Harm stopped. Dedupe job at 21:00, Kavita reviewing.
 ```
 
-Ramesh stopped humming at 20:08, when he remembered the resize ticket. He started again at 20:41, a little off tune.
+Vikram stopped humming at 20:08, when he remembered the resize ticket. He started again at 20:41, a little off tune.
 
 ## 4 · Live debugging
 
@@ -356,7 +356,7 @@ Replay on replica-1 fell behind and stayed behind. The lag moved between about 9
 
 ### Step 4 · Joining duplicates to the reads that caused them
 
-If replica lag causes the duplicates, then the profile read *between* the two posts should have used a slow replica. Lalita matched the duplicate pairs to the access logs:
+If replica lag causes the duplicates, then the profile read *between* the two posts should have used a slow replica. Kavita matched the duplicate pairs to the access logs:
 
 ```sql
 SELECT r.db_node, count(*) AS reads,
@@ -376,7 +376,7 @@ GROUP BY 1;
 
 Not one duplicate came after a read from the primary. 96% came after a read from replica-1, the one 11.8 seconds behind. The other 4%, on replica-2, were users who posted and checked within about 3 seconds. That is inside replica-2's own lag.
 
-> **Wait, why this?** *"Why not just make replication synchronous? Then the replicas can never be behind."* — Kishore
+> **Wait, why this?** *"Why not just make replication synchronous? Then the replicas can never be behind."* — Rohan
 >
 > **Reasoning and trade-offs:**
 > - **What it would mean.** PostgreSQL can wait for a replica before it confirms a save. To let reads on the replica see the data, it must wait until the replica has *applied* it (`remote_apply`), not just received it.
@@ -387,7 +387,7 @@ Not one duplicate came after a read from the primary. 96% came after a read from
 
 ### Step 5 · Checking the timeline cache
 
-Kishore suspected the newest part. That is usually a good place to look, and he checked it properly.
+Rohan suspected the newest part. That is usually a good place to look, and he checked it properly.
 
 ```bash
 $ redis-cli INFO stats | grep -E 'evicted_keys|expired_keys|keyspace_misses'
@@ -422,7 +422,7 @@ Followers could see the post within about 2 seconds. Only the author could not.
 
 ### Red herring: the new timeline cache
 
-The cache looked guilty. It was released ten days earlier, never tested at festival size, and it decides "where posts appear". Kishore said so in the channel at 20:05.
+The cache looked guilty. It was released ten days earlier, never tested at festival size, and it decides "where posts appear". Rohan said so in the channel at 20:05.
 
 The evidence showed it was not the cause:
 
@@ -430,11 +430,11 @@ The evidence showed it was not the cause:
 - Redis removed **nothing**. Memory was at half its limit.
 - The "missing" page was the author's own **profile grid**. It does not use Redis at all. It is SQL, on a replica.
 
-Lalita's question at 20:06 changed everything: "Where are people *not* seeing it?" The answer pointed away from the newest part and at the oldest assumption.
+Kavita's question at 20:06 changed everything: "Where are people *not* seeing it?" The answer pointed away from the newest part and at the oldest assumption.
 
 ### Red herring: photo uploads and the CDN
 
-For ten minutes, Ramesh wondered if slow photo uploads made the app try again. Two facts showed this was wrong. Sangam has no CDN yet, so no CDN copy could be old. And **text-only posts were duplicated at the same rate** as photo posts (6.8% against 7.0%). Uploading was not involved.
+For ten minutes, Vikram wondered if slow photo uploads made the app try again. Two facts showed this was wrong. Sangam has no CDN yet, so no CDN copy could be old. And **text-only posts were duplicated at the same rate** as photo posts (6.8% against 7.0%). Uploading was not involved.
 
 ### The root cause
 
@@ -559,7 +559,7 @@ SELECT pg_last_wal_replay_lsn()::text AS replayed_lsn,
        extract(epoch FROM now() - pg_last_xact_replay_timestamp()) AS lag_seconds;
 ```
 
-> **Wait, why this?** *"Why LSN tokens instead of the 30-second cookie? The cookie worked tonight."* — Ramesh
+> **Wait, why this?** *"Why LSN tokens instead of the 30-second cookie? The cookie worked tonight."* — Vikram
 >
 > **Reasoning and trade-offs:**
 > - **A time limit guesses; an LSN proves.** The cookie assumes every replica catches up within 30 s. Tonight's worst lag was 14 s, so 30 s was enough by luck. A replica warming up after a restart can be a minute behind, and the cookie would send the author to it.
@@ -652,7 +652,7 @@ sequenceDiagram
     S-->>A: grid includes the new post
 ```
 
-**Practice test results.** Two weeks later, Keerthi added 15 s of delay to replica-1's copy stream with `tc` (a network tool). She ran realistic traffic at **3,600 RPS**.
+**Practice test results.** Two weeks later, Kiran added 15 s of delay to replica-1's copy stream with `tc` (a network tool). She ran realistic traffic at **3,600 RPS**.
 
 - **50,000** scripted "post, then read" rounds: "see my own post" was **100% correct**.
 - The primary served **7.2%** of reads, close to the expected 7%.
@@ -665,7 +665,7 @@ These questions test the design choices, such as when to remove a slow replica.
 
 ### Q1. Why add idempotency keys on posts when read-your-writes already fixes the disappearing?
 
-*Asked by Lalita, to the room.*
+*Asked by Kavita, to the room.*
 
 **Reasoning and trade-offs:** Read-your-writes fixes the cause we saw: the author could not see the post, so they posted again. But networks also cause copies. A phone on crowded festival Wi-Fi sends a post, the reply is lost, and the app tries again.
 
@@ -677,7 +677,7 @@ Skip it only for actions that are safe to repeat anyway, such as "set my display
 
 ### Q2. Why not put the feed JSON behind the CDN too? It's 2,100 requests per second.
 
-*Asked by Kalyani.*
+*Asked by Sunita.*
 
 **Reasoning and trade-offs:** A feed is personal. No two users share one. So the CDN would almost never find a match, and you would pay for a layer that only adds delay.
 
@@ -687,7 +687,7 @@ Cache what is public and the same for everyone. Images are both, and they never 
 
 ### Q3. Why fan out on write at all, instead of the indexed SQL feed from Chapter 1?
 
-*Asked by Kishore.*
+*Asked by Rohan.*
 
 **Reasoning and trade-offs:** Fan-out on write does the work once per post, when it is written. Then reads are a cheap lookup.
 
@@ -700,7 +700,7 @@ The problem: write cost grows with the author's follower count. For an author wi
 
 ### Q4. Why eject lagging replicas automatically instead of alerting and letting a human decide?
 
-*Asked by Keerthi.*
+*Asked by Kiran.*
 
 **Reasoning and trade-offs:** A replica 14 seconds behind looks healthy but gives wrong answers. Its health check passes, its CPU looks fine, and every answer is quietly out of date. A person was called at 20:03 and removed it at 20:40. The router can do it in 100 ms.
 
@@ -715,9 +715,9 @@ The festival ends with a great night. The next risk is already there.
 
 **Six weeks later. The last night of Utsav Bangla. 23:50.**
 
-The festival ended with a dance competition that ran past midnight. Sangam had its best night ever: 4,100 RPS at the peak, zero duplicate posts, feed p99 380 ms. The organisers have signed for next year. Kalyani bought the team biryani. She showed the vice-chancellor's single post, which did not disappear, on the office TV.
+The festival ended with a dance competition that ran past midnight. Sangam had its best night ever: 4,100 RPS at the peak, zero duplicate posts, feed p99 380 ms. The organisers have signed for next year. Sunita bought the team biryani. She showed the vice-chancellor's single post, which did not disappear, on the office TV.
 
-Kishore is the last one in the office. He cannot sleep, so he reads the Sidekiq dashboard.
+Rohan is the last one in the office. He cannot sleep, so he reads the Sidekiq dashboard.
 
 ```plaintext
 fanout · largest job last 24h
@@ -727,17 +727,17 @@ sidekiq · fanout concurrency  autoscale ON (since Tuesday)  max pods: unlimited
 db pool · fanout-worker shares pool "adda/sangam" with web
 ```
 
-A dance group with 48,212 followers took 9.4 seconds to fan out one post. The fan-out workers now grow in number automatically when the queue grows. Kishore released this himself on Tuesday, after a backlog in the semi-finals. There is no maximum. And the workers share one PgBouncer connection pool with the website.
+A dance group with 48,212 followers took 9.4 seconds to fan out one post. The fan-out workers now grow in number automatically when the queue grows. Rohan released this himself on Tuesday, after a backlog in the semi-finals. There is no maximum. And the workers share one PgBouncer connection pool with the website.
 
 In the Why Book he writes: *"Why does fan-out cost grow with the author and not with the reader?"* Then he writes the answer, because he knows it now: *"Because one post touches every follower."*
 
-The next morning, Kalyani calls everyone to the beanbags.
+The next morning, Sunita calls everyone to the beanbags.
 
-> **Kalyani:** "We've signed our first **Sitara** (star). She's a stand-up comedian with **five million followers** on other platforms. She's never posted on Sangam. Growth wants to **suggest her to every new signup**: a new job, `onboarding-importer`, follows her for you with one tap. She says her fans will follow her anywhere. Let's make it one tap."
+> **Sunita:** "We've signed our first **Sitara** (star). She's a stand-up comedian with **five million followers** on other platforms. She's never posted on Sangam. Growth wants to **suggest her to every new signup**: a new job, `onboarding-importer`, follows her for you with one tap. She says her fans will follow her anywhere. Let's make it one tap."
 
-Lalita takes a napkin and writes two numbers: **48,212** and **5,000,000**. She draws a line between them and writes **×104**.
+Kavita takes a napkin and writes two numbers: **48,212** and **5,000,000**. She draws a line between them and writes **×104**.
 
-Without a word, Keerthi changes the whiteboard: *"Days since last fan-out incident: 0. Days until next one: ?"*
+Without a word, Kiran changes the whiteboard: *"Days since last fan-out incident: 0. Days until next one: ?"*
 
 **→ Next: [Chapter 3 · Five Million Doorbells](#sc-s3-c3)**
 

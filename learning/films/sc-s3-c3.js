@@ -45,7 +45,7 @@
         lines: [
           { say: "A comedian is on national TV. She posts from behind the stage.", gap: 0.5, do: (s) => { s.cam(440, 190, 1.2); s.show("post"); s.move("post", -90, -150); } },
           { by: "kalyani", say: "Five million fans follow her with us. Our logo will be on TV!", cap: "5 million fans follow her with us. Our logo will be on TV!", gap: 0.6, do: (s) => { s.cam(320, 200, 1.06); s.hide("post"); s.show("logo"); } },
-          { say: "Then Kalyani's mother holds up her phone. No posts. No likes. Nothing.", gap: 0.9, do: (s) => { s.cam(300, 190, 1.1); s.show("big"); } },
+          { say: "Then Sunita's mother holds up her phone. No posts. No likes. Nothing.", gap: 0.9, do: (s) => { s.cam(300, 190, 1.1); s.show("big"); } },
         ] },
       { name: "The puzzle", draw: (d) => `${city()}${board(d, "bd", 320, 66, 61)}
           ${d.who("keerthi", 108, 266, 1.15)}${d.who("ramesh", 532, 266, 1.15)}${d.table()}${duck(d, "duck", 320, 326, 0.62)}${d.cups(200, 420)}

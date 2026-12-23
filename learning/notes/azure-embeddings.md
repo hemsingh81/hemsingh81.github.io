@@ -54,7 +54,7 @@ This page goes much deeper:
 
 This story shows a common problem: thousands of old tickets hold useful answers, but nobody can read them all.
 
-It is the first Monday of the month, 8:15 a.m. An email from the operations director is at the top of Nandini's inbox: "Top five customer complaints, with numbers, by noon please." AirPure's support lead has a problem. The system has **40,000 old support tickets**. They contain the answers to questions she asks every week:
+It is the first Monday of the month, 8:15 a.m. An email from the operations director is at the top of Kavya's inbox: "Top five customer complaints, with numbers, by noon please." AirPure's support lead has a problem. The system has **40,000 old support tickets**. They contain the answers to questions she asks every week:
 
 - "What are customers *actually* complaining about this month?"
 - "Is this new ticket a duplicate of one we're already handling?"
@@ -803,7 +803,7 @@ Embeddings are useful for more than search. You can use them to group, match and
 
 ### The hook
 
-Back to Nandini and her 40,000 tickets. Here is how embeddings answer all her questions, and some she did not think of.
+Back to Kavya and her 40,000 tickets. Here is how embeddings answer all her questions, and some she did not think of.
 
 | Use | The idea | AirPure example |
 |---|---|---|
@@ -832,7 +832,7 @@ for c in range(k):
     # Show a few ids to a person, or ask a chat model to NAME the cluster from 10 samples.
 ```
 
-> **Aha!** Clustering finds the groups, but it does not name them. A nice method is this: take ten tickets from each group and ask a chat model to "give this group a short name". Now Nandini's dashboard says "Rattling fan after delivery: 1,240 tickets", not "Cluster 7".
+> **Aha!** Clustering finds the groups, but it does not name them. A nice method is this: take ten tickets from each group and ask a chat model to "give this group a short name". Now Kavya's dashboard says "Rattling fan after delivery: 1,240 tickets", not "Cluster 7".
 
 The whole find-then-name method, from start to end:
 
@@ -843,7 +843,7 @@ flowchart LR
   km --> grp["Clusters<br/>numbered, not named"]
   grp --> smp["10 sample tickets<br/>per cluster"]
   smp --> nm["A chat model<br/>names each group"]
-  nm --> dash["Nandini's dashboard<br/>Rattling fan after delivery: 1,240 tickets"]
+  nm --> dash["Kavya's dashboard<br/>Rattling fan after delivery: 1,240 tickets"]
 ```
 
 ### Finding duplicate tickets
@@ -860,7 +860,7 @@ def likely_duplicates(new_vec, open_vecs, open_ids, top=3):
 
 > **Watch out!** "Very similar" is not "the same". Two customers with the same rattling fan write almost the same tickets, but they have **different orders**. Before you merge anything, also check exact fields (customer id, order number), and let a person confirm.
 
-> **Boundary check:** clustering always gives groups, even from random data. KMeans makes exactly *k* groups, whether *k* real groups exist or not. Groups are a starting point for a person to read, not results to send to Nandini's director.
+> **Boundary check:** clustering always gives groups, even from random data. KMeans makes exactly *k* groups, whether *k* real groups exist or not. Groups are a starting point for a person to read, not results to send to Kavya's director.
 
 Here is the duplicate check with that warning built in:
 
@@ -951,7 +951,7 @@ This is a short status report on the copilot after this page.
 - Manual and policy chunks are embedded as **contextual chunks** with `text-embedding-3-large` at **1,024 dimensions**. They are normalised, and every vector stores the model version.
 - Ingestion uses **token-aware batches** (batches sized by token count), a **separate deployment** and a **content-hash cache**. So nightly runs embed only what changed.
 - A recall@k test runs on every embedding change. A **versioned index** means a model upgrade is one config change.
-- Extra: Nandini's dashboard now shows **named complaint groups**. It also marks **likely duplicate tickets** for an agent to confirm.
+- Extra: Kavya's dashboard now shows **named complaint groups**. It also marks **likely duplicate tickets** for an agent to confirm.
 
 Next, use these vectors in the best search setup for your data: [Semantic search and vector stores](#azure-semantic-search). Then explore every RAG design in [RAG patterns](#azure-rag-patterns).
 
@@ -960,7 +960,7 @@ Next, use these vectors in the best search setup for your data: [Semantic search
 1. **Dimension contest.** Embed 200 AirPure manual chunks at 3,072, 1,024 and 256 dimensions. Measure recall@5 on 30 questions. Where does quality start to drop?
 2. **Break it on purpose.** Store half your chunks with one model and half with another, then search. Describe what you see, so you can recognise it in production.
 3. **Negation test.** Search for "fan is not noisy" and look at the results. Then try hybrid search. What changed?
-4. **Cluster and name.** Put 1,000 tickets into 10 groups. Ask a chat model to name each group from 10 samples. Would Nandini agree with the names?
+4. **Cluster and name.** Put 1,000 tickets into 10 groups. Ask a chat model to name each group from 10 samples. Would Kavya agree with the names?
 5. **Cache maths.** Say 30% of nightly chunks are unchanged duplicates. How many embedding tokens does a content-hash cache save each month? Use your own numbers.
 
 ### Check yourself

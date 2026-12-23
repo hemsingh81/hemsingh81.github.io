@@ -46,7 +46,7 @@
         lines: [
           { by: "jyotsna", say: "I know! The AI service is too small. Give it more room.", gap: 0.4, do: (s) => { s.look("jyotsna"); } },
           { by: "phoolchand", say: "When ten people of one family call for tea, do I make ten kettles?", gap: 0.8, do: (s) => { s.cam(392, 190, 1.15); s.show("ten"); } },
-          { by: "raghunandan", say: "That's the question, Phoolchand.", gap: 0.8, do: (s) => { s.hide("ten"); s.look("raghunandan"); } },
+          { by: "raghunandan", say: "That's the question, Gopal.", gap: 0.8, do: (s) => { s.hide("ten"); s.look("raghunandan"); } },
         ] },
       { name: "You decide", draw: (d) => `${d.room("#8d86a6", "#665c74", { sky: "#3a3f6e" })}${d.table(336, "#6f4f3a")}${d.laptop("lap2", 320, 270, d.text(0, 8, "!", { size: 50, w: 800, fill: "#ffd54a" }))}
           ${d.sign("big", 300, 100, "340 alerts, 340 runs", { fill: "#fffdf6", size: 34, c: "" })}`,
@@ -62,11 +62,11 @@
           <rect x="484" y="326" width="96" height="56" rx="8" fill="#7a4b2a"/><rect x="506" y="330" width="52" height="7" rx="3" fill="#3a2414"/>${d.text(532, 364, "Cost", { size: 18, w: 800, fill: "#fff" })}
           ${d.g("coins", 0, 0, coin(532, 210) + coin(520, 240) + coin(546, 268), { c: "h slow" })}
           ${ding(d, "d1", 208, 62)}${ding(d, "d2", 320, 48)}${ding(d, "d3", 432, 62)}
-          ${d.g("bh", 0, 0, `${d.person("bhavna", 72, 250, { style: "plait", bindi: true, cloth: "#7c7a3e", skin: "#c58a5a", s: 0.85 })}<rect x="10" y="300" width="160" height="100" rx="6" fill="#8a5b3f"/>${d.g("chart", 126, 270, `<rect x="-42" y="-50" width="84" height="80" rx="6" fill="#fffdf6"/><g fill="#8fc1ff"><rect x="-30" y="6" width="12" height="16"/><rect x="-12" y="0" width="12" height="22"/></g><rect x="8" y="-38" width="16" height="60" fill="#e5484d"/>`)}${d.text(80, 338, "Bhavna", { size: 20, w: 800, fill: "#fff" })}`, { c: "h" })}
+          ${d.g("bh", 0, 0, `${d.person("bhavna", 72, 250, { style: "plait", bindi: true, cloth: "#7c7a3e", skin: "#c58a5a", s: 0.85 })}<rect x="10" y="300" width="160" height="100" rx="6" fill="#8a5b3f"/>${d.g("chart", 126, 270, `<rect x="-42" y="-50" width="84" height="80" rx="6" fill="#fffdf6"/><g fill="#8fc1ff"><rect x="-30" y="6" width="12" height="16"/><rect x="-12" y="0" width="12" height="22"/></g><rect x="8" y="-38" width="16" height="60" fill="#e5484d"/>`)}${d.text(80, 338, "Seema", { size: 20, w: 800, fill: "#fff" })}`, { c: "h" })}
           ${d.rule("Many bells can be one visit.", "Count the visits, not the bells.")}`,
         lines: [
           { say: "Here's the cause. The agent ran once for each alert, and every run costs money.", gap: 0.5, do: (s) => { s.show("d1", "d2", "d3", "coins"); s.move("host2", 96, 0); s.move("coins", 0, 70); } },
-          { say: "Bhavna, who watches the costs, saw it first.", gap: 0.5, do: (s) => { s.hide("coins", "d1"); s.show("bh"); s.move("host2", 0, 0); s.cam(200, 260, 1.25); } },
+          { say: "Seema, who watches the costs, saw it first.", gap: 0.5, do: (s) => { s.hide("coins", "d1"); s.show("bh"); s.move("host2", 0, 0); s.cam(200, 260, 1.25); } },
           { say: "Many bells can be one visit. Count the visits, not the bells.", gap: 1.1, do: (s) => { s.cam(); s.show("rule"); } },
         ] },
       { name: "The repair", draw: (d) => d.system({ alerts: [1, 2, "Alerts", "🔔"], filter: [2, 2, "Filter", "🧺", { c: "h", fill: "#d7f2dc" }], agent: [3, 2, "Agent", "🤖"], ai: [4, 2, "AI service", "✨"], chat: [3, 3, "Team chat", "💬"] }, ["alerts>agent", "alerts>filter", "filter>agent", "agent>ai", "agent>chat"], d.sign("three", 244, 90, "Waits 3 minutes", { size: 20 }) + d.then("Before: 340 runs", "Now: 2 runs", 356)),

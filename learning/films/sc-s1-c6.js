@@ -34,7 +34,7 @@
           ${d.g("hb", 330, 298, `<path d="M38 -16L6 0" stroke="#7c7a3e" stroke-width="18" stroke-linecap="round"/><circle cy="3" r="13" fill="#b97a4b"/>`, { c: "h slow" })}`,
         lines: [
           { say: "It's a normal Thursday. The team will switch off a whole region, on purpose.", gap: 0.5, do: (s) => s.cam(330, 130, 1.25) },
-          { by: "bhavani", say: "Shyam, please sit on your hands. If anything goes wrong, I press this key.", gap: 0.8, do: (s) => s.cam(320, 290, 1.4) },
+          { by: "bhavani", say: "Rajesh, please sit on your hands. If anything goes wrong, I press this key.", gap: 0.8, do: (s) => s.cam(320, 290, 1.4) },
           { by: "shyam", say: "I'm sitting on them. They're already asleep.", gap: 0.8, do: (s) => s.cam(150, 230, 1.5) },
           { say: "The region goes off. The other regions take over, and buyers notice nothing.", gap: 0.6, do: (s) => { s.cam(); s.hide("t"); s.show("map", "dots"); s.hide("m0"); [[1, 60, 34], [2, 120, -4], [3, 180, 32]].forEach(([n, x, y], k) => s.move("d" + k, x, y)); } },
           { say: "But at eleven forty-two, an alarm comes. Seven hundred and two stoles are sold. Only six hundred and forty exist.", cap: "But at 11:42, an alarm comes. 702 stoles are sold. Only 640 exist.", gap: 0.8, do: (s) => { s.hide("map", "dots"); s.show("late", "bars"); } },
@@ -48,7 +48,7 @@
           ${d.g("book", 116, 210, book(d) + d.g("num", 0, 22, d.text(0, 0, "1,140 ✓", { size: 32, w: 800, fill: "#2f8f6b" }), { c: "h" }))}
           ${d.g("q", 208, 110, d.text(0, 0, "?", { size: 76, w: 800, fill: "#8a5a35" }), { c: "h" })}`,
         lines: [
-          { say: "Kanchana counted the stoles herself this morning. There are six hundred and forty.", cap: "Kanchana counted the stoles herself this morning. There are 640.", gap: 0.6, do: (s) => { s.show("point", "shelf"); s.move("point", 20, -8); } },
+          { say: "Geeta counted the stoles herself this morning. There are six hundred and forty.", cap: "Geeta counted the stoles herself this morning. There are 640.", gap: 0.6, do: (s) => { s.show("point", "shelf"); s.move("point", 20, -8); } },
           { say: "The stock book says one thousand one hundred and forty. With a green tick! Who wrote that?", cap: "The stock book says 1,140. With a green tick! Who wrote that?", gap: 1, do: (s) => { s.hide("point"); s.show("num", "q"); } },
         ] },
       { name: "How the stock works", draw: (d) => d.system({ shop: [1, 2, "Shop", "🛍️", { c: "h" }], guard: [2, 2, "Stock guard", "💂", { c: "h", w: 160 }], book: [4, 2, "Stock book", "📒", { c: "h", w: 150 }] }, ["shop>guard", "guard>book"],
@@ -64,7 +64,7 @@
           ${d.g("nb", 196, 336, `<rect x="-90" y="-30" width="180" height="60" rx="5" fill="#fffdf6" stroke="#35617f" stroke-width="3"/>${d.text(0, 8, "The old bridge?", { size: 20, w: 800 })}`, { c: "h" })}`,
         lines: [
           { by: "prabhu", say: "My leader number works. I checked twice.", gap: 0.8, do: (s) => { s.show("lap"); s.cam(420, 260, 1.4); } },
-          { by: "shyam", say: "Did Kanchana type a wrong number?", gap: 0.6, do: (s) => { s.hide("lap"); s.cam(170, 220, 1.3); } },
+          { by: "shyam", say: "Did Geeta type a wrong number?", gap: 0.6, do: (s) => { s.hide("lap"); s.cam(170, 220, 1.3); } },
           { by: "bhavani", say: "No. Her file is right. Our machine read it wrong.", gap: 0.8, do: (s) => { s.show("pg"); s.cam(470, 250, 1.3); } },
           { by: "ajay", say: "There's an old helper on my list. I wanted to ask after the test.", gap: 0.8, do: (s) => { s.hide("pg"); s.show("nb"); s.cam(240, 260, 1.4); } },
           { by: "prabhu", say: "Then here's the real question. Who is allowed to write in the book?", gap: 1, do: (s) => { s.hide("nb"); s.cam(); } },
@@ -104,14 +104,14 @@
           ${d.sign("price", 270, 334, ["The price:", "a person looks"], { size: 20 })}
           ${d.then("Before: 212 orders too many", "Now: 0 orders too many", 374)}`),
         lines: [
-          { say: "Kanchana still sends her file. But now it goes through the guard, like everything else.", gap: 0.6, do: (s) => { s.send([[244, 70], [244, 158], [548, 158]], { t: "640", ms: 2000, wait: 500 }); } },
+          { say: "Geeta still sends her file. But now it goes through the guard, like everything else.", gap: 0.6, do: (s) => { s.send([[244, 70], [244, 158], [548, 158]], { t: "640", ms: 2000, wait: 500 }); } },
           { say: "All others may only read. And every minute, the book is compared with the real shelf.", cap: "All others may only read. And every 60 seconds, the book is compared with the shelf.", gap: 0.8, do: (s) => { s.show("only", "count"); s.send([[620, 60], [470, 140]], { t: "write", stop: true, wait: 500 }); } },
           { say: "The price: if the numbers don't match, a person must look.", gap: 0.8, do: (s) => { s.hide("only"); s.show("price"); } },
           { say: "In March, they switch off the region again. Every stole that's sold exists.", gap: 0.8, do: (s) => { s.hide("price"); s.show("before", "after"); } },
         ] },
       { name: "The lesson", draw: (d) => d.lesson("What we learned", ["The dangerous door is the one", "that everybody forgot."], "So let one place write.", "And compare it with the real shelf.", `
           <rect x="30" y="140" width="150" height="180" fill="#f1d9bd" stroke="#c9a17e" stroke-width="4"/>${[[52, 170], [150, 160], [66, 215], [158, 225], [46, 262], [106, 158]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="10" fill="#e98b6a"/><circle cx="${x}" cy="${y}" r="4" fill="#f2c86b"/>`).join("")}
-          ${d.g("note", 104, 322, `<rect x="-78" y="-18" width="156" height="36" rx="4" fill="#fffdf6" stroke="#8a6a3a" stroke-width="2"/>${d.text(0, 6, "Ask Bhavani", { size: 19, w: 800 })}`, { c: "h" })}
+          ${d.g("note", 104, 322, `<rect x="-78" y="-18" width="156" height="36" rx="4" fill="#fffdf6" stroke="#8a6a3a" stroke-width="2"/>${d.text(0, 6, "Ask Kiran", { size: 19, w: 800 })}`, { c: "h" })}
           ${d.g("pot", 104, 282, pot(0, 0), { c: "slow" })}`),
         lines: [
           { by: "prabhu", say: "The dangerous door is the one that everybody forgot.", gap: 0.6, do: (s) => s.show("l1") },

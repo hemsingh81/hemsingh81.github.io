@@ -73,7 +73,7 @@ It is a fair question from a good engineer. By lunchtime the thread has 140 repl
 - **The SQL group** says "we decided this already" but cannot say when, who decided, or why.
 - **The tired group** says "not this again" and mutes the channel.
 
-Saurabh Kohli is a brilliant but very direct senior engineer you have started mentoring. He sends you a private message:
+Arjun is a brilliant but very direct senior engineer you have started mentoring. He sends you a private message:
 
 > "This is the third time. We had this exact fight about eighteen months ago and again last spring. Same arguments, same people, same ending. Nobody wrote it down."
 
@@ -91,7 +91,7 @@ If it fails, the fourth argument will happen as soon as the next confident new p
 
 ### What the third debate actually cost
 
-You do the sums on a sticky note, because you will need them for Sushant:
+You do the sums on a sticky note, because you will need them for Vikram:
 
 | Item | First debate | Second debate | Third debate |
 |---|---|---|---|
@@ -111,7 +111,7 @@ That is roughly 240 engineer-hours, or six weeks of one engineer, spent to reach
 
 ### The archaeology
 
-You spend two days with Saurabh doing decision archaeology (digging up old decisions). You list every important architecture decision anyone can remember from the last two years, and find where its reasons are written.
+You spend two days with Arjun doing decision archaeology (digging up old decisions). You list every important architecture decision anyone can remember from the last two years, and find where its reasons are written.
 
 ```mermaid
 pie title Where 41 remembered decisions were recorded
@@ -126,9 +126,9 @@ Nine decisions had no record anywhere. Seventeen were only in chat. In theory yo
 
 ### Two failures, one root cause
 
-On Thursday you meet Sushant Grover, the CTO and your boss. That morning, Gayatri Khanna, the VP of Product, was in his office.
+On Thursday you meet Vikram, the CTO and your boss. That morning, Divya, the VP of Product, was in his office.
 
-> "Gayatri says architecture is a bottleneck (the thing that slows everyone down). She talked about the old review board: nine weeks to get a design looked at. And now she sees the Policy team lose a week arguing about databases. She wants to know what architecture is *for*."
+> "Divya says architecture is a bottleneck (the thing that slows everyone down). She talked about the old review board: nine weeks to get a design looked at. And now she sees the Policy team lose a week arguing about databases. She wants to know what architecture is *for*."
 
 You tell him there are two failures, and they look like opposites:
 
@@ -139,9 +139,9 @@ The root cause is the same: **NexaCorp has no system for making, recording and c
 
 > **Watch out!** The tempting fix for forgetting is *more* control: "all decisions must go through the ARB." That makes the bottleneck worse. Teams go around it again, and you get forgetting plus a queue. The fix must be *lighter* than what is there now, not heavier.
 
-Sushant gives you the task in one sentence:
+Vikram gives you the task in one sentence:
 
-> "Fix how we decide, not what we decide. And I want Gayatri to say architecture got faster."
+> "Fix how we decide, not what we decide. And I want Divya to say architecture got faster."
 
 ## The framework in plain English
 
@@ -200,7 +200,7 @@ mindmap
 
 #### Worked example: the fourth newcomer meets ADR-0007
 
-Now jump to month 3. A new person on the Claims team asks the same Cosmos DB question in the same channel. Saurabh replies with one link.
+Now jump to month 3. A new person on the Claims team asks the same Cosmos DB question in the same channel. Arjun replies with one link.
 
 The new person spends ten minutes on the Context and the scoring table. They find their real worry (EU growth may double the number of writes). They see that ADR-0007 already plans a capacity check every 6 months against its assumptions.
 
@@ -291,7 +291,7 @@ Three rules make the lifecycle work:
 A plain queue with several consumers working at once does not promise that. Here is what happened:
 
 1. RFC-011 proposes Service Bus sessions for payment commands, keyed by customer. Comments close after five working days.
-2. Nitin, as approver, accepts it.
+2. Sandeep, as approver, accepts it.
 3. One pull request adds ADR-0011. It states the whole rule again (Service Bus for internal commands) and adds sessions where order matters. Because it states everything again and does not just patch, it replaces ADR-0005 completely.
 4. The same pull request changes one line in ADR-0005, to "Superseded by ADR-0011", and updates both rows of the index.
 
@@ -369,7 +369,7 @@ Here is how NexaCorp's own decisions sort:
 - **The door closes over time.** A feature flag store with no data is two-way. After a year of every team reading it, it is not. Add "check the door again" to the six-monthly review of any platform decision.
 - **A two-way door with a one-way side effect.** Trying a new vendor SDK can be undone. Sending it customer data for the trial may not be. Sort by the part that is hardest to undo, not by the headline.
 
-> **Mini-challenge:** Mohit's team wants to change the library that turns data into JSON inside the payment service, to a faster one. Another team wants to change the *event schema* (the shape of the message) that payment sends to six consumers. Which needs an ADR, and what kind?
+> **Mini-challenge:** Amit's team wants to change the library that turns data into JSON inside the payment service, to a faster one. Another team wants to change the *event schema* (the shape of the message) that payment sends to six consumers. Which needs an ADR, and what kind?
 
 <details><summary>Answer</summary>
 
@@ -406,7 +406,7 @@ Three habits keep ADRs blameless:
 
 > **Watch out!** Never edit an accepted ADR's context to look smarter later. If you learn something new, write it in the context of the *new* ADR: "ADR-0007 assumed write volume would stay under X. In year 2 it reached 3X, so…". This honest chain is what makes people trust the log.
 
-**Worked example: rewriting the payhub sentence.** Saurabh's first draft of the ADR-0013 context said: "SME Payments bypassed the review board and built payhub without approval." Mohit's team would read that and be angry. They would be right. Here is the new version you agree together, and what changed:
+**Worked example: rewriting the payhub sentence.** Arjun's first draft of the ADR-0013 context said: "SME Payments bypassed the review board and built payhub without approval." Amit's team would read that and be angry. They would be right. Here is the new version you agree together, and what changed:
 
 | Draft | Rewrite | What changed |
 |---|---|---|
@@ -519,13 +519,13 @@ Here is how RFC-012, the proposal to join NexaCorp's two payment services, actua
 
 ```mermaid
 sequenceDiagram
-    participant M as Mohit Chawla
+    participant M as Amit
     participant Y as You
-    participant N as Nitin Ahluwalia
-    participant J as Jagdish Naidu
+    participant N as Sandeep
+    participant J as Sanjay
     participant A as ARB async channel
-    participant G as Gayatri Khanna
-    participant S as Sushant Grover
+    participant G as Divya
+    participant S as Vikram
     M->>Y: Draft RFC-012, shared for an early read
     Y-->>M: Add options C and D, and the PCI scope question
     M->>A: Publish RFC-012, comments close in 10 working days
@@ -589,7 +589,7 @@ It is the single most useful idea in this chapter.
 | RAPID | One named decider, with formal "Agree" vetoes | Decisions with legal or regulatory gates (PCI, GDPR) | Too many "Agree" roles becomes agreement by veto |
 | Consensus | Everyone | Almost nothing at 260 engineers | The loudest or most stubborn person wins; decisions take months |
 
-NexaCorp's rule has three parts. Use **the advice process by default**, and **DACI for one-way doors**. Use **RAPID only when Jagdish's team needs a formal Agree** (PCI DSS scope, GDPR lawful basis, AI governance).
+NexaCorp's rule has three parts. Use **the advice process by default**, and **DACI for one-way doors**. Use **RAPID only when Sanjay's team needs a formal Agree** (PCI DSS scope, GDPR lawful basis, AI governance).
 
 ```mermaid
 quadrantChart
@@ -616,11 +616,11 @@ quadrantChart
 
 | Role | Advice process | DACI | RAPID |
 |---|---|---|---|
-| Mohit Chawla | Proposer, but it is not one team's decision | Driver | Recommend |
-| Sushant Grover | — | Approver | Decide |
-| Jagdish Naidu | Advice giver | Contributor | Agree, on PCI DSS scope only |
-| Nitin Ahluwalia, Ankita Bhosale | Advice givers | Contributors | Input |
-| Gayatri Khanna | Advice giver | Contributor | Input |
+| Amit | Proposer, but it is not one team's decision | Driver | Recommend |
+| Vikram | — | Approver | Decide |
+| Sanjay | Advice giver | Contributor | Agree, on PCI DSS scope only |
+| Sandeep, Ritu | Advice givers | Contributors | Input |
+| Divya | Advice giver | Contributor | Input |
 
 The advice process column shows the answer. RFC-012 changes which two teams own what, so no single team "closest to the problem" can own it. That makes it a DACI decision, with one RAPID-style Agree because card data is involved.
 
@@ -629,7 +629,7 @@ The advice process column shows the answer. RFC-012 changes which two teams own 
 **Edge cases and exceptions:**
 
 - **The approver leaves in the middle of an RFC.** Name a new approver at the top of the RFC before the closing date, and record the change. An RFC with no decider ends with nothing changing, which is also a decision.
-- **An Agree role vetoes for reasons outside its area.** Jagdish's Agree covers PCI DSS scope. If he objects to the migration timetable, that is Input, not a veto. Write the area of each Agree at the top of the RFC, as RFC-012 does.
+- **An Agree role vetoes for reasons outside its area.** Sanjay's Agree covers PCI DSS scope. If he objects to the migration timetable, that is Input, not a veto. Write the area of each Agree at the top of the RFC, as RFC-012 does.
 
 ### Architecture review boards: unblock, don't gatekeep
 
@@ -648,7 +648,7 @@ The old NexaCorp ARB, as you found it in week 1:
 - kept minutes (meeting notes) in a shared mailbox;
 - had a nine-week queue.
 
-You could guess the result. Teams either waited nine weeks or did not ask. Mohit's team did not ask, and built a payment service. Nitin's team had asked, was in the queue, and built one too while waiting.
+You could guess the result. Teams either waited nine weeks or did not ask. Amit's team did not ask, and built a payment service. Sandeep's team had asked, was in the queue, and built one too while waiting.
 
 Here is how that felt from a team's side:
 
@@ -704,17 +704,17 @@ flowchart TD
 |---|---|---|---|
 | "Can we use Redis for session cache in `quote-api`?" | Question | Office hours | Answered in 10 minutes, no ADR |
 | Change the claims event schema (4 consumers) | Two-way door, cross-team | Advice in 3 days | Team writes MADR |
-| Add a new main store for card tokens | One-way door, PCI DSS | RFC, 10 days | ARB decides, Jagdish's Agree |
+| Add a new main store for card tokens | One-way door, PCI DSS | RFC, 10 days | ARB decides, Sanjay's Agree |
 | Rename a shared API's base path | Two-way door | Advice missed SLA (reviewer ill) | Team goes ahead on day 4, late note logged |
 
-> **Boundary check:** "go ahead if we are late" is for advice, not for every one-way door. A team cannot change PCI DSS scope just because the board was slow. A formal Agree must still be given. What the board owes that team is to raise it with Sushant on the day the time limit is missed.
+> **Boundary check:** "go ahead if we are late" is for advice, not for every one-way door. A team cannot change PCI DSS scope just because the board was slow. A formal Agree must still be given. What the board owes that team is to raise it with Vikram on the day the time limit is missed.
 
 **Edge cases and exceptions:**
 
 - **The decision SLA and a 10-day RFC clash.** Ten working days from the request cannot also include a 10-day comment period for the whole organisation plus triage. NexaCorp's charter counts the decision SLA from the request, or from the RFC's closing date if that is later, and says so (see Template 4).
 - **A team cheats triage by calling everything two-way.** Check a sample of two-way calls each month. If one turns out to be a one-way door, fix the triage guidance, not only the team.
 
-> **Mini-challenge:** in month 5 the ARB's dashboard shows 98% of requests within SLA, a median of 2 days to a decision, and an approval rate of 100%. Gayatri is delighted. Should you be?
+> **Mini-challenge:** in month 5 the ARB's dashboard shows 98% of requests within SLA, a median of 2 days to a decision, and an approval rate of 100%. Divya is delighted. Should you be?
 
 <details><summary>Answer</summary>
 
@@ -724,9 +724,9 @@ Look at the share "accepted with changes" and the number of decisions reopened w
 
 </details>
 
-### The redesign, in Sushant's office
+### The redesign, in Vikram's office
 
-You take the new design to Sushant and Gayatri together. Gayatri does not believe it yet.
+You take the new design to Vikram and Divya together. Divya does not believe it yet.
 
 > "So it's the same board with a nicer logo?"
 
@@ -740,7 +740,7 @@ You show her three numbers you promise to reach by the end of month 4:
 
 And one promise: **if the ARB misses its SLA, the team goes ahead.** The board pays the cost of being slow, not the product teams.
 
-Gayatri reads it twice.
+Divya reads it twice.
 
 > "If you hit those, I'll say so at the leadership offsite (meeting away from the office). If you don't, I'll say that too."
 
@@ -752,7 +752,7 @@ timeline
     Month 2 week 3 : ADR-0001 merged in the architecture repo : Decision archaeology finds 41 decisions
     Month 2 week 4 : Backfill ADRs for the 10 most relitigated decisions : ADR-0007 on the policy ledger accepted
     Month 3 : ARB charter v1 with SLAs : Office hours start twice a week : RFC template live in GitHub Discussions
-    Month 4 : RFC-012 payment consolidation decided : First ARB scorecard to Sushant and Gayatri
+    Month 4 : RFC-012 payment consolidation decided : First ARB scorecard to Vikram and Divya
     Month 6 : ADR index linked from the capability map : Reopened decisions down to near zero
 ```
 
@@ -787,7 +787,7 @@ With those links you can answer questions that used to need a week of digging:
 - "What delivered it?" The linked work items and pull requests.
 - "Who should we ask?" The deciders listed in the ADR, or the team that owns the application now.
 
-**Worked example: Jagdish's audit question, answered by following links.** In month 6 Jagdish needs every decision that touches card data, for the PCI DSS assessor (outside checker):
+**Worked example: Sanjay's audit question, answered by following links.** In month 6 Sanjay needs every decision that touches card data, for the PCI DSS assessor (outside checker):
 
 1. Start at the capability map: **Payment processing** and **Tokenise card** ([Chapter 2](#ea-capabilities)).
 2. Follow "is supported by" to the applications: `commerce-payments`, `payhub` and the two token vaults.
@@ -839,7 +839,7 @@ ADRs are cheap enough to start on day one. The rest of the decision system shoul
 - **Two-way doors.** Do not write an ADR to choose a test assertion library. A PR description is enough.
 - **A team of three still exploring.** If you are testing whether a product should exist at all, decisions change every week. A running "decision log" bullet list in the README is fine. Formal ADRs can come later.
 - **Excuses after the fact.** Do not write an ADR to make a decision you already regret look planned. Write a *new* ADR that honestly records that you changed your mind.
-- **Instead of talking.** An RFC is not a way to avoid a difficult talk with Nitin. If two VPs disagree, the RFC brings it into view. A conversation solves it.
+- **Instead of talking.** An RFC is not a way to avoid a difficult talk with Sandeep. If two VPs disagree, the RFC brings it into view. A conversation solves it.
 - **In the middle of an incident.** Fix the problem. Write the ADR afterwards, if a lasting decision came out of it.
 
 > **Ivory tower alert:** The clearest sign that control has gone too far is when teams write ADRs *for the ARB* and not *for their future selves*. Some ADRs are full of words like "aligned with strategic enterprise principles" and have no real trade-offs. Then they are only compliance paperwork. Remove the template's required sections until the documents are honest again.
@@ -873,7 +873,7 @@ One rule covers almost every case:
 
 <details><summary>Answer</summary>
 
-Use ADRs in their own repo, in Nygard format, for anything that someone will later ask "why?" about. No RFCs and no ARB, unless a decision touches regulated data or a shared platform. If the tool reads customer data, that one decision gets an MADR with advice from Tanuja's data team. Everything else stays with the team.
+Use ADRs in their own repo, in Nygard format, for anything that someone will later ask "why?" about. No RFCs and no ARB, unless a decision touches regulated data or a shared platform. If the tool reads customer data, that one decision gets an MADR with advice from Nisha's data team. Everything else stays with the team.
 
 </details>
 
@@ -1033,7 +1033,7 @@ Follow-up work:
 
 > **Aha!** Look at what ADR-0007 does *not* say. It does not say "Cosmos DB is bad". It says Cosmos is the right tool for quote sessions and the catalogue. It is the wrong tool for a regulated ledger with many linked records *at NexaCorp, now*. The staff engineer who started the third argument read it. He replied "makes sense, I hadn't seen the endorsement (policy change) transaction", and went to work on the quote-session service, on Cosmos DB.
 
-> **Mini-challenge:** Saurabh argues that cost should not count at all, and that how easy it is to undo should count for 20%. Score ADR-0007 again. Does the decision change, and which drivers actually separate options A and C?
+> **Mini-challenge:** Arjun argues that cost should not count at all, and that how easy it is to undo should count for 20%. Score ADR-0007 again. Does the decision change, and which drivers actually separate options A and C?
 
 <details><summary>Answer</summary>
 
@@ -1054,9 +1054,9 @@ This is the record that RFC-012 produced. It uses the MADR shape: problem, drive
 
 - Status: Accepted
 - Date: Month 4, week 2
-- Deciders: Sushant Grover (CTO, approver)
-- Agree (PCI DSS scope): Jagdish Naidu (CISO)
-- Consulted: Nitin Ahluwalia, Mohit Chawla, Gayatri Khanna, Ankita Bhosale,
+- Deciders: Vikram (CTO, approver)
+- Agree (PCI DSS scope): Sanjay (CISO)
+- Consulted: Sandeep, Amit, Divya, Ritu,
   principal architect
 - Informed: All engineering, Customer Operations, Finance
 - Source: RFC-012
@@ -1064,7 +1064,7 @@ This is the record that RFC-012 produced. It uses the MADR shape: problem, drive
 ## Context and problem statement
 
 NexaCorp runs two payment services built in parallel in year 1:
-commerce-payments (Commerce, Nitin's org) and payhub (SME, Mohit's team).
+commerce-payments (Commerce, Sandeep's org) and payhub (SME, Amit's team).
 Between them and their satellites there are 14 microservices in the payments
 area. Both take card and direct-debit payments; both are in PCI DSS scope;
 both integrate with the same acquirer. New payment methods take about two
@@ -1101,7 +1101,7 @@ move behind an ACL over three quarters, after peak season.
 - Good: one roadmap for payment methods; PCI scope shrinks from 9 of the
   14 payments services to an estimated 6; one on-call rota.
 - Good: one team (Payments) owns the capability end to end.
-- Bad: Mohit's team changes mission. They move to the new Billing &
+- Bad: Amit's team changes mission. They move to the new Billing &
   Collections stream; two engineers join Payments.
 - Bad: for about three quarters NexaCorp runs both plus an ACL, which costs
   more before it costs less.
@@ -1129,10 +1129,10 @@ move behind an ACL over three quarters, after peak season.
 
 | Field            | Value                                                  |
 |------------------|--------------------------------------------------------|
-| Driver           | Mohit Chawla (Engineering Manager, SME Payments)       |
-| Approver         | Sushant Grover (CTO)                                   |
-| Agree            | Jagdish Naidu (CISO), on PCI DSS scope only            |
-| Contributors     | Nitin Ahluwalia, Ankita Bhosale, Gayatri Khanna, principal architect |
+| Driver           | Amit (Engineering Manager, SME Payments)               |
+| Approver         | Vikram (CTO)                                           |
+| Agree            | Sanjay (CISO), on PCI DSS scope only                   |
+| Contributors     | Sandeep, Ritu, Divya, principal architect |
 | Status           | Closed, accepted with changes, see ADR-0013            |
 | Comment period   | Month 3 week 4 to month 4 week 1 (10 working days)     |
 | Door type        | One-way (team ownership, data migration, PCI scope)    |
@@ -1184,23 +1184,23 @@ paved road). payhub is frozen for new features from approval.
 ## 7. Risks
 
 - Peak-season incidents: no card migration in the renewal peak.
-- Team morale (Mohit's team): new mission agreed before announcement.
+- Team morale (Amit's team): new mission agreed before announcement.
 - Reconciliation drift: dual-run reconciliation report daily.
 
 ## 8. Open questions (closed in revision 2)
 
-- Q: Does option 2 change the PCI assessment date? A (Jagdish): No; scope is
+- Q: Does option 2 change the PCI assessment date? A (Sanjay): No; scope is
   re-assessed after phase 2.
 - Q: When can Product launch the newest method for SME? A: End of phase 1.
 
 ## 9. Comment summary (written by the driver at close)
 
-31 comments. Main concerns: peak timing (Nitin; resolved by moving cards
+31 comments. Main concerns: peak timing (Sandeep; resolved by moving cards
 after peak), people impact (resolved by Billing & Collections mission),
 vendor option (deferred to Ch 4 review). Accepted with changes.
 ```
 
-> **Watch out!** People skip Section 9, the comment summary. It is the part that prevents the fourth argument. The next person may say "did anyone think about the busy season?" The answer is one click away: yes, Nitin did, and here is how it changed the plan.
+> **Watch out!** People skip Section 9, the comment summary. It is the part that prevents the fourth argument. The next person may say "did anyone think about the busy season?" The answer is one click away: yes, Sandeep did, and here is how it changed the plan.
 
 ### Template 4: the ARB charter with SLAs
 
@@ -1265,17 +1265,17 @@ The index is the front page of `docs/adr/README.md`. A tool can generate it, or 
 | ADR | Title | Status | Date | Domain | Deciders | Links |
 |---|---|---|---|---|---|---|
 | 0001 | Record architecture decisions | Accepted | Month 2 | All | Principal architect | — |
-| 0002 | Azure Container Apps for stateless services | Accepted | Month 2 | Platform | Ankita Bhosale | Epic 4380 |
-| 0003 | One identity provider: Microsoft Entra ID | Accepted | Month 2 | Security | Jagdish Naidu | Backfilled from year 1 |
+| 0002 | Azure Container Apps for stateless services | Accepted | Month 2 | Platform | Ritu | Epic 4380 |
+| 0003 | One identity provider: Microsoft Entra ID | Accepted | Month 2 | Security | Sanjay | Backfilled from year 1 |
 | 0004 | Cosmos DB for quote sessions and catalogue | Accepted | Month 2 | Policy | Policy tech lead | Backfilled |
 | 0005 | Azure Service Bus for internal commands | Superseded by 0011 | Month 2 | Integration | Principal architect | Backfilled |
 | 0006 | Move the ledger to Cosmos DB | Rejected | Month 2 | Policy | Principal architect | RFC-009 |
 | 0007 | Azure SQL Hyperscale for the policy ledger | Accepted | Month 2 | Policy | Principal architect | RFC-009, Epic 4412 |
-| 0008 | React as the only new front-end framework | Proposed | Month 3 | Front end | Ankita Bhosale | RFC-010 |
-| 0009 | AuthPilot evaluation paused | Deprecated | Month 3 | Security | Jagdish Naidu | Ch 4 |
+| 0008 | React as the only new front-end framework | Proposed | Month 3 | Front end | Ritu | RFC-010 |
+| 0009 | AuthPilot evaluation paused | Deprecated | Month 3 | Security | Sanjay | Ch 4 |
 | 0010 | Ledger tables for premium postings | Accepted | Month 3 | Policy | Policy tech lead | Epic 4413 |
-| 0011 | Service Bus sessions for payment commands | Accepted | Month 3 | Payments | Nitin Ahluwalia | RFC-011 |
-| 0013 | Consolidate the payment services | Accepted | Month 4 | Payments | Sushant Grover | RFC-012 |
+| 0011 | Service Bus sessions for payment commands | Accepted | Month 3 | Payments | Sandeep | RFC-011 |
+| 0013 | Consolidate the payment services | Accepted | Month 4 | Payments | Vikram | RFC-012 |
 
 > **Aha!** Notice ADR-0006: a *rejected* decision with its own number. Notice the gap at 0012: an ADR number that was withdrawn before merging is still never used again. And notice "Backfilled": you did not wait for new decisions to start the log. In month 2 you wrote records for the ten old decisions that were argued most often, honestly marked "Backfilled from year 1".
 
@@ -1431,15 +1431,15 @@ Read how an old decision record answered an auditor's question.
 
 > **War story: the auditor and ADR-0007.** In month 6, a SOC 2 auditor asked why NexaCorp's regulated policy data could not take writes in several regions. The auditor also asked whether anyone had thought about that risk. A year earlier, the answer would have been a week of digging and a nervous email.
 >
-> This time Jagdish sent one link: ADR-0007. It had the context, the four options and the clear consequence "no multi-region writes, accepted". It had the RPO and RTO (how much data loss and downtime are allowed) it was designed for. It said who decided and when.
+> This time Sanjay sent one link: ADR-0007. It had the context, the four options and the clear consequence "no multi-region writes, accepted". It had the RPO and RTO (how much data loss and downtime are allowed) it was designed for. It said who decided and when.
 >
-> The auditor noted it as evidence of a control designed on purpose. Jagdish forwarded the thread to you with one line: "Do this for everything that touches card data."
+> The auditor noted it as evidence of a control designed on purpose. Sanjay forwarded the thread to you with one line: "Do this for everything that touches card data."
 
 > **War story: sixty ADRs in a month.** In month 5 one team took ADRs a little too seriously. They wrote sixty in four weeks, including "Use camelCase for JSON fields" and "Prefer async methods". Nobody, not even the team, could find the few that mattered. You did not ban anything. You ran a 30-minute session with their tech lead using the one-way and two-way door tree. They moved fifty-one of them to a `CONVENTIONS.md` file, deprecated three, and kept six. The lesson went into the ADR-0001 house rules: **"An ADR is for a decision someone might reasonably reverse. A convention is not a decision."** (A convention is just an agreed habit.)
 
 > **War story: the RFC that never closed.** Before the closing-date rule, an RFC on API versioning stayed open for eleven weeks. Two principal engineers disagreed, politely and at great length, in 140 comments. Both were right about something. Nobody was named as the decider, so nothing changed, which was the worst option.
 >
-> When you introduced DACI, the RFC got an approver (Ankita, because the API gateway is a platform matter). It got a closing date five days later, and a decision on day five. The principal engineer who lost wrote the ADR's "Consequences" section himself, including the risks he had argued about. "Disagree and commit" works far better when the person who disagreed can write down what they warned about.
+> When you introduced DACI, the RFC got an approver (Ritu, because the API gateway is a platform matter). It got a closing date five days later, and a decision on day five. The principal engineer who lost wrote the ADR's "Consequences" section himself, including the risks he had argued about. "Disagree and commit" works far better when the person who disagreed can write down what they warned about.
 
 ## Interview corner
 
@@ -1473,7 +1473,7 @@ I measure before I defend. I look at the time from request to decision, the shar
 
 Decisions that can be undone move to "consult, not approve". I add SLAs with a "go ahead if late" rule, start office hours, and publish the numbers to the VP every month. I invite them to judge me on those numbers.
 
-That is what happened with Gayatri, and it is the theme of [Chapter 10](#ea-leading-influence).
+That is what happened with Divya, and it is the theme of [Chapter 10](#ea-leading-influence).
 
 **Q5. How do you stop the same decision being argued again?**
 
@@ -1519,7 +1519,7 @@ The team goes ahead with the advice it has. The ARB records the miss and the rea
 
 <details><summary>Answer</summary>
 
-DACI with a RAPID-style Agree for Jagdish on PCI DSS scope. The change affects two teams' ownership and the scope of cardholder data. So it needs one named approver and a formal compliance sign-off.
+DACI with a RAPID-style Agree for Sanjay on PCI DSS scope. The change affects two teams' ownership and the scope of cardholder data. So it needs one named approver and a formal compliance sign-off.
 
 </details>
 

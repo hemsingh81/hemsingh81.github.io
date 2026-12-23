@@ -1,6 +1,6 @@
 /* The film of Chapter 8 of the AI Chronicles: the buffalo on the wire */
 (() => {
-  const T = window.LabFilm.people({ ramdhari: ["m24", "Ramdhari, a farmer", { style: "short", hair: "#e4e4e4", moustache: "#f4f4f4", cloth: "#e7e2d6", trim: "#b9a88a", skin: "#a96b3d" }] });
+  const T = window.LabFilm.people({ ramdhari: ["m24", "Raju, a farmer", { style: "short", hair: "#e4e4e4", moustache: "#f4f4f4", cloth: "#e7e2d6", trim: "#b9a88a", skin: "#a96b3d" }] });
   const room = (d) => d.room("#e3ebe6", "#b9c9bf");
   const turban = (svg) => svg.replace('<g class="smile">', '<path d="M-37 -84C-46 -136 46 -136 37 -84C18 -97 -18 -97 -37 -84Z" fill="#e8842c"/><path d="M-32 -102Q0 -124 30 -104M-24 -94Q6 -112 34 -92" stroke="#b85f14" stroke-width="3" fill="none"/><g class="smile">');
   // The buffalo sits: its origin is the place where it touches the wire or the grass
@@ -26,7 +26,7 @@
           ${d.g("letter", 420, 100, `<path d="M-130 -52H130V46H16L-6 64L-10 46H-130Z" fill="#e4e4e2" stroke="#0003"/>${d.text(-112, -22, "Dear customer,", { size: 19, a: "start", w: 700, fill: "#444" })}<path d="M-112 -4h220M-112 12h200M-112 28h224" stroke="#a8a8a6" stroke-width="7"/>`, { c: "h" })}
           ${d.num("num", 368, 110, "54%", "understand it the first time", { c: "h" })}`,
         lines: [
-          { say: "Ramdhari asks the farm helpline a simple question. Should he water his wheat today?", do: (s) => s.cam(210, 240, 1.35) },
+          { say: "Raju asks the farm helpline a simple question. Should he water his wheat today?", do: (s) => s.cam(210, 240, 1.35) },
           { by: "saarthi", say: "Irrigation may be deferred, subject to anticipated precipitation.", gap: 0.8, do: (s) => { s.cam(); s.show("saarthi", "letter"); } },
           { by: "ramdhari", say: "Hello? Is somebody there?", gap: 0.8, do: (s) => { s.hide("letter", "ear"); s.show("turned"); s.cam(220, 250, 1.4); } },
           { say: "The answer is right. But only about half of the farmers understand it.", cap: "The answer is right. But only 54% of the farmers understand it.", do: (s) => { s.cam(); s.hide("saarthi"); s.show("num"); } },
@@ -104,7 +104,7 @@
           ${d.bars("b", 200, 276, 260, [["Before: 54%", 54, "54%", "#ff9f8f"], ["Now: 86%", 86, "86%", "#7df0a8"]])}
           ${d.sign("hours", 300, 320, "Letters: 121 hours", { size: 30, fill: "#ffd54a" })}`),
         lines: [
-          { say: "Savitri opens an old trunk. Inside are letters that officers wrote to farmers by hand.", do: (s) => { s.show("mail"); s.send([[92, 260], [92, 165]], { t: "", fill: "#fff1cf", wait: 900, ms: 1500 }); } },
+          { say: "Lisa opens an old trunk. Inside are letters that officers wrote to farmers by hand.", do: (s) => { s.show("mail"); s.send([[92, 260], [92, 165]], { t: "", fill: "#fff1cf", wait: 900, ms: 1500 }); } },
           { say: "The team checks three hundred good ones. Some of them teach the model to be careful.", cap: "The team checks 300 good letters. 45 of them teach the model to be careful.", do: (s) => { s.show("ticks", "gate", "words"); s.send([[92, 158], [244, 158], [396, 158]], { t: "300", wait: 800 }); } },
           { say: "Now eighty-six of a hundred farmers understand. Before, it was fifty-four.", cap: "Now 86% of farmers understand. Before, it was 54%.", gap: 0.8, do: (s) => { s.hide("trunk", "mail", "ticks"); s.show("b"); } },
           { say: "The price was patience. The training took two minutes, the letters took a hundred and twenty-one hours.", cap: "The price was patience. Training: 2 minutes. Letters: 121 hours.", gap: 0.8, do: (s) => { s.hide("b"); s.show("hours"); } },

@@ -89,9 +89,9 @@ Utsav Bangla's opening night taught Sangam that a replica (database copy) is alw
 - Students could not see their own posts, and 7,450 duplicates appeared.
 - LSN tokens (log position markers), idempotency keys and a CDN fixed it.
 
-But on the last night of the festival, Kishore noticed three things. One post to 48,212 followers took 9.4 seconds to fan out. The fan-out workers now autoscaled with no maximum. And they shared a connection pool with the website.
+But on the last night of the festival, Rohan noticed three things. One post to 48,212 followers took 9.4 seconds to fan out. The fan-out workers now autoscaled with no maximum. And they shared a connection pool with the website.
 
-Then Kalyani signed Sangam's first **Sitara** (star), a stand-up comedian with five million followers on other platforms. Growth built `onboarding-importer`, which follows her for every new signup in one tap. Seven months later, she has **5.0 million Sangam followers**. Only 2.6 million of them have opened the app in the last 30 days.
+Then Sunita signed Sangam's first **Sitara** (star), a stand-up comedian with five million followers on other platforms. Growth built `onboarding-importer`, which follows her for every new signup in one tap. Seven months later, she has **5.0 million Sangam followers**. Only 2.6 million of them have opened the app in the last 30 days.
 
 ## 1 · The scene and the scale numbers
 
@@ -99,11 +99,11 @@ It's a Friday evening in the new war room. Sangam now has millions of users.
 
 **Friday, September, 20:30. The 9th floor, Sector V.**
 
-Sangam's new war room is a glass room with two wall screens and the old whiteboard. It says *"Days since last fan-out incident: 61"*, the longest run so far. Keerthi does not trust it.
+Sangam's new war room is a glass room with two wall screens and the old whiteboard. It says *"Days since last fan-out incident: 61"*, the longest run so far. Kiran does not trust it.
 
-At 21:00 the comedian's live show starts on national TV. She has promised to "post backstage all night". Kalyani is at home on the sofa with Ma, and both are holding phones.
+At 21:00 the comedian's live show starts on national TV. She has promised to "post backstage all night". Sunita is at home on the sofa with Ma, and both are holding phones.
 
-Gauravi Saxena has been Head of Trust and Safety for three weeks. She is in the room by chance, because only her charger fits the projector. She has added notes in green ink to the on-call runbook (incident guide). Lalita still has the napkin from the festival: **×104**.
+Rekha has been Head of Trust and Safety for three weeks. She is in the room by chance, because only her charger fits the projector. She has added notes in green ink to the on-call runbook (incident guide). Kavita still has the napkin from the festival: **×104**.
 
 | Metric | Value |
 |---|---|
@@ -192,7 +192,7 @@ class FanoutJob
 end
 ```
 
-And this is the autoscaler rule, from the ticket Kishore wrote after the festival semi-finals:
+And this is the autoscaler rule, from the ticket Rohan wrote after the festival semi-finals:
 
 ```yaml
 # k8s/fanout-autoscaler.yaml (excerpt)
@@ -231,7 +231,7 @@ Fan-out treated every author the same, and nothing limited the work. Five choice
 
 In the growth dashboard she was a success story. The fan-out code did not notice her until she posted.
 
-**Who.** The autoscaling change was Kishore's ticket, and Ramesh approved it. No one is blamed. There was no separate pool for each kind of work, no limit on parallel work and no cost estimate per author. Nothing said no.
+**Who.** The autoscaling change was Rohan's ticket, and Vikram approved it. No one is blamed. There was no separate pool for each kind of work, no limit on parallel work and no cost estimate per author. Nothing said no.
 
 ### Live incident timeline
 
@@ -242,17 +242,17 @@ In the growth dashboard she was a success story. The fan-out code did not notice
 | 21:02:10 | **Alerts:** `feed 5xx > 2%` (server errors) and `pgbouncer maxwait > 5s` (longest wait). |
 | 21:03:00 | Post 2. Pods reach 120: 2,400 worker threads. |
 | 21:05:40 | **Alert:** `redis shard-7 latency p99 > 20ms`. Everyone looks at Redis. |
-| 21:07:00 | Kalyani: "Ma says everyone's feed shows the same comedian post and nothing else, and now nothing at all." |
+| 21:07:00 | Sunita: "Ma says everyone's feed shows the same comedian post and nothing else, and now nothing at all." |
 | 21:07:30 | Post 3. |
-| 21:09:00 | Keerthi declares SEV-1 (the most serious level). Lalita: "Show me the fan-out." |
+| 21:09:00 | Kiran declares SEV-1 (the most serious level). Kavita: "Show me the fan-out." |
 | 21:10:30 | Post 4. Primary CPU 100%. Likes and comments fail with no connection. |
 | 21:14:00 | **Peak: 46,000 RPS. Feed errors 31%.** For requests that succeed, feed p99 is 2.8 s. |
 | 21:16:00 | **The CEO steps in:** "She's on national TV telling people to open Sangam. The channel is putting our logo on screen. Do NOT let it be an error page." |
-| 21:17:00 | A test: Kishore turns on an old, unused post cache inside all web pods. Errors fall from 31% to 24%. |
-| 21:19:00 | Kishore finds `OFFSET 2481000` in `pg_stat_activity`. |
+| 21:17:00 | A test: Rohan turns on an old, unused post cache inside all web pods. Errors fall from 31% to 24%. |
+| 21:19:00 | Rohan finds `OFFSET 2481000` in `pg_stat_activity`. |
 | 21:20:00 | The old cache is turned off again. It has no TTL (expiry time), so like counts stay frozen at 21:17. |
 | 21:21:00 | Phase A begins: kill switch `fanout.pause_over = 1000000`, waiting jobs deleted. |
-| 21:24:00 | Feed errors 9%. Gauravi, with a straight face: "Is this a safety incident?" Keerthi: "Only for the database." |
+| 21:24:00 | Feed errors 9%. Rekha, with a straight face: "Is this a safety incident?" Kiran: "Only for the database." |
 | 21:24:30 | Emergency fix: at read time, the feed adds the comedian's last 20 posts for her followers. |
 | 21:26:30 | Fan-out moves to its own pool of 40 on replica-2. Pods are limited to 40 × 8 threads. `cl_waiting` 0. |
 | 21:29:00 | The busy post is served from an L1 cache (memory inside the app) with a 2 s TTL. Shard 7 CPU 41%. |
@@ -264,42 +264,42 @@ In the growth dashboard she was a success story. The fan-out code did not notice
 ### The war room
 
 ```plaintext
-#inc-doorbells (created 21:09 by keerthi.shetty) · SEV-1
+#inc-doorbells (created 21:09 by kiran) · SEV-1
 
 [PagerDuty] TRIGGERED  #212  sangam-feed
   feed 5xx > 2% (2m)           current: 14.6%
   pgbouncer maxwait > 5s       current: 9s   pool: adda/sangam
   redis shard-7 p99 > 20ms     current: 31ms
-  assigned: keerthi.shetty     escalated: ramesh.bose, lalita.krishnan
+  assigned: kiran              escalated: vikram, kavita
 
-keerthi.shetty    21:09  SEV-1. I'm IC (incident lead). Three alerts. Graphs before guesses.
-                         Kishore: errors by exception class. Ramesh: pool. Lalita: fan-out.
-ramesh.bose       21:10  Redis shard 7 is on fire. 97% CPU. That's the comedian's post key, has to be.
-kishore.das       21:11  errors: ConnectionTimeoutError 61%, Redis::TimeoutError 23%, budget exceeded 16%
-lalita.krishnan   21:11  So the biggest group is the database pool, not Redis.
-ramesh.bose       21:12  SHOW POOLS: cl_active 300 cl_waiting 1870 maxwait 14. We're out of connections.
-keerthi.shetty    21:12  Who holds them?
-ramesh.bose       21:13  pg_stat_activity by application_name: fanout-worker 291. adda-web 7.
-kishore.das       21:13  291?? there are 2,400 worker threads. they're all waiting for the pool
+kiran             21:09  SEV-1. I'm IC (incident lead). Three alerts. Graphs before guesses.
+                         Rohan: errors by exception class. Vikram: pool. Kavita: fan-out.
+vikram            21:10  Redis shard 7 is on fire. 97% CPU. That's the comedian's post key, has to be.
+rohan             21:11  errors: ConnectionTimeoutError 61%, Redis::TimeoutError 23%, budget exceeded 16%
+kavita            21:11  So the biggest group is the database pool, not Redis.
+vikram            21:12  SHOW POOLS: cl_active 300 cl_waiting 1870 maxwait 14. We're out of connections.
+kiran             21:12  Who holds them?
+vikram            21:13  pg_stat_activity by application_name: fanout-worker 291. adda-web 7.
+rohan             21:13  291?? there are 2,400 worker threads. they're all waiting for the pool
                          behind... themselves
-lalita.krishnan   21:14  And web is waiting behind them. Web gives up after 1s. Maxwait is 14.
-kalyani.verma     21:16  She's on national TV telling people to open Sangam. The channel is putting
+kavita            21:14  And web is waiting behind them. Web gives up after 1s. Maxwait is 14.
+sunita            21:16  She's on national TV telling people to open Sangam. The channel is putting
                          our logo on screen. Do NOT let it be an error page.
-keerthi.shetty    21:16  Understood. Five minutes to a decision.
-kishore.das       21:17  trying the old post_cache flag on web pods for the hot key
-keerthi.shetty    21:18  Errors 31 -> 24. Helps a bit. Doesn't fix the pool.
-kishore.das       21:19  found something. the top fanout query has OFFSET 2481000
-lalita.krishnan   21:19  OFFSET. Again. Every batch reads again every follower before it.
+kiran             21:16  Understood. Five minutes to a decision.
+rohan             21:17  trying the old post_cache flag on web pods for the hot key
+kiran             21:18  Errors 31 -> 24. Helps a bit. Doesn't fix the pool.
+rohan             21:19  found something. the top fanout query has OFFSET 2481000
+kavita            21:19  OFFSET. Again. Every batch reads again every follower before it.
                          That's why jobs time out, why they retry, and why they never finish.
-kishore.das       21:20  post_cache turned off, it has no TTL, like counts frozen since 21:17
-keerthi.shetty    21:20  Decision: kill switch for authors over 1M followers. Delete the waiting jobs.
+rohan             21:20  post_cache turned off, it has no TTL, like counts frozen since 21:17
+kiran             21:20  Decision: kill switch for authors over 1M followers. Delete the waiting jobs.
                          Her followers miss her posts until we merge at read. Any objections?
-lalita.krishnan   21:20  None. Pause it.
-ramesh.bose       21:21  fanout.pause_over=1000000 set. 18,400 jobs deleted.
-gauravi.saxena    21:24  Is this a safety incident?
-keerthi.shetty    21:24  Only for the database.
-keerthi.shetty    21:24  Errors 9%. Next: separate pool for fan-out, then the hot key.
-kalyani.verma     21:25  Ma's feed is back. Ma asks why we were down. I said "popularity".
+kavita            21:20  None. Pause it.
+vikram            21:21  fanout.pause_over=1000000 set. 18,400 jobs deleted.
+rekha             21:24  Is this a safety incident?
+kiran             21:24  Only for the database.
+kiran             21:24  Errors 9%. Next: separate pool for fan-out, then the hot key.
+sunita            21:25  Ma's feed is back. Ma asks why we were down. I said "popularity".
                          She said "that's not an answer".
 ```
 
@@ -313,7 +313,7 @@ A **connection pool** is a fixed set of database connections that many parts sha
 
 ### Step 1 · Errors by cause, not by count
 
-Keerthi's first request: group the errors by exception class (error type), from the web pods' logs.
+Kiran's first request: group the errors by exception class (error type), from the web pods' logs.
 
 ```plaintext
 feed errors by class (21:10–21:14, 31% of feed requests failing)
@@ -383,7 +383,7 @@ The index is right: `(followee_id, follower_id)`, built in Chapter 1 for "who fo
 - That alone is within the 5 s job timeout.
 - But jobs also wait up to 14 s for a connection, on a primary whose CPU is full. This pushes most batches past the limit.
 
-Kishore opened the first page of his Why Book: *"Why is OFFSET bad if the index makes it fast?"* Underlined below it: *"OFFSET still does the work."*
+Rohan opened the first page of his Why Book: *"Why is OFFSET bad if the index makes it fast?"* Underlined below it: *"OFFSET still does the work."*
 
 ### Step 5 · The hot key on shard 7
 
@@ -442,7 +442,7 @@ primary · CPU 100%   load 61   connections in use 300 of 300 via adda/sangam
 
 62% of batches timed out at 5 s and tried again at once from the same OFFSET, just as slowly. The queue never got shorter. So the autoscaler kept adding pods, each with 20 more threads waiting for the same 300 connections.
 
-> **Wait, why this?** *"Why didn't autoscaling help? More workers should finish the backlog faster."* — Kishore
+> **Wait, why this?** *"Why didn't autoscaling help? More workers should finish the backlog faster."* — Rohan
 >
 > **Reasoning and trade-offs:**
 > - **The workers were not the limit.** The limits were the primary's CPU and the pool of 300 connections. Each new thread asked for more of the same scarce thing and produced nothing.
@@ -455,7 +455,7 @@ primary · CPU 100%   load 61   connections in use 300 of 300 via adda/sangam
 
 Shard 7 was the loudest problem, with its own alert and a simple story: "her post is too popular". It was real and caused 23% of errors. But two tests, one of them by accident, showed it was not the main cause:
 
-- **Fix only the hot key.** From 21:17 to 21:20, Kishore's old cache took most of the load off shard 7. Feed errors fell from **31% to 24%**. The pool stayed full.
+- **Fix only the hot key.** From 21:17 to 21:20, Rohan's old cache took most of the load off shard 7. Feed errors fell from **31% to 24%**. The pool stayed full.
 - **Fix only the pool.** At 21:21, the old cache was off again and shard 7 was hot again. The kill switch stopped fan-out. Within three minutes, feed errors fell from **31% to 9%**.
 
 The hot key added to the problem. The pool caused the outage.
@@ -506,7 +506,7 @@ Phase A uses an off switch and separate limits. Phase B changes how feeds are bu
 | 21:26 | Separate PgBouncer pool for fan-out: database user `fanout_ro`, pool 40, on replica-2. Workers limited to 40 pods × 8 threads. | Normal fan-out p99 rises from 6 s to 25 s. Because of replica lag, someone who just unfollowed may still get a post. |
 | 21:29 | L1 in-app cache, 2 s TTL, for posts read more than 10,000 times a second. 8 Redis copies of the busy post. | A deleted post can stay visible for up to 2 s. A delete must clear 8 copies. |
 | 21:33 | Retries: at most 3, with exponential backoff (waits that double) and jitter | Some jobs end in the dead-letter queue (failed jobs) to be checked |
-| 21:40 | Growth stops `onboarding-importer` from following the comedian automatically, in the job's own admin screen | Fewer users finish Growth's "one-tap" steps. Kalyani agrees. The job keeps running for contact imports, writing to `follows` with its own `importer_rw` login. |
+| 21:40 | Growth stops `onboarding-importer` from following the comedian automatically, in the job's own admin screen | Fewer users finish Growth's "one-tap" steps. Sunita agrees. The job keeps running for contact imports, writing to `follows` with its own `importer_rw` login. |
 | Next day | Keyset follower batches: `WHERE followee_id = :aid AND follower_id > :last ORDER BY follower_id LIMIT 1000` (start after the last one read) | None. Only good results. |
 
 The kill switch, as released at 21:21:
@@ -532,7 +532,7 @@ pool_mode = transaction
 default_pool_size = 300
 ```
 
-The copies of the hot key had a trap. Kishore first wrote eight copies named `post:{9182736455}:r0` to `post:{9182736455}:r7`. The load on shard 7 did not move. Lalita saw why in a minute. The hash tag is still `{9182736455}`, so all eight copies go to the same slot.
+The copies of the hot key had a trap. Rohan first wrote eight copies named `post:{9182736455}:r0` to `post:{9182736455}:r7`. The load on shard 7 did not move. Kavita saw why in a minute. The hash tag is still `{9182736455}`, so all eight copies go to the same slot.
 
 The version that worked puts the copy number *inside* the braces: `post:{9182736455:r3}`. Now each copy gets a different slot and lands on a different shard. Readers pick a copy at random.
 
@@ -577,7 +577,7 @@ stateDiagram-v2
 
 **Sitara mode** costs one write per post: `ZADD celeb:{author_id}` (at most 200 kept). Each user also keeps `sitara_following:{user_id}`, the list of Sitaras they follow (6 on average, at most 100).
 
-> **Wait, why this?** *"Why not pull for everyone? Then a big account can never do this again."* — Kalyani
+> **Wait, why this?** *"Why not pull for everyone? Then a big account can never do this again."* — Sunita
 >
 > **Reasoning and trade-offs:**
 > - **Pull makes every read ask many lists.** The average user follows 195 accounts. With pull for everyone, each of 28,000 feed reads per second asks up to 195 author lists for new posts and combines them. That is up to 5.5M list reads per second, to save 69,000 timeline writes per second. It moves the cost to the side that happens 7.5 times more often.
@@ -657,7 +657,7 @@ func handle(ctx context.Context, ev PostEvent) error {
 }
 ```
 
-**5. Service boundaries.** This is the first split of the monolith (single app). Lalita drew it on a napkin, along the lines where the incident crossed:
+**5. Service boundaries.** This is the first split of the monolith (single app). Kavita drew it on a napkin, along the lines where the incident crossed:
 
 - **`adda-core`**: posts and users. This is the old app, now smaller.
 - **`graph-svc`**: follows and, soon, blocks, on its own PostgreSQL cluster, `graphdb`. In the migration plan, four things that write to `follows` now go through its API: follow, unfollow, the block clean-up job and account deletion.
@@ -732,7 +732,7 @@ sequenceDiagram
     F-->>U: 20 posts including the new one
 ```
 
-**Practice test results.** Three weeks later, Keerthi sent a fake Sitara post from a test account with **6M followers**, under realistic load of **46,000 RPS**:
+**Practice test results.** Three weeks later, Kiran sent a fake Sitara post from a test account with **6M followers**, under realistic load of **46,000 RPS**:
 
 - the post cost **1 ZADD** to `celeb:` and **zero** timeline writes;
 - feed p99 was **180 ms**, against 2.8 s in the incident;
@@ -740,7 +740,7 @@ sequenceDiagram
 - the merge added **2.1 ms at p50 and 9 ms at p99**;
 - in the same test, a push-mode author with **80,000 active followers** was fanned out in **1.9 s**.
 
-Gauravi watched from the back and asked one question, about the 2 s cache. It is Q3 below.
+Rekha watched from the back and asked one question, about the 2 s cache. It is Q3 below.
 
 ## 6 · Wait, why this? Rapid-fire questions
 
@@ -748,7 +748,7 @@ Here the team debates thresholds, pools and new tools.
 
 ### Q1. Why set the Sitara threshold on active followers, not total followers?
 
-*Asked by Lalita.*
+*Asked by Kavita.*
 
 **Reasoning and trade-offs:** In push mode, a post costs one write for each timeline. From Phase B, only active followers get one. So active followers measure the cost.
 
@@ -758,7 +758,7 @@ An old account with 2M followers who are mostly inactive may be cheap to push. A
 
 ### Q2. Why separate pools per workload, instead of one bigger pool?
 
-*Asked by Keerthi.*
+*Asked by Kiran.*
 
 **Reasoning and trade-offs:** With one bigger shared pool, the heavy work just takes more. With 800 connections, the workers would take 800. The real limit was the primary's 32 cores, not the number of connections. So more connections means more competition.
 
@@ -768,17 +768,17 @@ One pool is right when the kinds of work have the same priority and the same pat
 
 ### Q3. Why does the 2-second L1 cache worry the Trust and Safety team?
 
-*Asked by Gauravi.*
+*Asked by Rekha.*
 
 **Reasoning and trade-offs:** When a post is removed, people expect it to be gone. A 2 s TTL means some pods could still show it for 2 s. Eight Redis copies mean a removal must clear eight keys.
 
-This is acceptable only because deletes also send a "remove this" message through Redis client-side tracking. So the TTL is only a backup. Gauravi asked for one more rule, and it was adopted that day: removals write a tombstone (a "this is deleted" marker).
+This is acceptable only because deletes also send a "remove this" message through Redis client-side tracking. So the TTL is only a backup. Rekha asked for one more rule, and it was adopted that day: removals write a tombstone (a "this is deleted" marker).
 
 `feed-svc` checks it for every post, so no cached copy is shown after removal. Longer TTLs are right only for data that never changes, such as image files.
 
 ### Q4. Why bring in Kafka now? Sidekiq worked for two years.
 
-*Asked by Ramesh.*
+*Asked by Vikram.*
 
 **Reasoning and trade-offs:** Sidekiq is a job queue: one job, one receiver. "A post was created" now has several receivers (fan-out, notifications, search, soon trending), each at its own speed. With jobs, the posting code queues one job per receiver, and grows with every new team.
 
@@ -794,7 +794,7 @@ Some calm weeks follow. A small detail points to the next chapter.
 
 Since then, hybrid fan-out has handled three more Sitaras, including a cricketer, with no extra timeline writes. Blocks used to be a table in `adda`. Now they live in `graph-svc` too. Changes are announced on a Kafka topic (named stream), `graph-events`, so feeds and notifications can filter out blocked people.
 
-Gauravi has spent the afternoon reading the block design with Lalita. She stops at one part and turns her laptop around.
+Rekha has spent the afternoon reading the block design with Kavita. She stops at one part and turns her laptop around.
 
 ```plaintext
 graph-svc -> graph-events (48 partitions, key = target_id)
@@ -805,21 +805,21 @@ notify-svc block check: reads same cache
 
 She circles **TTL 300 s** in red on a printed page.
 
-> **Gauravi:** "So a block can take five minutes to work?"
+> **Rekha:** "So a block can take five minutes to work?"
 >
-> **Lalita:** "Usually under a second. The TTL is for the negative answer, 'not blocked', and the events update it."
+> **Kavita:** "Usually under a second. The TTL is for the negative answer, 'not blocked', and the events update it."
 >
-> **Gauravi:** "Usually. And the 92 seconds of lag?"
+> **Rekha:** "Usually. And the 92 seconds of lag?"
 
-Lalita does not answer. In the design review she approved `key = target_id` for `graph-events` ("ordering per target keeps follower counts exact"). She finds that napkin and looks at it for a long time.
+Kavita does not answer. In the design review she approved `key = target_id` for `graph-events` ("ordering per target keeps follower counts exact"). She finds that napkin and looks at it for a long time.
 
-Then Kalyani walks in with champagne and plastic cups.
+Then Sunita walks in with champagne and plastic cups.
 
-> **Kalyani:** "We just passed **ten million registered users**. And for the T20 season, we're launching **Charcha**, live trending, and **real-time notifications** over WebSockets."
+> **Sunita:** "We just passed **ten million registered users**. And for the T20 season, we're launching **Charcha**, live trending, and **real-time notifications** over WebSockets."
 
-Keerthi takes a cup, does not drink from it, and updates the whiteboard: *"Days since last fan-out incident: 58."* Under it she adds a question mark.
+Kiran takes a cup, does not drink from it, and updates the whiteboard: *"Days since last fan-out incident: 58."* Under it she adds a question mark.
 
-Kishore writes one line in the Why Book: *"Why do follower counts and blocks share a topic?"*
+Rohan writes one line in the Why Book: *"Why do follower counts and blocks share a topic?"*
 
 **→ Next: [Chapter 4 · The Block That Didn't](#sc-s3-c4)**
 
@@ -1081,7 +1081,7 @@ That is about **34 minutes** of the whole primary at 100%, with nothing left for
 
 - **Next:** [Chapter 4 · The Block That Didn't](#sc-s3-c4). On the night of a T20 final, a bulk job and a block share a Kafka partition. A 19-year-old creator's blocks take up to ten minutes each to work.
 - **Deep dive:**
-  - [The celebrity problem, solved](#sd-case-news-feed/h-deep-dive-2-the-celebrity-problem-solved-for-anushka)
+  - [The celebrity problem, solved](#sd-case-news-feed/h-deep-dive-2-the-celebrity-problem-solved-for-priya)
   - [PgBouncer pool modes and how transaction pooling works](#db-postgres-scale/h-pgbouncer-pool-modes-and-how-transaction-pooling-works)
   - [A celebrity post needs 400 workers from zero](#perf-m03/h-q117-celebrity-post-needs-400-workers-from-zero)
   - [Bulkheads: isolate the blast radius](#sd-resilience/h-bulkheads-isolate-the-blast-radius)

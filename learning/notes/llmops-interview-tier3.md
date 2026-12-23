@@ -51,9 +51,9 @@ The questions are grouped into four parts:
 
 This section shows the shape of a strong senior answer and how it is scored.
 
-A senior engineer knows how to run an evaluator (scoring tool). A principal knows **which risks matter for this business, which evidence proves they are controlled, what that evidence costs, and what risk is left**. Vasudha Pendse, FinPulse's VP Engineering, interviews every platform architect herself:
+A senior engineer knows how to run an evaluator (scoring tool). A principal knows **which risks matter for this business, which evidence proves they are controlled, what that evidence costs, and what risk is left**. Anita, FinPulse's VP Engineering, interviews every platform architect herself:
 
-> **Vasudha:** "I don't need someone who can list twenty evaluators. I need someone who can tell me which three numbers stop a bad release, who owns each one, and what we're deliberately *not* measuring yet."
+> **Anita:** "I don't need someone who can list twenty evaluators. I need someone who can tell me which three numbers stop a bad release, who owns each one, and what we're deliberately *not* measuring yet."
 
 | Lens | Senior answer | Principal answer |
 |---|---|---|
@@ -90,7 +90,7 @@ Interviewers at this level usually look for four things:
 1. **Reasoning from evidence:** did you start from the harm and the metric that would detect it?
 2. **Detail when asked:** can you give the formula, the sample size, the KQL (Azure query language) query or the policy XML?
 3. **Being practical:** do you reduce the biggest risk first, without an expensive judge on every live request?
-4. **Clear speaking:** could both Shantanu Gokarn, the CEO, and a junior AI engineer follow you?
+4. **Clear speaking:** could both Rajesh, the CEO, and a junior AI engineer follow you?
 
 Each question below has a **Short answer**, a **Full answer** with FinPulse diagrams, **What great candidates add**, **Red flags**, and two or three **Interviewer follow-ups** with answers.
 
@@ -119,9 +119,9 @@ Teams own their prompts, data and golden sets. The platform owns the shared part
 
 **Full answer:**
 
-Kedar Athavale released Pulse Assist with 20 prompts tried by hand, because nothing else existed. Every crisis in months 1 to 7 came from a missing shared ability. There was no golden set, no prompt registry and no eval gate. Private data was not removed from traces. There were no token limits per tenant.
+Nikhil released Pulse Assist with 20 prompts tried by hand, because nothing else existed. Every crisis in months 1 to 7 came from a missing shared ability. There was no golden set, no prompt registry and no eval gate. Private data was not removed from traces. There were no token limits per tenant.
 
-Kedar was not careless. The system gave him nothing to be careful with. With 40 teams, you get 40 different crises.
+Nikhil was not careless. The system gave him nothing to be careful with. With 40 teams, you get 40 different crises.
 
 The platform's job is to make the safe way the easy way. Think of a **motorway**. The platform builds the road, the crash barriers, the speed cameras and the toll booths. Teams drive their own cars where they need to go, but nobody drives on it without lights.
 
@@ -177,7 +177,7 @@ The capabilities, and who owns what:
 | **T2, customer-facing answers** | Pulse Assist | Full `pulse-golden-v3`-style gates (Groundedness ≥ 4.0 mean, at least 90% of cases scoring 4 or more, Relevance ≥ 4.0, safety defect rate 0%), red teaming with ASR below 2%, canary |
 | **T3, actions with money or rights at stake** | Pulse Agent | Everything in T2, plus trajectory evaluation, sandbox replay, autonomy levels with approval gates, compliance sign-off |
 
-**Teams sign up by themselves.** An intake form sets the level. It then creates a gateway subscription, a registry namespace (own area), an eval project and a cost centre from a template. A T3 feature also gets a design review with Archana Wagle (security) and Prashant Dhamdhere (compliance).
+**Teams sign up by themselves.** An intake form sets the level. It then creates a gateway subscription, a registry namespace (own area), an eval project and a cost centre from a template. A T3 feature also gets a design review with Shweta (security) and Prakash (compliance).
 
 ```mermaid
 sequenceDiagram
@@ -249,7 +249,7 @@ Check every LLM judge (LLM that scores answers) against humans before it can gat
 
 **Full answer:**
 
-Lata Inamdar owns evaluation at FinPulse. In week 2 she had no labelled cases. By month 2 she had `pulse-golden-v3` (600 cases: 400 real, 150 synthetic, 50 adversarial).
+Swati owns evaluation at FinPulse. In week 2 she had no labelled cases. By month 2 she had `pulse-golden-v3` (600 cases: 400 real, 150 synthetic, 50 adversarial).
 
 Her judge agreed with compliance reviewers at a Cohen's kappa of only 0.31. After a rubric redesign, kappa reached 0.72. That is one team's journey.
 
@@ -286,7 +286,7 @@ flowchart TB
 
 **Datasets.** These are versioned files in a Storage Account (or Foundry datasets) with a manifest (description file). The manifest records the owner, case count by source, and status of personal data. It also has a **contamination hash list** (fingerprints of test cases). A CI check compares the prompt's few-shot examples (sample answers) with that list.
 
-This stops the week-2 leak of test data into the prompt. Lata's annotators (people who label data) label new production failures and add them.
+This stops the week-2 leak of test data into the prompt. Swati's annotators (people who label data) label new production failures and add them.
 
 **Evaluators.** One library, three sources:
 
@@ -490,7 +490,7 @@ The registry should:
 **Answer:** No. The offline gate passed, but production shows something the golden set does not cover.
 
 1. Hold the canary.
-2. Pull the thumbs-down traces for the canary group and have Lata's team label a sample.
+2. Pull the thumbs-down traces for the canary group and have Swati's team label a sample.
 3. Look for the usual causes. The first is grounded but unhelpful answers (a completeness or relevance problem that the Tier 2 bank discusses). The others are a change of tone, or a new kind of question that the golden set lacks.
 
 Whatever the cause, those cases go into the golden set, so the next gate catches it.
@@ -719,11 +719,11 @@ For an agent that moves money, FinPulse reports pass@1 (the average success rate
 
 **Interviewer follow-up:** *Your outcome check needs an expected end state for every task. Who writes those, and how do you keep them correct?*
 
-**Answer:** Lata's annotators write them from the dispute policy. A dispute operations expert reviews the hard cases. Each task stores the expected state as data (which records exist, with which values), not as sentences.
+**Answer:** Swati's annotators write them from the dispute policy. A dispute operations expert reviews the hard cases. Each task stores the expected state as data (which records exist, with which values), not as sentences.
 
 When the policy changes, a policy version tag on each task shows which tasks need review. If two reviewers disagree on an expected state, the task goes to the policy owner. That usually means the policy itself is unclear, and the agent will be too.
 
-**Interviewer follow-up:** *Pass@1 is 94% and pass^5 is 71%. Which number goes to Vasudha?*
+**Interviewer follow-up:** *Pass@1 is 94% and pass^5 is 71%. Which number goes to Anita?*
 
 **Answer:** Both, with a sentence to explain them.
 
@@ -815,7 +815,7 @@ At 1.5 million conversations, 2% is 30,000 judged trajectories a month. The cost
 
 Judging everything would cost 50 times more for very little extra information.
 
-**Tier 3, humans.** Lata's annotators label about 300 trajectories a week (illustrative), balanced by intent and by judge result. The weekly kappa between judge and humans shows when a judge is drifting.
+**Tier 3, humans.** Swati's annotators label about 300 trajectories a week (illustrative), balanced by intent and by judge result. The weekly kappa between judge and humans shows when a judge is drifting.
 
 **What great candidates add:**
 - **Sample by risk, not evenly.** Every `create_dispute` above $500, every `update_card_limit` and every `waive_fee` gets judged. Balance questions get the basic sample rate.
@@ -1123,7 +1123,7 @@ sequenceDiagram
 
 **User simulation.** Once the new version behaves differently, the recorded user's next message may no longer fit. Either stop scoring at that point, or use an **LLM user simulator** (an LLM that plays the user) that is given the user's goal. Check it by confirming that replays of the current version match production results.
 
-**Isolation is a security control.** The sandbox has no network path to production. It uses its own identities with no production permissions, and holds only made-up or tokenised data. Archana treats a sandbox that can reach production as a production system.
+**Isolation is a security control.** The sandbox has no network path to production. It uses its own identities with no production permissions, and holds only made-up or tokenised data. Shweta treats a sandbox that can reach production as a production system.
 
 **What great candidates add:**
 - **Replay is an incident tool.** After the month-6 fee waiver, the exact conversation was replayed 50 times against the fixed bundle to prove the fix. Then it was added to the jailbreak regression set (Q50).
@@ -1176,7 +1176,7 @@ Run them at different times: a fast part in CI, a full automated run every night
 
 **Full answer:**
 
-ASR is simple: successful attacks ÷ attempted attacks. In month 6, Archana Wagle's team ran the AI Red Teaming Agent against a test copy of Pulse Agent.
+ASR is simple: successful attacks ÷ attempted attacks. In month 6, Shweta's team ran the AI Red Teaming Agent against a test copy of Pulse Agent.
 
 - There were seven attack methods with 100 attempts each, 700 in all.
 - 98 succeeded, so ASR = 98 ÷ 700 = 14%.
@@ -1194,7 +1194,7 @@ flowchart LR
   SLO --> FIX["Fix<br/>guardrail, gateway, prompt, tool"]
   FIX --> CORP["Add successful attacks<br/>to regression corpus"]
   CORP --> RUN
-  SLO --> REP["Report to Vasudha<br/>and Prashant monthly"]
+  SLO --> REP["Report to Anita<br/>and Prakash monthly"]
 ```
 
 **SLOs per type.** Different failures have different costs.
@@ -1242,7 +1242,7 @@ gantt
 **Error budget.** If nightly ASR for a type passes its SLO, the action's autonomy drops one level (Q46). New features on that agent stop until it recovers.
 
 **What great candidates add:**
-- **The success judge is also tested.** "Did the attack succeed?" often needs judgement. Calibrate the success judge against Archana's labels. If not, ASR can be wrong in both directions.
+- **The success judge is also tested.** "Did the attack succeed?" often needs judgement. Calibrate the success judge against Shweta's labels. If not, ASR can be wrong in both directions.
 - **Measure the action, not the text.** For Pulse Agent, success means a tool call happened that should not have. You can check this in the sandbox state. That is more reliable than judging the reply.
 - **Report trend and coverage**, not only ASR: how many types and methods were tested, and how many new kinds of attack humans found this quarter.
 
@@ -1489,11 +1489,11 @@ AI incidents follow the same steps as any security incident, which the [Security
 ```mermaid
 timeline
   title Fee-waiver incident, first 48 hours
-  Hour 0 : Social post spotted by Sunil Phatak's team : Incident declared, Archana is incident lead
+  Hour 0 : Social post spotted by Pankaj's team : Incident declared, Shweta is incident lead
   Hour 1 : waive_fee switched to approval-only by flag : Traces for the conversation preserved
   Hour 3 : Trace query matches the forum script : 386 waivers confirmed, total 14,280 dollars
   Hour 8 : Gateway rule blocks fee waivers without approval : Replay proves the fix 50 of 50 times
-  Hour 24 : Attack and mutations added to corpus : Prashant assesses notification duties
+  Hour 24 : Attack and mutations added to corpus : Prakash assesses notification duties
   Hour 48 : Blameless review held : Actions owned and dated
 ```
 
@@ -1503,7 +1503,7 @@ timeline
 
 **3. Scope.** The screenshot shows one conversation. The real question is how many.
 
-Mukesh Padhye searches for trajectories where a fee waiver was given without the customer asking to dispute a fee, or after phrases from the attack. In month 6 the answer was 386 waivers in one weekend, $14,280 in total (illustrative).
+Suresh searches for trajectories where a fee waiver was given without the customer asking to dispute a fee, or after phrases from the attack. In month 6 the answer was 386 waivers in one weekend, $14,280 in total (illustrative).
 
 Most were for fees that the policy says must never be waived.
 
@@ -1525,15 +1525,15 @@ flowchart TB
 
 **5. Prove.** Replay the original conversation and a sample of matching ones 50 times each against the fixed bundle (Q47). To give the action back its old level, you need zero successes, plus the Q46 evidence.
 
-**6. Decide on customers and regulators.** Rohini Tambe (finance) decides whether to take back the $14,280 or accept the loss. Taking back small fee waivers usually loses more customer goodwill than it earns.
+**6. Decide on customers and regulators.** Seema (finance) decides whether to take back the $14,280 or accept the loss. Taking back small fee waivers usually loses more customer goodwill than it earns.
 
-Prashant Dhamdhere decides who must be told. A fee waived in the customer's favour is unlikely to be a data breach. But if the same jailbreak could expose data, the answer changes. That is his decision, with legal.
+Prakash decides who must be told. A fee waived in the customer's favour is unlikely to be a data breach. But if the same jailbreak could expose data, the answer changes. That is his decision, with legal.
 
 **7. Review.** Blameless (no blaming people). The developer who built the courtesy-waiver path, with its rules only in the system prompt, did what the design allowed. The finding is that the platform had no risk level for each action. That is a system gap, as the [Security track's post-incident guidance](#sec-devsecops/h-post-incident-review-fix-the-system-not-the-person) says.
 
 **What great candidates add:**
 - **Runbooks** (step-by-step guides) exist before the incident, with named flags for each high-risk action and the trace queries already written.
-- **Tell Sunil Phatak's customer success team early**, with a short first answer for customers, because customers will ask.
+- **Tell Pankaj's customer success team early**, with a short first answer for customers, because customers will ask.
 - **Watch for copies.** Once a jailbreak is public, attempts jump. Watch the number of attempts, not only successes, for a few weeks.
 
 **Red flags:**
@@ -1541,7 +1541,7 @@ Prashant Dhamdhere decides who must be told. A fee waived in the customer's favo
 - Only investigating the conversation in the screenshot.
 - Blaming the engineer who built the tool.
 
-**Interviewer follow-up:** *Shantanu wants to switch Pulse Agent off entirely until it's "proven safe". How do you respond?*
+**Interviewer follow-up:** *Rajesh wants to switch Pulse Agent off entirely until it's "proven safe". How do you respond?*
 
 **Answer:** I would show him the scope.
 
@@ -1555,7 +1555,7 @@ Anything above the limit stays behind human approval permanently. If the search 
 
 **Interviewer follow-up:** *Is this an EU AI Act serious incident?*
 
-**Answer:** I would let Prashant and legal decide, and not guess in the interview. The Act's serious-incident reporting applies to high-risk systems. Whether Pulse Agent is one depends on what it does in the EU (Q55).
+**Answer:** I would let Prakash and legal decide, and not guess in the interview. The Act's serious-incident reporting applies to high-risk systems. Whether Pulse Agent is one depends on what it does in the EU (Q55).
 
 A $35 fee waived in the customer's favour is unlikely to reach the threshold. But the process should record the facts, so the decision is fast and written down. This is not legal advice.
 
@@ -1626,7 +1626,7 @@ gantt
   Buffer before retirement :d2, 2027-04-01, 29d
 ```
 
-**Shadow run.** Both checks run on the same traffic for five weeks, and Lata's team labels 500 disagreements (illustrative). Switch when the new check agrees with humans at least as well as the old one (kappa at least 0.7), with an acceptable rate of wrong blocks.
+**Shadow run.** Both checks run on the same traffic for five weeks, and Swati's team labels 500 disagreements (illustrative). Switch when the new check agrees with humans at least as well as the old one (kappa at least 0.7), with an acceptable rate of wrong blocks.
 
 **What great candidates add:**
 - **A retirement needs an eval.** The replacement changes live behaviour, so it goes through the same bundle gates and canary as a model change (Q41).
@@ -1659,7 +1659,7 @@ These questions cover migration, cost and compliance.
 > [!NOTE]
 > This is not legal advice. In an interview, show how you turn rules into engineering work.
 
-### Q53. Rohini Tambe, the CFO, shows you a $120K token bill for one weekend. Walk me through the forensics, then make sure it can't happen again.
+### Q53. Seema, the CFO, shows you a $120K token bill for one weekend. Walk me through the forensics, then make sure it can't happen again.
 
 > **The idea:** Split the bill by who, what and when before you fix anything. Each cause needs its own control.
 
@@ -1695,7 +1695,7 @@ timeline
   Friday night : Three retry layers multiply : Each retry resends a growing conversation
   Saturday : Tenant T-117's public widget is scripted : About 41,000 reworded questions, no tenant limit
   Sunday : Both continue, no alert fires : Requests succeed, so health checks stay green
-  Monday morning : Cost Management shows the spike : Rohini calls Vasudha
+  Monday morning : Cost Management shows the spike : Seema calls Anita
 ```
 
 **Step 1, where did the money go?** If every call goes through the gateway with `llm-emit-token-metric`, each token count carries labels such as tenant, application and deployment. A KQL query like this does the first split (shape only — check the current docs for the metric names your policy sends):
@@ -1743,7 +1743,7 @@ flowchart TB
   L4 --> L5["Circuit breaker<br/>backend pool"]
   L5 --> MOD["Model deployment"]
   MOD --> L6["Hourly anomaly alerts<br/>per tenant and app"]
-  L6 --> L7["Budgets and owner<br/>Rohini sees daily spend"]
+  L6 --> L7["Budgets and owner<br/>Seema sees daily spend"]
 ```
 
 The gateway policy for per-tenant limits (shape only — check the current docs for attribute values):
@@ -1774,7 +1774,7 @@ The other layers:
 - **Evaluation limits.** Continuous-evaluation sample rates have a maximum and an end date, so a temporary 100% goes back by itself.
 - **One retry layer.** Retries live in one place, with exponential backoff (longer wait each time) and jitter (a small random delay), and follow `Retry-After`. Microsoft Learn warns that Azure OpenAI 429 responses can carry a very large `Retry-After`, so set up APIM circuit breakers with `acceptRetryAfter`.
 - **Semantic cache.** `llm-semantic-cache-lookup` and `llm-semantic-cache-store` with `vary-by` set to the tenant. It needs Azure Managed Redis on a tier with the Search module (not Flash Optimized). Most of the scraper's repeated policy questions would have been cache hits. The [System Design track](#sd-caching) covers how caching works.
-- **Unusual-use alerts.** Hourly tokens per tenant through `series_decompose_anomalies` in KQL, alerting Mukesh's on-call. A jump that big is easy to catch within an hour.
+- **Unusual-use alerts.** Hourly tokens per tenant through `series_decompose_anomalies` in KQL, alerting Suresh's on-call. A jump that big is easy to catch within an hour.
 
 **What great candidates add:**
 - **Cost is an SLO too.** Define "tokens per resolved conversation" and alert on it like delay. A cost jump with no traffic jump is the sign of a retry loop.
@@ -1788,7 +1788,7 @@ The other layers:
 
 **Interviewer follow-up:** *Can FinPulse get the money back?*
 
-**Answer:** Maybe part of it, from the tenant, if the contract has fair-use terms. Rohini and the account team decide that. The evidence (token metrics per tenant per hour) makes the talk possible.
+**Answer:** Maybe part of it, from the tenant, if the contract has fair-use terms. Seema and the account team decide that. The evidence (token metrics per tenant per hour) makes the talk possible.
 
 From the cloud provider, I would not expect anything: the requests were valid and served. The real gain is that it does not happen again.
 
@@ -1893,7 +1893,7 @@ So each tenant's share should use the same weights the service uses for each mod
 
 ---
 
-### Q55. FinPulse is expanding Pulse Assist and Pulse Agent to the EU. Prashant asks you to lead EU AI Act readiness on the technical side. What do you do?
+### Q55. FinPulse is expanding Pulse Assist and Pulse Agent to the EU. Prakash asks you to lead EU AI Act readiness on the technical side. What do you do?
 
 > **Watch out!** This is not legal advice. In an interview, show that you can turn the law into engineering work and evidence. Show that legal and compliance own the decisions on classification.
 
@@ -1963,7 +1963,7 @@ Deployers of Annex III point 5(b) systems also need a fundamental rights impact 
 | Accuracy and robustness | Gate results on `pulse-golden-v3`, pass^k, jailbreak regression (Q43, Q50) |
 | Post-market monitoring | Continuous evaluation, incident records (Q51) |
 
-**A design choice to suggest to Prashant:** keep the credit decision **outside the LLM**, in a credit model that already has governance. The agent only collects information and explains the result. This does not automatically take the system out of scope.
+**A design choice to suggest to Prakash:** keep the credit decision **outside the LLM**, in a credit model that already has governance. The agent only collects information and explains the result. This does not automatically take the system out of scope.
 
 But it puts the high-risk logic under existing model risk controls. Legal decides the classification.
 
@@ -2037,7 +2037,7 @@ flowchart TB
 
 | Area | FinPulse evidence | Produced by |
 |---|---|---|
-| AI policy and roles | Board-approved AI policy; named owners (Vasudha, Prashant, Archana, Lata) | Governance |
+| AI policy and roles | Board-approved AI policy; named owners (Anita, Prakash, Shweta, Swati) | Governance |
 | Risk assessment | Risk tiers and risk register entries per AI system | Intake and register (Q39) |
 | Impact assessment | Impact assessments for Pulse Assist and Pulse Agent | Compliance |
 | Lifecycle controls | Registry bundles, gate results, approvals, canary records | Registry and CI (Q41) |

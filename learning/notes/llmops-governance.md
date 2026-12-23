@@ -69,19 +69,19 @@ A questionnaire arrives and the team cannot prove how the system behaves.
 
 ### Month 8, Monday 09:15: the questionnaire
 
-At 09:15 Prashant's laptop makes a sound. The email subject is "Annual partner due diligence: AI addendum (response required in 30 days)". Due diligence means a check a partner does before continuing to work with you.
+At 09:15 Prakash's laptop makes a sound. The email subject is "Annual partner due diligence: AI addendum (response required in 30 days)". Due diligence means a check a partner does before continuing to work with you.
 
 He opens the file and scrolls, and keeps scrolling. Then he walks to your desk and turns the screen to you. "Question 87," he says. "They want to watch us do it. Live."
 
-FinPulse is about to grow into the EU. **Shantanu Gokarn**, the CEO, has worked on it for six months. The EU launch of the app, with Pulse Assist and Pulse Agent, is planned for month 12. That alone raises EU AI Act questions that nobody has answered.
+FinPulse is about to grow into the EU. **Rajesh**, the CEO, has worked on it for six months. The EU launch of the app, with Pulse Assist and Pulse Agent, is planned for month 12. That alone raises EU AI Act questions that nobody has answered.
 
-FinPulse's enterprise partner bank is the regulated bank behind its cards. On Monday morning it sends a questionnaire to **Prashant Dhamdhere**, FinPulse's head of compliance and AI governance, before renewing the contract. This year there is a new AI section, written with the EU growth in mind.
+FinPulse's enterprise partner bank is the regulated bank behind its cards. On Monday morning it sends a questionnaire to **Prakash**, FinPulse's head of compliance and AI governance, before renewing the contract. This year there is a new AI section, written with the EU growth in mind.
 
 It has 140 questions under headings like the list of topics in this chapter. These are AI management system, EU AI Act class and role, list of models and risk assessment. Also data governance and lineage, logging and record-keeping, human oversight and personal data. Also openness with end users, incident management and change control.
 
 Question 1 asks whether FinPulse is certified to **ISO/IEC 42001**. Question 2 asks for FinPulse's own class for each system under the EU AI Act.
 
-Prashant sets aside the whole week, opens a spreadsheet and goes through it question by question with **Vasudha Pendse** and **you**. By Friday the picture is this:
+Prakash sets aside the whole week, opens a spreadsheet and goes through it question by question with **Anita** and **you**. By Friday the picture is this:
 
 ```mermaid
 pie title The bank's 140 questions, what FinPulse could evidence in week 1
@@ -114,24 +114,24 @@ For a conversation from month 7 it is better, because traces, a prompt registry 
 During the week, five other gaps appear. None is anyone's fault. Each is a decision that nobody was asked to make.
 
 1. **No model risk tiers.** Pulse Assist answers questions. Pulse Agent files disputes and, in one flow, *raises card limits*. There is also an internal meeting summariser. All had the same light review. The bank asks how controls differ by risk. They do not.
-2. **The limit-raising tool.** In month 6, there was a product experiment. It let Pulse Agent approve small credit limit increases for customers who asked. It used a scoring rule and the customer's transaction history. Prashant reads Annex III of the EU AI Act and is shocked. Judging whether real people can get credit is listed there. The experiment still runs for US customers.
+2. **The limit-raising tool.** In month 6, there was a product experiment. It let Pulse Agent approve small credit limit increases for customers who asked. It used a scoring rule and the customer's transaction history. Prakash reads Annex III of the EU AI Act and is shocked. Judging whether real people can get credit is listed there. The experiment still runs for US customers.
 3. **Personal data where it should not be.** The card numbers in traces from [Chapter 7](#llmops-telemetry) were fixed in month 5. But a scan of old evaluation exports and annotators' spreadsheets finds 212 real card numbers and 1,900 email addresses, copied from production before redaction existed.
 4. **No AI notice.** The US app says "Pulse Assist" but never says it is an AI. In the EU, Article 50's duty to tell people they are talking to an AI system has applied since 2 August 2026.
 5. **No safe audit record for agent actions.** Pulse Agent's refunds and limit changes are in the bank's main money records. But the *reasoning record* (what the agent saw, which tool it used, why) is in Application Insights, kept for 90 days, with nothing to stop changes.
 
 ### The Friday meeting
 
-Shantanu asks the question you expected: "Do we need ISO 42001 certification before the renewal and the EU launch?"
+Rajesh asks the question you expected: "Do we need ISO 42001 certification before the renewal and the EU launch?"
 
 You give the honest answer. No law requires it. The bank wants **proof of an AI management system**. Certification (an official certificate after an audit) is the cheapest way to give the same proof to the next ten banks.
 
 Certification takes many months, because an auditor must see the system *working*, not only written down. What you can do in 90 days is build the system, create the proof, and give the bank a believable plan for certification.
 
-Then **Rohini Tambe** asks the finance question: "How much compliance headcount does this need?" Your answer surprises her: less than she thinks, *if* the engineering work creates the proof automatically. A compliance analyst who rebuilds lineage by hand from five systems needs days per question.
+Then **Seema** asks the finance question: "How much compliance headcount does this need?" Your answer surprises her: less than she thinks, *if* the engineering work creates the proof automatically. A compliance analyst who rebuilds lineage by hand from five systems needs days per question.
 
 A lineage record written when the answer is made takes milliseconds, and the 140th question costs the same as the first.
 
-Prashant puts the plan in one sentence for the board: *"We'll treat governance as a product feature of the AI platform. Every answer is traceable and every change is approved against evidence. Every record is tamper-evident and every system is tiered by risk."*
+Prakash puts the plan in one sentence for the board: *"We'll treat governance as a product feature of the AI platform. Every answer is traceable and every change is approved against evidence. Every record is tamper-evident and every system is tiered by risk."*
 
 > **Aha!** Auditors rarely ask "do you have a policy?". They ask "show me". For an audit, a control you cannot prove is a control you do not have. That is why this chapter is about pipelines, not written policies.
 
@@ -782,7 +782,7 @@ A new single "DSPM" experience is in preview. It renames the older ones "DSPM (c
 
 FinPulse uses it for problems that its own pipeline cannot see:
 
-- **Shadow AI (AI tools used without approval).** Employees paste customer data into AI tools outside the platform. Prashant's month-8 search found support staff using a public chatbot to write dispute letters.
+- **Shadow AI (AI tools used without approval).** Employees paste customer data into AI tools outside the platform. Prakash's month-8 search found support staff using a public chatbot to write dispute letters.
 - **Sensitive data in Microsoft 365 Copilot and other covered AI apps,** using the sensitivity labels and DLP (data loss prevention) rules FinPulse already has.
 - **Reports for the AIMS:** AI use activity and sensitive data findings, as proof for the "data for AI systems" and monitoring requirements.
 
@@ -891,7 +891,7 @@ Here you learn when these controls fit, when they are too much and what they can
 
 Governance can be measured too. You track evidence, lineage, personal data leaks, audit checks and speed.
 
-Governance has metrics like any other engineering work. FinPulse reports these to Prashant every month and to the board's risk committee every quarter.
+Governance has metrics like any other engineering work. FinPulse reports these to Prakash every month and to the board's risk committee every quarter.
 
 ### Evidence coverage
 
@@ -927,7 +927,7 @@ Target: under one hour for any answer from the last seven years (FinPulse's stor
 
 A scan of stored data measures it every week. The target for card numbers is **zero**, and any finding is an incident. For other personal data, FinPulse tracks the trend and finds where each case came from.
 
-To set the detector limits, **Lata**'s annotators label a **PII test set**. It has 2,000 messages in each launch language, either synthetic (made up) or real and redacted. Every item of personal data is marked. For each type:
+To set the detector limits, **Swati**'s annotators label a **PII test set**. It has 2,000 messages in each launch language, either synthetic (made up) or real and redacted. Every item of personal data is marked. For each type:
 
 `PII recall = entities detected ÷ entities labelled`
 

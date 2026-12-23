@@ -50,9 +50,9 @@ On Azure, the tool that does the finding is **Azure AI Search**. In this chapter
 
 This story shows a friendly, well written and wrong answer that nearly reached a customer.
 
-Tuesday, 11:20, AirPure's support room. Sameer has Priya's ticket on the left screen. The Copilot's draft reply is on the right. The draft is friendly, well spelled and wrong.
+Tuesday, 11:20, AirPure's support room. Pankaj has Geeta's ticket on the left screen. The Copilot's draft reply is on the right. The draft is friendly, well spelled and wrong.
 
-His cursor is already on **Approve**. Nandini is reading over his shoulder. She stops him: "Five years? Since when do we give five years?"
+His cursor is already on **Approve**. Kavya is reading over his shoulder. She stops him: "Five years? Since when do we give five years?"
 
 One click later, it would have been a written promise. Here is how it happened.
 
@@ -78,7 +78,7 @@ RAG is powerful, but it does not solve everything. Before you build an index, as
 
 | Situation | Use RAG? | Why |
 |---|---|---|
-| The facts are **in the input** (Priya's ticket) | No | That's extraction, which we did in Chapter 2 |
+| The facts are **in the input** (Geeta's ticket) | No | That's extraction, which we did in Chapter 2 |
 | The model needs **your** knowledge: manuals, policies, FAQs, past tickets | **Yes** | The model never saw it |
 | The knowledge **changes** (prices, policies, new products) | **Yes** | Update the index, not the model |
 | The knowledge is small and fixed (ten rules) | No | Just put it in the prompt |
@@ -91,17 +91,17 @@ RAG is powerful, but it does not solve everything. Before you build an index, as
 
 The open-book picture has one weak point. A student chooses their own pages. In RAG, **your code** chooses them. If search gives the wrong pages, the model still answers smoothly. The wrong answer then looks like a good one.
 
-**A real-life worked example.** Three requests reach Nandini's list on the same morning:
+**A real-life worked example.** Three requests reach Kavya's list on the same morning:
 
 | Request | Where the facts live | Route |
 |---|---|---|
-| Priya's ticket: order A-55821 arrived rattling | In the ticket itself | Extraction (Chapter 2), no index |
+| Geeta's ticket: order A-55821 arrived rattling | In the ticket itself | Extraction (Chapter 2), no index |
 | "Is a rattling fan covered by the warranty?" | Section 7.1 of the manual | RAG |
 | "Always sign off as 'The AirPure team'" | One house rule | The system prompt |
 
 > **Boundary check:** RAG gives the model the right **pages**. It does not make the model think correctly about them. It also cannot answer from facts that are not written down. An order's live status is in a database. Getting it is a tool call ([Chapter 4](#azure-agents)), not an index. If all your knowledge fits easily in the prompt and rarely changes, a plain prompt is simpler. [RAG patterns: Do you even need RAG?](#azure-rag-patterns/h-part-13-do-you-even-need-rag-long-context-cag-and-fine-tuning) compares the options.
 
-> **Mini-challenge:** Priya writes back: "What's the part number of the replacement filter, and has my replacement shipped yet?" Which half is RAG?
+> **Mini-challenge:** Geeta writes back: "What's the part number of the replacement filter, and has my replacement shipped yet?" Which half is RAG?
 
 <details><summary>Answer</summary>
 
@@ -283,7 +283,7 @@ Metadata (labels on each chunk) is what makes search **safe** and **exact**. Her
 
 **The everyday analogy:** labels on a pharmacy shelf. The pharmacist does not read every box to find the children's dose. They go to the right shelf and check the use-by date. They never give out anything from the locked cabinet. The weak point: a pharmacist notices a wrong label. A filter believes the label completely.
 
-**A real-life worked example.** For Priya's question, the code builds this filter before it searches:
+**A real-life worked example.** For Geeta's question, the code builds this filter before it searches:
 
 `status eq 'published' and product eq 'AirPure 300' and access_groups/any(g: search.in(g, 'public', ','))`
 
@@ -668,7 +668,7 @@ def answer(question: str, user_groups: list[str]) -> dict:
     return result
 ```
 
-For Priya's question, a good result looks like this:
+For Geeta's question, a good result looks like this:
 
 ```json
 {
@@ -722,11 +722,11 @@ Write a test for it. A query as a customer must **never** return a chunk marked 
 
 **The everyday analogy:** a hotel lift reads your key card, not your words. "I'm staying on the top floor" does nothing without the card. The weak point: a lift has no cache (stored copies of old answers). Your Copilot may have one.
 
-> **Mini-challenge:** answers are cached by the question text. Sameer (staff) asks "why do some 300s rattle?" and gets an answer that cites an internal note. An hour later, Priya asks the same question. What does she see?
+> **Mini-challenge:** answers are cached by the question text. Pankaj (staff) asks "why do some 300s rattle?" and gets an answer that cites an internal note. An hour later, Geeta asks the same question. What does she see?
 
 <details><summary>Answer</summary>
 
-She sees Sameer's cached answer, with the staff note. The cache skipped the filter. Store each cached answer under the question **and** the user's set of groups. Or cache only public answers.
+She sees Pankaj's cached answer, with the staff note. The cache skipped the filter. Store each cached answer under the question **and** the user's set of groups. Or cache only public answers.
 
 </details>
 
@@ -955,12 +955,12 @@ This short report says what the copilot can do now and what it still cannot do.
 
 The Copilot can now:
 
-- read Priya's ticket and fill the support form (Chapter 2),
+- read Geeta's ticket and fill the support form (Chapter 2),
 - answer "Is this covered?" from the real manual and returns policy, with **checked citations**,
 - honestly say "I can't find that", and pass the case to a person,
 - never show staff-only content to customers.
 
-It still cannot **act**. It can tell Priya she has a right to a replacement. But it cannot look up her order or open the replacement request. [Chapter 4](#azure-agents) adds that: tools, agents and a step where a person approves.
+It still cannot **act**. It can tell Geeta she has a right to a replacement. But it cannot look up her order or open the replacement request. [Chapter 4](#azure-agents) adds that: tools, agents and a step where a person approves.
 
 > **Go deeper:** Read [Embeddings in depth](#azure-embeddings). Read [Semantic search and vector stores](#azure-semantic-search) for every search mode and every Azure vector store. Read [RAG patterns](#azure-rag-patterns) for every type of RAG system, from query rewriting to agentic RAG and GraphRAG.
 

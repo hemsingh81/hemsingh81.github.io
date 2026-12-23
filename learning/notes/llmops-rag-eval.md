@@ -76,7 +76,7 @@ A customer gets a confident but wrong answer. The team cannot say which part fai
 
 Your phone buzzes on the train to work. It's the team channel. The preview reads "@channel this is getting bad". When you reach your desk, there are eleven replies, two angry emoji and a new thread about a problem.
 
-**Sunil Phatak** forwards a screenshot to the #pulse-assist channel. He writes one line: "This is the fourth one since Friday."
+**Pankaj** forwards a screenshot to the #pulse-assist channel. He writes one line: "This is the fourth one since Friday."
 
 In the screenshot, a FinPulse customer asks Pulse Assist, "If I miss my Platinum card payment this month, will I be charged a late fee?" Pulse Assist answers in a calm, friendly and confident way:
 
@@ -93,11 +93,11 @@ Three weeks earlier, FinPulse **stopped the free pass for the first late payment
 
 Now both versions were in the index, with almost the same text. The old one was a slightly closer match to how customers ask the question.
 
-When Sunil's screenshot arrives, the team can count the damage:
+When Pankaj's screenshot arrives, the team can count the damage:
 
 - In nine days, about **1,140 conversations** were about late fees (an illustrative figure for this story).
 - **212 customers** trusted the "waiver" (the fee is not charged). They were charged the $40 fee and complained.
-- **Rohini Tambe**, the CFO (head of finance), approves goodwill refunds of **$8,480** (212 × $40). She asks: "How do we know this isn't happening on every other policy question?"
+- **Seema**, the CFO (head of finance), approves goodwill refunds of **$8,480** (212 × $40). She asks: "How do we know this isn't happening on every other policy question?"
 
 ```mermaid
 timeline
@@ -108,10 +108,10 @@ timeline
   section Week 1 to 3
     Day 1 : first wrong waiver answer, nobody notices
     Day 6 : thumbs-down votes rise on fee questions
-    Day 9 : Sunil forwards the fourth complaint screenshot
+    Day 9 : Pankaj forwards the fourth complaint screenshot
   section Week 3
     Monday : war room opens, 212 customers charged
-    Tuesday : Kedar proposes a prompt fix
+    Tuesday : Nikhil proposes a prompt fix
     Wednesday : you ask the question nobody can answer
     Friday : the diagnostic tree finds three different root causes
 ```
@@ -120,15 +120,15 @@ timeline
 
 ### Tuesday: the prompt fix
 
-**Kedar Athavale** built most of Pulse Assist, and he feels this failure is his. By Tuesday lunchtime he has a fix: one new line in the system prompt (the fixed instructions to the model).
+**Nikhil** built most of Pulse Assist, and he feels this failure is his. By Tuesday lunchtime he has a fix: one new line in the system prompt (the fixed instructions to the model).
 
 > "If the sources disagree, always prefer the most recent document."
 
 He tries it on the four complaint questions. Three of them now give the right answer. He wants to release it.
 
-**Vasudha Pendse**, VP Engineering, asks him to wait. The fix may be fine. But nobody can say *why* three of the four got better and one didn't. Nobody can say if the new line breaks other things. Pulse Assist answers about 400 kinds of questions. Kedar tried four.
+**Anita**, VP Engineering, asks him to wait. The fix may be fine. But nobody can say *why* three of the four got better and one didn't. Nobody can say if the new line breaks other things. Pulse Assist answers about 400 kinds of questions. Nikhil tried four.
 
-This isn't Kedar's fault. There was no evaluation (testing) process, no labelled set and no record of which documents each answer had seen. The system only let him try a few prompts and read the results.
+This isn't Nikhil's fault. There was no evaluation (testing) process, no labelled set and no record of which documents each answer had seen. The system only let him try a few prompts and read the results.
 
 Chapter 1 called this "vibes testing" (judging by feeling). Chapter 2 built the golden set `pulse-golden-v3` to replace it (see [Chapter 1](#llmops-why) and [Chapter 2](#llmops-golden-datasets)). This chapter makes that golden set useful for RAG.
 
@@ -138,9 +138,9 @@ You join the war room (the emergency meeting) on Wednesday. You ask one question
 
 **"For each wrong answer, did the retriever fail to fetch the current fee schedule, or did it fetch it and the model ignored it?"**
 
-Nobody can answer. **Mukesh Padhye**, the SRE lead (keeps the site running), has traces. But they record only latency (time taken) and token counts.
+Nobody can answer. **Suresh**, the SRE lead (keeps the site running), has traces. But they record only latency (time taken) and token counts.
 
-They don't record which documents were found, at what rank, or which ones went into the prompt. **Lata Inamdar**, the evaluation lead, has 600 golden cases. But she has no relevance labels for search.
+They don't record which documents were found, at what rank, or which ones went into the prompt. **Swati**, the evaluation lead, has 600 golden cases. But she has no relevance labels for search.
 
 She knows the right *answer* for each question, not the right *documents*.
 
@@ -152,7 +152,7 @@ So you check 50 wrong fee answers by hand. You run each one again with full sear
 
 **Case C: the retriever fetched the current schedule at rank 7.** But the context builder sent only the top 5 to the model. Someone had set this small token budget (size limit) for the demo.
 
-Kedar's prompt line helps with Case B. It does nothing for Case A, because the model never saw the newer document. It does nothing for Case C, because the newer document was cut before the prompt was built. That's why three of four got better: the fourth was Case A.
+Nikhil's prompt line helps with Case B. It does nothing for Case A, because the model never saw the newer document. It does nothing for Case C, because the newer document was cut before the prompt was built. That's why three of four got better: the fourth was Case A.
 
 Here's how the 50 checked failures divide:
 
@@ -171,14 +171,14 @@ pie title Root cause of 50 traced wrong fee answers, month 1
 
 ### Friday: what you put in place
 
-By Friday you've agreed a plan with Vasudha and Lata:
+By Friday you've agreed a plan with Anita and Swati:
 
 1. **Add logging to the pipeline.** Every answer records the found document IDs, their versions, their ranks and which ones went into the prompt. ([Chapter 7](#llmops-telemetry) covers tracing in detail. Here you only need the IDs.)
 2. **Build qrels** for the non-adversarial cases (normal questions, not attacks) in `pulse-golden-v3`. Label replaced documents clearly as not relevant.
 3. **Score search and answer writing separately** on every change. Use the decision tree in the next section.
 4. **Gate releases** on both parts, with a separate group of tests for policy and fee questions.
 
-Kedar's prompt line is released too, the next week. By then the tests show that it improves Case B answers and breaks nothing else. He was right about the symptom. He just had no tools to see the other two causes.
+Nikhil's prompt line is released too, the next week. By then the tests show that it improves Case B answers and breaks nothing else. He was right about the symptom. He just had no tools to see the other two causes.
 
 ## How it works under the hood
 
@@ -211,7 +211,7 @@ Here's how month 1's three cases match to parts, fixes and the metric (score) th
 | B | Current at rank 4, old at rank 1, answer mixed | Retriever first, then generator | Filter out replaced documents; prompt rule for conflicts | NDCG@5; count of replaced documents in prompts |
 | C | Current at rank 7, context cut at 5 | Context builder | Raise the budget for policy questions | Recall at the K actually sent |
 
-Kedar's prompt line fixed one column of one row. The table shows why you must test the parts separately before you choose a fix.
+Nikhil's prompt line fixed one column of one row. The table shows why you must test the parts separately before you choose a fix.
 
 > **Boundary check:** "two parts" assumes the retriever and the generator are separate. In agentic RAG, the model writes its own search queries, decides when to search again and chooses which results to read. So the two parts mix. You can still score each search call. But the decision to search is now made by the model. Score it with the agent metrics in [Chapter 5](#llmops-agent-eval).
 
@@ -521,7 +521,7 @@ RAGAS reports 0–1. Foundry reports 1–5. FinPulse changes the Foundry score t
 | Answer with one invented fee | 0.67 (2 of 3 claims) | 2 | 0.25 | 0.42 | Below the 0.5 review line; both say "problem" |
 | Long answer, one unsure claim | 0.90 | 2 | 0.25 | 0.65 | Disagree: a human reads it |
 
-Look at the third row. The claim splitter counted the unsure sentence ("fees may apply") as a supported claim. Foundry's judge read it as unsupported. Neither is clearly right. That is why the case goes to Lata's annotators (people who label cases).
+Look at the third row. The claim splitter counted the unsure sentence ("fees may apply") as a supported claim. Foundry's judge read it as unsupported. Neither is clearly right. That is why the case goes to Swati's annotators (people who label cases).
 
 > **Boundary check:** two toolkits that share one judge model are not independent. If both use the same model, part of their agreement is just that model's habits. FinPulse runs RAGAS on a different judge deployment from Foundry's built-ins, so agreement means something.
 
@@ -586,7 +586,7 @@ Here you learn when these checks help, when to skip them and what they cannot pr
 - **Don't use BLEU or ROUGE to judge RAG answers.** Foundry includes them (with F1 Score, GLEU, METEOR and Similarity). They are for text similarity tasks such as translation or fixed summaries. A policy answer can be worded in a hundred correct ways. Word matching scores a good rewording low. It scores a confident copy of the wrong document high.
 - **Don't chase NDCG@10 beyond what the generator can use.** Say only the top 5 chunks go to the model. Then a gain at ranks 6–10 changes nothing for the customer. Measure at the K that really reaches the prompt.
 
-> **Mini-challenge:** Kedar proposes to run Groundedness on every Pulse Assist answer while the user waits, and hide answers that score below 4. Name two problems.
+> **Mini-challenge:** Nikhil proposes to run Groundedness on every Pulse Assist answer while the user waits, and hide answers that score below 4. Name two problems.
 
 <details><summary>Answer</summary>
 
@@ -619,7 +619,7 @@ Every formula in this section uses the same example. So you can see how the metr
 
 **The query:** "Will I be charged a late fee if I miss my Platinum card payment?"
 
-**The qrels** (Lata's labels for this query, with grades 0–3):
+**The qrels** (Swati's labels for this query, with grades 0–3):
 
 | Document and section | Grade | Why |
 |---|---|---|
@@ -851,7 +851,7 @@ Now the answer-side scores for the month-1 answer: "No. As a Platinum cardholder
 
 Perfect faithfulness. Wrong answer. Groundedness on Foundry's 1–5 scale also gave this response a 5.
 
-**Context Recall** uses Lata's reference answer instead: "Yes. From this year, a late fee of up to $40 applies to every late payment. The first-time courtesy waiver has been discontinued. A payment counts as late if it isn't received by the due date shown on your statement."
+**Context Recall** uses Swati's reference answer instead: "Yes. From this year, a late fee of up to $40 applies to every late payment. The first-time courtesy waiver has been discontinued. A payment counts as late if it isn't received by the due date shown on your statement."
 
 | Claim in the reference | Attributable to the retrieved context? |
 |---|---|
@@ -865,7 +865,7 @@ That is below perfect. But it still doesn't say the answer is *wrong*. The right
 
 The model just didn't use it. The check that catches the real error is a **reference-based correctness check** on the response: Response Completeness (preview), or a correctness rubric where "contradicts the reference" scores 1. In FinPulse's gate, a fee answer that contradicts the reference fails automatically, whatever the groundedness score says.
 
-> **Boundary check:** Context Recall needs a reference answer, and it only checks the claims in that reference. If Lata had left out the meaning of "late", Context Recall would be 1.0 on the same list. A reference says what matters. Keep it complete for the groups you gate on.
+> **Boundary check:** Context Recall needs a reference answer, and it only checks the claims in that reference. If Swati had left out the meaning of "late", Context Recall would be 1.0 on the same list. A reference says what matters. Keep it complete for the groups you gate on.
 
 > **Aha!** Put the four numbers for the month-1 answer side by side: **Faithfulness 1.0, Groundedness 5, Context Recall 0.67, NDCG@5 0.52.** The answer metrics say "perfect". The search metrics say "weak". The customer says "you cost me $40". The search metrics were honest, because the qrels knew the 2025 schedule had been replaced.
 
@@ -942,7 +942,7 @@ At scoring time, a found chunk gets the grade of its section. If several chunks 
 
 FinPulse pools the top 20 from three systems: keyword BM25, pure vector, and hybrid with the semantic ranker. After removing overlap, that is about 30–35 sections per query. Anything outside the pool is not judged and counts as 0.
 
-**A model labels first, then people check.** 550 queries × \~32 sections is about 17,600 decisions. At an illustrative 20 seconds each, that's nearly 100 annotator-hours. Lata cuts it in half. A judge model gives each pair a first grade and a reason, and annotators confirm or correct it. Two rules keep this honest:
+**A model labels first, then people check.** 550 queries × \~32 sections is about 17,600 decisions. At an illustrative 20 seconds each, that's nearly 100 annotator-hours. Swati cuts it in half. A judge model gives each pair a first grade and a reason, and annotators confirm or correct it. Two rules keep this honest:
 
 - The model's grade is hidden on a random 10% sample. This shows how much annotators just copy it.
 - Replaced documents are labelled by a rule from the `supersededBy` metadata, not by a model.
@@ -1020,7 +1020,7 @@ So a fall from 91% to 89% overall is within the noise. A fall from 95% to 82% on
 
 #### Worked example: one gate report
 
-Kedar's reranker change, with illustrative results against the gates:
+Nikhil's reranker change, with illustrative results against the gates:
 
 | Gate | Result | Threshold | Status |
 |---|---|---|---|
@@ -1317,7 +1317,7 @@ Keep the gate logic in your repository, not in a portal (web screen) setting. Th
 
 ### 5. Cross-checking with RAGAS (Python)
 
-RAGAS gives FinPulse **Context Recall** claim by claim, which Foundry doesn't offer. It also gives a separately built **Faithfulness** to compare with Foundry **Groundedness**. When the two differ a lot, the case goes to Lata's annotators.
+RAGAS gives FinPulse **Context Recall** claim by claim, which Foundry doesn't offer. It also gives a separately built **Faithfulness** to compare with Foundry **Groundedness**. When the two differ a lot, the case goes to Swati's annotators.
 
 ```python
 # eval_ragas.py   (ragas 0.2+/0.3 style; LLM wrapper API: shape only, check the current docs)

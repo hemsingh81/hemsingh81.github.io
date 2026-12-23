@@ -59,15 +59,15 @@ This Black Friday incident shows several failures in one evening.
 
 ### 18:42, Black Friday, year 3: the warehouse consumer that would not die
 
-It is QuickCart's first Black Friday at full size, and it is going very well. Orders arrive at nine times the rate of a normal Friday. Naina has a cake in the war room (the incident room).
+It is QuickCart's first Black Friday at full size, and it is going very well. Orders arrive at nine times the rate of a normal Friday. Meera has a cake in the war room (the incident room).
 
-Chetan Mehta started as SRE lead (leads the people who keep the site running) three weeks ago. He is quietly pleased, because every dashboard is green. Someone has written "100K events/s or bust" on the whiteboard in green marker.
+Suresh started as SRE lead (leads the people who keep the site running) three weeks ago. He is quietly pleased, because every dashboard is green. Someone has written "100K events/s or bust" on the whiteboard in green marker.
 
 The orders-per-second line on the big screen rises smoothly. Nobody is looking at the disk graphs, because the night seems to be going so well.
 
 Then one dashboard turns red. It shows **disk usage on the NorthStar warehouse cluster**. This is the RabbitMQ setup that QuickCart got when it bought NorthStar Logistics.
 
-Chetan opens the pod (running copy of a service) list. One `pick-list-worker` pod is at **100% CPU**. It finishes **zero** work. Its log grows by **200 MB a minute**, and every line is the same:
+Suresh opens the pod (running copy of a service) list. One `pick-list-worker` pod is at **100% CPU**. It finishes **zero** work. Its log grows by **200 MB a minute**, and every line is the same:
 
 ```
 fail: PickListWorker[0] Failed to process message 7f3c... System.Text.Json.JsonException:
@@ -80,13 +80,13 @@ RabbitMQ did what it was told. It put the message **back at the head of the queu
 
 Nineteen other pick lists waited behind it. In Rotterdam, the forklifts stopped.
 
-The log is already four gigabytes. Chetan scrolls it and says, mostly to himself, "It's one message. One message with the word *two* in it."
+The log is already four gigabytes. Suresh scrolls it and says, mostly to himself, "It's one message. One message with the word *two* in it."
 
 > **Production war story:** this is the classic requeue poison loop (the same bad message comes back again and again). The fix took four minutes: delete one message in the management UI. Finding it took forty minutes. The alert said "disk full", not "a consumer is stuck".
 
 ### 19:15: partition 17 stops moving
 
-Meghna Joshi, the streaming engineer, is watching the Kafka inventory pipeline. Total consumer lag (messages waiting to be read) looks fine. Then she looks at each partition separately, and gets a shock. **The lag on partition 17 is rising in a straight line**. The other 119 partitions are near zero.
+Nisha, the streaming engineer, is watching the Kafka inventory pipeline. Total consumer lag (messages waiting to be read) looks fine. Then she looks at each partition separately, and gets a shock. **The lag on partition 17 is rising in a straight line**. The other 119 partitions are near zero.
 
 The consumer log shows one error every 200 milliseconds: a `NullReferenceException` on `evt.Warehouse.RegionCode`. Another team had deployed a change. It began to publish `StockAdjusted` events with no `Warehouse` block for drop-shipped items (sent straight from the supplier).
 
@@ -94,18 +94,18 @@ The consumer retried in a loop. It never gave up, never moved past the record, a
 
 That is about one product in 120. The site kept selling those items.
 
-### 20:03: Harish pays for a laptop that does not exist
+### 20:03: Sonu pays for a laptop that does not exist
 
-At the same time, a customer called Harish in Hamburg buys the last discounted laptop. It is order **QC-58817**.
+At the same time, a customer called Sonu in Hamburg buys the last discounted laptop. It is order **QC-58817**.
 
 The checkout flow uses choreography (each service reacts to events, with no central boss):
 
 1. Checkout publishes `OrderPlaced`.
-2. Payments receives it and **captures** (takes) €1,249 from Harish's card through PayGate. It publishes `PaymentCaptured`.
+2. Payments receives it and **captures** (takes) €1,249 from Sonu's card through PayGate. It publishes `PaymentCaptured`.
 3. Inventory receives `PaymentCaptured` and tries to reserve stock. **Nothing is left.** Two other customers got the last two units in the same second. The stock count was old (remember partition 17).
 4. Inventory publishes `StockReservationFailed`.
 
-And then nothing happens. No service was listening for `StockReservationFailed`. Harish's money is gone. His order page says "Processing". It will say "Processing" until he calls support on Monday.
+And then nothing happens. No service was listening for `StockReservationFailed`. Sonu's money is gone. His order page says "Processing". It will say "Processing" until he calls support on Monday.
 
 Here is the whole chain. It ends with the event that nobody received:
 
@@ -125,11 +125,11 @@ sequenceDiagram
   Note over CO: Order page still says Processing
 ```
 
-By midnight there are **2,914 orders like Harish's**.
+By midnight there are **2,914 orders like Sonu's**.
 
 ### The morning after
 
-At 09:00 on Saturday, Naina gathers everyone.
+At 09:00 on Saturday, Meera gathers everyone.
 
 "Three different failures," she says, "and one root cause. We acted as if failure would not happen. A bad message, a bad record, a step that fails halfway. At our size these are not rare cases. They are **sure to happen**."
 
@@ -267,7 +267,7 @@ The cure has two parts. **Count the tries**, so there is an exit. **Wait between
 - One log line with a stack trace is about 700 bytes.
 - That is about 3.5 MB a second, or over 200 MB a minute.
 
-This matches what Chetan saw. The disk alert fired long before anyone looked at the queue, because the logging was the most visible sign.
+This matches what Suresh saw. The disk alert fired long before anyone looked at the queue, because the logging was the most visible sign.
 
 > **Boundary check:** counting and waiting stop the spin. They do not fix the message. A limit of 5 with no delay uses up all five tries in milliseconds. That is fine for a broken message. It is useless against a two-minute outage. You need the counter **and** the delay, plus a place to put the message at the end.
 
@@ -553,7 +553,7 @@ flowchart TB
 
 ### Sagas: when one business action spans many services
 
-Back to Harish. In the old monolith (one big application), "take payment and reserve stock" was one database transaction. If the reservation failed, the database undid the payment row by itself. **ACID** (the database's all-or-nothing safety rules) did the hard work.
+Back to Sonu. In the old monolith (one big application), "take payment and reserve stock" was one database transaction. If the reservation failed, the database undid the payment row by itself. **ACID** (the database's all-or-nothing safety rules) did the hard work.
 
 Now Payments and Inventory are separate services with separate databases, joined by messages. There is no shared transaction to undo. (Two-phase commit, a way to commit across systems, is fragile across services and brokers, and mostly not supported. [Chapter 3](#messaging-outbox) explains why.)
 
@@ -586,7 +586,7 @@ QuickCart's first flow captured payment **first**, which is the hardest step to 
 
 A failure before the pivot costs only a stock release and a cancelled hold. The customer never even sees it.
 
-**2. Semantic locks (a "busy" flag in your own data).** There is no shared transaction, so others can see a saga's half-finished state. What if Harish presses "Cancel order" while the saga runs?
+**2. Semantic locks (a "busy" flag in your own data).** There is no shared transaction, so others can see a saga's half-finished state. What if Sonu presses "Cancel order" while the saga runs?
 
 The answer is a semantic lock. The order is marked `Pending`, and other actions respect that. A cancel request waits, or goes in a queue, until the saga finishes.
 
@@ -594,15 +594,15 @@ The answer is a semantic lock. The order is marked `Pending`, and other actions 
 
 **4. A state store.** Something must remember "order QC-58817 is at step 3 of 5". This memory must survive crashes, restarts and deploys.
 
-The holiday example has one limit. Compensations leave traces. A cancelled hold still shows for a while in Harish's banking app. A compensation puts the **business** position right. It does not remove the past.
+The holiday example has one limit. Compensations leave traces. A cancelled hold still shows for a while in Sonu's banking app. A compensation puts the **business** position right. It does not remove the past.
 
-**Harish's order, again with the new design.** Same laptop, same €1,249, same old stock count:
+**Sonu's order, again with the new design.** Same laptop, same €1,249, same old stock count:
 
 | Step | Old choreographed flow | Redesigned saga |
 |---|---|---|
 | 1 | Capture €1,249 | Reserve stock: **fails**, nothing left |
 | 2 | Reserve stock: fails | Nothing to undo. The order is marked failed |
-| 3 | `StockReservationFailed` goes nowhere | Harish is told "sold out" within seconds |
+| 3 | `StockReservationFailed` goes nowhere | Sonu is told "sold out" within seconds |
 | Effect on the customer | €1,249 taken. Order shows "Processing" until Monday | No money moved. A sold-out message and a place on a waiting list |
 
 The new design did not make the stock count correct. It made the **failure** cheap.
@@ -660,22 +660,22 @@ sequenceDiagram
 | **Coupling** (how tied together) | Loose: services only know events | Services know the orchestrator's commands |
 | **Adding a step** | Easy to add a listener. Easy to forget a compensation | Change one place |
 | **Seeing where order QC-58817 is stuck** | Match up events across services | Ask the orchestrator for its state |
-| **Risk** | Missing listeners (the Harish bug), events that loop | The orchestrator becomes a slow point, or a "god service" (does too much) |
+| **Risk** | Missing listeners (the Sonu bug), events that loop | The orchestrator becomes a slow point, or a "god service" (does too much) |
 | **Best for** | 2 to 3 steps, simple flows, events many teams want | 4+ steps, compensations, timeouts, money |
 
-> **Aha!** The Harish bug is the typical choreography failure. A `StockReservationFailed` event was published and nobody listened. In choreography, **a compensation that nobody subscribed to does not exist**. No compiler will warn you.
+> **Aha!** The Sonu bug is the typical choreography failure. A `StockReservationFailed` event was published and nobody listened. In choreography, **a compensation that nobody subscribed to does not exist**. No compiler will warn you.
 
 QuickCart's rule after Black Friday: **an orchestrator runs anything that involves money**. Notifications, analytics and loyalty points stay choreographed. They are retriable steps that many teams use.
 
 The orchestra example has one limit. A human conductor cannot fall ill in the middle and restart from bar 212. A software orchestrator can, because it saves its progress (checkpoints). That is why orchestration engines require deterministic code (same input gives the same steps). To resume, they run the plan again from the start.
 
-**Worked example: adding a fraud check to checkout.** Pallavi wants a fraud check between authorise and capture:
+**Worked example: adding a fraud check to checkout.** Anjali wants a fraud check between authorise and capture:
 
 | | Choreography | Orchestration |
 |---|---|---|
 | Code changes | Fraud subscribes to `PaymentAuthorized`. Warehouse now listens to `FraudCleared` instead. Payments listens to `FraudRejected` and voids | One new activity call in the orchestrator, and one new compensation |
 | Teams involved | Fraud, Warehouse, Payments | Checkout, plus Fraud for its API |
-| Risk | Someone forgets the `FraudRejected` listener: the Harish problem again | The orchestrator team becomes a slow point for changes |
+| Risk | Someone forgets the `FraudRejected` listener: the Sonu problem again | The orchestrator team becomes a slow point for changes |
 
 > **Boundary check:** orchestration puts the **flow** in one place, not the **rules**. If the orchestrator starts to decide fraud rules or stock policy, it is a god service. Keep it to step order, timeouts and compensations. Business rules stay in the services.
 
@@ -1153,13 +1153,13 @@ public sealed class DeadLetterReplayJob(
 
 > **Watch out!** The job never replays on a timer "just in case". **Never replay automatically without checking.** A person runs the job after someone confirms the cause is fixed. It runs on a schedule only for reasons you have proved fix themselves. One example is `MaxDeliveryCountExceeded` from a known dependency outage that has since ended.
 
-**A DLQ triage view.** QuickCart's on-call engineers got tired of reading raw messages. So Chetan's team built a small internal page. It gets its data from the drain job's dry-run mode (it reads but changes nothing):
+**A DLQ triage view.** QuickCart's on-call engineers got tired of reading raw messages. So Suresh's team built a small internal page. It gets its data from the drain job's dry-run mode (it reads but changes nothing):
 
 | Entity | Reason | Count | Oldest | Owner | Actions |
 |---|---|---|---|---|---|
-| payment-commands | RetriesExhausted | 1,204 | 42 min | Payments (Pallavi) | Replay group · Archive group · Sample 5 |
-| order-events/inventory | FilterEvaluationExceptionOccurred | 310 | 6 min | Platform (Chetan) | Fix filter first · Replay group |
-| invoice-requests | JsonException | 3 | 2 days | Checkout (Tarun) | Archive · Open ticket |
+| payment-commands | RetriesExhausted | 1,204 | 42 min | Payments (Anjali) | Replay group · Archive group · Sample 5 |
+| order-events/inventory | FilterEvaluationExceptionOccurred | 310 | 6 min | Platform (Suresh) | Fix filter first · Replay group |
+| invoice-requests | JsonException | 3 | 2 days | Checkout (Amit) | Archive · Open ticket |
 
 Grouping by reason turns "12,000 frightening messages" into "three problems, each with an owner".
 
@@ -1268,7 +1268,7 @@ if (notBefore > DateTimeOffset.UtcNow)
 
 > **Watch out!** **Retry topics alone break order per key.** Record 10 for product P-88 goes to the retry topic. Record 11 for P-88 works on the main topic. Then record 10 is applied **after** it. For stock counts, this makes the data wrong. The list of blocked keys makes retry topics safe for ordered data. If you cannot afford that list, use "stop the line" for that topic instead.
 
-**Meghna's emergency steps** for a stuck partition, from the night of partition 17:
+**Nisha's emergency steps** for a stuck partition, from the night of partition 17:
 
 1. Find the offset. The consumer logs `TopicPartitionOffset` with every failure.
 2. Save the record into a file: `kafka-console-consumer.sh --partition 17 --offset 4812 --max-messages 1`.
@@ -1524,7 +1524,7 @@ Things to know about the orchestrator:
 
 For the wider view of sagas, idempotency and the outbox (saving outgoing messages in your database first), see [Services Chapter 5](#services-resilience). Here we cover only what is special to messaging.
 
-> **Boundary check:** the 15-minute warehouse timeout is really a business decision. Too short, and you cancel orders from slow warehouses. Too long, and the card hold may expire before capture (hold times differ by card scheme and provider). Agree the number with Pallavi.
+> **Boundary check:** the 15-minute warehouse timeout is really a business decision. Too short, and you cancel orders from slow warehouses. Too long, and the card hold may expire before capture (hold times differ by card scheme and provider). Agree the number with Anjali.
 
 **Edge case:** the pick result arrives after the timeout. The saga has already voided and released. The late `PickResult` raises an event on a saga that has finished. Log it and send an alert, because a warehouse may now be packing an order that nobody will pay for.
 

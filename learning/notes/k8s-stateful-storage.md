@@ -67,13 +67,13 @@ A normal maintenance window breaks CloudCart's service here. The review then fin
 
 ### Month 6, Saturday 02:00: the boring maintenance window
 
-It is Saturday, 07:40. A support agent writes in the incident channel: "Fourteen customers in the last hour say the points from Friday night's orders never arrived. Two say search can't find trainers they bought last week." Indira, still in her dressing gown, opens the cluster dashboard.
+It is Saturday, 07:40. A support agent writes in the incident channel: "Fourteen customers in the last hour say the points from Friday night's orders never arrived. Two say search can't find trainers they bought last week." Kiran, still in her dressing gown, opens the cluster dashboard.
 
 Everything is green. Every pod is `Running`. This is worrying, because nothing is broken *now*.
 
 Something broke at 02:14, somebody "fixed" it at 03:20, and the fix deleted the evidence. Six hours earlier, everything looked normal.
 
-By month 6, CloudCart's platform looks good. **Sarita Paranjape's** platform team has split the cluster `aks-cloudcart-prod-uks` into `system`, `apps` and `batch` node pools (groups of nodes). Probes are fixed, requests and limits are sensible, and Key Vault CSI has replaced the old base64 Secrets in Git.
+By month 6, CloudCart's platform looks good. **Ritu's** platform team has split the cluster `aks-cloudcart-prod-uks` into `system`, `apps` and `batch` node pools (groups of nodes). Probes are fixed, requests and limits are sensible, and Key Vault CSI has replaced the old base64 Secrets in Git.
 
 The team has a planned maintenance time. Every second Saturday at 02:00, the `apps` pool gets the newest node image. Nodes are cordoned (closed to new pods), drained and replaced one at a time, with one extra (surge) node. This has happened six times and nobody noticed.
 
@@ -82,7 +82,7 @@ Two stateful workloads run on the `apps` pool:
 - **`search`** is an OpenSearch StatefulSet with three copies in the `catalog` namespace. It holds the product search index for about 400,000 products. Each copy has a 256 GiB Premium SSD claim from the built-in `managed-csi-premium` class. The index has one replica (extra copy) per shard (part of the index). So, on paper, losing one pod's data loses nothing.
 - **`rabbitmq`** is a StatefulSet with one copy in the `platform` namespace. During the move in month 1, a contractor installed it from a public Helm chart (a ready-made package). `order-worker` used it to send "points earned" and "your order has shipped" messages to several places. It has one 64 GiB claim from the default `managed-csi` class. That class made a Standard SSD LRS disk in **zone 2**. It uses classic queues (not copied to other servers). It was meant to be "just for now" until the flows moved to Service Bus. Nobody came back to it.
 
-**Indira Bhagat**, the SRE (site reliability engineer) and on-call lead, is asleep. A colleague on her rota is on call.
+**Kiran**, the SRE (site reliability engineer) and on-call lead, is asleep. A colleague on her rota is on call.
 
 ### What happened, minute by minute
 
@@ -100,7 +100,7 @@ timeline
     03.24 : Both pods start in zone 1 on new empty disks
   section Saturday morning
     07.40 : Customer support reports missing points and missing emails
-    08.15 : Indira opens an incident
+    08.15 : Kiran opens an incident
     09.30 : Search returns partial results, two shards missing
     15.45 : Index rebuilt from the catalog database
 ```
@@ -153,9 +153,9 @@ Kubernetes kept each pod's **identity** perfectly. It never promised to keep its
 
 ### The slow database nobody had told anyone about
 
-While reviewing the incident, Sarita's team listed everything in the cluster that wrote to a volume. They found a third problem that had not failed yet.
+While reviewing the incident, Ritu's team listed everything in the cluster that wrote to a volume. They found a third problem that had not failed yet.
 
-**Malini Gadgil's** loyalty team was building an early version of their rules engine, with one PostgreSQL pod in the cluster. They wanted the database to "move freely between zones". So they put its data folder on the built-in `azurefile-csi` class: an SMB share on Standard Azure Files.
+**Divya's** loyalty team was building an early version of their rules engine, with one PostgreSQL pod in the cluster. They wanted the database to "move freely between zones". So they put its data folder on the built-in `azurefile-csi` class: an SMB share on Standard Azure Files.
 
 It worked in development. In a load test it failed. These are illustrative numbers from their test:
 
@@ -177,7 +177,7 @@ The details are in the Azure Files section below. For what the WAL (write-ahead 
 
 ### What the review found
 
-Sarita runs a blameless review (find causes, not guilty people). She starts by saying: "The on-call engineer followed an answer that looked reasonable, at 3 a.m., with no runbook. The default settings deleted the disk. We fix the defaults and write the runbook." Then **you**, as the new principal platform architect, present the list.
+Ritu runs a blameless review (find causes, not guilty people). She starts by saying: "The on-call engineer followed an answer that looked reasonable, at 3 a.m., with no runbook. The default settings deleted the disk. We fix the defaults and write the runbook." Then **you**, as the new principal platform architect, present the list.
 
 ```mermaid
 pie title Month 6, the 11 workloads that wrote to a volume
@@ -426,7 +426,7 @@ Same night, same forum answer, but the PVs had been changed to `Retain` the week
 | 03:20 | `kubectl delete pvc data-search-1` | PV deleted, Azure disk deleted | PV moves to `Released`; disk untouched in zone 2 |
 | 03:21 | StatefulSet recreates the claim | new empty disk in zone 1 | new empty disk in zone 1; the old disk still exists |
 | 03:24 | `search-1` starts | empty index, shards lost | empty index, shards *temporarily* missing |
-| 08:15 | Indira opens the incident | nothing to recover | She recovers the disk (steps below) and `search-1` comes back in zone 2 once a node there has room |
+| 08:15 | Kiran opens the incident | nothing to recover | She recovers the disk (steps below) and `search-1` comes back in zone 2 once a node there has room |
 
 Her recovery steps with `Retain`:
 
@@ -568,7 +568,7 @@ One pool per zone, or NAP with a zone requirement, lets the autoscaler actually 
 
 - **Zone numbers differ between subscriptions.** "Zone 2" in one subscription can be a different real datacentre in another. If you restore a disk into a disaster recovery (DR) subscription by zone number, it may not mean what you think. Check the mapping as shown in [CLI: zone mappings, Last Sync Time, failovers and test failover](#az-bcdr/h-cli-zone-mappings-last-sync-time-failovers-and-test-failover).
 
-> **Mini-challenge:** Sarita suggests `whenUnsatisfiable: ScheduleAnyway` on the search spread rule "so pods never get stuck". Does that fix the 02:33 problem?
+> **Mini-challenge:** Ritu suggests `whenUnsatisfiable: ScheduleAnyway` on the search spread rule "so pods never get stuck". Does that fix the 02:33 problem?
 >
 > <details><summary>Answer</summary>
 >
@@ -1139,9 +1139,9 @@ Azure Container Apps has a clear view on data: **it does not want your app to ke
 | Snapshots and volume backup | VolumeSnapshots, Azure Backup for AKS | back up the managed services and file shares instead |
 | Running a database or broker in the platform | possible, with operators and effort | not a supported pattern |
 
-On ACA you lose the *option* to run a search engine, broker or database next to your apps. You gain that nobody on the team can do it by accident. For Malini's loyalty team this is good: they had already shown that they did not want to own PostgreSQL in the cluster.
+On ACA you lose the *option* to run a search engine, broker or database next to your apps. You gain that nobody on the team can do it by accident. For Divya's loyalty team this is good: they had already shown that they did not want to own PostgreSQL in the cluster.
 
-Their rules engine moved to Azure Database for PostgreSQL flexible server. In month 10, the team's services were among the first chosen for ACA. Mahesh's full AKS against ACA debate is in [Chapter 11 · When AKS beats Azure Container Apps, and when it doesn't](#k8s-aks-vs-aca).
+Their rules engine moved to Azure Database for PostgreSQL flexible server. In month 10, the team's services were among the first chosen for ACA. Vikram's full AKS against ACA debate is in [Chapter 11 · When AKS beats Azure Container Apps, and when it doesn't](#k8s-aks-vs-aca).
 
 The basics of each platform are in [3. Azure Container Apps: the serviced apartment](#services-compute/h-3-azure-container-apps-the-serviced-apartment) and [4. Azure Kubernetes Service: owning the building](#services-compute/h-4-azure-kubernetes-service-aks-owning-the-building).
 

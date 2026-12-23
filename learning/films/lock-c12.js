@@ -88,7 +88,7 @@
           { say: "On a table stands the door stop: a wooden elephant. Somebody kind gave it flowers.", gap: 0.9, do: (s) => { s.show("el"); s.cam(455, 250, 1.35); } },
           { say: "And put it down on a tablet, signed in for all signs. The elephant pressed the button!", gap: 1, do: (s) => { s.show("tab"); s.move("el", 0, -16); setTimeout(() => s.move("el", 0, -4), 1500); } },
           { by: "damayanti", say: "That evening, I watched the film of our own door.", gap: 0.6, do: (s) => { s.cam(); s.show("eve"); } },
-          { say: "Eleven cases. Each time, Digambar walks in with tea. And each time, one of us holds the door.", gap: 0.6, do: (s) => { s.cam(420, 215, 1.2); for (let k = 2; k <= 11; k++) setTimeout(() => s.set("case", "Case " + k), (k - 1) * 420); } },
+          { say: "Eleven cases. Each time, Gopal walks in with tea. And each time, one of us holds the door.", gap: 0.6, do: (s) => { s.cam(420, 215, 1.2); for (let k = 2; k <= 11; k++) setTimeout(() => s.set("case", "Case " + k), (k - 1) * 420); } },
           { say: "He did nothing wrong. But none of us had ever asked.", gap: 0.8, do: (s) => { s.set("case", "Case 11"); s.cam(450, 215, 1.6); } },
           { say: "We guarded what was in the drawing. We forgot what we trusted.", gap: 1.1, do: (s) => { s.cam(); s.show("rule"); } },
         ] },
@@ -105,9 +105,9 @@
           `<rect x="28" y="84" width="160" height="120" rx="8" fill="#96643c"/>${[0, 1, 2].map((k) => `<circle cx="${58 + k * 50}" cy="104" r="5" fill="#f1cf6a"/>`).join("")}<g stroke="#f1cf6a" stroke-width="5" fill="none"><circle cx="58" cy="122" r="9"/><path d="M58 131v30h9"/><circle cx="158" cy="122" r="9"/><path d="M158 131v30h9"/></g>
           ${ele(d, "el", 74, 316, 0.85)}${d.g("dig", 168, 318, d.who("digambar", 0, 0, 0.6), { c: "h" })}
           ${d.g("new", 108, 136, `<circle cy="-10" r="11" fill="none" stroke="#e8eef4" stroke-width="6"/><path d="M0 2v32h11M0 24h8" stroke="#e8eef4" stroke-width="6" fill="none"/>`, { c: "h" })}${oldKey(d, "old", 170, 250)}
-          ${d.g("tag", 108, 222, `<rect x="-82" y="-18" width="164" height="34" rx="7" fill="#fff" stroke="#8a5a35" stroke-width="2"/>${d.text(0, 5, "That's only Digambar", { size: 15, w: 800 })}`, { c: "h" })}`),
+          ${d.g("tag", 108, 222, `<rect x="-82" y="-18" width="164" height="34" rx="7" fill="#fff" stroke="#8a5a35" stroke-width="2"/>${d.text(0, 5, "That's only Gopal", { size: 15, w: 800 })}`, { c: "h" })}`),
         lines: [
-          { by: "trivikram", say: "Digambar, here's your own key. Front door only. Because now we know that we trust you.", gap: 0.6, do: (s) => s.show("dig", "new", "l1") },
+          { by: "trivikram", say: "Gopal, here's your own key. Front door only. Because now we know that we trust you.", gap: 0.6, do: (s) => s.show("dig", "new", "l1") },
           { by: "digambar", say: "That's very kind. But I've got one. It opens everything.", gap: 1, do: (s) => { s.hide("new"); s.show("old"); s.move("old", -62, -114); } },
           { say: "He's had it since nineteen ninety-eight. It was never on any list.", cap: "He's had it since 1998. It was never on any list.", gap: 0.9, do: (s) => s.show("tag", "l2") },
           { say: "That's the story in three minutes. The chapter shows you how to build it.", gap: 0.4, do: (s) => s.show("l3") },

@@ -82,13 +82,13 @@ This story shows a chatbot giving old answers. It explains why a bigger quota do
 
 There was a forum post titled "OmniRetail's bot can't count". It showed two screenshots side by side. The left one was the chatbot: "The TrailMax 2-Person Tent is $189." The right one was the product page, the same evening: "$159, weekend offer." Under them, a customer wrote: "So which one is lying?" In fact, neither was lying. But one of them was reading an old copy.
 
-It is 6:00 AM on the first Monday of month 6. **Abhay Kolhatkar** gets a message from the head of US customer service. On Sunday evening, a customer asked the OmniRetail chatbot the price of the TrailMax 2-Person Tent.
+It is 6:00 AM on the first Monday of month 6. **Nikhil** gets a message from the head of US customer service. On Sunday evening, a customer asked the OmniRetail chatbot the price of the TrailMax 2-Person Tent.
 
 The bot said $189. The website said $159, because a weekend offer started at 9:00 AM on Saturday. The customer asked for the difference back and got it.
 
 Then they posted the screenshots on a camping forum. By Monday, 214 more customers had done the same.
 
-Abhay owns the chatbot. In month 1 he built its first index, `products-v1` in Azure AI Search. It was a two-week prototype (test version) for 2,000 outdoor products. One notebook loaded the data:
+Nikhil owns the chatbot. In month 1 he built its first index, `products-v1` in Azure AI Search. It was a two-week prototype (test version) for 2,000 outdoor products. One notebook loaded the data:
 
 1. Read every row from the product catalogue in Azure SQL.
 2. Build one text blob per product: name, description, specifications, care instructions and **"Price: $189.00"**.
@@ -97,11 +97,11 @@ Abhay owns the chatbot. In month 1 he built its first index, `products-v1` in Az
 
 It worked very well. So the business added category after category, until it held the whole catalogue: about 400,000 active products in the US and the UK. Nobody changed the notebook, because nothing was broken.
 
-> **Aha!** The notebook was a perfectly good prototype. Abhay did nothing wrong by writing it. The real problem: the platform had no way to turn a prototype into a production system. Building that way is the system's job, so now it is your job.
+> **Aha!** The notebook was a perfectly good prototype. Nikhil did nothing wrong by writing it. The real problem: the platform had no way to turn a prototype into a production system. Building that way is the system's job, so now it is your job.
 
 ### 7:40 AM: the run that never finished
 
-You open the job history in Lakeflow Jobs with Abhay and **Vrushali Dandekar**, the platform lead. The nightly run that should have updated Sunday's prices **had not finished**. It started at 1:00 AM on Sunday.
+You open the job history in Lakeflow Jobs with Nikhil and **Nisha**, the platform lead. The nightly run that should have updated Sunday's prices **had not finished**. It started at 1:00 AM on Sunday.
 
 At 7:40 AM on Monday, thirty hours later, it was still running. Saturday's run had finished at 4:10 PM on Saturday. So most weekend chatbot answers came from an index built from Friday night's data.
 
@@ -136,13 +136,13 @@ Thirty-two Spark tasks were calling one embedding deployment as fast as they cou
 
 ### 10:00 AM: the ghost tent
 
-While you are still reading logs, **Kalpana Bhonsle**, the governance and privacy lead, sends you a second complaint. A customer asked the bot for "a cheap tent for two". The bot suggested the **BaseCamp Lite**.
+While you are still reading logs, **Rekha**, the governance and privacy lead, sends you a second complaint. A customer asked the bot for "a cheap tent for two". The bot suggested the **BaseCamp Lite**.
 
 But OmniRetail had **recalled and stopped selling it in month 4**, because a pole broke. The product was deleted from the catalogue. It was still in `products-v1`, still used in answers, and still linked to a product page that returned 404.
 
 You count. `products-v1` holds **2.47 million** documents. The catalogue, chunked the same way, should give **2.43 million**. About **38,000** documents belong to products that no longer exist. The notebook only ever called `mergeOrUpload`. It added and overwrote. It never removed anything.
 
-> **Mini-challenge:** Abhay's first idea is to switch the notebook from `mergeOrUpload` to `upload`, "so each night replaces everything cleanly". Does that remove the ghost tent?
+> **Mini-challenge:** Nikhil's first idea is to switch the notebook from `mergeOrUpload` to `upload`, "so each night replaces everything cleanly". Does that remove the ghost tent?
 
 <details><summary>Answer</summary>
 
@@ -157,7 +157,7 @@ The BaseCamp Lite is not in the catalogue now, so the notebook never sends it. I
 
 ### What the review found
 
-On Tuesday you run a blameless review (find the cause, blame nobody). Abhay, Vrushali, **Umesh Bendre** (the DBA), **Swati Mhatre** (FinOps, who watches cloud cost) and Kalpana attend. You start it the way you start every review: "The notebook was the right tool for 2,000 products. The platform let it run unchanged at 400,000. We're fixing the platform."
+On Tuesday you run a blameless review (find the cause, blame nobody). Nikhil, Nisha, **Suresh** (the DBA), **Seema** (FinOps, who watches cloud cost) and Rekha attend. You start it the way you start every review: "The notebook was the right tool for 2,000 products. The platform let it run unchanged at 400,000. We're fixing the platform."
 
 The findings:
 
@@ -179,7 +179,7 @@ pie title What Sunday's 840 million embedding tokens were spent on
 
 ### Why "a bigger quota" is the wrong fix
 
-The easy idea is to ask for more quota and a bigger cluster. Swati does the maths first. If you double the quota:
+The easy idea is to ask for more quota and a bigger cluster. Seema does the maths first. If you double the quota:
 
 - the run takes half the hours,
 - the bill stays the same,
@@ -291,7 +291,7 @@ You already built change capture in [Chapter 2](#de-oltp-ingestion):
 
 Whichever method you chose, CDC events land in bronze and are merged into silver tables. How log-based capture and replication slots work inside is in [Step 4: change capture and replication](#db-cloud-migrations/h-step-4-change-capture-and-replication) in the Databases track. This chapter starts one step later.
 
-The vector pipeline must **not** read CDC from the source databases a second time. Umesh was clear: one reader per log, owned by the data platform. A second replication slot "just for the AI team" doubles the load.
+The vector pipeline must **not** read CDC from the source databases a second time. Suresh was clear: one reader per log, owned by the data platform. A second replication slot "just for the AI team" doubles the load.
 
 In PostgreSQL, it also makes the database keep more WAL if that reader falls behind. So the vector pipeline reads **silver's Delta Change Data Feed (CDF)**.
 
@@ -756,7 +756,7 @@ You do not need prices to decide this. You need ratios. OmniRetail's illustrativ
 | Cluster hours per day | 14 to 30 | about 1.5, mostly the diff | |
 | Field merges for price and stock | 0 (prices went in the text) | about 70,000 | cheap, no model call |
 
-To turn tokens into money, multiply by your agreed price per million tokens. Then add cluster time at your DBU (Databricks billing unit) and VM rates. In the story, Swati's illustrative figure falls from about **$6,500 a month** to about **$400**.
+To turn tokens into money, multiply by your agreed price per million tokens. Then add cluster time at your DBU (Databricks billing unit) and VM rates. In the story, Seema's illustrative figure falls from about **$6,500 a month** to about **$400**.
 
 Most of that is now cluster time for the comparison, not tokens. The $6,100 saved appears again as one line of the $60K cost cuts in [Chapter 8](#de-quality-governance).
 
@@ -820,7 +820,7 @@ You find two `hash_mismatch` or `missing_in_index` results. The registry says th
 
 #### pgvector on Azure Database for PostgreSQL
 
-Member-offer vectors are in a separate flexible server (`psql-omni-ai`), not in the loyalty OLTP (live transaction) database. Umesh would not let HNSW index builds slow down checkout traffic. PostgreSQL gives you something AI Search does not have: an upsert with a condition.
+Member-offer vectors are in a separate flexible server (`psql-omni-ai`), not in the loyalty OLTP (live transaction) database. Suresh would not let HNSW index builds slow down checkout traffic. PostgreSQL gives you something AI Search does not have: an upsert with a condition.
 
 - `INSERT ... ON CONFLICT (chunk_id) DO UPDATE ... WHERE offer_chunks.source_version < EXCLUDED.source_version` applies the "newest write wins" check inside the database, in one atomic step (all or nothing).
 - Load each micro-batch into a staging table (a temporary holding table) with `COPY`. Then upsert and delete from it in **one transaction**, so readers never see half a batch.
@@ -1055,7 +1055,7 @@ Build a CDC-driven, hash-gated, reconciled vector pipeline when:
 
 ### When NOT to use it
 
-- **A small, slow-moving corpus.** Two thousand pages of HR policy that change twice a month do not need CDC, a registry and a canary. A scheduled full rebuild into a new index, followed by a switch, is simpler and always consistent. Abhay's original notebook was right for the prototype.
+- **A small, slow-moving corpus.** Two thousand pages of HR policy that change twice a month do not need CDC, a registry and a canary. A scheduled full rebuild into a new index, followed by a switch, is simpler and always consistent. Nikhil's original notebook was right for the prototype.
 - **Content that lives in files, not tables.** For documents in Blob Storage or SharePoint, AI Search indexers with integrated vectorization already detect changes and deletions. Parsing is covered in [Data ingestion and layout-aware parsing](#rag-ingestion).
 - **When the answer must be exact and current.** No index, however fresh, should be the source for a price or a balance. The same is true for a stock count at checkout or an order status. Use a tool call to the system of record. The index helps the model **find** the right product. The system of record says **what is true** right now.
 - **When retrieval quality is the real problem.** Bad answers from a fresh index need chunking, ranking or evaluation work, not pipelines.
@@ -1730,7 +1730,7 @@ These stories show how vector pipelines go wrong after they go live.
 
 > **War story:** *The polite cluster that was too polite.* After the token buckets were added, a Black Friday catalogue load took eleven hours, not the expected three. The job's cluster was changed from 16 cores to 4, and nobody changed `CONCURRENT_TASKS` from 16. So only 4 tasks ran at a time, and each still had only a 1/16 share of the quota. The pipeline used a quarter of what it paid for. **Lesson:** work out the concurrency from the cluster (or set both in one place). Alert on **how much quota you use**, not only on 429s. Using too little of a quota also costs money and freshness.
 
-> **War story:** *The hash that changed every night.* A month after go-live, Swati's daily report showed embedding tokens going up again: 40 million one day, 90 million the next. Every specification chunk for every product was embedded again every day. The specifications came from a JSON column in Azure SQL. The chunker built the text by looping over a dictionary made from a set of attribute names. In Python, the order of strings in a set is not the same in every process. So "Weight: 1.9 kg, Packed size: 46 x 15 cm" became "Packed size: 46 x 15 cm, Weight: 1.9 kg" on another executor. The hash changed, but the meaning did not. **Lesson:** a content hash is only as good as your ability to produce the same text every time. Sort keys, fix number formats and fix the chunker version. Alert when the share of changed hashes per run goes above normal.
+> **War story:** *The hash that changed every night.* A month after go-live, Seema's daily report showed embedding tokens going up again: 40 million one day, 90 million the next. Every specification chunk for every product was embedded again every day. The specifications came from a JSON column in Azure SQL. The chunker built the text by looping over a dictionary made from a set of attribute names. In Python, the order of strings in a set is not the same in every process. So "Weight: 1.9 kg, Packed size: 46 x 15 cm" became "Packed size: 46 x 15 cm, Weight: 1.9 kg" on another executor. The hash changed, but the meaning did not. **Lesson:** a content hash is only as good as your ability to produce the same text every time. Sort keys, fix number formats and fix the chunker version. Alert when the share of changed hashes per run goes above normal.
 
 ## Interview corner
 

@@ -75,36 +75,36 @@ This story shows a database that struggled during a big sale. It sets up the cho
 
 It is **month 5** at HorizonCloud. The spring sale has just ended. It was the company's best weekend for income and its worst for the database.
 
-At 10:12 on Saturday, Jeevan Pawaskar has the income dashboard on one screen and the checkout delay graph on the other. Both lines are going up, and only one is good news. Each order takes 1 second, then 3, then 8.
+At 10:12 on Saturday, Ashok has the income dashboard on one screen and the checkout delay graph on the other. Both lines are going up, and only one is good news. Each order takes 1 second, then 3, then 8.
 
 In the team chat, a support worker pastes the same customer message three times in five minutes: "Has my order gone through? It's just spinning."
 
-Mangesh opens the database page and sees one number, **DTU 100%**, with nothing that says why. "Do we scale it?" he asks. Rasika remembers that the last resize dropped every open connection for a moment. Buyers are in the middle of paying, so nobody presses the button.
+Amit opens the database page and sees one number, **DTU 100%**, with nothing that says why. "Do we scale it?" he asks. Ritu remembers that the last resize dropped every open connection for a moment. Buyers are in the middle of paying, so nobody presses the button.
 
-On Saturday morning, Horizon Shop's checkout slowed to more than eight seconds per order for forty minutes. The orders database is an Azure SQL Database that Mangesh Ingle created in month 1. He chose the **DTU** model and the **Standard S3** size because the portal showed it first and it was cheap. It ran well for four months.
+On Saturday morning, Horizon Shop's checkout slowed to more than eight seconds per order for forty minutes. The orders database is an Azure SQL Database that Amit created in month 1. He chose the **DTU** model and the **Standard S3** size because the portal showed it first and it was cheap. It ran well for four months.
 
 During the sale, DTU use stayed at 100%. The team could see that the database was full, but not **which** resource had run out. CPU, data IO (disk reads and writes) and log IO (writing the change log) are all mixed into one DTU number.
 
 Scaling up during the sale would take a few minutes and drop connections, so the team waited.
 
-Pushpa Hardikar wants three things from the incident review:
+Sunita wants three things from the incident review:
 
 - no repeat at the summer sale;
 - a design that works when there are ten times as many orders as today;
 - no surprise on the bill.
 
-Kaustubh Dhavale adds the other database work. You, as principal architect, now own it:
+Vikram adds the other database work. You, as principal architect, now own it:
 
 1. **The back-office connector.** Horizon Shop is buying a warehouse management product from a vendor. Its database needs **SQL Agent jobs** (scheduled tasks), **queries across databases** and a **CLR assembly** (.NET code inside the database). None of these work in Azure SQL Database.
 2. **The finance reporting tool.** It comes as SSRS reports and SSIS packages (SQL Server reporting and data-loading tools). They must run **on the same server as the database**.
 3. **Horizon Learn's course and progress data.** The Learn team chose **PostgreSQL** in month 2 because they know it well. They use a Burstable (small, low-cost) server. When Azure Container Apps grows the Learn API from 4 to 40 copies, each copy opens its own pool of connections. The server runs out of connection slots.
 4. **A partner blog.** A marketing agency is building Horizon's public blog on a ready-made CMS that works only with **MySQL**.
-5. **Horizon Insights.** Manasi Gore, the data and AI lead, is building the Insights AI assistant. It must store each learner's activity and chat history, for learners in the UK and across the EU. It needs low delay from both UK South and West Europe, and vector search (search by meaning) over that history.
-6. **The cache.** Every product uses one **Azure Cache for Redis Premium** instance. Mangesh created it in month 1 for user sessions and the product list. Rasika Patwardhan has just forwarded the retirement notice. Manasi also wants a **semantic cache** for the AI assistant, which needs vector search.
+5. **Horizon Insights.** Nisha, the data and AI lead, is building the Insights AI assistant. It must store each learner's activity and chat history, for learners in the UK and across the EU. It needs low delay from both UK South and West Europe, and vector search (search by meaning) over that history.
+6. **The cache.** Every product uses one **Azure Cache for Redis Premium** instance. Amit created it in month 1 for user sessions and the product list. Ritu has just forwarded the retirement notice. Nisha also wants a **semantic cache** for the AI assistant, which needs vector search.
 
-Sanika Barve adds a security rule for every database: no passwords in app settings, no public addresses, and a record of who changed what.
+Shweta adds a security rule for every database: no passwords in app settings, no public addresses, and a record of who changed what.
 
-Jeevan Pawaskar adds a cost rule. Every database must have a named owner, a tier that fits its load, and a reason for every replica.
+Ashok adds a cost rule. Every database must have a named owner, a tier that fits its load, and a reason for every replica.
 
 Here is the target system. The rest of this chapter builds it and explains why.
 
@@ -212,7 +212,7 @@ quadrantChart
     SQL Server on Azure VMs: [0.9, 0.85]
 ```
 
-> **Mini-challenge:** The marketplace team needs a store for supplier listings: about 2 million products. They are read by SKU (product code), but mostly *filtered* by category, price range and supplier, all from UK South. The team knows SQL. Mangesh says "Cosmos DB, because it's catalogue data." Which way does the diagram point, and why?
+> **Mini-challenge:** The marketplace team needs a store for supplier listings: about 2 million products. They are read by SKU (product code), but mostly *filtered* by category, price range and supplier, all from UK South. The team knows SQL. Amit says "Cosmos DB, because it's catalogue data." Which way does the diagram point, and why?
 >
 > <details><summary>Answer</summary>
 >
@@ -315,7 +315,7 @@ Microsoft more and more presents Hyperscale as a general default for new databas
 
 **Compare the similar services.** Azure SQL Database or **SQL Managed Instance** is about "one database or the whole server". If the application only talks to one database, SQL Database is simpler and scales further. If it needs the server (Agent jobs, queries across databases), use Managed Instance.
 
-**Worked example: sizing orders for ten times the load.** Pushpa's target is ten times today's number of orders. This is how a replay of the sale becomes a tier choice. The numbers are illustrative.
+**Worked example: sizing orders for ten times the load.** Sunita's target is ten times today's number of orders. This is how a replay of the sale becomes a tier choice. The numbers are illustrative.
 
 1. **Measure on vCore, not DTU.** A replay at today's peak shows log IO at its limit, CPU at 55% and data IO fine. The limit is the log, not the cores.
 2. **Fix the way data is written first.** A basket with six lines made seven separate commits (saves): one per audit row, plus the order. Put the audit rows into the order transaction, and it becomes one commit. So log writes per order drop about seven times before you spend any money.
@@ -463,11 +463,11 @@ resource db 'Microsoft.Sql/servers/databases@2023-08-01' = {
 
 The checkout wrote one audit row per basket line in its own transaction, and every commit waited for the log. The team puts those writes into the order transaction and moves to Hyperscale, whose log service is built for many writes. The replayed sale then stays under 400 ms per order.
 
-The DTU model did not cause the problem. It hid it. Mangesh's S3 choice was sensible for month 1, and the review says so.
+The DTU model did not cause the problem. It hid it. Amit's S3 choice was sensible for month 1, and the review says so.
 
 **Interview check.** *Your Azure SQL Database shows 100% DTU. What do you do first?* In one line: find which resource is full (CPU, data IO, log IO or workers) with Query Store and resource statistics. Then fix the query, or move to vCore so you can scale and watch that resource alone.
 
-> **Mini-challenge:** At 03:00, UK South has a region outage. The failover group's policy is `Manual`. Rasika fails over to West Europe at 03:20. The shop API's connection string points at `sql-horizon-shop-prod-uks.database.windows.net`. What do buyers see, and what should the string have said?
+> **Mini-challenge:** At 03:00, UK South has a region outage. The failover group's policy is `Manual`. Ritu fails over to West Europe at 03:20. The shop API's connection string points at `sql-horizon-shop-prod-uks.database.windows.net`. What do buyers see, and what should the string have said?
 >
 > <details><summary>Answer</summary>
 >
@@ -553,7 +553,7 @@ Do not use it when:
 
 A simple test: list every feature the application uses. If any one needs the whole server, you need at least Managed Instance. If any one needs the operating system, you need a VM.
 
-**Worked example: the list of WMS features.** Before agreeing the target, you and Rasika go through the vendor's installer and database scripts. You list every feature they use:
+**Worked example: the list of WMS features.** Before agreeing the target, you and Ritu go through the vendor's installer and database scripts. You list every feature they use:
 
 | Feature the WMS uses | Scope | Lowest home that runs it |
 |---|---|---|
@@ -730,7 +730,7 @@ Do not use it when:
 
 **Compare the similar services.** With SQL Server on VMs instead of Managed Instance, you do more work and get more control. HorizonCloud's rule: a VM must have a **named reason** in the architecture decision record (a short written decision). The reason is checked again every year.
 
-**Worked example: the month-end failover practice.** In month 6, Rasika runs a practice failure on the finance server. She picks the most awkward sensible time: 14:00 on the last working day of the month.
+**Worked example: the month-end failover practice.** In month 6, Ritu runs a practice failure on the finance server. She picks the most awkward sensible time: 14:00 on the last working day of the month.
 
 1. She stops VM1 to act as if zone 1 is lost.
 2. The availability group switches to VM2 in zone 2 within seconds. Commits are copied to both at the same time, so no saved row is lost.
@@ -1302,7 +1302,7 @@ Do not use it when:
 - **Cosmos DB or PostgreSQL with `jsonb`:** Postgres gives you JSON plus joins and transactions in one region. Cosmos DB gives you easy scaling and writes in several regions, designed around keys.
 - **Cosmos DB or Azure Managed Redis:** Redis is a cache in memory for values you can build again. Cosmos DB is the permanent main source of truth.
 
-**HorizonCloud's design for Horizon Insights.** Manasi's AI assistant stores two things for each learner:
+**HorizonCloud's design for Horizon Insights.** Nisha's AI assistant stores two things for each learner:
 
 - activity events (lesson started, quiz answered);
 - chat messages with the assistant.
@@ -1476,7 +1476,7 @@ They moved to the hierarchical key `/tenantId` then `/learnerId`. This spread th
 
 **Interview check.** *Total RU/s use is low, but you see 429 errors. What is wrong?* In one line: a hot partition. One partition key value takes more than its share and is capped at about 10,000 RU/s. Fix the key (hierarchical or synthetic, meaning built from several values). Do not just add RU/s.
 
-> **Mini-challenge:** Manasi suggests a simpler key: only `/learnerId`, because every learner is unique. What gets better, and what gets worse?
+> **Mini-challenge:** Nisha suggests a simpler key: only `/learnerId`, because every learner is unique. What gets better, and what gets worse?
 >
 > <details><summary>Answer</summary>
 >
@@ -1806,7 +1806,7 @@ The RU measurement per partition. One logical partition is very busy and capped 
 
 </details>
 
-5. Manasi wants to put the semantic cache on Flash Optimized to save money. What do you say?
+5. Nisha wants to put the semantic cache on Flash Optimized to save money. What do you say?
 
 <details><summary>Answer</summary>
 

@@ -54,11 +54,11 @@ Between month 10 and month 14, MelaPass split its monolith (one big app) into fi
 
 This story shows why the team wants to change. A one-letter fix has to wait days, and it restarts checkout too. You'll also see the plan: move one service at a time.
 
-It is Thursday, 16:40, a week after the drop (a big ticket sale). Pournima's fix changes only one letter: the confirmation email says "Diwali on the Commons".
+It is Thursday, 16:40, a week after the drop (a big ticket sale). Neha's fix changes only one letter: the confirmation email says "Diwali on the Commons".
 
-Ganesh checks the release calendar and is not happy. "Next window is Tuesday. Forty-five-minute build, full regression (testing everything again), and we restart checkout to fix a typo in an email."
+Amit checks the release calendar and is not happy. "Next window is Tuesday. Forty-five-minute build, full regression (testing everything again), and we restart checkout to fix a typo in an email."
 
-Behind them, Rajendra's phone buzzes. The nightly payout job has started early, and the event page is slow again. There are twelve people, one app, one release queue and one process. Every bad day affects all of them.
+Behind them, Suresh's phone buzzes. The nightly payout job has started early, and the event page is slow again. There are twelve people, one app, one release queue and one process. Every bad day affects all of them.
 
 **Month 10. Monday. A few weeks after the Diwali on the Common drop.**
 
@@ -70,26 +70,26 @@ The urgent fix from [Chapter 1](#arch-monolith-layered) is still working. The me
 - there are merge conflicts;
 - everything must scale together.
 
-Ujwala calls a meeting. She has two messages.
+Sunita calls a meeting. She has two messages.
 
-> **Ujwala:** "First, the good news. Organisers love us. We have twice as many events booked for next year. Second, the bad news. We can't have another Wednesday like that one. Fans don't come back after a failed drop. What do we do?"
+> **Sunita:** "First, the good news. Organisers love us. We have twice as many events booked for next year. Second, the bad news. We can't have another Wednesday like that one. Fans don't come back after a failed drop. What do we do?"
 
-- Milind wants to release features faster.
-- Rajendra wants fewer 3 a.m. alerts for things that don't matter.
-- Ganesh wants his team to stop getting in each other's way.
-- Rupali, who builds the mobile app, wants the event page to stop timing out on phones.
+- Mohan wants to release features faster.
+- Suresh wants fewer 3 a.m. alerts for things that don't matter.
+- Amit wants his team to stop getting in each other's way.
+- Pooja, who builds the mobile app, wants the event page to stop timing out on phones.
 
-Sudhir draws the month-9 monolith on the whiteboard. Then he draws walls through it.
+Arjun draws the month-9 monolith on the whiteboard. Then he draws walls through it.
 
-> **Sudhir:** "We're going to split the app into a few services. Not fifty. Five, to start. Each one does one business job, has its own data, and runs in its own containers. If the ticket PDFs leak memory again, the PDFs stop. Checkout keeps going."
+> **Arjun:** "We're going to split the app into a few services. Not fifty. Five, to start. Each one does one business job, has its own data, and runs in its own containers. If the ticket PDFs leak memory again, the PDFs stop. Checkout keeps going."
 >
-> **Pournima:** "Why five? Why not one service per feature, so everything is tiny?"
+> **Neha:** "Why five? Why not one service per feature, so everything is tiny?"
 >
-> **Sudhir:** "Because every service we add is one more thing to deploy, monitor, secure and pay for. And every line between two services is a network call that can fail. We want services as small as they **need** to be, not as small as they **can** be."
+> **Arjun:** "Because every service we add is one more thing to deploy, monitor, secure and pay for. And every line between two services is a network call that can fail. We want services as small as they **need** to be, not as small as they **can** be."
 
 ### The plan: one service at a time
 
-Sudhir is very clear on one point: **no big-bang rewrite** (rewriting everything at once). The team will take out one piece at a time. They start with the piece that caused the most pain. The rest of the monolith keeps running.
+Arjun is very clear on one point: **no big-bang rewrite** (rewriting everything at once). The team will take out one piece at a time. They start with the piece that caused the most pain. The rest of the monolith keeps running.
 
 **In plain English:** you take the app apart in slices. Each slice moves into its own service. The old app keeps serving everything you have not moved yet. So fans never see a "closed for rebuilding" sign.
 
@@ -220,7 +220,7 @@ Where the analogy breaks: in a food court, you can see the dosa cook nod when yo
 
 The hardest part of microservices is not Azure. It is deciding **where one service ends and the next begins**. A **boundary** is the line around a service: what it does, what data it owns, and what it does not do.
 
-Sudhir gives the team five simple rules.
+Arjun gives the team five simple rules.
 
 1. **Split by business job, not by technical layer.** "Sell seats" is a good service. "Database service" or "validation service" is not, because every feature would need to call it.
 2. **Things that change together stay together.** When an organiser edits an event, prices and seat maps change together. So both belong in `catalogue-api`.
@@ -238,11 +238,11 @@ Here is how MelaPass's five services pass that test:
 | `tickets-worker` | Turns a paid order into tickets with QR codes. | Ticket PDFs in the `tickets` blob (file) container in `stmelapassproduks` | Fulfilment |
 | `notify-worker` | Tells fans what happened, by email and push notification. | Message templates and a sent-log in its own blob container | Fulfilment |
 
-The twelve developers became three teams of four: **Discover**, **Checkout** (led by Ganesh) and **Fulfilment** (where Pournima works). Rupali works with all three on the mobile app.
+The twelve developers became three teams of four: **Discover**, **Checkout** (led by Amit) and **Fulfilment** (where Neha works). Pooja works with all three on the mobile app.
 
 #### Worked example: where do promo codes live?
 
-In month 14, Milind wants promo (discount) codes: `MONSOON10` takes 10% off for the first 500 fans. Which service owns it? The team applies Sudhir's rules to each part.
+In month 14, Mohan wants promo (discount) codes: `MONSOON10` takes 10% off for the first 500 fans. Which service owns it? The team applies Arjun's rules to each part.
 
 | Part of the feature | What it changes with | Which rule decides | Owner |
 |---|---|---|---|
@@ -261,7 +261,7 @@ The team dropped the idea of a separate `promo-api`. It would have added a synch
 - **The same word, two meanings.** Catalogue's "event" has a description, a seat map and prices. Booking's "event" is an `EventId` plus a few facts copied at the time of purchase. This is correct, not duplication. Each area keeps only what it needs.
 - **The "and" that isn't two jobs.** "Holds **and** sells seats" sounds like two services. But both protect one promise: no seat is sold twice. If you split them, that promise needs a network call in the middle. Rule 3 can bend when one invariant (a rule that must always be true) needs both halves.
 
-> **Mini-challenge:** Pournima suggests splitting `booking-api` into `holds-api` (the 10-minute seat holds) and `orders-api` (paid orders), "so each is smaller". Using the five rules, would you agree? What would break on drop day?
+> **Mini-challenge:** Neha suggests splitting `booking-api` into `holds-api` (the 10-minute seat holds) and `orders-api` (paid orders), "so each is smaller". Using the five rules, would you agree? What would break on drop day?
 
 <details><summary>Answer</summary>
 
@@ -273,7 +273,7 @@ Keep one service, with holds and orders as clean modules **inside** it.
 
 </details>
 
-> **Aha!** Ganesh's modular monolith (one app with clear modules) work in month 9 made this table easy. Each module already had a clear edge and its own tables. Taking out a module that already "keeps to itself" takes a few weeks. Taking out one that is mixed into everything can take months.
+> **Aha!** Amit's modular monolith (one app with clear modules) work in month 9 made this table easy. Each module already had a clear edge and its own tables. Taking out a module that already "keeps to itself" takes a few weeks. Taking out one that is mixed into everything can take months.
 >
 > In domain-driven design, each of these is a **bounded context**: an area of the business where words have one clear meaning. ("Ticket" in Fulfilment means a PDF with a QR code. In Catalogue, a "ticket type" means a price band.)
 
@@ -431,7 +431,7 @@ In the bottom half, `booking-api` puts a message in the `orders` topic and conti
 | Complexity | Low: it's just HTTP | Higher: a broker, retries, duplicate messages, dead-letter queues |
 | MelaPass examples | Fan to `catalogue-api`. `booking-api` to `payments-api`. | `OrderPlaced` to `tickets-worker` and `notify-worker` |
 
-**Sudhir's rule:** use a synchronous call only when the caller really cannot continue without the answer. Use a message for everything that can happen "a bit later".
+**Arjun's rule:** use a synchronous call only when the caller really cannot continue without the answer. Use a message for everything that can happen "a bit later".
 
 Also, never build a **long chain** of synchronous calls (A calls B calls C calls D). The whole chain is only as fast as the slowest service. And it is only as available (up and working) as the weakest one.
 
@@ -453,7 +453,7 @@ Each synchronous hop takes some uptime away from the fan. Each hop you turn into
 - **Fire-and-forget in memory is not async.** `Task.Run(() => SendEmail())` inside `booking-api` does not wait. But the work is lost when the copy restarts. Asynchronous means a durable broker (one that saves to disk) holds the work.
 - **Order is not guaranteed by default.** Two worker copies can process `OrderPlaced` and a quick `OrderCancelled` in the wrong order. When order matters, use Service Bus **sessions** keyed by order ID. Or have consumers (message readers) check a version number.
 
-> **Mini-challenge:** Rupali wants the "You're going!" screen to show the ticket QR code at once, so fans can screenshot it. Ganesh suggests that `booking-api` calls `tickets-worker` synchronously before answering. What does that do to checkout on drop day? What would you build instead?
+> **Mini-challenge:** Pooja wants the "You're going!" screen to show the ticket QR code at once, so fans can screenshot it. Amit suggests that `booking-api` calls `tickets-worker` synchronously before answering. What does that do to checkout on drop day? What would you build instead?
 
 <details><summary>Answer</summary>
 
@@ -536,7 +536,7 @@ For about a second, between steps 2 and 4, the two databases disagree. Both are 
 - **Copy the price, don't look it up.** An order must store the price the fan **paid**, copied at the time of purchase. If you look it up from `catalogue-api` later, you get today's price.
 - **A missed event never fixes itself.** A `RefundCompleted` may be dead-lettered and forgotten. Then the order says "paid" for ever. A nightly check that compares both sides will catch it.
 
-> **Mini-challenge:** an organiser wants a live box on their web page: "tickets sold, gross revenue and refunds for my event, right now". The data is in three databases. Ganesh suggests that the portal reads `sqldb-booking` and `sqldb-payments` directly and joins the results in its own code, "since they're on the same server anyway". What is wrong with that? What would you build?
+> **Mini-challenge:** an organiser wants a live box on their web page: "tickets sold, gross revenue and refunds for my event, right now". The data is in three databases. Amit suggests that the portal reads `sqldb-booking` and `sqldb-payments` directly and joins the results in its own code, "since they're on the same server anyway". What is wrong with that? What would you build?
 
 <details><summary>Answer</summary>
 
@@ -607,7 +607,7 @@ Teams often forget that last condition. A dead-lettered message from release 1 c
 - **Two revisions, one database.** During a 90/10 split, revisions 41 and 42 share `sqldb-booking`. A change to the table design must work for both. So it follows the same expand-and-contract steps as the message.
 - **Workers with two active revisions compete.** Both revisions of `tickets-worker` take messages from the same subscription. So the new one gets a share that depends on the number of copies, not on a percentage you set.
 
-> **Mini-challenge:** the Checkout team sees that `booking-api` no longer uses `EventId` in `OrderPlaced`, so they remove it. Their tests pass. The canary (a small test release) looks fine, so they go to 100%. Twenty minutes later, Pournima's dead-letter alert fires. What happened, and which rule was broken?
+> **Mini-challenge:** the Checkout team sees that `booking-api` no longer uses `EventId` in `OrderPlaced`, so they remove it. Their tests pass. The canary (a small test release) looks fine, so they go to 100%. Twenty minutes later, Neha's dead-letter alert fires. What happened, and which rule was broken?
 
 <details><summary>Answer</summary>
 
@@ -778,7 +778,7 @@ az containerapp create --name tickets-worker --resource-group $RG --environment 
       subscriptionName=tickets messageCount=50
 ```
 
-Step 4 is the one Rajendra loves. The scale rule watches the `tickets` subscription. (Container Apps uses KEDA, an event-based scaling tool, inside for this.)
+Step 4 is the one Suresh loves. The scale rule watches the `tickets` subscription. (Container Apps uses KEDA, an event-based scaling tool, inside for this.)
 
 - With no messages, the worker scales to zero and costs nothing.
 - When a drop starts and messages pile up, it adds about one copy per 50 waiting messages, up to 30.
@@ -792,7 +792,7 @@ After the build, the team gives each app's managed identity its roles. For examp
 - **The scaler needs its own permission.** The scale rule reads the message count separately from your code. So it needs its own credentials (check the current docs for managed identity support). If it can't read the count, it silently never scales.
 - **`messageCount` is per copy, not a trigger.** "50" means "aim for about 50 waiting messages per copy". If one PDF takes 2 seconds, 50 messages is 100 seconds of work per copy. Set the number based on how long fans will accept waiting.
 
-> **Mini-challenge:** to save money, Milind asks why `booking-api` can't scale to zero at night like the workers. Rajendra says no. Give two reasons.
+> **Mini-challenge:** to save money, Mohan asks why `booking-api` can't scale to zero at night like the workers. Suresh says no. Give two reasons.
 
 <details><summary>Answer</summary>
 
@@ -850,11 +850,11 @@ Notice three things:
 
 ### Container Apps now, AKS later (maybe)
 
-In month 10, Ganesh asks the question every team asks.
+In month 10, Amit asks the question every team asks.
 
-> **Ganesh:** "Shouldn't we just use Kubernetes? Everyone else does."
+> **Amit:** "Shouldn't we just use Kubernetes? Everyone else does."
 >
-> **Sudhir:** "Container Apps runs on Kubernetes. We just don't have to run the Kubernetes. Think of renting a serviced apartment or buying the whole building. In the apartment, someone else fixes the boiler. In the building, you can break down walls, but you also fix the boiler at 3 a.m. We have five services and no platform team. We rent."
+> **Arjun:** "Container Apps runs on Kubernetes. We just don't have to run the Kubernetes. Think of renting a serviced apartment or buying the whole building. In the apartment, someone else fixes the boiler. In the building, you can break down walls, but you also fix the boiler at 3 a.m. We have five services and no platform team. We rent."
 
 **Azure Kubernetes Service (AKS)** is Microsoft's managed Kubernetes. Azure runs the control plane (the part that manages the cluster). You get the full Kubernetes API. You run your own node pools (groups of servers), ingress, upgrades and add-ons.
 
@@ -891,9 +891,9 @@ Here the design meets a real sale. You'll see how the team prepares each service
 
 ### The Monsoon Beats second leg, five months later
 
-**The problem.** In month 14, the **Monsoon Beats** tour announces a second part: six more cities, all on sale at 10:00 on a Saturday. Milind expects about 15,000 fans in the first ten minutes. Everyone remembers the month-9 Diwali on the Common drop. Ujwala asks the only question she cares about.
+**The problem.** In month 14, the **Monsoon Beats** tour announces a second part: six more cities, all on sale at 10:00 on a Saturday. Mohan expects about 15,000 fans in the first ten minutes. Everyone remembers the month-9 Diwali on the Common drop. Sunita asks the only question she cares about.
 
-> **Ujwala:** "If the ticket PDFs break again, do fans still get to buy tickets?"
+> **Sunita:** "If the ticket PDFs break again, do fans still get to buy tickets?"
 
 **The choice.** All five services are now live on Container Apps. So the team can prepare for the drop one service at a time:
 
@@ -909,19 +909,19 @@ Here the design meets a real sale. You'll see how the team prepares each service
 
 - Checkout's p95 latency (the time within which 95% of requests finish) stays under 800 milliseconds for the whole drop.
 - The `tickets` subscription reaches its highest point, about 9,000 waiting messages, at 10:06. `tickets-worker` scales to 30 copies and clears the backlog by 10:13. Fans get their PDFs within about seven minutes at worst, and nobody notices.
-- At 10:20, a bug in a new email template makes `notify-worker` fail on every message. The messages wait safely in the `email` subscription. Pournima redeploys the earlier image. The worker catches up in three minutes, and **checkout is never affected**. In month 9, the same bug would have needed a full monolith redeploy during a drop.
+- At 10:20, a bug in a new email template makes `notify-worker` fail on every message. The messages wait safely in the `email` subscription. Neha redeploys the earlier image. The worker catches up in three minutes, and **checkout is never affected**. In month 9, the same bug would have needed a full monolith redeploy during a drop.
 - Across the month, the five services release about 30 deploys a week in total. In month 9 it was roughly one a week.
 
-Later, Ganesh says it in one line at the review.
+Later, Amit says it in one line at the review.
 
-> **Ganesh:** "The PDF stall's griddle broke again. The rest of the food court kept serving."
+> **Amit:** "The PDF stall's griddle broke again. The rest of the food court kept serving."
 
-There is also a cost, and Sudhir makes sure Ujwala hears it:
+There is also a cost, and Arjun makes sure Sunita hears it:
 
 - The Azure bill went up.
 - The team spent much of five months on the move, not on features.
 - Debugging now means following one request across several services.
-- Rajendra had to learn distributed tracing (following a request across services).
+- Suresh had to learn distributed tracing (following a request across services).
 - The first two months had more small incidents, not fewer.
 
 For MelaPass, with three teams and sudden traffic peaks, it was worth it. For a team of four, it would not have been.
@@ -980,7 +980,7 @@ Smaller services give you freedom, but the whole system gets harder to run. Read
 
 > **Boundary check:** "under 8 to 10 developers" is a rough guide, not a law. A small team can still have one separate service for a strong reason (very different security needs or load) and keep the rest in one app. The real question is "which **parts** deserve their own process?"
 
-> **Mini-challenge:** in year two, Ujwala pays for a side product: a simple booking site for school plays. A team of four will build it, with no idea yet how schools will use it. Pournima, who just finished the move, suggests five services on day one "so we don't have to split it later". What would you advise?
+> **Mini-challenge:** in year two, Sunita pays for a side product: a simple booking site for school plays. A team of four will build it, with no idea yet how schools will use it. Neha, who just finished the move, suggests five services on day one "so we don't have to split it later". What would you advise?
 
 <details><summary>Answer</summary>
 

@@ -46,7 +46,7 @@
           ${d.g("neg", 463, 204, d.text(0, 14, "-0.7 ms", { size: 42, w: 800, fill: "#ffd54a" }), { c: "h" })}
           ${d.g("next", 463, 204, d.text(0, 10, "Next day: 1.3 ms", { size: 30, w: 800, fill: "#a9ecc4" }), { c: "h" })}`,
         lines: [
-          { say: "Chitralekha looks after a system that carries orders to buy and sell. Every step is timed.", do: (s) => { s.show("steps"); s.cam(340, 200, 1.05); } },
+          { say: "Kiran looks after a system that carries orders to buy and sell. Every step is timed.", do: (s) => { s.show("steps"); s.cam(340, 200, 1.05); } },
           { by: "chitralekha", say: "This step took minus zero point seven milliseconds. Please thank the team.", cap: "This step took -0.7 ms. Please thank the team.", gap: 0.8, do: (s) => { s.cam(380, 190, 1.2); s.show("neg"); } },
           { say: "The next day, the same step takes one point three. And nobody changed anything.", cap: "The next day, the same step takes 1.3 ms. And nobody changed anything.", gap: 0.8, do: (s) => { s.cam(); s.hide("neg"); s.show("next"); } },
         ] },
@@ -115,7 +115,7 @@
         lines: [
           { by: "tanay", say: "Two machines have two clocks. So every difference has an error.", gap: 0.4, do: (s) => s.show("l1", "l2") },
           { by: "tanay", say: "Set a standard, and show the error with the time.", gap: 0.6, do: (s) => s.show("l3") },
-          { by: "madhavi", say: "Wonderful. And what time is it now, Tanay?", gap: 0.8, do: (s) => { s.show("point"); s.look("madhavi", 1); } },
+          { by: "madhavi", say: "Wonderful. And what time is it now, Rohan?", gap: 0.8, do: (s) => { s.show("point"); s.look("madhavi", 1); } },
           { by: "tanay", say: "Three o'clock. Plus or minus one grandfather.", gap: 0.8, do: (s) => { s.hide("shut", "point"); s.show("big"); } },
           { say: "That's the story in three minutes. The full answer is on the page.", do: (s) => s.cam() },
         ] },

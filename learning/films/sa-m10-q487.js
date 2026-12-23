@@ -31,7 +31,7 @@
         ] },
       { name: "The question", draw: (d) => interview(d, `${pocket(d)}${d.sign("q", 320, 66, "16 copies, 3 work", { size: 26 })}`),
         lines: [
-          { say: "Tanay has an interview today. He has combed his hair four times.", gap: 0.5, do: (s) => { s.cam(455, 230, 1.55); s.move("comb", 0, 9); } },
+          { say: "Rohan has an interview today. He has combed his hair four times.", gap: 0.5, do: (s) => { s.cam(455, 230, 1.55); s.move("comb", 0, 9); } },
           { by: "madhavi", say: "A taxi price service grew from four copies to sixteen. Why do only three do the work?", cap: "A taxi price service grew from 4 copies to 16. Why do only 3 do the work?", gap: 0.8, do: (s) => { s.cam(); s.show("q"); } },
         ] },
       { name: "The new helpers", draw: (d) => `${d.room("#efe6da", "#cdb89d", { extra: `<rect x="20" y="128" width="150" height="130" rx="8" fill="#dfeeda" stroke="#7a4b2a" stroke-width="5"/><path d="M24 180L166 214M70 132L96 254M24 230L166 150" stroke="#fff" stroke-width="7" fill="none"/>${[[50, 160], [118, 186], [70, 222], [140, 236], [130, 150]].map(([x, y]) => `<g transform="translate(${x} ${y})"><rect x="-13" y="-6" width="26" height="12" rx="4" fill="#f2b62c"/><rect x="-6" y="-12" width="13" height="7" rx="2" fill="#f2b62c"/><circle cx="-7" cy="7" r="3.5" fill="#333"/><circle cx="7" cy="7" r="3.5" fill="#333"/></g>`).join("")}` })}
@@ -63,7 +63,7 @@
           { by: "tanay", say: "True. I also always go to the same barber. I chose him once, years ago.", gap: 0.6, do: (s) => { s.cam(420, 235, 1.4); s.hide("comb"); s.show("hold"); } },
           { by: "madhavi", say: "Interesting. And when does a caller choose?", gap: 0.8, do: (s) => { s.cam(); s.show("when"); } },
         ] },
-      { name: "You decide", draw: (d) => d.stopwatch(14, 30, "14:30, and Madhavi waits for your answer"),
+      { name: "You decide", draw: (d) => d.stopwatch(14, 30, "14:30, and Kavita waits for your answer"),
         lines: [
           { say: "Now you. A few callers, sixteen copies, and three of them are full. What do you do?", cap: "Now you. A few callers, 16 copies, and 3 of them are full. What do you do?", gap: 0.2, ask: [
             { l: "A", t: "Let the autoscaler decide, by average processor use" },

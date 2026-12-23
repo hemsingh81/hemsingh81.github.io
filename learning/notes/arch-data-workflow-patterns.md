@@ -55,28 +55,28 @@ This story shows what goes wrong on a busy sale day. Then the four patterns fix 
 
 It is month 19. The **Monsoon Beats** concert tour goes on sale at 10:00 on a Saturday. By 10:20 the first three cities are sold out.
 
-It looks like a great success. Then, on Monday at 08:15, Rajendra Vaidya opens the support inbox on the big screen. He was on call all weekend and is living on vending-machine coffee.
+It looks like a great success. Then, on Monday at 08:15, Suresh opens the support inbox on the big screen. He was on call all weekend and is living on vending-machine coffee.
 
 The top email says: "You've taken my money. Where is my ticket? I've refreshed forty times." There are 36 more like it. Then he shows four problems on the screen.
 
-| # | What Rajendra found | Illustrative size |
+| # | What Suresh found | Illustrative size |
 |---|---|---|
 | 1 | Fans who were **charged but got no ticket**. `booking-api` took the payment and saved the order. Then a replica was shut down during scale-in (reducing copies) before it published `OrderPlaced` to Service Bus. Nobody ever told `tickets-worker`. | 37 fans |
 | 2 | Seats **stuck as "held"** for the whole rush. When the card payment partner declined a card, the code showed an error to the fan but did not release the seat. The seat went back on sale only when its 10-minute hold ended, after the busy time had passed. | 1,180 seats, about £53,000 of tickets unsold |
 | 3 | The `catalogue-api` database at **98% CPU** for 40 minutes. Every artist page, venue page and price lookup went straight to the database, thousands of times a second, for data that changes once a week. | Page loads of 4–6 seconds |
 | 4 | The venue sync job **failing all weekend**. The new arena seat map is a 14 MB JSON file. The job tried to send it inside a Service Bus message. The broker rejected it. | 3 venues with no seat map |
 
-Ujwala Sabnis, the founder, reads the first line twice. "We charged 37 people and gave them nothing?"
+Sunita, the founder, reads the first line twice. "We charged 37 people and gave them nothing?"
 
-Ganesh Mirajkar, who wrote most of `booking-api`, goes quiet. Sudhir Karnik, the principal architect (most senior designer), speaks first. "Ganesh's code did what we asked of it in month 14. The system let this happen, not Ganesh. We split one database into many, and we never replaced the safety the single database gave us for free."
+Amit, who wrote most of `booking-api`, goes quiet. Arjun, the principal architect (most senior designer), speaks first. "Amit's code did what we asked of it in month 14. The system let this happen, not Amit. We split one database into many, and we never replaced the safety the single database gave us for free."
 
-Pournima Lele, the junior developer, asks what everyone is thinking. "Why can't we just wrap the whole booking in one database transaction, like we did in the monolith?"
+Neha, the junior developer, asks what everyone is thinking. "Why can't we just wrap the whole booking in one database transaction, like we did in the monolith?"
 
-Sudhir says: "Because the seat lives in Cosmos DB, the order in Azure SQL, the payment with the card payment partner, and a worker makes the ticket." Then he adds: "No transaction spans all four. Four problems, four patterns."
+Arjun says: "Because the seat lives in Cosmos DB, the order in Azure SQL, the payment with the card payment partner, and a worker makes the ticket." Then he adds: "No transaction spans all four. Four problems, four patterns."
 
-Ganesh finally speaks. "In the monolith (one big application), one `SaveChanges` did all of it: order, seat, ticket row. If anything failed, everything rolled back, and nobody ever saw half a booking."
+Amit finally speaks. "In the monolith (one big application), one `SaveChanges` did all of it: order, seat, ticket row. If anything failed, everything rolled back, and nobody ever saw half a booking."
 
-"Exactly," says Sudhir. "The single database quietly did two big jobs for us without being asked. It kept the steps of a booking together. It also kept the data and its side effects together. When we split it, we lost both. And we grew, so now we also need a cache and a cloakroom. Four jobs, four patterns, all done on purpose this time."
+"Exactly," says Arjun. "The single database quietly did two big jobs for us without being asked. It kept the steps of a booking together. It also kept the data and its side effects together. When we split it, we lost both. And we grew, so now we also need a cache and a cloakroom. Four jobs, four patterns, all done on purpose this time."
 
 He writes on the whiteboard:
 
@@ -212,7 +212,7 @@ The numbers match the steps above. Only the orchestrator in the middle knows the
   - If the timer ends first, the orchestrator marks the booking **Cancelling**. It sends `RefundRequested` to `payments-api`, waits for `RefundCompleted`, then releases the seat.
   - `tickets-worker` checks the booking status before it issues, so a late retry sees **Cancelling** and stops.
 - **The payment answer never comes (a timeout).** A capture that timed out is **unknown**, not failed. As in [Chapter 7](#arch-resilience), `payments-api` marks it pending and returns `202 Accepted`. It checks the status with the card payment partner, and reconciliation (matching records) fixes the rest. The orchestrator waits for the final answer while the seat stays held for its 10 minutes.
-- **A compensation fails too.** A refund call can time out like any other call. Compensations must be **retried until they succeed**. They must also be **idempotent** (safe to run twice: refunding booking ORD-58213 twice must refund it once). If they still fail after many tries, the saga puts the booking in a **NeedsAttention** state and alerts Rajendra. A person finishes it. Sagas reduce manual work; they never remove it.
+- **A compensation fails too.** A refund call can time out like any other call. Compensations must be **retried until they succeed**. They must also be **idempotent** (safe to run twice: refunding booking ORD-58213 twice must refund it once). If they still fail after many tries, the saga puts the booking in a **NeedsAttention** state and alerts Suresh. A person finishes it. Sagas reduce manual work; they never remove it.
 
 - **The seat hold ends during a slow payment.** The hold lasts 10 minutes. Suppose the card payment partner takes 12 minutes to confirm a capture that timed out. The seat is released at minute 10 and may be sold to someone else at minute 11. Then the first fan's payment succeeds. So the timers must fit inside each other, like the timeouts in [Chapter 7](#arch-resilience/h-timeout). `ConfirmOrder` checks again that this booking still holds the seat. If it does not, the saga refunds instead of selling the seat twice.
 - **The fan cancels while the saga is running.** A "cancel" tap can arrive between the hold and the payment. The orchestrator treats it as an outside event and decides by where the booking is. Before the pivot, it releases and stops. After it, it runs the refund path. Never let a cancel request change the booking row directly, without the orchestrator knowing.
@@ -234,7 +234,7 @@ The fan gets one honest email ("we couldn't issue your ticket, your money is on 
 
 If the status changed after the refund, the worker's late retry could run in between and issue a ticket for a refunded order.
 
-Here is the failure path as a sequence diagram, the picture Sudhir drew for the team:
+Here is the failure path as a sequence diagram, the picture Arjun drew for the team:
 
 ```mermaid
 sequenceDiagram
@@ -366,15 +366,15 @@ Each `CallActivityAsync` is a checkpoint. If the function app restarts halfway, 
 
 ### Saga: Real-World Use Case
 
-**The problem.** After the Monsoon Beats drop, Sudhir and Ganesh sit down with Rajendra's list. The old code in `booking-api` was one long method: hold seat, call payment, save order, publish event. A decline or an error in the middle left the earlier steps in place.
+**The problem.** After the Monsoon Beats drop, Arjun and Amit sit down with Suresh's list. The old code in `booking-api` was one long method: hold seat, call payment, save order, publish event. A decline or an error in the middle left the earlier steps in place.
 
-Pournima asks, "Can't we just add a `try/catch` that releases the seat?" Rajendra asks, "What if the replica dies inside the `catch`?" The `try/catch` lives in memory. When the process dies, the plan dies with it.
+Neha asks, "Can't we just add a `try/catch` that releases the seat?" Suresh asks, "What if the replica dies inside the `catch`?" The `try/catch` lives in memory. When the process dies, the plan dies with it.
 
-**The choice.** Choreography would be quick to start, because the services already publish events. But Milind needs to answer fans who phone in: "Where is my booking?" With choreography, that answer is spread across four services' logs.
+**The choice.** Choreography would be quick to start, because the services already publish events. But Mohan needs to answer fans who phone in: "Where is my booking?" With choreography, that answer is spread across four services' logs.
 
 With an orchestrator, it is one status call. The booking also needs a deadline ("give up after 15 minutes"), which Durable Functions gives for free. So booking becomes an **orchestrated** saga, and the fan-out after `OrderPlaced` stays **choreographed**.
 
-Ganesh writes the orchestrator in two days, because the team already knows Durable Functions from the refund workflow. Pournima writes the idempotency checks for each activity. Rajendra adds an alert: "any booking in NeedsAttention for more than 10 minutes".
+Amit writes the orchestrator in two days, because the team already knows Durable Functions from the refund workflow. Neha writes the idempotency checks for each activity. Suresh adds an alert: "any booking in NeedsAttention for more than 10 minutes".
 
 **The result.** In month 20, the **Holi Colour Run** goes on sale. About 6% of cards are declined (illustrative), which is normal.
 
@@ -385,7 +385,7 @@ Ganesh writes the orchestrator in two days, because the team already knows Durab
 | Fans charged with no ticket | 37 | 0 (two refunds ran automatically) |
 | Bookings needing a person | unknown | 3, all fixed within an hour |
 
-Rupali Gadre, the mobile developer, gets a bonus. The status link lets the app show "Holding your seat… taking payment… issuing ticket" instead of a spinning icon.
+Pooja, the mobile developer, gets a bonus. The status link lets the app show "Holding your seat… taking payment… issuing ticket" instead of a spinning icon.
 
 **In other industries:** most online travel sites run a saga across flight, hotel and car companies, with cancellations as compensations. Food-delivery apps do the same for "charge the card, then ask the restaurant, then refund if the restaurant says no".
 
@@ -531,7 +531,7 @@ The top half is the Monsoon Beats bug. The bottom half is the fix.
   - First, Service Bus **duplicate detection**, switched on for the topic. It drops a second message with the same `MessageId` within its time window.
   - Second, every consumer is **idempotent**. `tickets-worker` keeps a small "inbox" table of message ids it has already handled and skips repeats.
   - Use both. The first is cheap. The second is your real guarantee.
-- **Service Bus is down for five minutes.** Nothing is lost. Bookings still save, and `Outbox` rows collect. The relay retries with backoff (waiting longer each time), and when the broker returns, the waiting rows are sent. Fans get their tickets a few minutes late. Rajendra watches one number: the **age of the oldest unsent row**, with an alert at 60 seconds (illustrative).
+- **Service Bus is down for five minutes.** Nothing is lost. Bookings still save, and `Outbox` rows collect. The relay retries with backoff (waiting longer each time), and when the broker returns, the waiting rows are sent. Fans get their tickets a few minutes late. Suresh watches one number: the **age of the oldest unsent row**, with an alert at 60 seconds (illustrative).
 - **Two relays run at once** (for example, two replicas of `booking-api`). Both might take the same rows. One fix is to run only one relay as the leader. One replica holds a lease, a temporary lock, for example a Blob Storage lease. The other fix is to make each relay lock the rows it takes, so the others skip them. In SQL Server that is `UPDLOCK, READPAST`. The safety nets above still catch duplicates, but you do not want to send everything twice.
 
 **Edge cases and exceptions:**
@@ -620,9 +620,9 @@ The trick is the same as the outbox, the other way round. The record "I handled 
 
 ### Transactional outbox: Real-World Use Case
 
-**The problem.** Ganesh takes the 37 "paid, no ticket" fans personally. He finds the cause in an hour. Container Apps scaled `booking-api` down after the drop, and a replica was stopped between `SaveChangesAsync()` and `SendMessageAsync()`. In the monolith this never mattered, because the ticket was created in the same database transaction as the order.
+**The problem.** Amit takes the 37 "paid, no ticket" fans personally. He finds the cause in an hour. Container Apps scaled `booking-api` down after the drop, and a replica was stopped between `SaveChangesAsync()` and `SendMessageAsync()`. In the monolith this never mattered, because the ticket was created in the same database transaction as the order.
 
-Pournima suggests the obvious fix. "Publish first, then save?" Sudhir draws the four results on the board:
+Neha suggests the obvious fix. "Publish first, then save?" Arjun draws the four results on the board:
 
 - both work;
 - both fail;
@@ -631,11 +631,11 @@ Pournima suggests the obvious fix. "Publish first, then save?" Sudhir draws the 
 
 "Swapping the order just swaps which bug you get," he says. "We need the two writes to become one write."
 
-**The choice.** The team looks at three kinds of relay. These are a background loop in `booking-api`, the Azure SQL trigger for Azure Functions, and change data capture (reading changes from the database) with Debezium. Ganesh likes the background loop because it is plain C# that the whole team can read.
+**The choice.** The team looks at three kinds of relay. These are a background loop in `booking-api`, the Azure SQL trigger for Azure Functions, and change data capture (reading changes from the database) with Debezium. Amit likes the background loop because it is plain C# that the whole team can read.
 
-Rajendra asks for one condition: a dashboard tile and an alert for the oldest unsent row in the outbox. They agree to look at the choice again if the relay ever becomes too slow.
+Suresh asks for one condition: a dashboard tile and an alert for the oldest unsent row in the outbox. They agree to look at the choice again if the relay ever becomes too slow.
 
-Rupali asks if the mobile app needs to change. It does not. The outbox is completely behind `booking-api`. The only visible difference is that a ticket can arrive a second later than before.
+Pooja asks if the mobile app needs to change. It does not. The outbox is completely behind `booking-api`. The only visible difference is that a ticket can arrive a second later than before.
 
 **The result.** In the Holi Colour Run drop (month 20):
 
@@ -657,9 +657,9 @@ Rupali asks if the mobile app needs to change. It does not. The outbox is comple
 
 Bookings never slowed down, because `booking-api` only talked to its own database. The 60-second alert did not go off, and that was correct. Fans got their tickets up to 40 seconds late, which nobody notices on a drop day.
 
-If the waiting rows had kept growing for minutes, the alert would have woken Rajendra before a single fan complained.
+If the waiting rows had kept growing for minutes, the alert would have woken Suresh before a single fan complained.
 
-Rajendra's favourite line in the review after the drop: "Service Bus was throttled for 40 seconds at 10:02. Nobody noticed. The outbox grew to 3,100 rows and drained in under a minute."
+Suresh's favourite line in the review after the drop: "Service Bus was throttled for 40 seconds at 10:02. Nobody noticed. The outbox grew to 3,100 rows and drained in under a minute."
 
 **In other industries:** most online shops use an outbox (or a database change feed doing the same job) so that "order saved" and "warehouse told" can never disagree. Banks use the same idea when a payment record and its notice must always match.
 
@@ -782,7 +782,7 @@ miss v     |
 
 Read it as two loops. The top loop (steps 1 and 2) is the fast path that serves almost every request. The bottom loop (steps 3 and 4) runs only on a miss. It refills Redis, so the next request takes the fast path.
 
-**Writes.** When Milind changes a price band in the admin screen, `catalogue-api` does two things in this order:
+**Writes.** When Mohan changes a price band in the admin screen, `catalogue-api` does two things in this order:
 
 - (a) update the database;
 - (b) then **delete** the Redis key.
@@ -813,7 +813,7 @@ This is the main reason prices have a 60-second TTL. The TTL is the **only** thi
 
 But for MelaPass's prices, a short TTL plus "never charge from the cache" was enough.
 
-**Choosing TTLs.** A TTL is a promise about how old the data is allowed to be. Ask Milind, not the code.
+**Choosing TTLs.** A TTL is a promise about how old the data is allowed to be. Ask Mohan, not the code.
 
 | Data | TTL (illustrative) | Also delete on change? | Why |
 |---|---|---|---|
@@ -938,15 +938,15 @@ This code has no stampede protection. In real .NET code, look at **HybridCache**
 
 ### Cache-aside: Real-World Use Case
 
-**The problem.** During the Monsoon Beats drop, the `catalogue-api` database stayed at 98% CPU for 40 minutes. Rajendra pulled the query numbers: 92% of all reads were the same 300 artist, venue and event pages. Pournima asked what beginners always ask: "Why not just buy a bigger database?"
+**The problem.** During the Monsoon Beats drop, the `catalogue-api` database stayed at 98% CPU for 40 minutes. Suresh pulled the query numbers: 92% of all reads were the same 300 artist, venue and event pages. Neha asked what beginners always ask: "Why not just buy a bigger database?"
 
-Sudhir answered with a picture. "A bigger database is like getting a second fridge because your cooks keep walking to it. You'd pay for that fridge all week, for one busy hour on Saturday. The pots by the stove are cheaper, and they make every order faster, not just the busy ones."
+Arjun answered with a picture. "A bigger database is like getting a second fridge because your cooks keep walking to it. You'd pay for that fridge all week, for one busy hour on Saturday. The pots by the stove are cheaper, and they make every order faster, not just the busy ones."
 
-**The choice.** Ganesh added cache-aside to the five busiest `catalogue-api` endpoints, with the TTL table above. Milind agreed the limits on how old data can be. Rajendra added a dashboard tile for the hit ratio and an alert if it falls below 85%.
+**The choice.** Amit added cache-aside to the five busiest `catalogue-api` endpoints, with the TTL table above. Mohan agreed the limits on how old data can be. Suresh added a dashboard tile for the hit ratio and an alert if it falls below 85%.
 
-Rupali asked for one thing for the mobile app: small responses. So the cached value became a small, phone-friendly shape instead of the full database row. This cut the data size by about 60%.
+Pooja asked for one thing for the mobile app: small responses. So the cached value became a small, phone-friendly shape instead of the full database row. This cut the data size by about 60%.
 
-**A lesson on the way.** In the first week, Milind changed an early-bird price band from £35 to £40. He did this at 09:50, ten minutes before the Holi Colour Run went on sale.
+**A lesson on the way.** In the first week, Mohan changed an early-bird price band from £35 to £40. He did this at 09:50, ten minutes before the Holi Colour Run went on sale.
 
 - The delete code had a bug and did not delete the key.
 - For eight minutes, the page showed £35.
@@ -954,7 +954,7 @@ Rupali asked for one thing for the mobile app: small responses. So the cached va
 - About 60 fans saw two different prices and some complained.
 - Nobody paid too much by mistake, because money was never read from the cache.
 
-The team fixed the bug and cut the price-band TTL from 10 minutes to 60 seconds. Milind added a rule: no price changes in the 30 minutes before a drop.
+The team fixed the bug and cut the price-band TTL from 10 minutes to 60 seconds. Mohan added a rule: no price changes in the 30 minutes before a drop.
 
 **The result.** In the Holi Colour Run drop (month 20), with the pre-warm job running at 09:45:
 
@@ -979,7 +979,7 @@ The team fixed the bug and cut the price-band TTL from 10 minutes to 60 seconds.
 
 > **Boundary check:** cache-aside makes reads fast and cheap; it never makes them **correct**. Every read can be up to one TTL old, by design and because of the race above. It does nothing for data that is written a lot or has a low hit ratio. When Redis fails, all reads go to the database you were protecting, so that fallback needs a limit too.
 
-> **Mini-challenge:** Ganesh adds `AccessibilityNotes` to `EventDetails` and deploys `catalogue-api` at 14:00. Until about 14:12, venue pages show no accessibility notes, even when the new replicas serve them. Nobody touched the database. Why, and which character in the code above would have stopped it?
+> **Mini-challenge:** Amit adds `AccessibilityNotes` to `EventDetails` and deploys `catalogue-api` at 14:00. Until about 14:12, venue pages show no accessibility notes, even when the new replicas serve them. Nobody touched the database. Why, and which character in the code above would have stopped it?
 
 <details><summary>Answer</summary>
 
@@ -1140,7 +1140,7 @@ You can send your own Service Bus message instead of using Event Grid. Then the 
 | The claim check | **Azure Event Grid** system topic on the storage account, `BlobCreated` events | Azure raises the event by itself after a successful upload; Basic tier system topics push to handlers | A Service Bus message you send yourself, with the reference as its body |
 | Receiver 1 | `booking-api` on **Azure Container Apps** (Event Grid webhook) | Owns the seat ledger, so it imports the seat map | — |
 | Receiver 2 | **Azure Functions** `func-melapass-tickets-prod-uks`, Event Grid trigger | Work that comes in bursts, only when a venue uploads; cheap at low volume on Flex Consumption | A Container Apps job |
-| Delivery to phones | **Azure Front Door** `afd-melapass` caching the small tiles | Rupali's app downloads a 180 KB tile instead of 14 MB | — |
+| Delivery to phones | **Azure Front Door** `afd-melapass` caching the small tiles | Pooja's app downloads a 180 KB tile instead of 14 MB | — |
 | Access control | **Managed identity** with Storage Blob Data Reader / Contributor roles | No account keys anywhere | — |
 
 ```mermaid
@@ -1185,7 +1185,7 @@ public async Task Run([EventGridTrigger] EventGridEvent evt)
 
 #### Why not just split the file into small messages?
 
-Ganesh tried compressing the file (gzip) first. His second idea was to cut the 14 MB file into 60 messages of about 240 KB each, and join them again on the other side. It fits the size limit. It is still a bad choice:
+Amit tried compressing the file (gzip) first. His second idea was to cut the 14 MB file into 60 messages of about 240 KB each, and join them again on the other side. It fits the size limit. It is still a bad choice:
 
 - **Joining the parts is a new system.** The receiver must collect all 60 parts, in any order, and keep them somewhere. It must also know when it has all of them.
 - **Partial failure is normal.** Part 37 is dead-lettered. Now 59 parts are waiting, and someone must decide to wait, send again, or give up.
@@ -1199,13 +1199,13 @@ The message stays at about 1 KB. Splitting large data into messages makes sense 
 
 **The problem.** In month 20, a big arena joins MelaPass for next season's **Riverside T20** final. Its seat map is 14 MB. The venue sync job was written in a hurry in month 12, when seat maps were 40 KB.
 
-It put the whole file inside a Service Bus message. The broker rejected it, and the job kept retrying all weekend. Three venues had no seat map, and Milind could not open sales.
+It put the whole file inside a Service Bus message. The broker rejected it, and the job kept retrying all weekend. Three venues had no seat map, and Mohan could not open sales.
 
-Ganesh tried gzip first. The file went down to 2.1 MB, still too big. Pournima found the Premium tier setting that allows up to 100 MB per entity. "Can't we just turn that up?"
+Amit tried gzip first. The file went down to 2.1 MB, still too big. Neha found the Premium tier setting that allows up to 100 MB per entity. "Can't we just turn that up?"
 
-Sudhir did not say no. "You could. Then think about what happens next. The `tickets` subscription doesn't care about seat maps, but now big messages sit in the same namespace as our drop-day traffic. A handler fails and the broker sends 14 MB again, ten times. And next year the stadium's map is 40 MB. The broker is the post van, not the warehouse."
+Arjun did not say no. "You could. Then think about what happens next. The `tickets` subscription doesn't care about seat maps, but now big messages sit in the same namespace as our drop-day traffic. A handler fails and the broker sends 14 MB again, ten times. And next year the stadium's map is 40 MB. The broker is the post van, not the warehouse."
 
-**The choice.** The team moved seat maps to Blob Storage. They used the valet-key upload, a version in each file name, and Event Grid's `BlobCreated` event as the claim check. Rupali joined in, because she had her own problem.
+**The choice.** The team moved seat maps to Blob Storage. They used the valet-key upload, a version in each file name, and Event Grid's `BlobCreated` event as the claim check. Pooja joined in, because she had her own problem.
 
 The mobile app had been downloading the full seat map, which was painful on a phone at a crowded station. The tile function gave her small files, one per section, cached at Front Door.
 
@@ -1231,7 +1231,7 @@ The mobile app had been downloading the full seat map, which was painful on a ph
 
 The 14 MB file crosses the network three times in total, each time by a service that needs it. Not one byte of it goes through Service Bus or `catalogue-api`.
 
-Ujwala's comment in the review: "So the fix was to stop posting the sofa and post the address instead."
+Sunita's comment in the review: "So the fix was to stop posting the sofa and post the address instead."
 
 **In other industries:** most insurance and claims systems send a "document uploaded" message with a link, while the scanned PDFs stay in storage. Video platforms do the same. The upload goes to storage, and only a "new video at this address" message starts the processing.
 
@@ -1306,7 +1306,7 @@ These are the traps teams fall into with these four patterns. Check your design 
 
 ## Check yourself
 
-**1. Pournima says, "A saga is just a distributed transaction with extra steps." What is the key difference?**
+**1. Neha says, "A saga is just a distributed transaction with extra steps." What is the key difference?**
 
 <details><summary>Answer</summary>
 
@@ -1331,7 +1331,7 @@ When the relay restarts, it sends the same message again, because the row still 
 And `tickets-worker` keeps an inbox of handled message ids and skips any it has already processed. The second one is the real guarantee.
 </details>
 
-**4. Milind wants live seat availability cached for 30 seconds to reduce database load during a drop. What do you tell him?**
+**4. Mohan wants live seat availability cached for 30 seconds to reduce database load during a drop. What do you tell him?**
 
 <details><summary>Answer</summary>
 
@@ -1361,7 +1361,7 @@ If it is, confirm as normal. If it is not, the saga runs the refund path and tel
 
 </details>
 
-**7. `catalogue-api` serves 400 hot event keys, each read hundreds of times a second during a drop. Milind wants the price-band TTL cut from 60 seconds to 10. Roughly how many extra database reads a second does that cost at most, and is it worth it?**
+**7. `catalogue-api` serves 400 hot event keys, each read hundreds of times a second during a drop. Mohan wants the price-band TTL cut from 60 seconds to 10. Roughly how many extra database reads a second does that cost at most, and is it worth it?**
 
 <details><summary>Answer</summary>
 

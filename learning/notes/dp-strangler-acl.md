@@ -65,30 +65,30 @@ Four places in NexusCommerce's code turn LedgerPro's status into an enum (a fixe
 - The "invoices" tab in the supplier portal shows a red error box to every supplier.
 - The night job that chases late payers never runs.
 
-By noon, **1,140 invoices** are stuck. Kailash Gupta is the integration engineer who owns everything about LedgerPro. He is on the phone with the vendor's support in another time zone, reading XML aloud.
+By noon, **1,140 invoices** are stuck. Vivek is the integration engineer who owns everything about LedgerPro. He is on the phone with the vendor's support in another time zone, reading XML aloud.
 
-"What does `7Y` mean?" asks Darshan Rane.
+"What does `7Y` mean?" asks Amit.
 
-"Posted, waiting for e-invoice clearance," says Kailash, after forty minutes on hold. "It is new. It is for the tax office's clearance system. It is in a patch note that we never received."
+"Posted, waiting for e-invoice clearance," says Vivek, after forty minutes on hold. "It is new. It is for the tax office's clearance system. It is in a patch note that we never received."
 
 ### How deep does it go?
 
-That afternoon, you ask Ritesh Dutta, the junior developer, to search the code for `"7Z"`, LedgerPro's most common status. He comes back looking worried.
+That afternoon, you ask Rohan, the junior developer, to search the code for `"7Z"`, LedgerPro's most common status. He comes back looking worried.
 
 "Twenty-three files. Orders, Credit, Invoicing, the supplier portal, two reports. And `CustomerCode` is a `char(3)` column in three different databases."
 
 It is worse than code. LedgerPro's model has become NexusCommerce's own language:
 
 - **Status codes.** `7Z` means "posted, but tax must be calculated again before the invoice is released". Developers say "it is in 7Z" in daily meetings.
-- **Customer codes.** Every buyer has a three-letter LedgerPro code, given by hand by the finance team. Trisha's chain is `TRH`. Last quarter, a typing mistake (`THR`, a garden-centre buyer) sent a credit note to the wrong company. There are 17,576 possible three-letter codes, and NexusCommerce already uses 10,800 of them.
+- **Customer codes.** Every buyer has a three-letter LedgerPro code, given by hand by the finance team. Mary's chain is `TRH`. Last quarter, a typing mistake (`THR`, a garden-centre buyer) sent a credit note to the wrong company. There are 17,576 possible three-letter codes, and NexusCommerce already uses 10,800 of them.
 - **Formats.** Dates arrive as `DDMMYY`. Amounts arrive as ten-digit text with two **implied** decimal places (no decimal point is written), so `0001234500` means 12,345.00. Text arrives in the Windows-1252 character set, and nothing says so.
 - **Behaviour.** A credit note (a document that reduces a bill) can be raised only against a **posted** invoice. Invoice numbers start a new series at the end of the year.
 
-Then there is Ritesh's bug from last month. He built "release credit when the invoice is paid". The wiki said `7Z` meant "posted".
+Then there is Rohan's bug from last month. He built "release credit when the invoice is paid". The wiki said `7Z` meant "posted".
 
-He read "posted" as "paid", which was reasonable. So the handler released credit holds on invoices that were posted but **not paid**. For a short time, Trisha's chain had more than double its usual weekly credit. Lavanya Kamath found it in a weekly review.
+He read "posted" as "paid", which was reasonable. So the handler released credit holds on invoices that were posted but **not paid**. For a short time, Mary's chain had more than double its usual weekly credit. Divya found it in a weekly review.
 
-Ritesh said sorry in the review meeting. Vaibhav Kulshreshtha, the CTO, stopped him.
+Rohan said sorry in the review meeting. Vikram, the CTO, stopped him.
 
 "That was not your mistake. It was ours. We let a vendor's internal code become our language. Then we were surprised when someone read it wrongly."
 
@@ -100,21 +100,21 @@ In year 1, a separate team spent **nine months** writing invoicing again from ze
 
 These included credit notes on part-paid invoices, the year-end renumbering, three tax rules for EU suppliers, and a rounding rule nobody could explain. Meanwhile, LedgerPro kept changing under them. The project was stopped. The branch still exists, 4,000 commits behind `main`.
 
-"Never again," says Vaibhav. "No all-at-once switch. Whatever we do must give value in weeks, not quarters."
+"Never again," says Vikram. "No all-at-once switch. Whatever we do must give value in weeks, not quarters."
 
-Himani Ranade, the CFO, adds the rules that matter to her:
+Seema, the CFO, adds the rules that matter to her:
 
 "Two things cannot change. The auditors need invoice numbers **with no gaps** in each series. And the general ledger must **close every month**. Today LedgerPro does both. Whatever replaces it must do both, every month, including the months in the middle of the move."
 
-Lavanya speaks for the business side:
+Divya speaks for the business side:
 
 "In our language, an invoice is **Draft, Issued, Held, Part-paid, Paid, Disputed** or **Voided**. Nobody at NexusCommerce says '7Z'. Only our code does."
 
-Kailash puts his hand up.
+Vivek puts his hand up.
 
 "For four years I have been the human anti-corruption layer for LedgerPro. Every question about a status code comes to me. Let's turn that layer into software. And let's take invoicing away from LedgerPro one piece at a time."
 
-Vaibhav agrees. "Kailash leads."
+Vikram agrees. "Vivek leads."
 
 ```mermaid
 flowchart LR
@@ -231,7 +231,7 @@ The hardest part of the strangler is not routing. The old system **still needs d
 | Payments on `NX-` invoices | New Invoicing service | None, except journals | Built in, plus ledger journals |
 | General ledger | LedgerPro, until a later decision | Everything posts **into** it | Journals through the ACL |
 
-> **Aha!** This table answers both of Himani's rules. **Numbers with no gaps**: there are two series, each without gaps, each owned by exactly one system. Are two series side by side acceptable? That is a question for your auditors and tax rules, not for engineers. NexusCommerce's auditors agreed in writing before the first cohort moved.
+> **Aha!** This table answers both of Seema's rules. **Numbers with no gaps**: there are two series, each without gaps, each owned by exactly one system. Are two series side by side acceptable? That is a question for your auditors and tax rules, not for engineers. NexusCommerce's auditors agreed in writing before the first cohort moved.
 >
 > **A ledger that closes every month**: every new invoice posts its journal into LedgerPro, so the ledger stays complete all the time.
 
@@ -316,7 +316,7 @@ stateDiagram-v2
 | **Never finishing** | The last 10% costs more than the first 90% | Track "% strangled". Decide on purpose what never moves |
 | **Cost of parallel run** | Double computing, double calls, people reading differences | Check a sample. Compare with results you already have |
 
-**Knowing when to stop.** After a year, Kailash's dashboard shows invoicing is 94% strangled. What is left is LedgerPro's **fixed-asset register** (a list of long-term items the company owns). Two people in finance use it once a quarter.
+**Knowing when to stop.** After a year, Vivek's dashboard shows invoicing is 94% strangled. What is left is LedgerPro's **fixed-asset register** (a list of long-term items the company owns). Two people in finance use it once a quarter.
 
 Moving it would take a quarter of engineering time. Keeping it costs a small ACL endpoint and part of the LedgerPro licence. The decision is not "finish what we started".
 
@@ -590,8 +590,8 @@ Three things make this flow safe:
 
 What did the parallel run find? In the first week, **3.1%** of drafts were different. The top three causes:
 
-1. **Rounding.** LedgerPro rounds tax **for each line**, with halves rounded away from zero. The new engine rounded the **invoice total**, using banker's rounding (halves go to the even number). Lavanya checked the contracts: buyers have signed for rounding per line. The new engine changed.
-2. **Due dates.** Some buyers are on "end of month plus 30 days" terms. For them, LedgerPro treats an invoice dated on the **last day** of a month as part of the **next** month. Nobody had written that down. Himani's team confirmed that buyers depend on it.
+1. **Rounding.** LedgerPro rounds tax **for each line**, with halves rounded away from zero. The new engine rounded the **invoice total**, using banker's rounding (halves go to the even number). Divya checked the contracts: buyers have signed for rounding per line. The new engine changed.
+2. **Due dates.** Some buyers are on "end of month plus 30 days" terms. For them, LedgerPro treats an invoice dated on the **last day** of a month as part of the **next** month. Nobody had written that down. Seema's team confirmed that buyers depend on it.
 3. **EU reverse charge** (the buyer pays the tax). For three EU suppliers, LedgerPro adds a zero-rated reverse-charge tax line that the new engine had left out.
 
 > **Aha!** Each of those differences was a **business rule that nobody had written down**. Invoicing 2.0 had found some of them over nine months by reading LedgerPro's behaviour by hand. The parallel run found them in a week, from real traffic, with numbers. A parallel run is a tool to **discover requirements**, not only a safety net.
@@ -956,7 +956,7 @@ The feature management APIs have changed between major versions (variant flags, 
 ```json
 {
   "id": "Invoicing.NativeEngine",
-  "description": "Owner: Kailash Gupta. Remove when cohort 4 has drained. Routes new invoice drafts to the native engine.",
+  "description": "Owner: Vivek. Remove when cohort 4 has drained. Routes new invoice drafts to the native engine.",
   "enabled": true,
   "conditions": {
     "client_filters": [
@@ -967,7 +967,7 @@ The feature management APIs have changed between major versions (variant flags, 
             "Users": [ "buyer-staff-test-01", "buyer-staff-test-02" ],
             "Groups": [],
             "DefaultRolloutPercentage": 10,
-            "Exclusion": { "Users": [ "buyer-trisha-chain" ], "Groups": [] }
+            "Exclusion": { "Users": [ "buyer-mary-chain" ], "Groups": [] }
           }
         }
       }
@@ -976,7 +976,7 @@ The feature management APIs have changed between major versions (variant flags, 
 }
 ```
 
-Trisha's chain is clearly **left out** until cohort 4, however the percentage changes. The biggest customer is never in a random group by accident.
+Mary's chain is clearly **left out** until cohort 4, however the percentage changes. The biggest customer is never in a random group by accident.
 
 > 🔗 **Deep dive:** Feature flags with App Configuration, targeting and flag debt are in [Services · Ch 9 — Feature flags, the remote control for your code](#services-deployments/h-strategy-5-feature-flags-the-remote-control-for-your-code). External configuration as a pattern, with its limits, is in this track's [Chapter 12](#dp-ops-security).
 
@@ -994,7 +994,7 @@ traces
 
 Use it with the `invoice_parallel_run.cases` counter to get a **difference rate** (cases with a difference, divided by all cases). NexusCommerce's rule to move a cohort from **Shadowed** to **Pilot**: a difference rate below 0.1% for two weeks.
 
-Also, every remaining group of differences is fixed, or signed off by Lavanya (for business rules) or Himani's team (for money).
+Also, every remaining group of differences is fixed, or signed off by Divya (for business rules) or Seema's team (for money).
 
 **The exact Azure parts:**
 
@@ -1055,7 +1055,7 @@ mindmap
 
 **The steps in plain English:**
 
-1. **Write your own model first**, in the shared business language. Lavanya's list: Draft, Issued, Held, Part-paid, Paid, Disputed, Voided. Plus one Lavanya did not need but engineering does: **NeedsReview**.
+1. **Write your own model first**, in the shared business language. Divya's list: Draft, Issued, Held, Part-paid, Paid, Disputed, Voided. Plus one Divya did not need but engineering does: **NeedsReview**.
 2. **Define the port** (interface) your domain needs, in those words (this is `IInvoiceEngine` and the ACL client behind `LedgerProInvoiceEngine`).
 3. **Build the adapter**: one place that speaks SOAP, handles text encoding, finds errors hidden in successful replies, and sets time limits and retries.
 4. **Build the translator as data plus code**: make a **mapping table** for codes (status, tax, customer). People who know what the codes mean check it. Add small, tested functions for formats.
@@ -1075,7 +1075,7 @@ flowchart LR
     TR --> AD["Adapter<br/>SOAP, encoding, errors"]
   end
   AD -->|"VPN"| LP["LedgerPro<br/>SOAP service"]
-  TR -.->|"unmapped code"| AI["Application Insights<br/>alert to Kailash"]
+  TR -.->|"unmapped code"| AI["Application Insights<br/>alert to Vivek"]
 ```
 
 Here is one read going through it, step by step in time:
@@ -1100,7 +1100,7 @@ sequenceDiagram
     Fac-->>Dom: Held, reason ClearancePending
 ```
 
-With the ACL in place, the next update brought `8Q`. Nothing crashed. Twelve invoices showed as **Needs review** in the finance queue, and an alert reached Kailash. He checked the meaning with the vendor and added one row to the mapping table. It took twenty minutes, with no deployment.
+With the ACL in place, the next update brought `8Q`. Nothing crashed. Twelve invoices showed as **Needs review** in the finance queue, and an alert reached Vivek. He checked the meaning with the vendor and added one row to the mapping table. It took twenty minutes, with no deployment.
 
 > 🔗 **Deep dive:** Bounded contexts and context maps are in this track's [Chapter 2](#dp-modular-monolith-ddd). There the ACL is one of the named relationships, next to conformist, shared kernel and open host service. The ACL while taking a service out of a monolith is introduced in [Services · Ch 2 — Step 4: the Strangler Fig pattern](#services-breaking-monolith/h-step-4-the-strangler-fig-pattern). The tolerant-reader habit (ignore what you do not need) that keeps translators strong is in [Messaging · Ch 10 — The tolerant reader](#messaging-schemas/h-the-tolerant-reader).
 
@@ -1126,7 +1126,7 @@ With the ACL in place, the next update brought `8Q`. Nothing crashed. Twelve inv
 
 | Concern | Where it breaks | Mitigation |
 |---|---|---|
-| **The ACL becomes a second legacy** | Business rules slip into "translation". The ACL gets its own database, its own odd behaviour and its own Kailash | Translate, do not decide. Rules live in the domain. The ACL has an end date |
+| **The ACL becomes a second legacy** | Business rules slip into "translation". The ACL gets its own database, its own odd behaviour and its own Vivek | Translate, do not decide. Rules live in the domain. The ACL has an end date |
 | **Shared by everyone** | Six consumers with different needs turn it into an enterprise service bus (one big shared middle layer) | The ACL belongs to the context that **uses** it. Others build their own, or use your domain events |
 | **Details get lost** | Your model drops differences the old system had (`7Z` and `7Y` are both "Held") | Keep the raw code and reason next to the translated status, for audit |
 | **Mappings go out of date** | The vendor changes meanings, and the table does not know | Unknown means review, not a crash. Patch notes become a ticket. Each mapping records who confirmed it |
@@ -1141,7 +1141,7 @@ With the ACL in place, the next update brought `8Q`. Nothing crashed. Twelve inv
 - Changing a mapping needs a meeting.
 - Nobody can say when the ACL will be deleted.
 
-The cure is a short set of rules, agreed at the start: **the ACL translates and adapts. It never decides. The Invoicing context owns it. It is deleted when LedgerPro is.** Kailash put these rules at the top of the repository's README.
+The cure is a short set of rules, agreed at the start: **the ACL translates and adapts. It never decides. The Invoicing context owns it. It is deleted when LedgerPro is.** Vivek put these rules at the top of the repository's README.
 
 > **Boundary check:** An ACL protects **your model from theirs**. When it starts making business decisions, it no longer protects your model. It becomes a second, hidden copy of it.
 
@@ -1211,7 +1211,7 @@ CREATE TABLE acl.LedgerProStatusMap (
 );
 
 INSERT acl.LedgerProStatusMap (LegacyCode, DomainStatus, HoldReason, PlainEnglish, ConfirmedBy, SincePatch) VALUES
- ('1A', 'Draft',         'None',             N'Entered, not yet posted',                         N'Kailash Gupta, vendor ticket', 'base'),
+ ('1A', 'Draft',         'None',             N'Entered, not yet posted',                         N'Vivek, vendor ticket', 'base'),
  ('3C', 'Issued',        'None',             N'Posted and released to the customer',             N'Finance team',                 'base'),
  ('7Z', 'Held',          'TaxRecalculation', N'Posted; tax must be recalculated before release', N'Finance team',                 'base'),
  ('7Y', 'Held',          'ClearancePending', N'Posted; awaiting e-invoice clearance',            N'Vendor patch notes',           '11.4'),
@@ -1694,7 +1694,7 @@ These stories show migrations that went wrong, and why.
 >
 > **Lesson:** a strangler that writes into the old system's tables is not strangling anything. It is two systems sharing one body, and the older one has tricks you have not found yet.
 
-> **Production war story:** **The parallel run that broke month-end.** The first comparison worker did not trust the draft it was given. To be "fair", it asked LedgerPro for a **new** draft before comparing. It sampled 100% during the month-end close. That doubled the SOAP traffic to LedgerPro just when finance was posting thousands of journals. LedgerPro ran out of sessions, calls timed out, and finance closed a day late. Himani was not happy. **Fix:** the worker compares with the LedgerPro result the main path already got. Sampling dropped to 10%. The parallel run now pauses by itself in the last two business days of the month. **Lesson:** a parallel run must add load only to the **new** system. If it calls the old one twice, it is a load test you did not plan.
+> **Production war story:** **The parallel run that broke month-end.** The first comparison worker did not trust the draft it was given. To be "fair", it asked LedgerPro for a **new** draft before comparing. It sampled 100% during the month-end close. That doubled the SOAP traffic to LedgerPro just when finance was posting thousands of journals. LedgerPro ran out of sessions, calls timed out, and finance closed a day late. Seema was not happy. **Fix:** the worker compares with the LedgerPro result the main path already got. Sampling dropped to 10%. The parallel run now pauses by itself in the last two business days of the month. **Lesson:** a parallel run must add load only to the **new** system. If it calls the old one twice, it is a load test you did not plan.
 
 > **Production war story:** **The rewrite that threw away the bug fixes.** This one is a well-known public story, not a NexusCommerce one. In April 2000, Joel Spolsky wrote the essay "Things You Should Never Do, Part I". It argued that Netscape's decision to rewrite its browser from zero was a disaster for its business.
 >

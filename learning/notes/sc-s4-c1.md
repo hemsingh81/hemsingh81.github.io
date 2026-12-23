@@ -76,13 +76,13 @@ These are the people you'll follow in the Tvara season.
 
 | Name | Role | Defining trait |
 |---|---|---|
-| **Shankar Agarwal** | CEO and co-founder, used to trade on the trading floor | Loud, friendly, impatient. Rings a brass bell from the old trading floor for good news. *"On the floor, we would already have shouted about it."* |
-| **Sahana Sundaram** | CTO and co-founder | Built the MVP (first simple version). Calm. Admits her shortcuts. Her whiteboard question becomes the season's main question: *"Who decides the order?"* |
-| **Hari Iyengar** | Staff Engineer (very senior engineer), used to work on very fast trading systems | Joined three weeks ago. Quiet humour, exact. *"Latency is a distribution, not a number."* He means delay has a range of values. Times his tea breaks in microseconds. |
-| **Kumud Patil** | Junior Developer | Keeps asking "why?" until people feel uncomfortable, and is usually right. Keeps a paper notebook, the **Why Book**. It has fourteen pages so far. |
-| **Naveen Naidu** | On-call SRE (keeps the site running) | Speaks without showing emotion. *"Timestamps or it didn't happen."* He calls his pager "the brick". When someone blames the clocks, he says: "It's never the clocks." |
-| **Nirmala Chawla** | Chief Compliance Officer (checks that the company follows the rules) | Exact, never in a hurry, and carries a red pen. *"If I can't explain it to the regulator in one paragraph, we can't ship it."* |
-| **Bhavesh Mehta** | Head of Dhara Liquidity, a market-making firm (it always offers to buy and sell) | Arrives at the end of this chapter. Charming, and very demanding about microseconds. *"Your p99 is my spread."* He means your delay costs him money. |
+| **Rajesh** | CEO and co-founder, used to trade on the trading floor | Loud, friendly, impatient. Rings a brass bell from the old trading floor for good news. *"On the floor, we would already have shouted about it."* |
+| **Meera** | CTO and co-founder | Built the MVP (first simple version). Calm. Admits her shortcuts. Her whiteboard question becomes the season's main question: *"Who decides the order?"* |
+| **Arjun** | Staff Engineer (very senior engineer), used to work on very fast trading systems | Joined three weeks ago. Quiet humour, exact. *"Latency is a distribution, not a number."* He means delay has a range of values. Times his tea breaks in microseconds. |
+| **Neha** | Junior Developer | Keeps asking "why?" until people feel uncomfortable, and is usually right. Keeps a paper notebook, the **Why Book**. It has fourteen pages so far. |
+| **Suresh** | On-call SRE (keeps the site running) | Speaks without showing emotion. *"Timestamps or it didn't happen."* He calls his pager "the brick". When someone blames the clocks, he says: "It's never the clocks." |
+| **Rekha** | Chief Compliance Officer (checks that the company follows the rules) | Exact, never in a hurry, and carries a red pen. *"If I can't explain it to the regulator in one paragraph, we can't ship it."* |
+| **John** | Head of Dhara Liquidity, a market-making firm (it always offers to buy and sell) | Arrives at the end of this chapter. Charming, and very demanding about microseconds. *"Your p99 is my spread."* He means your delay costs him money. |
 
 ## 1 · The scene and the scale numbers
 
@@ -90,13 +90,13 @@ It's a Tuesday morning and a news channel is on. Note how small the exchange sti
 
 **Year 1, Month 2. Tuesday, 11:02 IST. A co-working space in Bandra-Kurla Complex, Mumbai.**
 
-A business TV channel is on with no sound. Next to it is Tvara's only dashboard. The brass bell sits on Shankar's desk. It is clean and has not been rung. Tvara has been live for seven weeks. It lists 40 small-cap stocks from 09:15 to 15:30. On a good day it matches 9,000 orders.
+A business TV channel is on with no sound. Next to it is Tvara's only dashboard. The brass bell sits on Rajesh's desk. It is clean and has not been rung. Tvara has been live for seven weeks. It lists 40 small-cap stocks from 09:15 to 15:30. On a good day it matches 9,000 orders.
 
-Hari has been in the job for three weeks. He holds a printout of `MatchService.java` and a pencil. He has circled one line twice and has not said why.
+Arjun has been in the job for three weeks. He holds a printout of `MatchService.java` and a pencil. He has circled one line twice and has not said why.
 
 At 11:02:00 the stock price display changes colour. **Kesar Agro wins a large state government order for cold-storage units.** KESARAGRO is a quiet small-cap stock. It usually gets one order every five seconds. Thirty seconds later, the order-rate graph shoots straight up.
 
-"Huh," says Naveen. For Naveen, this means something is very wrong.
+"Huh," says Suresh. For Suresh, this means something is very wrong.
 
 | Metric | Value |
 |---|---|
@@ -125,13 +125,13 @@ One number matters most: **7 order messages a second**.
 
 So lack of capacity is not today's problem. All the traffic of the venue, 0.4 Mbit/s, would fit through a home internet connection.
 
-The business goal: get through the first big news day without problems. Shankar has spent a month trying to win over a market-making firm, Dhara Liquidity. A fair order book on a busy day could bring them in.
+The business goal: get through the first big news day without problems. Rajesh has spent a month trying to win over a market-making firm, Dhara Liquidity. A fair order book on a busy day could bring them in.
 
 ## 2 · The architecture before it breaks
 
 This shows the first design and the path of one order through it.
 
-Sahana built the MVP in eleven weeks. It is a sensible design for one order a second. It is what you would expect from someone who spent six years building order-management systems for brokers.
+Meera built the MVP in eleven weeks. It is a sensible design for one order a second. It is what you would expect from someone who spent six years building order-management systems for brokers.
 
 ```mermaid
 flowchart LR
@@ -193,7 +193,7 @@ News breaks and orders pour in. You'll see the mistake, the timeline and the war
 
 ### The mistake
 
-Sahana wrote the matcher in week two of the build. She copied the style of the order-management code she knew:
+Meera wrote the matcher in week two of the build. She copied the style of the order-management code she knew:
 
 - one transaction per order;
 - a thread pool to handle more orders;
@@ -226,12 +226,12 @@ One thing went *right*: both buyers got the price ₹212.00, which is better tha
 | 11:04:30 | Database CPU is 78%. Heaviest query: the quote (price) endpoint, which adds up the best prices. |
 | 11:06:15 | Order confirmation p99 is 1.1 s. Customers complain in the support chat that the app keeps loading. |
 | 11:09:30 | A seller emails: "I sold 500. Your app says I sold 1,000 and I'm short 500. Explain." ("Short" means the seller owes shares.) |
-| 11:10:05 | Nirmala forwards it to Sahana with one line: "How many more?" |
-| 11:11:20 | **Alert** from the hourly position check (how many shares each account holds): `PositionNegative: account 10442 KESARAGRO -500`. Sent to Naveen's pager. |
-| 11:12:00 | Kumud's query to compare records finds 9 orders where fills are more than the quantity. |
-| 11:13:45 | Shankar walks in: "Are we selling shares that don't exist?" |
+| 11:10:05 | Rekha forwards it to Meera with one line: "How many more?" |
+| 11:11:20 | **Alert** from the hourly position check (how many shares each account holds): `PositionNegative: account 10442 KESARAGRO -500`. Sent to Suresh's pager. |
+| 11:12:00 | Neha's query to compare records finds 9 orders where fills are more than the quantity. |
+| 11:13:45 | Rajesh walks in: "Are we selling shares that don't exist?" |
 | 11:14:10 | Second alert: `PositionNegative` count is 6. Order confirmation p99 is 2.4 s. |
-| 11:16:30 | Someone suggests clock skew (two clocks showing different times) between the two VMs. Hari: "Check chrony (the time-sync tool), but I don't think time can create shares." |
+| 11:16:30 | Someone suggests clock skew (two clocks showing different times) between the two VMs. Arjun: "Check chrony (the time-sync tool), but I don't think time can create shares." |
 | 11:19:00 | Trading in KESARAGRO is stopped with a feature flag (an on/off switch in code). Total so far: 23 double fills, 11,400 extra shares. |
 | 11:31:00 | Hotfix (quick fix) 1: the match thread pool is set to one thread. |
 | 12:10:00 | Hotfix 2: lock the resting rows, and update only if a condition is still true. |
@@ -241,43 +241,43 @@ One thing went *right*: both buyers got the price ₹212.00, which is better tha
 ### The war room
 
 ```plaintext
-#inc-kesaragro (created 11:12 by naveen.naidu)
+#inc-kesaragro (created 11:12 by suresh)
 
 [PagerDuty] TRIGGERED  #7  tvara-positions
   PositionNegative   account=10442  symbol=KESARAGRO  position=-500
   source: hourly position check (cron, 11:11)
-  since: 11:11:20     assigned: naveen.naidu
+  since: 11:11:20     assigned: suresh
   runbook: none
 
-naveen.naidu      11:12  Incident open. I'm the incident lead. Account 10442 owes 500 KESARAGRO.
+suresh            11:12  Incident open. I'm the incident lead. Account 10442 owes 500 KESARAGRO.
                          We don't allow short selling. Either the check is wrong or the shares are.
-kumud.patil       11:12  I ran: orders where SUM(fills) > qty. 9 rows. All KESARAGRO. All resting sells.
-sahana.s          11:13  The check is right. The fills are real rows. Both buyers got 500 each.
-shankar.agarwal   11:13  Are we selling shares that don't exist?
-naveen.naidu      11:13  Yes. Right now, about one case every 40 seconds.
-shankar.agarwal   11:14  On the floor, we would already have shouted about it. Just stop KESARAGRO.
-sahana.s          11:14  We can't halt one stock. There is only a feature flag for the whole order API.
-naveen.naidu      11:14  Second alert. PositionNegative count is 6.
-nirmala.chawla    11:15  I need three numbers before 12:00: how many orders, how many shares,
+neha              11:12  I ran: orders where SUM(fills) > qty. 9 rows. All KESARAGRO. All resting sells.
+meera             11:13  The check is right. The fills are real rows. Both buyers got 500 each.
+rajesh            11:13  Are we selling shares that don't exist?
+suresh            11:13  Yes. Right now, about one case every 40 seconds.
+rajesh            11:14  On the floor, we would already have shouted about it. Just stop KESARAGRO.
+meera             11:14  We can't halt one stock. There is only a feature flag for the whole order API.
+suresh            11:14  Second alert. PositionNegative count is 6.
+rekha             11:15  I need three numbers before 12:00: how many orders, how many shares,
                          how many customers. And I need to know if it is still happening.
-hari.iyengar      11:15  It is still happening. A ten-line per-stock flag in the controller? Sahana?
-sahana.s          11:15  Do it. I'll review on your screen.
-kumud.patil       11:16  Someone in support says it could be clock skew between VM-1 and VM-2?
+arjun             11:15  It is still happening. A ten-line per-stock flag in the controller? Meera?
+meera             11:15  Do it. I'll review on your screen.
+neha              11:16  Someone in support says it could be clock skew between VM-1 and VM-2?
                          Priority uses created_at, and the VMs set that time.
-naveen.naidu      11:16  It's never the clocks.
-hari.iyengar      11:16  Check chrony anyway. But I don't think time can create shares.
-naveen.naidu      11:18  chrony on VM-2: +3.8 ms, only one time server. Noted. Not closing this yet.
-hari.iyengar      11:19  Stock flag is deployed. KESARAGRO rejects new orders. Its book is frozen.
-kumud.patil       11:20  Final count from the query: 23 orders, 11,400 extra shares, 23 sellers.
-naveen.naidu      11:20  So we made new shares. The shareholders did not agree to this.
-shankar.agarwal   11:21  Not funny. (It's a bit funny.) What do I tell the seller who emailed?
-nirmala.chawla    11:21  Nothing yet. I'll write to all 23 after we decide about the buyers.
-sahana.s          11:24  It's the matcher. Two threads read the same resting order and both wrote
+suresh            11:16  It's never the clocks.
+arjun             11:16  Check chrony anyway. But I don't think time can create shares.
+suresh            11:18  chrony on VM-2: +3.8 ms, only one time server. Noted. Not closing this yet.
+arjun             11:19  Stock flag is deployed. KESARAGRO rejects new orders. Its book is frozen.
+neha              11:20  Final count from the query: 23 orders, 11,400 extra shares, 23 sellers.
+suresh            11:20  So we made new shares. The shareholders did not agree to this.
+rajesh            11:21  Not funny. (It's a bit funny.) What do I tell the seller who emailed?
+rekha             11:21  Nothing yet. I'll write to all 23 after we decide about the buyers.
+meera             11:24  It's the matcher. Two threads read the same resting order and both wrote
                          filled_qty=500. I wrote it in week two. I'll own the fix.
-hari.iyengar      11:24  The system allowed it. Let's prove it properly before we change code.
+arjun             11:24  The system allowed it. Let's prove it properly before we change code.
 ```
 
-Shankar did not ring the brass bell on his desk.
+Rajesh did not ring the brass bell on his desk.
 
 ## 4 · Live debugging
 
@@ -285,11 +285,11 @@ The team wants to prove how it happened before changing anything. Every idea get
 
 **Reconciliation** means comparing two sets of records to find where they disagree.
 
-**11:25. Hari takes the big screen.** "We prove how it happened before we change anything. Every idea gets a number."
+**11:25. Arjun takes the big screen.** "We prove how it happened before we change anything. Every idea gets a number."
 
 ### Step 1 · Reconciliation: how big is it?
 
-Kumud's query compares the quantity of each resting order with the total of its fills.
+Neha's query compares the quantity of each resting order with the total of its fills.
 
 ```sql
 SELECT o.id, o.account_id, o.qty, SUM(f.qty) AS filled, SUM(f.qty) - o.qty AS excess
@@ -317,7 +317,7 @@ There are 23 resting sell orders, all KESARAGRO. Together they were filled 11,40
 
 ### Step 2 · Overlapping transactions in the database log
 
-In week one, Sahana had set `log_statement = 'all'` (log every database command). At 9,000 orders a day it costs nothing. The start of each log line shows the transaction's temporary ID and, once it writes, its real ID.
+In week one, Meera had set `log_statement = 'all'` (log every database command). At 9,000 orders a day it costs nothing. The start of each log line shows the transaction's temporary ID and, once it writes, its real ID.
 
 ```plaintext
 $ grep -E '88123|4418823|4418826' postgresql-Tue.log
@@ -338,9 +338,9 @@ Transactions 4418823 and 4418826 both read S-88123 before either one wrote it.
 - The second `UPDATE` did wait for the first one's row lock.
 - Then it checked `WHERE id = 88123` again, found it still true, and applied `filled_qty = 500`.
 
-The database stopped the two writes from mixing. But it could not stop a write whose *value* came from an old read. This is the classic lost update. Hari shows the [isolation-levels page](#db-concurrency/h-isolation-levels-and-the-anomalies-they-allow) for ten seconds and moves on.
+The database stopped the two writes from mixing. But it could not stop a write whose *value* came from an old read. This is the classic lost update. Arjun shows the [isolation-levels page](#db-concurrency/h-isolation-levels-and-the-anomalies-they-allow) for ten seconds and moves on.
 
-> **Wait, why this?** *"Why not just add `SELECT … FOR UPDATE` on the resting orders and keep eight threads? That's the standard fix for a lost update."* — Kumud
+> **Wait, why this?** *"Why not just add `SELECT … FOR UPDATE` on the resting orders and keep eight threads? That's the standard fix for a lost update."* — Neha
 >
 > **Reasoning and trade-offs:**
 > - **It does stop the double fill.** The second transaction waits, reads the new `filled_qty`, and finds nothing left. That is why it is in Phase A.
@@ -351,7 +351,7 @@ The database stopped the two writes from mixing. But it could not stop a write w
 
 ### Step 3 · What the threads were doing
 
-Naveen's thread dump (a list of what each thread is doing) from VM-1 at 11:14:
+Suresh's thread dump (a list of what each thread is doing) from VM-1 at 11:14:
 
 ```plaintext
 $ jstack 2231 | grep -A3 'match-exec'
@@ -399,15 +399,15 @@ sequenceDiagram
 
 ### Step 5 · Code review
 
-Sahana shows `MatchService.java` on the screen. Hari puts his printout next to it, with `repo.save(rest)` circled twice. "Three lines," she says. "Read without a lock, add in Java, write a fixed value. It's the same as a shop overselling its stock. I just didn't think of a resting order as stock."
+Meera shows `MatchService.java` on the screen. Arjun puts his printout next to it, with `repo.save(rest)` circled twice. "Three lines," she says. "Read without a lock, add in Java, write a fixed value. It's the same as a shop overselling its stock. I just didn't think of a resting order as stock."
 
-"It *is* stock," Hari says. "It's the seller's shares."
+"It *is* stock," Arjun says. "It's the seller's shares."
 
-Kumud writes that down. Page 14 of the Why Book: *"A resting order is stock. Who is allowed to reduce it?"*
+Neha writes that down. Page 14 of the Why Book: *"A resting order is stock. Who is allowed to reduce it?"*
 
 ### Red herring: clock skew
 
-Support's idea was reasonable. Priority came from `created_at`, which two different clocks set. Naveen checked it, because checking is easier than arguing.
+Support's idea was reasonable. Priority came from `created_at`, which two different clocks set. Suresh checked it, because checking is easier than arguing.
 
 ```plaintext
 $ ssh vm-2 chronyc tracking
@@ -429,17 +429,17 @@ VM-2 was **3.8 ms fast**. It got the time from only one time server, every 17 mi
 2. **A wrong clock can change the order, but it can't create shares.** It can make B-90412 look earlier than B-90411. It can't make 500 shares fill twice. Step 1 shows that shares were created, not that orders were ranked wrongly.
 3. **In the 6 races across two VMs, the gaps were 5–9 ms.** That is larger than the clock difference. Their `created_at` order also matched the arrival log of the load balancer (the server that shares out traffic).
 
-**The clocks were not the cause.** Naveen fixed chrony anyway: three time servers and more frequent checks. Hari added a line to the post-mortem (the written review after an incident) that will matter all season:
+**The clocks were not the cause.** Suresh fixed chrony anyway: three time servers and more frequent checks. Arjun added a line to the post-mortem (the written review after an incident) that will matter all season:
 
 - Even good NTP (the usual time-sync method) is only accurate to tens of microseconds.
 - PTP with hardware timestamping (a more exact method) is accurate to a few. These are Red Hat's published expected limits.
 - Timestamps are for reports and regulators. **They can never decide who was first.**
 
-"It's never the clocks," Naveen said, and closed the ticket. He was right.
+"It's never the clocks," Suresh said, and closed the ticket. He was right.
 
 ### The root cause
 
-At 12:40 Sahana wrote this on the whiteboard: **"Two match threads could read the same resting order without a lock and both write a fixed `filled_qty`."** Hari added: **"Thread scheduling and two clocks decided the order of arrival, not the venue."**
+At 12:40 Meera wrote this on the whiteboard: **"Two match threads could read the same resting order without a lock and both write a fixed `filled_qty`."** Arjun added: **"Thread scheduling and two clocks decided the order of arrival, not the venue."**
 
 | Cause | Double fills | Share |
 |---|---|---|
@@ -475,7 +475,7 @@ Phase A limits the harm. Phase B answers one question: who decides the order?
 | 12:10 | Lock resting rows in `id` order. Update by adding to the value, only if a condition holds, and check the row count | Deadlock risk if any code locks in another order. Still not fair and can't be replayed |
 | 13:00 | A job runs the Step 1 query every minute to compare records. It alerts on any row | Finds over-fills. Does not stop them |
 | 13:45 | KESARAGRO starts again, with a single-threaded matcher | Confirmation p99 is back to 700 ms. It is still slow because price requests still load the database |
-| 14:30 | Buy 11,400 shares; send letters to sellers and buyers; tell the regulator (Nirmala) | ₹2.17 lakh loss. The regulator now has a file with Tvara's name on it |
+| 14:30 | Buy 11,400 shares; send letters to sellers and buyers; tell the regulator (Rekha) | ₹2.17 lakh loss. The regulator now has a file with Tvara's name on it |
 | 15:00 | chrony fixed on both VMs: three time servers, `maxpoll 6` | No side effect. But the clocks were not the bug |
 
 This is the 12:10 hotfix. It is small and correct, but it is still not the final answer.
@@ -499,7 +499,7 @@ The every-minute check job is like a smoke alarm. It warns you, but it does not 
 
 ### Phase B · The permanent fix
 
-Hari asked for two weeks and a whiteboard. At the top, Sahana wrote the question she had been asking herself since 11:24: **"Who decides the order?"** Under it the team listed the MVP's answers. They were the thread scheduler, PostgreSQL's lock manager, two VM clocks and an ORM (a library that maps code objects to database rows).
+Arjun asked for two weeks and a whiteboard. At the top, Meera wrote the question she had been asking herself since 11:24: **"Who decides the order?"** Under it the team listed the MVP's answers. They were the thread scheduler, PostgreSQL's lock manager, two VM clocks and an ORM (a library that maps code objects to database rows).
 
 Four things were deciding, and nobody had chosen any of them.
 
@@ -574,13 +574,13 @@ void onNew(Input in) {
 }
 ```
 
-The line marked "limit never crossed" is the first half of a promise. Shankar will soon say this promise on television: **no fill is ever worse than the order's limit**. The loop stops at the first price level beyond the limit.
+The line marked "limit never crossed" is the first half of a promise. Rajesh will soon say this promise on television: **no fill is ever worse than the order's limit**. The loop stops at the first price level beyond the limit.
 
 It fills at the *resting* price, so if a cheaper sell order is waiting, you pay the cheaper price.
 
 The second half is **no fill from a stale book** (an old copy of the book). It is now true by design: there is one copy of each book, and one thread changes it.
 
-Trade IDs are `seq × 16 + n`. They are unique, always calculated the same way, and the same on replay. The book uses Java objects, boxing (wrapping numbers in objects) and a `TreeMap`. Hari approved it with a note: *"Fine at 50 orders a second. We'll optimise when it matters."* Remember that sentence.
+Trade IDs are `seq × 16 + n`. They are unique, always calculated the same way, and the same on replay. The book uses Java objects, boxing (wrapping numbers in objects) and a `TreeMap`. Arjun approved it with a note: *"Fine at 50 orders a second. We'll optimise when it matters."* Remember that sentence.
 
 **4. Outputs and `tvara-post`.** The engine writes ACK (order accepted), FILL, CANCELLED and REJECT events into an output journal. `tvara-post` reads them and writes them to PostgreSQL. It does this idempotently (safe to repeat):
 
@@ -597,7 +597,7 @@ PostgreSQL becomes a **projection**: a copy of the engine's decisions that you c
 
 Repeated rows hit `ON CONFLICT DO NOTHING` and are ignored. Matching no longer happens in the database, so matching can't go wrong there.
 
-> **Wait, why this?** *"One thread? We just had eight, and they were slow. Now you want fewer?"* — Shankar
+> **Wait, why this?** *"One thread? We just had eight, and they were slow. Now you want fewer?"* — Rajesh
 >
 > **Reasoning and trade-offs:**
 > - **Matching was not what made the eight threads slow.** The 35 ms was spent on trips to the database and waiting for locks. Comparing prices and reducing quantities takes only microseconds.
@@ -627,7 +627,7 @@ The Aeron cluster tutorial (Aeron is a messaging library) lists the usual ways t
 - read config files;
 - loop over a `HashMap`.
 
-Kumud adds rule checks to the job without being asked: no over-fill, no fill worse than the incoming order's limit, and no fill on a halted stock.
+Neha adds rule checks to the job without being asked: no over-fill, no fill worse than the incoming order's limit, and no fill on a halted stock.
 
 ### The architecture after the fix
 
@@ -687,7 +687,7 @@ The team asks about sequence numbers, journals and databases.
 
 ### Q1. Why a sequence number instead of the timestamp? We already have `created_at`.
 
-*Asked by Kumud.*
+*Asked by Neha.*
 
 **Reasoning and trade-offs:** A timestamp answers "what time did this clock think it was?" A sequence number answers "in what order did the venue accept these?" Priority needs the second answer.
 
@@ -700,18 +700,18 @@ Timestamps are still best for their real purpose: trade reports, regulatory reco
 
 ### Q2. Why write the journal before matching? Isn't it faster to match first and log afterwards?
 
-*Asked by Nirmala.*
+*Asked by Rekha.*
 
 **Reasoning and trade-offs:** Suppose you match first and crash before logging. The venue has told someone "you're filled", but has no permanent record of why. You can't rebuild the book or prove the fill.
 
 - If you journal first, every confirmed fill can be traced to a saved input.
 - LMAX described the same method: save and copy inputs before the business logic sees them.
-- The cost is up to 1 ms of waiting for the group's `fsync`. That is most of the 1.8 ms p50, and Nirmala calls it cheap.
+- The cost is up to 1 ms of waiting for the group's `fsync`. That is most of the 1.8 ms p50, and Rekha calls it cheap.
 - Matching first is better only where losing the last few inputs in a crash does not matter, such as simulations and test environments.
 
 ### Q3. Why build a matching engine at all? Why not buy a commercial one?
 
-*Asked by Shankar.*
+*Asked by Rajesh.*
 
 **Reasoning and trade-offs:** Buying is a serious option. A bought engine has already passed certification (official approval) and survived bad days at other venues. You also get a vendor to call.
 
@@ -721,11 +721,11 @@ The costs:
 - slower changes, because every new order type depends on the vendor's plan;
 - you still build sequencing, journals, replay, risk, market data and after-trade work around it.
 
-Tvara builds its own because the engine *is* its product, and it has Hari. Buying is better when launching quickly and certification matter more than control. For many venues, they do.
+Tvara builds its own because the engine *is* its product, and it has Arjun. Buying is better when launching quickly and certification matter more than control. For many venues, they do.
 
 ### Q4. If PostgreSQL caused the problem, why keep it at all?
 
-*Asked by Sahana, who chose it and wanted the case against it.*
+*Asked by Meera, who chose it and wanted the case against it.*
 
 **Reasoning and trade-offs:** PostgreSQL did exactly what its documentation says. The mistake was to use it as the matcher. That job needs one writer per book and decisions in microseconds.
 
@@ -740,9 +740,9 @@ Weeks of quiet follow. Then a new kind of pressure appears.
 
 **Seven weeks later. A Monday, 16:10.**
 
-Match v2 has run for 22 trading days. Every replay has matched, and the check job has not alerted once. Nirmala is a little surprised: 19 of the 23 sellers wrote back to thank her for the explanation.
+Match v2 has run for 22 trading days. Every replay has matched, and the check job has not alerted once. Rekha is a little surprised: 19 of the 23 sellers wrote back to thank her for the explanation.
 
-Kumud is reading the one dashboard that nobody looks at.
+Neha is reading the one dashboard that nobody looks at.
 
 ```plaintext
 QUOTES API · 7-day view
@@ -756,17 +756,17 @@ Price requests are up 46% in a week. Every request is a `GROUP BY price` query (
 
 Then the bell rings.
 
-Nobody in the office has heard it before. Shankar is holding the brass bell over his head like a prize.
+Nobody in the office has heard it before. Rajesh is holding the brass bell over his head like a prize.
 
-"Dhara Liquidity," he announces. "**Bhavesh Mehta** signed this morning. From next month they make markets in all forty symbols. Buy and sell prices, all day, with a small gap between them." He rings it again. "And the cricket-season advert campaign is booked. Television. Ten cities. I have the slogan."
+"Dhara Liquidity," he announces. "**John** signed this morning. From next month they make markets in all forty symbols. Buy and sell prices, all day, with a small gap between them." He rings it again. "And the cricket-season advert campaign is booked. Television. Ten cities. I have the slogan."
 
 He turns his laptop around. White text on orange: **"Your price. Not a paisa worse."**
 
-Hari reads it twice. "That is half of the zero-slippage promise: no fill worse than your limit. (Slippage means getting a worse price than you expected.) The other half is no fill from a stale book. We keep that inside the engine. Whether the customer's *screen* is out of date is a different problem."
+Arjun reads it twice. "That is half of the zero-slippage promise: no fill worse than your limit. (Slippage means getting a worse price than you expected.) The other half is no fill from a stale book. We keep that inside the engine. Whether the customer's *screen* is out of date is a different problem."
 
-Nirmala has been listening from the door. She takes the cap off her red pen. "We'll need to define 'worse'," she says, "in one paragraph, before the first advert is shown."
+Rekha has been listening from the door. She takes the cap off her red pen. "We'll need to define 'worse'," she says, "in one paragraph, before the first advert is shown."
 
-Kumud looks at the price request panel again. A market maker will send prices for forty stocks. There will be adverts on television in ten cities. Every new customer's app will ask for prices every ten seconds, and every request is a database query. She turns to a new page.
+Neha looks at the price request panel again. A market maker will send prices for forty stocks. There will be adverts on television in ten cities. Every new customer's app will ask for prices every ten seconds, and every request is a database query. She turns to a new page.
 
 **→ Next: [Chapter 2 · The Slow Reader](#sc-s4-c2)**
 

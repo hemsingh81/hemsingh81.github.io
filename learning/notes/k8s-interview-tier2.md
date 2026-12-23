@@ -131,7 +131,7 @@ At 02:07 on a Saturday, during the nightly price import, the autoscaler tried to
 
 **The Cilium extras:** with Azure CNI Powered by Cilium (GA, generally available), you get eBPF service routing, Cilium network policy and better scale for large sets of policies. **ACNS** (Advanced Container Networking Services) is a **paid** add-on on top.
 
-It gives views of traffic flow, **egress filtering by domain name (FQDN)** (Cilium only) and **L7 (HTTP level) policy**. Do not buy ACNS by default. Buy it when Shekhar needs a rule like "the `checkout` namespace may only call `api.payments.example` on 443".
+It gives views of traffic flow, **egress filtering by domain name (FQDN)** (Cilium only) and **L7 (HTTP level) policy**. Do not buy ACNS by default. Buy it when Sanjay needs a rule like "the `checkout` namespace may only call `api.payments.example` on 443".
 
 > 🔗 **Deep dive:** [Chapter 4](#k8s-networking) follows every packet path. VNet design, hub-and-spoke and outgoing traffic through Azure Firewall are in [Azure: hub-and-spoke](#az-hub-spoke/h-cidr-planning-and-ipam-the-decision-you-can-t-undo).
 
@@ -219,7 +219,7 @@ flowchart TB
 2. **Surge nodes count.** During an upgrade with `max-surge` of a few nodes per pool, you need those IPs **at the same time** as the old nodes.
 3. Separate subnets for internal load balancers, AGC and private endpoints, so one user cannot take all the space from another.
 4. Pod and service ranges come from a **reserved, never-routed** range, written down in the IPAM (IP address records). Then a later network connection never clashes.
-5. Govind owns the IPAM sheet. No cluster is created without an entry.
+5. Manoj owns the IPAM sheet. No cluster is created without an entry.
 
 > 🔗 **Deep dive:** IPAM, hub-and-spoke and the "subnet with no addresses left" crisis are in [Azure: CIDR planning and IPAM](#az-hub-spoke/h-cidr-planning-and-ipam-the-decision-you-can-t-undo). Recovering many AKS spokes with no addresses left is in [Azure Q50](#az-interview-tier3/h-q50-aethercorp-s-aks-spokes-have-run-out-of-ip-addresses-and-the-ranges-overlap-with-leeds-recover-without-a-rebuild-weekend).
 
@@ -647,7 +647,7 @@ flowchart LR
   GW --> SV
 ```
 
-The plan that Sarita ran:
+The plan that Ritu ran:
 
 | Week | Step | Detail |
 |---|---|---|
@@ -695,7 +695,7 @@ Tonight, move that hostname's weight back to NGINX in Front Door (seconds, no de
 
 **Interviewer follow-up:** *The CTO asks why you can't just keep NGINX a few more months. What do you say?*
 
-**Answer:** Mahesh gets a clear statement of risk, not a lecture: "Our internet-facing proxy no longer gets security patches. The open-source project stopped in March, and AKS stopped on 30 November. Any new CVE stays open until we finish. The migration takes five weeks with no downtime, because we run both paths and move traffic at Front Door. Until then, we protect ourselves with the Front Door WAF in prevention mode. We also block direct access to the NGINX load balancer." He can decide with this, because the cost of waiting is stated.
+**Answer:** Vikram gets a clear statement of risk, not a lecture: "Our internet-facing proxy no longer gets security patches. The open-source project stopped in March, and AKS stopped on 30 November. Any new CVE stays open until we finish. The migration takes five weeks with no downtime, because we run both paths and move traffic at Front Door. Until then, we protect ourselves with the Front Door WAF in prevention mode. We also block direct access to the NGINX load balancer." He can decide with this, because the cost of waiting is stated.
 
 ---
 
@@ -759,7 +759,7 @@ flowchart LR
 
 The fix is the usual one for this timing race: a `preStop` delay, and readiness that starts failing before shutdown. Then the pod keeps serving while it is being removed. Check the ALB Controller logs for delays in sending settings, and the AGC backend health metrics.
 
-**Interviewer follow-up:** *Shekhar wants a WAF in front of `checkout`. Front Door already has one. Do you add AGC's WAF?*
+**Interviewer follow-up:** *Sanjay wants a WAF in front of `checkout`. Front Door already has one. Do you add AGC's WAF?*
 
 **Answer:** Only if something can reach `checkout` without going through Front Door, or a compliance area needs a WAF in the region. First, prove the bypass is closed: the origin accepts only Front Door's traffic (a Private Link origin, or a check of the `X-Azure-FDID` header plus service tags).
 
@@ -805,7 +805,7 @@ sequenceDiagram
 
 The certificate expired at midnight going into a Saturday. The web shop used a different certificate that renewed itself, so it kept working. The mobile apps failed with TLS errors.
 
-Indira was paged at 07:42. Mobile traffic recovered at 10:22, after someone bought and uploaded a new certificate by hand. That was about 7.5 hours of partial outage, with an illustrative £60,000 of lost and delayed orders. Nobody was careless. The system depended on someone remembering.
+Kiran was paged at 07:42. Mobile traffic recovered at 10:22, after someone bought and uploaded a new certificate by hand. That was about 7.5 hours of partial outage, with an illustrative £60,000 of lost and delayed orders. Nobody was careless. The system depended on someone remembering.
 
 The fix:
 
@@ -1118,7 +1118,7 @@ Roll out default-deny (block everything) **one namespace at a time**:
 
 **Full answer:**
 
-**Shekhar's month-7 security test:** `image-resizer` is a `catalog` worker that reads supplier photos it cannot trust. The testers started with a shell (command line) in it, as if a library bug had been exploited. From there they could reach `checkout-api`'s admin port and a Redis with no password in the `platform` namespace. They could also reach IMDS, which gave them a token for the kubelet identity.
+**Sanjay's month-7 security test:** `image-resizer` is a `catalog` worker that reads supplier photos it cannot trust. The testers started with a shell (command line) in it, as if a library bug had been exploited. From there they could reach `checkout-api`'s admin port and a Redis with no password in the `platform` namespace. They could also reach IMDS, which gave them a token for the kubelet identity.
 
 Nobody had made a mistake. The cluster was simply running with the default settings.
 
@@ -1204,7 +1204,7 @@ Or roll back the `default-deny` policy in that namespace only. Afterwards, check
 
 This is why two weeks of logs is better than two days.
 
-**Interviewer follow-up:** *How do you prove to Shekhar that `loyalty` can't reach `checkout-api`?*
+**Interviewer follow-up:** *How do you prove to Sanjay that `loyalty` can't reach `checkout-api`?*
 
 **Answer:** Test it, do not argue about it. Run a temporary pod in `loyalty` and `curl` `checkout-api.checkout:80`. It must time out.
 
@@ -1240,7 +1240,7 @@ flowchart LR
 | baseline | No privileged, no host namespaces, no `hostPath`, limited capabilities | A temporary step |
 | restricted | Non-root, `allowPrivilegeEscalation: false`, drop `ALL`, `seccompProfile: RuntimeDefault` | `basket`, `catalog`, `checkout`, `loyalty` |
 
-**Shekhar's month-7 finding:** 23 of about 140 workloads ran as root, and 4 were privileged. The 4 included:
+**Sanjay's month-7 finding:** 23 of about 140 workloads ran as root, and 4 were privileged. The 4 included:
 
 - a vendor log sender DaemonSet with the node's root filesystem mounted;
 - a debug tool someone had left behind;
@@ -1323,7 +1323,7 @@ Either way:
 
 **Full answer:**
 
-**Shekhar's month-7 finding:** the Entra group `sg-cloudcart-engineers` (all 40 engineers) had `cluster-admin`, and local accounts were still on. So eleven laptops had a kubeconfig from `az aks get-credentials --admin`, which gives the **local cluster-admin** certificate. This certificate:
+**Sanjay's month-7 finding:** the Entra group `sg-cloudcart-engineers` (all 40 engineers) had `cluster-admin`, and local accounts were still on. So eleven laptops had a kubeconfig from `az aks get-credentials --admin`, which gives the **local cluster-admin** certificate. This certificate:
 
 - is not tied to a person;
 - cannot be removed for one user;
@@ -1361,7 +1361,7 @@ CloudCart's model:
 | Squad developers | Read in their namespace; `pods/log`, `pods/portforward` | Entra group bound to a namespace Role |
 | Squad leads | The above plus `rollout restart` | Separate group |
 | Platform team | Read on the cluster; write through GitOps only | Entra group |
-| On-call (Indira's rota) | Namespace admin, on request for 4 hours | PIM-eligible group |
+| On-call (Kiran's rota) | Namespace admin, on request for 4 hours | PIM-eligible group |
 | Break-glass (emergency) | Cluster admin | PIM with approval, alert when turned on |
 | CI and GitOps | Its own limited identity | Workload ID, never a human account |
 
@@ -1398,7 +1398,7 @@ roleRef:
 - Giving rights to single people instead of groups.
 - "We can't remove cluster-admin; developers need to debug." (They need logs, events and port-forward, which a namespace role gives.)
 
-**Interviewer follow-up:** *At 3 a.m. during an incident, Indira can't `exec` into a `checkout` pod: Forbidden. The incident is live. What's the right move?*
+**Interviewer follow-up:** *At 3 a.m. during an incident, Kiran can't `exec` into a `checkout` pod: Forbidden. The incident is live. What's the right move?*
 
 **Answer:** Use the planned path. She turns on her PIM-eligible on-call role for `checkout`. This takes a minute, is logged, and she carries on.
 
@@ -1836,7 +1836,7 @@ az k8s-configuration flux create -g rg-cloudcart-prod-uks -c aks-cloudcart-prod-
 - "GitOps means we store YAML in Git." (The loop that applies it is the point.)
 - Every developer able to push straight to `main` of the platform repository.
 
-**Interviewer follow-up:** *At 3 a.m. Indira scales `checkout-api` to 20 replicas by hand for an incident, and a minute later it's back to 6. What happened, and what should the process be?*
+**Interviewer follow-up:** *At 3 a.m. Kiran scales `checkout-api` to 20 replicas by hand for an incident, and a minute later it's back to 6. What happened, and what should the process be?*
 
 **Answer:** Flux undid the manual change. That is its job. If the HPA owns the replica count, the manifest should not set `replicas` at all.
 

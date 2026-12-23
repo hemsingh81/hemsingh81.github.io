@@ -28,7 +28,7 @@ New to Angular? Read [the QuickCart frontend story](#ng-story) first. Upgrading 
 
 Use this table when you read old code. It shows what to write instead today.
 
-The left column is what you find in most real code, such as Tarun's launch-month prototype and NorthStar's Angular 8 portal. Legacy means old. The right column is what you write today.
+The left column is what you find in most real code, such as Amit's launch-month prototype and NorthStar's Angular 8 portal. Legacy means old. The right column is what you write today.
 
 | Legacy | Modern (Angular 22) | What changes for you | Chapter |
 |---|---|---|---|
@@ -755,7 +755,7 @@ These short rules cover most daily choices.
 30. **First use a monorepo with boundaries. Use micro-frontends only when teams really need different release times** ([Ch 15](#ng-micro-frontends)).
 31. **Build once, deploy everywhere.** Put values that differ by environment in runtime config. Never put secrets in the bundle ([Ch 16](#ng-azure-deploy)).
 32. **Upgrade one major version at a time, with `ng update`.** Read the update guide before each step ([Ch 17](#ng-migration)).
-33. **Measure real users, not only Lighthouse.** Test scores on your laptop say little about Asha's phone ([Ch 12](#ng-ssr), [Ch 16](#ng-azure-deploy)).
+33. **Measure real users, not only Lighthouse.** Test scores on your laptop say little about Radha's phone ([Ch 12](#ng-ssr), [Ch 16](#ng-azure-deploy)).
 
 ## Folder structure blueprint
 

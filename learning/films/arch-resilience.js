@@ -31,7 +31,7 @@
           ${d.phone("ph", 556, 256, d.g("us", 0, 0, `<rect x="-42" y="-34" width="84" height="66" rx="10" fill="#dff5e3"/>${d.text(0, -6, "Is it", { size: 21, w: 800 })}${d.text(0, 21, "us?", { size: 21, w: 800 })}`, { c: "h" }), { s: 0.9, c: "h" })}
           ${d.g("mil", 446, 182, `<clipPath id="res-mil"><circle r="40"/></clipPath><circle r="40" fill="#fdf3e4"/><g clip-path="url(#res-mil)">${d.person("", 0, 36, { ...T.milind.face, s: 0.52 })}</g><circle r="40" fill="none" stroke="#7c7a3e" stroke-width="4"/>`, { c: "h" })}`,
         lines: [
-          { say: "The tickets for the big cricket final went on sale at ten. Rajendra wants breakfast.", do: (s) => { s.show("clock"); s.cam(300, 200, 1.04); } },
+          { say: "The tickets for the big cricket final went on sale at ten. Suresh wants breakfast.", do: (s) => { s.show("clock"); s.cam(300, 200, 1.04); } },
           { by: "milind", say: "Fans say the site is frozen. Even the seat map. Is it us?", gap: 0.7, do: (s) => { s.cam(360, 220, 1.06); s.show("ph", "us", "mil"); } },
           { by: "rajendra", say: "I don't know. Nothing is broken. Everything is just waiting.", do: (s) => { s.cam(); s.show("wait"); } },
           { say: "His bread is waiting, too. It's already cold.", gap: 0.8, do: (s) => { s.cam(411, 240, 1.4); s.hide("steam"); } },

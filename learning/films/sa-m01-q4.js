@@ -22,7 +22,7 @@
         ] },
       { name: "The question", draw: (d) => interview(d, `${d.g("lunch", 430, 300, `<g transform="scale(.85)">${steel}<g data-id="ref" class="h">${paper(d, "Refill at home")}</g></g><g data-id="hands"><ellipse cx="-68" cy="18" rx="11" ry="14" fill="#b67a4c"/><ellipse cx="68" cy="18" rx="11" ry="14" fill="#b67a4c"/></g>`)}${d.sign("fail", 220, 52, ["Payments failed:", "4 minutes"], { fill: "#22303c", ink: "#ffd54a", size: 22 })}`),
         lines: [
-          { say: "Tanay has an interview today. His lunch is a bit nervous too.", gap: 0.8, do: (s) => { s.look("tanay", 1.3); s.on("lunch", "shake"); } },
+          { say: "Rohan has an interview today. His lunch is a bit nervous too.", gap: 0.8, do: (s) => { s.look("tanay", 1.3); s.on("lunch", "shake"); } },
           { by: "madhavi", say: "Every night, a bank swaps its test copy into production. After one swap, payments fail for four minutes. Why?", cap: "Every night, a bank swaps its test copy into production. After one swap, payments fail for 4 minutes. Why?", gap: 0.8, do: (s) => { s.off("lunch", "shake"); s.cam(260, 190, 1.12); s.show("fail"); } },
           { by: "tanay", say: "May I put down my lunch first?", gap: 0.8, do: (s) => { s.hide("fail"); s.cam(330, 250, 1.3); s.hide("hands"); s.move("lunch", -110, 40); s.show("ref"); } },
         ] },
@@ -93,7 +93,7 @@
         lines: [
           { by: "tanay", say: "Settings travel with the app, so I make every address sticky.", gap: 0.5, do: (s) => s.show("l1") },
           { by: "tanay", say: "The warm-up must check that the app is right, not only awake.", gap: 0.5, do: (s) => s.show("l2") },
-          { say: "And Tanay's label is now glued to the table. The table can be refilled at home.", gap: 0.8, do: (s) => { s.show("l3"); s.move("bx", 0, -130); s.move("tag", 0, 58); } },
+          { say: "And Rohan's label is now glued to the table. The table can be refilled at home.", gap: 0.8, do: (s) => { s.show("l3"); s.move("bx", 0, -130); s.move("tag", 0, 58); } },
           { say: "That's the story in three minutes. The full answer is on the page.", gap: 0.4, do: (s) => s.cam() },
         ] },
     ] };

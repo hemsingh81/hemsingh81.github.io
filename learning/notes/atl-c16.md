@@ -79,7 +79,7 @@ These words help you talk to a data team without fear.
 
 It's three weeks before Diwali, the festival of lights. In the repair shop downstairs, somebody puts small lamps on a bicycle.
 
-Mandakini Tripathi, finance head of Bazaar Bharat, has brought two lanterns. They're made of green paper, and each has the shape of a parrot. She puts them on the table. A small sensor sees Nachiket's hand.
+Linda, finance head of Bazaar Bharat, has brought two lanterns. They're made of green paper, and each has the shape of a parrot. She puts them on the table. A small sensor sees Rohan's hand.
 
 "*Happy Diwali! Welcome!*" says the first parrot.
 
@@ -87,9 +87,9 @@ Mandakini Tripathi, finance head of Bazaar Bharat, has brought two lanterns. The
 
 Everybody looks at the second parrot.
 
-"It's made for shop doors," says Mandakini. "Two factories make it. Each one recorded the sentence itself." She closes her eyes for a moment. "We've bought 49,200 of them. But that isn't why I'm here. Or perhaps it is."
+"It's made for shop doors," says Linda. "Two factories make it. Each one recorded the sentence itself." She closes her eyes for a moment. "We've bought 49,200 of them. But that isn't why I'm here. Or perhaps it is."
 
-"What's the question?" asks Gargi.
+"What's the question?" asks Sunita.
 
 "How much did we sell on Tuesday?"
 
@@ -113,15 +113,15 @@ These are the numbers behind the two numbers.
 | Shops with a weak line | 22. They send their bills when the line is good |
 | Parrot lanterns ordered | 4,100 a day × 12 festival days = 49,200 |
 
-"Eight bills a second," says Dhananjay softly. "My phone could do that. This isn't a big data problem."
+"Eight bills a second," says Manoj softly. "My phone could do that. This isn't a big data problem."
 
-"Then what is it?" asks Mandakini.
+"Then what is it?" asks Linda.
 
-"A big *word* problem," says Lopamudra. She takes out her name tags. "Who owns the word 'sales'?"
+"A big *word* problem," says Nisha. She takes out her name tags. "Who owns the word 'sales'?"
 
 Nobody answers. The first parrot says welcome.
 
-Maitreyi turns the wishes into tests.
+Shweta turns the wishes into tests.
 
 | When… | the system must… | measured by… |
 |---|---|---|
@@ -138,7 +138,7 @@ Maitreyi turns the wishes into tests.
 
 ## 2 · The shape, drawn slowly
 
-"Forget the parrots for ten minutes," says Gargi. The second parrot says goodbye.
+"Forget the parrots for ten minutes," says Sunita. The second parrot says goodbye.
 
 She draws the shape that data teams often call a **lakehouse**. The name sounds like a holiday. It means: the cheap storage of a *lake*, with the order of a *warehouse*. The important part in her drawing isn't the storage, though. It's that there's only one road.
 
@@ -261,7 +261,7 @@ This is the week, hour by hour.
 | 10:00 | First meeting about Tuesday |
 | Thursday 15:00 | Third meeting. Somebody proposes the average |
 | Friday 09:00 | The factories say: all parrots are painted in your green. We can't take them back |
-| Friday 10:15 | Mandakini at Naksha House |
+| Friday 10:15 | Linda at Naksha House |
 | Monday 19 October | Four lorries arrive. There's room for 30,000 parrots. The rest go to the meeting room |
 
 Each parrot has a sensor. When one of them speaks, the next one sees something move.
@@ -273,22 +273,22 @@ On Friday at noon, the two teams join the same call. They've worked on the same 
 ```plaintext
 #tuesday                                                    Friday
 
-mandakini.t   12:01  one question. how much did we sell on tuesday
-nachiket.p    12:02  the wall is a stream so it's newer! streams are the future
-dhananjay.r   12:02  the future is 7.7 million rupees too high
-maitreyi.j    12:03  or finance is too low. how will we know?
-lopamudra.b   12:06  I've put a tag on each screen: "who made you?"
-lopamudra.b   12:07  both say net sales. two owners. they've never met in code
-tukaram.s     12:09  is a cancelled bill a sale?
-mandakini.t   12:09  of course not!
-tukaram.s     12:10  the wall thinks it is
-nachiket.p    12:14  so finance is right. good. done. lunch?
-lopamudra.b   12:15  wait. 22 shops sent bills on wednesday at nine
-lopamudra.b   12:16  the night job runs at two. it never looked back
-mandakini.t   12:17  you're saying that MY number is wrong too?
-lopamudra.b   12:19  tuesday was 5.46. nobody has that number. not one screen
-gargi.v       12:20  two parrots. two recordings. one sentence
-mandakini.t   12:21  please don't make them move
+linda         12:01  one question. how much did we sell on tuesday
+rohan         12:02  the wall is a stream so it's newer! streams are the future
+manoj         12:02  the future is 7.7 million rupees too high
+shweta        12:03  or finance is too low. how will we know?
+nisha         12:06  I've put a tag on each screen: "who made you?"
+nisha         12:07  both say net sales. two owners. they've never met in code
+suresh        12:09  is a cancelled bill a sale?
+linda         12:09  of course not!
+suresh        12:10  the wall thinks it is
+rohan         12:14  so finance is right. good. done. lunch?
+nisha         12:15  wait. 22 shops sent bills on wednesday at nine
+nisha         12:16  the night job runs at two. it never looked back
+linda         12:17  you're saying that MY number is wrong too?
+nisha         12:19  tuesday was 5.46. nobody has that number. not one screen
+sunita        12:20  two parrots. two recordings. one sentence
+linda         12:21  please don't make them move
 ```
 
 ### You decide
@@ -313,7 +313,7 @@ Choose first, then open the box.
 
 ## 4 · Finding the cause
 
-Lopamudra doesn't start with 342,000 bills. She starts with one.
+Nisha doesn't start with 342,000 bills. She starts with one.
 
 ### Step 1 · Follow one small bill
 
@@ -388,7 +388,7 @@ void OnBillLine(BillLine m)
 
 ### Step 4 · Read the history of one rule
 
-Maitreyi asks both code stores the same thing: who changed the sales rule, and when?
+Shweta asks both code stores the same thing: who changed the sales rule, and when?
 
 ```plaintext
 rule changes in 18 months             night job   live counter
@@ -405,9 +405,9 @@ Five changes never arrived on the other side. Not one of them was forgotten by a
 
 ### Red herring: "The live system counts some messages twice"
 
-This was Nachiket's theory, and he had proof. In the log of Tuesday there were 212 bill lines with the same number twice. Streams really do that: a message can come again when an answer is lost.
+This was Rohan's theory, and he had proof. In the log of Tuesday there were 212 bill lines with the same number twice. Streams really do that: a message can come again when an answer is lost.
 
-So Lopamudra counted what happened to those 212. The line `seen.Add` stopped every one. She also replayed Tuesday without doubles, and got 6.11 again. The doubles were real, and they changed nothing. The [delivery chapter](#messaging-delivery) shows why every stream needs that line.
+So Nisha counted what happened to those 212. The line `seen.Add` stopped every one. She also replayed Tuesday without doubles, and got 6.11 again. The doubles were real, and they changed nothing. The [delivery chapter](#messaging-delivery) shows why every stream needs that line.
 
 ### The root cause
 
@@ -435,14 +435,14 @@ All of this is done by Monday morning.
 |---|---|
 | The wall gets a new title: "Bills so far today. Returns and cancelled bills not taken off" | A long title, and some sad faces. The records look smaller now |
 | Orders use only the finance number, and the buying system blocks the wall as a source | Orders go out at 10:00, not at 08:50 |
-| The night job builds the last seven days again, every night | Old days can change. Mandakini must explain this to the auditors |
+| The night job builds the last seven days again, every night | Old days can change. Linda must explain this to the auditors |
 | Each number shows its state: open or closed | People ask "why is Tuesday open?" for a week |
 
 After the first run, the finance page shows ₹5.46 crore for Tuesday. It's the first time that anybody sees the true number.
 
 ### Phase B · Change the shape
 
-Lopamudra leads this part. It has six steps.
+Nisha leads this part. It has six steps.
 
 **1. One front door, with a promise.** Every shop sends the same events, and both sides sign a **data contract**. It isn't a legal paper. It's a file that a machine can check.
 
@@ -525,7 +525,7 @@ A replay needs the same care. It writes old days into a new table first, and fin
 ```yaml
 # metrics/net_sales.yaml
 metric: net_sales
-owner: Mandakini Tripathi, finance          # one person, not a team name
+owner: Linda, finance                       # one person, not a team name
 means: "What customers paid for what they kept. Returns and cancelled bills are out."
 source: gold_net_sales.net_rupees
 by: [shop_day, shop, item]
@@ -534,7 +534,7 @@ not_the_same_as:
   bills_so_far: "a live count for shelves, never for orders"
 ```
 
-The last lines are Lopamudra's favourite. A good definition also says what the number is *not*.
+The last lines are Nisha's favourite. A good definition also says what the number is *not*.
 
 **5. A live count that knows its place.** The shops still need to see an empty shelf in seconds. So `bills_so_far` stays, with its own name and colour. It reads the same front door. It counts and does nothing else, and it has no rupees on it.
 
@@ -657,39 +657,39 @@ What changes: the watermark is long, about 20 days, and money depends on it. So 
 
 **A Thursday in November, 17:30. Naksha House.**
 
-The festival is over. In the meeting room of Bazaar Bharat, there are still 6,000 parrots. The others went to school fairs, at half price. Mandakini has written the loss into the books herself, in the correct month.
+The festival is over. In the meeting room of Bazaar Bharat, there are still 6,000 parrots. The others went to school fairs, at half price. Linda has written the loss into the books herself, in the correct month.
 
-She has brought one parrot for the team. Tukaram has opened it with his smallest screwdriver.
+She has brought one parrot for the team. Suresh has opened it with his smallest screwdriver.
 
 "The factory took *one* recording this time," she says. "Both factories. One file."
 
 "*Happy Diwali! Welcome!*" says the parrot.
 
-"And if the sentence changes?" asks Gargi.
+"And if the sentence changes?" asks Sunita.
 
 "Then it changes in one place. And before you ask: yes, it has an owner. Me."
 
-Lopamudra hangs a small name tag around the parrot's neck. It says: *I repeat what I'm told. Ask who told me.*
+Nisha hangs a small name tag around the parrot's neck. It says: *I repeat what I'm told. Ask who told me.*
 
-Nachiket is quiet today. On Monday he fell in love with stream engines. "I want to know something," he says. "Fresh number or exact number, which one is better? It depends…"
+Rohan is quiet today. On Monday he fell in love with stream engines. "I want to know something," he says. "Fresh number or exact number, which one is better? It depends…"
 
 The jar stands there. Somebody has put a parrot sticker on it.
 
 "It depends on what you do next," he goes on quickly. "If you fill a shelf in the next ten minutes, take the fresh one. If you pay, order or report, take the closed one. And never give both the same name."
 
-"No coin," says Dhananjay, and he sounds a little sad.
+"No coin," says Manoj, and he sounds a little sad.
 
-Gargi writes the page.
+Sunita writes the page.
 
 > **Lakehouse with one path.** Fits: many questions about the same facts, with a long memory. Costs: care for tables, patience for five minutes, and a real talk about words. One fact, one road, one rule, one name, one owner. *Two parrots may speak. Give them one recording.*
 
 She hangs the lantern above the Atlas. Each time somebody opens the book, it says welcome.
 
-At six o'clock the phone rings. A calm voice introduces herself: Shakuntala Pillai, service head of Nagrik Mitra. They help people with government forms.
+At six o'clock the phone rings. A calm voice introduces herself: Lisa, service head of Nagrik Mitra. They help people with government forms.
 
 "I've heard that you had one question with two answers," she says. "I envy you. I have one question, nine helpers, and a new answer every time."
 
-"Nine people?" asks Gargi.
+"Nine people?" asks Sunita.
 
 "Nine agents. AI agents. They're very polite to each other."
 

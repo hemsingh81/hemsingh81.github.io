@@ -60,7 +60,7 @@ This section shows red builds at a startup and a long review queue at a bank. Bo
 
 **Week 9. Monday, 10:14.**
 
-Tara notices it first. Her phone buzzes on the desk, and the CI channel fills with red crosses. Across the room, Uday is still smiling about his first payments feature.
+Ritu notices it first. Her phone buzzes on the desk, and the CI channel fills with red crosses. Across the room, Rohan is still smiling about his first payments feature.
 
 The build on `main` fails. The error is short and sure of itself:
 
@@ -70,7 +70,7 @@ src/waitlist/deposits.ts:88:31 - error TS2339:
   on type 'Refunds'.
 ```
 
-Uday Krishnan is one month into his first job. He merged the change at 09:58.
+Rohan is one month into his first job. He merged the change at 09:58.
 
 - He had asked the agent to "refund the deposit when a shopper cancels their waitlist spot, minus the processing fee".
 - The agent wrote a neat function that called `payments.refunds.createPartial(...)`.
@@ -79,25 +79,25 @@ Uday Krishnan is one month into his first job. He merged the change at 09:58.
 
 How did it pass the pull request checks? There were three holes:
 
-1. **Typecheck only ran on `main`.** In week 2, Tara had removed `tsc` (the TypeScript checker) from PR builds "to keep them under two minutes". PRs ran unit tests only.
+1. **Typecheck only ran on `main`.** In week 2, Ritu had removed `tsc` (the TypeScript checker) from PR builds "to keep them under two minutes". PRs ran unit tests only.
 2. **The test tested a mock.** The agent's unit test began with `vi.mock("../payments/client")`. It gave the mock a `createPartial` method that returned `{ status: "succeeded" }`. The test checked `expect(result).toBeDefined()`. It passed. It would still pass if you deleted the body of the function.
-3. **The review was very quick.** Chirag approved it in 40 seconds: "tests green, LGTM" (looks good to me). He had 13 other PRs waiting.
+3. **The review was very quick.** Amit approved it in 40 seconds: "tests green, LGTM" (looks good to me). He had 13 other PRs waiting.
 
-Ojas undoes the change at 11:40. Three other PRs could not move for 86 minutes because the build was red.
+Vivek undoes the change at 11:40. Three other PRs could not move for 86 minutes because the build was red.
 
-At the 11:45 stand-up (short daily meeting), Leela asks the question nobody wanted to ask. "Referrals were finished last Wednesday. Why are they not live?"
+At the 11:45 stand-up (short daily meeting), Sunita asks the question nobody wanted to ask. "Referrals were finished last Wednesday. Why are they not live?"
 
-"They're finished," Chirag says. "They're waiting for review."
+"They're finished," Amit says. "They're waiting for review."
 
-Tara shows the numbers:
+Ritu shows the numbers:
 
 - **14 open PRs**.
 - Median (middle value) wait for a first review: **2.1 days**.
 - PRs written by agents are on average **3 times** bigger than PRs written by hand.
 
-Ojas and Pranav review everything that touches payments or the API. Nupur says what they all feel: "I spend more time reviewing than building, and I still missed a fake method."
+Vivek and Vikram review everything that touches payments or the API. Pooja says what they all feel: "I spend more time reviewing than building, and I still missed a fake method."
 
-That evening Pranav sends you a message:
+That evening Vikram sends you a message:
 
 > "The agents write code faster than we can check it. They invent APIs that look real. How can the build catch this before a person has to? And how do we make the review queue shorter without everyone just clicking approve?"
 
@@ -105,7 +105,7 @@ That evening Pranav sends you a message:
 
 **Month 5. Wednesday, 16:20.**
 
-Alok Mathur is a staff engineer (a very senior engineer). He is the lead reviewer for Payments and the core platform. He opens his review queue. **47 pull requests** are waiting for him.
+Deepak is a staff engineer (a very senior engineer). He is the lead reviewer for Payments and the core platform. He opens his review queue. **47 pull requests** are waiting for him.
 
 - The agent trial grew to 120 engineers. Since then, the trial teams' PRs went from about 310 to about 520 a week. That is up about 68%. (The 300% jump comes later, with the wider rollout in [Chapter 10](#agentic-change-roi).)
 - The median time from "PR opened" to "first review" is **4.5 days**.
@@ -115,15 +115,15 @@ The third PR in his queue has been open for six days. It calls `_logger.LogSensi
 
 The fifth PR adds 11 xUnit (.NET testing tool) tests. Seven of them run the code and check nothing.
 
-In the same week, **push protection** in GitHub Advanced Security for Azure DevOps blocks a push (upload of code) from Sachin's team. An agent wrote an integration test that contains a connection string (database address and login). It has a real password. The agent copied it from a developer's local `appsettings.Development.json`.
+In the same week, **push protection** in GitHub Advanced Security for Azure DevOps blocks a push (upload of code) from Karan's team. An agent wrote an integration test that contains a connection string (database address and login). It has a real password. The agent copied it from a developer's local `appsettings.Development.json`.
 
-On Thursday, Girish Venkatesan asks the platform leads a direct question. "We bought agents to go faster. Our lead time for changes (time from starting a change to releasing it) went **up**, from six days to nine. Why?"
+On Thursday, Sandeep asks the platform leads a direct question. "We bought agents to go faster. Our lead time for changes (time from starting a change to releasing it) went **up**, from six days to nine. Why?"
 
-Madhav answers: "Because the slow step moved. Writing code is fast now. Checking it is not."
+Manoj answers: "Because the slow step moved. Writing code is fast now. Checking it is not."
 
 Rekha adds a limit before anyone gets excited about AI review: "I will not accept a model as the official approver of a change to a payments system. It can help the reviewer. It cannot be the reviewer."
 
-Shalini adds the practical limit: "Whatever you build runs in **Azure Pipelines**, on build machines with **no internet egress** (no way out to the internet). It never gets a login that can approve or merge."
+Shweta adds the practical limit: "Whatever you build runs in **Azure Pipelines**, on build machines with **no internet egress** (no way out to the internet). It never gets a login that can approve or merge."
 
 > **Aha!** When writing code becomes cheap, **checking it becomes the main job**. Time spent making the build catch mistakes saves a reviewer time on every later PR. Time spent "reviewing harder" helps only once.
 
@@ -167,16 +167,16 @@ flowchart LR
   ST -->|"green"| PR["Open PR<br/>CI runs everything again"]
 ```
 
-With this loop, Uday's `createPartial` call would have failed `tsc` four seconds after the agent wrote it. The agent would have looked up the real SDK method. Nobody would ever have seen the mistake.
+With this loop, Rohan's `createPartial` call would have failed `tsc` four seconds after the agent wrote it. The agent would have looked up the real SDK method. Nobody would ever have seen the mistake.
 
-**A real-life worked example.** Uday's change, run in both ways:
+**A real-life worked example.** Rohan's change, run in both ways:
 
 | | Week 9 as it happened | With the hook and typecheck on PRs |
 |---|---|---|
 | Invented call written | 09:40 | 09:40 |
 | First signal | 10:14, `main` turns red | 09:40 plus 4 seconds, `tsc` error sent to the agent |
 | Who sees it | The whole team, three PRs blocked | Only the agent |
-| Fix | Ojas undoes the change at 11:40 | The agent reads the SDK types and uses `create` with an `amount` |
+| Fix | Vivek undoes the change at 11:40 | The agent reads the SDK types and uses `create` with an `amount` |
 | Cost | `main` blocked for 86 minutes | One extra step by the agent |
 
 > **Boundary check:** a typecheck catches invented names only where it can see types. These all compile: an invented REST path inside a URL string, a wrong JSON field on a response with no type, or a misspelt environment variable. For those you need integration tests against something real, such as a container or the provider's sandbox (safe test system).
@@ -279,16 +279,16 @@ This test:
 4. **Measure test strength with mutation testing.** A mutation testing tool makes small changes to your code and runs your tests again. For example, it changes `>` to `>=`, replaces `true` with `false`, or deletes a line. If the tests still pass, that "mutant survived". Your tests did not really check that line. The common tools are Stryker (JavaScript, TypeScript and .NET) and PIT (Java). Full runs are slow. So run them only on changed files, each night or on PRs that touch important code. Check your tool's options for runs that only test what changed.
 5. **Reviewers read the tests first.** If the tests are right, they control what the code can do. If the tests are weak, nothing else in the change matters yet. Write this in `REVIEW.md` and in the PR template.
 
-**A real-life worked example.** After undoing the change, Ojas runs Stryker on `src/waitlist/deposits.ts` (numbers illustrative). It makes 40 mutants.
+**A real-life worked example.** After undoing the change, Vivek runs Stryker on `src/waitlist/deposits.ts` (numbers illustrative). It makes 40 mutants.
 
-- Uday's first test kills 6. It only notices when the whole function throws an error.
+- Rohan's first test kills 6. It only notices when the whole function throws an error.
 - The test-writer agent rewrites the tests from the acceptance criteria (the agreed list of what must be true). These are fee taken off, same currency, refund called once and already refunded deposit rejected. Now 37 of 40 die.
 - Two of the three survivors are **equivalent mutants** (changes that do not alter behaviour, such as swapping two separate log lines).
 - One is a real gap: nothing checked rounding when a fee ends in exactly half a cent. That gap becomes test number ten.
 
 > **Boundary check:** a high mutation score shows that the tests notice changes. It does not show that the behaviour is correct. Tests that carefully lock in a wrong business rule still kill every mutant. Mutation testing also takes many times longer than the normal tests. Use it only for changed files and important code.
 
-> **Mini-challenge:** This is the test the agent wrote for Uday's change. Name at least three problems.
+> **Mini-challenge:** This is the test the agent wrote for Rohan's change. Name at least three problems.
 >
 > ```ts
 > vi.mock("../payments/client", () => ({
@@ -326,7 +326,7 @@ AI review is good. It is also different from human review. Teams that confuse th
 | Tests that check nothing, or only test mocks | Accepting risk for regulated changes or changes that affect customers |
 | Known security patterns: SQL built from strings, secrets, missing sign-in checks | Security of business rules: who may do what, and when |
 | Checking the change against the `CLAUDE.md` and `REVIEW.md` rules | Approving the merge and owning the result |
-| Summarising a large change so the person knows where to look | Teaching the author, especially junior developers like Uday |
+| Summarising a large change so the person knows where to look | Teaching the author, especially junior developers like Rohan |
 
 Three rules make AI review helpful instead of annoying:
 
@@ -358,7 +358,7 @@ Both numbers matter. 70% precision says the findings are worth reading. 30% reca
 
 > **Boundary check:** AI review sees the change and the code it decides to read. It does not see the talk where people agreed the need. It cannot tell you that the code does the wrong thing in a correct way. With very large changes, it reads only parts. So a 2,000-line PR gets a weaker review than a 200-line one. A size limit helps the AI too.
 
-> **Mini-challenge:** Alok suggests making the Claude check **required**, so people stop ignoring it. Is this a good idea?
+> **Mini-challenge:** Deepak suggests making the Claude check **required**, so people stop ignoring it. Is this a good idea?
 
 <details><summary>Answer</summary>
 
@@ -409,7 +409,7 @@ No long-lived secret is stored in the repo. The blueprint (ready-made files) sho
 
 | Event | What the workflow does |
 |---|---|
-| Nupur opens PR #530 as a draft | Skips it: drafts are not reviewed |
+| Pooja opens PR #530 as a draft | Skips it: drafts are not reviewed |
 | She marks it ready for review | Run 1 starts |
 | She pushes a fix 90 seconds later | Run 1 is cancelled; run 2 reviews the newest commit |
 | An outside person opens a PR from a fork (their own copy) | Skips it: forks get no secrets, and their code is not trusted |
@@ -477,7 +477,7 @@ sequenceDiagram
   D->>R: human reviewer reads tests, then findings, then decides
 ```
 
-Each design choice answers one of Shalini's limits:
+Each design choice answers one of Shweta's limits:
 
 - **No internet egress.** The build machines cannot reach the public npm package store.
   - Claude Code is installed from an **Azure Artifacts feed with an npm upstream** (a company package store that copies from npm).
@@ -496,7 +496,7 @@ Each design choice answers one of Shalini's limits:
 - **Never a gate, never an approver.** The job posts comment threads with the job's own token (`System.AccessToken`). The build service identity needs "Contribute to pull requests" on the repo. The job never votes. It is an **optional** build validation policy, so a model outage does not block releases.
 - **Azure Repos ignores YAML `pr:` triggers.** PR runs are started by the build validation setting in the branch policy, not by the YAML file.
 
-> **Enterprise tip:** Bhavna's FinOps team (the team that tracks cloud cost) wanted the cost of each review for each team. The JSON from every run has a `total_cost_usd` **estimate** (at list prices; Foundry really bills in Claude Consumption Units). The pipeline saves the JSON as a build artifact (file kept with the build). A weekly query over these files gives showback (a report of who spent what) by repo. To really bill teams (chargeback), send traffic through the APIM AI gateway from [Chapter 9](#agentic-enterprise).
+> **Enterprise tip:** Seema's FinOps team (the team that tracks cloud cost) wanted the cost of each review for each team. The JSON from every run has a `total_cost_usd` **estimate** (at list prices; Foundry really bills in Claude Consumption Units). The pipeline saves the JSON as a build artifact (file kept with the build). A weekly query over these files gives showback (a report of who spent what) by repo. To really bill teams (chargeback), send traffic through the APIM AI gateway from [Chapter 9](#agentic-enterprise).
 
 **A real-life worked example.** One review of a Payments PR at ApexBank.
 
@@ -504,7 +504,7 @@ Each design choice answers one of Shalini's limits:
 - After 14 turns, the JSON comes back with three findings. One is Important: an `InsertAsync` call misses the idempotency key (ID that stops double actions) that the payments `CLAUDE.md` requires. Two are Nits.
 - The posting script opens one **active** thread and two closed ones.
 - The author adds the key and closes the thread with "fixed in the next commit".
-- Alok's review takes eleven minutes instead of forty.
+- Deepak's review takes eleven minutes instead of forty.
 
 The run's `review.json` is kept with the build as proof.
 
@@ -536,7 +536,7 @@ Agents make secret leaks more likely in three ways:
 - they **copy** real-looking values into tests and test data;
 - they **print** environment variables while debugging.
 
-Sachin's leaked connection string happened exactly this way. Protect in layers:
+Karan's leaked connection string happened exactly this way. Protect in layers:
 
 | Layer | SwiftLaunch | ApexBank |
 |---|---|---|
@@ -548,7 +548,7 @@ Sachin's leaked connection string happened exactly this way. Protect in layers:
 
 Product names here have changed. In 2025 GitHub started selling **Secret Protection** and **Code Security** separately, not as one "Advanced Security" package. The Azure DevOps product did the same. Check the current names and licences before you plan your budget.
 
-**A real-life worked example.** Sachin's connection string, one layer at a time:
+**A real-life worked example.** Karan's connection string, one layer at a time:
 
 ```mermaid
 flowchart LR
@@ -634,10 +634,10 @@ Three tries limit the cost to about **$3**. That is cheap compared with an engin
 
 | PR | Situation | What the self-heal workflow does |
 |---|---|---|
-| #541 | Has the label; a missing `await` breaks a test | Try 1 fixes it; CI turns green; Ojas approves in the morning |
+| #541 | Has the label; a missing `await` breaks a test | Try 1 fixes it; CI turns green; Vivek approves in the morning |
 | #542 | No label | Nothing |
 | #543 | Has the label, but the failure is in a flaky Playwright test | Comments "looks flaky, unrelated to this diff" and stops |
-| #544 | Has the label, already tried three times | Nothing; Chirag takes it at 09:00 |
+| #544 | Has the label, already tried three times | Nothing; Amit takes it at 09:00 |
 
 One fix, one useful comment and two cases where it quietly does nothing. This is what "with limits" looks like on a real night.
 
@@ -647,7 +647,7 @@ One fix, one useful comment and two cases where it quietly does nothing. This is
 - **A force-push resets the count.** The number of tries is stored in commit trailers, so rewriting the branch history removes it. If that matters, also record tries in a PR label or a check run that stays after a force-push.
 - **A person pushes during a try.** The bot's push then fails, or its fix is added to an older commit. The "newest commit only" rule and one-run-per-branch setting make this rare. When a push is rejected, the bot should stop, not try again.
 
-> **Mini-challenge:** Chirag suggests letting the bot also update snapshots, "because half our red builds are just old snapshots". What do you answer?
+> **Mini-challenge:** Amit suggests letting the bot also update snapshots, "because half our red builds are just old snapshots". What do you answer?
 
 <details><summary>Answer</summary>
 
@@ -725,7 +725,7 @@ The two teams have different pains, so they set up review in different ways. Loo
 
 | Aspect | What it looks like at SwiftLaunch |
 |---|---|
-| **Challenges** | Invented APIs reaching `main`; tests that test mocks; a 2-day review queue with only two reviewers for payments; a strict AI budget; one person (Tara) owns all of CI |
+| **Challenges** | Invented APIs reaching `main`; tests that test mocks; a 2-day review queue with only two reviewers for payments; a strict AI budget; one person (Ritu) owns all of CI |
 | **Available solutions** | All checks on every PR; a `PostToolUse` hook; a test-writer subagent (helper agent) and test-first working; `claude-code-action` for PR review and `@claude` mentions, or the managed Code Review product on a Team plan; `REVIEW.md`; a self-heal workflow turned on by a label; Playwright quarantine |
 | **How to choose** | Fix the feedback loop first (checks and hooks), then add AI review, then self-heal. Add self-heal only when you trust the tests, or it will chase flaky ones |
 | **Advantages** | Quick to set up (an afternoon per workflow); everything is kept in the repo; cheap per run |
@@ -736,7 +736,7 @@ The two teams have different pains, so they set up review in different ways. Loo
 
 | Aspect | What it looks like at ApexBank |
 |---|---|
-| **Challenges** | A 9-day merge time; Alok's queue of 47 PRs; no official Azure Pipelines integration; no internet egress; the model risk team refusing AI approval; secrets in tests written by agents |
+| **Challenges** | A 9-day merge time; Deepak's queue of 47 PRs; no official Azure Pipelines integration; no internet egress; the model risk team refusing AI approval; secrets in tests written by agents |
 | **Available solutions** | Headless `claude -p` in a protected pipeline template, calling Foundry with workload identity federation; structured output posted as PR comment threads for advice; push protection and code scanning for Azure DevOps; test-first with a test-writer agent; automatic fixes on a separate branch; finding and quarantining flaky tests |
 | **How to choose** | Advice only at first, everywhere. Measure the precision of AI findings for a quarter before you trust them more. Never give the reviewer identity the right to vote |
 | **Advantages** | Runs fully inside ApexBank's network and Azure tenant; one template for 1,400 repos; JSON files from each run that auditors can check; people stay the official approvers |
@@ -1608,7 +1608,7 @@ No. It should comment, with sensible severity levels and proof, and a person sta
 
 ## Check your understanding
 
-1. Why did Uday's invented `createPartial` call reach `main`, when a typecheck would have caught it in seconds?
+1. Why did Rohan's invented `createPartial` call reach `main`, when a typecheck would have caught it in seconds?
 
 <details><summary>Answer</summary>
 

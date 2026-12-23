@@ -155,7 +155,7 @@ CREATE TABLE etl.ingestion_control (
   contract_version    varchar(20)   NULL);
 ```
 
-**Protecting the sources.** A ForEach with a batch count of 20 could send 20 copy jobs to Umesh's Azure SQL database at once. So the main pipeline runs one `batch_group` at a time and orders rows by priority.
+**Protecting the sources.** A ForEach with a batch count of 20 could send 20 copy jobs to Suresh's Azure SQL database at once. So the main pipeline runs one `batch_group` at a time and orders rows by priority.
 
 On ADF, the simplest way to enforce this is one trigger and ForEach per batch group, each with a batch count agreed with the DBA. Linked services take the source system as a **parameter** and sign in with the factory's managed identity. So 37 ways of connecting become one per system.
 
@@ -213,9 +213,9 @@ And alert on failed and missing runs, so a 2 a.m. failure is never first seen at
 - 64 triggers times 50 meant up to **3,200 runs at once**.
 - Each one opened a connection to the loyalty database on Azure Database for PostgreSQL flexible server.
 - Connections ran out, the CPU was at 100%, and paying with points in shops timed out at 10:35.
-- Umesh turned off all 64 triggers at 10:52.
+- Suresh turned off all 64 triggers at 10:52.
 
-A second failure happened the day before. At 02:14, Windows Update restarted both nodes of `shir-dc-columbus`. Nineteen ERP copies failed. But each pipeline's "log on failure" step succeeded, so ADF showed the runs as Succeeded. No alert fired, and Shubhangi's 7:00 AM dashboard loaded with day-old numbers.
+A second failure happened the day before. At 02:14, Windows Update restarted both nodes of `shir-dc-columbus`. Nineteen ERP copies failed. But each pipeline's "log on failure" step succeeded, so ADF showed the runs as Succeeded. No alert fired, and Anita's 7:00 AM dashboard loaded with day-old numbers.
 
 The system allowed all this. A past start time is a normal feature, the template set `maxConcurrency` to 50, nobody reviewed trigger changes, and the error step turned failures into successes. So the fix was to the system, not the contractor.
 
@@ -231,7 +231,7 @@ gantt
   Connections exhausted, CPU pinned :crit, n1, 10:20, 15m
   In-store loyalty redemption times out :crit, n2, 10:35, 17m
   section People
-  Umesh disables all 64 triggers :milestone, m1, 10:52, 0m
+  Suresh disables all 64 triggers :milestone, m1, 10:52, 0m
 ```
 
 **The safe backfill design:**
@@ -263,7 +263,7 @@ gantt
 
 If many failed for one reason, I fix that first, then re-run in small groups at the same low concurrency. I would not delete and create the trigger again, because that loses the record of which windows succeeded.
 
-**Interviewer follow-up:** *Umesh says, "No backfills on my database, ever." Can you still backfill a year of orders?*
+**Interviewer follow-up:** *Suresh says, "No backfills on my database, ever." Can you still backfill a year of orders?*
 
 **Answer:** Yes. The options, easiest for him first:
 
@@ -385,7 +385,7 @@ It worked for two years at one tenth of this size. Meanwhile online orders, all 
 
 Then 99 tasks finished in about 2 minutes, but task 87 ran for 45 minutes and failed with `java.lang.OutOfMemoryError`. The retries failed too. After the fourth try, the job failed at 06:20, so the 7:00 AM dashboard showed yesterday's sales.
 
-Vrushali Dandekar first doubled the cluster. It changed nothing: the 99 tasks got faster, and the one task did not.
+Nisha first doubled the cluster. It changed nothing: the 99 tasks got faster, and the one task did not.
 
 The comparison: a supermarket with 100 tills and a rule that customers queue by the first letter of their surname. 99 tills clear their queues in two minutes. Then a busload arrives, all with the same surname. Opening more tills does not help, because the rule sends them all to the same one.
 
@@ -588,7 +588,7 @@ At OmniRetail, the fix that shipped was:
 - salt the distinct-customer count with a hashed salt (Fix 1),
 - rewrite the running total with hourly offsets.
 
-The stage went from failing after 45 minutes to about 6 minutes. The job now finishes by about 04:10 on the original cluster size. The bigger cluster Vrushali had asked for was returned the same week, and Swati Mhatre noticed it on the next bill.
+The stage went from failing after 45 minutes to about 6 minutes. The job now finishes by about 04:10 on the original cluster size. The bigger cluster Nisha had asked for was returned the same week, and Seema noticed it on the next bill.
 
 > 🔗 **Deep dive:** [Chapter 4 · Azure Databricks and Apache Spark internals](#de-spark-internals) tells the full story of this incident, with the Spark UI screens.
 
@@ -1202,7 +1202,7 @@ OPTIMIZE omni.gold.fact_sales FULL;     -- force a full recluster, for example a
 
 **OmniRetail's month-4 debate:** a nightly `OPTIMIZE … ZORDER BY (store_id, customer_id)` on the 140 TB `silver.orders` table ran for six hours. ZORDER rewrote every file in each partition it touched. So one late refund in an old partition rewrote that whole partition.
 
-And when analysts started filtering by `channel`, changing the columns meant rewriting the whole table. Vrushali said: "ZORDER is a sort we pay for again every night. Liquid clustering is a sort we pay for once, a little at a time." With `CLUSTER BY AUTO`, predictive optimization chose `store_id` and `order_date`.
+And when analysts started filtering by `channel`, changing the columns meant rewriting the whole table. Nisha said: "ZORDER is a sort we pay for again every night. Liquid clustering is a sort we pay for once, a little at a time." With `CLUSTER BY AUTO`, predictive optimization chose `store_id` and `order_date`.
 
 A month later it added `customer_id`, as the chatbot did more lookups.
 
@@ -1285,7 +1285,7 @@ CREATE TABLE omni.audit.orders_2026q4_close DEEP CLONE omni.silver.orders;
 | "Prove what the dashboard showed on a date" | Snapshot the gold aggregate at publish time |
 
 **What great candidates add:**
-- How long to keep files is a **policy decision** with three groups: FinOps (storage cost), governance (deadlines to erase data) and audit (history). Kalpana and Swati should agree it for each type of data. It should not be each engineer's choice.
+- How long to keep files is a **policy decision** with three groups: FinOps (storage cost), governance (deadlines to erase data) and audit (history). Rekha and Seema should agree it for each type of data. It should not be each engineer's choice.
 - The 7-day safety check exists because a reader or writer running at the same time might still need the "removed" files. Turning it off is almost never right in production.
 - Bronze is your longest history if you keep it. A rebuild from bronze is the last protection. So bronze retention for financial data must match what audits need.
 
@@ -1295,7 +1295,7 @@ CREATE TABLE omni.audit.orders_2026q4_close DEEP CLONE omni.silver.orders;
 - Turning off `retentionDurationCheck` in the settings of a shared cluster.
 - Not knowing that deletion vectors delay physical deletion.
 
-**Interviewer follow-up:** *Kalpana needs a customer's data erased within 30 days. How do VACUUM and time travel affect this?*
+**Interviewer follow-up:** *Rekha needs a customer's data erased within 30 days. How do VACUUM and time travel affect this?*
 
 **Answer:** The erasure is not complete while any old file with the customer's rows still exists. So:
 
@@ -1588,7 +1588,7 @@ This processes all input from the source again, so the source must still have it
 
 **Full answer:**
 
-**OmniRetail's month-4 crisis:** the old Hive metastore held about 1,400 tables. Kalpana Bhonsle asked three questions for the privacy register: which tables hold customer email addresses, who can read them, and which dashboards and models use them?
+**OmniRetail's month-4 crisis:** the old Hive metastore held about 1,400 tables. Rekha asked three questions for the privacy register: which tables hold customer email addresses, who can read them, and which dashboards and models use them?
 
 Nobody could answer within a week. The owner of each table was whatever service account had created it. Access was given on the storage account, so "who can read" meant 63 people and 11 service accounts. Lineage existed only in people's heads.
 
@@ -1632,7 +1632,7 @@ WHERE source_table_full_name = 'omni.silver.products'
 | Lineage across other tools (Airflow, dbt, custom jobs) | Purview push lineage | **OpenLineage** events; UC external lineage (Public Preview) for outside systems |
 | Classification, labels, DLP, audit | Purview | Purview **security and compliance**, which is not retiring |
 
-So Kalpana Bhonsle's plan was:
+So Rekha's plan was:
 
 - Unity Catalog is the main record for the lakehouse,
 - the OneLake catalog for Fabric items,
@@ -1838,7 +1838,7 @@ Most failures are permissions or event filters, not Snowpipe.
 
 **Full answer:**
 
-**OmniRetail's month-5 crisis:** Swati Mhatre, the FinOps analyst, showed that monthly compute had grown from about $22K to about **$60K** (the story's illustrative figures), with six causes. The three biggest:
+**OmniRetail's month-5 crisis:** Seema, the FinOps analyst, showed that monthly compute had grown from about $22K to about **$60K** (the story's illustrative figures), with six causes. The three biggest:
 
 - 31 scheduled Databricks jobs ran on **all-purpose clusters**, which cost more per unit than job compute, because "that's the cluster the notebook was attached to" ($17K).
 - A UK finance analyst had made a Snowflake warehouse **X-Large** for the month-end close and left auto-suspend off. It ran mostly idle for two months ($14K).
@@ -1872,7 +1872,7 @@ CREATE RESOURCE MONITOR bi_monthly WITH CREDIT_QUOTA = 1000
 ALTER WAREHOUSE BI_WH SET RESOURCE_MONITOR = bi_monthly;
 ```
 
-**What Swati and you changed:**
+**What Seema and you changed:**
 
 | Change | Effect |
 |---|---|
@@ -1893,7 +1893,7 @@ ALTER WAREHOUSE BI_WH SET RESOURCE_MONITOR = bi_monthly;
 - One shared warehouse for everyone, with no way to see who spends what.
 - Turning off auto-suspend "because the first query of the day is slow".
 
-**Interviewer follow-up:** *Shubhangi complains that the first dashboard load at 7:00 AM is slow after auto-stop. What do you do?*
+**Interviewer follow-up:** *Anita complains that the first dashboard load at 7:00 AM is slow after auto-stop. What do you do?*
 
 **Answer:** Use serverless SQL warehouses. They start in seconds, so auto-stop adds almost no delay. If serverless is not available, run a small warm-up query a few minutes before 7:00 AM.
 
@@ -1929,7 +1929,7 @@ Jobs already running are never throttled.
 
 The comparison: a mobile phone plan with a data limit that is averaged over time. You can stream a film all at once (bursting). The use is spread over the next day (smoothing). If you use far more than the limit, the network first slows you down, then refuses new streams, until your limit recovers.
 
-**OmniRetail's month-5 review:** on the last working day of month 4, Shubhangi's 7:00 AM dashboard on the F64 capacity failed with `CapacityLimitExceeded`. The overnight Warehouse loads did not fail. Fabric counts them as background work and spreads them over 24 hours.
+**OmniRetail's month-5 review:** on the last working day of month 4, Anita's 7:00 AM dashboard on the F64 capacity failed with `CapacityLimitExceeded`. The overnight Warehouse loads did not fail. Fabric counts them as background work and spreads them over 24 hours.
 
 But they used so much future capacity that new interactive Power BI requests were first delayed, then rejected.
 
@@ -1975,7 +1975,7 @@ stateDiagram-v2
 
 Background requests are only rejected in the last stage, after 24 hours of future capacity is used. Smoothing spread the loads' background use across the next 24 hours. This used up the spare capacity that the reports needed at 7:00 AM.
 
-**Interviewer follow-up:** *Swati asks whether pausing the capacity overnight saves money. Does it?*
+**Interviewer follow-up:** *Seema asks whether pausing the capacity overnight saves money. Does it?*
 
 **Answer:** Pausing stops billing for the capacity while it is paused. So for a capacity that is idle at night, it can save money. But pausing charges all carried-forward use at once.
 

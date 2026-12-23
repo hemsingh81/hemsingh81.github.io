@@ -55,41 +55,41 @@ This section shows slow builds and releases that break because of other teams' c
 
 **Year 4. Monday, 09:05.**
 
-Dhruv Sinha (platform engineer on Nikhil's SRE team, owner of frontend CI/CD) posts a chart in `#web-platform`. It shows PulseStream Web's pull-request pipeline:
+Manoj (platform engineer on Suresh's SRE team, owner of frontend CI/CD) posts a chart in `#web-platform`. It shows PulseStream Web's pull-request pipeline:
 
 - Median CI time per PR: **41 minutes**.
 - Thursday merge queue: **3 hours 10 minutes**.
 - Rollbacks last month: **3**. Each was caused by a different team, *not* the team that released.
 
-> **Dhruv:** "Every PR runs all 3,800 tests of the whole app. A one-line text fix on Discovery's search page waits behind the checkout end-to-end tests. We build 100% of the code for 3% of the change."
+> **Manoj:** "Every PR runs all 3,800 tests of the whole app. A one-line text fix on Discovery's search page waits behind the checkout end-to-end tests. We build 100% of the code for 3% of the change."
 
 PulseStream now has **58 frontend engineers in seven teams**:
 
-- Web Platform (led by Tejas Iyengar)
-- Design System (Avni)
+- Web Platform (led by Karan)
+- Design System (Simran)
 - Live and Chat
 - Drops and Checkout
 - Discovery (feed, search, profiles)
-- PulseBoard Insights (with Aarav)
+- PulseBoard Insights (with Mohan)
 - PulseBoard Studio (Drop creation and the old admin area)
 
 Their code is spread across **five repos** that nobody planned.
 
-**09:40.** Aarav Ghosh (PulseBoard's product manager) forwards a screenshot from Anushka Rathore's manager. One hoodie has three prices:
+**09:40.** Mohan (PulseBoard's product manager) forwards a screenshot from Priya's manager. One hoodie has three prices:
 
 - **₹1,299.50** on the Drop page;
 - **₹1,300** in PulseBoard's sales table;
 - **₹1,299** on the admin refund screen.
 
-> **Aarav:** "She is asking which one we charged. I really do not know what to tell her."
+> **Mohan:** "She is asking which one we charged. I really do not know what to tell her."
 
 It takes twenty minutes to find the cause. There are **six copies** of `formatPrice` in five repos. One rounds paise, one cuts them off and one uses an old locale (language and region setting).
 
 The real price is 129,950 paise. The Drop page shows it exactly. PulseBoard rounds it to ₹1,300. The admin cuts it to ₹1,299. No single person wrote a bug. The way the teams are organised caused it.
 
-**10:15.** Avni Chaturvedi (design-system lead) counts the versions of `@pulse/ui` in production. There are four: **3.8.2**, **4.1.0**, **4.4.1** and **5.0.0-beta.3**.
+**10:15.** Simran (design-system lead) counts the versions of `@pulse/ui` in production. There are four: **3.8.2**, **4.1.0**, **4.4.1** and **5.0.0-beta.3**.
 
-> **Avni:** "I fixed the keyboard focus ring in 4.2. Two apps never took that version. And the Drop timer now has three slightly different reds."
+> **Simran:** "I fixed the keyboard focus ring in 4.2. Two apps never took that version. And the Drop timer now has three slightly different reds."
 
 **11:15.** A security fix for a Markdown library takes **nine days** to reach all five repos. PulseBoard's admin area is last. Moderators and creators' staff use it for payouts, refunds and comment moderation. It is a separate app, and it is the worst one:
 
@@ -100,15 +100,15 @@ The real price is 129,950 paise. The Drop page shows it exactly. PulseBoard roun
 
 **14:00. The architecture review.**
 
-> **Ishaan Kapoor (CEO):** "Creator Console. PulseBoard analytics, the admin tools and Studio in one place, with one login. Live for the Mega Drop anniversary, one quarter from now."
+> **Rajesh (CEO):** "Creator Console. PulseBoard analytics, the admin tools and Studio in one place, with one login. Live for the Mega Drop anniversary, one quarter from now."
 >
-> **Avni:** "Design system v6 is built on React 19: `ref` as a prop and `<Context>` as a provider. PulseBoard is on 18.3. The admin app is on 18.2."
+> **Simran:** "Design system v6 is built on React 19: `ref` as a prop and `<Context>` as a provider. PulseBoard is on 18.3. The admin app is on 18.2."
 >
 > **The Drops and Checkout team's tech lead:** "Then let us use micro-frontends! Every team gets its own app and pipeline. Module Federation joins them while the app runs. Real independence."
 >
-> **Tejas:** "Which problem does that solve that we cannot solve by *not building everything on every PR*?"
+> **Karan:** "Which problem does that solve that we cannot solve by *not building everything on every PR*?"
 >
-> **Ira Deshpande (CTO):** "I once wrote an `App.tsx` with 1,800 lines. I know what happens to a design made for one team when a second team arrives. Seven is worse."
+> **Meera (CTO):** "I once wrote an `App.tsx` with 1,800 lines. I know what happens to a design made for one team when a second team arrives. Seven is worse."
 >
 > **You:** "We have seven teams and a design that expects one. Conway's law wins this argument anyway. The only question is whether we design *for* it."
 
@@ -274,7 +274,7 @@ flowchart TB
   DA --> ADMIN
 ```
 
-The **remote cache** shares task results between CI runs and laptops. When Mihir pulls `main`, PulseBoard's build is already cached from the merge at 08:50. Turborepo supports Vercel's hosted cache and servers that you host yourself.
+The **remote cache** shares task results between CI runs and laptops. When Rohan pulls `main`, PulseBoard's build is already cached from the merge at 08:50. Turborepo supports Vercel's hosted cache and servers that you host yourself.
 
 Nx offers Nx Cloud and self-hosted options. These products change often, so **check each tool's docs** for remote caching, `--affected` flags and prices.
 
@@ -315,7 +315,7 @@ Nx offers Nx Cloud and self-hosted options. These products change often, so **ch
 | Package | Owns | Owner |
 |---|---|---|
 | `@pulse/ui` | Components, tokens, the Drop timer, focus styles | Design System |
-| `@pulse/api-client` (data access) | Typed fetch, functions that build query keys, Zod schemas shared with the BFF | Web Platform, with Sid's team reviewing |
+| `@pulse/api-client` (data access) | Typed fetch, functions that build query keys, Zod schemas shared with the BFF | Web Platform, with Amit's team reviewing |
 | `@pulse/i18n` | Messages, ICU plurals, `formatPrice` | Design System |
 | `@pulse/eslint-config`, `@pulse/tsconfig` | Lint and compiler presets | Web Platform |
 
@@ -499,7 +499,7 @@ flowchart LR
 
 Both apps use the same domain, cookies and session. Moving from one to the other is just a full page load.
 
-**A real example: moderation moves.** In week 2, Dhruv adds one Front Door rule that sends `/admin/moderation/*` to PulseBoard. The URLs do not change. That afternoon, a bug appears in bulk actions. To roll back, he deletes the rule. It takes minutes, with no code change. The fix ships the next morning, and the rule comes back.
+**A real example: moderation moves.** In week 2, Manoj adds one Front Door rule that sends `/admin/moderation/*` to PulseBoard. The URLs do not change. That afternoon, a bug appears in bulk actions. To roll back, he deletes the rule. It takes minutes, with no code change. The fix ships the next morning, and the rule comes back.
 
 **The five rules of a migration programme:**
 
@@ -524,7 +524,7 @@ Both apps use the same domain, cookies and session. Moving from one to the other
 - **Cookie paths.** A cookie set with `Path=/admin/moderation` is not visible to `/admin/payouts`. Agree on names and paths before the first part.
 - **One routing list.** Keep the "paths that have moved" in one place, so the edge and both apps agree.
 
-> **Small challenge:** The admin allow-list has 212 class files. Mihir's PR converts three and adds one new class in a new folder. What does CI do?
+> **Small challenge:** The admin allow-list has 212 class files. Rohan's PR converts three and adds one new class in a new folder. What does CI do?
 
 <details><summary>Answer</summary>
 
@@ -708,7 +708,7 @@ The hand work decides how long it takes.
 - **Types break before the app runs.** `useRef<T>()` with no argument fails `tsc` (the type checker). Run the types codemod in the same PR.
 - **`act` moved** from `react-dom/test-utils` to `react`. The lint rule below blocks the old import.
 
-> **Small challenge:** The morning after PulseBoard moves to React 19, browser errors in Application Insights drop by 90%. Should Nikhil be happy?
+> **Small challenge:** The morning after PulseBoard moves to React 19, browser errors in Application Insights drop by 90%. Should Suresh be happy?
 
 <details><summary>Answer</summary>
 
@@ -730,7 +730,7 @@ No. React 19 stopped throwing render errors again to `window.onerror`, which is 
 4. **Grow, then simplify.** Remove manual `useMemo`/`useCallback` only where profiling agrees. Keep any that keep an effect dependency stable.
 5. **Keep a way out.** `"use no memo"` turns the compiler off for one component. Every use gets a ticket.
 
-**A real example: phase 1.** Lint flags a revenue panel that sorts a prop array in place. Mihir changes it to `toSorted()`. With the compiler on, the panel's re-renders for each filter change fall from 14 to 3 (illustrative). Phase 2 waits for a week of stable error rates.
+**A real example: phase 1.** Lint flags a revenue panel that sorts a prop array in place. Rohan changes it to `toSorted()`. With the compiler on, the panel's re-renders for each filter change fall from 14 to 3 (illustrative). Phase 2 waits for a week of stable error rates.
 
 > **Limits:** the compiler removes wasted re-renders. Slow algorithms, waterfalls (requests one after another) and lists with 5,000 rows still need [Chapter 11](#react-performance).
 
@@ -806,7 +806,7 @@ The cost table and the three-question test in section 6 are the trade-off analys
 > - Use **runtime micro-frontends only** for areas that must deploy on their own *and* talk to the rest through a very small contract.
 > - Run every migration as a **strangler with a ratchet and a burn-down**.
 
-> **Small challenge:** An outside agency will build a campaign site for Anushka's anniversary Drop, using `@pulse/ui` and `formatPrice`. The lawyers say the agency must not see PulseStream's source code. Monorepo or not?
+> **Small challenge:** An outside agency will build a campaign site for Priya's anniversary Drop, using `@pulse/ui` and `formatPrice`. The lawyers say the agency must not see PulseStream's source code. Monorepo or not?
 
 <details><summary>Answer</summary>
 
@@ -1419,7 +1419,7 @@ These stories show how a shared setup can fail in surprising ways. They also sho
 
 > **Production war story:** *The two Reacts.* (A well-known public pattern.) A team removes `react` from its federated remote's `shared` config to stop a build error. In production, hooks throw "Invalid hook call", and the shell's theme never reaches the remote. Fix: one copy of React and of context libraries, and a CI step that loads each remote inside the real shell.
 
-> **Production war story:** *The cache that sent staging to production.* In the second week on Turborepo, PulseBoard's production deploy calls the **staging** API. `VITE_API_BASE_URL` was not a listed input. So production got a cache hit on the hash of the staging build. Dhruv listed `VITE_*` and `NEXT_PUBLIC_*` in `turbo.json`, added a check after the build for the expected API address, and moved the real config to runtime ([Chapter 16](#react-azure-deploy)).
+> **Production war story:** *The cache that sent staging to production.* In the second week on Turborepo, PulseBoard's production deploy calls the **staging** API. `VITE_API_BASE_URL` was not a listed input. So production got a cache hit on the hash of the staging build. Manoj listed `VITE_*` and `NEXT_PUBLIC_*` in `turbo.json`, added a check after the build for the expected API address, and moved the real config to runtime ([Chapter 16](#react-azure-deploy)).
 
 How the cache served the wrong build, step by step:
 
@@ -1440,7 +1440,7 @@ sequenceDiagram
   Note over P: production now calls the staging API
 ```
 
-> **Production war story:** *The rewrite that was never released.* (A well-known public pattern, famously discussed in Joel Spolsky's "Things You Should Never Do".) A team stops work on a working app to rewrite it. Eighteen months later, the new app still lacks features that the old one got in that time. PulseStream's admin did the opposite. Moderation moved behind a Front Door route in week 2, and payouts in week 4. Mihir, now in his third year, ran the codemods and reviewed every manual change. The CRA app was deleted in week 12.
+> **Production war story:** *The rewrite that was never released.* (A well-known public pattern, famously discussed in Joel Spolsky's "Things You Should Never Do".) A team stops work on a working app to rewrite it. Eighteen months later, the new app still lacks features that the old one got in that time. PulseStream's admin did the opposite. Moderation moved behind a Front Door route in week 2, and payouts in week 4. Rohan, now in his third year, ran the codemods and reviewed every manual change. The CRA app was deleted in week 12.
 
 The admin strangler, week by week:
 

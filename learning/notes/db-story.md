@@ -81,11 +81,11 @@ A flash sale overloads the checkout database. The team learns why a bigger serve
 
 You joined ShopScale four days ago. The company has been live for six weeks. The architecture wiki is already out of date.
 
-It is Friday at 19:50. Prakash Bhandari, the CTO (head of technology), comes to your desk with a coffee in each hand. "Marketing has a flash sale at eight," he says. "One hour, forty per cent off electronics. Last Friday's sale was fine." He gives you a coffee. "Probably fine."
+It is Friday at 19:50. Vikram, the CTO (head of technology), comes to your desk with a coffee in each hand. "Marketing has a flash sale at eight," he says. "One hour, forty per cent off electronics. Last Friday's sale was fine." He gives you a coffee. "Probably fine."
 
-Gangadhar Shenoy, the senior DBA, keeps looking at his second screen. "Last Friday's sale was a tenth of the size," he says. "And `dbo.Orders` had far fewer rows."
+Rahul, the senior DBA, keeps looking at his second screen. "Last Friday's sale was a tenth of the size," he says. "And `dbo.Orders` had far fewer rows."
 
-At 19:55 Rukmini Oak is watching the dashboards with a cup of tea. She is the on-call lead for SRE (the team that keeps the site running). Everything is green:
+At 19:55 Kiran is watching the dashboards with a cup of tea. She is the on-call lead for SRE (the team that keeps the site running). Everything is green:
 
 - Checkout p99 is 180 ms.
 - The checkout database uses 35%. It is an Azure SQL Database on the DTU **Standard S3** tier.
@@ -97,7 +97,7 @@ The sale opens at 20:00.
 - Order traffic jumps from about 40 per second to about **900 per second**.
 - By 20:03 log IO (writing to the log) is at 100%.
 - By 20:06 checkout p99 is more than 4 seconds. The app starts to time out.
-- At 20:09 Rukmini gets an alert. Many clients try again at once, so the load doubles.
+- At 20:09 Kiran gets an alert. Many clients try again at once, so the load doubles.
 - By 20:15 data IO is also at 100%. CPU is at 70%, which confuses everyone.
 
 The waits explain what happened. Most of the waiting is on:
@@ -105,7 +105,7 @@ The waits explain what happened. Most of the waiting is on:
 - `LOG_RATE_GOVERNOR` and `WRITELOG`: the tier limits log writes, and commits (saving a transaction) wait for the log to be written to disk;
 - then `PAGEIOLATCH`: sessions (database connections) wait for pages to be read from storage.
 
-On Saturday morning Gangadhar explains the cause in one go:
+On Saturday morning Rahul explains the cause in one go:
 
 "`dbo.Orders` is clustered on `OrderId`. That means the table is stored in `OrderId` order. And `OrderId` is a random GUID (a long unique ID) from `NEWID()`. So every new order goes to a random page in the middle of the clustered index.
 
@@ -132,13 +132,13 @@ sequenceDiagram
   Note over Log: At 900 inserts per second the log flush is the queue everyone waits in
 ```
 
-At 20:22 Prakash approves a move from S3 to S7 (a bigger size). The move finishes at 20:31. The connection drops for a short time while the database changes to the new machine.
+At 20:22 Vikram approves a move from S3 to S7 (a bigger size). The move finishes at 20:31. The connection drops for a short time while the database changes to the new machine.
 
 Checkout gets a little better, then slows down again, because the log is still full. The sale ends at 21:00. About 2,300 checkouts failed.
 
 About $410,000 of shopping baskets were left unpaid (an illustrative figure).
 
-Nobody is blamed. Vasant Purohit, the checkout backend lead, got this table from the original service template. The ORM (a library that writes database queries for your code) let the database create the key.
+Nobody is blamed. Amit, the checkout backend lead, got this table from the original service template. The ORM (a library that writes database queries for your code) let the database create the key.
 
 `NEWID()` was the example in the template. It never caused a problem in testing. A default that looked sensible became a log bottleneck (the slowest part) when traffic grew.
 
@@ -146,22 +146,22 @@ Nobody is blamed. Vasant Purohit, the checkout backend lead, got this table from
 
 ### Saturday, 09:00: the questions nobody could answer
 
-On Saturday morning there is a blameless review (a meeting to learn, not to blame). Prakash invites everyone who matters:
+On Saturday morning there is a blameless review (a meeting to learn, not to blame). Vikram invites everyone who matters:
 
-- Gangadhar, Vasant and Rukmini;
-- Kamala Sundaram, who owns the PostgreSQL payments ledger;
-- Jyoti Mahajan, who leads the catalogue and cart team;
-- Narendra Bhide, the head of finance, who comes because the bigger size changed the bill.
+- Rahul, Amit and Kiran;
+- Nisha, who owns the PostgreSQL payments ledger;
+- Vivek, who leads the catalogue and cart team;
+- Ashok, the head of finance, who comes because the bigger size changed the bill.
 
-Prakash asks five questions. Nobody can answer any of them with confidence.
+Vikram asks five questions. Nobody can answer any of them with confidence.
 
 1. **Where is an order really stored on disk?** Which page, which file? Why did one sale make every page busy at once?
 2. **What tier should we use?** DTU or vCore? General Purpose, Business Critical or Hyperscale? Should the warehouse go to Managed Instance or a VM (virtual machine)?
-3. **Would this happen on the other engines?** Kamala's ledger is on PostgreSQL. Jyoti's carts are on Cosmos DB. Are they safe, or just not tested yet?
+3. **Would this happen on the other engines?** Nisha's ledger is on PostgreSQL. Vivek's carts are on Cosmos DB. Are they safe, or just not tested yet?
 4. **How big is "big"?** ShopScale grew from 10,000 rows to tens of millions in six weeks. Nobody decided that. What breaks next?
-5. **Who gets the alerts?** Rukmini's on-call team got 14 database alerts in the last month. Eleven came between midnight and 05:00.
+5. **Who gets the alerts?** Kiran's on-call team got 14 database alerts in the last month. Eleven came between midnight and 05:00.
 
-Prakash ends the review with a sentence you will hear for ten months. "I want checkout under 300 milliseconds at p99, on the busiest day of the year, and I don't want any more 3 a.m. calls."
+Vikram ends the review with a sentence you will hear for ten months. "I want checkout under 300 milliseconds at p99, on the busiest day of the year, and I don't want any more 3 a.m. calls."
 
 This is how people will remember the week:
 
@@ -169,9 +169,9 @@ This is how people will remember the week:
 timeline
   title Week 1 at ShopScale
   Monday : You start, the architecture wiki is already out of date
-  Tuesday : Gangadhar shows you the GUID clustered key and shrugs
-  Wednesday : Narendra asks why the Cosmos DB line on the bill doubled
-  Thursday : Kamala mentions a vacuum warning on the ledger, quietly
+  Tuesday : Rahul shows you the GUID clustered key and shrugs
+  Wednesday : Ashok asks why the Cosmos DB line on the bill doubled
+  Thursday : Nisha mentions a vacuum warning on the ledger, quietly
   Friday : Flash sale at 20.00, log IO at 100 per cent by 20.03
   Saturday : Five questions nobody can answer
 ```
@@ -184,7 +184,7 @@ On Sunday you write the incident review (a report about the failure). It is shor
 > 2. **Measure waits, not guesses.** Every slow query is waiting for something: a page, a lock, a log write, a request unit. Find the wait before you change anything.
 > 3. **Every read speed-up makes writes pay.** Indexes, consistency, replication and denormalisation (storing copies of data) all make reads cheaper and writes more costly. Decide on purpose who pays.
 
-Rukmini writes a fourth line under them: **No more 3 a.m. alerts for things a dashboard could have told us at 3 p.m.**
+Kiran writes a fourth line under them: **No more 3 a.m. alerts for things a dashboard could have told us at 3 p.m.**
 
 > **Watch out!** The bigger size hardly helped the log, and that was the clue. A bigger machine does not change the kind of problem. Random inserts still split pages, only on a bigger machine. Scaling up (using a bigger machine) is a fair first response to an incident. It is a bad final answer.
 
@@ -221,7 +221,7 @@ ShopScale's numbers at the start of the story. All are illustrative:
 | Peak order rate in the week 1 flash sale | About 900 per second, from a normal 40 |
 | Rows across all databases | About 50 billion by month 10. Most are warehouse history and events. |
 | Engineers | 55, in seven teams |
-| Database specialists at the start | Gangadhar and Kamala, and now you |
+| Database specialists at the start | Rahul and Nisha, and now you |
 | Cosmos DB bill | About $25,000 a month, and rising |
 
 ### From 10,000 rows to 50 billion
@@ -254,13 +254,13 @@ Each person has one fixed role on every page of this track.
 
 | Who | Role | Where they shine | What they care about |
 |---|---|---|---|
-| **Prakash Bhandari** | CTO | Sets the goal in week 1. Approves the Hyperscale moves (Ch 1, Ch 10). | Checkout under 300 ms at p99, and no more 3 a.m. calls |
-| **Gangadhar Shenoy** | Senior DBA, SQL Server and Azure SQL | Finds the page splits (Ch 1). Reads the plans (Ch 3). Reads the deadlock graphs (Ch 4). Handles the warehouse switch (Ch 10). | Plans that stay stable, and statistics (data about the data) that are never old. He reads execution plans for fun. |
-| **Kamala Sundaram** | PostgreSQL engineer. Owns the payments ledger and events. | Finds what blocks cleanup, the xmin horizon (Ch 5). Builds BRIN indexes and partitions (Ch 6). Runs the move between engines (Ch 10). | A ledger that is never wrong, and autovacuum (automatic cleanup) that never falls behind |
-| **Vasant Purohit** | Checkout backend lead | In month 2 his checkout search gets a bad reused plan, called parameter sniffing (Ch 3). In month 8 he leads the step-by-step schema change (Ch 9). | Delivering features without his name on an incident again. The ORM and the defaults allowed it. |
-| **Jyoti Mahajan** | Catalogue and cart team lead | Designed Cosmos DB like 12 relational tables (Ch 7). Later redesigns it into three containers (Ch 8). | Carts that never lose an item, and a bill she can defend |
-| **Narendra Bhide** | Head of finance | Brings the $25,000-a-month RU bill (Ch 7). Asks in every chapter, "what does it cost?" | Cost for each order, not total spend |
-| **Rukmini Oak** | On-call SRE lead | Gets every alert. Owns the dashboards and alerts that each chapter adds. | Fewer alerts, and a runbook (fix-it steps) for each one |
+| **Vikram** | CTO | Sets the goal in week 1. Approves the Hyperscale moves (Ch 1, Ch 10). | Checkout under 300 ms at p99, and no more 3 a.m. calls |
+| **Rahul** | Senior DBA, SQL Server and Azure SQL | Finds the page splits (Ch 1). Reads the plans (Ch 3). Reads the deadlock graphs (Ch 4). Handles the warehouse switch (Ch 10). | Plans that stay stable, and statistics (data about the data) that are never old. He reads execution plans for fun. |
+| **Nisha** | PostgreSQL engineer. Owns the payments ledger and events. | Finds what blocks cleanup, the xmin horizon (Ch 5). Builds BRIN indexes and partitions (Ch 6). Runs the move between engines (Ch 10). | A ledger that is never wrong, and autovacuum (automatic cleanup) that never falls behind |
+| **Amit** | Checkout backend lead | In month 2 his checkout search gets a bad reused plan, called parameter sniffing (Ch 3). In month 8 he leads the step-by-step schema change (Ch 9). | Delivering features without his name on an incident again. The ORM and the defaults allowed it. |
+| **Vivek** | Catalogue and cart team lead | Designed Cosmos DB like 12 relational tables (Ch 7). Later redesigns it into three containers (Ch 8). | Carts that never lose an item, and a bill she can defend |
+| **Ashok** | Head of finance | Brings the $25,000-a-month RU bill (Ch 7). Asks in every chapter, "what does it cost?" | Cost for each order, not total spend |
+| **Kiran** | On-call SRE lead | Gets every alert. Owns the dashboards and alerts that each chapter adds. | Fewer alerts, and a runbook (fix-it steps) for each one |
 | **You** | ShopScale's principal database architect | Every chapter | Decisions that prevent a whole type of incident, not one incident at a time |
 
 These people are outside ShopScale. Each is named by role:
@@ -271,7 +271,7 @@ These people are outside ShopScale. Each is named by role:
 | **The colocation provider** | Runs the datacentre with the old order warehouse. Its contract ends in month 10. That sets the deadline for Ch 10. |
 | **The external auditor** | Checks the ledger each year. Asks how you know no entry was lost during a move. |
 
-> **Watch out!** Vasant appears in two chapters because his query was the one that went wrong. He is not the bad person. The ORM sent an `nvarchar` value (Unicode text) to a `varchar` column (non-Unicode text). The optimiser saved a plan built for merchant 40017. No test used realistic, uneven data. If your incident review ends with a name instead of a guardrail (a safety check), the same incident will happen again with a different name.
+> **Watch out!** Amit appears in two chapters because his query was the one that went wrong. He is not the bad person. The ORM sent an `nvarchar` value (Unicode text) to a `varchar` column (non-Unicode text). The optimiser saved a plan built for merchant 40017. No test used realistic, uneven data. If your incident review ends with a name instead of a guardrail (a safety check), the same incident will happen again with a different name.
 
 ## The crisis map
 
@@ -283,11 +283,11 @@ Every chapter opens with a production problem. This is the full list, in story o
 |---|---|---|---|
 | [1](#db-storage-internals) | Week 1 | The flash sale. `dbo.Orders` is clustered on a random GUID. Page splits and log growth jump. The buffer pool keeps swapping pages. The DTU S3 database hits 100% log IO. Nobody knows where data lives on disk, or whether to choose DTU, vCore, Hyperscale, Managed Instance or a VM. | Pages, extents (groups of pages), B+ trees, the buffer pool, the write-ahead log, checkpoints (saving changed pages to disk), and the Azure SQL hosting and pricing models |
 | [2](#db-indexing) | Month 1 | "My order history" uses a non-clustered (separate) index, but still does about 500,000 key lookups (extra trips to the table). Also: broken-up GUID indexes, the wrong column order, and `YEAR(OrderDate)`, which cannot use an index well (non-SARGable). | Clustered vs non-clustered, covering with `INCLUDE`, filtered indexes, column order, SARGability, fragmentation and fill factor, columnstore |
-| [3](#db-execution-plans) | Month 2 | CPU is at 100% after Vasant's checkout search reuses a plan made for merchant 40017 (parameter sniffing). Checkout queries take 30 seconds. A hidden type conversion (`nvarchar` parameter, `varchar` column) and old statistics. | Reading plans right to left, estimates vs real numbers, join operators, parameter sniffing, PSP optimisation, Query Store and its hints |
+| [3](#db-execution-plans) | Month 2 | CPU is at 100% after Amit's checkout search reuses a plan made for merchant 40017 (parameter sniffing). Checkout queries take 30 seconds. A hidden type conversion (`nvarchar` parameter, `varchar` column) and old statistics. | Reading plans right to left, estimates vs real numbers, join operators, parameter sniffing, PSP optimisation, Query Store and its hints |
 | [4](#db-concurrency) | Month 3 | Black Friday deadlocks (two transactions waiting for each other) between checkout and stock reservation on the big-discount item SKU 77120. Long queues of blocked sessions. Lock escalation (many small locks become one table lock) when a 6,200-row update passes the 5,000-lock limit. On the old on-premises copy, `OrderWarehouse`, Read Committed reads block writes. | Isolation levels, locks and their types, lock escalation, RCSI and snapshot, optimized locking, deadlock graphs |
-| [5](#db-postgres-mvcc) | Month 4 | Kamala's `ledger.entries` has 60 GB of live data but uses 400 GB of disk. Autovacuum cannot keep up. A finance report session was left idle inside a transaction for 11 days, and it holds back the xmin horizon (the oldest point cleanup must keep). The transaction ID age alert fires at 1.23 billion. Its limit is 1 billion. | PostgreSQL processes and memory, tuple (row) versions, MVCC visibility, VACUUM, autovacuum tuning, freezing and wraparound |
+| [5](#db-postgres-mvcc) | Month 4 | Nisha's `ledger.entries` has 60 GB of live data but uses 400 GB of disk. Autovacuum cannot keep up. A finance report session was left idle inside a transaction for 11 days, and it holds back the xmin horizon (the oldest point cleanup must keep). The transaction ID age alert fires at 1.23 billion. Its limit is 1 billion. | PostgreSQL processes and memory, tuple (row) versions, MVCC visibility, VACUUM, autovacuum tuning, freezing and wraparound |
 | [6](#db-postgres-scale) | Month 5 | "Sorry, too many clients already". Auto-scaled pods, up to 60 per service with 100 connections each, use up a server that allows 1,000 connections. A JSONB attribute search reads the whole table. `events.page_views` has 2 billion rows and needs BRIN indexes and partitioning. | B-tree, GIN, GiST, BRIN and partial indexes, declarative partitioning, PgBouncer on port 6432, elastic clusters |
-| [7](#db-cosmos-partitioning) | Month 6 | Jyoti's 12-container model, joined in the app code, costs **$25,000 a month**. 429 errors (too many requests) arrive while total RU use is low. The cause is a hot partition on `/merchantId`, and queries sent to every partition (fan-out). | Logical and physical partitions, partition key choice, RU costs, hierarchical keys, burst capacity, priority-based execution |
+| [7](#db-cosmos-partitioning) | Month 6 | Vivek's 12-container model, joined in the app code, costs **$25,000 a month**. 429 errors (too many requests) arrive while total RU use is low. The cause is a hot partition on `/merchantId`, and queries sent to every partition (fan-out). | Logical and physical partitions, partition key choice, RU costs, hierarchical keys, burst capacity, priority-based execution |
 | [8](#db-cosmos-modeling) | Month 7 | Order history needs data from several containers. Indexing everything doubles write RUs. A shopper in a second region does not see their own cart update. The team argues Strong vs Session. | Embedding vs referencing, single-container models, indexing policy, change feed and materialised views (saved ready-made results), the five consistency levels |
 | [9](#db-schema-migrations) | Month 8 | An EF Core `AlterColumn` on `dbo.Orders.CustomerEmail` blocks production writes for 12 minutes. Now the team must rename `dbo.OrderLines.Price` to `UnitPriceUsd` and split the 2-billion-row `dbo.OrderLines` with no downtime. | Online vs offline schema changes (DDL) in each engine, expand and contract, dual writes (writing to old and new), batched backfills (copying old data in small groups), EF Core 10 migrations |
 | [10](#db-cloud-migrations) | Months 9–10 | Move the on-premises order warehouse (6 TB, plus a 400 GB staging database) to Azure SQL Hyperscale. Move the payouts service from SQL Server to PostgreSQL. Both need a very short switch-over (cutover) and an instant way back. | Assessment, schema conversion, first data load, CDC and replication (copying changes), checking, cutover and rollback, and which migration tools exist now |
@@ -310,7 +310,7 @@ timeline
   Months 9 to 10 : Warehouse to Hyperscale, payouts to PostgreSQL
 ```
 
-In week 2, Rukmini and Gangadhar put every known database risk on one chart. They estimate two things: how likely each risk is to cause an incident in the next three months, and how much it would hurt. The top-right corner decides the order of the first three chapters.
+In week 2, Kiran and Rahul put every known database risk on one chart. They estimate two things: how likely each risk is to cause an incident in the next three months, and how much it would hurt. The top-right corner decides the order of the first three chapters.
 
 ```mermaid
 quadrantChart
@@ -428,7 +428,7 @@ What changed, in one table:
 
 ### The order model as data
 
-Most of the problems in this track are somewhere in this model (a picture of the data). Gangadhar keeps it taped to his screen.
+Most of the problems in this track are somewhere in this model (a picture of the data). Rahul keeps it taped to his screen.
 
 ```mermaid
 erDiagram
@@ -722,7 +722,7 @@ mindmap
       Cutover and rollback
 ```
 
-And the ten months as a project plan, the way Prakash shows it to the board:
+And the ten months as a project plan, the way Vikram shows it to the board:
 
 ```mermaid
 gantt

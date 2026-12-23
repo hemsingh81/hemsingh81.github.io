@@ -2,7 +2,7 @@
 title: Chapter 13 · Agents on legacy codebases
 track: Agentic SDLC
 date: 2026-12-01
-summary: ApexBank's Hemant Arora uses Claude to understand and modernise a 20-year-old .NET Framework core and its COBOL batch, one small part at a time. You see why understanding and tests come before any change, and how SwiftLaunch saves a service that nobody remembers.
+summary: ApexBank's Arjun uses Claude to understand and modernise a 20-year-old .NET Framework core and its COBOL batch, one small part at a time. You see why understanding and tests come before any change, and how SwiftLaunch saves a service that nobody remembers.
 ---
 
 Old code that the business depends on is where agents help most and fail most. This chapter shows you how to understand it, pin its behaviour with tests and only then change it.
@@ -65,7 +65,7 @@ This section shows a simple request at a startup and a failed overnight check at
 
 ### SwiftLaunch
 
-Tuesday, 4:10 p.m., month 9. Leela writes in the team channel: *"Can waitlists send an SMS when a spot opens? Three customers asked this week."*
+Tuesday, 4:10 p.m., month 9. Sunita writes in the team channel: *"Can waitlists send an SMS when a spot opens? Three customers asked this week."*
 
 It sounds easy. But waitlist messages are sent by `waitlist-notifier`, a two-year-old Node service. A freelance developer wrote it in SwiftLaunch's first month, and left long ago. Nobody on the team today has opened it for a year. It has these problems:
 
@@ -75,34 +75,34 @@ It sounds easy. But waitlist messages are sent by `waitlist-notifier`, a two-yea
 - it runs raw SQL against the `waitlist_entries` table;
 - it has a `utils.js` file that is 1,100 lines long.
 
-Chirag opens Claude Code and types a request. *"Upgrade this to the current Node LTS, convert it to TypeScript and add SMS through the new provider."* (LTS means long-term support version.)
+Amit opens Claude Code and types a request. *"Upgrade this to the current Node LTS, convert it to TypeScript and add SMS through the new provider."* (LTS means long-term support version.)
 
 Twenty minutes later the agent has changed 37 files. The container builds and the service starts.
 
-Nupur asks one question in the review: *"How do we know it still sends the same emails, to the same people, at the same times?"*
+Pooja asks one question in the review: *"How do we know it still sends the same emails, to the same people, at the same times?"*
 
 Nobody answers. Nobody knows what "the same" was.
 
-That evening Pranav sends you a message:
+That evening Vikram sends you a message:
 
-> **Pranav:** We have a two-year-old service that nobody remembers. Chirag's agent rewrote half of it in 20 minutes, and I have no idea if it still works. How do you do this at the bank, where everything is twenty years old?
+> **Vikram:** We have a two-year-old service that nobody remembers. Amit's agent rewrote half of it in 20 minutes, and I have no idea if it still works. How do you do this at the bank, where everything is twenty years old?
 
 ### ApexBank
 
-Quarter 2, week 6, 7:55 a.m. Hemant Arora is principal engineer (a very senior engineer) for the core banking systems. He opens last night's reconciliation report from the user-acceptance test (UAT) environment, where changes are tested before real use.
+Quarter 2, week 6, 7:55 a.m. Arjun is principal engineer (a very senior engineer) for the core banking systems. He opens last night's reconciliation report from the user-acceptance test (UAT) environment, where changes are tested before real use.
 
 ApexBank calculates monthly account fees twice:
 
 - The COBOL end-of-day (EOD) batch on the mainframe calculates them for the ledger (the official accounts).
 - The `ApexCore` service, on .NET Framework 4.8, calculates the same fees for online banking. So customers can see what they will be charged.
 
-Every night a reconciliation job compares the two. Normally the difference is zero. The report is then one line long, and Hemant reads it before his first coffee is cold.
+Every night a reconciliation job compares the two. Normally the difference is zero. The report is then one line long, and Arjun reads it before his first coffee is cold.
 
 This morning the report is 39 pages long, and the first line is red. It shows **1,912 accounts, each wrong by exactly one cent.**
 
-Hemant needs 40 minutes to find the cause:
+Arjun needs 40 minutes to find the cause:
 
-- Two weeks earlier, Sachin Goyal had asked an agent to "tidy up and modernise `ApexCore.Fees`". Sachin was the first person in the Payments team to use agents.
+- Two weeks earlier, Karan had asked an agent to "tidy up and modernise `ApexCore.Fees`". Karan was the first person in the Payments team to use agents.
 - This was meant as a first step towards moving the code to modern .NET.
 - The PR (pull request) changed 63 files.
 - The code built.
@@ -141,11 +141,11 @@ flowchart LR
   rec -->|"no"| alert["1,912 accounts<br/>each off by one cent"]
 ```
 
-No customer was affected, because the reconciliation in UAT caught it. But the weekly steering meeting is where managers review the programme. There, Girish asks the obvious question: *"If we can't trust an agent with rounding, why are we paying for it?"*
+No customer was affected, because the reconciliation in UAT caught it. But the weekly steering meeting is where managers review the programme. There, Sandeep asks the obvious question: *"If we can't trust an agent with rounding, why are we paying for it?"*
 
 Rekha adds a harder one: *"And how would we have known if that reconciliation job didn't exist?"*
 
-Hemant's answer becomes the plan for this chapter:
+Arjun's answer becomes the plan for this chapter:
 
 > *"The agent didn't fail at rounding. We failed at legacy. We let it change code that had no tests to hold it. Nobody had mapped the module. The people who know why the code is strange were not there."*
 
@@ -153,7 +153,7 @@ Here are the systems that he is responsible for:
 
 | Part | Size | Age | Tests | Who understands it |
 |---|---|---|---|---|
-| `ApexCore` .NET Framework 4.8 solution | 146 projects, about 2.1 million lines of C# | Oldest code about 20 years | About 11% line coverage, mostly the normal cases | Hemant, two senior engineers and some memories that are getting weak |
+| `ApexCore` .NET Framework 4.8 solution | 146 projects, about 2.1 million lines of C# | Oldest code about 20 years | About 11% line coverage, mostly the normal cases | Arjun, two senior engineers and some memories that are getting weak |
 | WCF and ASMX services around it (older kinds of .NET web services) | 38 services | 12–18 years | Almost none | The integration team, partly |
 | COBOL EOD batch | About 900 programs, 2,400 copybooks, 310 JCL jobs | Up to 30 years | "Run last night's data and compare the totals" | Two mainframe specialists, both a few years from retirement |
 | SQL Server stored procedures (programs stored in the database) | About 1,700 | 5–20 years | None | The DBAs (database administrators), partly |
@@ -191,7 +191,7 @@ They will produce a beautiful report. It will be wrong, with great confidence, e
 
 **In plain English:** an agent reads very fast, but it has no memory of your company. Old code rewards fast reading and punishes missing memory. So you can see the best and the worst in the same afternoon.
 
-**A real-life worked example.** Look at Sachin's `ApexCore.Fees` PR again, using the table above:
+**A real-life worked example.** Look at Karan's `ApexCore.Fees` PR again, using the table above:
 
 | Row of the table | What it meant in the PR |
 |---|---|
@@ -210,13 +210,13 @@ Every strength made the change faster. Every weakness let it pass without anyone
 - **Old code with good tests.** Some money engines were written by careful teams and have excellent coverage. There the agent works almost as it does on new code. Prove that the tests can fail, then go straight to Step 3.
 - **Young code that is already legacy.** `waitlist-notifier` is two years old. "Legacy" means no tests and nobody who remembers. It is not about the date it was written. Use the same loop.
 
-> **Mini-challenge:** Hemant receives three suggestions:
+> **Mini-challenge:** Arjun receives three suggestions:
 >
 > - (a) switch to a model that knows COBOL better;
 > - (b) write characterisation tests for `ApexCore.Fees`, including half-cent cases;
 > - (c) add a word-list entry for X9 products.
 >
-> Which row of the table does each one fix? Which would have *caught* Sachin's rounding change?
+> Which row of the table does each one fix? Which would have *caught* Karan's rounding change?
 
 <details><summary>Answer</summary>
 
@@ -257,12 +257,12 @@ Humans take part (human-in-the-loop, or HITL) at the points where a wrong answer
 
 Where the comparison stops working: a builder can tap a wall to find out if it holds up the roof. In code, a rounding call that something depends on looks exactly like one that is only style. Only a test shows the difference.
 
-**A real-life worked example.** Sachin's fee "tidy-up" was done again a month later, through the loop (times are illustrative):
+**A real-life worked example.** Karan's fee "tidy-up" was done again a month later, through the loop (times are illustrative):
 
 | Step | What happened | Time |
 |---|---|---|
 | **Comprehend** | `/map-module ApexCore.Fees` makes a map. It gives the file and line of the rounding call and links it to the COBOL `ROUNDED` phrase. | Half a day |
-| **Verify the map** | Hemant confirms the rounding claim. A mainframe specialist confirms that the batch rounds halves away from zero. | 45 minutes |
+| **Verify the map** | Arjun confirms the rounding claim. A mainframe specialist confirms that the batch rounds halves away from zero. | 45 minutes |
 | **Pin** | A golden master with 432 rows, including fees that land on a half-cent, is approved | Two days |
 | **Change** | The same tidy-up, now one small PR. The agent removes `MidpointRounding.AwayFromZero` again, and the tests fail within seconds. | An hour |
 | **Verify** | With the rounding put back, the `net48` and `net10.0` outputs match, and the nightly reconciliation stays at zero | Overnight |
@@ -277,7 +277,7 @@ It was the same agent and the same mistake. The difference is where it was caugh
 - **Verify fails against an approved golden master.** That is the dotted arrow back to Pin. Either your change altered behaviour (fix the change), or you found odd behaviour that nobody recorded (add a named test). Never approve the file again just to make tests pass, unless you also add an entry in the quirks register (the list of odd behaviours).
 - **A production incident in code with no map.** It cannot wait a week. Make the smallest fix, with a human working beside the agent. Add one characterisation test for exactly the failing path. Plan the full map for later.
 
-> **Mini-challenge:** Sachin says: "Checking the map wastes Hemant's time. The characterisation tests will catch any wrong claim anyway." Is he right?
+> **Mini-challenge:** Karan says: "Checking the map wastes Arjun's time. The characterisation tests will catch any wrong claim anyway." Is he right?
 
 <details><summary>Answer</summary>
 
@@ -311,11 +311,11 @@ The work happens in **plan mode**. This is Claude Code's read-only mode. In plan
 
 It cannot edit files or run commands that change anything. You turn it on with Shift+Tab in an interactive session, or with `--permission-mode plan` on the command line. For understanding old code, it is exactly right: only looking, no touching.
 
-This is how Hemant ran the first "explain this module" session on `ApexCore.Fees`:
+This is how Arjun ran the first "explain this module" session on `ApexCore.Fees`:
 
 ```mermaid
 sequenceDiagram
-  participant H as Hemant
+  participant H as Arjun
   participant C as Claude Code in plan mode
   participant X as Explorer subagents
   participant R as Repo docs folder
@@ -338,7 +338,7 @@ The `/map-module` skill and the explorer subagent are in the blueprint below. Th
 | **Entry points** | 6: three WCF operations, two public classes used by other projects, one scheduled task |
 | **Callers** | 23. Of these, 4 were registered by type name in `config/container.xml`, where a text search for the class name finds nothing. |
 | **Business rules** | 11 claims: 1 Confirmed, 7 Read, 3 Inferred (these labels are explained below) |
-| **Open questions** | 14. Hemant answered 9, and 5 went to the mainframe team |
+| **Open questions** | 14. Arjun answered 9, and 5 went to the mainframe team |
 
 Two of the three Inferred claims were wrong. One said that dormant (inactive) accounts paid a smaller fee. In fact, the code returns zero for status `D` before it even looks at the fee. That is exactly why Inferred claims are listed at the end, so the reviewer checks them first.
 
@@ -363,7 +363,7 @@ The most dangerous thing an agent produces on old code is a map that reads well,
 |---|---|---|
 | **Citations** | Every claim has a `file:line` reference. A claim without one is a guess and is deleted. | Methods that were made up, names remembered wrongly |
 | **Confidence labels** | Each claim is marked **Confirmed** (proved by a test or by evidence from the running system), **Read** (seen in code) or **Inferred** (reasoned, not seen). | Guesses that look like facts |
-| **Knowledge-holder review** | Hemant reads 100% of the business-rule claims and checks a sample of the claims about structure. | Missing knowledge that only people have |
+| **Knowledge-holder review** | Arjun reads 100% of the business-rule claims and checks a sample of the claims about structure. | Missing knowledge that only people have |
 | **Runtime evidence** | Application Insights data, IIS logs (web server logs) or SQL Server traces show what really runs. The map from the code must agree with this. | "Dead" code that is called by reflection, and "live" code that nobody calls |
 | **Prove it** | For any important claim, ask the agent to write a tiny test that shows it. If the test fails, the map was wrong. | Claims about behaviour that sound true but are false |
 
@@ -403,7 +403,7 @@ The comprehension sessions kept finding the same thing: people could read the co
 
 The glossary is in `docs/glossary.md`. `CLAUDE.md` imports it with `@docs/glossary.md`, so every session starts with these words.
 
-When Sachin's agent cleaned up `FeeCalculator`, it did not know that the strange rounding keeps two systems in agreement. With the glossary and a path-scoped rule (a rule for certain folders), it would have known.
+When Karan's agent cleaned up `FeeCalculator`, it did not know that the strange rounding keeps two systems in agreement. With the glossary and a path-scoped rule (a rule for certain folders), it would have known.
 
 ### Step 2: characterisation tests before any change
 
@@ -498,7 +498,7 @@ The last row is odd behaviour that needs a decision. On the first day of an acco
 - **Output that changes on every run.** Timestamps, GUIDs (random IDs), the order of items in a `Dictionary` and `DateTime.Now` make a golden master fail every time. Pass in a fixed clock, sort collections and remove generated IDs before you compare.
 - **Language settings and line endings.** A machine set to a European culture (language and region format) writes "6,13". Windows uses `\r\n` for a new line and Linux uses `\n`. Format with `CultureInfo.InvariantCulture` and make line endings the same, as the example test does.
 
-> **Mini-challenge:** Sachin's "simplified" rounding call is tested against this golden master of 432 rows. How many rows fail, and why so few?
+> **Mini-challenge:** Karan's "simplified" rounding call is tested against this golden master of 432 rows. How many rows fail, and why so few?
 
 <details><summary>Answer</summary>
 
@@ -533,7 +533,7 @@ Agents make the strangler fig *faster*, but they do not change its most importan
 
 Its support ended in November 2026. Always check Microsoft's .NET support policy page before you choose a version for a large programme.
 
-For each seam, Hemant's team does the same seven steps:
+For each seam, Arjun's team does the same seven steps:
 
 1. **Change the project file to the SDK style, still targeting `net48`.** Old `.csproj` files list every source file by hand. SDK-style files are short and modern. Behaviour does not change at all, and the change is easy to review. Agents are very good at this step.
 2. **Record behaviour on `net48`** with the characterisation tests from Step 2.
@@ -560,7 +560,7 @@ flowchart LR
   CMP --> AI["Application Insights"]
 ```
 
-**Choosing the first seam.** Hemant compared possible seams on four points. He chose the one with high value, low risk and easy comparison:
+**Choosing the first seam.** Arjun compared possible seams on four points. He chose the one with high value, low risk and easy comparison:
 
 | Candidate | Writes money? | Coupling (links to other parts) | Easy to compare? | Verdict |
 |---|---|---|---|---|
@@ -717,7 +717,7 @@ It is tempting to say: "the agent explained it perfectly, so let it translate it
 5. **No way to prove it without parallel runs.** To prove that old and new are equal, you must run both side by side over many business cycles. That means month-end, quarter-end, year-end, leap years and holidays, comparing record by record.
 6. **The experts limit the speed.** One of two people must review every translated line. Their time is the rarest thing in the building.
 
-Hemant's rule is short: ***"Agents explain COBOL. Humans change COBOL. A rewrite is a programme, not a prompt."*** (A programme here means a large, funded project.)
+Arjun's rule is short: ***"Agents explain COBOL. Humans change COBOL. A rewrite is a programme, not a prompt."*** (A programme here means a large, funded project.)
 
 Suppose ApexBank one day moves the batch to another platform. That will be a separate, funded programme with months of parallel runs. Translations written by an agent would be drafts for experts to review, and only parallel runs would prove them.
 
@@ -767,7 +767,7 @@ All the Claude 5 family models have a context window of 1M tokens. That sounds b
 
 > **Aha!** A bigger context window is a bigger desk, not a better filing system. You still have to decide what goes on the desk.
 
-These are the tools that Hemant's team uses to choose what goes in:
+These are the tools that Arjun's team uses to choose what goes in:
 
 | Method | What it does | ApexCore example |
 |---|---|---|
@@ -837,13 +837,13 @@ flowchart TB
 | Four | Flaky legacy tests (they pass or fail at random) | The team fixed them or set them aside. |
 | Three | The scope check caught the agent "helpfully" editing a project next to the one it was given | The check stopped the run. |
 
-Hemant reviewed the first ten PRs himself. After that, the teams that own the code reviewed with a checklist, and Hemant checked one PR in five.
+Arjun reviewed the first ten PRs himself. After that, the teams that own the code reviewed with a checklist, and Arjun checked one PR in five.
 
 **A real-life worked example: codemod plus the rest.** Replacing `ConfigurationManager.AppSettings` lookups across `ApexCore` (the numbers are illustrative):
 
 | Kind of place in the code | Count | Who changes it |
 |---|---|---|
-| A fixed key, such as `AppSettings["FeeCutoffHour"]` | 1,950 | A Roslyn code fix that the agent wrote and Hemant reviewed once |
+| A fixed key, such as `AppSettings["FeeCutoffHour"]` | 1,950 | A Roslyn code fix that the agent wrote and Arjun reviewed once |
 | A calculated key, such as `AppSettings["Fee_" + region]` | 290 | The agent, one project at a time |
 | Read inside a static constructor, so the timing matters | 60 | The agent suggests, a human decides |
 
@@ -924,7 +924,7 @@ sequenceDiagram
 - **Protect the experts' time.** The agent prepares everything. Sessions last 45 minutes. Questions are grouped, with file references, and the answers are recorded.
 - **A group of three.** Each seam has a knowledge holder, an engineer who does the work, and the agent. The engineer leads. The knowledge holder checks. The agent does the reading and writing.
 - **Give people credit.** Every map and knowledge note has a "Reviewed by" field with the name of the expert who checked it. The two mainframe specialists had worried that the programme was about "replacing us with a chatbot". They then saw their names on documents that everyone now relies on. That changed the conversation.
-- **Juniors learn faster, with supervision.** At SwiftLaunch, Uday used the `waitlist-notifier` map to learn the service in one afternoon. Then Nupur checked his understanding: she asked him to explain it *without* the map.
+- **Juniors learn faster, with supervision.** At SwiftLaunch, Rohan used the `waitlist-notifier` map to learn the service in one afternoon. Then Pooja checked his understanding: she asked him to explain it *without* the map.
 
 > **Enterprise tip:** put "knowledge capture" in the goals of the knowledge holders, and give it real hours. If it is extra work with no time or reward, it will not happen. The knowledge will then leave when they retire.
 
@@ -945,17 +945,17 @@ sequenceDiagram
 
 ### SwiftLaunch: the same loop, in miniature
 
-Pranav took the bank's method and made it small enough for a startup of six people. It took two days instead of twenty minutes, and it worked:
+Vikram took the bank's method and made it small enough for a startup of six people. It took two days instead of twenty minutes, and it worked:
 
-1. **Comprehend.** Nupur ran a mapping session on `waitlist-notifier` in plan mode. Thirty minutes later she had a one-page map, a list of 11 quirks, and a surprise. The scheduler depended on a `TZ` (time zone) environment variable that was set only in the old container definition. So "send at 9 a.m." meant 9 a.m. US Eastern time, not UTC (world standard time).
-2. **Pin.** Chirag asked Claude to write snapshot tests (tests that save the exact output). They create the exact email for 40 waitlist cases, such as a spot opens, a waitlist closes, a second sign-up, or a user who unsubscribed. They record which users get an email and when.
+1. **Comprehend.** Pooja ran a mapping session on `waitlist-notifier` in plan mode. Thirty minutes later she had a one-page map, a list of 11 quirks, and a surprise. The scheduler depended on a `TZ` (time zone) environment variable that was set only in the old container definition. So "send at 9 a.m." meant 9 a.m. US Eastern time, not UTC (world standard time).
+2. **Pin.** Amit asked Claude to write snapshot tests (tests that save the exact output). They create the exact email for 40 waitlist cases, such as a spot opens, a waitlist closes, a second sign-up, or a user who unsubscribed. They record which users get an email and when.
 3. **Change, in three PRs, not one.**
    - PR 1: only the Node upgrade, snapshots unchanged.
    - PR 2: the TypeScript conversion, snapshots unchanged.
    - PR 3: SMS, with new snapshots for the new behaviour.
-4. **Verify.** Tara ran the old and new containers side by side for a day, using a copy of the waitlist table. Then she compared the logs of outgoing messages.
+4. **Verify.** Ritu ran the old and new containers side by side for a day, using a copy of the waitlist table. Then she compared the logs of outgoing messages.
 
-Pranav's summary to you: *"Same work, but three PRs that someone could review, instead of one that nobody could. And we found the time zone problem before customers did."*
+Vikram's summary to you: *"Same work, but three PRs that someone could review, instead of one that nobody could. And we found the time zone problem before customers did."*
 
 > **Boundary check:** the side-by-side run worked because both containers wrote to logs, not to real customers. If you run a notifier twice on live data, every email is sent twice. Before you compare, point both copies to a test provider or a message sink. A sink receives messages and sends nothing.
 
@@ -1023,7 +1023,7 @@ These are rules, a subagent, a skill, prompts and tests from the bank's repo. Th
 
 Everything below is in the `ApexCore` repo, except the COBOL rule file, which is in the mainframe mirror repo. The connection to Claude comes from the managed settings in [Chapter 9](#agentic-enterprise): Foundry behind the APIM gateway, Entra tokens, fixed model deployments, OpenTelemetry and the sandbox. So this chapter adds only what legacy work needs.
 
-> **Watch out!** Two facts about the platforms affect this setup. Claude Code's sandbox is not available on native Windows. And `net48` tests need Windows. So Hemant's engineers run Claude Code in WSL2 (Linux inside Windows) on their Dev Boxes (cloud developer machines) for understanding code and writing tests. The `net48` build and test checks run on Windows build agents in the pipeline. Check what each one currently supports before you copy this.
+> **Watch out!** Two facts about the platforms affect this setup. Claude Code's sandbox is not available on native Windows. And `net48` tests need Windows. So Arjun's engineers run Claude Code in WSL2 (Linux inside Windows) on their Dev Boxes (cloud developer machines) for understanding code and writing tests. The `net48` build and test checks run on Windows build agents in the pipeline. Check what each one currently supports before you copy this.
 
 ### 1. The legacy `CLAUDE.md`
 
@@ -1495,7 +1495,7 @@ namespace ApexCore.Fees.CharacterisationTests
 }
 ```
 
-Suppose Sachin's "simplified rounding call" had met these tests. `Half_cent_fees_round_away_from_zero_to_match_the_EOD_batch` would have failed within seconds. Its name says exactly which business promise was broken.
+Suppose Karan's "simplified rounding call" had met these tests. `Half_cent_fees_round_away_from_zero_to_match_the_EOD_batch` would have failed within seconds. Its name says exactly which business promise was broken.
 
 The test project starts on `net48` only. Later `ApexCore.Fees` is built for both versions. Then the batch script below switches the test project to both, and the **same approved file** must pass on each:
 
@@ -1813,22 +1813,22 @@ This story shows why a claim of "nobody calls this code" needs a person to check
 > [!WARNING]
 > Don't delete code only because an agent found no callers. Ask someone who knows the system to confirm it.
 
-**The "dead" code that was not dead.** An explorer reported that `QuarterEndAdjustmentHandler` had "no callers" and was "safe to delete". The claim was labelled **Inferred**, so it went to Hemant before anyone acted. Application Insights also showed zero calls in the last 60 days, which looked like clear proof.
+**The "dead" code that was not dead.** An explorer reported that `QuarterEndAdjustmentHandler` had "no callers" and was "safe to delete". The claim was labelled **Inferred**, so it went to Arjun before anyone acted. Application Insights also showed zero calls in the last 60 days, which looked like clear proof.
 
 But `TypeFactory` created the handler from a name in the `FeatureHandlers` table. And it ran only on the first business day after quarter-end. The 60-day window had missed it by a week.
 
 The rule changed that day. A dead-code claim now needs runtime evidence across a full business cycle. Anything near quarter-end or year-end also needs the knowledge holder's approval.
 
-**The golden master nobody read.** At SwiftLaunch, Chirag approved the 40 email snapshots for `waitlist-notifier` with one click. One of them showed that users who had unsubscribed still got "a spot has opened" emails. That was a real bug, and the snapshot now recorded it as approved behaviour.
+**The golden master nobody read.** At SwiftLaunch, Amit approved the 40 email snapshots for `waitlist-notifier` with one click. One of them showed that users who had unsubscribed still got "a spot has opened" emails. That was a real bug, and the snapshot now recorded it as approved behaviour.
 
-The Node upgrade kept it exactly, and a customer complained a week later. Nupur's fix was a change in process, not in code. Approving a golden master is a review, not a click.
+The Node upgrade kept it exactly, and a customer complained a week later. Pooja's fix was a change in process, not in code. Approving a golden master is a review, not a click.
 
 Every approval PR now needs a second reader. Every surprise goes into a short quirks list with a "keep or fix" decision.
 
 **The million-token session.** An engineer who was new to the batch scheduler loaded the whole `ApexCore.Batch` folder into one session "so it knows everything". Then they asked questions for an afternoon.
 
 - The gateway's limit per user slowed them down twice.
-- Bhavna's cost report (showback) marked the day as the most expensive session of the month.
+- Seema's cost report (showback) marked the day as the most expensive session of the month.
 - The answers were also *worse* than the answers from the explorer-based map, which gave its sources.
 
 The fix was a 20-minute session with a colleague on how to choose context. The onboarding lesson also got a new line: "the index first, explorers second, whole folders never."
@@ -1868,7 +1868,7 @@ Start knowledge-capture sessions now. The agent reads and writes the questions, 
 
 <details><summary>Answer</summary>
 
-On new code, mistakes are usually easy to notice: the build breaks or a test fails. On old code with few tests, they are silent. Sachin's PR passed 140 tests at 11% coverage, while it changed 1,912 fees.
+On new code, mistakes are usually easy to notice: the build breaks or a test fails. On old code with few tests, they are silent. Karan's PR passed 140 tests at 11% coverage, while it changed 1,912 fees.
 
 </details>
 

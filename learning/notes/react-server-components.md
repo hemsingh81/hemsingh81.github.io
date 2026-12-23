@@ -55,33 +55,33 @@ This section shows how a shared profile link exposed a weakness in the app. It e
 
 Twenty people are on the call, with coffee. Some cameras are on. The plan says "Mega Drop retro (review meeting), 10 minutes". It will take longer.
 
-Ishaan Kapoor (CEO) starts the weekly meeting. He holds his phone up to the camera.
+Rajesh (CEO) starts the weekly meeting. He holds his phone up to the camera.
 
-> **Ishaan:** "Anushka shared her PulseStream profile link with 30 million people on another app. This is what they saw."
+> **Rajesh:** "Priya shared her PulseStream profile link with 30 million people on another app. This is what they saw."
 
 The link preview is a grey box with one word: **PulseStream**. There is no photo, name or bio (short description).
 
-> **Ishaan:** "Her manager sent me this screenshot with three question marks. That was our biggest chance of free advertising this year."
+> **Rajesh:** "Her manager sent me this screenshot with three question marks. That was our biggest chance of free advertising this year."
 
 There is more bad news.
 
 - **Search.** A Google search for "anushka rathore pulsestream" shows her profile at position 14. The title is "PulseStream" and the description is "Loading…". There are **2 million** creator profiles. Almost none appear for the creator's own name.
-- **Kunal**, in Pune, shares a creator's link in his college WhatsApp group. The preview is blank. Nobody taps it.
-- **Savita** has a cheap Android phone and weak mobile data. She taps a shared profile link. The server sends a 1 KB HTML file with an empty `div`. Then the phone downloads **2.1 MB of JavaScript** (about 640 KB compressed). It reads and runs it. *Then* it asks the API for the profile, *then* it draws. She sees a white screen for **9.8 seconds** and a loading spinner until **12.4 seconds**.
+- **Raju**, in Pune, shares a creator's link in his college WhatsApp group. The preview is blank. Nobody taps it.
+- **Geeta** has a cheap Android phone and weak mobile data. She taps a shared profile link. The server sends a 1 KB HTML file with an empty `div`. Then the phone downloads **2.1 MB of JavaScript** (about 640 KB compressed). It reads and runs it. *Then* it asks the API for the profile, *then* it draws. She sees a white screen for **9.8 seconds** and a loading spinner until **12.4 seconds**.
 
-Nikhil Bose (SRE lead) shares data from real users. On creator profile pages, **LCP at the 75th percentile is 6.8 seconds** on mobile (good is 2.5). And **41%** of visitors from shared links leave before anything appears.
+Suresh (SRE lead) shares data from real users. On creator profile pages, **LCP at the 75th percentile is 6.8 seconds** on mobile (good is 2.5). And **41%** of visitors from shared links leave before anything appears.
 
-> **Gauri Patil (network and edge):** "At Front Door, we could detect crawlers (programs that read web pages) and give them a page built in advance."
+> **Ritu (network and edge):** "At Front Door, we could detect crawlers (programs that read web pages) and give them a page built in advance."
 >
-> **Tejas Iyengar (Web Platform lead):** "Google's own docs call that 'dynamic rendering'. They say it is a temporary trick, not a long-term solution. And it does nothing for Savita."
+> **Karan (Web Platform lead):** "Google's own docs call that 'dynamic rendering'. They say it is a temporary trick, not a long-term solution. And it does nothing for Geeta."
 >
-> **Parth Desai (full-stack TypeScript):** "The real fix is to send real HTML. I have built a test version of the creator page on Next.js 16 with Server Components. The server renders the header and clips. Only the Follow button reacts to taps. The page sends about 190 KB of JavaScript instead of 2.1 MB."
+> **Vivek (full-stack TypeScript):** "The real fix is to send real HTML. I have built a test version of the creator page on Next.js 16 with Server Components. The server renders the header and clips. Only the Follow button reacts to taps. The page sends about 190 KB of JavaScript instead of 2.1 MB."
 >
-> **Aarav Ghosh (PulseBoard PM):** "Are we moving PulseBoard too? Please say no. I already have a plan full of work."
+> **Mohan (PulseBoard PM):** "Are we moving PulseBoard too? Please say no. I already have a plan full of work."
 >
 > **You:** "No. PulseBoard needs a login, so nobody searches for it. Everything on it is interactive and live. It stays a Vite SPA. PulseStream Web is the opposite. It is public, shared, important for search, and mostly read-only. Server Components are made for exactly that."
 >
-> **Ira Deshpande (CTO):** "Then this is the plan. Parth owns the Next.js server side and the Server Actions. Tejas moves the pages one route at a time. Gauri, we now need to cache the HTML at the edge (servers near users) for visitors who are not logged in. And nobody releases a Server Action without input checks and a permission check. I read the security warnings too."
+> **Meera (CTO):** "Then this is the plan. Vivek owns the Next.js server side and the Server Actions. Karan moves the pages one route at a time. Ritu, we now need to cache the HTML at the edge (servers near users) for visitors who are not logged in. And nobody releases a Server Action without input checks and a permission check. I read the security warnings too."
 
 > **Aha!** With a SPA, **every visitor's phone** must build the page. Some crawlers will not do it, and weak phones can hardly do it. Server rendering moves this work to **your** computers. It happens once, close to the data.
 
@@ -98,7 +98,7 @@ This section begins with ways to render a page. Then it covers hydration, stream
 
 **The everyday analogy:** think of a restaurant.
 
-- **Client-side rendering (CSR)** is a **meal kit**. You get a box of ingredients and a recipe card, and you cook at home. Your plate is empty until you finish. The time depends on *your* kitchen. Savita's kitchen is small.
+- **Client-side rendering (CSR)** is a **meal kit**. You get a box of ingredients and a recipe card, and you cook at home. Your plate is empty until you finish. The time depends on *your* kitchen. Geeta's kitchen is small.
 - **Static site generation (SSG)** is **sandwiches made early in the morning** and kept in a fridge. They are served at once and are the same for everyone. But they may be a few hours old.
 - **Incremental static regeneration (ISR)** is the same fridge with a **"best before 10 minutes"** rule. After 10 minutes, the next customer still gets the old sandwich at once. Meanwhile the kitchen makes a new one for the customer after that. This is **stale-while-revalidate** (show the old copy while you make a new one), as in [the caching chapter](#sd-caching).
 - **Server-side rendering (SSR)** is **cooked when you order**. It is fresh and personal. But every customer waits, and the kitchen works for every customer.
@@ -118,7 +118,7 @@ Where the analogy is not true: a restaurant serves one table at a time. A CDN se
 
 ```mermaid
 flowchart TB
-  subgraph CSR["CSR: Savita's phone does everything"]
+  subgraph CSR["CSR: Geeta's phone does everything"]
     C1["Empty HTML shell"] --> C2["Download and run 2.1 MB JS"]
     C2 --> C3["Fetch profile from API"]
     C3 --> C4["Render, first content at 12 s"]
@@ -132,7 +132,7 @@ flowchart TB
 
 > **Aha!** You no longer choose one method for the whole app. In the Next.js App Router you choose **for each component**. The creator header is cached for hours. The clip grid is cached for minutes. The viewer's Follow state is made fresh for each request. All of this is on one page.
 
-**A real-life worked example: Anushka's link, served two ways.** Say 300,000 people tap her profile in the first hour (illustrative: 1% of 30 million).
+**A real-life worked example: Priya's link, served two ways.** Say 300,000 people tap her profile in the first hour (illustrative: 1% of 30 million).
 
 - With plain SSR, that is 300,000 renders and 300,000 profile reads from the Core API.
 - With the header cached for an hour, it is about one render for each cache each hour. The only work for each request is the small Follow part for signed-in viewers.
@@ -181,8 +181,8 @@ The production code includes a Drop countdown that is safe for hydration.
 
 **A real-life worked example: a countdown that cannot agree with itself.**
 
-1. The server renders Anushka's next Drop at 19:45:40 IST as "starts in 14m 20s".
-2. Savita's phone finishes downloading the JavaScript and hydrates at 19:45:49. It calculates "14m 11s".
+1. The server renders Priya's next Drop at 19:45:40 IST as "starts in 14m 20s".
+2. Geeta's phone finishes downloading the JavaScript and hydrates at 19:45:49. It calculates "14m 11s".
 3. The text is different. React reports a mismatch and renders that part again on the client.
 
 The fix in the production code shows a fixed time on both sides. It switches to the live countdown only after hydration.
@@ -206,10 +206,10 @@ Old SSR had a problem. The server had to fetch **all** the data before it sent t
 
 ```mermaid
 sequenceDiagram
-  participant P as Savita phone
+  participant P as Geeta phone
   participant N as Next.js server
   participant A as Core API
-  P->>N: GET /creators/anushka
+  P->>N: GET /creators/priya
   N->>A: creator profile, cached
   N-->>P: shell, header HTML, Suspense fallbacks
   Note over P: First paint, name and bio visible
@@ -224,7 +224,7 @@ sequenceDiagram
 
 Two more features come with it:
 
-- **Selective hydration.** Each Suspense boundary hydrates on its own. Savita may tap Follow while the rest of the page is still hydrating. Then React hydrates that part first.
+- **Selective hydration.** Each Suspense boundary hydrates on its own. Geeta may tap Follow while the rest of the page is still hydrating. Then React hydrates that part first.
 - **Batched reveals (React 19.2).** During SSR, React waits a very short time so that streamed parts appear together. Content arrives in fewer, bigger steps. (Check react.dev for the details.)
 
 Behind this are React DOM's streaming server APIs: `renderToPipeableStream` for Node.js streams and `renderToReadableStream` for Web Streams. React 19.2 also added **partial prerendering** APIs (`prerender` and `resume`). You build the fixed frame in advance, then render the changing parts for each request. Next.js builds its Cache Components model on these ideas.
@@ -238,7 +238,7 @@ Behind this are React DOM's streaming server APIs: `renderToPipeableStream` for 
 - Old SSR sends nothing for about 900 ms.
 - Streaming sends the frame and header after about 40 ms, the Drops at about 300 ms and the clips at about 900 ms.
 
-The response ends at the same time in both cases. What changes is when Savita first sees Anushka's name.
+The response ends at the same time in both cases. What changes is when Geeta first sees Priya's name.
 
 > **Boundary check:** streaming does not make slow data faster. The response still ends with the slowest query. Also, anything between server and browser that holds the whole response before sending it (some compression or proxy settings) removes the benefit. Test through the real edge path, not only on localhost.
 
@@ -265,7 +265,7 @@ This is the main idea. In the App Router, **components are Server Components by 
 
 **The everyday analogy:** some dishes are fully cooked in the kitchen and arrive finished. No recipe card comes with them. These are **Server Components**. Other dishes come with a small burner, because you cook them at your table. These are **Client Components**, and the burner (their JavaScript) must be carried out. Where the analogy is not true: the burner is also lit in the kitchen first, to make the first HTML. So "client" code must also work on the server.
 
-**A real-life worked example: where Parth's 190 KB comes from.** Say `CreatorHeader` uses a date library (about 70 KB, illustrative) to print "Joined March 2023". As a Server Component, the library runs on the server. Savita downloads only the words. `FollowButton` is the one small part that is sent. It is a few KB, plus React's client code and the router, which every page needs once. Each Server Component you keep is code that never reaches her phone.
+**A real-life worked example: where Vivek's 190 KB comes from.** Say `CreatorHeader` uses a date library (about 70 KB, illustrative) to print "Joined March 2023". As a Server Component, the library runs on the server. Geeta downloads only the words. `FollowButton` is the one small part that is sent. It is a few KB, plus React's client code and the router, which every page needs once. Each Server Component you keep is code that never reaches her phone.
 
 #### The RSC payload
 
@@ -281,7 +281,7 @@ internal, compact and changes between versions.
 
 <main>
   <header>
-    <h1>"Anushka Rathore"</h1>
+    <h1>"Priya"</h1>
     <p>"Sneakers, streetwear and the occasional
         chaos."</p>
     [client reference: FollowButton,
@@ -407,7 +407,7 @@ export async function setFollow(input: unknown) {
 - The bundler (the build tool) puts a **reference** in the client in place of the function. Calling it sends a POST request with the arguments. The server runs it and sends back the result. In Next.js, the same response can also carry a new RSC payload for the page. So the UI and data update in **one trip**.
 - **Names:** React calls them **Server Functions**. You can give one to a form's `action` prop, or call it inside a transition (an update React can do with low priority). Then it is used as a **Server Action**. Next.js docs say "Server Actions". It is the same thing.
 
-**A real-life worked example: Kunal taps Follow.**
+**A real-life worked example: Raju taps Follow.**
 
 1. One `POST` carries the action's reference and `{ creatorId, follow: true }`.
 2. On the server, `setFollow` checks the input, reads the session (who is logged in), calls the Core API and calls `refresh()`.
@@ -424,7 +424,7 @@ On his mobile data this takes about 300 ms. There is no API route, no client fet
 
 #### Progressive enhancement
 
-`<form action={serverFunction}>` works **before JavaScript loads**. The browser sends the form itself, the server runs the action and returns the new page. After hydration, React handles the submit without a full page reload. This is progressive enhancement (it works simply first, then better). On Savita's weak connection, "Add to bag" works even while the JavaScript is still downloading. (`useActionState` takes an optional **permalink** argument to support this. See section 6.)
+`<form action={serverFunction}>` works **before JavaScript loads**. The browser sends the form itself, the server runs the action and returns the new page. After hydration, React handles the submit without a full page reload. This is progressive enhancement (it works simply first, then better). On Geeta's weak connection, "Add to bag" works even while the JavaScript is still downloading. (`useActionState` takes an optional **permalink** argument to support this. See section 6.)
 
 #### Every Server Function is a public endpoint
 
@@ -490,7 +490,7 @@ It reads the status of the **nearest parent `<form>`**, a bit like a context. Yo
 
 #### `useOptimistic`: show the answer before the server gives it
 
-When Kunal taps Follow, he should not wait 300 ms on mobile data to see "Following".
+When Raju taps Follow, he should not wait 300 ms on mobile data to see "Following".
 
 ```tsx
 const [optimistic, setOptimistic] = useOptimistic(actualState, (current, next: boolean) => ({ ...current, following: next }));
@@ -504,7 +504,7 @@ The steps for the Follow button:
 
 ```mermaid
 sequenceDiagram
-  participant K as Kunal
+  participant K as Raju
   participant F as FollowButton
   participant S as setFollow Server Action
   participant A as Core API
@@ -520,7 +520,7 @@ sequenceDiagram
   F->>F: transition settles, real state replaces optimistic
 ```
 
-**A real-life worked example: a Follow that fails.** Kunal taps Follow during a busy Drop.
+**A real-life worked example: a Follow that fails.** Raju taps Follow during a busy Drop.
 
 1. At 0 ms the button says "Following".
 2. At about 300 ms the action returns `{ ok: false }` because the API answered 429 (too many requests).
@@ -534,13 +534,13 @@ Nobody wrote code to undo the change.
 **Edge cases and exceptions:**
 
 - **Old error messages.** Clear the last error message before you try again. So `toggle` calls `setError(null)` first.
-- **The follower count may not seem to change.** `Intl` short number format in `en-IN` shows Anushka's 29.8 million followers as "3 Cr" (3 crore). So one more follower is not visible. The button text gives the feedback.
+- **The follower count may not seem to change.** `Intl` short number format in `en-IN` shows Priya's 29.8 million followers as "3 Cr" (3 crore). So one more follower is not visible. The button text gives the feedback.
 
 > **Mini-challenge:** Why does `FollowButton` ignore a tap while `isPending` is true? What would happen with a quick double tap without this check?
 
 <details><summary>Answer</summary>
 
-The second tap would calculate `next` from the optimistic value, which is now `true`. So it would send `follow: false`. Kunal wanted to follow once.
+The second tap would calculate `next` from the optimistic value, which is now `true`. So it would send `follow: false`. Raju wanted to follow once.
 
 But double taps are common on phones, so he would end up not following, and the button would flicker twice. The check allows only one request at a time, which matches what he wanted.
 
@@ -618,7 +618,7 @@ Now wrap `ClipGrid` in its own error boundary. Then only the clips area shows "C
 
 Next.js **16.4.x** is the current stable version (use the latest patch). PulseStream uses these parts:
 
-- **File-system routes.** `app/creators/[handle]/page.tsx` is the page for `/creators/anushka`. `layout.tsx` wraps pages and **stays when you move between pages** (it does not re-render or lose state).
+- **File-system routes.** `app/creators/[handle]/page.tsx` is the page for `/creators/priya`. `layout.tsx` wraps pages and **stays when you move between pages** (it does not re-render or lose state).
 - **Default exports.** Pages, layouts, `loading.tsx`, `error.tsx` and `not-found.tsx` must use **default exports**. This is the framework's rule. It is the only exception to our named-exports rule.
 - **Async `params`.** Since Next.js 15, `params` and `searchParams` are **Promises**. You `await params` in the page.
 - **Route handlers** (`route.ts`) export `GET`, `POST` and other functions. They take a web `Request` and return a `Response`. Use them for webhooks (calls from other services), the RUM (real user monitoring) endpoint from Chapter 11, and the mobile app. For changes made by your own UI, use Server Actions.
@@ -634,8 +634,8 @@ With **`cacheComponents: true`** the rule is simple: **nothing is cached unless 
 
 - **`"use cache"`** at the top of a file, component or async function saves its output. The cache key (the name of the saved copy) includes its arguments (which must be serialisable) and the outside values it uses.
 - **`cacheLife("hours")`** inside the cached code sets how long it stays fresh. There are ready settings such as `"seconds"`, `"minutes"`, `"hours"`, `"days"`, `"weeks"` and `"max"`, and you can make your own. (Check the docs for the exact stale, revalidate and expire times.)
-- **`cacheTag("creator:anushka")`** puts a label on the saved copy, so you can clear it later.
-- **`updateTag(tag)`** (Server Actions only) expires the tag **and** makes the current request read new data. This is **read-your-writes** (you see your own change). Anushka edits her bio and sees the new one at once.
+- **`cacheTag("creator:priya")`** puts a label on the saved copy, so you can clear it later.
+- **`updateTag(tag)`** (Server Actions only) expires the tag **and** makes the current request read new data. This is **read-your-writes** (you see your own change). Priya edits her bio and sees the new one at once.
 - **`revalidateTag(tag, "max")`** marks the tag as old, using **stale-while-revalidate**: the next visitors get the saved copy while a new one is made in the background. The form with one argument is deprecated. Pass a setting.
 - **`refresh()`** (Server Actions only) updates the **not cached** parts of the page for the browser. It does not touch the cache.
 - You cannot read request data (`cookies()`, `headers()`, `searchParams`) inside a `"use cache"` part. Read it outside and pass in simple values, or keep that part **not cached, inside a Suspense boundary**.
@@ -665,11 +665,11 @@ flowchart LR
   L -.->|"Suspense"| B
 ```
 
-> **Aha!** You now decide about caching **for each component and each function**, next to the code that gets the data. Gauri can cache the fixed frame at Front Door for visitors who are not logged in ([networking and CDN](#sd-networking)). The personal parts are still made fresh.
+> **Aha!** You now decide about caching **for each component and each function**, next to the code that gets the data. Ritu can cache the fixed frame at Front Door for visitors who are not logged in ([networking and CDN](#sd-networking)). The personal parts are still made fresh.
 
-**A real-life worked example: Anushka edits her bio, two ways.**
+**A real-life worked example: Priya edits her bio, two ways.**
 
-- With `revalidateTag("creator:anushka", "max")`, the tag becomes old. But her next page load still shows the saved header while a new one is made. She sees her old bio, presses Save again, and writes to support.
+- With `revalidateTag("creator:priya", "max")`, the tag becomes old. But her next page load still shows the saved header while a new one is made. She sees her old bio, presses Save again, and writes to support.
 - With `updateTag`, the same request reads new data. She sees the new bio at once.
 
 Visitors still get the cheap stale-while-revalidate behaviour from the clip webhook. Choose the tool based on who is looking. (To learn why clearing caches is hard, see [System Design · Caching](#sd-caching/h-5-invalidation-the-hard-part).)
@@ -681,11 +681,11 @@ Visitors still get the cheap stale-while-revalidate behaviour from the clip webh
 - **The arguments are the cache key.** If you pass an object with a time or a request id, every call misses the cache. Pass ids and simple values.
 - **`params` is a Promise.** If you forget the `await`, a URL ends up with `[object Promise]` in it. Typed props catch this at build time.
 
-> **Mini-challenge:** Gauri runs four copies of PulseStream Web with the default cache. Anushka's bio edit goes to copy 2, which calls `updateTag`. Who still sees the old bio, and for how long?
+> **Mini-challenge:** Ritu runs four copies of PulseStream Web with the default cache. Priya's bio edit goes to copy 2, which calls `updateTag`. Who still sees the old bio, and for how long?
 
 <details><summary>Answer</summary>
 
-Anyone served by copies 1, 3 or 4 sees it until their own `cacheLife("hours")` saved data expires. So does anyone who gets HTML that Front Door saved. Anushka sees the new bio only while her requests go to copy 2.
+Anyone served by copies 1, 3 or 4 sees it until their own `cacheLife("hours")` saved data expires. So does anyone who gets HTML that Front Door saved. Priya sees the new bio only while her requests go to copy 2.
 
 The fix is a shared cache handler, so tags expire everywhere. Also clear the edge cache, or keep profile HTML there for only a short time.
 
@@ -721,7 +721,7 @@ export function CampaignPage({ campaign }: { campaign: { name: string; heroUrl: 
 
 In Next.js, use the **Metadata API** for `<head>` tags. It understands layouts, merging and streaming.
 
-**A real-life worked example: a PulseBoard campaign page.** `preconnect` lets the browser connect to the media server while React is still rendering. `preload` gets the main image with high priority. On a laptop on office Wi-Fi this might save 100 ms (illustrative). On Savita's weak data, setting up a connection can take much longer. The `title` also updates the tab and browser history when Anushka's team switches campaigns.
+**A real-life worked example: a PulseBoard campaign page.** `preconnect` lets the browser connect to the media server while React is still rendering. `preload` gets the main image with high priority. On a laptop on office Wi-Fi this might save 100 ms (illustrative). On Geeta's weak data, setting up a connection can take much longer. The `title` also updates the tab and browser history when Priya's team switches campaigns.
 
 > **Boundary check:** a `title` set by a client-side SPA helps browser tabs, history and screen readers. It does not help crawlers that do not run JavaScript. For search engines you still need HTML from the server.
 
@@ -734,9 +734,9 @@ In Next.js, use the **Metadata API** for `<head>` tags. It understands layouts, 
 
 **In plain English:** Server Components are very good for public pages that people mostly read. A private, live dashboard where everything is interactive gains little. It would pay for a server it did not need.
 
-**The everyday analogy:** you do not build a restaurant kitchen to run a vending machine. Where the analogy is not true: PulseBoard still has servers behind it (Sid's API). It just does not need React to render on one.
+**The everyday analogy:** you do not build a restaurant kitchen to run a vending machine. Where the analogy is not true: PulseBoard still has servers behind it (Amit's API). It just does not need React to render on one.
 
-**PulseBoard stays a Vite SPA.** This is what you told Aarav:
+**PulseBoard stays a Vite SPA.** This is what you told Mohan:
 
 - It is **behind a login**: no search engines, no link previews.
 - Almost **every part is interactive**: filters, tables you can edit, charts you drag to zoom.
@@ -829,7 +829,7 @@ flowchart TB
   DY --> I
 ```
 
-> **Mini-challenge:** Ishaan wants a public **live Drop page**. It must be shareable, with a preview image, a product card, a chat that updates every second, and a "people watching" count. Where does each part go?
+> **Mini-challenge:** Rajesh wants a public **live Drop page**. It must be shareable, with a preview image, a product card, a chat that updates every second, and a "people watching" count. Where does each part go?
 
 <details><summary>Answer</summary>
 
@@ -1067,7 +1067,7 @@ export async function getTopCreatorHandles(limit: number): Promise<readonly stri
 }
 ```
 
-> **Aha!** Look at what is **not** cached: anything about the viewer, and the follower count. For Anushka, the count changes thousands of times a minute. If you cached it, the count on the Follow button would jump backwards after an optimistic update. So it is read fresh for each request, from Sid's counter (stored in Redis, a fast data store), inside a Suspense boundary.
+> **Aha!** Look at what is **not** cached: anything about the viewer, and the follower count. For Priya, the count changes thousands of times a minute. If you cached it, the count on the Follow button would jump backwards after an optimistic update. So it is read fresh for each request, from Amit's counter (stored in Redis, a fast data store), inside a Suspense boundary.
 
 ### 4. The creator profile page
 
@@ -1378,7 +1378,7 @@ This is one tap on "Add to bag", from the form to the Core API and back. The act
 
 ```mermaid
 sequenceDiagram
-  participant S as Savita
+  participant S as Geeta
   participant F as AddToCartForm
   participant A as addToCart Server Action
   participant C as Core API
@@ -1534,7 +1534,7 @@ function SubmitButton() {
 }
 ```
 
-> **Aha!** `formAction` wraps a Server Function, so this form works **before** the JavaScript arrives. On Savita's slow connection, the browser sends the form itself, and the server answers with the new page. After hydration, React takes over: no reload, a "please wait" button and a gentle status message. ([Chapter 13](#react-a11y-design-system) explains the accessibility details.)
+> **Aha!** `formAction` wraps a Server Function, so this form works **before** the JavaScript arrives. On Geeta's slow connection, the browser sends the form itself, and the server answers with the new page. After hydration, React takes over: no reload, a "please wait" button and a gentle status message. ([Chapter 13](#react-a11y-design-system) explains the accessibility details.)
 
 ### 7. Editing a bio with `updateTag` (read-your-writes)
 
@@ -1576,7 +1576,7 @@ export async function updateBio(_previous: BioState, formData: FormData): Promis
   if (!response.ok) return { status: "rejected", message: "Couldn't save. Please try again." };
 
   // Expire the cached profile AND read fresh data in this request:
-  // Anushka sees her new bio immediately, not after a stale render.
+  // Priya sees her new bio immediately, not after a stale render.
   updateTag(`creator:${session.viewer.handle}`);
   return { status: "saved" };
 }
@@ -1861,7 +1861,7 @@ const SESSION_COOKIE = "__Host-ps_session"; // the __Host- prefix: Secure, Path=
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // 1. Old SPA URLs (/c/anushka) move permanently to the new routes. Keeps SEO equity.
+  // 1. Old SPA URLs (/c/priya) move permanently to the new routes. Keeps SEO equity.
   if (pathname.startsWith("/c/")) {
     const url = request.nextUrl.clone();
     url.pathname = pathname.replace(/^\/c\//, "/creators/");
@@ -1953,7 +1953,7 @@ This is the third way that profile data changes. Here are all three together, ea
 
 ```mermaid
 flowchart LR
-  subgraph W1["Anushka edits her bio"]
+  subgraph W1["Priya edits her bio"]
     b1["updateBio<br/>Server Action"] --> b2["updateTag<br/>creator:handle"]
     b2 --> b3["Cache expired, and this request<br/>reads fresh: read-your-writes"]
   end
@@ -1998,13 +1998,13 @@ flowchart LR
 
 These stories show caching, bundle and security mistakes. Each one ends with a rule the team follows.
 
-> **Production war story:** **The cached "Hello, Kunal".** In the first week, someone moved the viewer greeting into the cached creator header. They passed `viewerName` as an argument "so the cache works". It did work: the name was part of the cache key, so no data leaked. But the cache filled with one copy for each viewer and creator, and cache hits (answers served from the cache) fell very low.
+> **Production war story:** **The cached "Hello, Raju".** In the first week, someone moved the viewer greeting into the cached creator header. They passed `viewerName` as an argument "so the cache works". It did work: the name was part of the cache key, so no data leaked. But the cache filled with one copy for each viewer and creator, and cache hits (answers served from the cache) fell very low.
 >
 > A second try read the name from a module-level variable. That *would* have shown one viewer's name to others, but code review caught it. The rule since then: **personal data is only in not-cached components inside Suspense**.
 
 > **Production war story:** **The layout that became client code** (a well-known public pattern). A team adds `"use client"` to the root layout to use one `useState` for a mobile menu. The whole app becomes client code again, and nobody notices. The bundle becomes three times bigger, and Server Component data loading stops working there. The fix is always the same: move the menu into its own small Client Component. Keep the layout a Server Component.
 
-> **Production war story:** **React2Shell night.** When CVE-2025-55182 was published in December 2025, PulseStream Web had used Next.js for months. Parth found that the app's React server packages had an affected version. Dhruv Sinha's pipeline released a patched build within hours. Gauri added a temporary WAF rule at Front Door while the release spread. A week later, new warnings meant patching again. New problems in the same code meant the first patched versions were still not safe. The full story, and the plan it produced, is in [Chapter 15](#react-security).
+> **Production war story:** **React2Shell night.** When CVE-2025-55182 was published in December 2025, PulseStream Web had used Next.js for months. Vivek found that the app's React server packages had an affected version. Manoj's pipeline released a patched build within hours. Ritu added a temporary WAF rule at Front Door while the release spread. A week later, new warnings meant patching again. New problems in the same code meant the first patched versions were still not safe. The full story, and the plan it produced, is in [Chapter 15](#react-security).
 
 ## Interview corner
 

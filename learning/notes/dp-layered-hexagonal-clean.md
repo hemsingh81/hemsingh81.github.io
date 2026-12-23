@@ -51,19 +51,19 @@ This section shows the problem before the solution. NexusCommerce is at month 2.
 
 It is **month 2**. NexusCommerce has eleven paying buyers, about 300 suppliers, and one ASP.NET Core app that uses one Azure SQL database. The team built it quickly, and that was correct. Nobody is sorry about the speed. Everybody is starting to be sorry about the structure.
 
-**Monday, 09:05.** Lavanya Kamath, head of product, walks over with a printed page. She is the only person in the company who can explain wholesale pricing without notes.
+**Monday, 09:05.** Divya, head of product, walks over with a printed page. She is the only person in the company who can explain wholesale pricing without notes.
 
-"Trisha's chain wants a volume tier (a lower price for buying a lot)," she says. Trisha is the buying manager at the national hardware-store chain. It is already NexusCommerce's biggest buyer.
+"Mary's chain wants a volume tier (a lower price for buying a lot)," she says. Mary is the buying manager at the national hardware-store chain. It is already NexusCommerce's biggest buyer.
 
-"If they buy **500 or more units** from one supplier in a calendar month, they get **4% off**. This comes on top of their contract price. But the price can **never** go below the supplier's floor price (lowest allowed price). Prerna would kill us."
+"If they buy **500 or more units** from one supplier in a calendar month, they get **4% off**. This comes on top of their contract price. But the price can **never** go below the supplier's floor price (lowest allowed price). Geeta would kill us."
 
-Prerna runs a small paint supplier on the platform. Her floor price is the lowest she'll sell a tin for, and it's in her contract.
+Geeta runs a small paint supplier on the platform. Her floor price is the lowest she'll sell a tin for, and it's in her contract.
 
-Darshan Rane, the lead .NET engineer, nods. "A couple of days."
+Amit, the lead .NET engineer, nods. "A couple of days."
 
 It takes **three weeks**.
 
-**Monday, 11:30.** Darshan looks for the code that calculates prices. He finds it in three places:
+**Monday, 11:30.** Amit looks for the code that calculates prices. He finds it in three places:
 
 1. `pricing.usp_CalculateLinePrice`, a stored procedure with **412 lines** of T-SQL. It applies contract prices, a promotion table and a "special customer" flag. Nobody remembers adding the flag.
 2. `ProductEntity`, an Entity Framework (EF) Core class. Its `[NotMapped] EffectivePrice` property calculates a different price for the catalogue page.
@@ -73,21 +73,21 @@ In **two** rare cases, the three places give different answers.
 
 **Tuesday, 14:20.** PayRail, the payments provider, sends an email. SDK version 5 is deprecated (being retired). It stops working at the end of the quarter. Version 6 renames `ChargeRequest` to `PaymentIntentRequest`. It also splits `PayRailException` into three exception types.
 
-Darshan searches the code. PayRail types appear in **40 files**: controllers, a background job, an email template helper, and even the `OrderEntity` class. That class has a property of type `PayRail.Sdk.ChargeStatus`. This is not a simple upgrade. It is a big operation.
+Amit searches the code. PayRail types appear in **40 files**: controllers, a background job, an email template helper, and even the `OrderEntity` class. That class has a property of type `PayRail.Sdk.ChargeStatus`. This is not a simple upgrade. It is a big operation.
 
-**Thursday, 10:00.** Darshan writes his first test for the volume tier. To test a 4% discount, he needs SQL Server running, because the discount is in a stored procedure. The test needs a supplier row, a price list, a contract, a buyer and last month's orders.
+**Thursday, 10:00.** Amit writes his first test for the volume tier. To test a 4% discount, he needs SQL Server running, because the discount is in a stored procedure. The test needs a supplier row, a price list, a contract, a buyer and last month's orders.
 
 It takes **11 minutes** in CI (the automatic build server). It fails one time in five, because two test classes add the same supplier.
 
-**Week 3, Friday, 16:40.** Prerna calls. Her weekly payment report shows **3,400 tins** of trade emulsion (paint) sold to Trisha's chain at **£23.52**. Her floor is **£23.80**. The stored procedure applied the new tier **after** the floor check, not before it. She lost money on every tin for two days.
+**Week 3, Friday, 16:40.** Geeta calls. Her weekly payment report shows **3,400 tins** of trade emulsion (paint) sold to Mary's chain at **£23.52**. Her floor is **£23.80**. The stored procedure applied the new tier **after** the floor check, not before it. She lost money on every tin for two days.
 
-**Week 3, Monday, 09:00.** The team meets to look back at what happened. Himani Ranade, the CFO, asks the question that everyone has in mind:
+**Week 3, Monday, 09:00.** The team meets to look back at what happened. Seema, the CFO, asks the question that everyone has in mind:
 
 "Why does a 4% discount cost us three weeks of engineering and a refund to a supplier?"
 
-Vaibhav Kulshreshtha, the CTO, speaks before anyone can suggest the obvious thing. "Nobody is rewriting anything. I have seen rewrites. They take a year and release nothing."
+Vikram, the CTO, speaks before anyone can suggest the obvious thing. "Nobody is rewriting anything. I have seen rewrites. They take a year and release nothing."
 
-You go to the whiteboard and draw what Darshan found. You draw one arrow for every "this code needs that thing to work".
+You go to the whiteboard and draw what Amit found. You draw one arrow for every "this code needs that thing to work".
 
 ```mermaid
 flowchart TB
@@ -110,9 +110,9 @@ flowchart TB
 
 "Every arrow ends at a **detail**," you say. "The database. The payment SDK. The rules depend on the technical parts. That is why a tier change needs a database, and an SDK upgrade changes 40 files. The arrows must point the other way. The technical parts should depend on the rules."
 
-Lavanya looks worried. "What does that mean for my volume tiers?"
+Divya looks worried. "What does that mean for my volume tiers?"
 
-"It means the next one takes two days. And Darshan tests it in one second, without a database."
+"It means the next one takes two days. And Amit tests it in one second, without a database."
 
 This chapter shows how you got there. It also shows where you chose **not** to do this work. That is just as important.
 
@@ -233,7 +233,7 @@ Layered architecture is the most common structure in the world, for good reasons
 **When to use it:**
 
 - The app is mostly CRUD. NexusCommerce's **supplier onboarding admin screens** (create a supplier, upload documents, approve) are still layered today.
-- The app is mainly reports that read data. Nakul Sood's supplier sales reports read SQL views through a thin layer.
+- The app is mainly reports that read data. Rahul's supplier sales reports read SQL views through a thin layer.
 - The team is small, the domain is simple, and the code will be replaced or rarely changed.
 
 **When NOT to use it:**
@@ -349,7 +349,7 @@ public sealed class SupplierAdminService(AdminDbContext db, TimeProvider clock)
 }
 ```
 
-Reports are even simpler. Nakul owns a SQL view, and the endpoint reads from it:
+Reports are even simpler. Rahul owns a SQL view, and the endpoint reads from it:
 
 ```csharp
 // src/NexusCommerce.Api/Reports/SupplierSalesReport.cs
@@ -371,7 +371,7 @@ app.MapGet("/reports/supplier-sales", async (AdminDbContext db, Guid supplierId,
 
 - **Hosting:** the same App Service plan or Container Apps environment as the main API. There is no reason to put admin screens on separate machines.
 - **Database:** Azure SQL Database. Connect with a **managed identity** (`Authentication=Active Directory Default` in the connection string), so there is no password that can leak.
-- **Reporting:** a `reporting` schema of views that Nakul owns. When reports start to slow checkout, they move to a read replica (a read-only copy). [Chapter 4](#dp-cqrs-event-sourcing) covers this.
+- **Reporting:** a `reporting` schema of views that Rahul owns. When reports start to slow checkout, they move to a read replica (a read-only copy). [Chapter 4](#dp-cqrs-event-sourcing) covers this.
 
 > 🔗 **Deep dive:** [Services · Ch 3 · Who owns the data? — Reporting and analytics without hurting checkout](#services-data/h-reporting-and-analytics-without-hurting-checkout) shows how to move reports away from the main database before they slow checkout.
 
@@ -541,7 +541,7 @@ Look at what the use case never sees: an HTTP request, a PayRail status value or
 
 > **Boundary check:** A port is worth it only in two cases. It hides something that will **change on its own**, apart from your rules (a vendor, a store, a channel). Or it hides something you need to **fake in tests**. If neither is true, delete the interface.
 
-> **Mini-challenge:** Darshan proposes this port: `Task<PayRailChargeResponse> ChargeAsync(decimal amount, string currency)`. What two things are wrong with it?
+> **Mini-challenge:** Amit proposes this port: `Task<PayRailChargeResponse> ChargeAsync(decimal amount, string currency)`. What two things are wrong with it?
 
 <details><summary>Answer</summary>
 
@@ -847,7 +847,7 @@ In practice, a .NET team that says "clean architecture" usually means four proje
 
 **When to use it:**
 
-- The domain is **complex and changes often**. Lavanya's pricing rules change every month and must be correct to the penny.
+- The domain is **complex and changes often**. Divya's pricing rules change every month and must be correct to the penny.
 - The code will live for **years** and will pass through at least one framework upgrade. (.NET 8 reached end of support in November 2026. NexusCommerce moved to .NET 10, the current LTS, without changing the Domain project.)
 - You need a **fast test suite that you can trust** for the rules. You also want to use DDD tactical patterns (aggregates, value objects), which [Chapter 2](#dp-modular-monolith-ddd) covers.
 
@@ -867,7 +867,7 @@ In practice, a .NET team that says "clean architecture" usually means four proje
 
 > **Boundary check:** Clean architecture stops being worth it when the "entities" circle has no real rules. If your domain objects are only tables with getters, use layered and save the extra projects.
 
-Where does each part of NexusCommerce go? This is the chart you drew for Vaibhav at the end of month 2:
+Where does each part of NexusCommerce go? This is the chart you drew for Vikram at the end of month 2:
 
 ```mermaid
 quadrantChart
@@ -888,7 +888,7 @@ quadrantChart
   Checkout and payments: [0.7, 0.82]
 ```
 
-> **Mini-challenge:** The catalogue admin screen lets suppliers edit product descriptions and images. Lavanya now wants this: "a price change of more than 15% needs approval from the buyer's account manager". Does catalogue admin move to another quadrant?
+> **Mini-challenge:** The catalogue admin screen lets suppliers edit product descriptions and images. Divya now wants this: "a price change of more than 15% needs approval from the buyer's account manager". Does catalogue admin move to another quadrant?
 
 <details><summary>Answer</summary>
 
@@ -922,7 +922,7 @@ This is the whole pricing module, built clean, as NexusCommerce released it in m
 
 1. Create four projects (Domain, Application, Infrastructure, Api) and three test projects. Set project references so they point only inwards.
 2. Model money, quantities and IDs as **value objects**, so wrong values cannot exist.
-3. Model Lavanya's rule as one pure function (same input, same output), `PricingPolicy.PriceLine`. It applies the contract price, then the volume tier, then the floor limit, then rounding.
+3. Model Divya's rule as one pure function (same input, same output), `PricingPolicy.PriceLine`. It applies the contract price, then the volume tier, then the floor limit, then rounding.
 4. Write the `PricingService` use case against ports: price lists, contract prices, purchase history, quotes and payments.
 5. Implement the ports with EF Core (and some raw SQL for the old tables) and the PayRail adapter.
 6. Offer the use cases through minimal API endpoints.
@@ -1033,7 +1033,7 @@ public readonly record struct QuoteId(Guid Value)
 }
 ```
 
-The price list knows its entries and its volume tiers. It protects its own rules. Tier limits and discounts must both go up. If not, Lavanya's tables would disagree with each other.
+The price list knows its entries and its volume tiers. It protects its own rules. Tier limits and discounts must both go up. If not, Divya's tables would disagree with each other.
 
 ```csharp
 // src/Pricing.Domain/PriceList.cs
@@ -1248,7 +1248,7 @@ public sealed class PricingService(
         var skus = request.Lines.Select(l => l.Sku).ToArray();
         var contractPrices = await contracts.GetAsync(request.Buyer, skus, ct);
 
-        // Lavanya's rule: the tier is based on units this month INCLUDING this order.
+        // Divya's rule: the tier is based on units this month INCLUDING this order.
         var units = await history.UnitsThisMonthAsync(request.Buyer, request.Supplier, now, ct)
                     + request.Lines.Sum(l => l.Quantity);
         var tier = priceList.TierFor(units);
@@ -1409,7 +1409,7 @@ internal sealed class SqlPriceListRepository(PricingDbContext db) : IPriceListRe
 
 > **Aha!** This is the hexagonal benefit on a small scale. In year 1, these old tables move into a proper `pricing` schema that the Pricing module owns. Only this one adapter changes. In year 2, price lists move to Cosmos DB for the supplier portal. Again, only one adapter changes.
 
-Before he deleted the stored procedure, Darshan ran both versions side by side for a week on real traffic ("shadow mode") and compared every line. This is how the team found the rounding bug in the war stories below **before** any buyer saw it.
+Before he deleted the stored procedure, Amit ran both versions side by side for a week on real traffic ("shadow mode") and compared every line. This is how the team found the rounding bug in the war stories below **before** any buyer saw it.
 
 > 🔗 **Deep dive:** Before you change old code, you can record its behaviour with characterisation tests (here, the 412-line stored procedure). See [Agentic SDLC · Ch 13 · Agents on legacy codebases — Step 2: characterisation tests before any change](#agentic-legacy/h-step-2-characterisation-tests-before-any-change).
 
@@ -1560,7 +1560,7 @@ GRANT SELECT ON SCHEMA::dbo TO [ca-nexus-api];         -- legacy tables, read-on
 
 #### Unit tests without a database
 
-This is what Lavanya was promised. The volume tier, the floor limit and the rounding are all tested in plain xUnit, in milliseconds:
+This is what Divya was promised. The volume tier, the floor limit and the rounding are all tested in plain xUnit, in milliseconds:
 
 ```csharp
 // tests/Pricing.Domain.Tests/PricingPolicyTests.cs
@@ -1590,7 +1590,7 @@ public class PricingPolicyTests
     [Fact]
     public void Price_never_drops_below_the_supplier_floor()
     {
-        // The month-2 bug: 24.50 less 4% is 23.52, below Prerna's floor of 23.80.
+        // The month-2 bug: 24.50 less 4% is 23.52, below Geeta's floor of 23.80.
         var line = PricingPolicy.PriceLine(TradeEmulsion, Gbp(24.50m), FourPercentAt500, quantity: 600);
         Assert.Equal(Gbp(23.80m), line.UnitPrice);
     }
@@ -1765,9 +1765,9 @@ On **App Service**, the same idea is an app setting whose value is a Key Vault r
 
 > 🔗 **Deep dive:** [Services · Ch 8 · Where do services live? — 3. Azure Container Apps: the serviced apartment](#services-compute/h-3-azure-container-apps-the-serviced-apartment) helps you choose between App Service and Container Apps. Managed identities are in [Services · Ch 10 · Security, secrets and governance — Step 1: a managed identity for every service](#services-security/h-step-1-a-managed-identity-for-every-service).
 
-**What changed, in numbers.** Lavanya's next rule was "the first order from a new supplier gets free delivery". It took **two days**, including review. The PayRail v7 upgrade in year 1 changed **three files** in one folder.
+**What changed, in numbers.** Divya's next rule was "the first order from a new supplier gets free delivery". It took **two days**, including review. The PayRail v7 upgrade in year 1 changed **three files** in one folder.
 
-And Himani got her answer: "The 4% discount cost three weeks because it lived in the database. Now it is nine lines of C# with tests."
+And Seema got her answer: "The 4% discount cost three weeks because it lived in the database. Now it is nine lines of C# with tests."
 
 ## How these patterns combine
 
@@ -1829,7 +1829,7 @@ This is a checklist to use before you go live. Each item protects the structure 
 
 These short stories show what went wrong in practice. Read them to learn the traps before you meet them.
 
-> **Production war story: the penny that wasn't.** During the week of shadow mode, Darshan's compare job found that **0.3% of quote lines** differed. The new engine and the stored procedure differed by exactly one penny.
+> **Production war story: the penny that wasn't.** During the week of shadow mode, Amit's compare job found that **0.3% of quote lines** differed. The new engine and the stored procedure differed by exactly one penny.
 >
 > - The cause: .NET's `Math.Round` and `decimal.Round` use **banker's rounding** by default (a half goes to the even number). T-SQL's `ROUND` sends a half away from zero.
 > - A line at £10.125 became £10.12 in C# and £10.13 in SQL.

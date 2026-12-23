@@ -175,7 +175,7 @@ export function CreatorSearch() {
 
 **Answer:** They solve different problems. `useDeferredValue` lets React draw a slow list with a value that lags behind, while the input stays quick. But it does not reduce **network** calls: a fetch that depends on the delayed value still runs for almost every key press.
 
-Debounce the network, and delay the slow rendering. On Savita's cheap phone you might use both.
+Debounce the network, and delay the slow rendering. On Geeta's cheap phone you might use both.
 
 **Follow-up:** *How would you test the race?*
 
@@ -185,10 +185,10 @@ Debounce the network, and delay the slow rendering. On Savita's cheap phone you 
 
 ### Drill 2 · Fix a stale-closure timer bug
 
-**The task:** *"Mihir's Drop countdown freezes at 59 seconds. Find the bug, fix it, then make the countdown exact."*
+**The task:** *"Rohan's Drop countdown freezes at 59 seconds. Find the bug, fix it, then make the countdown exact."*
 
 ```tsx
-// Mihir's version
+// Rohan's version
 export function DropCountdown({ seconds }: { seconds: number }) {
   const [left, setLeft] = useState(seconds);
   useEffect(() => {
@@ -497,7 +497,7 @@ One tap in the TanStack Query version:
 
 ```mermaid
 sequenceDiagram
-  participant K as Kunal
+  participant K as Raju
   participant M as useSetLike mutation
   participant C as Query cache
   participant A as Like API
@@ -562,7 +562,7 @@ export function LikeButton({ postId, initial }: LikeButtonProps) {
 - **An API that is safe to repeat.** `PUT` and `DELETE` with the wanted state survive retries and double taps. A "toggle" address does not.
 - **Update every copy** of the post (also the endless feed query) with `setQueriesData`.
 
-**Follow-up:** *Kunal taps the heart five times in a second. What happens?*
+**Follow-up:** *Raju taps the heart five times in a second. What happens?*
 
 **Answer:** Each tap sends the wanted final state, and `cancelQueries` stops a reload from replacing the optimistic value. If the order must be exact, TanStack Query v5 can run mutations with the same `scope` one after another (check the docs).
 
@@ -774,9 +774,9 @@ export function Feed() {
 
 **Follow-up:** *Why a cursor and not `?page=3`?*
 
-**Answer:** New posts arrive at the top while Kunal scrolls. With page numbers, page 3 moves down, and he sees duplicates or misses posts. A cursor ("after this item") stays correct. The backend side is in [the news feed case study](#sd-case-news-feed).
+**Answer:** New posts arrive at the top while Raju scrolls. With page numbers, page 3 moves down, and he sees duplicates or misses posts. A cursor ("after this item") stays correct. The backend side is in [the news feed case study](#sd-case-news-feed).
 
-**Follow-up:** *After 40 pages, Savita's phone is very slow. What do you do?*
+**Follow-up:** *After 40 pages, Geeta's phone is very slow. What do you do?*
 
 **Answer:** Limit memory and DOM size. Virtualise the list and measure rows as you go. Use `maxPages` in `useInfiniteQuery` (it needs `getPreviousPageParam`, so dropped pages can return). Unload images and videos that are off screen, and add `content-visibility: auto` to cards.
 
@@ -1176,7 +1176,7 @@ Use the same method every time, and say it out loud. The method is **symptom →
 
 ### Scenario 1 · The effect that never stops
 
-**Symptoms:** PulseBoard's revenue chart flickers. The network tab shows `/api/revenue` being called without stopping, and Sid's API dashboard shows one browser making 40 requests a second.
+**Symptoms:** PulseBoard's revenue chart flickers. The network tab shows `/api/revenue` being called without stopping, and Amit's API dashboard shows one browser making 40 requests a second.
 
 **Short answer:** An object or array created during render is in the effect's dependency list, and the effect sets state. Each render creates a new object, the effect runs again, sets state and causes another render. The loop never ends.
 
@@ -1245,7 +1245,7 @@ export function PostedAt({ iso }: { iso: string }) {
 
 ### Scenario 3 · State that resets unexpectedly
 
-**Symptoms:** In live chat, the message that Kunal has half typed disappears every time a new message arrives. No code calls `setText("")`.
+**Symptoms:** In live chat, the message that Raju has half typed disappears every time a new message arrives. No code calls `setText("")`.
 
 **Short answer:** The message box is being **remounted** (removed and created again). React keeps state by the component's **type and position** in the tree. A component defined inside another component is a new type on every render. A changing `key` or a changed wrapper does the same.
 
@@ -1399,7 +1399,7 @@ Frontend system design is not backend design with a browser added on top. Interv
 | **2 · Architecture** | Rendering strategy (CSR, SSR, RSC), the component tree, team boundaries | 8 |
 | **3 · Data and state model** | Server state, client state, URL state. Entity shapes, cache keys, normalisation | 7 |
 | **4 · Interfaces and APIs** | Component contracts, endpoints, pagination, the real-time protocol | 6 |
-| **5 · Performance** | Budgets, Core Web Vitals, code splitting, virtualisation, Savita's phone | 6 |
+| **5 · Performance** | Budgets, Core Web Vitals, code splitting, virtualisation, Geeta's phone | 6 |
 | **6 · Accessibility** | Semantics, focus, live regions, keyboard, reduced motion | 4 |
 | **7 · Security** | XSS, tokens, CSRF, CSP, trusting input | 4 |
 | **8 · Observability** | Real-user monitoring, errors, custom metrics, feature flags | 5 |
@@ -1408,7 +1408,7 @@ Frontend system design is not backend design with a browser added on top. Interv
 
 ### Round 1 · PulseStream live chat for a Mega Drop
 
-**The task:** *"Design the live chat panel for Anushka's Mega Drop: two million people watching at the same time, on everything from laptops to Savita's cheap Android."*
+**The task:** *"Design the live chat panel for Priya's Mega Drop: two million people watching at the same time, on everything from laptops to Geeta's cheap Android."*
 
 **Short answer:**
 
@@ -1478,7 +1478,7 @@ Sending is a `POST` with a `clientMessageId`, so a retry never posts twice. Afte
 
 **Answer:** Socket events arrive in separate tasks. So 50 events a second means up to 50 renders a second of a big list. Updating from a store every 100 ms limits it to 10, however many messages arrive. It also makes it easy to drop messages when the browser cannot keep up.
 
-**Follow-up:** *Savita loses signal for 30 seconds. What does she see, and what happens on reconnect?*
+**Follow-up:** *Geeta loses signal for 30 seconds. What does she see, and what happens on reconnect?*
 
 **Answer:** She sees a "Reconnecting…" message over a chat that she can still read. Her waiting messages are marked "Not sent, tap to retry". Reconnect with exponential backoff (wait longer each time) **and jitter** (a random extra wait). Then two million browsers do not return in the same second ([System Design, Chapter 8](#sd-resilience)).
 
@@ -1490,7 +1490,7 @@ Then continue from the last `seq`, or skip to live.
 
 ### Round 2 · PulseBoard's analytics dashboard
 
-**The task:** *"Design the PulseBoard dashboard that Anushka's team uses during and after a Drop: key numbers (KPIs), charts, a big table of orders, filters and CSV export."*
+**The task:** *"Design the PulseBoard dashboard that Priya's team uses during and after a Drop: key numbers (KPIs), charts, a big table of orders, filters and CSV export."*
 
 **Short answer:**
 
@@ -1501,7 +1501,7 @@ Then continue from the last `seq`, or skip to live.
 - Virtualise the orders table, with sorting and pages on the server.
 - Run exports as server jobs.
 
-**1 · Requirements.** Teams of 5 to 10 with roles (owner, analyst, moderator). Twelve widgets, date ranges with comparison, links that can be shared, live tiles every 5 seconds during a Drop, and up to 200,000 orders. Mostly laptops. The data comes from Tanvi's store of totals calculated in advance.
+**1 · Requirements.** Teams of 5 to 10 with roles (owner, analyst, moderator). Twelve widgets, date ranges with comparison, links that can be shared, live tiles every 5 seconds during a Drop, and up to 200,000 orders. Mostly laptops. The data comes from Nisha's store of totals calculated in advance.
 
 **2 · Architecture.**
 
@@ -1550,13 +1550,13 @@ flowchart TB
 - Show old data while it refreshes.
 - Add a time limit with "Retry".
 
-Then fix the cause with Tanvi: an endpoint with totals calculated in advance.
+Then fix the cause with Nisha: an endpoint with totals calculated in advance.
 
 **Follow-up:** *A shared link must show exactly what I see. How?*
 
 **Answer:** Put every choice that changes the view into the URL, and check it, so bad links fall back safely. When sharing, turn "last 7 days" into fixed dates and include the time zone. If not, a colleague in Madrid sees a different "today".
 
-**Follow-up:** *Anushka wants to export two million rows.*
+**Follow-up:** *Priya wants to export two million rows.*
 
 **Answer:** Not in the browser. A server job writes the rows to Blob Storage and sends her a short-lived link. The browser only shows progress.
 
@@ -1607,9 +1607,9 @@ Keep cards as Server Components, with `"use client"` only on the like button and
 
 **7 · Security.** Captions and comments are shown as text. Links go through a URL allowlist. Data about which posts were seen carries IDs, never personal data in URLs.
 
-**8 · Observability.** Send "post seen" records in groups with `navigator.sendBeacon`. Track how far people scroll, video start time and Web Vitals by device class, so Savita's experience is measured, not guessed.
+**8 · Observability.** Send "post seen" records in groups with `navigator.sendBeacon`. Track how far people scroll, video start time and Web Vitals by device class, so Geeta's experience is measured, not guessed.
 
-**Follow-up:** *Kunal likes a post in the feed, opens it, unlikes it in the detail view and goes back. How does the feed stay correct?*
+**Follow-up:** *Raju likes a post in the feed, opens it, unlikes it in the detail view and goes back. How does the feed stay correct?*
 
 **Answer:** Both views read one query cache. The mutation updates the detail key, changes the item in every cached feed page with `setQueriesData`, and invalidates when the request ends. So the feed shows the right state at once when he returns.
 
@@ -1621,7 +1621,7 @@ Another choice is a normalised store (each item stored once), when many views sh
 
 Restore it after the first render (the virtualiser's starting position helps). Loading again from page 1 would make the position point at different content.
 
-**Follow-up:** *How do you show new posts without moving what Kunal is reading?*
+**Follow-up:** *How do you show new posts without moving what Raju is reading?*
 
 **Answer:** Never add content above what is on screen. Show the button. On tap, load again and scroll to the top in one clear movement. If something must be added above, use scroll anchoring (`overflow-anchor`) or correct the scroll position in a layout effect.
 

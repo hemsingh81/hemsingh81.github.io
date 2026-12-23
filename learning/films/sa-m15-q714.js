@@ -6,7 +6,7 @@
   const interview = (d, extra = "", behind = "") => `${d.room("#e8e4ee", "#bcaec6", { extra: plant })}${behind}${d.who("madhavi", 180, 262, 1.3)}${d.who("tanay", 462, 262, 1.3)}${d.table()}${d.cups(276, 350)}${extra}`;
   const BLUE = "#8db4dc", MANY = ["#e7a58c", "#f0c75e", "#b9dba8", "#d9b8e0", "#f2c9a0"];
   const brush = `<rect x="-4" y="-22" width="8" height="30" rx="3" fill="#c99a5b"/><rect x="-8" y="6" width="16" height="7" fill="#aab4bf"/><path d="M-8 13H8L6 28Q0 33 -6 28Z" fill="#3f7fc4"/>`;
-  // Tanay's small brush, upside down in his shirt pocket
+  // Rohan's small brush, upside down in his shirt pocket
   const pocket = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><g transform="rotate(180)">${brush}</g><path d="M-16 0H16V22Q0 30 -16 22Z" fill="#32786a" stroke="#fff6" stroke-width="2"/><circle cx="6" cy="10" r="4" fill="#3f7fc4"/></g>`;
   const house = (d, x, y, col, n = "", s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-48 -78L0 -116L48 -78Z" fill="#8a5a35"/><rect x="-40" y="-80" width="80" height="80" fill="${col}"/><rect x="-40" y="-80" width="80" height="80" fill="url(#fl-down)"/><rect x="-14" y="-48" width="28" height="48" rx="3" fill="#fffdf6"/><rect x="-32" y="-70" width="16" height="16" fill="#eef4fa"/><rect x="16" y="-70" width="16" height="16" fill="#eef4fa"/>${n ? d.text(0, -22, n, { size: 22, w: 800 }) : ""}</g>`;
   const sky = () => `<rect width="640" height="400" fill="#d8ecf5"/><circle cx="64" cy="56" r="28" fill="#ffe09a"/><path d="M0 250H640V400H0Z" fill="#c9bfae"/><path d="M0 308H640V360H0Z" fill="#8f8a86"/>`;
@@ -26,13 +26,13 @@
         ] },
       { name: "The interview", draw: (d) => interview(d, `${pocket(486, 282)}${d.sign("a", 320, 62, "10:05: every row changed", { size: 22, fill: "#ffd54a" })}${d.sign("b", 320, 116, "15:30: noticed", { size: 22 })}`),
         lines: [
-          { say: "Tanay painted his door this morning. The brush came with him.", do: (s) => { s.cam(462, 250, 1.35); } },
+          { say: "Rohan painted his door this morning. The brush came with him.", do: (s) => { s.cam(462, 250, 1.35); } },
           { by: "madhavi", say: "At five past ten, one command changes every row of a big table.", cap: "At 10:05, one command changes every row of a big table.", do: (s) => { s.cam(260, 200, 1.08); s.show("a"); } },
           { by: "madhavi", say: "People notice it at half past three. How do you get the good data back?", cap: "People notice it at 15:30. How do you get the good data back?", gap: 0.8, do: (s) => { s.cam(); s.show("b"); } },
         ] },
       { name: "The insurer", draw: (d) => `${d.room("#f1e4d0", "#cbb08d", { sky: "", extra: `<rect x="24" y="70" width="112" height="180" fill="#96643c"/>${[0, 1, 2].map((r) => [0, 1, 2, 3].map((k) => `<rect x="${32 + k * 25}" y="${80 + r * 58}" width="19" height="44" rx="2" fill="${["#e7a58c", "#cfe8ef", "#f0c75e", "#b9dba8"][(k + r) % 4]}"/>`).join("")).join("")}` })}<rect x="428" y="92" width="184" height="132" rx="10" fill="#fff" stroke="#46586a" stroke-width="6"/>${[0, 1, 2, 3].map((k) => `<rect x="${448 + k * 40}" y="${190 - [40, 70, 55, 82][k]}" width="26" height="${[40, 70, 55, 82][k]}" fill="${MANY[k]}"/>`).join("")}${d.g("blue", 520, 158, `<rect x="-89" y="-63" width="178" height="126" rx="4" fill="#3f7fc4bb"/>`, { c: "h" })}${d.who("chitralekha", 290, 262, 1.3)}${d.table()}${d.laptop("lap", 120, 338, `<path d="M-60 -20h110M-60 6h80M-60 30h100" stroke="#8fc1ff" stroke-width="8"/>`, { s: 0.55 })}${d.num("rows", 290, 66, "400 million", "rows")}${d.g("cmd", 450, 340, `<rect x="-140" y="-30" width="280" height="56" rx="6" fill="#fffdf6" stroke="#8a5a35" stroke-width="2"/>${d.text(0, 6, "Paint blue. House: ...", { size: 21, w: 800, fill: "#245a96" })}`, { c: "h" })}`,
         lines: [
-          { say: "Chitralekha works at an insurer. The table holds four hundred million rows.", cap: "Chitralekha works at an insurer. The table holds 400 million rows.", do: (s) => { s.show("rows"); } },
+          { say: "Kiran works at an insurer. The table holds four hundred million rows.", cap: "Kiran works at an insurer. The table holds 400 million rows.", do: (s) => { s.show("rows"); } },
           { by: "chitralekha", say: "The command had no \"where\". So it had no house number!", gap: 0.8, do: (s) => { s.hide("rows"); s.show("cmd"); s.cam(380, 260, 1.15); } },
           { by: "chitralekha", say: "Nobody is guilty, our system allowed it. But all the reports are blue.", gap: 0.8, do: (s) => { s.cam(400, 190, 1.1); s.show("blue"); } },
         ] },
@@ -76,7 +76,7 @@
         lines: [
           { by: "tanay", say: "The old picture is there, but only for a time. So save it first.", do: (s) => { s.show("l1"); } },
           { by: "tanay", say: "Repair in place, and keep the real work since then.", do: (s) => { s.show("l2"); } },
-          { by: "madhavi", say: "And clean everything that read the bad data. Tanay, your pocket is blue.", gap: 0.8, do: (s) => { s.show("l3", "zoom"); } },
+          { by: "madhavi", say: "And clean everything that read the bad data. Rohan, your pocket is blue.", gap: 0.8, do: (s) => { s.show("l3", "zoom"); } },
           { by: "tanay", say: "Only the pocket. I'm a painter with a \"where\"!", gap: 0.8, do: (s) => { s.hide("les"); s.show("door"); s.move("wave", 0, -14); } },
           { say: "That's the story in three minutes. The full answer is on the page.", do: (s) => { s.cam(320, 210, 1.04); } },
         ] },

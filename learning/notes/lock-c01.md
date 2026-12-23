@@ -76,42 +76,42 @@ This morning, a cardboard pilot comes up the stairs.
 
 He's life-size. He has a white cap, a perfect smile, and a pocket on his chest for brochures. Behind him comes a woman, quite out of breath.
 
-"Kamakshi Iyer," she says. "Head of operations at Yatra Mitra. We sell journeys. I was at the travel fair when they called me, and I didn't dare to leave him there."
+"Mary," she says. "Head of operations at Yatra Mitra. We sell journeys. I was at the travel fair when they called me, and I didn't dare to leave him there."
 
-Damayanti Saxena shuts the door behind the two of them. The old lock falls into place with a click. She's the founder, and she never begins with a computer. She begins with a question.
+Sunita shuts the door behind the two of them. The old lock falls into place with a click. She's the founder, and she never begins with a computer. She begins with a question.
 
 "What did you trust?"
 
-"Everything!" says Kamakshi. "That's my problem. We did it *right*."
+"Everything!" says Mary. "That's my problem. We did it *right*."
 
 These are the people at the long table, in every case.
 
 | Name | What they do | What to know about them |
 |---|---|---|
-| Damayanti Saxena | Founder | Asks "What did we trust?" and waits. Opens stuck drawers with a hairpin |
-| Trivikram Nair | Identity and access | Carries 40 keys, and every one has a label |
-| Kalindi Sharma | Tests applications, always with written permission | Very polite: "May I change this number, please?" |
-| Ratnakar Jena | Detection and incident lead | Writes the time on everything. His watch is four minutes fast |
-| Padmaja Reddy | Cloud and platforms | Loves to switch things off. She keeps a list |
-| Somnath Bose | Junior analyst | Writes his wrong guesses in a red notebook, and learns most |
+| Sunita | Founder | Asks "What did we trust?" and waits. Opens stuck drawers with a hairpin |
+| Sanjay | Identity and access | Carries 40 keys, and every one has a label |
+| Shweta | Tests applications, always with written permission | Very polite: "May I change this number, please?" |
+| Suresh | Detection and incident lead | Writes the time on everything. His watch is four minutes fast |
+| Ritu | Cloud and platforms | Loves to switch things off. She keeps a list |
+| Rohan | Junior analyst | Writes his wrong guesses in a red notebook, and learns most |
 
-And then there's the wall. It's called **the key board**. After each case, the team hangs up one old key from the shop, with a paper label. On the label stands one sentence: the thing that everybody trusted and nobody checked. Damayanti's father started it with house doors. The labels ask the same question again and again. *What did we trust, and who checked it?*
+And then there's the wall. It's called **the key board**. After each case, the team hangs up one old key from the shop, with a paper label. On the label stands one sentence: the thing that everybody trusted and nobody checked. Sunita's father started it with house doors. The labels ask the same question again and again. *What did we trust, and who checked it?*
 
-"Now tell us," says Damayanti.
+"Now tell us," says Sunita.
 
-Kamakshi tells them. There has been fog for nine days. Hundreds of flights were cancelled, so her refund team is working late. Yesterday and today, somebody changed the bank accounts of 22 refunds.
+Mary tells them. There has been fog for nine days. Hundreds of flights were cancelled, so her refund team is working late. Yesterday and today, somebody changed the bank accounts of 22 refunds.
 
 "And the changes were made by one of my best colleagues," she says. "In her name, I mean. This morning, she was on the *bus*. She saw it herself and called four minutes later."
 
-"Then she's the reason why we have a chance today," says Damayanti. "Please thank her, before you do anything else."
+"Then she's the reason why we have a chance today," says Sunita. "Please thank her, before you do anything else."
 
-"A genius," whispers Somnath Bose, and opens his red notebook. "He sits in a dark room, in a hoodie, and he has broken the password."
+"A genius," whispers Rohan, and opens his red notebook. "He sits in a dark room, in a hoodie, and he has broken the password."
 
-"It has 19 characters," says Kamakshi. "And then you type a two-digit number into the phone app. We had a *training*."
+"It has 19 characters," says Mary. "And then you type a two-digit number into the phone app. We had a *training*."
 
-Four glasses of tea are steaming on the table. Digambar, who sells tea downstairs, puts the last one down. He carries four glasses in two hands, so everybody always holds the door open for him. "The pilot doesn't take sugar?" he asks, and is gone.
+Four glasses of tea are steaming on the table. Gopal, who sells tea downstairs, puts the last one down. He carries four glasses in two hands, so everybody always holds the door open for him. "The pilot doesn't take sugar?" he asks, and is gone.
 
-Trivikram Nair draws the system on a brochure. Staff sign in once, at the company's identity service. From there, they reach mail, files and **Safar**, the booking and refund application. Safar collects all refunds and sends them to the bank in one file a day.
+Sanjay draws the system on a brochure. Staff sign in once, at the company's identity service. From there, they reach mail, files and **Safar**, the booking and refund application. Safar collects all refunds and sends them to the bank in one file a day.
 
 Here are the numbers.
 
@@ -126,7 +126,7 @@ Here are the numbers.
 | Still waiting for tonight's file | 13, together 611,000 rupees |
 | How long Safar remembers you | 14 days |
 
-"So she was on the bus, and she was also in Safar," says Ratnakar Jena. He looks at his watch. "Ten-oh-six, minus four. Ten-oh-two."
+"So she was on the bus, and she was also in Safar," says Suresh. He looks at his watch. "Ten-oh-six, minus four. Ten-oh-two."
 
 **Your guess.** The password was strong, and the second step was confirmed on the right phone. How did the visitor get in?
 
@@ -278,20 +278,20 @@ The table fills up with laptops. The captain watches over all of them.
 ```plaintext
 #case-1-yatra-mitra                              Wednesday
 
-ratnakar    10:07  watch says 10:11, minus four. log starts now
-kamakshi    10:08  password changed at 09:31. so he's out. good?
-ratnakar    10:09  at 09:47 "she" opened another refund
-kamakshi    10:09  that was her!
-ratnakar    10:10  she was on the phone with the help desk. without a keyboard
-somnath     10:11  so he cracked the NEW password in 16 minutes. a genius!!
-trivikram   10:12  or he never needed it
-damayanti   10:14  what does the captain's uniform prove?
-somnath     10:14  that he's a pilot?
-damayanti   10:15  he's cardboard, Somnath
-trivikram   10:16  kamakshi, who else can end a session in Safar?
-kamakshi    10:17  end a... we can change passwords. is that not the same?
-trivikram   10:18  no
-ratnakar    10:19  13 refunds wait for the 18:00 file
+suresh      10:07  watch says 10:11, minus four. log starts now
+mary        10:08  password changed at 09:31. so he's out. good?
+suresh      10:09  at 09:47 "she" opened another refund
+mary        10:09  that was her!
+suresh      10:10  she was on the phone with the help desk. without a keyboard
+rohan       10:11  so he cracked the NEW password in 16 minutes. a genius!!
+sanjay      10:12  or he never needed it
+sunita      10:14  what does the captain's uniform prove?
+rohan       10:14  that he's a pilot?
+sunita      10:15  he's cardboard, Rohan
+sanjay      10:16  mary, who else can end a session in Safar?
+mary        10:17  end a... we can change passwords. is that not the same?
+sanjay      10:18  no
+suresh      10:19  13 refunds wait for the 18:00 file
 ```
 
 ### You decide
@@ -316,11 +316,11 @@ Choose first, then open the box.
 
 ## 4 · Following the tracks
 
-At 10:31, all sessions of the account are ended, and tonight's file is on hold. Padmaja Reddy was allowed to press the button in Safar. She's very happy. Now there's time to think.
+At 10:31, all sessions of the account are ended, and tonight's file is on hold. Ritu was allowed to press the button in Safar. She's very happy. Now there's time to think.
 
 ### Step 1 · One person, two cities
 
-Trivikram asks the sign-in log for everything about this account since Tuesday morning. The query is written in KQL, the language of the log system.
+Sanjay asks the sign-in log for everything about this account since Tuesday morning. The query is written in KQL, the language of the log system.
 
 ```kql
 SigninLogs
@@ -347,9 +347,9 @@ Tue 11:15:44  ok  Lucknow  office network    session, no new check    mail    ma
 - The Mumbai address isn't a home or a hotel. It belongs to a company that rents out servers.
 - The second step of the Mumbai sign-in was *right*. The phone app says that the number was typed at 10:41:05, on a phone in Lucknow.
 
-"So she let him in herself," says Somnath.
+"So she let him in herself," says Rohan.
 
-"Somebody asked her to open a door," says Trivikram. "Let's find out which door she *saw*."
+"Somebody asked her to open a door," says Sanjay. "Let's find out which door she *saw*."
 
 ### Step 2 · What her laptop saw
 
@@ -360,7 +360,7 @@ Tue 09:05:03  LAP-114   login.yatramitra.example      known since 2021
 Tue 10:38:52  LAP-114   login-yatramitra.example      first seen today, registered 10 January 2026
 ```
 
-Kamakshi reads them aloud. She reads them again. Then she puts her finger on the screen.
+Mary reads them aloud. She reads them again. Then she puts her finger on the screen.
 
 "There's a *dot*," she says. "And there's a *line*."
 
@@ -373,7 +373,7 @@ It's a very good thought. It's just not true.
 
 ### Step 3 · What survived the new password
 
-Next question: why was "she" still working at 09:47? Ratnakar compares two lists. The first one is from Safar. The second one is from the identity service.
+Next question: why was "she" still working at 09:47? Suresh compares two lists. The first one is from Safar. The second one is from the identity service.
 
 ```plaintext
 SAFAR, open sessions of refund14
@@ -389,9 +389,9 @@ IDENTITY SERVICE, sign-in methods of refund14
 - The help desk changed the password. Session **S-7781** never noticed. Safar only looks at the date on its own ticket, and that date was 14 days away.
 - On Tuesday at 10:49, a *second* phone app was added to her account. She has one phone. So the visitor had prepared a way back in.
 
-"If we'd only changed the password, he would've come back with his own second step," says Kamakshi slowly.
+"If we'd only changed the password, he would've come back with his own second step," says Mary slowly.
 
-"*They*," says Damayanti. "We don't know who. We only know the visitor."
+"*They*," says Sunita. "We don't know who. We only know the visitor."
 
 What did the visitor do with S-7781? One query on Safar's change log tells it.
 
@@ -416,17 +416,17 @@ All 22 changes belong to one session. And that session belongs to nobody at Yatr
 
 The mail went to 26 people. The name log shows that 4 of them opened the link, and only one signed in. The other three had no time. That's luck, and not security.
 
-Then Trivikram asks about all 340 accounts. How many sign-ins came from a server network, on an unknown device, into an application with money? In 30 days, there were 3. One is our case. Two are from a colleague with a private VPN (a tunnel through somebody else's network).
+Then Sanjay asks about all 340 accounts. How many sign-ins came from a server network, on an unknown device, into an application with money? In 30 days, there were 3. One is our case. Two are from a colleague with a private VPN (a tunnel through somebody else's network).
 
-"And how many accounts were in two cities within an hour?" asks Somnath.
+"And how many accounts were in two cities within an hour?" asks Rohan.
 
-"In 30 days? 412," says Trivikram. "Phones change their network on every train. If you ring a bell for that, nobody listens after Thursday."
+"In 30 days? 412," says Sanjay. "Phones change their network on every train. If you ring a bell for that, nobody listens after Thursday."
 
 ### Red herring: "A stranger called the help desk on Monday"
 
-On Monday at 16:05, less than a day before, the help desk set up a new second step for exactly this account. The caller gave a staff number and a birthday. Nobody called back. For Somnath, the case is closed: the caller was the visitor.
+On Monday at 16:05, less than a day before, the help desk set up a new second step for exactly this account. The caller gave a staff number and a birthday. Nobody called back. For Rohan, the case is closed: the caller was the visitor.
 
-It happens in real companies. So Trivikram checks two facts.
+It happens in real companies. So Sanjay checks two facts.
 
 - The phone from Monday is in the colleague's hand. She reads its device name aloud, and it's the same.
 - Until Tuesday at 10:41, every sign-in came from her laptop or her phone.
@@ -458,15 +458,15 @@ sequenceDiagram
 - She answered a real question from the real service. Only the *messenger* in the middle was false. So for the service, everything was perfect.
 - The ticket went to the one who had asked: the copy. Safar's ticket lived for 14 days, and no other check stood in front of the money.
 
-Damayanti walks over to the cardboard pilot. She takes a brochure out of his pocket.
+Sunita walks over to the cardboard pilot. She takes a brochure out of his pocket.
 
-"Yesterday at the fair, somebody trusted him, too," says Kamakshi. "An old gentleman. He put his *passport* in that pocket, and then he waited for his boarding card. For ten minutes. When I found him, he said: but he's wearing a uniform!"
+"Yesterday at the fair, somebody trusted him, too," says Mary. "An old gentleman. He put his *passport* in that pocket, and then he waited for his boarding card. For ten minutes. When I found him, he said: but he's wearing a uniform!"
 
-"We ask our people to prove who they are, at every door," says Trivikram. "And we've never asked the door."
+"We ask our people to prove who they are, at every door," says Sanjay. "And we've never asked the door."
 
 ## 5 · The repair
 
-"First we stop the loss," says Damayanti. "Then we change the door. And not on the same day."
+"First we stop the loss," says Sunita. "Then we change the door. And not on the same day."
 
 ### Phase A · Stop the harm
 
@@ -618,13 +618,13 @@ It would've rung 3 times in 30 days, once for our case. The alert text says what
 
 **7. Prove it, with permission.**
 
-Kalindi Sharma tests the new door. She has a letter for that, signed by Kamakshi, with the dates and the test accounts. "May I stand between you and your door, please?" she asks.
+Shweta tests the new door. She has a letter for that, signed by Mary, with the dates and the test accounts. "May I stand between you and your door, please?" she asks.
 
 On the company's own test system, the old method lets her in within a minute. With the passkey, the laptop says that there's no key for this page. She thanks everybody and goes home early.
 
-> **Wait, why this?** Somnath asks: *"Why don't we just train people better? They could've seen the line in place of the dot!"*
+> **Wait, why this?** Rohan asks: *"Why don't we just train people better? They could've seen the line in place of the dot!"*
 >
-> **Reasons and costs** (Trivikram, with 40 keys on the table):
+> **Reasons and costs** (Sanjay, with 40 keys on the table):
 > - People read what they expect. In a full inbox, on a small screen, with 3,100 refunds, nobody compares dots.
 > - Training is still useful for one thing: that people *call quickly*. One call saved 611,000 rupees.
 > - *When number matching is good enough for now:* for people without power over money, until their passkeys arrive.
@@ -666,7 +666,7 @@ These are the numbers on Friday, 13 February, after four weeks.
 | Refund team and administrators with passkeys only | 0 of 32 | 32 of 32 |
 | All staff with a passkey | 0 of 340 | 211 of 340 (62%) |
 | Longest session in Safar | 14 days | 8 hours |
-| Time until a strange session is noticed | 22 hours 43 minutes, by the colleague | 9 minutes, in Kalindi's test |
+| Time until a strange session is noticed | 22 hours 43 minutes, by the colleague | 9 minutes, in Shweta's test |
 | Time for a normal sign-in | 21 seconds | 6 seconds |
 
 And what got worse?
@@ -729,25 +729,25 @@ Watch the opposite too. A person must never use a machine's identity because it'
 
 **Friday, 13 February 2026, 17:50. Tala Chabi.**
 
-The fog is gone. Kamakshi comes up the stairs with a paper bag from the sweet shop, and this time she's alone.
+The fog is gone. Mary comes up the stairs with a paper bag from the sweet shop, and this time she's alone.
 
-"Where's the captain?" asks Somnath. He sounds a little disappointed.
+"Where's the captain?" asks Rohan. He sounds a little disappointed.
 
 "At our entrance, where he was before," she says. "But I've taken away his pocket. The brochures are on a table now. You see, I can't teach every traveller to look at his knees and notice that he's flat. They're in a hurry. They've got three suitcases and a grandmother. So he can smile as much as he likes. There's simply no place on him to put a passport."
 
-Trivikram has been explaining sign-ins for eleven years. He's never found a sentence as good as that.
+Sanjay has been explaining sign-ins for eleven years. He's never found a sentence as good as that.
 
-Damayanti opens the drawer with the old keys. It's stuck, as always. She pulls a hairpin out of her hair, and it isn't stuck any more. She takes out a big brass hotel key and looks at Somnath.
+Sunita opens the drawer with the old keys. It's stuck, as always. She pulls a hairpin out of her hair, and it isn't stuck any more. She takes out a big brass hotel key and looks at Rohan.
 
 "You write it."
 
-Somnath thinks for a while. He crosses something out in the red notebook. It was a drawing of a hoodie. He writes on the paper label, in his best handwriting:
+Rohan thinks for a while. He crosses something out in the red notebook. It was a drawing of a hoodie. He writes on the paper label, in his best handwriting:
 
 *We checked who she was. Nobody checked the door.*
 
 The key goes on the board. It swings a little.
 
-"Dinner?" asks Padmaja. She's reading something on her phone. "Oh, look. Chaska has news. They bring food to 900 office canteens. Tomorrow is Valentine's Day, so there's free gulab jamun for two. And since 17:30 today, a part of their program is public. 'We've opened our code to the world!'"
+"Dinner?" asks Ritu. She's reading something on her phone. "Oh, look. Chaska has news. They bring food to 900 office canteens. Tomorrow is Valentine's Day, so there's free gulab jamun for two. And since 17:30 today, a part of their program is public. 'We've opened our code to the world!'"
 
 She scrolls down, and then a little more. "I wonder what else they've opened."
 

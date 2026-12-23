@@ -2,7 +2,7 @@
 title: Chapter 7 · Routing, guards and lazy loading
 track: Angular
 date: 2026-12-01
-summary: How QuickCart cut a 4.8 MB bundle with lazy routes, kept shoppers out of Admin with canMatch, saved Radhika's edits with canDeactivate, and used resolvers, input binding, preloading, @defer and view transitions to make navigation feel instant.
+summary: How QuickCart cut a 4.8 MB bundle with lazy routes, kept shoppers out of Admin with canMatch, saved Divya's edits with canDeactivate, and used resolvers, input binding, preloading, @defer and view transitions to make navigation feel instant.
 ---
 
 The router turns a web address into a screen. It also decides which code to download and who may enter. This chapter fixes three QuickCart problems that come from getting those choices wrong.
@@ -25,7 +25,7 @@ The router is the part of Angular that handles page addresses. It decides three 
 
 - every shopper downloaded the whole Admin app;
 - a curious shopper walked into `/admin/refunds`;
-- Radhika lost 40 minutes of edits because of a mouse button.
+- Divya lost 40 minutes of edits because of a mouse button.
 
 This chapter fixes all three with lazy routes, functional guards (`canMatch`, `canActivate`, `canActivateChild`, `canDeactivate`), resolvers, route inputs, smart preloading, `@defer` and view transitions. It shows the complete Angular 22 route setup for the Storefront and Admin.
 
@@ -58,11 +58,11 @@ It is Friday, 09:05. Three printouts are taped to the whiteboard in the small me
 
 - a chart of the bundle with one huge block in it;
 - a screenshot of QuickCart's refunds screen, shared thousands of times;
-- Radhika's Slack message about a mouse button.
+- Divya's Slack message about a mouse button.
 
-Riya puts the cap on her marker pen. "It is the same bug, three times," she says. To see why, we go back nine months.
+Pooja puts the cap on her marker pen. "It is the same bug, three times," she says. To see why, we go back nine months.
 
-When QuickCart Admin was launched (in [Chapter 5](#ng-signals), with Gopal's live dashboard), it did not get its own app. It got a folder, `src/app/admin`, inside the Storefront. Tarun's reason was sensible at the time: one repository, one build, one deployment, and shared buttons and pipes. The route table looked like this:
+When QuickCart Admin was launched (in [Chapter 5](#ng-signals), with Pankaj's live dashboard), it did not get its own app. It got a folder, `src/app/admin`, inside the Storefront. Amit's reason was sensible at the time: one repository, one build, one deployment, and shared buttons and pipes. The route table looked like this:
 
 ```ts
 // app.routes.ts, year 2 (every import is static, so everything ships in main.js)
@@ -87,7 +87,7 @@ No guards. No lazy loading. Over the next nine months, Admin gained a data table
 
 ### Tuesday, 08:47: the bundle
 
-Riya Malhotra runs a Lighthouse test (Google's page speed test) on the product page. It imitates a mid-range Android phone on a slow 4G network. She reads the numbers aloud to nobody in particular.
+Pooja runs a Lighthouse test (Google's page speed test) on the product page. It imitates a mid-range Android phone on a slow 4G network. She reads the numbers aloud to nobody in particular.
 
 - `main.js`: **4.8 MB** raw, about **1.1 MB** over the wire.
 - Script evaluation: **3.1 seconds** before the page responds to a tap.
@@ -116,19 +116,19 @@ The page appears. It shows the Admin sidebar, the column headers of the refunds 
 
 The shopper posts a screenshot: *"QuickCart's admin panel is just... public?"* By lunch it has been shared thousands of times.
 
-**10:41.** Chetan Mehta pulls the API logs: **41** calls to `/api/admin/*` from that session, every one answered with **403 Forbidden**.
+**10:41.** Suresh pulls the API logs: **41** calls to `/api/admin/*` from that session, every one answered with **403 Forbidden**.
 
-**10:44.** Vivek Chauhan, who owns the APIs: "Every admin endpoint has an authorization policy. Nothing leaked. Not one row."
+**10:44.** Vivek, who owns the APIs: "Every admin endpoint has an authorization policy. Nothing leaked. Not one row."
 
-Naina Oberoi, the CTO, does not feel better. "Good. Then why does it *look* like we leaked?"
+Meera, the CTO, does not feel better. "Good. Then why does it *look* like we leaked?"
 
-Pallavi Shah, the payments lead, is looking at the screenshot. "There is an **Approve refund** button on the internet. People will think they can press it. I will be answering emails about this for a week."
+Anjali, the payments lead, is looking at the screenshot. "There is an **Approve refund** button on the internet. People will think they can press it. I will be answering emails about this for a week."
 
-What really leaked: the names of the fraud rules in the sidebar, the internal API paths, and about twelve feature flag names built into the JavaScript. Naina says it like this: "The safe stayed closed. But we printed a map of the building and gave it out at the front door."
+What really leaked: the names of the fraud rules in the sidebar, the internal API paths, and about twelve feature flag names built into the JavaScript. Meera says it like this: "The safe stayed closed. But we printed a map of the building and gave it out at the front door."
 
-### Thursday, 16:05: Radhika's Back button
+### Thursday, 16:05: Divya's Back button
 
-Radhika Pandey, the product manager for Admin, is preparing 18 Black Friday product pages. She has spent **40 minutes** on one, the noise-cancelling headphones. It has a new title, six bullet points, nine prices for different versions and a long description.
+Divya, the product manager for Admin, is preparing 18 Black Friday product pages. She has spent **40 minutes** on one, the noise-cancelling headphones. It has a new title, six bullet points, nine prices for different versions and a long description.
 
 Her mouse has a Back button on its side. As she reaches for her coffee, she touches it by accident.
 
@@ -138,7 +138,7 @@ Her Slack message at **16:06** is short: *"I just lost 40 minutes of work to a m
 
 ### Friday: the post-mortem
 
-You look at the three problems side by side. Riya writes one line on the whiteboard:
+You look at the three problems side by side. Pooja writes one line on the whiteboard:
 
 > **"Our router is a corridor with no doors."**
 
@@ -146,9 +146,9 @@ You look at the three problems side by side. Riya writes one line on the whitebo
 2. **Any visitor can walk into any room.** The API stops them from *taking* anything, but they can see everything.
 3. **Leaving a room throws away whatever you were holding.**
 
-Naina asks her two questions. First: "What does it cost?"
+Meera asks her two questions. First: "What does it cost?"
 
-"Two sprints (two-week work periods) to make the routes lazy," says Riya. "The guards take one day. The rest is careful work."
+"Two sprints (two-week work periods) to make the routes lazy," says Pooja. "The guards take one day. The rest is careful work."
 
 "And what happens at 3 a.m.?"
 
@@ -231,7 +231,7 @@ sequenceDiagram
 6. **Draw.** Components are created, and route data is passed to their inputs. With view transitions on, this happens inside the transition (the animation).
 7. **Finish.** `NavigationEnd` fires. The page title updates and the scroll position is restored.
 
-**A worked example: Radhika opens a product to edit** (timings illustrative, on office Wi-Fi):
+**A worked example: Divya opens a product to edit** (timings illustrative, on office Wi-Fi):
 
 | Step | What happens | Time |
 |---|---|---|
@@ -304,7 +304,7 @@ Three rules prevent most surprises:
 - **`pathMatch: 'full'` on redirects with an empty path.** Without it, `''` matches the start of every URL, and your redirect runs everywhere.
 - **The wildcard `**` goes last.** Nothing after it can ever be reached. Each lazy section can have its own `**` for its own "page not found" screen.
 
-**A worked example: the "new product" page that never appeared.** Yash adds a create screen to the product routes of Admin:
+**A worked example: the "new product" page that never appeared.** Rohan adds a create screen to the product routes of Admin:
 
 ```ts
 { path: 'products/:productId/edit', loadComponent: /* ProductEditor */ },
@@ -435,7 +435,7 @@ export const ADMIN_ROUTES: Routes = [
 
 This gives two good results. `AdminApi` only exists inside Admin, so a Storefront component that tries to inject it gets a clear error. Also, only the admin route file refers to it, so its code is in the admin chunk, not in `main.js`.
 
-**A worked example: the Storefront component that used an Admin service.** Yash's "recently viewed" widget on the Storefront tries `inject(AdminApi)` to reuse a product search. In development, the page fails at once with an `NG0201` "no provider" error.
+**A worked example: the Storefront component that used an Admin service.** Rohan's "recently viewed" widget on the Storefront tries `inject(AdminApi)` to reuse a product search. In development, the page fails at once with an `NG0201` "no provider" error.
 
 That is the design working. Without the route-level provider, the widget would have pulled `AdminApi`, and the Admin code it imports, back into every shopper's download. The fix is a small `CatalogApi` method on the Storefront side.
 
@@ -475,7 +475,7 @@ It moves on and reaches the "not found" page. The admin chunk is never requested
 return new RedirectCommand(router.parseUrl('/admin/no-access'), { skipLocationChange: true });
 ```
 
-**`canDeactivate` is the one that saves Radhika.** It receives the component that is being left, so the component can answer "do you have changes that are not saved?". The cleanest way is a small interface plus a `dirty` signal (true when something changed) in the component. The full version is in the production code.
+**`canDeactivate` is the one that saves Divya.** It receives the component that is being left, so the component can answer "do you have changes that are not saved?". The cleanest way is a small interface plus a `dirty` signal (true when something changed) in the component. The full version is in the production code.
 
 > **Watch out!** `canDeactivate` only covers page changes that **the router sees**: link clicks, `router.navigate` and the browser's Back and Forward buttons. It does **not** run when the user refreshes, closes the tab or types a new URL. For those, the page also needs a `beforeunload` listener. Use both.
 
@@ -487,7 +487,7 @@ This is Thursday's Back press again, with the guard in place:
 
 ```mermaid
 sequenceDiagram
-  participant Rad as Radhika
+  participant Rad as Divya
   participant B as Browser
   participant R as Router
   participant G as unsavedChangesGuard
@@ -504,7 +504,7 @@ sequenceDiagram
   Note over Rad,E: the editor and its 40 minutes of edits stay on screen
 ```
 
-> **Limits:** guards run only when a navigation happens. Suppose Pallavi's refunds role is removed while the refunds page is open. Nothing changes on her screen until she navigates. `canActivateChild` checks again on every move inside Admin, but only the API can stop the next request.
+> **Limits:** guards run only when a navigation happens. Suppose Anjali's refunds role is removed while the refunds page is open. Nothing changes on her screen until she navigates. `canActivateChild` checks again on every move inside Admin, but only the API can stop the next request.
 
 **Special cases:**
 
@@ -540,8 +540,8 @@ The guard returns `false`. So the router skips the admin route as if it did not 
 |---|---|---|---|---|
 | Signed-out shopper | Redirects to `/login?returnUrl=/admin/refunds` | Never runs | The sign-in page | None |
 | Signed-in shopper | `false`: the route doesn't exist | Never runs | The root not-found page | None |
-| Gopal: staff, no refunds role | `true` | `false`: falls through to Admin's wildcard | Admin's not-found page, inside the Admin shell | The Admin shell, not the refunds page |
-| Pallavi: staff with the refunds role | `true` | `true` | The refunds page | Shell and refunds chunk |
+| Pankaj: staff, no refunds role | `true` | `false`: falls through to Admin's wildcard | Admin's not-found page, inside the Admin shell | The Admin shell, not the refunds page |
+| Anjali: staff with the refunds role | `true` | `true` | The refunds page | Shell and refunds chunk |
 
 ### Guards are UX; the API is security
 
@@ -720,14 +720,14 @@ The connection checks use the **Network Information API** (`navigator.connection
 
 | Visitor | Category, product and cart chunks | Admin chunk |
 |---|---|---|
-| Manoj, signed-in shopper, home Wi-Fi | Yes | No: he lacks `staff` |
-| Harish, shopper with Save-Data on | No | No |
-| Gopal, staff, office network | Yes | Yes |
+| Raju, signed-in shopper, home Wi-Fi | Yes | No: he lacks `staff` |
+| Sonu, shopper with Save-Data on | No | No |
+| Pankaj, staff, office network | Yes | Yes |
 | A browser without `navigator.connection` | Yes, after the same 2-second delay: the strategy skips only when it knows the connection is slow | Only for staff |
 
 > **Limits:** preloading downloads **and runs** code (a dynamic import runs the file). So it costs CPU and battery as well as data. It is also a guess: every preloaded byte that is never used is wasted on someone's limited data plan. That is why each route must be chosen one by one.
 
-> **Watch out!** The `RouterPreloader` API docs say that routes protected by the old `canLoad` guard are not preloaded. They say nothing like this about `canMatch`. In practice, `PreloadAllModules` does download chunks behind a `canMatch` guard. So as soon as Yash turned on `PreloadAllModules`, every shopper started to download the admin chunk again, in the background. Do not depend on the guard to stop preloading. Use your own rule that **chooses routes one by one** and checks roles itself. Then check it in the Network tab.
+> **Watch out!** The `RouterPreloader` API docs say that routes protected by the old `canLoad` guard are not preloaded. They say nothing like this about `canMatch`. In practice, `PreloadAllModules` does download chunks behind a `canMatch` guard. So as soon as Rohan turned on `PreloadAllModules`, every shopper started to download the admin chunk again, in the background. Do not depend on the guard to stop preloading. Use your own rule that **chooses routes one by one** and checks roles itself. Then check it in the Network tab.
 
 ### `@defer`: lazy loading inside a page
 
@@ -787,7 +787,7 @@ Some rules are enforced by the compiler, and some are not:
 - **Do not defer what is on screen at the first load.** The defer guide warns about components visible on the first screen. Deferring them makes the page jump more (a worse Cumulative Layout Shift). Defer content lower down, and give placeholders the real size.
 - **Nested blocks need different triggers.** Two `@defer` blocks, one inside the other, with the same trigger start together and cause requests one after another.
 
-**A worked example: Manoj's visit to the headphones page.**
+**A worked example: Raju's visit to the headphones page.**
 
 | Moment | Reviews block | Recommendations block | Size guide block |
 |---|---|---|---|
@@ -806,7 +806,7 @@ Only the parts that he actually reached cost anything.
 - **Placeholders with no height.** An `on viewport` placeholder with no height may count as "in view" at the first draw, so everything loads at once. Give placeholders the size of the real content. This also stops the page from jumping.
 - **Keyboard users and `on hover`.** The hover trigger also starts on focus, so keyboard users get the early download too. `on interaction` starts on click and key presses. Do not write your own mouse-only trigger with `when`.
 
-> **Small test:** to make the product page "faster", Yash puts the product photos at the top of the page inside `@defer (on viewport)`. The Lighthouse score gets worse. Why?
+> **Small test:** to make the product page "faster", Rohan puts the product photos at the top of the page inside `@defer (on viewport)`. The Lighthouse score gets worse. Why?
 
 <details><summary>Answer</summary>
 
@@ -849,7 +849,7 @@ The usual fix is one full reload to the target URL. [Chapter 16](#ng-azure-deplo
 **Special cases:**
 
 - **The saved marker stays after the problem.** `handleNavigationError` remembers in `sessionStorage` the URL it reloaded for. If the same tab meets a missing chunk for the same URL after a later deployment, it skips the reload and shows the error page. Clearing the marker on the next successful `NavigationEnd` fixes this.
-- **Unsaved work and reloads.** A chunk error while leaving the product editor causes a full reload, which `canDeactivate` cannot stop. Here, the `beforeunload` question and the local draft save Radhika.
+- **Unsaved work and reloads.** A chunk error while leaving the product editor causes a full reload, which `canDeactivate` cannot stop. Here, the `beforeunload` question and the local draft save Divya.
 
 ### What changed in the v22 router
 
@@ -1433,7 +1433,7 @@ export class ProductEditor implements HasUnsavedChanges {
       );
     });
 
-    // Keep a local draft while the form is dirty: the last line of defence for Radhika.
+    // Keep a local draft while the form is dirty: the last line of defence for Divya.
     effect(() => {
       const value = this.draft();
       if (!this.isBrowser || !value || !this.dirty()) {
@@ -1983,7 +1983,7 @@ export class NavigationProgress {
 
 **src/app/admin/dashboard/sales-dashboard.html**
 
-The chart library is 600 kB. Gopal looks at the order table first, so the chart can wait until it is near the screen.
+The chart library is 600 kB. Pankaj looks at the order table first, so the chart can wait until it is near the screen.
 
 ```html
 <h1>Today</h1>
@@ -2069,11 +2069,11 @@ This incident shows how a speed setting quietly undid a protection.
 > [!CAUTION]
 > `canMatch` doesn't stop the preloader. Preloading everything can download sections the user can't open.
 
-> **Production war story:** *The preloader that undid the guard.* A month after the fix, Yash saw a problem. The first visit to the cart from the product page felt slow. He turned on `PreloadAllModules` to help. It worked. It also made every shopper download all of Admin in the background, about 3 MB. This is because `canMatch` does not stop the preloader. Nobody noticed for two weeks. Then a shopper with a limited data plan wrote to ask a question. Why does QuickCart's home page "download 3 MB after it has finished loading"? **Lesson:** preloading is a decision you must make on purpose. Choose routes one by one, check roles in the rule, and add a CI check. For example, a Playwright test loads the home page as a shopper. It checks that no request matches the names of admin chunks.
+> **Production war story:** *The preloader that undid the guard.* A month after the fix, Rohan saw a problem. The first visit to the cart from the product page felt slow. He turned on `PreloadAllModules` to help. It worked. It also made every shopper download all of Admin in the background, about 3 MB. This is because `canMatch` does not stop the preloader. Nobody noticed for two weeks. Then a shopper with a limited data plan wrote to ask a question. Why does QuickCart's home page "download 3 MB after it has finished loading"? **Lesson:** preloading is a decision you must make on purpose. Choose routes one by one, check roles in the rule, and add a CI check. For example, a Playwright test loads the home page as a shopper. It checks that no request matches the names of admin chunks.
 
 > **Production war story:** *The resolver that froze the click.* The order detail page in Admin used a resolver. It loaded the order, its payments, its shipments and its audit history. That was four API calls, about 2.4 seconds at busy times. The old page stayed on screen, nothing moved, and staff clicked again. Each extra click started a new navigation. That cancelled the first one and started all four calls again. **Lesson:** a resolver should load only what decides whether the page exists. Here, that was the order itself (to show 404 for a bad ID). Everything else moved into `httpResource` calls in the component. The team also added a navigation progress bar to the app shell.
 
-> **Production war story:** *`NG0203` at 3 a.m.* A developer changed the role guard to check a feature flag first: `await flags.ready()`, *then* `inject(AuthStore)`. In development, the flags were already saved, so the promise finished instantly and all seemed fine. In production, the first navigation after a fresh start threw `NG0203: inject() must be called from an injection context`. The night team saw an empty Admin page. Chetan's alert fired at 03:12. **Lesson:** in any guard, resolver or async function near an `effect`, make all the `inject()` calls first, then `await`.
+> **Production war story:** *`NG0203` at 3 a.m.* A developer changed the role guard to check a feature flag first: `await flags.ready()`, *then* `inject(AuthStore)`. In development, the flags were already saved, so the promise finished instantly and all seemed fine. In production, the first navigation after a fresh start threw `NG0203: inject() must be called from an injection context`. The night team saw an empty Admin page. Suresh's alert fired at 03:12. **Lesson:** in any guard, resolver or async function near an `effect`, make all the `inject()` calls first, then `await`.
 
 ## Interview corner
 
@@ -2112,7 +2112,7 @@ The architecture discussion is in the [Tier 3 bank](#ng-interview-tier3).
 
 </details>
 
-2. Radhika refreshes the browser with unsaved edits. Which protection fires: `canDeactivate` or `beforeunload`?
+2. Divya refreshes the browser with unsaved edits. Which protection fires: `canDeactivate` or `beforeunload`?
 
 <details><summary>Answer</summary>
 
@@ -2166,7 +2166,7 @@ On the server, on every refunds endpoint. Guards only decide what the browser sh
 10. **`@defer` splits a page.** Use it only lower down, with placeholders of real size, `prefetch` for fast reaction to clicks, and `hydrate` triggers for server-rendered content.
 11. **Finish the experience:** view transitions (stable in v22.3), scroll restoration, titles, and an error handler for missing old chunks.
 
-Next: Radhika's next request is a form with 60 fields for new EU sellers, and a price that reaches the API as the string "1,299.00". Go to [Chapter 8: Enterprise forms](#ng-forms).
+Next: Divya's next request is a form with 60 fields for new EU sellers, and a price that reaches the API as the string "1,299.00". Go to [Chapter 8: Enterprise forms](#ng-forms).
 
 ## Next steps
 

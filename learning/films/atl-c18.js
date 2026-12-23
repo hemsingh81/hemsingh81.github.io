@@ -23,7 +23,7 @@
           ${d.g("rib", 320, 345, ribbon(-190, 190, 0), { c: "h" })}${d.g("card", 320, 176, `<rect x="-78" y="-40" width="156" height="80" rx="10" fill="#fffdf6" stroke="#d9a62e" stroke-width="7"/>${d.text(0, 9, "Monday", { size: 28, w: 800 })}`, { c: "h" })}
           ${d.num("n90", 320, 176, "90%", "finished")}${d.num("n0", 320, 176, "0", "students")}${d.sign("yr", 320, 176, "Old portal: from 2009", { size: 20 })}`,
         lines: [
-          { say: "Lakshmikant pays scholarships to students. His old portal is from two thousand nine.", cap: "Lakshmikant pays scholarships to students. His old portal is from 2009.", gap: 0.4, do: (s) => { s.cam(280, 200, 1.1); s.show("yr"); } },
+          { say: "Robert pays scholarships to students. His old portal is from two thousand nine.", cap: "Robert pays scholarships to students. His old portal is from 2009.", gap: 0.4, do: (s) => { s.cam(280, 200, 1.1); s.show("yr"); } },
           { by: "lakshmikant", say: "You're all invited! On Monday, we open the new one. There'll be a ribbon.", gap: 0.4, do: (s) => { s.hide("yr"); s.cam(); s.show("rib", "card"); } },
           { by: "lakshmikant", say: "It's ninety percent finished. They said so last July, too.", cap: "It's 90% finished. They said so last July, too.", gap: 0.8, do: (s) => { s.hide("card"); s.show("n90"); s.cam(260, 200, 1.2); } },
           { by: "dhananjay", say: "And how many students have used it? Zero?", gap: 0.8, do: (s) => { s.hide("n90"); s.show("n0"); s.cam(400, 200, 1.25); } },

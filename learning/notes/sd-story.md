@@ -53,7 +53,7 @@ This story shows the first problem: one machine runs everything, and it is strug
 
 It is 11:40 p.m. on a Thursday in a small rented office in Pune. There are three laptops and one whiteboard. The pizza box has been empty for two hours.
 
-**Ira Deshpande**, co-founder and CTO (head of technology), is watching one graph on one screen. It shows the CPU of one virtual machine in one Azure region.
+**Meera**, co-founder and CTO (head of technology), is watching one graph on one screen. It shows the CPU of one virtual machine in one Azure region.
 
 That one machine runs everything PulseStream does:
 
@@ -63,32 +63,32 @@ That one machine runs everything PulseStream does:
 - the uploaded videos;
 - the background jobs (work that runs without a user waiting).
 
-Ira built most of it herself in four months.
+Meera built most of it herself in four months.
 
-**Ishaan Kapoor**, co-founder and CEO (head of the company), is on the phone with a creator called **Anushka Rathore**.
+**Rajesh**, co-founder and CEO (head of the company), is on the phone with a creator called **Priya**.
 
-- Anushka has 9,000 followers on another platform.
+- Priya has 9,000 followers on another platform.
 - She sells hand-painted sneakers.
 - She has agreed to try something new: a **live shopping stream**.
 - Viewers watch her paint a pair. They can buy it the second she finishes.
 
-Ishaan calls this sale a "Drop".
+Rajesh calls this sale a "Drop".
 
-**Sid** (Siddharth Nair), engineer #1, is on the floor with his laptop on a cushion. He is fixing a bug in the comment box.
+**Amit**, engineer #1, is on the floor with his laptop on a cushion. He is fixing a bug in the comment box.
 
 And **you** have just joined as PulseStream's founding architect (the first person who designs the system). Everyone else is busy with today's problems. Your job is to think about tomorrow.
 
-"How many people are on?" Ishaan asks, covering the phone.
+"How many people are on?" Rajesh asks, covering the phone.
 
-Ira looks at the dashboard. "Ninety-four. Ninety-seven. A hundred and three."
+Meera looks at the dashboard. "Ninety-four. Ninety-seven. A hundred and three."
 
-Ishaan grins. "A hundred people! Anushka, you hear that? We have a *crowd*."
+Rajesh grins. "A hundred people! Priya, you hear that? We have a *crowd*."
 
-At 11:52 p.m., Anushka starts painting. At 11:58 p.m., someone shares the stream link in a group of sneaker collectors. The group has 40,000 members.
+At 11:52 p.m., Priya starts painting. At 11:58 p.m., someone shares the stream link in a group of sneaker collectors. The group has 40,000 members.
 
 At 11:59 p.m., the CPU graph goes from 12% to 100% and stays there. Comments stop loading. The video stops moving. The "Buy" button keeps spinning.
 
-Sid looks up from the floor. "Is it me, or is everything slow?"
+Amit looks up from the floor. "Is it me, or is everything slow?"
 
 It is not only him. Every viewer's browser asks the server for new comments **every second**.
 
@@ -116,11 +116,11 @@ flowchart TB
   DISK -->|"comment writes wait behind 200 MB uploads"| OUT["CPU from 12% to 100%<br/>comments stop, video freezes, Buy spins"]
 ```
 
-Ira restarts the app. It works for ninety seconds, then fails again. The Drop sells exactly one pair of sneakers. The buyer pays twice for it.
+Meera restarts the app. It works for ninety seconds, then fails again. The Drop sells exactly one pair of sneakers. The buyer pays twice for it.
 
-At 1:30 a.m., the four of you sit around the whiteboard. Ishaan deserves credit, because he is still smiling. "So," he says. "The good news is people *want* this."
+At 1:30 a.m., the four of you sit around the whiteboard. Rajesh deserves credit, because he is still smiling. "So," he says. "The good news is people *want* this."
 
-Ira turns to you. "The bad news is this. Next time Anushka goes live, it will not be 2,000 people. It will be 20,000. Then 2 million. What do we build?"
+Meera turns to you. "The bad news is this. Next time Priya goes live, it will not be 2,000 people. It will be 20,000. Then 2 million. What do we build?"
 
 You pick up a marker. This section answers her question, one crisis at a time.
 
@@ -184,14 +184,14 @@ These are the people who appear in the chapters. Each one has a fixed role.
 
 | Name | Fixed role |
 |---|---|
-| **Ira Deshpande** | Co-founder and CTO |
-| **Ishaan Kapoor** | Co-founder and CEO; starts the campaigns and Drops that cause many of the crises |
-| **Siddharth Nair** ("Sid") | Backend engineer #1; later leads the Core Platform team |
-| **Tanvi Reddy** | Database and data engineer; joins in Part II (Chapter 4) |
-| **Nikhil Bose** | SRE lead; joins in Part III (Chapter 7) |
-| **Gauri Patil** | Network and edge engineer; joins in Chapter 1 |
-| **Anushka Rathore** | Celebrity creator (in the end, 40 million followers). She causes the hotspots and stampedes. |
-| **Kunal** | A normal PulseStream user in Pune; the everyday user in examples |
+| **Meera** | Co-founder and CTO |
+| **Rajesh** | Co-founder and CEO; starts the campaigns and Drops that cause many of the crises |
+| **Amit** | Backend engineer #1; later leads the Core Platform team |
+| **Nisha** | Database and data engineer; joins in Part II (Chapter 4) |
+| **Suresh** | SRE lead; joins in Part III (Chapter 7) |
+| **Ritu** | Network and edge engineer; joins in Chapter 1 |
+| **Priya** | Celebrity creator (in the end, 40 million followers). She causes the hotspots and stampedes. |
+| **Raju** | A normal PulseStream user in Pune; the everyday user in examples |
 | **You** | PulseStream's founding architect, later principal (most senior) architect. The story calls you "you". |
 
 The engineers do not all arrive at once. This shows who is in the team at each stage of the story:
@@ -199,22 +199,22 @@ The engineers do not all arrive at once. This shows who is in the team at each s
 ```mermaid
 timeline
   title Who joins PulseStream, and when
-  Launch week : Ira Deshpande, CTO : Ishaan Kapoor, CEO : Sid Nair, engineer number 1 : You, founding architect
-  Chapter 1 : Gauri Patil joins for network and edge
-  Part II, Chapter 4 : Tanvi Reddy joins for databases and data
-  Part III, Chapter 7 : Nikhil Bose joins as SRE lead
+  Launch week : Meera, CTO : Rajesh, CEO : Amit, engineer number 1 : You, founding architect
+  Chapter 1 : Ritu joins for network and edge
+  Part II, Chapter 4 : Nisha joins for databases and data
+  Part III, Chapter 7 : Suresh joins as SRE lead
 ```
 
 A few things to know about them:
 
-- **Ira** asks two questions about every design: "What breaks first?" and "What does it cost when we are 10× bigger?"
-- **Ishaan** is very good at marketing, and he often causes traffic spikes. If a chapter starts with a sudden jump, Ishaan probably launched something.
-- **Sid** writes most of the early code. He is fast and practical. He does not like extra complexity without a clear reason. He is often right.
-- **Tanvi** joins when the database becomes the bottleneck. She thinks in indexes, query plans (how the database runs a query) and partition keys.
-- **Nikhil** joins when reliability becomes a problem for the whole company. He talks about error budgets (how much failure is allowed) and SLOs (reliability targets).
-- **Gauri** joins in Chapter 1, when users far from the server complain. She looks after DNS, the CDN and everything at the edge (close to users).
-- **Anushka** is not an engineer, but she is the most important "load test" in the story. Each time she goes live, the team learns something about the system.
-- **Kunal** helps us remember the user. "Kunal opens the app" means any normal user, doing normal things, who only wants it to work.
+- **Meera** asks two questions about every design: "What breaks first?" and "What does it cost when we are 10× bigger?"
+- **Rajesh** is very good at marketing, and he often causes traffic spikes. If a chapter starts with a sudden jump, Rajesh probably launched something.
+- **Amit** writes most of the early code. He is fast and practical. He does not like extra complexity without a clear reason. He is often right.
+- **Nisha** joins when the database becomes the bottleneck. She thinks in indexes, query plans (how the database runs a query) and partition keys.
+- **Suresh** joins when reliability becomes a problem for the whole company. He talks about error budgets (how much failure is allowed) and SLOs (reliability targets).
+- **Ritu** joins in Chapter 1, when users far from the server complain. She looks after DNS, the CDN and everything at the edge (close to users).
+- **Priya** is not an engineer, but she is the most important "load test" in the story. Each time she goes live, the team learns something about the system.
+- **Raju** helps us remember the user. "Raju opens the app" means any normal user, doing normal things, who only wants it to work.
 
 ## The growth timeline
 
@@ -227,9 +227,9 @@ This is PulseStream's journey, and the chapter that each stage teaches.
 | Launch | 100 → 1K | 3 | One VM in one region runs everything | Users far away wait 3+ seconds. A 24-hour DNS TTL (how long an address is remembered) leaves users on the old server. Asking for live comments again and again overloads the machine. | [Ch 1 · Networking, DNS, CDNs and the edge](#sd-networking) |
 | Month 3 | 1K → 10K | 4 | Separate database; app on 2–3 servers | The single server dies during a stream. Round robin (taking turns) plus long-lived WebSockets overloads one server. | [Ch 2 · Load balancers, proxies and gateways](#sd-load-balancing) |
 | Month 6 | 10K → 100K | 6 | Several app servers behind a load balancer, with autoscale (adding servers automatically) | A popular video starts autoscale, and users get logged out. Sticky sessions (one user always on one server) overload one server. | [Ch 3 · Scaling out and statelessness](#sd-scaling) |
-| Year 1 | 100K → 1M | 12 | App servers that keep no user data, one big database | Database CPU at 100%. Replicas (copies) cause "I posted but cannot see my post". At 5M, Anushka's shard (piece of the data) becomes a hotspot. | [Ch 4 · Replication, partitioning and sharding](#sd-replication-sharding) |
+| Year 1 | 100K → 1M | 12 | App servers that keep no user data, one big database | Database CPU at 100%. Replicas (copies) cause "I posted but cannot see my post". At 5M, Priya's shard (piece of the data) becomes a hotspot. | [Ch 4 · Replication, partitioning and sharding](#sd-replication-sharding) |
 | Year 1, later | 1M → 3M | 25 | Replicas and shards | Like counts and analytics (usage data) events in the same relational database (tables with rows) slow everything down | [Ch 5 · SQL vs NoSQL and storage engines](#sd-storage-engines) |
-| Year 2 | 3M → 10M | 40 | Several kinds of storage | A cache stampede when Anushka posts. Many cache items expire together at midnight. Bots (automatic programs) ask for IDs that do not exist. | [Ch 6 · Distributed caching](#sd-caching) |
+| Year 2 | 3M → 10M | 40 | Several kinds of storage | A cache stampede when Priya posts. Many cache items expire together at midnight. Bots (automatic programs) ask for IDs that do not exist. | [Ch 6 · Distributed caching](#sd-caching) |
 | Year 2, later | 10M → 20M | 70 | Caches, queues, zones | The network breaks between zones. Like counts and stock counts do not match. | [Ch 7 · CAP, PACELC and consistency models](#sd-consistency) |
 | Year 3 | 20M → 40M | 110 | Many services | Bots and a retry storm (too many repeat requests) during a Drop. A slow payments service slows the whole API. | [Ch 8 · Rate limiting and fault tolerance](#sd-resilience) |
 | Year 3, later | 40M → 60M | 180 | Everything sharded | The same ID appears twice after sharding. Two schedulers both run the job that pays creators. Comments appear in the wrong order. | [Ch 9 · IDs, locks, consensus and clocks](#sd-coordination) |
@@ -317,7 +317,7 @@ The **"each region: identical cell"** box (a cell is a full copy of the system) 
 
 > **Watch out!** This diagram is where you **end**, not where you start. Do not draw this for a new company with 100 users. That is the most expensive mistake in system design: **building for a size you do not have**.
 >
-> Ira's rule: "Every box on that diagram must be paid for by a crisis we have really had, or one we can prove is coming."
+> Meera's rule: "Every box on that diagram must be paid for by a crisis we have really had, or one we can prove is coming."
 
 ## The master table of contents
 
@@ -351,13 +351,13 @@ mindmap
 | Page | The crisis that opens it | What you'll own after reading |
 |---|---|---|
 | [The PulseStream story](#sd-story) | Launch week fails at 2,000 viewers | The cast, the timeline, the map (you are here) |
-| [Numbers every engineer should know](#sd-numbers) | Ira's quick maths saves launch day | Latency numbers, powers of two, availability nines (99.9% and so on), quick estimates, four worked PulseStream estimates |
+| [Numbers every engineer should know](#sd-numbers) | Meera's quick maths saves launch day | Latency numbers, powers of two, availability nines (99.9% and so on), quick estimates, four worked PulseStream estimates |
 | **Part I · Front door and compute (100 → 100K)** | | |
 | [Ch 1 · Networking, DNS, CDNs and the edge](#sd-networking) | Users on other continents wait 3 seconds. A DNS TTL leaves users on an old server. Polling (asking again and again) overloads the server. | How a request travels: DNS, anycast, TCP and TLS handshakes (setup steps), HTTP/2 and HTTP/3, WebSockets vs SSE vs long polling, CDN and edge caching with Azure DNS and Front Door |
 | [Ch 2 · Load balancers, proxies and gateways](#sd-load-balancing) | The only server dies during a stream | L4 vs L7, ways to share requests (round robin to consistent hashing), health checks, TLS termination (ending the secure connection), reverse proxies, API gateways, BFFs with Load Balancer, Application Gateway and APIM |
 | [Ch 3 · Scaling out and statelessness](#sd-scaling) | Autoscale logs everyone out | A bigger machine vs more machines, moving login data off the server, why sticky sessions hurt, autoscale rules on App Service, VM Scale Sets and Container Apps |
 | **Part II · Data at scale (100K → 10M)** | | |
-| [Ch 4 · Replication, partitioning and sharding](#sd-replication-sharding) | Database at 100% CPU; then Anushka's busy shard | One leader, many leaders or no leader; slow copies and reading your own writes; shard keys, hotspots, consistent hashing with virtual nodes; Azure SQL Hyperscale and Cosmos DB partitions |
+| [Ch 4 · Replication, partitioning and sharding](#sd-replication-sharding) | Database at 100% CPU; then Priya's busy shard | One leader, many leaders or no leader; slow copies and reading your own writes; shard keys, hotspots, consistent hashing with virtual nodes; Azure SQL Hyperscale and Cosmos DB partitions |
 | [Ch 5 · SQL vs NoSQL and storage engines](#sd-storage-engines) | Likes and analytics slow the relational database | Relational, document, key-value, wide-column, graph and time-series databases; B-trees vs LSM-trees, WAL, indexes, Bloom filters |
 | [Ch 6 · Distributed caching](#sd-caching) | Stampede, avalanche and penetration (three cache failures) | Cache-aside, read-through, write-through, write-behind, refresh-ahead; eviction (removing old items); handling cache failures with Azure Managed Redis |
 | **Part III · Distributed theory and reliability (10M → 100M)** | | |
@@ -370,7 +370,7 @@ mindmap
 | **Part V · Case studies at 100M DAU (Chapter 12)** | | |
 | [Case 1 · URL shortener and rate limiter](#sd-case-url-shortener) | Share links at 100M DAU | Making short IDs, redirects at the edge, a shared rate limiter from start to end |
 | [Case 2 · Global flash-sale checkout](#sd-case-flash-sale) | 5 million people, 10,000 sneakers, 10 seconds | Waiting rooms, safe stock updates, no overselling, checkout through a queue |
-| [Case 3 · Notifications and news feed](#sd-case-news-feed) | Anushka posts to 40 million followers | Fan-out on write vs read, the mix of both, ranking, notifications on many channels |
+| [Case 3 · Notifications and news feed](#sd-case-news-feed) | Priya posts to 40 million followers | Fan-out on write vs read, the mix of both, ranking, notifications on many channels |
 | [Case 4 · Chat and presence](#sd-case-chat) | DMs (direct messages) that must never arrive in the wrong order | Real-time messaging, receipts, presence, group chats, offline sync |
 | [Case 5 · Video upload and streaming](#sd-case-video) | A million uploads a day | Uploads in parts, video format conversion, video quality that changes with network speed, CDN delivery |
 | [Case 6 · Proximity search](#sd-case-proximity) | "Pop-up shops near me" | Geohashes, quadtrees, map-location indexes on Azure |
@@ -563,7 +563,7 @@ These three rules guide every chapter. Use them in your own designs too.
 2. **No claim without a number.** "It will be fast" is not an answer. "It is one Redis read, under a millisecond inside the region" is an answer.
 3. **No answer without a trade-off.** Every method costs something: money, speed, correct data, complexity or people's time. You will always say what.
 
-Back to the whiteboard in Pune. It is 1:45 a.m. Ira has written one line at the top: **"What breaks first?"** To answer that, you first need to do one thing fast: estimate. How many requests? How much data? How long does each step take?
+Back to the whiteboard in Pune. It is 1:45 a.m. Meera has written one line at the top: **"What breaks first?"** To answer that, you first need to do one thing fast: estimate. How many requests? How much data? How long does each step take?
 
 That's the next page: [Numbers every engineer should know](#sd-numbers).
 

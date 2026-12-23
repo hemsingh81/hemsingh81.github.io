@@ -2,7 +2,7 @@
 title: Chapter 16 · Deploying React and Next.js to Azure
 track: React
 date: 2026-12-01
-summary: Dhruv moves PulseStream Web off a preview hosting feature and stops deploys from breaking open tabs. Covers Vite and Next.js build output, Static Web Apps, App Service, Container Apps, Front Door, version skew, runtime config, GitHub Actions with OIDC, slots and revisions, real-user monitoring and feature flags.
+summary: Manoj moves PulseStream Web off a preview hosting feature and stops deploys from breaking open tabs. Covers Vite and Next.js build output, Static Web Apps, App Service, Container Apps, Front Door, version skew, runtime config, GitHub Actions with OIDC, slots and revisions, real-user monitoring and feature flags.
 ---
 
 A build that passes on your machine can still fail real users after release. This chapter shows how to host React apps on Azure and release them safely. You'll also learn how to see what users really experience.
@@ -21,7 +21,7 @@ After reading this page, you'll be able to:
 
 A React app is not finished when the build passes. It is finished when real people load it on real phones. They keep it open all afternoon, and it must survive your next deploy.
 
-In this chapter, Dhruv finds four problems:
+In this chapter, Manoj finds four problems:
 
 - PulseStream's checkout runs on a **preview** hosting feature.
 - Every deploy breaks tabs that are already open.
@@ -53,7 +53,7 @@ This section starts with a deploy that fails because the app is too large. It op
 
 **Year 4. Monday, 10:05.**
 
-Dhruv's deploy of PulseStream Web fails. The last line of the log says the app is too big. Hybrid Next.js apps on Azure Static Web Apps can be **250 MB** at most.
+Manoj's deploy of PulseStream Web fails. The last line of the log says the app is too big. Hybrid Next.js apps on Azure Static Web Apps can be **250 MB** at most.
 
 In year 3, PulseStream Web moved to Next.js ([Chapter 12](#react-server-components)). The team deployed it to Static Web Apps, because PulseBoard was already there. One workflow file, one click, done.
 
@@ -63,11 +63,11 @@ Since then, the app has grown:
 - message files for three new languages;
 - a PDF library for receipts.
 
-By lunch, Parth removes part of a dependency and gets under the limit. But Dhruv has now read the whole Microsoft Learn page. The page title ends in **(Preview)**.
+By lunch, Vivek removes part of a dependency and gets under the limit. But Manoj has now read the whole Microsoft Learn page. The page title ends in **(Preview)**.
 
 The docs list features that hybrid Next.js does not support:
 
-- linked backends (the team wanted to link Sid's APIs);
+- linked backends (the team wanted to link Amit's APIs);
 - navigation fallback;
 - local emulation with the SWA CLI.
 
@@ -92,31 +92,31 @@ https://board.pulsestream.example/assets/RevenuePage-8c1d2e7a.js
 - Worse, the `navigationFallback` rule answers the missing file with `index.html` and status `200`.
 - So the browser expects JavaScript and gets HTML.
 
-Anushka's team is in the middle of a Drop review. They click **Revenue** and get a white screen. Aarav sends a screenshot with one word: "Again?"
+Priya's team is in the middle of a Drop review. They click **Revenue** and get a white screen. Mohan sends a screenshot with one word: "Again?"
 
 **Wednesday, 09:30.** A security researcher sends a bug-bounty report (a paid report of a security problem).
 
 - PulseBoard's main bundle contains a string that looks like an API key. Its name is `VITE_EXPORT_API_KEY`.
-- Mihir added it for the CSV export feature. He believed environment variables are secret.
+- Rohan added it for the CSV export feature. He believed environment variables are secret.
 - In a Vite app, every variable that starts with `VITE_` is **copied into the JavaScript** at build time. Anyone can read it.
 
 **Wednesday, 15:10.** A hotfix build goes to production. It takes `VITE_API_BASE_URL` from the wrong GitHub environment. For 18 minutes, PulseBoard production calls the **staging** API, and creators see test data.
 
-Kriti is upset for another reason: "My Playwright tests ran on the staging *build*. Production got a *different* build of the same commit. I did not test the files that we shipped."
+Swati is upset for another reason: "My Playwright tests ran on the staging *build*. Production got a *different* build of the same commit. I did not test the files that we shipped."
 
-**Thursday, 14:00.** Anushka is on a call with Aarav: "PulseBoard is slow every afternoon. It takes about eight seconds to open Revenue."
+**Thursday, 14:00.** Priya is on a call with Mohan: "PulseBoard is slow every afternoon. It takes about eight seconds to open Revenue."
 
-Nikhil opens his dashboards. API p95 latency (95 of 100 calls are faster) is 84 ms. Errors: zero. CPU: 30%. Everything is green.
+Suresh opens his dashboards. API p95 latency (95 of 100 calls are faster) is 84 ms. Errors: zero. CPU: 30%. Everything is green.
 
-"We watch the kitchen," says Nikhil, "but nobody tastes the food." PulseStream has no **real-user monitoring (RUM)**. Nobody knows how long PulseBoard takes to load on a creator's phone on hotel Wi-Fi.
+"We watch the kitchen," says Suresh, "but nobody tastes the food." PulseStream has no **real-user monitoring (RUM)**. Nobody knows how long PulseBoard takes to load on a creator's phone on hotel Wi-Fi.
 
-**Friday.** Nikhil writes four questions on the whiteboard:
+**Friday.** Suresh writes four questions on the whiteboard:
 1. Where should each app run? Why is checkout on a preview feature?
 2. Why does a deploy break the people who are already using the app?
 3. Why does each build work in only one environment? Why is there a key in our JavaScript?
 4. How do we know what users really experience?
 
-The week in one picture. Monday to Thursday each lead to one of Nikhil's questions:
+The week in one picture. Monday to Thursday each lead to one of Suresh's questions:
 
 ```mermaid
 timeline
@@ -125,7 +125,7 @@ timeline
   Tuesday : 16.02 routine PulseBoard release : 3,412 chunk-load errors by 16.30
   Wednesday : 09.30 a bug bounty finds VITE_EXPORT_API_KEY in the bundle : 15.10 a hotfix built for the wrong environment talks to staging for 18 minutes
   Thursday : Revenue takes about eight seconds to open every afternoon : API dashboards are all green, and there is no RUM
-  Friday : Nikhil writes four questions
+  Friday : Suresh writes four questions
 ```
 
 > **Aha!** All four problems come from one mistake: thinking that a frontend deploy is only "copy some files". A frontend deploy is a **distributed system** (many parts on many machines). Thousands of browsers run different versions of your code. They talk to servers and caches that change while they are running.
@@ -185,7 +185,7 @@ The build does not copy two folders for you: `.next/static` and `public`. You co
 **Everyday example:** a Vite build is a **printed brochure**. Anyone can hand it out: a shelf, a post box, a CDN. A Next.js build is a **restaurant kitchen**. It needs staff (a Node.js process), power (CPU and memory), a health inspection (health checks) and a plan for busy nights (scaling).
 The example is not perfect. The brochure's cover (`index.html`) is printed again on every release. But readers who are halfway through still need the old inside pages. That is version skew, explained below.
 
-**A real example: one changed line.** Mihir edits a label in `RevenuePage`.
+**A real example: one changed line.** Rohan edits a label in `RevenuePage`.
 
 - Its chunk gets a new hash.
 - The entry chunk usually gets one too, because it contains the new chunk's file name.
@@ -256,7 +256,7 @@ flowchart LR
 
 > **Limits:** this list is not complete (AKS and Functions also exist). Often the best host is the one your team can already run at 03:00. Choose by what the app needs and what the team knows, not by feature lists.
 
-> **Small challenge:** Ishaan wants a public "Mega Drop countdown" page. It has no sign-in. The content changes once a day. It must survive a sudden rush of visitors. Which host?
+> **Small challenge:** Rajesh wants a public "Mega Drop countdown" page. It has no sign-in. The content changes once a day. It must survive a sudden rush of visitors. Which host?
 
 <details><summary>Answer</summary>
 
@@ -283,9 +283,9 @@ Static Web Apps (SWA) is made for what PulseBoard is: a folder of static files, 
   - **Watch out:** with the *preconfigured* providers, any user with a Microsoft account can sign in.
   - To limit access, use roles. Or register your own Entra app (custom authentication, Standard plan). This turns off the preconfigured providers.
   - PulseStream keeps creator accounts in a **Microsoft Entra External ID** tenant (Entra's service for customer accounts). Use the issuer URL from its docs.
-- **Preview environments per pull request**: every PR gets its own temporary URL with that PR's build. Kriti's Playwright tests run against it. Anyone who knows a preview URL can open it, unless you protect it. Check the docs for password protection and the limits of each plan.
+- **Preview environments per pull request**: every PR gets its own temporary URL with that PR's build. Swati's Playwright tests run against it. Anyone who knows a preview URL can open it, unless you protect it. Check the docs for password protection and the limits of each plan.
 - **Linked backends** (Standard plan): requests to `/api/*` go to a backend that you link: App Service, Container Apps, API Management or Functions.
-  - PulseBoard calls Sid's APIs as `/api/...` requests on its own domain, with SWA's session cookie. So **no token ever reaches JavaScript**.
+  - PulseBoard calls Amit's APIs as `/api/...` requests on its own domain, with SWA's session cookie. So **no token ever reaches JavaScript**.
   - Lock the backend so only your static web app can reach it. Each backend type does this differently, so check the linked-backend docs.
 - **`forwardingGateway`** (Standard plan): when Front Door is in front, require the `X-Azure-FDID` header. Then nobody can skip Front Door and its WAF (web firewall) by calling the SWA address directly.
 
@@ -328,7 +328,7 @@ Microsoft Learn's page is titled "Deploy hybrid Next.js websites on Azure Static
 
 It is really useful for a small marketing site or a demo. For an app that earns money, you want a GA (generally available, fully released) service. There you control the Node version, the number of instances, health checks and swaps with no downtime. Check the page again before you decide, because preview features change.
 
-> **Limits:** "preview" usually means no SLA (service promise) and features that may change. Monday's 250 MB error was only the sign. The real risk was that checkout ran where Dhruv could not choose the Node version or swap without downtime.
+> **Limits:** "preview" usually means no SLA (service promise) and features that may change. Monday's 250 MB error was only the sign. The real risk was that checkout ran where Manoj could not choose the Node version or swap without downtime.
 
 ### App Service with standalone output
 
@@ -387,9 +387,9 @@ az webapp deployment slot swap --resource-group rg-onboarding --name app-onboard
 
 The example is not perfect. The box is the same everywhere, but each revision gets its own environment variables and secrets. So "same image" does not always mean "same behaviour".
 
-**Azure Container Apps (ACA)** runs your Docker image on a platform that Azure manages. PulseStream Web runs here because Dhruv wants three things:
+**Azure Container Apps (ACA)** runs your Docker image on a platform that Azure manages. PulseStream Web runs here because Manoj wants three things:
 
-- **One build that never changes.** The image that Kriti tests is exactly the same, byte for byte, as the image in production.
+- **One build that never changes.** The image that Swati tests is exactly the same, byte for byte, as the image in production.
 - **Revisions.** Every deploy creates a new **revision** (a fixed copy of the image plus its configuration).
   - In **multiple-revision mode**, several revisions run side by side. You choose how to split traffic, for example 90% to the stable one and 10% to the new one.
   - To roll back, you move the traffic back.
@@ -444,7 +444,7 @@ It must never give out someone's personal bag. The example is not perfect. A clo
 
 **Azure Front Door** (Standard or Premium) is the global entry point. It does TLS, caching close to users, compression, a **web application firewall (WAF)** and routing by path to different origins (the servers behind it).
 
-Gauri owns it. For network basics, see [Networking](#sd-networking). To see how Front Door works with API Management and the BFF, see [Gateways and BFF](#services-gateways).
+Ritu owns it. For network basics, see [Networking](#sd-networking). To see how Front Door works with API Management and the BFF, see [Gateways and BFF](#services-gateways).
 
 The tiers, in short:
 - **Standard**: custom WAF rules.
@@ -516,9 +516,9 @@ Two more settings for many instances, from the same guide:
 - **`NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`**: Next.js encrypts the variables that a Server Action captures, with a different key for each build. During a canary, two builds serve the same users. So set one fixed key. Then one build can decrypt what the other encrypted. Treat the key as a secret. Never pass it as a Docker `ARG`, because anyone can see it in the image history.
 - **`deploymentId`**: turns on version-skew protection (next section).
 
-For PulseStream's public pages, Gauri's view is simple: "Let Front Door cache what is public and hashed. Keep HTML dynamic. Do not make Next.js instances agree with each other unless you must."
+For PulseStream's public pages, Ritu's view is simple: "Let Front Door cache what is public and hashed. Keep HTML dynamic. Do not make Next.js instances agree with each other unless you must."
 
-**A real example: Anushka edits her bio.**
+**A real example: Priya edits her bio.**
 
 1. The Server Action runs on replica 1 and calls `revalidateTag` for her profile.
 2. A viewer refreshes three times and reaches replicas 1, 2 and 3 in turn.
@@ -643,7 +643,7 @@ So PulseStream Web stops using `NEXT_PUBLIC_` variables for values that differ b
 
 - App Service reads them through **Key Vault references** in app settings (`@Microsoft.KeyVault(SecretUri=...)`).
 - Container Apps reads them through secrets that point to Key Vault, using a managed identity (an Azure account for the app, with no password).
-- The CSV export key moved behind Sid's API.
+- The CSV export key moved behind Amit's API.
 - The bundle got a lint rule: only the config module may read `import.meta.env`.
 
 > **Watch out!** The Application Insights connection string reaches the browser on purpose. The browser must know where to send telemetry (measurement data). Treat it as public. Someone could use it to send junk data, but not to read your data. Real secrets never go near the browser.
@@ -655,7 +655,7 @@ So PulseStream Web stops using `NEXT_PUBLIC_` variables for values that differ b
 - One build produces `index-4f2a9c1e.js`.
 - The preview job writes a preview `config.json` next to it. Staging writes a staging one.
 - Production writes `{ "environment": "production", "apiBaseUrl": "/api", ... }`.
-- Kriti's Playwright tests and production both run the same `index-4f2a9c1e.js`.
+- Swati's Playwright tests and production both run the same `index-4f2a9c1e.js`.
 
 Wednesday's 15:10 problem cannot happen, because no build knows about any environment.
 
@@ -754,7 +754,7 @@ Rules for frontends:
 
 **In plain English:** RUM measures what real users experience in their browsers. Server dashboards cannot see this.
 
-**Everyday example:** server metrics tell you how fast the kitchen cooks. **Real-user monitoring** tells you what the meal was like when it reached the table: on Savita's cheap phone, on weak mobile data, at 4 pm.
+**Everyday example:** server metrics tell you how fast the kitchen cooks. **Real-user monitoring** tells you what the meal was like when it reached the table: on Geeta's cheap phone, on weak mobile data, at 4 pm.
 
 The **Application Insights JavaScript SDK** (a ready-made library) runs in the browser. It collects page views, `fetch`/XHR calls, errors, and your own events and measurements. Microsoft's React plugin adds React helpers: an error boundary that reports errors, a context provider and hooks such as `useTrackEvent`.
 
@@ -808,7 +808,7 @@ The kitchen example is not perfect. Unhappy diners complain, but most users with
 
 ### Feature flags with Azure App Configuration
 
-**Deploy is not release** (see [Zero-downtime deployments](#services-deployments)). Feature flags let PulseStream deploy the new Revenue chart switched off. Then it releases it to 5% of creators, then to Anushka's team, then to everyone. It can be switched off in seconds without a deploy, like the bio kill switch (emergency off switch) from [Chapter 15](#react-security).
+**Deploy is not release** (see [Zero-downtime deployments](#services-deployments)). Feature flags let PulseStream deploy the new Revenue chart switched off. Then it releases it to 5% of creators, then to Priya's team, then to everyone. It can be switched off in seconds without a deploy, like the bio kill switch (emergency off switch) from [Chapter 15](#react-security).
 
 **In plain English:** with a feature flag, you ship code that is switched off. Later you turn it on for some users, then for all, without another deploy.
 
@@ -819,7 +819,7 @@ The kitchen example is not perfect. Unhappy diners complain, but most users with
 - **Do not send the flag rules to the browser.** The rules show unreleased features, internal group names and sometimes lists of user IDs.
 - **Check them on the server or in a BFF endpoint**, and send the browser only the results: `{ "newRevenueChart": true }`.
   - PulseStream Web checks flags in Server Components.
-  - PulseBoard calls `/api/flags`. Sid's API checks them with the .NET feature-management library.
+  - PulseBoard calls `/api/flags`. Amit's API checks them with the .NET feature-management library.
 
 Where the rules are stored, and where they are checked, for both apps:
 
@@ -828,7 +828,7 @@ flowchart LR
   ac["Azure App Configuration<br/>flags and targeting rules"]
   subgraph SRV["Evaluated on a server"]
     sc["PulseStream Web<br/>Server Components"]
-    api["Sid's API<br/>.NET feature management"]
+    api["Amit's API<br/>.NET feature management"]
   end
   subgraph BR["Browsers get results only"]
     w["PulseStream Web page<br/>newRevenueChart true"]
@@ -867,7 +867,7 @@ export async function isEnabled(flag: string, userId: string, groups: string[] =
 **A real example: the new Revenue chart.**
 
 - Week 1: 5% of creators. They are chosen by user ID, so each creator sees the same chart on every visit.
-- Week 2: also Anushka's team, as a named group.
+- Week 2: also Priya's team, as a named group.
 - Week 3: everyone.
 
 On day 4, a rounding bug appears for creators who use euros. The flag goes to 0% in seconds, the fix ships, and the rollout continues.
@@ -1919,7 +1919,7 @@ export async function register() {
 }
 ```
 
-A Kusto query (a query on the log data) that Nikhil pinned to the PulseBoard dashboard. It compares releases:
+A Kusto query (a query on the log data) that Suresh pinned to the PulseBoard dashboard. It compares releases:
 
 ```kusto
 customMetrics
@@ -1953,13 +1953,13 @@ customMetrics
 
 These stories show how one setting or rule can cause real harm. Each one led to a safeguard.
 
-> **Production war story: the cache that showed strangers your account.** Ten years ago, during a busy holiday sale, a large online games store changed its cache settings. It needed to handle a flood of traffic. For a short time, pages that should never be cached, such as account pages, were cached. Other people received them and saw users' details. This happens again every few years somewhere. A CDN rule is made wider under pressure, and personal HTML becomes shared HTML. PulseStream's rule: Front Door caches **only** paths with hashed filenames. Next.js marks dynamic pages `private, no-store`. Gauri's Bicep cannot be merged with a cached `/*` route unless a second person reviews it.
+> **Production war story: the cache that showed strangers your account.** Ten years ago, during a busy holiday sale, a large online games store changed its cache settings. It needed to handle a flood of traffic. For a short time, pages that should never be cached, such as account pages, were cached. Other people received them and saw users' details. This happens again every few years somewhere. A CDN rule is made wider under pressure, and personal HTML becomes shared HTML. PulseStream's rule: Front Door caches **only** paths with hashed filenames. Next.js marks dynamic pages `private, no-store`. Ritu's Bicep cannot be merged with a cached `/*` route unless a second person reviews it.
 
-> **Production war story: the swap that took staging with it.** In year 4, the creator sign-up site ran on App Service. Its staging slot had `PULSE_API_BASE_URL` set to the staging API, and nobody had ticked "deployment slot setting". The swap moved the code *and* that setting into production. For 9 minutes, new creators signed up into the staging database. The rollback was a swap back and took seconds. Cleaning up 212 half-made creator accounts took two days. Since then, Dhruv's Bicep marks every environment setting as sticky. The basic test also checks that `/api/health` shows the expected environment before the swap counts as done.
+> **Production war story: the swap that took staging with it.** In year 4, the creator sign-up site ran on App Service. Its staging slot had `PULSE_API_BASE_URL` set to the staging API, and nobody had ticked "deployment slot setting". The swap moved the code *and* that setting into production. For 9 minutes, new creators signed up into the staging database. The rollback was a swap back and took seconds. Cleaning up 212 half-made creator accounts took two days. Since then, Manoj's Bicep marks every environment setting as sticky. The basic test also checks that `/api/health` shows the expected environment before the swap counts as done.
 
 > **Production war story: the WAF that saw SQL everywhere.** It was the first morning with the managed WAF rules in **Prevention** mode. Checkout failed more often for a small group of viewers. All of them had typed a gift message with an apostrophe followed by a word like "or" ("it's or nothing!"). The SQL-injection rule (which looks for database attacks) thought it was an attack.
 >
-> The well-known lesson: run managed rules in **Detection** mode first. Read the logs for a week. Add small exceptions (here, the gift-message field on the checkout route). Only then switch to Prevention. Gauri now releases every WAF change in the same steps as code.
+> The well-known lesson: run managed rules in **Detection** mode first. Read the logs for a week. Add small exceptions (here, the gift-message field on the checkout route). Only then switch to Prevention. Ritu now releases every WAF change in the same steps as code.
 
 ## Interview corner
 

@@ -62,7 +62,7 @@ This story starts with a bill that has grown and ends with an alert that did not
 
 ### Month 4, Monday 08:05: one chart
 
-**Aparna Deo** is PulsePay's FinOps analyst, and she owns the Log Analytics bill. On Monday morning she sends you a message with one chart and one sentence: "Log Analytics for month 3 is **3.1 times** month 1. Can we talk before Sharad sees this?"
+**Seema** is PulsePay's FinOps analyst, and she owns the Log Analytics bill. On Monday morning she sends you a message with one chart and one sentence: "Log Analytics for month 3 is **3.1 times** month 1. Can we talk before Vikram sees this?"
 
 You open the chart on your phone in the lift. The line is flat, then it bends, then it goes up very steeply. Traffic in the same three months grew by only a few percent. Somewhere in PulsePay, monitoring data has started to grow by itself. Only the person who pays for it has noticed.
 
@@ -76,7 +76,7 @@ The chart shows daily data taken into `law-pulsepay-prod`.
 
 ### Monday 11:00: where the gigabytes came from
 
-You, Aparna, **Ninad Sapre** (platform) and **Sayali Jog** (SRE lead) spend an hour with one KQL query on the `Usage` table. This table records billable data per table per hour. The answer is uncomfortable but clear:
+You, Seema, **Manoj** (platform) and **Kiran** (SRE lead) spend an hour with one KQL query on the `Usage` table. This table records billable data per table per hour. The answer is uncomfortable but clear:
 
 ```mermaid
 pie title Billable ingestion by table, last week of month 3
@@ -103,14 +103,14 @@ What the hour shows:
 
 The meeting ends with a sensible plan: turn off debug logging, remove the second path, filter out health probes, add DCR transformations. That is a week of careful work across several teams.
 
-On Friday afternoon, Ninad feels pressure to show something before the month-end report. He looks for a faster win.
+On Friday afternoon, Manoj feels pressure to show something before the month-end report. He looks for a faster win.
 
 - `PayoutAudit_CL` is a custom table. `payout-worker` fills it through the Logs Ingestion API (a way to send your own data).
 - It has one row for every state change of every payout.
 - It is large, and almost nobody queries it by hand.
 - The portal offers the **Auxiliary / Lake** plan for custom tables, which is much cheaper to take data into.
 
-At 17:30, Ninad moves the table to Auxiliary, writes a note in the platform channel, and goes home pleased.
+At 17:30, Manoj moves the table to Auxiliary, writes a note in the platform channel, and goes home pleased.
 
 Nothing he sees warns him that a log search alert reads that table.
 
@@ -127,8 +127,8 @@ At 01:10 on Tuesday, a partner bank's file gateway rejects PulsePay's night batc
 The one alert made for this failure reads `PayoutAudit_CL`. Since Friday, that table has been on the Auxiliary plan, and **Auxiliary tables do not support alerts**.
 
 - At 03:00 nobody is paged.
-- At 07:40, merchants start to email **Ashwini Kher**'s team and ask where their money is.
-- At 08:15 **Anjali Wagh**, who is on call, finds the rejected batch in the bank's portal.
+- At 07:40, merchants start to email **Kavya**'s team and ask where their money is.
+- At 08:15 **Anjali**, who is on call, finds the rejected batch in the bank's portal.
 
 The payouts reach merchants on Tuesday afternoon, one day late.
 
@@ -136,7 +136,7 @@ The payouts reach merchants on Tuesday afternoon, one day late.
 timeline
   title Month 4, the bill and the silent alert
   section Week 1
-    Monday 08.05 : Aparna reports the bill at 3.1 times month 1
+    Monday 08.05 : Seema reports the bill at 3.1 times month 1
     Monday 11.00 : Usage query finds debug logs and duplicate paths
     Friday 17.30 : PayoutAudit_CL moved to Auxiliary for a quick saving
   section Week 2
@@ -154,7 +154,7 @@ timeline
 
 ### Why it couldn't simply be undone
 
-On Tuesday morning the simple fix is "change it back". Ninad tries. A table's plan can be changed **once a week**, and he used that change on Friday. The table stays on Auxiliary until Friday evening.
+On Tuesday morning the simple fix is "change it back". Manoj tries. A table's plan can be changed **once a week**, and he used that change on Friday. The table stays on Auxiliary until Friday evening.
 
 The team needs another way for four days, and finds it in the DCR. They change the data collection rule behind `PayoutAudit_CL`, so the same incoming data goes to **two** tables:
 
@@ -165,7 +165,7 @@ By lunchtime, the alert reads the new table. The design is so good that it becom
 
 ### What the review found
 
-Sayali runs a blameless review and starts with the line that matters. "Ninad did exactly what the portal invited him to do, to solve a problem we asked him to solve. Nothing told him what depended on that table." Ninad had already written a long apology in the channel.
+Kiran runs a blameless review and starts with the line that matters. "Manoj did exactly what the portal invited him to do, to solve a problem we asked him to solve. Nothing told him what depended on that table." Manoj had already written a long apology in the channel.
 
 She asks him to delete it and to write the fix with her instead.
 
@@ -177,7 +177,7 @@ What they found:
 4. **Data was cut in the wrong place.** Teams cut cost by changing plans after storage, instead of dropping and shortening data before storage.
 5. **Debug logging had no end date.** "For a day" meant for ever.
 
-**Sharad Gharpure** asks for something short: "Halve the bill without losing anything we use. And make sure no saving ever silences an alert again." Aparna adds the FinOps version: "And give me a daily number, not a monthly surprise."
+**Vikram** asks for something short: "Halve the bill without losing anything we use. And make sure no saving ever silences an alert again." Seema adds the FinOps version: "And give me a daily number, not a monthly surprise."
 
 ### The design goal for month 4
 
@@ -246,7 +246,7 @@ flowchart LR
 3. Neither path has a transformation, so both rows keep every column.
 4. A dashboard in `amg-pulsepay` queries `AppTraces`. Nobody queries the `ContainerLogV2` copy.
 
-One line, two stored copies, one reader. Now do this for every line from 40 services. You get the second-biggest slice of Aparna's pie chart.
+One line, two stored copies, one reader. Now do this for every line from 40 services. You get the second-biggest slice of Seema's pie chart.
 
 > **Boundary check:** this picture covers data that PulsePay sends. Azure's platform metrics (VM CPU, Service Bus message counts) are collected and kept for a limited time without any set-up. You pay only when you send them somewhere else, alert on them or query them in large amounts. Check the current docs for how long platform metrics are kept, before you use them for long-term trends.
 
@@ -541,7 +541,7 @@ quadrantChart
 
 ### The once-a-week switch
 
-You can change a table's plan **once per week**. This limit turns a plan change from a simple switch into a decision, as Ninad found out.
+You can change a table's plan **once per week**. This limit turns a plan change from a simple switch into a decision, as Manoj found out.
 
 ```mermaid
 stateDiagram-v2
@@ -620,7 +620,7 @@ PulsePay's rules:
 **A worked example: a request from an auditor.** In month 11, an auditor asks for every `AppRequests` row for one merchant's payouts from 200 days earlier.
 
 - With 90 days interactive and one year in total, those rows are in long-term retention.
-- Sayali runs a search job for that merchant and a two-day window.
+- Kiran runs a search job for that merchant and a two-day window.
 - The matching rows go into a new results table on Analytics, and the auditor has them the same day.
 
 Without long-term retention, the answer would be "deleted".
@@ -693,7 +693,7 @@ Analytics ingestion is billed in one of two ways:
 
 Volume above the tier is billed at the tier's effective rate. You can usually raise a tier at any time, but lower it only after a minimum commitment period. Check the current pricing page for tier sizes, discounts and the commitment period; this chapter does not quote them on purpose. Committing works like reservations; see [Commitment-based discounts](#ea-finops/h-commitment-based-discounts-reservations-and-savings-plans).
 
-The SRE's rule: **clean up first, commit second.** Aparna had a price offer for a commitment tier sized for month 3's inflated volume. If she had bought it, PulsePay would have promised to pay for debug logs it was about to delete.
+The SRE's rule: **clean up first, commit second.** Seema had a price offer for a commitment tier sized for month 3's inflated volume. If she had bought it, PulsePay would have promised to pay for debug logs it was about to delete.
 
 After the clean-up, daily volume settled at about 40% of the month-3 peak. The tier was then sized for that new level, with some extra.
 
@@ -701,7 +701,7 @@ After the clean-up, daily volume settled at about 40% of the month-3 peak. The t
 
 **The everyday analogy:** a mobile data package. A big monthly package is cheaper per gigabyte, until a month when you use only a small part of it. You still pay for all of it.
 
-**A worked example: the tier Aparna did not buy** (relative units, month 1 = 100 a day, an illustrative 20% discount).
+**A worked example: the tier Seema did not buy** (relative units, month 1 = 100 a day, an illustrative 20% discount).
 
 - A tier sized for month 3's 310 a day would bill about 248 a day.
 - After the clean-up, ingestion fell to 124. Pay-as-you-go would bill that at 124.
@@ -847,7 +847,7 @@ The first fix from the review: every table in `law-pulsepay-prod` gets one row. 
 | `PayoutBankEvents_CL` | team-payments | Bank acknowledgement alert | 1 page alert | Analytics | 30 d / 1 y | DCR split from the audit stream |
 | `PayoutAudit_CL` | team-payments | Regulatory audit trail | none | Auxiliary | per plan / 7 y | DCR removes personal data |
 
-**In plain English:** one row per table. It says who owns it, why it exists, what reads it and how it is kept cheap. Ninad did not have this document on that Friday.
+**In plain English:** one row per table. It says who owns it, why it exists, what reads it and how it is kept cheap. Manoj did not have this document on that Friday.
 
 > **Boundary check:** the register is only as honest as its "Read by" column. Alert rules can be found automatically through Resource Graph. Workbooks, Grafana panels and a saved query on someone's laptop cannot. So the pipeline check finds alerts, and owners must still list the rest.
 
@@ -887,7 +887,7 @@ A worked example with relative prices. Say Analytics ingestion costs 1 unit per 
 
 ### The cost-investigation workflow
 
-When the bill jumps, Aparna and the on-duty SRE follow the same six steps. Each step has a query.
+When the bill jumps, Seema and the on-duty SRE follow the same six steps. Each step has a query.
 
 ```mermaid
 flowchart TB
@@ -1021,7 +1021,7 @@ PulsePay adds these guardrails in month 4. Each one prevents one failure from th
 | Table register with owner, purpose and readers | Nobody knowing what a table is for | Pipeline fails if a table in the workspace has no register row |
 | Pre-change check before any plan change | Silencing an alert by moving its table | Script queries Resource Graph for rules reading the table; change blocked if any exist on Auxiliary |
 | Activity log alert on table writes | Unreviewed plan or retention changes | Alert on `Microsoft.OperationalInsights/workspaces/tables/write` to the platform channel and a ticket |
-| Daily ingestion anomaly alert | A month of surprise | Log search alert on the step 2 query, routed to Aparna and the platform backlog |
+| Daily ingestion anomaly alert | A month of surprise | Log search alert on the step 2 query, routed to Seema and the platform backlog |
 | Azure budget on the observability resource group | Cost drift | Budget with forecast alerts at 80% and 100% |
 | DCR transformations reviewed like code | Dropping alert inputs by accident | DCRs in Bicep; pull request needs approval from the owners in the register |
 | Debug logging with an expiry | "For a day" meaning forever | Log level set by a feature flag with an expiry date; reverts automatically |
@@ -1405,7 +1405,7 @@ resource tableChange 'Microsoft.Insights/activityLogAlerts@2020-10-01' = {
 }
 ```
 
-The **daily ingestion anomaly** alert is a log search alert. It runs the step 2 query from the cost-investigation steps once a day and fires if any table is marked. It makes a ticket for Aparna and the platform team, not a page: a cost jump is urgent the next morning, not at 3 AM.
+The **daily ingestion anomaly** alert is a log search alert. It runs the step 2 query from the cost-investigation steps once a day and fires if any table is marked. It makes a ticket for Seema and the platform team, not a page: a cost jump is urgent the next morning, not at 3 AM.
 
 Also add an **Azure budget** on the observability resource group, with forecast alerts, so the finance view and the data view agree. The general practice for budgets and anomalies is in [Budgets, forecasts and anomaly alerts](#ea-finops/h-budgets-forecasts-and-anomaly-alerts).
 
@@ -1443,7 +1443,7 @@ It also needs a data reader role on `amw-pulsepay`, for PromQL. Give these in th
 
 ### 8. The results: month 3 to month 5
 
-Sayali and Aparna show the before and after at the month-5 operations review. All numbers are illustrative and compared with month 1.
+Kiran and Seema show the before and after at the month-5 operations review. All numbers are illustrative and compared with month 1.
 
 | Measure | Month 3 | Month 5 |
 |---|---|---|

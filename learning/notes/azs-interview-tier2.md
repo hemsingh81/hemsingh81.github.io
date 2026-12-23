@@ -113,7 +113,7 @@ Here is a simple comparison. Front Door is a **network of international airports
 
 Application Gateway is the **receptionist** at one office, who reads your letter and sends it to the right desk. Load Balancer is the **turning door** that moves people in without reading anything.
 
-**HorizonCloud's month-6 story.** Horizon Shop's warehouse scanners send their own TCP protocol to a stock (inventory) service. Mangesh put them behind Front Door, because "Front Door is our load balancer". It did not work: Front Door only understands HTTP(S).
+**HorizonCloud's month-6 story.** Horizon Shop's warehouse scanners send their own TCP protocol to a stock (inventory) service. Amit put them behind Front Door, because "Front Door is our load balancer". It did not work: Front Door only understands HTTP(S).
 
 The scanners now use an internal Load Balancer Standard. Shoppers come in through Front Door, and the admin portal uses Application Gateway inside the VNet.
 
@@ -202,15 +202,15 @@ To monitor it, use the App Service **SNAT Port Exhaustion** detector, the NAT Ga
 
 **Full answer:**
 
-**HorizonCloud's month-3 story.** Horizon Shop's storefront moved from Mangesh's VM to App Service ([Chapter 1](#azs-compute)). Two weeks later, checkout starts to fail at lunchtime. At the lunch peak, the storefront runs on six Premium v4 instances in UK South.
+**HorizonCloud's month-3 story.** Horizon Shop's storefront moved from Amit's VM to App Service ([Chapter 1](#azs-compute)). Two weeks later, checkout starts to fail at lunchtime. At the lunch peak, the storefront runs on six Premium v4 instances in UK South.
 
 Each instance calls the payment partner's authorisation (payment approval) address about 3,000 times a minute. At 12:40, checkout errors start to rise. The logs show `System.Net.Sockets.SocketException` with messages like "A connection attempt failed because the connected party did not properly respond".
 
 Now and then they show "An attempt was made to access a socket in a way forbidden by its access permissions". CPU is at 15%. Memory is fine.
 
-The partner's status page is green. Kaustubh asks the question above on the incident call.
+The partner's status page is green. Vikram asks the question above on the incident call.
 
-Mangesh wrote the payment client code. It looked like this:
+Amit wrote the payment client code. It looked like this:
 
 ```csharp
 // Looks tidy and disposes correctly. Under load it opens a new TCP and TLS connection per call.
@@ -584,11 +584,11 @@ For encryption, use MACsec on ExpressRoute Direct, or IPsec over ExpressRoute. M
 
 **Full answer:**
 
-**HorizonCloud's month-4 story.** In month 2, the warehouse system at the Milton Keynes warehouse centre talked to Horizon Shop over public HTTPS, with a list of allowed IPs. By month 4, there were more orders, and Sanika asked why order data went over the internet at all.
+**HorizonCloud's month-4 story.** In month 2, the warehouse system at the Milton Keynes warehouse centre talked to Horizon Shop over public HTTPS, with a list of allowed IPs. By month 4, there were more orders, and Shweta asked why order data went over the internet at all.
 
-A site-to-site VPN came first, because it took days, not weeks. Then the nightly stock update began to fill the tunnel, and busy internet made the delay go up and down. Kaustubh asked for ExpressRoute.
+A site-to-site VPN came first, because it took days, not weeks. Then the nightly stock update began to fill the tunnel, and busy internet made the delay go up and down. Vikram asked for ExpressRoute.
 
-Rasika made ExpressRoute the main path for Milton Keynes and kept the VPN as its backup.
+Ritu made ExpressRoute the main path for Milton Keynes and kept the VPN as its backup.
 
 ```mermaid
 flowchart LR
@@ -626,7 +626,7 @@ flowchart LR
 - One circuit with one provider, called "highly available".
 - A VPN backup that nobody has ever tested.
 
-**Interviewer follow-up:** *Sanika requires encryption on the warehouse link while data moves. What are the options on ExpressRoute?*
+**Interviewer follow-up:** *Shweta requires encryption on the warehouse link while data moves. What are the options on ExpressRoute?*
 
 **Answer:** MACsec on ExpressRoute Direct ports encrypts at layer 2 between your routers and Microsoft's edge. If not, run an IPsec VPN over the ExpressRoute private peering. In both cases, TLS in the application still protects every connection.
 
@@ -652,7 +652,7 @@ Use NSGs to **separate parts inside spokes**. Use the firewall for **traffic bet
 
 **Full answer:**
 
-**HorizonCloud's month-6 story.** Sanika needed proof that Horizon Insights' data workers could reach only approved outside sites (a model store, a package store). NSGs could not say "only `*.pypi.org`", because they filter by IP. The answer was Azure Firewall Standard in the hub.
+**HorizonCloud's month-6 story.** Shweta needed proof that Horizon Insights' data workers could reach only approved outside sites (a model store, a package store). NSGs could not say "only `*.pypi.org`", because they filter by IP. The answer was Azure Firewall Standard in the hub.
 
 A UDR (your own route) sends outgoing traffic from the spoke to it. An application rule allows only those FQDNs. This gave her both the control and the log.
 
@@ -724,7 +724,7 @@ Here is a simple comparison. It is a **museum glass case** with a time lock. Any
 
 **HorizonCloud's month-3 story.** The auditors asked Horizon Shop to prove that an administrator could not change its invoices, payment receipts and payment audit log ([Chapter 3](#azs-storage)). These were in normal containers. Any Storage Blob Data Owner could delete them.
 
-Soft delete helps with mistakes. It does not stop a bad insider who also removes the deleted copies for good (purge). Sanika moved them into WORM containers in the separate account `sthorizonshopinvproduks`, with locked keep policies.
+Soft delete helps with mistakes. It does not stop a bad insider who also removes the deleted copies for good (purge). Shweta moved them into WORM containers in the separate account `sthorizonshopinvproduks`, with locked keep policies.
 
 The audit log is only added to. So it gets a policy on the container that allows protected append writes, shown in the commands below.
 
@@ -799,7 +799,7 @@ Choose disks for databases and apps on VMs. Choose Files for old apps moved as t
 
 Here is a simple comparison. A disk is the **hard drive inside your laptop**. Files is the **shared network drive** that everyone connects as `H:`. Blob is a **storage warehouse** that you reach by address, with as many boxes as you like.
 
-**HorizonCloud's month-4 story.** An old report tool, bought and not built in-house, wrote PDFs to `\\server\reports`. Mangesh tried to rewrite it to use Blob. Rasika stopped him, because HorizonCloud did not own the code.
+**HorizonCloud's month-4 story.** An old report tool, bought and not built in-house, wrote PDFs to `\\server\reports`. Amit tried to rewrite it to use Blob. Ritu stopped him, because HorizonCloud did not own the code.
 
 An Azure Files share, with login by identity, needed only a one-hour change. At the same time, Horizon Learn's videos went to Blob. The finance report SQL Server VM from [Chapter 4](#azs-databases) kept its data on managed disks.
 
@@ -866,7 +866,7 @@ Here is a simple comparison. Premium SSD is like **T-shirt sizes**: a bigger siz
 
 **HorizonCloud's month-5 story.** The finance report SQL Server VM from [Chapter 4](#azs-databases), `vm-horizon-finrpt01-prod-uks`, needed high IOPS for its log drive, but only 256 GB of space. With Premium SSD, getting that IOPS meant buying a much bigger disk.
 
-Jeevan saw that most of the space they paid for was empty. They used a Premium SSD v2 disk of 256 GB, with IOPS and throughput set to what the log needed. It cost less, and they could raise the speed at month-end.
+Ashok saw that most of the space they paid for was empty. They used a Premium SSD v2 disk of 256 GB, with IOPS and throughput set to what the log needed. It cost less, and they could raise the speed at month-end.
 
 | | Premium SSD | Premium SSD v2 | Ultra Disk |
 |---|---|---|---|
@@ -916,7 +916,7 @@ az disk update -g rg-horizon-finance-prod-uks -n disk-horizon-finrpt01-sqllog-pr
 
 **Full answer:**
 
-**HorizonCloud's month-5 story.** After the spring sale, Kaustubh gave you the list of data tasks ([Chapter 4](#azs-databases)). Horizon Shop was buying a warehouse management product. Its database needs SQL Agent jobs, queries across databases and a CLR assembly (.NET code inside SQL). Mangesh suggested Azure SQL Database for everything. The check (assessment) said no:
+**HorizonCloud's month-5 story.** After the spring sale, Vikram gave you the list of data tasks ([Chapter 4](#azs-databases)). Horizon Shop was buying a warehouse management product. Its database needs SQL Agent jobs, queries across databases and a CLR assembly (.NET code inside SQL). Amit suggested Azure SQL Database for everything. The check (assessment) said no:
 
 - Managed Instance took the vendor's database as it was;
 - the orders database stayed on SQL Database, moved to vCore Hyperscale;
@@ -988,7 +988,7 @@ PostgreSQL 18 is GA on flexible server, and PostgreSQL 19 is in preview in one r
 
 **Full answer:**
 
-**HorizonCloud's month-9 story.** Manasi's team wanted Cosmos DB for the catalogue because "it scales". Kaustubh asked about the queries. They were joins and filters across categories, brands and price ranges.
+**HorizonCloud's month-9 story.** Nisha's team wanted Cosmos DB for the catalogue because "it scales". Vikram asked about the queries. They were joins and filters across categories, brands and price ranges.
 
 The business also wanted free-form reports. Cosmos DB would have needed extra copies of data and queries across partitions. PostgreSQL flexible server, General Purpose, with PgBouncer (a connection pooler) and read replicas, fitted this shape.
 
@@ -1059,11 +1059,11 @@ Move to **Azure Managed Redis**. Choose a tier by the ratio of memory to vCPU: M
 
 **Full answer:**
 
-**HorizonCloud's month-5 story.** Rasika sent on the retirement notice ([Chapter 4](#azs-databases)). Jeevan's list showed five caches. Three were Premium, one per product, which Mangesh had created in month 1 for sessions and the product catalogue.
+**HorizonCloud's month-5 story.** Ritu sent on the retirement notice ([Chapter 4](#azs-databases)). Ashok's list showed five caches. Three were Premium, one per product, which Amit had created in month 1 for sessions and the product catalogue.
 
-Two were Standard caches for development. None was on Enterprise, so nothing had to move before 2028. Rasika moved anyway.
+Two were Standard caches for development. None was on Enterprise, so nothing had to move before 2028. Ritu moved anyway.
 
-Manasi needed a semantic cache (a cache that matches by meaning) with vector search for the Insights assistant. Building it on a service that is retiring would have meant moving twice. Azure Managed Redis became the standard in month 5.
+Nisha needed a semantic cache (a cache that matches by meaning) with vector search for the Insights assistant. Building it on a service that is retiring would have meant moving twice. Azure Managed Redis became the standard in month 5.
 
 The three Premium caches moved to one shared cache in month 6, and the semantic cache went live in month 7.
 
@@ -1135,7 +1135,7 @@ A simple rule: **"do this"** goes to Service Bus, **"this happened"** goes to Ev
 
 Here is a simple comparison. Service Bus is **signed post** (someone must sign for it). Event Grid is a **news alert** sent to everyone who subscribed. Event Hubs is a **security camera recorder**: everything is recorded, and anyone can go back and watch from any point.
 
-**HorizonCloud's month-6 story.** Months before, Mangesh had connected order handling through an Event Grid custom topic, because it was the first thing in the portal that said "events". Each new order went to a webhook (web address) of the warehouse service.
+**HorizonCloud's month-6 story.** Months before, Amit had connected order handling through an Event Grid custom topic, because it was the first thing in the portal that said "events". Each new order went to a webhook (web address) of the warehouse service.
 
 During warehouse maintenance on a long weekend, Event Grid stopped retrying. No dead-letter store had been set up, and 41 orders disappeared ([Chapter 5](#azs-integration)). "Fulfil this order" is a command that must be processed once.
 
@@ -1204,9 +1204,9 @@ For AI traffic, most tiers have the **AI gateway policies** (rules that run in t
 
 **HorizonCloud's month-6 story.** Two things happened in the same week. A marketplace partner wanted to sell Horizon Learn courses through its own app. And the AI assistant's token bill doubled, and nobody could say which team caused it ([Chapter 5](#azs-integration)).
 
-Both needed a gateway. Mangesh first suggested the Developer tier, because it was the cheapest. But Developer has no SLA.
+Both needed a gateway. Amit first suggested the Developer tier, because it was the cheapest. But Developer has no SLA.
 
-Every backend behind the gateway is private. So Rasika chose **Premium v2 with VNet injection** (the gateway sits inside your network) for production, `apim-horizon-prod-uks`. She kept Developer for testing policies.
+Every backend behind the gateway is private. So Ritu chose **Premium v2 with VNet injection** (the gateway sits inside your network) for production, `apim-horizon-prod-uks`. She kept Developer for testing policies.
 
 ```mermaid
 flowchart LR
@@ -1272,7 +1272,7 @@ flowchart LR
 
 **HorizonCloud's month-7 story.** Adding a new supplier meant many steps. Receive a form, and create a record in the ERP (the company's main business system). Send an agreement to sign online (like DocuSign) and wait days for the signature. Create the supplier in the finance system, and email the buyer.
 
-Mangesh wrote it as a Function with loops that kept checking, and its own retry code. It lost its progress every time it was deployed again. The same flow in Logic Apps Standard was mostly connectors, with one Function for the special risk score step.
+Amit wrote it as a Function with loops that kept checking, and its own retry code. It lost its progress every time it was deployed again. The same flow in Logic Apps Standard was mostly connectors, with one Function for the special risk score step.
 
 ```mermaid
 flowchart LR
@@ -1332,7 +1332,7 @@ Use the "mount ADF in Fabric" option and the migration tools.
 
 **Full answer:**
 
-**HorizonCloud's month-6 story.** Mangesh's data factory, `adf-horizon-supply-prod-uks`, had loaded the supplier price files since month 3 ([Chapter 5](#azs-integration)). Then the finance team asked for a nightly data export from the ERP, and the new Horizon Insights work was planned in Fabric.
+**HorizonCloud's month-6 story.** Amit's data factory, `adf-horizon-supply-prod-uks`, had loaded the supplier price files since month 3 ([Chapter 5](#azs-integration)). Then the finance team asked for a nightly data export from the ERP, and the new Horizon Insights work was planned in Fabric.
 
 Two such tools would mean two sets of connections, two sets of monitoring and two skill sets. The decision:
 
@@ -1404,11 +1404,11 @@ flowchart LR
 
 **Full answer:**
 
-**HorizonCloud's month-6 story.** In month 2, Mangesh followed an old Azure AD B2C guide and found that he could not create a new B2C tenant. To avoid delaying the launch, he built his own table of usernames and passwords in Azure SQL.
+**HorizonCloud's month-6 story.** In month 2, Amit followed an old Azure AD B2C guide and found that he could not create a new B2C tenant. To avoid delaying the launch, he built his own table of usernames and passwords in Azure SQL.
 
 The portal's other easy choice, inviting shoppers as guests into the staff tenant, would have been worse. Customers would appear in staff people search, and login rules written for employees would apply to them. In month 6, the insurer sent a list of security questions ([Chapter 6](#azs-security)).
 
-By then HorizonCloud was responsible for password resets, account locks and breach response for 40,000 shoppers. Sanika moved shoppers and learners to an External ID external tenant. Suppliers stayed as B2B guests in the workforce tenant.
+By then HorizonCloud was responsible for password resets, account locks and breach response for 40,000 shoppers. Shweta moved shoppers and learners to an External ID external tenant. Suppliers stayed as B2B guests in the workforce tenant.
 
 ```mermaid
 flowchart TB
@@ -1474,7 +1474,7 @@ Turn on a plan where you have that kind of workload, and where its alerts would 
 
 **Full answer:**
 
-**HorizonCloud's month-6 story.** When the insurer's questions arrived ([Chapter 6](#azs-security)), Defender for Cloud was still on the free tier and nobody read its alerts. Sanika first turned on every plan in every subscription. The first bill surprised Jeevan.
+**HorizonCloud's month-6 story.** When the insurer's questions arrived ([Chapter 6](#azs-security)), Defender for Cloud was still on the free tier and nobody read its alerts. Shweta first turned on every plan in every subscription. The first bill surprised Ashok.
 
 Defender for Servers covered dozens of short-lived development VMs, and malware scanning ran on internal log accounts. So they chose plans for each type of workload, turned on through Azure Policy at management group level. Development subscriptions get a lighter set.
 
@@ -1524,7 +1524,7 @@ It should plan its catalog and lineage (where data comes from) on the OneLake ca
 
 **Full answer:**
 
-**HorizonCloud's month-6 story.** Since month 4, Manasi had been setting up Purview Unified Catalog for Horizon Insights. It had governance domains, data products and data quality rules across the lakehouse and Azure SQL. In month 6, on 12 November 2026, the retirement was announced ([Chapter 6](#azs-security)).
+**HorizonCloud's month-6 story.** Since month 4, Nisha had been setting up Purview Unified Catalog for Horizon Insights. It had governance domains, data products and data quality rules across the lakehouse and Azure SQL. In month 6, on 12 November 2026, the retirement was announced ([Chapter 6](#azs-security)).
 
 The work was not wasted. The word list (glossary), the owners and the data classification decisions move across. But the tool changed.
 
@@ -1584,7 +1584,7 @@ It has Grafana's alerts and many add-ons. Grafana 12 is available for new and up
 
 **HorizonCloud's month-9 story.** After the Black Friday practice run ([Chapter 7](#azs-observability-devops)), the platform team had twenty Workbooks. The Horizon Learn team, who knew Kubernetes well, wanted Grafana dashboards over Prometheus metrics. Both were right.
 
-Rasika's standard: Workbooks for Azure-only reports and troubleshooting guides, and Managed Grafana Standard for dashboards with many sources and Prometheus. No Essential instances, because it is being removed.
+Ritu's standard: Workbooks for Azure-only reports and troubleshooting guides, and Managed Grafana Standard for dashboards with many sources and Prometheus. No Essential instances, because it is being removed.
 
 ```mermaid
 flowchart LR
@@ -1643,11 +1643,11 @@ A **provisioned** deployment is added when traffic is steady, with spillover to 
 
 **Full answer:**
 
-**HorizonCloud's month-11 story.** During the rebuild ([Chapter 8](#azs-ai-data)), the first test deployment of the Horizon Insights assistant used Global Standard, because it had the most quota. Then Sanika asked where prompts with customer order details were processed.
+**HorizonCloud's month-11 story.** During the rebuild ([Chapter 8](#azs-ai-data)), the first test deployment of the Horizon Insights assistant used Global Standard, because it had the most quota. Then Shweta asked where prompts with customer order details were processed.
 
-"Anywhere in the world" did not pass the data protection review. Manasi put `assistant-default` (`gpt-5.6-terra`) on Data Zone Standard for the EU, in `aif-horizon-prod-weu`. The long analysis tasks behind `assistant-deep` (`gpt-6.2-sol`) were steady in the working day, and users felt any delay.
+"Anywhere in the world" did not pass the data protection review. Nisha put `assistant-default` (`gpt-5.6-terra`) on Data Zone Standard for the EU, in `aif-horizon-prod-weu`. The long analysis tasks behind `assistant-deep` (`gpt-6.2-sol`) were steady in the working day, and users felt any delay.
 
-So Jeevan compared the cost of PTUs with pay per token. They gave it a provisioned deployment, with spillover to a Data Zone Standard deployment of the same model. Sorting support tickets runs on `classifier` (`gpt-5.4-nano`).
+So Ashok compared the cost of PTUs with pay per token. They gave it a provisioned deployment, with spillover to a Data Zone Standard deployment of the same model. Sorting support tickets runs on `classifier` (`gpt-5.4-nano`).
 
 ```mermaid
 flowchart LR
@@ -1716,9 +1716,9 @@ For Horizon Learn, start with **S1 and 2 replicas**. Use more replicas for an SL
 
 **Full answer:**
 
-**HorizonCloud's month-11 story.** Mangesh had built the first search on a Basic service. Then the assistant started to index lecture transcripts with embeddings (text turned into numbers). The vector index quota filled up in a few weeks.
+**HorizonCloud's month-11 story.** Amit had built the first search on a Basic service. Then the assistant started to index lecture transcripts with embeddings (text turned into numbers). The vector index quota filled up in a few weeks.
 
-Basic's limits on indexes and partitions stopped more growth. Manasi worked out the size properly: vectors per chunk (piece of text) × dimensions × bytes, plus overhead, compared with the quota per partition. They moved to S1, `srch-horizon-insights-prod-weu` ([Chapter 8](#azs-ai-data)), with two replicas and one partition.
+Basic's limits on indexes and partitions stopped more growth. Nisha worked out the size properly: vectors per chunk (piece of text) × dimensions × bytes, plus overhead, compared with the quota per partition. They moved to S1, `srch-horizon-insights-prod-weu` ([Chapter 8](#azs-ai-data)), with two replicas and one partition.
 
 They used scalar quantisation (storing each number with less precision) to keep the vectors inside that partition's quota. They add the next partition when the size calculation says so.
 
@@ -1782,7 +1782,7 @@ Start on ACA. Move up to AKS when you reach a limit that ACA cannot solve.
 
 **HorizonCloud's month-13 story.** Early in year two, Horizon Learn has fourteen services on ACA. The year-one rule of "no AKS" ([Chapter 1](#azs-compute)) is due for review. A new need arrived: a video analysis product from another company, delivered as a Helm chart (a Kubernetes install package) with its own operator and CRDs.
 
-ACA does not give you the Kubernetes API, so it cannot run operators. Rasika decided to keep the fourteen services on ACA. She set up an AKS Automatic cluster only for this product, and named a platform owner before the cluster was created.
+ACA does not give you the Kubernetes API, so it cannot run operators. Ritu decided to keep the fourteen services on ACA. She set up an AKS Automatic cluster only for this product, and named a platform owner before the cluster was created.
 
 ```mermaid
 flowchart TB

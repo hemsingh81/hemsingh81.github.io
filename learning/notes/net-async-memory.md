@@ -73,22 +73,22 @@ This story starts with one small change. It shows how that change made the track
 
 ### Tuesday 1 December, morning: a one-line improvement
 
-At 12:10 on your first day, a graph on Sumedha's second screen showed a number that nobody at ParcelPath had seen before: **14 seconds** for one parcel lookup. The CPU graph next to it was almost flat.
+At 12:10 on your first day, a graph on Kavita's second screen showed a number that nobody at ParcelPath had seen before: **14 seconds** for one parcel lookup. The CPU graph next to it was almost flat.
 
 Two hours earlier, the change that caused it looked like the smallest and most helpful change of the week.
 
-You joined ParcelPath on Tuesday 1 December, two weeks before peak week. **Shirish Kamble**, the CTO, gave you the tour in one sentence. "Peak starts on the 15th, and `tracking-api` is the page that the whole country refreshes." [The ParcelPath story](#net-story) tells the full first week. This chapter studies its first incident in detail.
+You joined ParcelPath on Tuesday 1 December, two weeks before peak week. **Vikram**, the CTO, gave you the tour in one sentence. "Peak starts on the 15th, and `tracking-api` is the page that the whole country refreshes." [The ParcelPath story](#net-story) tells the full first week. This chapter studies its first incident in detail.
 
 `tracking-api` is an ASP.NET Core minimal API on **.NET 10**, running on Azure Container Apps. Retailers use it in their "where is my parcel?" pages, and mobile apps call it after every push notification. At the highest point of peak, it answers about **9 million lookups an hour** (illustrative), about **2,500 a second**. Its p99 target is **300 ms**.
 
-That morning, a change by **Prachi Naik**, a developer in her first year, went live. **Devika Menon** had asked for the carrier's **estimated delivery window** on the tracking page.
+That morning, a change by **Neha**, a developer in her first year, went live. **Divya** had asked for the carrier's **estimated delivery window** on the tracking page.
 
 - `tracking-api` builds each response with a chain of `ITrackingEnricher` classes (each adds some data).
 - The interface was written six years ago and is synchronous: `void Enrich(TrackingView view)`.
 - The delivery window comes from a `DeliveryWindowProvider` in the shared `ParcelPath.Common` library.
 - It calls the carriers' ETA (arrival time) APIs through an async client.
 
-Inside a synchronous chain, Prachi connected the two in the way that thousands of developers have:
+Inside a synchronous chain, Neha connected the two in the way that thousands of developers have:
 
 ```csharp
 // What shipped, in ParcelPath.Common: shape only
@@ -143,14 +143,14 @@ timeline
     12.10 : p99 reaches 14 s, CPU 18 percent
     12.12 : Container Apps scales from 12 to 30 replicas
   section 12.14 to 12.38
-    12.14 : First retailer calls Devika
-    12.20 : Sumedha runs dotnet-counters on one replica
+    12.14 : First retailer calls Divya
+    12.20 : Kavita runs dotnet-counters on one replica
     12.27 : Thread pool queue in the thousands
-    12.31 : Tushar moves traffic to the previous revision
+    12.31 : Manoj moves traffic to the previous revision
     12.38 : p99 back under 300 ms
 ```
 
-**Sumedha Bhosle**, the staff engineer who owns `tracking-api`, was on call. You sat next to her on your first day. The strange part was that the dashboards were green except for latency:
+**Kavita**, the staff engineer who owns `tracking-api`, was on call. You sat next to her on your first day. The strange part was that the dashboards were green except for latency:
 
 - **p99 rose in steps**, not in a smooth line: about 2 s, then 6 s, then 14 s.
 - **CPU sat at 18%.** Nothing was busy.
@@ -158,17 +158,17 @@ timeline
 - **The carrier ETA calls** took a few hundred milliseconds, 240 ms for a typical lookup. That is nowhere near 14 seconds.
 - **Scaling out did not help at all.** The rule based on HTTP requests increased `tracking-api` from 12 replicas to its maximum of **30**. Each new replica downloaded a large image, started, and starved within seconds. The readiness probes (health checks) used the same starved pool, so they timed out. The restarted replicas began again with one worker thread.
 
-At 12:20 Sumedha opened a console on one replica and ran `dotnet-counters`. By 12:27, two numbers showed the cause: the thread pool queue was in the thousands, and the thread count was rising by a few every second.
+At 12:20 Kavita opened a console on one replica and ran `dotnet-counters`. By 12:27, two numbers showed the cause: the thread pool queue was in the thousands, and the thread count was rising by a few every second.
 
-The deployment history showed only one change since the morning. At **12:31**, **Tushar Jadhav**, the platform lead, moved all traffic to the previous revision. By 12:38 p99 was back under 300 ms.
+The deployment history showed only one change since the morning. At **12:31**, **Manoj**, the platform lead, moved all traffic to the previous revision. By 12:38 p99 was back under 300 ms.
 
 ### Tuesday afternoon: proving it
 
-Knowing the cause is not the same as understanding it. That afternoon, you and Sumedha decided to measure how it happened, so you could test the fix against it.
+Knowing the cause is not the same as understanding it. That afternoon, you and Kavita decided to measure how it happened, so you could test the fix against it.
 
-**Yatin Shirodkar**, the test and quality lead, recreated lunch time in the load-test environment. He used one replica with **0.5 vCPU and 1 Gi**. It got its share of the 11:55 traffic. A fake carrier answered in 240 ms, with some slower answers.
+**Deepak**, the test and quality lead, recreated lunch time in the load-test environment. He used one replica with **0.5 vCPU and 1 Gi**. It got its share of the 11:55 traffic. A fake carrier answered in 240 ms, with some slower answers.
 
-Tushar ran the same image on his machine with `--cpus=0.5 --memory=1g` and connected the diagnostic tools through a shared diagnostic port. Within two minutes, `dotnet-counters` showed the same thing Sumedha had seen:
+Manoj ran the same image on his machine with `--cpus=0.5 --memory=1g` and connected the diagnostic tools through a shared diagnostic port. Within two minutes, `dotnet-counters` showed the same thing Kavita had seen:
 
 ```text
 [System.Runtime]  replica at 0.5 vCPU, 3 min into burst
@@ -203,7 +203,7 @@ Every new or restarted replica started again with one thread. That is why scalin
 
 ### What the review found
 
-The review on Wednesday was blameless (it did not blame a person), and Sumedha said so at the start. Prachi had written exactly the code that the interface pushed her to write. The findings were about the system:
+The review on Wednesday was blameless (it did not blame a person), and Kavita said so at the start. Neha had written exactly the code that the interface pushed her to write. The findings were about the system:
 
 1. **A synchronous interface over async I/O.** `ITrackingEnricher` forced every enricher to block. Two older enrichers already did the same with Redis calls. Those calls were just fast enough to hide it.
 2. **Replicas too small for the runtime.** At 0.5 vCPU, .NET sees one processor. That means one starting worker thread, and Workstation GC instead of Server GC, because the GC sees one CPU. Nobody chose this. It was the template's default.
@@ -212,9 +212,9 @@ The review on Wednesday was blameless (it did not blame a person), and Sumedha s
 5. **Probes used the same starved pool.** Each restart reset a replica to one thread. So a slow lunch time went up and down like the teeth of a saw.
 6. **No check in the build.** No analyser reported `.GetAwaiter().GetResult()` in request code, and the shared library had forty more.
 
-**Harshad Vyas**, the security engineer, added a seventh. The team's first idea on Tuesday afternoon was to take full memory dumps from production. Those dumps would contain customer names and addresses. Dumps are personal data. (The rules for this are in [Governing production dumps after a root debug container](#sa-m20/h-q981-governing-production-dumps-after-a-root-debug-container).)
+**Sanjay**, the security engineer, added a seventh. The team's first idea on Tuesday afternoon was to take full memory dumps from production. Those dumps would contain customer names and addresses. Dumps are personal data. (The rules for this are in [Governing production dumps after a root debug container](#sa-m20/h-q981-governing-production-dumps-after-a-root-debug-container).)
 
-This is the plan you agreed with Shirish and Sumedha before peak week:
+This is the plan you agreed with Vikram and Kavita before peak week:
 
 - **Async all the way**: `ITrackingEnricher` becomes `ValueTask EnrichAsync(TrackingView, CancellationToken)`.
 - **Time limits, not hopes**: an 800 ms request timeout, and a 250 ms budget for the delivery window. After that, the page shows "delivery window updating".
@@ -224,7 +224,7 @@ This is the plan you agreed with Shirish and Sumedha before peak week:
 - **Protect the build**: analysers that find sync-over-async and cancellation tokens that are not passed on.
 - **Test the real shape**: a load test with traffic bursts and a slow fake carrier, run in the pipeline before every release in December.
 
-Prachi asked to own the last two. By January, she had turned on the analyser rules in every ParcelPath repository and had written the tracking API's first load-test gate.
+Neha asked to own the last two. By January, she had turned on the analyser rules in every ParcelPath repository and had written the tracking API's first load-test gate.
 
 ## How it works under the hood
 
@@ -663,7 +663,7 @@ ParcelPath puts these rules in its review checklists:
 
 - **Return every rented array exactly once**, in `finally`. Returning twice hands the same array to two callers.
 - **Never return an array while something still uses it.** An example is a write that has not finished and holds a slice ([Returning a rented array while its slice is in flight](#sa-m09/h-q437-returning-a-rented-array-while-its-slice-is-in-flight)).
-- **Clear it when you return it, if it held personal data**: `Return(array, clearArray: true)`. If not, the next user can read the previous customer's address ([Rented buffers leak contract text between tenants](#sa-m09/h-q436-rented-buffers-leak-contract-text-between-tenants)). This was Harshad's rule for the label-printing Functions app.
+- **Clear it when you return it, if it held personal data**: `Return(array, clearArray: true)`. If not, the next user can read the previous customer's address ([Rented buffers leak contract text between tenants](#sa-m09/h-q436-rented-buffers-leak-contract-text-between-tenants)). This was Sanjay's rule for the label-printing Functions app.
 - **Set the size of `stackalloc` from a fixed number, never from input.** A stack overflow kills the process and cannot be caught ([Stackalloc sized from an untrusted length field](#sa-m09/h-q438-stackalloc-sized-from-an-untrusted-length-field)).
 
 **C# 14** makes spans easier to use. Arrays, `Span<T>` and `ReadOnlySpan<T>` now convert to each other directly. So span methods and generic methods work on arrays without casts. The .NET 10 JIT can also put some small objects and arrays on the stack. They must never leave the method (check the current docs for the exact cases). Both reduce allocations without code changes. Neither one replaces measuring.
@@ -824,11 +824,11 @@ Not every tool here fits every job. This section says when to use async and `Val
 > - Keep the GC defaults of .NET 9+ unless a measurement says otherwise.
 > - Export the thread pool queue length, so starvation alerts someone before retailers notice.
 
-> **Mini-challenge:** In January, Devika asks for the delivery window on every lookup, with no "updating" on days when a carrier is slow. The simplest change is to raise its budget from 250 ms to 2 seconds. The code is async, so threads are not the problem. Do you agree?
+> **Mini-challenge:** In January, Divya asks for the delivery window on every lookup, with no "updating" on days when a carrier is slow. The simplest change is to raise its budget from 250 ms to 2 seconds. The code is async, so threads are not the problem. Do you agree?
 >
 > <details><summary>Answer</summary>
 >
-> Not as asked. Threads are fine: an awaited call holds none. But the p99 target is 300 ms. On a slow-carrier day, every lookup for that carrier would wait up to 2 seconds. So the target fails for exactly the parcels that people are worried about. The number of requests in progress per replica also rises (Little's law: 85 a second × 2 s is about 170). So does the number of open connections to the carrier. Suggest a design change instead. Refresh delivery windows in the background when scan events arrive, and cache them with their age. When the live call misses its budget, show the cached window ("as of 10 minutes ago"). Devika gets a window on almost every lookup, and the request path keeps its 250 ms budget.
+> Not as asked. Threads are fine: an awaited call holds none. But the p99 target is 300 ms. On a slow-carrier day, every lookup for that carrier would wait up to 2 seconds. So the target fails for exactly the parcels that people are worried about. The number of requests in progress per replica also rises (Little's law: 85 a second × 2 s is about 170). So does the number of open connections to the carrier. Suggest a design change instead. Refresh delivery windows in the background when scan events arrive, and cache them with their age. When the live call misses its budget, show the cached window ("as of 10 minutes ago"). Divya gets a window on almost every lookup, and the request path keeps its 250 ms budget.
 >
 > </details>
 
@@ -904,7 +904,7 @@ These are the ASP.NET Core and network numbers that sit next to the runtime numb
 
 When the problem is a hang (nothing responds) and not a slowdown, a dump answers what stacks cannot. `dotnet-dump analyze` with `threadpool`, `parallelstacks` and `dumpasync` is shown step by step in [Weekly hang with an empty sync-block table](#sa-m20/h-q976-weekly-hang-with-an-empty-sync-block-table) and [dumpasync and the 100-second reservations hang](#sa-m20/h-q977-dumpasync-and-the-100-second-reservations-hang). Treat every dump as personal data.
 
-**Using the tools with a chiseled container.** On 1 December Sumedha could open a console on a replica, because `tracking-api` still ran on a large SDK-based image. After it moves to a chiseled (very small) image ([Ch 7](#net-hosting-aot)), there is no shell to enter. So plan to connect from outside:
+**Using the tools with a chiseled container.** On 1 December Kavita could open a console on a replica, because `tracking-api` still ran on a large SDK-based image. After it moves to a chiseled (very small) image ([Ch 7](#net-hosting-aot)), there is no shell to enter. So plan to connect from outside:
 
 - **Repeat the problem with the same limits** (`--cpus`, `--memory`) in a test environment. Start the app with `DOTNET_DiagnosticPorts` pointing at a socket on a shared volume (disk). This is how ParcelPath measured the problem on the afternoon of 1 December.
 - **Run dotnet-monitor as a sidecar** that shares a volume with the app. Give it rules that collect data when a counter crosses a limit. On Container Apps, a sidecar container and a shared temporary volume do the job of a native sidecar on AKS. This is shape only — check the current Container Apps docs. The AKS version is in [Evidence before an OOMKill in chiseled pods](#sa-m20/h-q980-evidence-before-an-oomkill-in-chiseled-pods).
@@ -1146,7 +1146,7 @@ app.MapGet("/v1/tracking/{trackingNumber}",
 app.Run();
 ```
 
-The minimal API's `CancellationToken` parameter is `HttpContext.RequestAborted`, which the timeout middleware cancels at 800 ms. The limiter's `PermitLimit` came from Yatin's load test: the number of requests in progress at which p99 started to rise, plus some extra space.
+The minimal API's `CancellationToken` parameter is `HttpContext.RequestAborted`, which the timeout middleware cancels at 800 ms. The limiter's `PermitLimit` came from Deepak's load test: the number of requests in progress at which p99 started to rise, plus some extra space.
 
 Limits shared across replicas, and limits per retailer, are a separate design ([Distributed limits: Azure Managed Redis](#sd-resilience/h-distributed-limits-azure-managed-redis)).
 
@@ -1290,7 +1290,7 @@ if (!TrackingNumber.TryNormalise(trackingNumber, buffer, out var length))
 var key = new string(buffer[..length]);   // the one allocation: the cache key
 ```
 
-The `label-print` Azure Functions app (isolated worker) writes PDF labels into pooled buffers. Labels contain names and addresses, so Harshad's rule applies:
+The `label-print` Azure Functions app (isolated worker) writes PDF labels into pooled buffers. Labels contain names and addresses, so Sanjay's rule applies:
 
 ```csharp
 public async Task WriteLabelAsync(Label label, Stream output, CancellationToken ct)
@@ -1312,7 +1312,7 @@ public async Task WriteLabelAsync(Label label, Stream output, CancellationToken 
 
 ### 5. Container Apps: replica size and runtime settings
 
-Tushar changed the tracking API's container from 0.5 vCPU and 1 Gi to 2 vCPU and 4 Gi, and kept the range of 12 to 30 replicas. This shows the shape only. Check the current docs for the API version and the CPU and memory pairs that your workload profile allows.
+Manoj changed the tracking API's container from 0.5 vCPU and 1 Gi to 2 vCPU and 4 Gi, and kept the range of 12 to 30 replicas. This shows the shape only. Check the current docs for the API version and the CPU and memory pairs that your workload profile allows.
 
 ```bicep
 // Shape only: check the current Microsoft.App API version and allowed sizes
@@ -1421,7 +1421,7 @@ dotnet_diagnostic.VSTHRD100.severity = error # avoid async void methods
 dotnet_diagnostic.CA2007.severity = none
 ```
 
-The `VSTHRD` rules come from the `Microsoft.VisualStudio.Threading.Analyzers` package (shape only — check the current rule list and severities). With `TreatWarningsAsErrors` in the pipeline, Prachi's delivery-window change would have failed the build, with a message that explained why.
+The `VSTHRD` rules come from the `Microsoft.VisualStudio.Threading.Analyzers` package (shape only — check the current rule list and severities). With `TreatWarningsAsErrors` in the pipeline, Neha's delivery-window change would have failed the build, with a message that explained why.
 
 That is a much kinder teacher than a 14-second lunch time. Ch 9 and Ch 10 cover the pipeline side, and the burst load test as a release gate. See [Azure DevOps multi-stage YAML pipelines](#net-azure-devops) and [Testing and quality gates for .NET services](#net-testing).
 

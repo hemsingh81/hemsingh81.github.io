@@ -90,7 +90,7 @@ Since then:
 - The last warning, `transcode-jobs` receiving 1.87 messages for every one deleted, was put on the to-do list as "after Utsav".
 - ₹10 went into the debt jar, which is now nearly full.
 - The one big app is being split. `upload-svc` and `catalog-svc` exist, and `playback-api` creates tokens. Comments moved to their own database in September, and `view-svc` is still a part inside the big app.
-- Pavitra's notebook is on page 97.
+- Neha's notebook is on page 97.
 
 ## 1 · The scene and the scale numbers
 
@@ -100,9 +100,9 @@ It's festival day one. A countdown is running to the premiere.
 
 A projector shows the countdown: **01:20:00 to the premiere of "Kaveri"**, the opening film, video `412377`. Film submissions close at 18:00. The jury starts watching at 18:30.
 
-Gokul is at the cinema hall with the director. Pavitra is watching the queue screen: "3,140 messages. Oldest nine hours. Autoscaler (adds servers by itself) is at its maximum of 120."
+Rajesh is at the cinema hall with the director. Neha is watching the queue screen: "3,140 messages. Oldest nine hours. Autoscaler (adds servers by itself) is at its maximum of 120."
 
-Murali looks at server CPU: 99% since 09:00. "We are doing as much work as we can. Is it the right work?"
+Suresh looks at server CPU: 99% since 09:00. "We are doing as much work as we can. Is it the right work?"
 
 | Metric | Value |
 |---|---|
@@ -129,7 +129,7 @@ Murali looks at server CPU: 99% since 09:00. "We are doing as much work as we ca
 - So the festival needs **47 hours** of the normal servers.
 - That is tight but fits in 48, and the autoscaler can add up to three times more.
 
-**The business goal.** With Utsav, Gokul wants to show that Chitra is a place for film-makers. A national newspaper is covering the premiere, three film studios are watching, and the jury cannot judge films it cannot watch.
+**The business goal.** With Utsav, Rajesh wants to show that Chitra is a place for film-makers. A national newspaper is covering the premiere, three film studios are watching, and the jury cannot judge films it cannot watch.
 
 ## 2 · The architecture before it breaks
 
@@ -210,7 +210,7 @@ Two problems grow on the same evening. See which earlier choices are behind them
 
 Two decisions. Both made sense when they were made.
 
-**1. Pavitra's visibility timeout.** During the move in Chapter 2, 99% of 1080p jobs finished within 14 minutes. So she chose 20: "p99 plus 40%". 4K was only 3% of uploads.
+**1. Neha's visibility timeout.** During the move in Chapter 2, 99% of 1080p jobs finished within 14 minutes. So she chose 20: "p99 plus 40%". 4K was only 3% of uploads.
 
 There was no heartbeat, because every job finished in time. There was no maximum receive count, because the default had none and nothing failed. Nobody wrote "jobs take under 20 minutes" anywhere a festival planner would read it.
 
@@ -219,7 +219,7 @@ Some background from the cloud services:
 - Amazon SQS (a queue service) uses 30 seconds by default. You can extend it with `ChangeMessageVisibility`. AWS advises a heartbeat that keeps extending it.
 - Azure Service Bus's Peek-Lock lock is 1 minute by default, with a 5-minute maximum. So long jobs there must renew the lock.
 
-**2. Sharada's counter.** `views = views + 1`, from Chapter 1, is correct. Under READ COMMITTED (Postgres's normal safety level), a second update waits for the first to save.
+**2. Meera's counter.** `views = views + 1`, from Chapter 1, is correct. Under READ COMMITTED (Postgres's normal safety level), a second update waits for the first to save.
 
 Then it checks its `WHERE` condition again on the new row and adds its change. No count is lost. The updates just wait in line.
 
@@ -237,16 +237,16 @@ The system allowed both:
 | Time (IST) | Event |
 |---|---|
 | 17:40:00 | 3,140 jobs waiting. The oldest has waited 9 h 10 min. Autoscaler at 120 workers (its maximum). Server CPU 99%. |
-| 17:52:20 | Alert: `transcode ready p95 > 2h (burn rate 14x)`. (The allowed failure is being used 14 times too fast.) PagerDuty calls Murali. |
+| 17:52:20 | Alert: `transcode ready p95 > 2h (burn rate 14x)`. (The allowed failure is being used 14 times too fast.) PagerDuty calls Suresh. |
 | 18:00:00 | Submissions close. **410 films still show "processing".** The jury cannot watch them. |
-| 18:20:00 | Murali: 340 jobs in progress, but only 118 different `video_id`s. |
+| 18:20:00 | Suresh: 340 jobs in progress, but only 118 different `video_id`s. |
 | 18:31:00 | One message has `ApproximateReceiveCount 61`: a film student's cut-off `.mov` file that crashes `ffmpeg` at 97%. It has been sent out again every 20 minutes since Thursday 22:11. |
-| 18:35:00 | Murali: "That film has had more viewings by our workers than any human film in the festival. Sixty-one. The jury should give it an award." |
+| 18:35:00 | Suresh: "That film has had more viewings by our workers than any human film in the festival. Sixty-one. The jury should give it an award." |
 | 18:48:00 | Phase A for the queue begins. |
 | 19:00:00 | The premiere countdown reaches zero. 96,000 viewers press play within 60 seconds. |
 | 19:00:31 | `pg_stat_activity`: 58 database sessions waiting on locks, all for the same `UPDATE`. PgBouncer `cl_waiting` (waiting clients) 1,940. |
 | 19:00:45 | API p99 **9.2 s for every address**. 12% of video starts fail: players get no `/api/videos/412377` data, so they never ask for the playlist. |
-| 19:02:10 | **The CEO interrupts.** Gokul, at the side of the stage with a microphone: "Amma says Kaveri is a black screen. I am literally holding a microphone. Is it buffering? Then it's broken." |
+| 19:02:10 | **The CEO interrupts.** Rajesh, at the side of the stage with a microphone: "Amma says Kaveri is a black screen. I am literally holding a microphone. Is it buffering? Then it's broken." |
 | 19:07:00 | Root cause proven by switching the counter write off and on. |
 | 19:09:00 | Phase A: counter writes moved away from the row. |
 | 19:12:00 | API p99 210 ms. The premiere is playing. |
@@ -263,37 +263,37 @@ The system allowed both:
 [PagerDuty] TRIGGERED  INC-0402  transcode ready p95 > 2h (burn rate 14x)
   service:  transcode-pipeline           urgency: high
   window:   1h burn 14.2x, 5m burn 15.0x  SLO: ready p95 < 2h
-  assigned: murali.gowda                 17:52:20 IST
+  assigned: suresh                       17:52:20 IST
   [Acknowledge]  [Resolve]
 
-murali.gowda     17:53  ack. I am IC. servers maxed at 120 and 99% CPU. we are not short of
+suresh           17:53  ack. I am IC. servers maxed at 120 and 99% CPU. we are not short of
                         machines, we are short of finished films. why
-pavitra.joshi    17:55  3,140 waiting. oldest 9h10m. average 4K job 55 min
-raghunath.s      17:56  and the visibility timeout is?
-pavitra.joshi    17:56  20 min. I set it. 1080p p99 was 14.
-raghunath.s      17:57  then every 4K film is given out three times. 0, 20, 40.
-murali.gowda     18:20  confirmed. 340 in progress, 118 different video_ids. 2.9 copies each
-murali.gowda     18:31  also: one message has receive count 61. segfault at 97% every time
-murali.gowda     18:35  that film has had more viewings by our workers than any human film
+neha             17:55  3,140 waiting. oldest 9h10m. average 4K job 55 min
+arjun            17:56  and the visibility timeout is?
+neha             17:56  20 min. I set it. 1080p p99 was 14.
+arjun            17:57  then every 4K film is given out three times. 0, 20, 40.
+suresh           18:20  confirmed. 340 in progress, 118 different video_ids. 2.9 copies each
+suresh           18:31  also: one message has receive count 61. segfault at 97% every time
+suresh           18:35  that film has had more viewings by our workers than any human film
                         in the festival. 61. the jury should give it an award.
-murali.gowda     18:40  plan: claim rows so copies are dropped, raise vis timeout, DLQ the bad file.
-                        pavitra owns the worker change, raghunath reviews. 19:00 is in 20 min
-pavitra.joshi    18:48  claim-row change going to workers
-murali.gowda     19:00  ...api p99 4s. 9s. every endpoint. not just videos.
-sharada.pillai   19:01  pg_stat_activity: 58 waiting on Lock. all the same UPDATE. views + 1
-gokul.sharma     19:02  Amma says Kaveri is a black screen. I am literally holding a
+suresh           18:40  plan: claim rows so copies are dropped, raise vis timeout, DLQ the bad file.
+                        neha owns the worker change, arjun reviews. 19:00 is in 20 min
+neha             18:48  claim-row change going to workers
+suresh           19:00  ...api p99 4s. 9s. every endpoint. not just videos.
+meera            19:01  pg_stat_activity: 58 waiting on Lock. all the same UPDATE. views + 1
+rajesh           19:02  Amma says Kaveri is a black screen. I am literally holding a
                         microphone. Is it buffering? Then it's broken.
-murali.gowda     19:02  gokul: we see it. 5 min. make your speech longer if you can
-pavitra.joshi    19:04  is it the CDN? the premiere uses the CDN a lot
-murali.gowda     19:05  checking, but CDN hit ratio is 98.1%. the failing call is JSON
-sharada.pillai   19:06  PgBouncer: cl_waiting 1,940, sv_active 60, maxwait 8s
-murali.gowda     19:07  test: switch views_write off for 30s
-sharada.pillai   19:07  off. cl_waiting 1,940 -> 0 in 2s. p99 190ms
-murali.gowda     19:07  on for 10s... 1,600 waiting. off. that is it. the counter is the outage
-raghunath.s      19:08  the row is right. the shape is wrong. one row cannot take 1,800/s
-murali.gowda     19:09  phase A: redis INCR, write every 10s. sharada ships it. go
-sharada.pillai   19:12  live. p99 210ms. players starting
-gokul.sharma     19:13  Amma has Kaveri. Starting the speech.
+suresh           19:02  rajesh: we see it. 5 min. make your speech longer if you can
+neha             19:04  is it the CDN? the premiere uses the CDN a lot
+suresh           19:05  checking, but CDN hit ratio is 98.1%. the failing call is JSON
+meera            19:06  PgBouncer: cl_waiting 1,940, sv_active 60, maxwait 8s
+suresh           19:07  test: switch views_write off for 30s
+meera            19:07  off. cl_waiting 1,940 -> 0 in 2s. p99 190ms
+suresh           19:07  on for 10s... 1,600 waiting. off. that is it. the counter is the outage
+arjun            19:08  the row is right. the shape is wrong. one row cannot take 1,800/s
+suresh           19:09  phase A: redis INCR, write every 10s. meera ships it. go
+meera            19:12  live. p99 210ms. players starting
+rajesh           19:13  Amma has Kaveri. Starting the speech.
 ```
 
 ## 4 · Live debugging
@@ -350,9 +350,9 @@ $ txctl peek --queue transcode-jobs --id 7f2e…c19
 
 A cut-off file with a changing frame rate crashes `ffmpeg` at the same frame every time. The worker dies without deleting the message. The timeout ends, and another worker gets it. 61 × 20 minutes = 20 hours 20 minutes of sending it again, about 50 worker-minutes each time.
 
-> **Wait, why this?** *"Why not just set the visibility timeout to 12 hours and be done with it?"* — Pavitra
+> **Wait, why this?** *"Why not just set the visibility timeout to 12 hours and be done with it?"* — Neha
 >
-> **Reasoning and trade-offs** (Raghunath):
+> **Reasoning and trade-offs** (Arjun):
 > - **A long timeout hides crashes.** The timeout means two things. One is "do not give this to anyone else yet". The other is "if the worker died, give it to someone else". With 12 hours, if a worker dies at minute 3, its film stays hidden for 11 hours 57 minutes. The jury never sees it.
 > - **It is still a guess.** A heartbeat checks if the worker is alive instead. The worker extends its claim every minute while it lives, so the claim lasts exactly as long as the work. AWS advises this for SQS. SQS allows at most 12 hours from the first receipt (extending does not reset it). So 12 hours is the upper limit, not a safe default.
 > - **Zombies.** A worker can freeze (a memory cleanup pause, a network break), lose its claim, then wake up and write output. A lease with a fencing epoch rejects that late result.
@@ -362,7 +362,7 @@ A cut-off file with a changing frame rate crashes `ffmpeg` at the same frame eve
 
 ### Step 4 · Database: who is waiting, and on what?
 
-At 19:00:31, Sharada runs:
+At 19:00:31, Meera runs:
 
 ```sql
 SELECT wait_event_type, wait_event, count(*), left(query, 64) AS query
@@ -432,7 +432,7 @@ Players failed before they asked for any video segment. **Ruled out.**
 
 ### Red herring: "The autoscaler is broken"
 
-Sharada suspected this at 17:45. The evidence against it: it reached its maximum of 120 at 11:20, as planned, with every worker at 99% CPU. But the work given to it was 2.75 times the real work. **Ruled out.** A bigger maximum would only have made copies faster.
+Meera suspected this at 17:45. The evidence against it: it reached its maximum of 120 at 11:20, as planned, with every worker at 99% CPU. But the work given to it was 2.75 times the real work. **Ruled out.** A bigger maximum would only have made copies faster.
 
 ### Red herring: "Object storage is throttling"
 
@@ -511,11 +511,11 @@ chitra          = host=pg-primary dbname=chitra pool_size=60
 chitra_counters = host=pg-primary dbname=chitra pool_size=10
 ```
 
-By 19:12 the busiest row got only one UPDATE every 10 seconds, and API p99 fell to 210 ms. Sharada puts ₹10 in the debt jar for the Redis writer ("it can lose data, and I know it"). The jar is now full: ₹900, ninety planned shortcuts. Raghunath gives her a second jar, already labelled.
+By 19:12 the busiest row got only one UPDATE every 10 seconds, and API p99 fell to 210 ms. Meera puts ₹10 in the debt jar for the Redis writer ("it can lose data, and I know it"). The jar is now full: ₹900, ninety planned shortcuts. Arjun gives her a second jar, already labelled.
 
 ### Phase B · The permanent fix
 
-This takes eight weeks. Pavitra owns the orchestrator (the service that plans and tracks tasks). Raghunath reviews every line of the lease code.
+This takes eight weeks. Neha owns the orchestrator (the service that plans and tracks tasks). Arjun reviews every line of the lease code.
 
 **Design goals:**
 
@@ -549,9 +549,9 @@ stateDiagram-v2
   done --> [*]
 ```
 
-> **Wait, why this?** *"Why 2-minute chunks? Why not one frame at a time, or keep whole files and add machines?"* — Raghunath, testing the idea
+> **Wait, why this?** *"Why 2-minute chunks? Why not one frame at a time, or keep whole files and add machines?"* — Arjun, testing the idea
 >
-> **Reasoning and trade-offs** (Pavitra, with Raghunath):
+> **Reasoning and trade-offs** (Neha, with Arjun):
 > - **Whole file.** One slow machine, or one taken back by the cloud, sets the film's finish time. A crash at 97% loses 50 minutes. More machines finish more films per hour, but not one film faster.
 > - **Tiny chunks.** Each task has a fixed extra cost (read details, start-up, copying files, queue calls). With chunks of a few seconds, that cost is most of the work. Video quality also drops with every forced cut.
 > - **Why 2 minutes.** It is sixty 2-second GOPs. It is long enough to keep the extra cost near 25% and quality steady. It is short enough to spread a 22-minute film over 55 slots. The cuts match the 4-second segments, and a crash loses one 5-minute task.
@@ -627,7 +627,7 @@ CREATE TABLE video_stats (
 );
 ```
 
-`views` becomes `bigint` (Pavitra closes her Chapter 1 ticket with great ceremony; YouTube's 32-bit counter overflowed in 2014). `view-svc` becomes its own service. Each of its 24 pods (running copies) adds counts in memory and writes the totals every 5 seconds:
+`views` becomes `bigint` (Neha closes her Chapter 1 ticket with great ceremony; YouTube's 32-bit counter overflowed in 2014). `view-svc` becomes its own service. Each of its 24 pods (running copies) adds counts in memory and writes the totals every 5 seconds:
 
 ```python
 class Aggregator:
@@ -737,7 +737,7 @@ The team asks why they chose these fixes over simpler ones.
 
 ### Q1. Why a dead-letter queue instead of retrying until it works?
 
-*Murali asked this. He has heard "it will work in the end" before.*
+*Suresh asked this. He has heard "it will work in the end" before.*
 
 **Reasoning and trade-offs:** Short-lived failures (a VM taken back by the cloud, a storage timeout) work on a retry. A poison job fails the same way every time: frame 38,412, all 61 attempts. Retrying it wastes capacity for ever (50 worker-minutes every 20 minutes here).
 
@@ -752,7 +752,7 @@ Retrying for ever is better only when failures are surely short-lived and retrie
 
 ### Q2. Why aggregate in memory? A sharded counter table would be durable on every increment.
 
-*Pavitra asked this. She read about sharded counters on the train home.*
+*Neha asked this. She read about sharded counters on the train home.*
 
 **Reasoning and trade-offs:** A sharded counter splits one counter into, say, 64 rows. Each count updates a random row, and reading adds all 64 together. Lock waiting is divided by 64 (the one-row limit of 1,300 a second becomes about 83,000, if the database can handle it). Every count is safe on disk once saved.
 
@@ -764,7 +764,7 @@ View counts are not exact by nature, and fake views are filtered later, so this 
 
 ### Q3. Why do view counts lag by five seconds now? The old ones were instant.
 
-*Gokul asked this. He refreshes the count during premieres.*
+*Rajesh asked this. He refreshes the count during premieres.*
 
 **Reasoning and trade-offs:** "Instant" cost a row lock for every view. At the premiere that lock took down the whole API, including the page that shows the count. Exact live counting of 1,800 views a second on one video means 1,800 saves a second, one after another, on one row.
 
@@ -778,7 +778,7 @@ There, every count must be saved and visible before you say yes.
 
 ### Q4. Why split into services now? Why not two years ago, or two years from now?
 
-*Sharada asked this. She wrote the big app and likes it.*
+*Meera asked this. She wrote the big app and likes it.*
 
 **Reasoning and trade-offs:** Two years ago, Chitra was five people who could keep all the code in their heads. Services would have added network calls, release pipelines and API agreements with nobody to own them.
 
@@ -796,9 +796,9 @@ The festival ends. Listen for what comes next.
 
 **Sunday, 22:00. The last night of Chitra Utsav. A rooftop in Koramangala.**
 
-The jury had watched all 2,600 films by Saturday night. "Kaveri" won the audience award with 1.4 million views, counted ten seconds late and exactly right. The film student saved the file again and came third. Murali has asked for a signed poster.
+The jury had watched all 2,600 films by Saturday night. "Kaveri" won the audience award with 1.4 million views, counted ten seconds late and exactly right. The film student saved the file again and came third. Suresh has asked for a signed poster.
 
-Murali is half at the party and half on his phone. He scrolls past the counter writer (green) and `transcode-jobs` (green, received ÷ deleted back to 1.02). He stops at the comments database.
+Suresh is half at the party and half on his phone. He scrolls past the counter writer (green) and `transcode-jobs` (green, received ÷ deleted back to 1.02). He stops at the comments database.
 
 ```plaintext
 comments (Cosmos DB) · Sunday 22:00 · partition key /videoId
@@ -812,13 +812,13 @@ The database (measured in RU/s, its unit of work per second) is 86% free overall
 
 He takes a screenshot and sends it to the comments team with one line: "Is 9,600 close to anything?" A reply comes a minute later, from someone also at the party: "Utsav spike, probably short-lived. Ticket filed."
 
-On stage, Gokul introduces a woman with a printed event plan. "This is **Damini Kapoor**. Until last month she negotiated sports rights. From tomorrow she is our Head of Live Events and Partnerships. Next year we don't upload highlights. We go live."
+On stage, Rajesh introduces a woman with a printed event plan. "This is **Divya**. Until last month she negotiated sports rights. From tomorrow she is our Head of Live Events and Partnerships. Next year we don't upload highlights. We go live."
 
-Damini takes the microphone. "Rights are a promise to everyone watching," she says. "So, yes, we go live. And we go to ten million users first."
+Divya takes the microphone. "Rights are a promise to everyone watching," she says. "So, yes, we go live. And we go to ten million users first."
 
-Raghunath, at the back, says quietly to Pavitra: "Ten million users. Find out what 9,600 is close to."
+Arjun, at the back, says quietly to Neha: "Ten million users. Find out what 9,600 is close to."
 
-Pavitra opens her notebook to page 131 and writes: *Cosmos DB. One logical partition. RU/s limit?*
+Neha opens her notebook to page 131 and writes: *Cosmos DB. One logical partition. RU/s limit?*
 
 **→ Next: [Chapter 4 · The partition that went viral](#sc-s2-c4)**
 

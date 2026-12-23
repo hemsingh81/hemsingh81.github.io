@@ -29,7 +29,7 @@ A technology strategy is **not** a list of technologies, a vision statement or a
   - a set of **coherent actions** (actions that support each other) that carry out the policy.
 - **A paved road, not a cage.** Make the standard path the easiest path. Allow sensible exceptions with an ADR. Close only the few roads that are really dangerous.
 - **The tech radar** (Adopt, Trial, Assess, Hold) is the visible record of those choices, with versions. People trust it only if there is a clear process to manage it, and money to retire what is on Hold.
-- **Golden paths.** Ankita Bhosale's platform team turns the radar into ready-made templates that teams use themselves. Then following the standard is faster than ignoring it.
+- **Golden paths.** Ritu's platform team turns the radar into ready-made templates that teams use themselves. Then following the standard is faster than ignoring it.
 - **TIME** (Tolerate, Invest, Migrate, Eliminate) sorts the list of applications. The **7 Rs** (retire, retain, rehost, replatform, refactor, rearchitect, replace) say *how* each application moves, and **waves** say *when*.
 - **Roadmaps that people believe** describe **results, not features**. They use **now, next and later** instead of false dates. They are checked against **dependencies and capacity** before anyone promises them.
 
@@ -72,11 +72,11 @@ Then the slide appears, and nobody looks at a phone. Thirty logos, six across an
 
 Somebody at the back laughs, then stops when they see it is not a joke.
 
-At the month-4 leadership offsite, Jagdish Naidu, the CISO, shows one slide. It is a grid of thirty logos, one for each production database at NexaCorp. There are eight different database engines among them.
+At the month-4 leadership offsite, Sanjay, the CISO, shows one slide. It is a grid of thirty logos, one for each production database at NexaCorp. There are eight different database engines among them.
 
 "Every one of these needs patching, backup testing, proof of encryption at rest (stored data) and access reviews for SOC 2," he says. "We have two database specialists. For three of these engines, nobody in the company has ever upgraded one. One is a MongoDB Atlas cluster that somebody in Marketing Analytics bought with a credit card. It contains customer email addresses."
 
-Tanuja Rege, Head of Data, adds the data view. Eleven jobs that run at night copy customer data between seven of those databases. Nobody can say which copy is the true one.
+Nisha, Head of Data, adds the data view. Eleven jobs that run at night copy customer data between seven of those databases. Nobody can say which copy is the true one.
 
 Here is the estate (all the systems), by engine:
 
@@ -93,7 +93,7 @@ pie
   "Neo4j" : 1
 ```
 
-Then Nitin Ahluwalia, VP Engineering for Commerce, describes the front end. NexaCorp has **13 web apps for customers and brokers**, built with **five frameworks**:
+Then Sandeep, VP Engineering for Commerce, describes the front end. NexaCorp has **13 web apps for customers and brokers**, built with **five frameworks**:
 
 - 6 React apps;
 - 2 Angular apps;
@@ -101,23 +101,23 @@ Then Nitin Ahluwalia, VP Engineering for Commerce, describes the front end. Nexa
 - 2 Vue apps;
 - 1 Svelte app.
 
-The design system (shared look and components) exists in three versions that do not work together. Hiring is like a lottery. "We advertised for a Vue engineer last quarter," Nitin says, "hired one, and they left after five months because they were the only one."
+The design system (shared look and components) exists in three versions that do not work together. Hiring is like a lottery. "We advertised for a Vue engineer last quarter," Sandeep says, "hired one, and they left after five months because they were the only one."
 
 ### The roadmap nobody believes
 
-Then Gayatri Khanna, VP Product, shows the technology roadmap from twelve months ago. It promised 41 items over four quarters, and nine were delivered. Nobody in the room can say whether the other 32 were cancelled, delayed or still in progress.
+Then Divya, VP Product, shows the technology roadmap from twelve months ago. It promised 41 items over four quarters, and nine were delivered. Nobody in the room can say whether the other 32 were cancelled, delayed or still in progress.
 
-"Here's the problem," Gayatri says. "Every quarter, engineering promises a list of features. Then the payments incident happens, or the audit happens, and the list quietly dies. So product teams stopped believing the roadmap. They go directly to the engineers they like."
+"Here's the problem," Divya says. "Every quarter, engineering promises a list of features. Then the payments incident happens, or the audit happens, and the list quietly dies. So product teams stopped believing the roadmap. They go directly to the engineers they like."
 
-Anirudh Bhalla, the CEO, has listened for forty minutes. He speaks once:
+Rajesh, the CEO, has listened for forty minutes. He speaks once:
 
 > "I don't need to understand databases. I need to know three things. What are we going to stop doing? What will customers notice? And when you say 'next quarter', can I believe you?"
 
 ### Why this lands on your desk
 
-After the meeting, Sushant Grover, the CTO, writes you a note:
+After the meeting, Vikram, the CTO, writes you a note:
 
-> "I need a technology strategy by the end of the month. One page that Anirudh will read. And please, not a list of every technology we like. Ankita's team will build whatever you choose, so choose things they can actually pave."
+> "I need a technology strategy by the end of the month. One page that Rajesh will read. And please, not a list of every technology we like. Ritu's team will build whatever you choose, so choose things they can actually pave."
 
 (To "pave" means to make it a ready, supported default.)
 
@@ -229,7 +229,7 @@ So it does not go in. That does not mean innovation stops. The radar's Assess an
 
 ### Standards vs freedom: a paved road, not a cage
 
-Gayatri's first reaction to "a radar with few defaults" was worry. "So now architecture tells my teams which tools they can use? That's the bottleneck I've been complaining about."
+Divya's first reaction to "a radar with few defaults" was worry. "So now architecture tells my teams which tools they can use? That's the bottleneck I've been complaining about."
 
 **In plain English:** a paved road is a ready-made, supported, default way of building things. You can still go your own way for a good reason, but then you pay the cost yourself.
 
@@ -369,7 +369,7 @@ quadrantChart
 People trust a radar only if they know how a blip gets on it, moves between rings and leaves it. NexaCorp's process is light on purpose:
 
 - **Anyone** can propose a blip, with a short pull request to the radar repository.
-- A **Technology Advisory Group (TAG)** meets every two weeks for 45 minutes. It has senior engineers from six teams, who change over time, plus Ankita (platform), Jagdish's delegate (security), Tanuja's delegate (data) and you.
+- A **Technology Advisory Group (TAG)** meets every two weeks for 45 minutes. It has senior engineers from six teams, who change over time, plus Ritu (platform), Sanjay's delegate (security), Nisha's delegate (data) and you.
 - The radar is **published every quarter**, with a short "what changed and why" note.
 - **Moving something to Adopt needs the platform team's agreement**, because Adopt means "paved and supported". The radar cannot promise what the platform does not provide.
 - **Moving something to Hold needs a retirement plan** for what already uses it, with an end date and an owner who has money for it.
@@ -412,7 +412,7 @@ Next.js went onto the radar in month 4 at Trial, owned by the SMB customer app t
 |---|---|---|
 | Month 4 | SMB app team opens a pull request with the problem, evidence and exit plan | Trial |
 | Month 6 | In production for the SMB app; a second team uses it for the broker portal's first React journey | Trial |
-| Month 8 | Two teams in production; TAG asks Ankita whether the golden path can include it | Trial, pending paving |
+| Month 8 | Two teams in production; TAG asks Ritu whether the golden path can include it | Trial, pending paving |
 | Month 10 | Front-end golden path template ships with Next.js | Adopt |
 
 Notice what was needed to reach Adopt. It was not excitement. It was two teams in production **and** a golden path. Without the golden path, it would have stayed at Trial, however popular it was.
@@ -451,13 +451,13 @@ In the process: the team uses PostgreSQL from the golden path. If it has a real 
 
 > 🔗 **Deep dive:** Choosing *which* data stores belong on the radar is a system design question about data models and workloads. See [System Design · Ch 5 · Polyglot persistence](#sd-storage-engines/h-5-polyglot-persistence) (using different databases for different jobs) and [System Design · Ch 5 · Which Azure service for which model](#sd-storage-engines/h-which-azure-service-for-which-model). The governance answer here is "polyglot by exception, not by accident".
 
-### Golden paths: Ankita's team makes the standard the shortcut
+### Golden paths: Ritu's team makes the standard the shortcut
 
 **In plain English:** a golden path is a ready-made route for a common job, such as creating a new service. Teams use it themselves, and all the right defaults are already set up. This makes the standard choice the fastest choice.
 
 **The everyday analogy:** a meal kit comes with every ingredient measured and a recipe card. You can still cook from the beginning, but on a Tuesday night most people will not. Where the comparison fails: a meal kit is the same for everyone. A golden path must allow changes, or teams copy it and change it, and the copies grow apart.
 
-A radar alone is a list of opinions. **Ankita Bhosale's platform team** turns it into something teams *feel*: a **golden path**. It is a supported way to do a common job from start to end, with choices already made, that teams run themselves.
+A radar alone is a list of opinions. **Ritu's platform team** turns it into something teams *feel*: a **golden path**. It is a supported way to do a common job from start to end, with choices already made, that teams run themselves.
 
 The idea comes from Spotify's engineering culture. It is now central to **platform engineering**: treating internal tools as a product, with users, a roadmap and a product manager. In *Team Topologies* words, the platform team offers its golden paths **as a service** to stream-aligned teams. It is not a gate those teams must pass.
 
@@ -473,7 +473,7 @@ NexaCorp's first golden path covers the most common job: **"create a new backend
 | **Security by default** | Managed identity, no secrets in config, private endpoints, Defender for Cloud turned on | A security review that finds all of these in month 3 |
 | **Catalogue entry** | Owner, on-call, capability, data classification and radar technologies used | A spreadsheet nobody updates |
 
-One of Mohit Chawla's engineers described in a retrospective how creating a new service felt before and after the first golden path:
+One of Amit's engineers described in a retrospective how creating a new service felt before and after the first golden path:
 
 ```mermaid
 journey
@@ -499,8 +499,8 @@ Platform engineering can also fail in its own ways:
 
 - **Building a platform nobody asked for.** Start with the most painful and most common journey, found by interviewing teams. NexaCorp started with "new service" because every team created two or three a year, and each one took three weeks.
 - **The thickest possible platform.** *Team Topologies* recommends the **thinnest viable platform** (the smallest one that does the job). Sometimes that is a wiki page and three templates, not a huge Kubernetes system.
-- **No product management.** Ankita gave the platform a product manager in month 5. They track how many teams use it, the time to first deployment and how happy users are, like for any product.
-- **Forcing people to use it.** Ankita measures success by teams choosing to use it. If teams avoid the golden path, that tells her it needs work.
+- **No product management.** Ritu gave the platform a product manager in month 5. They track how many teams use it, the time to first deployment and how happy users are, like for any product.
+- **Forcing people to use it.** Ritu measures success by teams choosing to use it. If teams avoid the golden path, that tells her it needs work.
 
 #### Worked example: the cost of a new service, before and after
 
@@ -523,7 +523,7 @@ Not all of the waiting time is engineering work, but much of it is: chasing tick
 - **The golden path breaks.** When creating resources fails, every team depends on the platform team. Treat it as a product with its own SLO (service target) and on-call.
 - **Old services cannot use it.** LedgerOne will not fit the new-service template. Offer parts (pipelines, observability) without asking for the whole path.
 
-> **Mini-challenge:** After six months, 60% of new services use the golden path. The other 40% copy an older service. Ankita's manager suggests making the golden path mandatory (required). What would you check first?
+> **Mini-challenge:** After six months, 60% of new services use the golden path. The other 40% copy an older service. Ritu's manager suggests making the golden path mandatory (required). What would you check first?
 
 <details><summary>Answer</summary>
 
@@ -618,7 +618,7 @@ Tolerate stays. "Not core" means do not invest or customise, not "switch off". P
 
 </details>
 
-> **Watch out!** TIME becomes political very quickly. Nobody wants their application called "Eliminate". Say it is a statement about **the application**, not the team. Every Eliminate comes with a plan for the people: what they will work on next. The duplicate payments service is in Eliminate because the *company* built the same thing twice, not because Mohit's team did bad work.
+> **Watch out!** TIME becomes political very quickly. Nobody wants their application called "Eliminate". Say it is a statement about **the application**, not the team. Every Eliminate comes with a plan for the people: what they will work on next. The duplicate payments service is in Eliminate because the *company* built the same thing twice, not because Amit's team did bad work.
 
 ### Legacy modernisation: the 7 Rs
 
@@ -676,7 +676,7 @@ Rehosting first can feel like wasted work, because you move something you plan t
 
 > 🔗 **Deep dive:** You can replace an old system safely, bit by bit, with routing, branch by abstraction and anti-corruption layers. See [Design Patterns · Ch 6 · Strangler Fig](#dp-strangler-acl/h-pattern-strangler-fig) and [Services · Ch 2 · Step 4: the Strangler Fig pattern](#services-breaking-monolith/h-step-4-the-strangler-fig-pattern). Moving data out of an old system safely is in [Services · Ch 3 · Migrating data out of the monolith safely](#services-data/h-migrating-data-out-of-the-monolith-safely). There is a full migration plan with no downtime for a 15-year-old .NET monolith. See [Services · Interview · Principal · Q60](#services-interview-principal/h-q60-plan-the-migration-of-a-15-year-old-net-monolith-to-azure-services-with-zero-downtime). AI agents can speed up large migration programmes. See [Agentic SDLC · Ch 13 · Step 6: migration programmes with agents](#agentic-legacy/h-step-6-migration-programmes-with-agents).
 
-> **Mini-challenge:** The broker portal is built on AngularJS (on Hold, no longer supported), has medium-high business value, and 2,000 brokers use it every day. Saurabh wants to rewrite it in React in one go: "six months, clean slate". Which R would you choose, and how would you lower the risk?
+> **Mini-challenge:** The broker portal is built on AngularJS (on Hold, no longer supported), has medium-high business value, and 2,000 brokers use it every day. Arjun wants to rewrite it in React in one go: "six months, clean slate". Which R would you choose, and how would you lower the risk?
 
 <details><summary>Answer</summary>
 
@@ -690,7 +690,7 @@ Lower the risk with a **strangler fig for the front end**:
 
 Join this with the Chapter 4 identity decision. Move brokers to the new login *first*, so both apps share one session. Add an end date for AngularJS to the radar, and pay for the work from the modernisation capacity.
 
-Saurabh gets his clean slate, one journey at a time.
+Arjun gets his clean slate, one journey at a time.
 
 </details>
 
@@ -702,7 +702,7 @@ Saurabh gets his clean slate, one journey at a time.
 
 **The everyday analogy:** a weather forecast. Tomorrow's is exact to the hour. Next week's gives a rough picture. For next season you get only the general climate: "warmer and wetter than usual". Nobody trusts a forecaster who gives the temperature for each hour of a day in March next year. Where the comparison fails: the weather does not change because of your forecast. A roadmap does change what people do, so a false date does real harm.
 
-Gayatri complained that the roadmap was a list of features nobody believed. Anirudh asked "when you say next quarter, can I believe you?" Both problems have the same fix. You need **roadmaps that promise results, are honest about what is uncertain, and are checked against capacity**.
+Divya complained that the roadmap was a list of features nobody believed. Rajesh asked "when you say next quarter, can I believe you?" Both problems have the same fix. You need **roadmaps that promise results, are honest about what is uncertain, and are checked against capacity**.
 
 #### Start with a vision executives can repeat
 
@@ -761,7 +761,7 @@ We made one biggest change to NexaCorp's roadmap. We rewrote every line from a *
 
 Take the old item "Migrate MongoDB". Rewritten, it becomes "No customer personal data in unmanaged data stores". It is measured by the number of personal-data stores outside landing zones, with a target of 0.
 
-Now see what the outcome allows. In month 6, the team finds that the shadow analytics app's reports can move to Tanuja's data platform. So that MongoDB cluster is **retired**, not migrated, three weeks faster.
+Now see what the outcome allows. In month 6, the team finds that the shadow analytics app's reports can move to Nisha's data platform. So that MongoDB cluster is **retired**, not migrated, three weeks faster.
 
 With the old wording, this would have looked like a missed item. With the new one, it is the result delivered early.
 
@@ -796,14 +796,14 @@ A roadmap is a promise. The fastest way to break a promise is to make it without
 
 #### Dependencies
 
-You and Ankita drew the dependencies between the big roadmap outcomes on a whiteboard. They looked like this:
+You and Ritu drew the dependencies between the big roadmap outcomes on a whiteboard. They looked like this:
 
 ```mermaid
 flowchart LR
   LZ["Landing zones ready"] --> GP["Service golden path v1"]
   LZ --> RH["Rehost LedgerOne<br/>with Azure Catalyst"]
   RH --> CX["Colocation exit"]
-  DP["Data platform<br/>Tanuja"] --> DW["Data warehouse<br/>replatformed"]
+  DP["Data platform<br/>Nisha"] --> DW["Data warehouse<br/>replatformed"]
   DW --> CX
   DP --> SA["Shadow analytics<br/>retired"]
   GP --> PAY["Duplicate payments<br/>service retired"]
@@ -815,22 +815,22 @@ flowchart LR
 
 Three things stood out:
 
-- **Almost everything waits for the landing zones.** So Ankita's landing-zone work moved to the top of the "now" column. It went ahead of the developer portal she was excited about.
-- **Leaving the colocation facility depends on Tanuja's data platform.** That was not in the technology roadmap at all; it was in the data roadmap. Two roadmaps with a hidden dependency between them is how deadlines get missed.
+- **Almost everything waits for the landing zones.** So Ritu's landing-zone work moved to the top of the "now" column. It went ahead of the developer portal she was excited about.
+- **Leaving the colocation facility depends on Nisha's data platform.** That was not in the technology roadmap at all; it was in the data roadmap. Two roadmaps with a hidden dependency between them is how deadlines get missed.
 - **LedgerOne billing cannot start** until the `notify-adapter` from Chapter 4 is live, because renewal notices and billing letters come from the same flow.
 
 #### Capacity
 
-NexaCorp has about **260 engineers**. You agreed a simple split of capacity with Sushant and the VPs:
+NexaCorp has about **260 engineers**. You agreed a simple split of capacity with Vikram and the VPs:
 
 | Bucket | Share of stream-aligned team capacity | Engineers, approximately | What it pays for |
 |---|---|---|---|
-| **Roadmap outcomes** | 60% | 144 | Product results that Gayatri and the VPs put first |
+| **Roadmap outcomes** | 60% | 144 | Product results that Divya and the VPs put first |
 | **Modernisation and debt** | 20% | 48 | The wave plan: retire, rehost, replatform, rearchitect |
 | **Run** | 20% | 48 | On-call, incidents, upgrades, support (keeping things working) |
-| **Platform team** | separate | about 20 | Golden paths, landing zones, developer portal (Ankita) |
+| **Platform team** | separate | about 20 | Golden paths, landing zones, developer portal (Ritu) |
 
-The 20% for modernisation is **not** a vague promise to "fix tech debt when we can". It is given to named waves, checked every quarter, and protected. If a VP wants to borrow it for a product deadline, Sushant decides the trade-off and it is written down.
+The 20% for modernisation is **not** a vague promise to "fix tech debt when we can". It is given to named waves, checked every quarter, and protected. If a VP wants to borrow it for a product deadline, Vikram decides the trade-off and it is written down.
 
 Then you compared what the wave plan needs with what is available. The first draft did not fit. ("Engineer-equivalents" means the work of that many full-time engineers.)
 
@@ -842,17 +842,17 @@ Then you compared what the wave plan needs with what is available. The first dra
 | Q1 year 2 | 55 | 48 | −7 | Two partner squads on a fixed-scope contract for the last part of the rehost |
 | Q2 year 2 | 46 | 48 | +2 | OK |
 
-> **Aha!** Showing the capacity gap *before* promising is what made Anirudh believe the roadmap. Earlier roadmaps were built from wish lists. This one openly said no to some things, such as moving the broker portal back a quarter. That is exactly why people believed the rest.
+> **Aha!** Showing the capacity gap *before* promising is what made Rajesh believe the roadmap. Earlier roadmaps were built from wish lists. This one openly said no to some things, such as moving the broker portal back a quarter. That is exactly why people believed the rest.
 
 Here is how the quarterly planning talk now runs, in about 90 minutes:
 
 ```mermaid
 sequenceDiagram
-  participant G as Gayatri, VP Product
-  participant N as Nitin, VP Commerce
-  participant A as Ankita, Platform
+  participant G as Divya, VP Product
+  participant N as Sandeep, VP Commerce
+  participant A as Ritu, Platform
   participant Y as You, architect
-  participant S as Sushant, CTO
+  participant S as Vikram, CTO
   G->>Y: Top outcomes for next quarter, ranked
   Y->>Y: Map outcomes to capabilities and dependencies
   A->>Y: Platform capacity and golden path dates
@@ -874,7 +874,7 @@ That is a gap of 13, about a quarter of the bucket. Three ways to close it were 
 
 | Option | Effect | Cost |
 |---|---|---|
-| Borrow 13 from roadmap outcomes | Gap closed | Product outcomes are late; Gayatri's decision, not yours |
+| Borrow 13 from roadmap outcomes | Gap closed | Product outcomes are late; Divya's decision, not yours |
 | Hire contractors for 13 | Gap closed, eventually | Time to learn the work; knowledge leaves with them |
 | Move the broker portal rebuild back a quarter | Gap closed | AngularJS stays a quarter longer; it is not on the colocation critical path |
 
@@ -890,7 +890,7 @@ Capacity planning is mostly this: knowing which items can move without breaking 
 - **Run eats modernisation.** A bad quarter of incidents pushes run work above 20%, and the first to lose is the modernisation bucket. Compare actual with planned every quarter, so the loss can be seen.
 - **The platform team as a bottleneck.** About 20 people serve 240. If every wave needs platform work in the same quarter, the platform team is the real limit, whatever the stream-aligned numbers say.
 
-> **Mini-challenge:** In month 7, Nitin wants to borrow half of Commerce's modernisation capacity for two months to meet a partner launch date. What do you say?
+> **Mini-challenge:** In month 7, Sandeep wants to borrow half of Commerce's modernisation capacity for two months to meet a partner launch date. What do you say?
 
 <details><summary>Answer</summary>
 
@@ -898,7 +898,7 @@ Do not say no automatically. Borrowing can be the right business choice. Make th
 
 1. Check the dependency map. Which wave items will be late, and are they on a critical path, such as leaving the colocation facility?
 2. If they are not on the critical path, agree the loan for a **fixed period**, with a named **payback quarter**, recorded in the roadmap.
-3. If they are on the critical path, take it to Sushant with both options and what each one leads to. The decision is his, not yours.
+3. If they are on the critical path, take it to Vikram with both options and what each one leads to. The decision is his, not yours.
 
 The mistake to avoid is a quiet loan that is never paid back. That is how the 20% becomes 0% and the Hold items stay for ever.
 
@@ -988,7 +988,7 @@ Retired this quarter: (none yet; first retirements due next quarter)
 | Languages and frameworks | C# on .NET (current LTS) | Adopt | Default for backend services. Platform team |
 | Languages and frameworks | TypeScript | Adopt | Default for all front-end and Node tools |
 | Languages and frameworks | React with TypeScript | Adopt | Default for **new** web front ends (ADR-0008); shared design system v4 |
-| Languages and frameworks | Python | Adopt | Data, ML and scripting. Tanuja's team |
+| Languages and frameworks | Python | Adopt | Data, ML and scripting. Nisha's team |
 | Languages and frameworks | Next.js | Trial | SMB customer app team; review in two quarters |
 | Languages and frameworks | Angular (current versions) | Hold | No new apps. The 2 existing apps are tolerated and kept upgraded |
 | Languages and frameworks | Vue | Hold | No new apps; internal quote tool tolerated; move to React when it next changes |
@@ -1062,7 +1062,7 @@ Lead time for a new service: 3 weeks -> 1 day | DB engines: 8 -> 4 |
 Front-end frameworks: 5 -> 2 | Core share of engineering time: ~40% -> 60%+ |
 Applications: ~120 -> under 90
 
-Owner: Principal architect | Sponsor: Sushant Grover, CTO | Review: quarterly
+Owner: Principal architect | Sponsor: Vikram, CTO | Review: quarterly
 ```
 
 ### Template 3: TIME assessment
@@ -1073,18 +1073,18 @@ Scores go from 1 to 5. BV is business value, scored by product and business owne
 |---|---|---|---|---|---|---|
 | LedgerOne core (policy and billing) | 4 | 1 | Migrate | Rehost, then rearchitect via strangler | 1, then 3 | Core platform group |
 | Surviving payments service | 5 | 4 | Invest | Retain and invest | — | Commerce |
-| Duplicate payments service | 2 | 3 | Eliminate | Retire, merge callers into the survivor | 1 | Mohit Chawla's team |
+| Duplicate payments service | 2 | 3 | Eliminate | Retire, merge callers into the survivor | 1 | Amit's team |
 | SMB customer app (React) | 5 | 4 | Invest | Retain and invest | — | SMB product |
 | Pricing engine | 5 | 3 | Invest | Refactor: modularise, add tests | 2 | Pricing |
 | ClaimFlow (bought, customisations growing) | 4 | 4 | Invest | Retain and simplify: freeze new customisations, move custom intake rules into a NexaCorp service | 2 | Claims |
-| Data warehouse on SQL Server VMs | 4 | 2 | Migrate | Replatform onto the data platform | 2 | Data (Tanuja) |
+| Data warehouse on SQL Server VMs | 4 | 2 | Migrate | Replatform onto the data platform | 2 | Data (Nisha) |
 | Fraud graph (Neo4j and Python) | 4 | 3 | Invest | Retain, under its own ADR | — | Fraud |
 | Broker portal (AngularJS) | 3 | 1 | Migrate | Rearchitect: React, journey by journey | 3 | Broker product |
 | Document generation (MongoDB Atlas) | 3 | 2 | Migrate | Replace with a product | 2 | Policy servicing |
 | Pricing batch (Cassandra on VMs) | 4 | 2 | Migrate | Rehost, then replatform | 1, then 2 | Pricing |
 | Internal quote tool (Vue) | 2 | 3 | Tolerate | Retain; move to React when it next changes | — | Sales ops |
 | HR and payroll SaaS | 2 | 4 | Tolerate | Retain | — | People team |
-| Shadow analytics app (MongoDB Atlas) | 2 | 1 | Eliminate | Retire; reports move to the data platform | 1 | Data (Tanuja) |
+| Shadow analytics app (MongoDB Atlas) | 2 | 1 | Eliminate | Retire; reports move to the data platform | 1 | Data (Nisha) |
 | Marketing microsite (Svelte) | 1 | 3 | Eliminate | Replace with a CMS product | 1 | Marketing |
 | Notification scripts (×4) | 3 | 1 | Eliminate | Retire; callers move to NotifyHub via `notify-adapter` | 1 | Commerce |
 
@@ -1126,10 +1126,10 @@ gantt
 
 | Wave | Theme | Exit criteria | Capacity, engineer-equivalents | Risk owner |
 |---|---|---|---|---|
-| 0 | Foundations | Landing zones used by all new subscriptions; golden path used by 3+ teams | Platform team (about 20) | Ankita Bhosale |
+| 0 | Foundations | Landing zones used by all new subscriptions; golden path used by 3+ teams | Platform team (about 20) | Ritu |
 | 1 | Retire and rehost | 16 Eliminate apps gone; LedgerOne and colocation VMs in Azure; colocation left before the contract ends | 30–44 | Principal architect |
-| 2 | Replatform and replace | DB engines 8 → 6; data warehouse on the data platform; document generation on a product; ClaimFlow can be upgraded within a quarter of each release | 40–50 | Tanuja Rege |
-| 3 | Refactor and rearchitect | LedgerOne billing switched off; broker portal fully on React; LedgerOne policy admin being strangled | 45–50 | Nitin Ahluwalia |
+| 2 | Replatform and replace | DB engines 8 → 6; data warehouse on the data platform; document generation on a product; ClaimFlow can be upgraded within a quarter of each release | 40–50 | Nisha |
+| 3 | Refactor and rearchitect | LedgerOne billing switched off; broker portal fully on React; LedgerOne policy admin being strangled | 45–50 | Sandeep |
 
 ### Template 5: quarterly roadmap (now, next, later)
 
@@ -1139,17 +1139,17 @@ gantt
 ## NOW - committed (Q2-Q3, year 1)
 | Outcome | Measure (from -> to) | Owner | Depends on | Capacity |
 |---|---|---|---|---|
-| New service to production in 2 days | 3 weeks -> 2 days median | Ankita Bhosale | Landing zones | Platform |
-| One payments API for all callers | 2 services -> 1 | Nitin Ahluwalia | Golden path | 12 eng |
+| New service to production in 2 days | 3 weeks -> 2 days median | Ritu | Landing zones | Platform |
+| One payments API for all callers | 2 services -> 1 | Sandeep | Golden path | 12 eng |
 | No new engines without an ADR | Radar v1 live; 0 unreviewed new engines | Principal architect | - | TAG |
-| Shadow personal-data stores removed | 3 -> 0 outside landing zones | Tanuja Rege | Data platform reports | 6 eng |
+| Shadow personal-data stores removed | 3 -> 0 outside landing zones | Nisha | Data platform reports | 6 eng |
 
 ## NEXT - planned, target dates (Q4 year 1 - Q1 year 2)
 | Outcome | Measure | Owner | Depends on |
 |---|---|---|---|
 | Leave colocation with no customer downtime | Apps in colo: 9 -> 0; downtime 0 min | Principal architect | Rehost, data warehouse move |
-| SMB customers use one login | Unified sign-ins: 0% -> 80% | Mohit Chawla | AuthPilot extension |
-| Fewer database engines | 8 -> 6 | Tanuja Rege | Wave 2 |
+| SMB customers use one login | Unified sign-ins: 0% -> 80% | Amit | AuthPilot extension |
+| Fewer database engines | 8 -> 6 | Nisha | Wave 2 |
 
 ## LATER - direction, no dates (year 2-3)
 - LedgerOne billing switched off; billing on new services
@@ -1158,7 +1158,7 @@ gantt
 
 ## Trade-offs recorded this quarter
 - Broker portal rebuild moved from NOW to NEXT (capacity gap of 13
-  engineer-equivalents in Q4). Decided by Sushant Grover, month 4.
+  engineer-equivalents in Q4). Decided by Vikram, month 4.
 - Commerce may borrow modernisation capacity for at most 6 weeks for a
   partner launch; payback in Q1 year 2.
 ```
@@ -1168,7 +1168,7 @@ gantt
 ```markdown
 # Radar proposal: Azure Deployment Environments -> Assess
 
-- Proposed by: Platform team (Ankita Bhosale's group)
+- Proposed by: Platform team (Ritu's group)
 - Quadrant: Platforms and infrastructure
 - Proposed ring: Assess          Current ring: (new)
 
@@ -1190,7 +1190,7 @@ cost money 24x7 and drift from production.
 - Two quarters after merge; move to Trial or drop
 ```
 
-> **Try this Monday:** Run one query to count your database engines in production (the Azure Resource Graph query in the next section is a start). Then ask Finance for SaaS database subscriptions on expense claims. Put the number on a slide with the logos, as Jagdish did. It is the most convincing single slide in this whole chapter.
+> **Try this Monday:** Run one query to count your database engines in production (the Azure Resource Graph query in the next section is a start). Then ask Finance for SaaS database subscriptions on expense claims. Put the number on a slide with the logos, as Sanjay did. It is the most convincing single slide in this whole chapter.
 
 ## The Microsoft and Azure ecosystem
 
@@ -1218,7 +1218,7 @@ flowchart LR
 
 | Concept in this chapter | Microsoft and Azure tooling | How NexaCorp uses it |
 |---|---|---|
-| **Strategy, plan and adoption journey** | **Cloud Adoption Framework (CAF)**: methodologies including Strategy, Plan, Ready, Adopt, Govern and Manage, with Secure added in recent versions | Strategy and Plan shape the one-pager and the wave plan. Ready is Ankita's landing zones. Adopt covers migrate and innovate. Govern and Manage connect to [Chapter 7](#ea-governance). The list of methodologies has changed over time, so **check the current docs**. |
+| **Strategy, plan and adoption journey** | **Cloud Adoption Framework (CAF)**: methodologies including Strategy, Plan, Ready, Adopt, Govern and Manage, with Secure added in recent versions | Strategy and Plan shape the one-pager and the wave plan. Ready is Ritu's landing zones. Adopt covers migrate and innovate. Govern and Manage connect to [Chapter 7](#ea-governance). The list of methodologies has changed over time, so **check the current docs**. |
 | **Discovery, assessment and rehost** | **Azure Catalyst**: finding and assessing servers, databases and web apps, dependency analysis, and migration tools. Recent versions also offer business-case reports (**check the current docs**). | Wave 1: discover the colocation VMs, map dependencies (which showed two forgotten connections to LedgerOne), size the Azure targets and rehost. |
 | **Database replatforming** | **Azure Database Migration Service** and the database assessment features in Azure Catalyst (check current tool names) | Wave 2: SQL Server VMs to Azure SQL Managed Instance; MySQL to PostgreSQL. |
 | **Landing zones for every wave** | **Azure Landing Zones** (management groups, platform and application landing zones), with Bicep or Terraform accelerators and **Azure Verified Modules** | Wave 0. Nothing is rehosted or built outside a landing zone. |
@@ -1229,7 +1229,7 @@ flowchart LR
 | **Developer portal** | **Backstage**, the CNCF open-source developer portal framework first made at Spotify, self-hosted or as a paid hosted product (**check vendors' current offerings**) | At Assess. The Chapter 4 method applies: build, buy or rent the portal. |
 | **Roadmaps and planning** | **Azure Boards** Delivery Plans, or **GitHub Projects** roadmap views | The now, next and later roadmap is a GitHub Project with an outcome field and a dependency link field. |
 | **Portfolio and TIME** | EA repository tools such as **SAP LeanIX** or **Ardoq**, which offer views of the application portfolio, lifecycle and technology risk (**features vary by edition**) | The \~120 applications, their TIME scores, R decisions and radar technologies, kept in one place. |
-| **Cost of variety** | **Cost Management**, with tags such as `radar-ring` and `wave`, and FinOps hubs | Shows what Hold technologies cost per month: Kamini's favourite slide in [Chapter 6](#ea-finops). |
+| **Cost of variety** | **Cost Management**, with tags such as `radar-ring` and `wave`, and FinOps hubs | Shows what Hold technologies cost per month: Seema's favourite slide in [Chapter 6](#ea-finops). |
 
 Two code pieces that the platform team really uses.
 
@@ -1282,9 +1282,9 @@ Read about a radar that looked good but changed nothing.
 
 > **War story: the radar museum.** A retailer published a beautiful internal radar and moved 40 technologies to Hold in its first year. Nobody paid to remove them. Three years later, all 40 were still in production. People saw the radar as decoration, and teams treated Hold as "old but fine". It took a new CTO to fix it. Every Hold item got a list of use and an end date, retiring got 15% of capacity, and the quarterly radar note started with "retired". NexaCorp took the lesson straight from this. **A Hold item without a paid way out is just an opinion.**
 
-> **War story: the golden cage.** A bank's platform team built one compulsory deployment platform. Every service had to use it, with no exceptions. Changing a template needed a change request and a six-week wait. Within a year, teams were quietly copying the templates and editing them by hand. That was worse than having no platform at all. Then the platform team appointed a product manager and published a roadmap. It also accepted pull requests to the templates. It started to measure how many teams *chose* to use it. After that, things improved. Ankita has this story pinned above her desk.
+> **War story: the golden cage.** A bank's platform team built one compulsory deployment platform. Every service had to use it, with no exceptions. Changing a template needed a change request and a six-week wait. Within a year, teams were quietly copying the templates and editing them by hand. That was worse than having no platform at all. Then the platform team appointed a product manager and published a roadmap. It also accepted pull requests to the templates. It started to measure how many teams *chose* to use it. After that, things improved. Ritu has this story pinned above her desk.
 
-> **War story: the rehost that never ended.** An insurer wanted to leave a data centre. It lifted and shifted 300 VMs to the cloud. The plan was "optimise later". Three years on, most VMs were still too big and ran all day and night. The patching work was the same as before. The cloud bill was higher than the cost of the old data centre. The follow-on waves were never paid for, because "the migration was finished". NexaCorp's plan puts the rearchitect wave for LedgerOne in the *same* document as the rehost. It has dates and capacity. That is also why Kamini signed it.
+> **War story: the rehost that never ended.** An insurer wanted to leave a data centre. It lifted and shifted 300 VMs to the cloud. The plan was "optimise later". Three years on, most VMs were still too big and ran all day and night. The patching work was the same as before. The cloud bill was higher than the cost of the old data centre. The follow-on waves were never paid for, because "the migration was finished". NexaCorp's plan puts the rearchitect wave for LedgerOne in the *same* document as the rehost. It has dates and capacity. That is also why Seema signed it.
 
 ## Interview corner
 

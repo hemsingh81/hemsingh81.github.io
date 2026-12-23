@@ -1,7 +1,7 @@
 /* The film of Chapter 24 of the AI Chronicles: the new brain that listened too well */
 (() => {
   const T = window.LabFilm.people({
-    dwarka: ["m59", "Dwarka, a retired postman", { style: "short", hair: "#9b958d", moustache: "#9b958d", cloth: "#9a8a52", trim: "#d9cc99", skin: "#a96b3d" }] });
+    dwarka: ["m59", "Raju, a retired postman", { style: "short", hair: "#9b958d", moustache: "#9b958d", cloth: "#9a8a52", trim: "#d9cc99", skin: "#a96b3d" }] });
   const room = (d) => d.room("#e3ebe6", "#b9c9bf");
   const office = (d, extra = "") => d.room("#e3ebe6", "#b9c9bf", { extra: `<g fill="#96643c"><rect x="24" y="44" width="190" height="10"/><rect x="24" y="116" width="190" height="10"/></g>${Array.from({ length: 22 }, (_, k) => `<rect x="${30 + (k % 11) * 16}" y="${k < 11 ? 12 : 82}" width="12" height="${k < 11 ? 32 : 34}" fill="${["#c2574b", "#d9b45a", "#4f7a55"][k % 3]}"/>`).join("")}${extra}` });
   const screen = (d, x, y, inner = "") => d.g("saarthi", x, y, `<path d="M0 50V80M-50 84H50" stroke="#4d5661" stroke-width="10" stroke-linecap="round"/><rect x="-92" y="-64" width="184" height="116" rx="12" fill="#39434f"/><rect x="-82" y="-54" width="164" height="96" rx="6" fill="#20303f"/><g stroke="#7fe0d8" stroke-width="6" fill="none" stroke-linecap="round"><path d="M-36 -14v16M-18 -28v44M0 -20v28M18 -34v56M36 -14v16"/></g>${inner}`);
@@ -31,7 +31,7 @@
           ${d.bubble("house", 200, 66, "House 9, Ward 12", { fill: "#fff" })}
           ${d.bubble("w1", 450, 132, "Which ward?")}${d.bubble("w2", 476, 94, "Which ward?")}${d.bubble("w3", 446, 56, "Which ward?")}`,
         lines: [
-          { say: "Dwarka was a postman for thirty-five years. He asks for a paper from Ward Twelve.", cap: "Dwarka was a postman for 35 years. He asks for a paper from Ward 12.", do: (s) => s.show("house") },
+          { say: "Raju was a postman for thirty-five years. He asks for a paper from Ward Twelve.", cap: "Raju was a postman for 35 years. He asks for a paper from Ward 12.", do: (s) => s.show("house") },
           { by: "saarthi", say: "Of course! Which ward is your house in?", gap: 0.8, do: (s) => { s.hide("house"); s.show("w1"); } },
           { by: "saarthi", say: "Are you sure? Please tell me your ward one more time.", gap: 0.8, do: (s) => { s.show("w2", "w3"); s.cam(440, 170, 1.15); } },
           { by: "dwarka", say: "It was twelve when you asked the first time. It has not moved.", cap: "It was 12 when you asked the first time. It has not moved.", gap: 0.9, do: (s) => { s.hide("w1", "w2", "w3"); s.cam(220, 220, 1.3); } },

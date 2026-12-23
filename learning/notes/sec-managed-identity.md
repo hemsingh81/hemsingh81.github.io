@@ -67,9 +67,9 @@ This story shows how many secrets a company can collect without noticing. It exp
 
 ### Month 2, Tuesday 10:12: the push
 
-**Keshav Nanda** is a careful backend developer. On Tuesday morning he is chasing a bug in how VaultPay's settlement service writes currency amounts. He thinks the open-source library underneath is the cause. The library's maintainers ask for a small example that shows the bug.
+**Amit** is a careful backend developer. On Tuesday morning he is chasing a bug in how VaultPay's settlement service writes currency amounts. He thinks the open-source library underneath is the cause. The library's maintainers ask for a small example that shows the bug.
 
-Keshav copies the settlement service's project folder into a new repository. He removes the business code and keeps the parts that show the bug. Then he pushes it to a **public** GitHub repository so the maintainers can see it.
+Amit copies the settlement service's project folder into a new repository. He removes the business code and keeps the parts that show the bug. Then he pushes it to a **public** GitHub repository so the maintainers can see it.
 
 The folder includes `appsettings.Development.json`. It has always included it. VaultPay's teams have copied the same service template for four years. It ships with a "real" development connection string, so new developers can run the service on day one.
 
@@ -85,7 +85,7 @@ Over time, "development" slowly came to point at the shared settlement database,
 
 (The password above is made up for this story. The pattern is real.)
 
-At 10:12 Keshav types `git push -u origin main`. He watches `* [new branch] main -> main` scroll past and goes to make tea. He is pleased: the maintainers will have their example before lunch. By the time the kettle boils, a scanner somewhere has already read his file.
+At 10:12 Amit types `git push -u origin main`. He watches `* [new branch] main -> main` scroll past and goes to make tea. He is pleased: the maintainers will have their example before lunch. By the time the kettle boils, a scanner somewhere has already read his file.
 
 ### 10:19: the alert nobody owned
 
@@ -97,7 +97,7 @@ Automatic scanners that watch public GitHub pushes are faster than people. The l
 timeline
   title Month 2, the leaked connection string
   section Tuesday
-    10.12 : Keshav pushes the repro to a public repository
+    10.12 : Amit pushes the repro to a public repository
     10.19 : GitHub secret scanning emails an unread shared mailbox
     10.26 : An unknown host clones the repository
     10.41 : First failed SQL logins from an unfamiliar IP range
@@ -105,7 +105,7 @@ timeline
     11.20 : Defender for SQL raises a login-from-unusual-location alert
   section Wednesday
     09.05 : The alert is triaged and linked to the push
-    09.40 : Mukund opens a security incident
+    09.40 : Sanjay opens a security incident
     10.15 : Password rotated, nine services fail because they share the login
     13.30 : Services restored with the new password in nine config files
   section Thursday
@@ -116,11 +116,11 @@ timeline
 
 The attacker read the database schema and roughly 2,000 rows of merchant contact data (names, business emails, phone numbers) before the password was changed. No card data was involved. VaultPay never holds full card numbers, which stay with its payment processor, so the PCI scope held.
 
-But merchant contact data is personal data. So Usha Raman starts the assessment for breach notification. Brijesh Talwar spends Friday on calls with VaultPay's three largest enterprise prospects.
+But merchant contact data is personal data. So Rekha starts the assessment for breach notification. Rajesh spends Friday on calls with VaultPay's three largest enterprise prospects.
 
 ### What the incident review found
 
-Mukund Saran runs a blameless review (one that looks for causes, not people to blame). He opens it before anyone else can speak: "Keshav did what the template taught him to do. The system allowed it. We are here to fix the system."
+Sanjay runs a blameless review (one that looks for causes, not people to blame). He opens it before anyone else can speak: "Amit did what the template taught him to do. The system allowed it. We are here to fix the system."
 
 The review finds that the leak was only the visible part of something bigger. **You** ask the platform team to list every secret in VaultPay's pipelines, Kubernetes manifests, app settings and variable groups. The count is **140**:
 
@@ -160,11 +160,11 @@ With one identity per service, a leaked credential affects one service. You rota
 
 ### Why "be more careful" is the wrong fix
 
-The first idea in the room was a rule: "Developers must not commit secrets." Mukund rejected it. Such a rule needs 60 people to never make a mistake, across thousands of commits a month. It will fail. Then the person who made the mistake gets blamed for a flaw in the system design.
+The first idea in the room was a rule: "Developers must not commit secrets." Sanjay rejected it. Such a rule needs 60 people to never make a mistake, across thousands of commits a month. It will fail. Then the person who made the mistake gets blamed for a flaw in the system design.
 
 The right question is this. **Why did a string that can read the settlement database exist in a file a developer could copy?** The answer: nothing forced it to exist. Azure SQL has accepted Entra tokens for years. The design goal for month 2 becomes:
 
-> **Auditor's view:** think of SOC 2 (CC6.1, logical access) and PCI DSS (requirement 8, identification and authentication, and requirement 3/4 for protecting stored and sent secrets). "We change secrets every 90 days" is not the strongest evidence. This is stronger: "this kind of secret does not exist; here is the policy that stops it being created, and here is the compliance report". Usha wants that sentence in the evidence pack.
+> **Auditor's view:** think of SOC 2 (CC6.1, logical access) and PCI DSS (requirement 8, identification and authentication, and requirement 3/4 for protecting stored and sent secrets). "We change secrets every 90 days" is not the strongest evidence. This is stronger: "this kind of secret does not exist; here is the policy that stops it being created, and here is the compliance report". Rekha wants that sentence in the evidence pack.
 
 ```mermaid
 flowchart LR
@@ -227,7 +227,7 @@ What a managed identity is **not**:
 - **Several identities on one resource.** If you attach more than one user-assigned identity, the SDK cannot guess which one you mean. Always pass the client ID clearly.
 - **Everything in the process shares the identity.** A third-party library, a plug-in or a script your service starts can also ask for tokens. Treat "runs inside the service" as "has its permissions".
 
-> **Mini-challenge:** Keshav asks: "If an attacker gets remote code execution (runs their own code) on the settlement service, does the managed identity help at all?"
+> **Mini-challenge:** Amit asks: "If an attacker gets remote code execution (runs their own code) on the settlement service, does the managed identity help at all?"
 
 <details><summary>Answer</summary>
 
@@ -409,7 +409,7 @@ Two practical results:
 
 Suppose someone may be misusing `id-receipts-prod` at 14:00 (example only).
 
-1. 14:02: Revati removes its Storage Blob Data Contributor assignment. Tokens already issued carry no role claim to cancel. Storage checks RBAC on each request, but because of caching and delay, access may continue for a while.
+1. 14:02: Anjali removes its Storage Blob Data Contributor assignment. Tokens already issued carry no role claim to cancel. Storage checks RBAC on each request, but because of caching and delay, access may continue for a while.
 2. 14:04: she also removes the identity from the receipts app and stops the app. That compute can now ask for no new tokens.
 3. 14:10: Storage's network rules block the app's subnet. Anyone still holding a token now has no path to the account.
 
@@ -529,9 +529,9 @@ sequenceDiagram
   Note over SQL: Entra-only authentication is on, so a SQL login with a password would be refused
 ```
 
-*With Entra-only authentication on, Keshav's leaked string would fail at the Login7 step (SQL sign-in), from anywhere.*
+*With Entra-only authentication on, Amit's leaked string would fail at the Login7 step (SQL sign-in), from anywhere.*
 
-#### Worked example: Keshav's string, replayed in month 3
+#### Worked example: Amit's string, replayed in month 3
 
 An attacker tries the leaked connection string again after the migration (example only):
 
@@ -549,7 +549,7 @@ There are three separate controls, and each one is enough alone. "We changed the
 - **Tools your people use.** Storage Explorer, scripts and BI tools often use account keys by default. Change them to Entra sign-in before the switch. Otherwise finance will complain first, at month end.
 - **SAS tokens** (signed access links). Account and service SAS are signed with the account key, so turning shared key off stops them. User delegation SAS, signed with Entra credentials, still works.
 
-> **Mini-challenge:** Revati's team moves the receipts service to managed identity but leaves `allowSharedKeyAccess` on "until next sprint". Is finding S-014 closed?
+> **Mini-challenge:** Anjali's team moves the receipts service to managed identity but leaves `allowSharedKeyAccess` on "until next sprint". Is finding S-014 closed?
 
 <details><summary>Answer</summary>
 
@@ -649,7 +649,7 @@ The issuer is Azure DevOps's token issuer for your organisation, and the subject
 
 Azure DevOps can **convert** existing secret-based service connections to federation in place. That is how VaultPay removed eight of its fourteen pipeline secrets in one afternoon. Conversion changes the credential, not the permissions.
 
-A service connection with Contributor on a subscription still has it afterwards. Aniket's team reviewed each connection's role assignments in the same change.
+A service connection with Contributor on a subscription still has it afterwards. Vivek's team reviewed each connection's role assignments in the same change.
 
 Protect federated service connections as carefully as you protected secrets. Whoever can *use* the service connection can act as its identity. So:
 
@@ -807,13 +807,13 @@ The **two-credential pattern** matters here. Suppose the vendor allows two activ
 - **A deleted vault keeps its name.** With soft delete, a new vault with the same name fails until the old one is purged or recovered. Short-lived environments need unique vault names.
 - **Copies defeat rotation.** A secret pasted into an app setting at deploy time is a second copy that never rotates. Key Vault references or the configuration provider keep one source of truth.
 
-> **Mini-challenge:** The card processor allows only one active key at a time. How does that change the rotation design, and what do you tell Mukund?
+> **Mini-challenge:** The card processor allows only one active key at a time. How does that change the rotation design, and what do you tell Sanjay?
 
 <details><summary>Answer</summary>
 
 Rotation becomes a short, planned outage. Create the new key (this cancels the old one), store it, and wait for every instance to refresh. Make the cache shorter before the window.
 
-Schedule it for low traffic, and have a rollback plan (a way back). Tell Mukund it is a vendor risk for the risk register. Also ask the processor to support two keys, because the one-key design is theirs, not VaultPay's.
+Schedule it for low traffic, and have a rollback plan (a way back). Tell Sanjay it is a vendor risk for the risk register. Also ask the processor to support two keys, because the one-key design is theirs, not VaultPay's.
 
 </details>
 
@@ -854,7 +854,7 @@ flowchart TB
 Removing secrets means fewer things can leak. Scanning catches what still does.
 
 - **GitHub secret scanning** finds known secret formats from many providers in repository history, issues and pull requests. These include Azure storage keys, service principal secrets and many SaaS tokens. For public repositories, GitHub's **partner programme** also tells the provider, which may cancel the token automatically; check which Azure secret types take part.
-- **Push protection** blocks a push that contains a detected secret *before it arrives*, and shows the developer what was found. Developers can skip the block if they give a reason, and each skip is recorded. This control would have stopped Keshav's push at his terminal.
+- **Push protection** blocks a push that contains a detected secret *before it arrives*, and shows the developer what was found. Developers can skip the block if they give a reason, and each skip is recorded. This control would have stopped Amit's push at his terminal.
 - For private repositories, these features are part of GitHub's paid security product (sold as **GitHub Secret Protection** since 2025; check current packaging and pricing). For Azure Repos, **GitHub Advanced Security for Azure DevOps** offers secret scanning with push protection.
 - **Custom patterns** catch VaultPay-specific formats, such as an internal API key prefix.
 - **Pre-commit hooks** (for example gitleaks) catch secrets even earlier. But they run on developer machines and can be skipped. So treat them as a help, not a control.
@@ -982,16 +982,16 @@ Every secret gets one row. "Disposition" (what we will do) is one of **eliminate
 
 | ID | Secret | Where found | Used by | Owner | Disposition | Replacement | Target date | Status |
 |---|---|---|---|---|---|---|---|---|
-| S-001 | `svc_settlement` SQL password | 9 app configs, 1 public repo | 9 services | Revati Dixit | Eliminate | 9 user-assigned identities, contained users, Entra-only auth | Week 2 | Done |
-| S-014 | Receipts Storage account key | Variable group, 2 GitHub secrets, K8s Secret, `.env` | Receipts, export job | Keshav Nanda | Eliminate | `id-receipts-prod` with Blob Data Contributor on one container; shared key off | Week 3 | Done |
-| S-052 | Payments topic SAS | App settings | Payments, ledger | Revati Dixit | Eliminate | Data Sender and Data Receiver per topic; local auth off | Week 3 | Done |
+| S-001 | `svc_settlement` SQL password | 9 app configs, 1 public repo | 9 services | Anjali | Eliminate | 9 user-assigned identities, contained users, Entra-only auth | Week 2 | Done |
+| S-014 | Receipts Storage account key | Variable group, 2 GitHub secrets, K8s Secret, `.env` | Receipts, export job | Amit | Eliminate | `id-receipts-prod` with Blob Data Contributor on one container; shared key off | Week 3 | Done |
+| S-052 | Payments topic SAS | App settings | Payments, ledger | Anjali | Eliminate | Data Sender and Data Receiver per topic; local auth off | Week 3 | Done |
 | S-071 | `sp-deploy-prod` client secret | Azure DevOps variable group | Release pipeline | Platform team | Federate | Service connection converted to workload identity federation | Week 1 | Done |
 | S-083 | GitHub Actions `AZURE_CREDENTIALS` | 6 repos | Deploy workflows | Platform team | Federate | `id-deploy-*-prod` with environment-bound FICs | Week 2 | Done |
-| S-101 | Card processor API key | App settings | Payments | Revati Dixit | Vault | `kv-payments-prod`, exp 90 days, near-expiry rotation Function | Week 4 | Done |
-| S-118 | Partner webhook signing secret | App settings | Webhooks | Revati Dixit | Vault | `kv-webhooks-prod`, dual-secret verification during rotation | Week 5 | Done |
+| S-101 | Card processor API key | App settings | Payments | Anjali | Vault | `kv-payments-prod`, exp 90 days, near-expiry rotation Function | Week 4 | Done |
+| S-118 | Partner webhook signing secret | App settings | Webhooks | Anjali | Vault | `kv-webhooks-prod`, dual-secret verification during rotation | Week 5 | Done |
 | S-131 | Old reporting tool password | Variable group | Nothing found | Unknown | Delete | Revoked at source after 14-day scream test | Week 2 | Done |
 
-Usha put this summary of dispositions in the SOC 2 evidence pack:
+Rekha put this summary of dispositions in the SOC 2 evidence pack:
 
 | Disposition | Count | Evidence |
 |---|---|---|
@@ -1059,7 +1059,7 @@ How Azure RBAC works is in [RBAC in one page](#az-governance-policy/h-rbac-in-on
 2. **Find every place the secret worked.** Check sign-in logs, SQL audit, Storage logs and Key Vault logs. Start from the moment it was exposed (not from when you found out).
 3. **Contain.** Block the source IPs if you know them, turn off the identity or login, and isolate affected workloads.
 4. **Scope the data.** What could the secret reach, and what did it reach? Keep the logs as evidence.
-5. **Tell people.** Mukund decides if it is a security incident. Usha checks what regulators and contracts require you to report. The breach communication process is in [Chapter 9](#sec-devsecops).
+5. **Tell people.** Sanjay decides if it is a security incident. Rekha checks what regulators and contracts require you to report. The breach communication process is in [Chapter 9](#sec-devsecops).
 6. **Clean up the repository** (rewrite history, ask for caches to be cleared) *after* cancelling the secret.
 7. **Fix the whole kind of problem, not just this case.** Which disposition (eliminate, federate, vault) applies? Add the pattern to push protection's custom patterns. Write it in the register.
 8. **Blameless review** within five working days.

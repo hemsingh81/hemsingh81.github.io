@@ -23,7 +23,7 @@
           ${d.g("watch", 400, 318, `<rect x="-7" y="-52" width="14" height="12" rx="3" fill="#8a96a5"/><circle r="40" fill="#fffaf0" stroke="#46586a" stroke-width="7"/><path data-id="hand" d="M0 0V-26" stroke="#c23b3b" stroke-width="4" stroke-linecap="round"/>${d.g("stop", 0, 15, d.text(0, 0, "8", { size: 22, w: 800 }), { c: "h" })}`, { c: "h" })}
           ${d.num("n", 320, 90, "8 seconds", "until the page is there")}`,
         lines: [
-          { say: "Monday morning. Rupali puts her phone on the table and starts a stopwatch.", do: (s) => { s.show("watch"); s.cam(320, 240, 1.05); } },
+          { say: "Monday morning. Pooja puts her phone on the table and starts a stopwatch.", do: (s) => { s.show("watch"); s.cam(320, 240, 1.05); } },
           { by: "milind", say: "Is it thinking?", gap: 0.8, do: (s) => s.cam(370, 220, 1.1) },
           { by: "rupali", say: "It's loading. This is what a fan sees at the festival gate.", do: (s) => { s.cam(290, 180, 1.08); s.show("field"); } },
           { say: "After eight seconds, the page is there. Most fans have left after four.", cap: "After 8 seconds, the page is there. Most fans have left after 4.", gap: 0.8, do: (s) => { s.cam(); s.hide("field"); s.show("stop", "n"); } },

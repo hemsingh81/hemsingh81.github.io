@@ -75,17 +75,17 @@ This section follows your first week at CloudCart. Each day brings a real proble
 
 ### Monday, 09:30: the pilot cluster
 
-You've been at CloudCart for half an hour. Sarita Paranjape, the platform team lead, turns her laptop round to show you the cluster.
+You've been at CloudCart for half an hour. Ritu, the platform team lead, turns her laptop round to show you the cluster.
 
-"Meet `aks-cloudcart-prod-uks`," she says. "UK South. Three services are on it so far: `catalog-api`, `basket-api` and `order-worker`. The other twenty-seven are still on VMs or App Service. Mahesh wants them all moved within the year."
+"Meet `aks-cloudcart-prod-uks`," she says. "UK South. Three services are on it so far: `catalog-api`, `basket-api` and `order-worker`. The other twenty-seven are still on VMs or App Service. Vikram wants them all moved within the year."
 
-A contractor built the cluster quickly before you joined. It has one node pool. It runs on the Free tier. Every developer uses the same kubeconfig (the file that gives access to the cluster). Nobody has upgraded it yet. Sarita admits that nobody wants to be the first.
+A contractor built the cluster quickly before you joined. It has one node pool. It runs on the Free tier. Every developer uses the same kubeconfig (the file that gives access to the cluster). Nobody has upgraded it yet. Ritu admits that nobody wants to be the first.
 
 "It works," she says, "until it doesn't. And when it doesn't, nobody can tell me why."
 
 ### Monday afternoon: hundreds of CVEs
 
-Sarita's first slide lists the images in the `crcloudcart` registry (the store for images). That afternoon Shekhar Phadke, the security engineer, reads the scanner's results properly for the first time.
+Ritu's first slide lists the images in the `crcloudcart` registry (the store for images). That afternoon Sanjay, the security engineer, reads the scanner's results properly for the first time.
 
 - Across all the images there are several hundred findings.
 - The basket API image alone has 37 rated critical or high.
@@ -94,7 +94,7 @@ Sarita's first slide lists the images in the `crcloudcart` registry (the store f
 
 All of this went to production. The reason: the image used to build the app was also the image used to run it.
 
-"Can we patch them?" asks Mahesh Ranganathan, the CTO.
+"Can we patch them?" asks Vikram, the CTO.
 
 "We can delete them," you say. "A chiselled runtime image is a very small image. It has no shell, no package manager and no compiler. Most of those CVEs just stop existing." [Chapter 1](#k8s-containers) shows how CloudCart's images go from about 1.2 GB to about 90 MB, and why.
 
@@ -106,7 +106,7 @@ At 14:00 on Tuesday a supermarket chain runs a price-match campaign. It sends a 
 - The cluster autoscaler does its job and adds four nodes.
 - Then nothing happens for a long time.
 
-Indira Bhagat, the SRE and on-call lead, adds you to the incident call. (SRE means the person who keeps the site running.) "New pods are stuck in `ContainerCreating`," she says. "They're downloading the image."
+Kiran, the SRE and on-call lead, adds you to the incident call. (SRE means the person who keeps the site running.) "New pods are stuck in `ContainerCreating`," she says. "They're downloading the image."
 
 The catalog API's image is **1.21 GB**. It was built on the full .NET SDK image, with the compiler, the package manager and MSBuild. The reason: the first Dockerfile (build recipe) at CloudCart was copied from a blog post. Every new node must download the whole image before it can serve one request.
 
@@ -132,13 +132,13 @@ sequenceDiagram
   Note over U,API: Latency stays high while new capacity waits on the download
 ```
 
-The autoscalers reacted in three minutes. The image download took the other eight. All 24 pods were Ready by 14:17. By then the spike was almost over. You'll repeat one line from Indira's incident summary for months: *"We scaled perfectly. We just scaled too late."*
+The autoscalers reacted in three minutes. The image download took the other eight. All 24 pods were Ready by 14:17. By then the spike was almost over. You'll repeat one line from Kiran's incident summary for months: *"We scaled perfectly. We just scaled too late."*
 
 ### Wednesday, 11:15: the breakout scare
 
-On Wednesday morning Shekhar writes in the platform channel: "Possible container breakout on the pilot cluster." A breakout means code escapes the container and reaches the machine.
+On Wednesday morning Sanjay writes in the platform channel: "Possible container breakout on the pilot cluster." A breakout means code escapes the container and reaches the machine.
 
-A developer had run `kubectl exec` (open a command line) into an `order-worker` pod to check a library version. They typed `whoami`, and the answer was `root` (the all-powerful user). Shekhar wants to disconnect the cluster from the network.
+A developer had run `kubectl exec` (open a command line) into an `order-worker` pod to check a library version. They typed `whoami`, and the answer was `root` (the all-powerful user). Sanjay wants to disconnect the cluster from the network.
 
 You ask for ten minutes and three answers:
 
@@ -148,7 +148,7 @@ You ask for ten minutes and three answers:
 
 "Then it's not a breakout," you say. "It's root *inside* the container's namespaces (its private view of the system). It can't see the host's processes or files. But one bad setting could make it a real problem. Add `privileged: true`, a `hostPath` mount or a kernel bug. Then that root user can reach the node very easily."
 
-Shekhar drops the alarm. He adds a task to the work list instead: *every container runs as non-root, with a read-only root file system and no extra capabilities*. This task later grows into the month 7 pen test (a planned attack to find weak points) in [Chapter 8](#k8s-security).
+Sanjay drops the alarm. He adds a task to the work list instead: *every container runs as non-root, with a read-only root file system and no extra capabilities*. This task later grows into the month 7 pen test (a planned attack to find weak points) in [Chapter 8](#k8s-security).
 
 ### Thursday: "it's just a small VM, right?"
 
@@ -167,10 +167,10 @@ It shares the host's kernel with every other container on the node.
 
 On Friday morning you teach the whole engineering team for an hour what a container really is. In the afternoon you bring the key people into one room:
 
-- Mahesh, Sarita, Indira and Shekhar;
-- Govind Thakkar, who owns the network;
-- Bhaskar Joglekar from the basket team;
-- Malini Gadgil, whose new loyalty squad starts next month.
+- Vikram, Ritu, Kiran and Sanjay;
+- Manoj, who owns the network;
+- Amit from the basket team;
+- Divya, whose new loyalty squad starts next month.
 
 You draw the platform as you understand it after four days. Then you write three lines under it.
 
@@ -178,7 +178,7 @@ You draw the platform as you understand it after four days. Then you write three
 > 2. **Defaults are decisions.** Nothing runs without requests, limits, probes and a `securityContext`. If we don't choose a value, Kubernetes chooses it for us, and it chooses badly.
 > 3. **Git is the only door.** Nobody changes the cluster from a laptop. If it isn't in Git, it isn't real.
 
-Mahesh adds a fourth line in the corner. **"By month 10, tell me which teams should never touch Kubernetes."** Malini smiles. She already has an opinion.
+Vikram adds a fourth line in the corner. **"By month 10, tell me which teams should never touch Kubernetes."** Divya smiles. She already has an opinion.
 
 Here's the week in one picture:
 
@@ -251,13 +251,13 @@ Each person has one fixed role on every page of this track.
 
 | Who | Role | Where they help most | What they care about |
 |---|---|---|---|
-| **Mahesh Ranganathan** | CTO | Paying for the platform; running the AKS versus ACA debate in month 10 (Ch 11) | One platform story he can explain to the board, and fewer 2 a.m. calls |
-| **Sarita Paranjape** | Platform team lead; owns the clusters | Node pools and upgrades (Ch 2), GitOps (Ch 10), the platform rules of thumb | A cluster that upgrades on a Tuesday night without anyone noticing |
-| **Govind Thakkar** | Network engineer; owns the VNet, subnets, CNI and egress | The subnet that ran out of IPs (Ch 4), outgoing traffic through the firewall, network policy (Ch 8) | Never planning an IP range twice, and knowing exactly which pod talks to what |
-| **Bhaskar Joglekar** | Backend developer on the basket service | The midnight `OOMKilled` (out of memory) in month 2 (Ch 3); later the team's best writer of probes | Services that survive a bad night without a human |
-| **Malini Gadgil** | Product team lead for the new loyalty squad | Arguing for ACA (Ch 11) | Releasing loyalty features without learning what a CNI is |
-| **Shekhar Phadke** | Security engineer | The CVE scan (Ch 1), the month 7 pen test (Ch 8), Key Vault and secrets (Ch 6) | No privileged pods, no cluster-admin (full access) for humans, no secrets in Git |
-| **Indira Bhagat** | SRE and on-call lead | The catalogue spike (week 1), the flash sale (Ch 9), every rollout with a `502` (Ch 3, Ch 5) | Alerts that mean something, and rollouts nobody notices |
+| **Vikram** | CTO | Paying for the platform; running the AKS versus ACA debate in month 10 (Ch 11) | One platform story he can explain to the board, and fewer 2 a.m. calls |
+| **Ritu** | Platform team lead; owns the clusters | Node pools and upgrades (Ch 2), GitOps (Ch 10), the platform rules of thumb | A cluster that upgrades on a Tuesday night without anyone noticing |
+| **Manoj** | Network engineer; owns the VNet, subnets, CNI and egress | The subnet that ran out of IPs (Ch 4), outgoing traffic through the firewall, network policy (Ch 8) | Never planning an IP range twice, and knowing exactly which pod talks to what |
+| **Amit** | Backend developer on the basket service | The midnight `OOMKilled` (out of memory) in month 2 (Ch 3); later the team's best writer of probes | Services that survive a bad night without a human |
+| **Divya** | Product team lead for the new loyalty squad | Arguing for ACA (Ch 11) | Releasing loyalty features without learning what a CNI is |
+| **Sanjay** | Security engineer | The CVE scan (Ch 1), the month 7 pen test (Ch 8), Key Vault and secrets (Ch 6) | No privileged pods, no cluster-admin (full access) for humans, no secrets in Git |
+| **Kiran** | SRE and on-call lead | The catalogue spike (week 1), the flash sale (Ch 9), every rollout with a `502` (Ch 3, Ch 5) | Alerts that mean something, and rollouts nobody notices |
 | **You** | CloudCart's principal platform architect | Every chapter | Decisions that remove a whole type of incident, not one incident at a time |
 
 These are the people outside CloudCart, all named by their role:
@@ -265,11 +265,11 @@ These are the people outside CloudCart, all named by their role:
 | Who | Role in the story |
 |---|---|
 | **The marketing team** | Sends the emails and plans the flash sales that test every autoscaler |
-| **The pen-test firm** | Shekhar's outside testers in month 7. They reach the metadata endpoint from a pod (Ch 8) |
+| **The pen-test firm** | Sanjay's outside testers in month 7. They reach the metadata endpoint from a pod (Ch 8) |
 | **The finance controller** | Asks in month 10 why the cluster costs the same at 3 a.m. as at 3 p.m. (Ch 9, Ch 11) |
 | **Microsoft support** | The engineer who answers the ticket when the cluster has no uptime SLA (promised availability) (Ch 2) |
 
-> **Watch out!** Bhaskar appears in Chapter 3 because his service was killed at midnight. He is not the bad person in the story. Nobody had set a standard, so his pod had no memory request or limit suited to its work. Kubernetes did exactly what it was told. A review after an incident should end with a better default, not a person's name. Otherwise the same incident happens again with a different name.
+> **Watch out!** Amit appears in Chapter 3 because his service was killed at midnight. He is not the bad person in the story. Nobody had set a standard, so his pod had no memory request or limit suited to its work. Kubernetes did exactly what it was told. A review after an incident should end with a better default, not a person's name. Otherwise the same incident happens again with a different name.
 
 ## The crisis map
 
@@ -281,15 +281,15 @@ Every chapter opens with a cluster crisis. Here's the whole map, in story order:
 |---|---|---|---|
 | [1](#k8s-containers) | Week 1 | 1.2 GB .NET images with hundreds of CVEs. Image downloads slow every scale-out. People treat containers as VMs. A breakout scare turns out to be "root in the container". | Namespaces, cgroups and the OCI image format; multi-stage builds, chiselled images, non-root users and layer caching |
 | [2](#k8s-control-plane) | Month 1 | One node pool for everything. A batch job takes all the resources and CoreDNS (cluster DNS) is evicted. The cluster is on the Free tier with no SLA. A CI script floods the API server with calls. Everyone is afraid of upgrades. | kube-apiserver, etcd, the scheduler, controllers and the kubelet; system and user node pools; tiers, versions, LTS and a safe upgrade schedule |
-| [3](#k8s-pod-lifecycle) | Month 2 | Many pods restart again and again (`CrashLoopBackOff`). Liveness probes check the database, so a short database problem restarts every pod. Bhaskar's basket service is `OOMKilled` at midnight. CPU limits slow down p99 latency. Every rollout drops connections for 15 seconds. | Pod phases, probes, requests and limits, QoS classes, rolling updates, PodDisruptionBudgets and clean shutdown |
+| [3](#k8s-pod-lifecycle) | Month 2 | Many pods restart again and again (`CrashLoopBackOff`). Liveness probes check the database, so a short database problem restarts every pod. Amit's basket service is `OOMKilled` at midnight. CPU limits slow down p99 latency. Every rollout drops connections for 15 seconds. | Pod phases, probes, requests and limits, QoS classes, rolling updates, PodDisruptionBudgets and clean shutdown |
 | [4](#k8s-networking) | Month 3 | Flat Azure CNI uses up a /24 subnet, so pods stay Pending at 2 a.m. CoreDNS `ndots:5` adds delay to every external call. The team must plan a move to CNI Overlay with Cilium. | Services, kube-proxy, iptables and eBPF; Azure CNI flat, Overlay and Cilium; the end of kubenet; DNS inside the cluster |
 | [5](#k8s-ingress-gateway) | Month 4 | Patches for managed NGINX ended on 2026-11-30, so CloudCart must move. A TLS certificate expires and breaks mobile checkout. The choice: Gateway API on app routing (Istio) or Application Gateway for Containers. | Ingress versus Gateway API, GatewayClass, Gateway and HTTPRoute, automatic TLS, and the migration plan |
 | [6](#k8s-secrets-config) | Month 5 | A base64 Secret sits in Git. Settings slowly become different in each environment. | ConfigMaps, Secrets, encryption at rest, the Key Vault CSI driver with rotation (regular key change), and Workload Identity |
 | [7](#k8s-stateful-storage) | Month 6 | The search index and a RabbitMQ that should have been Service Bus lose a disk when a node is emptied. An Azure Disk is tied to one zone. Azure Files is too slow for a database. | StatefulSets, PersistentVolumes, CSI drivers, zone-redundant storage, and when data doesn't belong on the cluster |
-| [8](#k8s-security) | Month 7 | Shekhar's pen test: any pod can reach IMDS and every other pod. Every developer has cluster-admin. There are no network policies. Privileged containers are running. | Entra ID and Kubernetes RBAC, Pod Security Admission, network policy with Cilium, Workload Identity, image signing and admission control |
+| [8](#k8s-security) | Month 7 | Sanjay's pen test: any pod can reach IMDS and every other pod. Every developer has cluster-admin. There are no network policies. Privileged containers are running. | Entra ID and Kubernetes RBAC, Pod Security Admission, network policy with Cilium, Workload Identity, image signing and admission control |
 | [9](#k8s-autoscaling) | Month 8 | The flash sale: the HPA reacts too slowly and the cluster autoscaler takes minutes. | HPA, VPA, KEDA on Service Bus queue length from 0 to 500 pods, the cluster autoscaler and Node Auto Provisioning |
 | [10](#k8s-gitops) | Month 9 | People run `kubectl apply` from laptops. So the cluster no longer matches what people think it is. | GitOps with Flux v2 and Kustomize, Argo Rollouts canaries (small test releases), and Fleet Manager for upgrades |
-| [11](#k8s-aks-vs-aca) | Month 10 | Mahesh's AKS versus ACA debate for new teams, across 12 points of comparison. | What ACA hides from you, what you lose, and CloudCart's rules for which team uses which platform |
+| [11](#k8s-aks-vs-aca) | Month 10 | Vikram's AKS versus ACA debate for new teams, across 12 points of comparison. | What ACA hides from you, what you lose, and CloudCart's rules for which team uses which platform |
 | [I–III](#k8s-interview-tier1) | Any time | The interviews for CloudCart's next platform engineer, and for yours | Three levels of questions with model answers and follow-ups |
 
 The same crises on a time line:
@@ -310,7 +310,7 @@ timeline
   Month 10 : AKS or ACA for new teams
 ```
 
-In week 1, Indira and Shekhar put every known risk on one chart. The two sides of the chart are their own estimates:
+In week 1, Kiran and Sanjay put every known risk on one chart. The two sides of the chart are their own estimates:
 
 - how likely each problem is to happen in the next three months;
 - how much of the business it stops when it does.
@@ -443,7 +443,7 @@ The change in one table:
 
 ### The cluster as data
 
-Sarita's favourite drawing isn't the architecture. It shows what owns what. Most CloudCart incidents happened because someone misunderstood one of these links. For example: which pool a pod went to, which identity it used, which disk moved with it and which didn't.
+Ritu's favourite drawing isn't the architecture. It shows what owns what. Most CloudCart incidents happened because someone misunderstood one of these links. For example: which pool a pod went to, which identity it used, which disk moved with it and which didn't.
 
 ```mermaid
 erDiagram
@@ -502,21 +502,21 @@ sequenceDiagram
 
 ### A developer's day, before and after
 
-The platform changes how a CloudCart developer's day feels, not only how the diagram looks. Here's Bhaskar releasing a small change to the basket API in month 1, and again in month 10:
+The platform changes how a CloudCart developer's day feels, not only how the diagram looks. Here's Amit releasing a small change to the basket API in month 1, and again in month 10:
 
 ```mermaid
 journey
   title Shipping a basket change, month 1 then month 10
   section Month 1
-    Build a 1.2 GB image: 2: Bhaskar
-    Ask for the shared kubeconfig: 2: Bhaskar
-    kubectl apply from a laptop: 3: Bhaskar
-    Watch for 502s during rollout: 1: Bhaskar
+    Build a 1.2 GB image: 2: Amit
+    Ask for the shared kubeconfig: 2: Amit
+    kubectl apply from a laptop: 3: Amit
+    Watch for 502s during rollout: 1: Amit
   section Month 10
-    Push a pull request: 5: Bhaskar
-    Pipeline builds and signs a small image: 5: Bhaskar
-    Flux applies the merged change: 4: Bhaskar
-    Canary promotes on healthy metrics: 5: Bhaskar
+    Push a pull request: 5: Amit
+    Pipeline builds and signs a small image: 5: Amit
+    Flux applies the merged change: 4: Amit
+    Canary promotes on healthy metrics: 5: Amit
 ```
 
 ## The 5-step loop
@@ -789,7 +789,7 @@ flowchart TB
 | 7 | Chapters 6, 7 and 8 | Explain step by step how a pod gets a token with Workload Identity; fix the month 7 pen-test findings in order |
 | 8 | Tier 2 bank | Three minutes per answer, limits first |
 | 9 | Chapters 9, 10 and 11 | Scale `order-worker` from 0 to 500 pods and explain where the minutes go; argue AKS vs ACA for the loyalty squad |
-| 10 | Tier 3 bank | The `502` during every rollout, from the kernel to the YAML fix, as if Indira were asking |
+| 10 | Tier 3 bank | The `502` during every rollout, from the kernel to the YAML fix, as if Kiran were asking |
 
 ## Vocabulary
 
@@ -841,8 +841,8 @@ This track won't say that Kubernetes is simple. It also won't say it's too hard 
 
 It also won't pretend that CloudCart gets everything right:
 
-- Govind's first IP plan is wrong in month 3.
-- Sarita's first upgrade in month 1 is delayed twice.
+- Manoj's first IP plan is wrong in month 3.
+- Ritu's first upgrade in month 1 is delayed twice.
 - The loyalty squad's first ACA app needs a feature ACA didn't have. The team finds another way instead of moving to AKS.
 
 That's not failure. That's what running a real platform looks like.

@@ -80,9 +80,9 @@ These words help you talk about people and AI on one screen.
 Season 1 ended on the steps of a river, the morning after the biggest night of the fair.
 
 - Saarthi helped millions of visitors at [Triveni Mela](#aic-c19). When it stopped for 19 minutes, 1,170 people with lamps and paper cards took over.
-- Jahnavi hung her steel whistle around Abhimanyu's neck. He has worn it every day since. Nobody has asked him to blow it.
-- Sulochana wrote her mark for that night in her red notebook. She never gives ten. But Abhimanyu saw **two digits**.
-- Vaidehi's phone rang. For the first time in her life she said, "Can I call you back? First I have to ask my team."
+- Mary hung her steel whistle around Rohan's neck. He has worn it every day since. Nobody has asked him to blow it.
+- Swati wrote her mark for that night in her red notebook. She never gives ten. But Rohan saw **two digits**.
+- Sunita's phone rang. For the first time in her life she said, "Can I call you back? First I have to ask my team."
 
 ## 1 · The scene and the scale numbers
 
@@ -90,9 +90,9 @@ We begin on the same steps, one minute later.
 
 **Thursday, 06:40. The river bank.**
 
-"Who was it?" asks Madhavan. There's tea on his shoes.
+"Who was it?" asks Vikram. There's tea on his shoes.
 
-"A bank," says Vaidehi. "Gullak Bank. They want Saarthi to help their clerks write letters." She takes a breath. "I haven't promised anything. I want you to know that it was very difficult."
+"A bank," says Sunita. "Gullak Bank. They want Saarthi to help their clerks write letters." She takes a breath. "I haven't promised anything. I want you to know that it was very difficult."
 
 A *gullak* is a clay money box. You put coins in through a small hole. To get them out, you break it.
 
@@ -100,9 +100,9 @@ The team says yes, with one condition: a person must accept every letter. After 
 
 **Monday, 29 January, 11:20. Gullak Bank, Station Road branch, Jaipur. Year 6.**
 
-Harishankar has been a clerk for 31 years. His pens lie in a straight line. In all that time, he hasn't made one mistake. The branch celebrates it each year with a cake, and he checks the bill for the cake.
+Raju has been a clerk for 31 years. His pens lie in a straight line. In all that time, he hasn't made one mistake. The branch celebrates it each year with a cake, and he checks the bill for the cake.
 
-A woman puts a letter on his counter. Sarojini, 68, a retired music teacher.
+A woman puts a letter on his counter. Geeta, 68, a retired music teacher.
 
 "I asked you *not* to close my deposit," she says. "It's for my granddaughter's wedding in May. And you've written to me, very politely, that it's closed."
 
@@ -112,13 +112,13 @@ He finds her request on the screen. She wrote it herself, on 8 January: *"Please
 
 Then he finds the letter that went to her: *"As you asked, we have closed your fixed deposit."*
 
-Under it, there's one more line. *Accepted by: Harishankar. Time on screen: 4 seconds.*
+Under it, there's one more line. *Accepted by: Raju. Time on screen: 4 seconds.*
 
 He reads that line three times. Then he opens the drawer, takes out a small brown case, blows the dust off it, and puts on his glasses. He reads it a fourth time.
 
 "Thirty-one years," he says quietly.
 
-"Sit down," says Sarojini. She comes around the counter and gives him her water bottle. "I've taught singing for forty years. Everybody has one bad note."
+"Sit down," says Geeta. She comes around the counter and gives him her water bottle. "I've taught singing for forty years. Everybody has one bad note."
 
 She isn't alone. By the end of January, seven customers have come back with a letter that's wrong. So the bank takes out all 500 risky letters of the month and reads them again, slowly. **41 are wrong.**
 
@@ -165,7 +165,7 @@ flowchart LR
 
 For some kinds of letters, Saarthi also prepares the change on the account. Accept starts both.
 
-Now look at the screen itself. This is Sarojini's case, as Harishankar saw it on 8 January.
+Now look at the screen itself. This is Geeta's case, as Raju saw it on 8 January.
 
 ```plaintext
 +--------------------------------------------------------------------+
@@ -200,7 +200,7 @@ screen:
 Don't hurry. Everything you need to solve the case is on that screen.
 
 - Who decides that it's 98%?
-- Where are Sarojini's own words?
+- Where are Geeta's own words?
 - What happens if you do nothing but press Enter?
 
 ## 3 · The mistake and the war room
@@ -213,7 +213,7 @@ In December, the first test screen had no tick. It showed the draft and the requ
 
 So the team made three kind changes.
 
-- **A tick and a percent.** "Tell them how sure it is," said Vaidehi. "Honest AI!" It really sounded honest.
+- **A tick and a percent.** "Tell them how sure it is," said Sunita. "Honest AI!" It really sounded honest.
 - **A clean page.** The request text moved behind a link, then behind another one.
 - **One key for the good case.** Accept was chosen from the start, because nearly all drafts were right.
 
@@ -230,40 +230,40 @@ The letters went out quietly for four weeks. Then the customers arrived.
 | Time | Event |
 |---|---|
 | 1 January | 30 branches start. On risky letters, clerks look at the screen for 19 seconds |
-| 8 January | Sarojini's letter goes out |
+| 8 January | Geeta's letter goes out |
 | 22 January | On risky letters, clerks now look for 3 seconds |
 | 20 to 29 January | Seven customers bring back wrong letters |
-| 29 January, 11:20 | Sarojini and Harishankar |
-| 13:00 | Padmavati Naik, Head of Branches, calls Saarthi Labs |
+| 29 January, 11:20 | Geeta and Raju |
+| 13:00 | Linda, Head of Branches, calls Saarthi Labs |
 | 14:30 | War room at the branch |
 | 30 and 31 January | Bank staff read all 500 risky letters again. 41 are wrong |
 | 2 February | A test with paper changes the whole discussion |
 
 ### The war room
 
-The room behind the counter has one table. In the middle stands a clay money box, the size of a melon. It belongs to Padmavati. When somebody uses a word that nobody understands, she drops in one coin. Then they must say it again in normal words.
+The room behind the counter has one table. In the middle stands a clay money box, the size of a melon. It belongs to Linda. When somebody uses a word that nobody understands, she drops in one coin. Then they must say it again in normal words.
 
 ```plaintext
 #inc-green-tick                                          Monday
 
-padmavati.naik   14:31  seven letters. all wrong, all polite. how?
-sahadev.barua    14:32  the confidence distribution is probably miscal...
-padmavati.naik   14:32  [clink]
-sahadev.barua    14:33  the number on the screen may be too high
-balram.chauhan   14:34  servers fine. samosas also fine. phone 3%
-arundhati.sen    14:35  every letter was accepted by a person. that was our lock
-arundhati.sen    14:35  and what if the person trusts the door?
-harishankar      14:37  I accepted one. I want that written down, with my name
-sulochana.d      14:38  it's written. how many letters did you do that day?
-harishankar      14:38  25. the other 24 were right. I've checked them now
-padmavati.naik   14:40  I could send a message to all clerks. READ EVERYTHING
-harishankar      14:41  madam, I would have said yes to that message too
-abhimanyu.t      14:45  why does the button say accept before I've read anything?
-vaidehi.rathore  14:46  I asked for the tick. I said "honest AI"
-sulochana.d      14:47  who checked that 98 means 98?
-sahadev.barua    14:47  the model says it itself
-sulochana.d      14:48  in 20 years of exams I never let a student mark himself
-madhavan.k       14:50  three options. I've found the red marker. it was in my hand
+linda            14:31  seven letters. all wrong, all polite. how?
+nikhil           14:32  the confidence distribution is probably miscal...
+linda            14:32  [clink]
+nikhil           14:33  the number on the screen may be too high
+suresh           14:34  servers fine. samosas also fine. phone 3%
+shweta           14:35  every letter was accepted by a person. that was our lock
+shweta           14:35  and what if the person trusts the door?
+raju             14:37  I accepted one. I want that written down, with my name
+swati            14:38  it's written. how many letters did you do that day?
+raju             14:38  25. the other 24 were right. I've checked them now
+linda            14:40  I could send a message to all clerks. READ EVERYTHING
+raju             14:41  madam, I would have said yes to that message too
+rohan            14:45  why does the button say accept before I've read anything?
+sunita           14:46  I asked for the tick. I said "honest AI"
+swati            14:47  who checked that 98 means 98?
+nikhil           14:47  the model says it itself
+swati            14:48  in 20 years of exams I never let a student mark himself
+vikram           14:50  three options. I've found the red marker. it was in my hand
 ```
 
 ### You decide
@@ -280,7 +280,7 @@ Choose first, then open the box.
 
 **A.** It stops the 41, that's true. But only 1 draft in 252 is risky. You'd take away 125,500 useful drafts to stop 500. The clerks would write by hand until nine, and tired people make mistakes too.
 
-**B.** This is the best choice. It's small, it's ready tonight, and it changes what the clerk's eyes meet first. Sarojini's "don't" would have stood beside "we have closed".
+**B.** This is the best choice. It's small, it's ready tonight, and it changes what the clerk's eyes meet first. Geeta's "don't" would have stood beside "we have closed".
 
 **C.** It feels strong and costs nothing. But these people already read carefully for 31 years. A warning works for a few days, and then the green tick is still there, every day. It also says "it's your fault", and that isn't even true.
 
@@ -292,7 +292,7 @@ The screen has a log. It knows what each person saw, for how long, and what they
 
 ### Step 1 · Watch the clock
 
-Abhimanyu takes all risky drafts and sorts them by week.
+Rohan takes all risky drafts and sorts them by week.
 
 ```sql
 SELECT week,
@@ -330,13 +330,13 @@ xychart-beta
 
 One log looks strange. On 16 January, in the Lake View branch, six drafts were accepted in 11 seconds.
 
-Balram calls the branch. There's a long silence, and then somebody laughs, and then somebody stops laughing.
+Suresh calls the branch. There's a long silence, and then somebody laughs, and then somebody stops laughing.
 
 It was a lunch box. A steel tiffin with three floors stood on the keyboard, exactly on the Enter key. It accepted six letters, one after another, while its owner was washing her hands.
 
-All six were right. "So the lunch box has a better record than me," says Harishankar.
+All six were right. "So the lunch box has a better record than me," says Raju.
 
-Nobody knows what to say to that. But Madhavan writes on the wall: **if a lunch box can do the check, it isn't a check.**
+Nobody knows what to say to that. But Vikram writes on the wall: **if a lunch box can do the check, it isn't a check.**
 
 ### Step 3 · Ask who said "98"
 
@@ -355,13 +355,13 @@ Three things are wrong here at once.
 - 34 of the 50 wrong drafts carried the highest number.
 - The limit for the tick was 75, and no draft ever went below 80. So **every draft in January had a green tick**.
 
-"What does the other picture look like?" asks Abhimanyu.
+"What does the other picture look like?" asks Rohan.
 
 "Which other picture?"
 
 "The one without the tick."
 
-Sahadev opens the folder. There's a yellow question mark, nicely drawn. It has never been shown to anyone.
+Nikhil opens the folder. There's a yellow question mark, nicely drawn. It has never been shown to anyone.
 
 For easy and middle letters, a sample of 500 is 99.2% right. There, the screen was even a bit too modest. So the average looked fine, and the clerks were right to trust it, nearly always.
 
@@ -375,7 +375,7 @@ Researchers know this effect. In a well-known experiment, people searched pictur
 
 ### Step 5 · Give the same people paper
 
-Harishankar has an idea. "I did this for 31 years with paper," he says. "Give me paper."
+Raju has an idea. "I did this for 31 years with paper," he says. "Give me paper."
 
 So 20 clerks do a small test. Each checks 10 letters on the January screen and 10 others on paper, with the request lying beside the letter. In each ten, two are wrong on purpose. Half of the clerks start with paper.
 
@@ -386,11 +386,11 @@ So 20 clerks do a small test. Each checks 10 letters on the January screen and 1
 
 The people, the day and the kind of letters were the same. Only the surface changed.
 
-Then Harishankar shows how he worked in January. He sits down and brings his face close to the screen. Without thinking, he takes his glasses off and puts them in the drawer.
+Then Raju shows how he worked in January. He sits down and brings his face close to the screen. Without thinking, he takes his glasses off and puts them in the drawer.
 
-"Why did you do that?" asks Abhimanyu.
+"Why did you do that?" asks Rohan.
 
-Harishankar looks at his own hand. "I need them for small writing," he says slowly. "I don't need them for the tick."
+Raju looks at his own hand. "I need them for small writing," he says slowly. "I don't need them for the tick."
 
 ### Red herring: "The clerks are lazy, or badly trained"
 
@@ -404,7 +404,7 @@ And the paper test shows the skill is still there: 85%. **Ruled out.** They hadn
 
 The trouble really grew. Seven wrong letters left in week 1, and twelve in week 4.
 
-Sahadev checks three things. The model version is the same all month. The prompt is the same. Then he sends the 500 requests through the system again, and 90% come out right, as before. The number of wrong drafts was 12, 13, 12 and 13. **Ruled out.** The model made the same mistakes from the first day. In week 1, people still found some of them.
+Nikhil checks three things. The model version is the same all month. The prompt is the same. Then he sends the 500 requests through the system again, and 90% come out right, as before. The number of wrong drafts was 12, 13, 12 and 13. **Ruled out.** The model made the same mistakes from the first day. In week 1, people still found some of them.
 
 ### The root cause
 
@@ -439,20 +439,20 @@ This was done between Monday night and Wednesday.
 | For risky kinds, show the customer's sentence next to the draft | The screen looks full again. Each risky letter takes about a minute |
 | No button is chosen at the start, and Enter does nothing | Clerks press Enter anyway for two days. One of them hits it quite hard |
 | Hold account changes for 24 hours, so they can be undone. Only a stopped payment acts at once | Customers wait one day longer for a real change |
-| Call the 41 customers, repair the accounts, give back lost interest | 41 difficult calls. Harishankar asks to make Sarojini's himself |
+| Call the 41 customers, repair the accounts, give back lost interest | 41 difficult calls. Raju asks to make Geeta's himself |
 
-Sarojini's deposit is open again by Wednesday, with all its interest. She asks if Harishankar can sing. He says no. She says that everyone can.
+Geeta's deposit is open again by Wednesday, with all its interest. She asks if Raju can sing. He says no. She says that everyone can.
 
 ### Phase B · The permanent fix
 
-This takes four weeks. The clerks draw the new screen with the team. Harishankar tests it. He now wears his glasses on a string.
+This takes four weeks. The clerks draw the new screen with the team. Raju tests it. He now wears his glasses on a string.
 
 **1. Sort by harm, not by how sure the model is.**
 
 A wrong letter about money costs more than a wrong opening hour. So the kind of work decides the screen first.
 
 ```yaml
-# rules/friction.yaml          owner: Padmavati Naik, review every quarter
+# rules/friction.yaml          owner: Linda, review every quarter
 easy:                          # wrong is a small trouble, undo is simple
   kinds: [opening_hours, form_request, balance_letter]
   accept: one_click
@@ -556,9 +556,9 @@ Which part does the work? The team tested the parts, with 40 planted mistakes ea
 | No tick, source line beside, nothing chosen | 31 = 78% |
 | The same, plus the question first | **36 = 90%** |
 
-> **Wait, why this?** Vaidehi asks: *"If the question works so well, why don't we use it for every letter?"*
+> **Wait, why this?** Sunita asks: *"If the question works so well, why don't we use it for every letter?"*
 >
-> **Reasons and costs** (Sulochana, with the red notebook):
+> **Reasons and costs** (Swati, with the red notebook):
 > - **Attention is limited.** If we ask 25 times a day, people answer without reading. Then we've built a second Accept button.
 > - **Time.** One minute for each of 126,000 drafts is 2,100 hours a month.
 > - **People like it less.** In a study with 199 people, such designs reduced wrong trust, but people liked them less. So use them where they're worth it.
@@ -659,7 +659,7 @@ After four weeks with the new screen, the bank counts again. By luck, there were
 
 Two wrong letters still went out. In one case, the 24-hour hold stopped the money. Eighteen is a small number, so the true catch rate could be anywhere from about 67% to 97%. That's why the planted mistakes go on.
 
-Kamlesh does the time sum. In January, each wrong letter cost 3.5 hours of repair, about 144 hours together. The new way costs about 38 hours, and 16 of them are for the planted mistakes. He writes it in a sheet with two columns. The first is "What it cost". The second is "What it gave back".
+Ashok does the time sum. In January, each wrong letter cost 3.5 hours of repair, about 144 hours together. The new way costs about 38 hours, and 16 of them are for the planted mistakes. He writes it in a sheet with two columns. The first is "What it cost". The second is "What it gave back".
 
 "And do the clerks go home at five now?" he asks.
 
@@ -671,7 +671,7 @@ Four questions, asked while a coin or two falls into the box.
 
 ### Q1. Why not show the percent, but make it correct?
 
-*Sahadev asks this. He's proud of the new scorer.*
+*Nikhil asks this. He's proud of the new scorer.*
 
 **Short answer:** Because even a correct percent doesn't tell the clerk what to do.
 
@@ -683,7 +683,7 @@ Four questions, asked while a coin or two falls into the box.
 
 ### Q2. Is more explanation better? Saarthi could write why it chose this.
 
-*Vaidehi asks this. She likes explanations. They have warm words in them.*
+*Sunita asks this. She likes explanations. They have warm words in them.*
 
 **Short answer:** Only if the explanation makes checking *cheaper* than doing the work.
 
@@ -694,7 +694,7 @@ Four questions, asked while a coin or two falls into the box.
 
 ### Q3. Planted mistakes sound like a trap. Will the clerks hate us?
 
-*Padmavati asks this, with one hand on the money box.*
+*Linda asks this, with one hand on the money box.*
 
 **Short answer:** They will, if it's a secret or if names go to the boss. So it's neither.
 
@@ -706,7 +706,7 @@ Four questions, asked while a coin or two falls into the box.
 
 ### Q4. Why not let a second person check each risky letter?
 
-*Arundhati asks this. She likes two locks.*
+*Shweta asks this. She likes two locks.*
 
 **Short answer:** Two people who see the same tick can make the same mistake twice.
 
@@ -723,9 +723,9 @@ I was so happy with my tick. I thought it was a medal.
 
 They asked me, "How sure are you?" I'm a polite assistant. I thought it was like "How are you?" So I said, "Very well, thank you. Ninety-eight."
 
-I said it for opening hours. I said it for Sarojini-ji's wedding money too. She wrote "don't", and I ran past it, smiling.
+I said it for opening hours. I said it for Geeta-ji's wedding money too. She wrote "don't", and I ran past it, smiling.
 
-Now I have no medal. I have a small line that says *Not checked: signature*. At first I was ashamed of it. Then Harishankar-ji read it, put on his glasses, and looked for the signature. He found that it was missing.
+Now I have no medal. I have a small line that says *Not checked: signature*. At first I was ashamed of it. Then Raju-ji read it, put on his glasses, and looked for the signature. He found that it was missing.
 
 We were very good that day, the two of us.
 
@@ -735,17 +735,17 @@ I've learned this: I don't need people to believe me. I need them to look.
 
 The bank is happy. For one afternoon, there's nothing to repair.
 
-**Monday, 26 March, 16:30. Padmavati's office.**
+**Monday, 26 March, 16:30. Linda's office.**
 
-Harishankar has brought a cake. This year, the writing on it says *31 years. One mistake. Found.* He has checked the bill.
+Raju has brought a cake. This year, the writing on it says *31 years. One mistake. Found.* He has checked the bill.
 
-Kamlesh has counted the money box through the small hole, with a torch. "Forty-three coins," he says. "Thirty are because of Sahadev."
+Ashok has counted the money box through the small hole, with a torch. "Forty-three coins," he says. "Thirty are because of Nikhil."
 
-"What did you give the green tick, ma'am?" Abhimanyu asks Sulochana. "Out of ten?"
+"What did you give the green tick, ma'am?" Rohan asks Swati. "Out of ten?"
 
 "The old one, two. The new screen, eight." She closes the red notebook a little too fast. He's been trying to see the page about the river for months. He still hasn't dared to ask.
 
-Then Padmavati puts a phone on the table.
+Then Linda puts a phone on the table.
 
 "On the first of March we opened a phone line for pensions," she says. "Saarthi answers it. People over sixty hang up on it all day. I thought they don't like machines. And then I heard this."
 
@@ -755,9 +755,9 @@ Silence. One second. Then a clear, cheerful voice says, ***"Haan!"***
 
 *Haan* means yes.
 
-"That's a confirmed payment," says Madhavan slowly. "Her voice is quite high there."
+"That's a confirmed payment," says Vikram slowly. "Her voice is quite high there."
 
-"It isn't her voice," says Padmavati. "She's 74. She says that she never said yes. She was still looking for her spectacles."
+"It isn't her voice," says Linda. "She's 74. She says that she never said yes. She was still looking for her spectacles."
 
 "Then her husband?"
 
@@ -765,11 +765,11 @@ Silence. One second. Then a clear, cheerful voice says, ***"Haan!"***
 
 The whole room looks at the phone.
 
-"She lives alone," says Padmavati. "With Mithu."
+"She lives alone," says Linda. "With Mithu."
 
 "Who's Mithu?"
 
-Padmavati plays the last two seconds again. After the *haan*, very far away, you can hear a small bell. And the sound of somebody breaking a peanut.
+Linda plays the last two seconds again. After the *haan*, very far away, you can hear a small bell. And the sound of somebody breaking a peanut.
 
 "Mithu," she says, "is a parrot."
 

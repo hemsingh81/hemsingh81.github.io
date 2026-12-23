@@ -54,32 +54,32 @@ This section shows what broke during PulseStream's biggest Drop so far. A simple
 
 **Month 3. A Friday evening. About 10,000 users.**
 
-Tonight is PulseStream's biggest Drop so far: Anushka Rathore's "Monsoon Hoodie", 500 pieces, at exactly 20:00. **Mihir Agarwal** is three weeks into his first React job. He built the stepper (the + and − buttons), cart and checkout in one sprint (short work period). It all worked on his laptop.
+Tonight is PulseStream's biggest Drop so far: Priya's "Monsoon Hoodie", 500 pieces, at exactly 20:00. **Rohan** is three weeks into his first React job. He built the stepper (the + and − buttons), cart and checkout in one sprint (short work period). It all worked on his laptop.
 
 **20:00:00.** The Drop opens. A record 3,800 viewers arrive on the page in the first minute.
 
-**20:00:41.** Kunal, in Pune, wants four hoodies: one for himself and three for his cousins. He taps "+" three times, fast. The counter goes from 1 to... **2**.
+**20:00:41.** Raju, in Pune, wants four hoodies: one for himself and three for his cousins. He taps "+" three times, fast. The counter goes from 1 to... **2**.
 
 **20:02.** "The plus button is broken" support tickets start to arrive. By 20:20 there are **64**.
 
-**20:04.** Viewers tap "Add to cart" and see the green "Added!" message, but the number on the cart icon stays at **0**. So they tap again. Then Kunal types a coupon code, and the number suddenly jumps to **3**. These are "ghost" items.
+**20:04.** Viewers tap "Add to cart" and see the green "Added!" message, but the number on the cart icon stays at **0**. So they tap again. Then Raju types a coupon code, and the number suddenly jumps to **3**. These are "ghost" items.
 
 **20:07.** This is the frightening one. One phone shows three things that cannot all be true: a loading spinner, a red error message and a Pay button that is still green.
 
 - On checkout, some viewers see a spinner **and** a red "Payment failed" message together.
 - The Pay button stays usable while the spinner turns. **214** viewers tap Pay twice.
-- Sid (Siddharth Nair, backend engineer #1) sends an **idempotency key** (an ID that marks one payment) with every PayFlex payment. This is a lesson from [the Drops checkout case study](#sd-case-flash-sale). So nobody is charged twice.
+- Amit (backend engineer #1) sends an **idempotency key** (an ID that marks one payment) with every PayFlex payment. This is a lesson from [the Drops checkout case study](#sd-case-flash-sale). So nobody is charged twice.
 - But **11** orders end up paid at PayFlex while the screen says "Payment failed".
 
-**20:31.** Tejas Iyengar, the senior React developer, joins the call.
+**20:31.** Karan, the senior React developer, joins the call.
 
-> **Tejas:** "Mihir, can you share your screen? Let's start with the plus button."
+> **Karan:** "Rohan, can you share your screen? Let's start with the plus button."
 >
-> **Mihir:** "It's one line: `setQty(qty + 1)`. How can a line that simple be wrong?"
+> **Rohan:** "It's one line: `setQty(qty + 1)`. How can a line that simple be wrong?"
 >
-> **Tejas:** "It is not wrong. It answers a different question from the one that you asked."
+> **Karan:** "It is not wrong. It answers a different question from the one that you asked."
 
-Here are Mihir's three pieces of code:
+Here are Rohan's three pieces of code:
 
 ```tsx
 // Bug 1: the stepper checks stock before showing a bigger number
@@ -99,13 +99,13 @@ Bug 3, checkout, had nine `useState` booleans (`isLoading`, `isSubmitting`, `isS
 
 **Monday, 10:00. The post-mortem.**
 
-> **Ira Deshpande (CTO):** "Three bugs in one sprint. Do we need more QA?"
+> **Meera (CTO):** "Three bugs in one sprint. Do we need more QA?"
 >
 > **You:** "We need one way of thinking. All three bugs come from treating state like a normal variable. In React, state is a **snapshot**. You do not change it. You ask React for a new one."
 >
-> **Mihir:** "So I wrote three bugs that are really one bug."
+> **Rohan:** "So I wrote three bugs that are really one bug."
 >
-> **Tejas:** "They are three of the most common React bugs. I wrote all three in my first year."
+> **Karan:** "They are three of the most common React bugs. I wrote all three in my first year."
 
 > **Aha!** `qty` is not a box that holds the latest count. It is a **constant** for one render. The handler that ran at 20:00:41 was created in a render where `qty` was 1, and it will always see 1.
 
@@ -145,11 +145,11 @@ function BundleButton() {
 
 Put the snapshot value into the code, just as React sees it: `setQty(1 + 1)` three times. Three requests for "2" still give "2".
 
-Mihir's stepper has a more hidden form of the same bug. Nothing set state **before** the `await`. So React had no reason to render again between Kunal's taps. All three taps ran handlers from the same photo:
+Rohan's stepper has a more hidden form of the same bug. Nothing set state **before** the `await`. So React had no reason to render again between Raju's taps. All three taps ran handlers from the same photo:
 
 ```mermaid
 sequenceDiagram
-  participant K as Kunal
+  participant K as Raju
   participant H as Handlers from render 1
   participant API as Reserve API
   participant R as React
@@ -165,7 +165,7 @@ sequenceDiagram
   H->>R: setQty 2
   API-->>H: ok at 550 ms
   H->>R: setQty 2
-  Note over R: final qty is 2, Kunal wanted 4
+  Note over R: final qty is 2, Raju wanted 4
 ```
 
 > **Try this yourself:** Paste `BundleButton` into an online code sandbox and click once: you get 2. Change the three calls to `setQty(q => q + 1)`: you get 4. Then add `await new Promise((r) => setTimeout(r, 500))` before a single `setQty(qty + 1)` and tap three times fast.
@@ -201,7 +201,7 @@ This means two things:
 
 **An everyday example:** a theatre coat room that returns items only by ticket number, in order. If you do not hand in your coat one night (a hook inside an `if`), you get your bag where the coat should be.
 
-**A worked example.** In code review the week after the Drop, Tejas looks at Mihir's new sold-out screen. It puts `if (drop.stockLeft === 0) return <SoldOut />;` **above** `useState(size)`. Tejas asks what happens when stock reaches zero during a Drop. There is one hook fewer than in the last render. So React throws "Rendered fewer hooks than expected", and the panel crashes for every viewer. Mihir moved the early return below the hooks. The `react-hooks` ESLint rule now catches this mistake.
+**A worked example.** In code review the week after the Drop, Karan looks at Rohan's new sold-out screen. It puts `if (drop.stockLeft === 0) return <SoldOut />;` **above** `useState(size)`. Karan asks what happens when stock reaches zero during a Drop. There is one hook fewer than in the last render. So React throws "Rendered fewer hooks than expected", and the panel crashes for every viewer. Rohan moved the early return below the hooks. The `react-hooks` ESLint rule now catches this mistake.
 
 > **Limits:** "place" means the place in the **React** tree, not in the DOM. A portal keeps its state while it appears elsewhere on the page. `{isVip ? <Stepper /> : <Stepper />}` uses one memory for both choices, unless the keys are different.
 
@@ -229,7 +229,7 @@ React's docs call these **trigger, render, commit**. Rendering must be **pure**:
 
 React may cook a dish, throw it away and cook it again (Strict Mode, an interrupted render). So the kitchen must do nothing that cannot be repeated.
 
-When Kunal taps "+" on the fixed stepper, the commit changes exactly two pieces of text, the number and the total. The video and chat are not touched.
+When Raju taps "+" on the fixed stepper, the commit changes exactly two pieces of text, the number and the total. The video and chat are not touched.
 
 > **Limits:** render is not the same as drawing the screen. A render that gives the same output commits nothing. Measure layout in `useLayoutEffect` ([Chapter 4](#react-refs)), never in the render body.
 
@@ -261,7 +261,7 @@ PulseStream's "Add to cart" handler sets three values:
 
 Two details:
 
-- React **does not batch across separate events that the user means**. Each click is handled on its own. That is why fast taps on a simple `setQty(qty + 1)` button usually work. Mihir's `await` put three taps inside one snapshot.
+- React **does not batch across separate events that the user means**. Each click is handled on its own. That is why fast taps on a simple `setQty(qty + 1)` button usually work. Rohan's `await` put three taps inside one snapshot.
 - To update the DOM **before** the next line runs, use `flushSync` from `react-dom`. It forces a render at once. It is an escape route and has a cost ([Chapter 4](#react-refs)).
 
 > **Limits:** batching decides **how many renders** you get, not **what values you see**. The handler still reads the old snapshot. If you upgrade a legacy root, the number of renders changes. So tests that expect "rendered three times" fail. Code that read the DOM between two set calls now sees the old DOM.
@@ -307,7 +307,7 @@ Rules for updaters:
 - **Keep it pure.** Strict Mode calls updaters **twice** in development to find impure ones (never in production).
 - **Name the argument after the state**: `q`, `c` for cart, or `prev`.
 
-For Mihir's stepper, the one-word fix is `setQty((q) => q + 1)`. The *real* fix also removes the API call on every tap, as the production code shows.
+For Rohan's stepper, the one-word fix is `setQty((q) => q + 1)`. The *real* fix also removes the API call on every tap, as the production code shows.
 
 > **Limits:** an updater sees the latest waiting value of **its own** state only. `setTotal((t) => t + qty)` still reads `qty` from the snapshot. An updater that changes and returns the same object (`c.lines.push(line); return c;`) is the ghost cart again. Values that change together belong in a reducer (section 13).
 
@@ -331,7 +331,7 @@ The interval callback was created in the first render, where `seconds` was 60. S
 
 **An everyday example:** a library return desk scans the barcode, not the pages. You return a book with three pages torn out. Nobody notices until the next reader opens it. That is the ghost cart: the damage appears later, to someone else.
 
-Now look at Mihir's cart. When you call a set function, React compares the new value with the current one using **`Object.is`** (almost the same as `===`). If they are the same, React can skip rendering the component and its children.
+Now look at Rohan's cart. When you call a set function, React compares the new value with the current one using **`Object.is`** (almost the same as `===`). If they are the same, React can skip rendering the component and its children.
 
 For objects and arrays, "the same" means **the same reference** (the very same object), not "the same contents".
 
@@ -340,7 +340,7 @@ cart.lines.push(line); // mutates the array React already holds
 setCart(cart);         // Object.is(cart, cart) is true → "nothing changed"
 ```
 
-React skipped the render, so the number stayed at 0. But the array really *had* changed, because Mihir changed it in place. Later, something else caused the header to render again (Kunal typed a coupon code).
+React skipped the render, so the number stayed at 0. But the array really *had* changed, because Rohan changed it in place. Later, something else caused the header to render again (Raju typed a coupon code).
 
 It then read the changed array and showed 3. The ghost items are real: they are **changes in place that appear late**.
 
@@ -348,7 +348,7 @@ Here are the ghost items, in time order:
 
 ```mermaid
 sequenceDiagram
-  participant K as Kunal
+  participant K as Raju
   participant C as addToCart
   participant R as React
   participant B as Cart badge
@@ -398,7 +398,7 @@ setDrop((d) => ({
 
 Branches that you did not change keep their references (**structural sharing**, reusing the old parts). So memoised children can skip work.
 
-**A worked example.** Kunal increases line 2 of a cart with three lines. React gets a new cart, a new `lines` array and a new line 2. Lines 1 and 3 are the same objects. So their memoised rows skip rendering, and only row 2 and the totals are drawn again.
+**A worked example.** Raju increases line 2 of a cart with three lines. React gets a new cart, a new `lines` array and a new line 2. Lines 1 and 3 are the same objects. So their memoised rows skip rendering, and only row 2 and the totals are drawn again.
 
 **Arrays: choose methods that return a new array.**
 
@@ -533,7 +533,7 @@ Two more traps.
 
 React keeps a component's state while the **same type** is shown at the **same position** with the **same key**. That causes a real bug.
 
-1. Kunal picks size L and quantity 3 on Anushka's Drop.
+1. Raju picks size L and quantity 3 on Priya's Drop.
 2. He taps a suggested Drop from another creator.
 3. The props change, but it is the same `DropPurchasePanel` at the same position.
 4. So **size L and quantity 3 stay**, for a product that may not come in L.
@@ -552,7 +552,7 @@ The cost: a key reset creates the **whole subtree** again. That is right for "a 
 
 **Special cases:**
 
-- **A key that changes on every render** (`key={Math.random()}`) creates the component again every time. Kunal's half-typed reply loses focus in the middle of a word. The key should change only when the "thing" changes.
+- **A key that changes on every render** (`key={Math.random()}`) creates the component again every time. Raju's half-typed reply loses focus in the middle of a word. The key should change only when the "thing" changes.
 - **Keys only need to be unique among siblings** ([Chapter 1 · Keys](#react-how-it-works/h-8-keys-identity-not-position)).
 
 ### 12. Adjusting state when a prop changes
@@ -657,7 +657,7 @@ Inside `case "paymentSucceeded":`, TypeScript knows that `action.orderId` exists
 
 **In plain English:** list the few situations that the screen can really be in. Give each its own shape, and let the compiler reject the rest.
 
-**An everyday example:** a traffic light has three states and fixed changes. Nobody builds it from three switches `isRed`, `isAmber` and `isGreen`, because one typing mistake would give "red and green together". Mihir's checkout was a traffic light made of nine switches.
+**An everyday example:** a traffic light has three states and fixed changes. Nobody builds it from three switches `isRed`, `isAmber` and `isGreen`, because one typing mistake would give "red and green together". Rohan's checkout was a traffic light made of nine switches.
 
 The same idea works for **state**. Describe the four situations that checkout can be in. Each holds only the data that makes sense for it:
 
@@ -696,11 +696,11 @@ switch (state.status) {
 }
 ```
 
-After four cases, TypeScript knows that `state` is `never`, which means nothing is left. Add a fifth status, `"awaitingOtp"`, and forget to handle it. The build then fails before Kunal ever sees the bug.
+After four cases, TypeScript knows that `state` is `never`, which means nothing is left. Add a fifth status, `"awaitingOtp"`, and forget to handle it. The build then fails before Raju ever sees the bug.
 
 > **Aha!** Booleans describe **flags**. Unions describe **situations**. When you write `isX && !isY && !isZ`, a situation is hidden in your flags.
 
-**A worked example**, where Kunal's double tap goes straight into the reducer:
+**A worked example**, where Raju's double tap goes straight into the reducer:
 
 | State before | Action | State after |
 |---|---|---|
@@ -716,7 +716,7 @@ After four cases, TypeScript knows that `state` is `never`, which means nothing 
 - **Attempts that overlap:** if two requests can ever run at the same time, put the key in the result actions and ignore results from an older attempt.
 - **A page reload during payment:** restoring `submitting` from storage is false, because nothing is running. Change it to a "checking your payment" state that asks the server.
 
-> **Mini-challenge:** Later, Aarav, PulseBoard's product manager, wants a "We're confirming your payment" screen after three failed network attempts. A boolean or a new status? What else changes?
+> **Mini-challenge:** Later, Mohan, PulseBoard's product manager, wants a "We're confirming your payment" screen after three failed network attempts. A boolean or a new status? What else changes?
 
 <details><summary>Answer</summary>
 
@@ -838,7 +838,7 @@ Ask these in order and stop at the first "yes":
 5. **Does a far-away part of the tree need it?** Use Context or an external store ([Chapter 7](#react-context-state)).
 6. **Does it come from the server?** That is server state: use TanStack Query ([Chapter 8](#react-server-state)).
 
-> **Mini-challenge:** PulseBoard's "Edit Drop" screen holds five things. They are the title that Anushka is typing, whether the preview pane is open, and the sales of the Drop so far. They are also the time range of the chart (shared in links) and an "unsaved changes" flag. Where does each live?
+> **Mini-challenge:** PulseBoard's "Edit Drop" screen holds five things. They are the title that Priya is typing, whether the preview pane is open, and the sales of the Drop so far. They are also the time range of the chart (shared in links) and an "unsaved changes" flag. Where does each live?
 
 <details><summary>Answer</summary>
 
@@ -1128,7 +1128,7 @@ export function DropPurchasePanel({ drop, onAddToCart }: DropPurchasePanelProps)
 
 A **Fragment with a key** resets the stock meter and the purchase panel together when the Drop changes. Size, quantity and trend all start fresh, with no reset code anywhere.
 
-The protected `setQty` in the panel matters during a Drop. Kunal picks 4 and then the live stock falls to 2. Without this check, the total would still price four hoodies. With it, the panel corrects itself before anything is drawn.
+The protected `setQty` in the panel matters during a Drop. Raju picks 4 and then the live stock falls to 2. Without this check, the total would still price four hoodies. With it, the panel corrects itself before anything is drawn.
 
 **`src/features/drop/DropPage.tsx`**
 
@@ -1169,7 +1169,7 @@ Here is a retry after a lost connection. Using the same key again stops a second
 
 ```mermaid
 sequenceDiagram
-  participant K as Kunal
+  participant K as Raju
   participant P as CheckoutPanel
   participant API as Orders API
   participant PF as PayFlex
@@ -1479,7 +1479,7 @@ It is the same reference, so React skips the render. The new order appears later
 
 </details>
 
-4. Mihir puts `key={Math.random()}` on the chat input box "to be safe". What does Kunal see?
+4. Rohan puts `key={Math.random()}` on the chat input box "to be safe". What does Raju see?
 
 <details><summary>Answer</summary>
 

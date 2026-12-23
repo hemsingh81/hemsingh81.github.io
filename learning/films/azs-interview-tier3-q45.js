@@ -30,7 +30,7 @@
           ${d.g("paper", 372, 262, `<path d="M-32 0H32V128H-32Z" fill="#fffdf6" stroke="#b9a88a" stroke-width="2"/>${Array.from({ length: 9 }, (_, k) => `<path d="M-22 ${14 + k * 13}h${28 + (k % 3) * 8}" stroke="#9fb3c4" stroke-width="4"/>`).join("")}`, { c: "h" })}
           ${d.g("item", 500, 232, `<rect x="-100" y="-44" width="200" height="88" rx="8" fill="#fffdf6" stroke="#a8481f" stroke-width="3"/>${d.text(0, -8, "Machine 7", { size: 26, w: 800 })}${d.text(0, 28, "owner: ?", { size: 26, w: 800, fill: "#a8481f" })}`, { c: "h" })}`,
         lines: [
-          { say: "Chitralekha looks after the systems. Today she reads the bill. It's a long one.", gap: 0.5, do: (s) => { s.cam(300, 250, 1.2); s.show("paper"); } },
+          { say: "Kiran looks after the systems. Today she reads the bill. It's a long one.", gap: 0.5, do: (s) => { s.cam(300, 250, 1.2); s.show("paper"); } },
           { by: "chitralekha", say: "Everything runs well. The customers are happy. But what do we pay for here?", gap: 0.8, do: (s) => { s.cam(360, 220, 1.12); s.show("item"); } },
         ] },
       { name: "The puzzle", draw: (d) => `${d.grid()}

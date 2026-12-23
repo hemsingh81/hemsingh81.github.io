@@ -3,7 +3,7 @@ LabFilm.kit("azs-chooser", `
 @title 🏎️ 🛋️
 - A great car can be the wrong car. It depends on what you carry. {shake 1}
 @stall
-r: Mangesh needed a home for a small piece of code. It receives messages from partners. {sign 📨 One small job}
+r: Amit needed a home for a small piece of code. It receives messages from partners. {sign 📨 One small job}
 r: In ten minutes, three people suggested three different services. {sign 3 people, 3 answers}
 j: Then we compare all three, and take the strongest!
 p: My cousin has a fast sports car. Can it bring me a sofa? {table 🏎️🛋️}
@@ -17,7 +17,7 @@ p: My cousin has a fast sports car. Can it bring me a sofa? {table 🏎️🛋�
 - Fifth, what happens at ten times the load? And is the service retiring? {show 2}
 - Five questions, and most options are already gone. {rule First the questions, | then the table.}
 @decide A small job, already in a container | 📨
-- Now you. Mangesh's code is small, and already packed in a container. Nobody has time to run a cluster, a big group of machines. What do you do?
+- Now you. Amit's code is small, and already packed in a container. Nobody has time to run a cluster, a big group of machines. What do you do?
 A* Container Apps, and write why = Good choice! It runs the container, and Azure looks after the machines. Your note also says why the others lost.
 B Build a whole cluster first = It would work, but nobody has time to look after it. A is better: Container Apps.
 C Take the most famous service = Famous doesn't mean right for this job. A is better: start from the need.

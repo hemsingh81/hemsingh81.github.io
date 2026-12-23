@@ -68,7 +68,7 @@ CloudCart finds secrets in Git that everyone thought were encrypted. A second pr
 
 ### Month 5, Tuesday 11:30: "it's fine, it's encrypted"
 
-**Shekhar Phadke** is preparing for the penetration test (a planned attack to find weak points) that he will run in month 7. As practice, he reads CloudCart's deployment repository. Teams run `kubectl apply` from it (GitOps comes in [Chapter 10](#k8s-gitops)). In the `checkout` folder he finds `checkout-secrets.yaml`:
+**Sanjay** is preparing for the penetration test (a planned attack to find weak points) that he will run in month 7. As practice, he reads CloudCart's deployment repository. Teams run `kubectl apply` from it (GitOps comes in [Chapter 10](#k8s-gitops)). In the `checkout` folder he finds `checkout-secrets.yaml`:
 
 ```yaml
 apiVersion: v1
@@ -92,17 +92,17 @@ echo c2tfbGl2ZV9FWEFNUExFX05PVF9BX1JFQUxfS0VZ | base64 -d
 
 It prints a payment provider key in the live (production) format. The file has been in the repository for seven months. Sixty engineers can read it. So can eight contractors from the agency that is redesigning the shop.
 
-Shekhar types nothing else. He looks at the text on his screen, then at the commit date. Then he walks twenty metres to Sarita's desk instead of sending a message.
+Sanjay types nothing else. He looks at the text on his screen, then at the commit date. Then he walks twenty metres to Ritu's desk instead of sending a message.
 
-That is how she knows it is serious. "Don't panic," he says, which makes it worse. "How quickly can checkout take a new payment key?" Sarita checks the deployment guide. It doesn't say. Nobody has ever changed that key.
+That is how she knows it is serious. "Don't panic," he says, which makes it worse. "How quickly can checkout take a new payment key?" Ritu checks the deployment guide. It doesn't say. Nobody has ever changed that key.
 
-Shekhar asks the checkout team about it. The developer who added the file is surprised, then worried. "I thought Secrets were encrypted. That's why they look like that." This is the most common wrong idea in Kubernetes, and the platform did nothing to correct it.
+Sanjay asks the checkout team about it. The developer who added the file is surprised, then worried. "I thought Secrets were encrypted. That's why they look like that." This is the most common wrong idea in Kubernetes, and the platform did nothing to correct it.
 
-The deployment guide said "put secrets in a Secret", and the developer did exactly that. Sarita says this first in the incident channel: the system allowed this, so the system must be fixed.
+The deployment guide said "put secrets in a Secret", and the developer did exactly that. Ritu says this first in the incident channel: the system allowed this, so the system must be fixed.
 
 ### Tuesday afternoon: how big is it?
 
-Shekhar decodes every `data:` field in every Secret file in the repository's whole history, not only the current files:
+Sanjay decodes every `data:` field in every Secret file in the repository's whole history, not only the current files:
 
 ```mermaid
 pie title The 27 live secrets found in Git history, month 5
@@ -123,7 +123,7 @@ Why did the scanner miss them? CloudCart's secret scanner looked for known key f
 timeline
   title Month 5, the base64 Secret
   section Tuesday
-    11.30 : Shekhar decodes checkout-secrets.yaml
+    11.30 : Sanjay decodes checkout-secrets.yaml
     12.10 : Payment provider key rotated at the provider
     14.00 : Full history scan finds 27 live secrets
     17.30 : Service Bus and Storage keys rotated, three services restart with new values
@@ -139,7 +139,7 @@ timeline
 
 ### Wednesday: the config drift nobody could explain
 
-While the security work continues, **Indira Bhagat** brings a second, quieter problem to the review. It has worried her since month 3.
+While the security work continues, **Kiran** brings a second, quieter problem to the review. It has worried her since month 3.
 
 During a month 3 incident, someone ran `kubectl edit configmap checkout-config -n checkout` in production. They raised `PAYMENT_TIMEOUT_MS` from 3000 to 8000. Then three things happened:
 
@@ -147,7 +147,7 @@ During a month 3 incident, someone ran `kubectl edit configmap checkout-config -
 - **Two days later, it took effect** without anyone noticing, when a different deploy restarted the pods.
 - **It never reached Git.** Staging still had 3000. In month 5, a load test in staging passed and the release went to production. Then checkout's p99 latency (the slowest 1 in 100 requests) doubled under real traffic. Production waited 8 seconds for the slow payment provider, but staging stopped waiting after 3.
 
-Indira compared staging and production. She found **14 ConfigMap keys that were different with no written reason**. She found two feature switches that were on only in production, and one ConfigMap that existed only in production.
+Kiran compared staging and production. She found **14 ConfigMap keys that were different with no written reason**. She found two feature switches that were on only in production, and one ConfigMap that existed only in production.
 
 > **Aha!** Config drift and secret leaks have the same cause: **people typed values into the cluster by hand.** The fix for both is the same. Values come from exactly one place (Git for configuration, Key Vault for secrets), and a controller puts them in the cluster.
 
@@ -206,11 +206,11 @@ The comparison has a limit. A welcome letter is private. Environment variables a
 
 > **Boundary check:** whichever way you choose, the value ends up in the program's memory. No delivery method protects a secret from the app that uses it, or from whoever controls that app. The choice affects how fresh the value is and where it can be seen on the way. It does not affect trust.
 
-> **Mini-challenge:** during an incident, the on-call person must be able to raise `PAYMENT_TIMEOUT_MS` within five minutes, with a record of who did it. Which way fits, and which one caused Indira's problem?
+> **Mini-challenge:** during an incident, the on-call person must be able to raise `PAYMENT_TIMEOUT_MS` within five minutes, with a record of who did it. Which way fits, and which one caused Kiran's problem?
 >
 > <details><summary>Answer</summary>
 >
-> "Phoning HR": Azure App Configuration with refresh, or a mounted file that the app reloads. Change both through a path that records who did it. The environment variable caused Indira's problem. It is read once at start-up, so her change did nothing until a later restart.
+> "Phoning HR": Azure App Configuration with refresh, or a mounted file that the app reloads. Change both through a path that records who did it. The environment variable caused Kiran's problem. It is read once at start-up, so her change did nothing until a later restart.
 >
 > </details>
 
@@ -231,7 +231,7 @@ The important difference is **what happens when the ConfigMap changes**:
 | Volume mount with `subPath` | **No** | Never, until restart | `subPath` copies a single file and breaks the update mechanism. |
 | `immutable: true` ConfigMap | Can't change | Never | Create a new one with a new name instead. |
 
-Indira's month 3 change was the first row.
+Kiran's month 3 change was the first row.
 
 **In plain English:** a ConfigMap is a small set of settings stored in the cluster. If you read it as environment variables, you get a copy from start-up time. If you mount it as files, you get updates a little later.
 
@@ -320,7 +320,7 @@ Mounted files that update live are only for the few settings that must change wi
 
 #### Worked example: raising the payment timeout the month 6 way
 
-The hashes are illustrative. This is Indira's change, done correctly:
+The hashes are illustrative. This is Kiran's change, done correctly:
 
 | Step | What happens |
 |---|---|
@@ -539,7 +539,7 @@ sequenceDiagram
 
 #### Worked example: one wrong word in the subject
 
-The first federated credential for checkout said `system:serviceaccount:checkout:checkout`, but the service account is `checkout-api`. The pod stayed in `ContainerCreating`. `kubectl describe` showed a `FailedMount` event with an Entra error: no matching federated identity record. One word fixed it. Shekhar's lesson: copy the subject from the service account. Never write it from memory.
+The first federated credential for checkout said `system:serviceaccount:checkout:checkout`, but the service account is `checkout-api`. The pod stayed in `ContainerCreating`. `kubectl describe` showed a `FailedMount` event with an Entra error: no matching federated identity record. One word fixed it. Sanjay's lesson: copy the subject from the service account. Never write it from memory.
 
 > **Boundary check:** Workload Identity proves only **which service account** a pod runs as. Anyone who can create a pod in `checkout` with `serviceAccountName: checkout-api` gets the identity and its access to the vault. So `create` on pods is a right to read secrets, as the RBAC section below says.
 
@@ -883,7 +883,7 @@ What you lose is control:
 - not the same choice of rotation interval;
 - fewer options for unusual users.
 
-Malini's loyalty team has three stateless APIs (they keep no data themselves) with four third-party secrets between them. For them, ACA is simpler and safer by default. She raises this in [Chapter 11](#k8s-aks-vs-aca). The comparison of the services is in [Azure Container Apps: the serviced apartment](#services-compute/h-3-azure-container-apps-the-serviced-apartment).
+Divya's loyalty team has three stateless APIs (they keep no data themselves) with four third-party secrets between them. For them, ACA is simpler and safer by default. She raises this in [Chapter 11](#k8s-aks-vs-aca). The comparison of the services is in [Azure Container Apps: the serviced apartment](#services-compute/h-3-azure-container-apps-the-serviced-apartment).
 
 ## Production YAML and commands
 
@@ -962,7 +962,7 @@ az role assignment create --assignee-object-id $PRINCIPAL_ID --assignee-principa
   --role "Azure Service Bus Data Sender" --scope $SB_QUEUE_ID
 ```
 
-`kv-checkout-prod` is one vault for one service in one environment. It uses RBAC only, has purge protection on, and has public network access off. It has a Private Endpoint (a private network address) that Govind placed in the spoke network ([private endpoints and DNS](#az-private-endpoints-dns)).
+`kv-checkout-prod` is one vault for one service in one environment. It uses RBAC only, has purge protection on, and has public network access off. It has a Private Endpoint (a private network address) that Manoj placed in the spoke network ([private endpoints and DNS](#az-private-endpoints-dns)).
 
 The Bicep for the vault is in [Bicep: the Key Vault itself](#sec-managed-identity/h-4-bicep-the-key-vault-itself).
 
@@ -1322,7 +1322,7 @@ These stories show that changing a secret is only half the job. The app and the 
 
 > **War story:** the secret that was changed but not used. Two weeks after the CSI setup, the payment provider key rotated on schedule. The CSI driver wrote the new file within two minutes. The rotation Function followed the old runbook and cancelled the old key ten minutes later. Checkout errors went up sharply. The service read the key once at start-up into the header of one shared `HttpClient`. The file had changed, but the program had not noticed. The code fix: read through `IOptionsMonitor` and build the header again for each request. The runbook fix: cancel only after a waiting time of hours, and only after checking that every pod's requests use the new key's ID. **A file that updates is only half of rotation.**
 
-> **War story:** the Key Vault firewall and the 3 a.m. scale-out. In month 6, Govind made the network rules on `kv-checkout-prod` stricter. By mistake, he removed the route that node traffic needed to reach the Private Endpoint. Running pods were fine: they already had their secrets, and the failed checks were only logged. At 03:10 the HPA (automatic scaling) added pods for a night promotion. Every new pod stayed in `ContainerCreating` with a mount error. Indira found the cause from the pod events in ten minutes. The lessons: **because of the CSI mount, pods need Key Vault to start**. So alert on mount failures (`FailedMount` events) and on the provider's error metrics. Test Key Vault network changes by starting a new pod, not by checking an old one.
+> **War story:** the Key Vault firewall and the 3 a.m. scale-out. In month 6, Manoj made the network rules on `kv-checkout-prod` stricter. By mistake, he removed the route that node traffic needed to reach the Private Endpoint. Running pods were fine: they already had their secrets, and the failed checks were only logged. At 03:10 the HPA (automatic scaling) added pods for a night promotion. Every new pod stayed in `ContainerCreating` with a mount error. Kiran found the cause from the pod events in ten minutes. The lessons: **because of the CSI mount, pods need Key Vault to start**. So alert on mount failures (`FailedMount` events) and on the provider's error metrics. Test Key Vault network changes by starting a new pod, not by checking an old one.
 
 > **War story:** the ConfigMap that was edited in three places. Before month 5, CloudCart's `catalog` team had a ConfigMap for search tuning. It was edited in Git, changed every night by a CronJob (a scheduled job) that "fixed" one value, and edited by hand during incidents. Nobody knew which value was live. Immutable ConfigMaps with hash names made this impossible. The API server refused the CronJob's change on the first night. This showed the third editor that everyone had forgotten. The team deleted the CronJob, moved its logic into the app, and the ConfigMap had one owner again.
 

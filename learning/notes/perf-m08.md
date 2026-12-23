@@ -2288,7 +2288,7 @@ Learn also notes that the first key values must be in the `WHERE` clause for eff
 >
 > **Quick answer:** Every "posts in this community" query would go to all physical partitions, which raises RU cost and slow cases for 20,000 communities to fix one. Hierarchical keys keep small communities on one partition and let only the big one spread.
 
-> 🔗 **Go deeper:** [Q52. A carts container moves to hierarchical keys, live](#db-interview-tier3/h-q52-jyoti-s-carts-container-is-partitioned-on-merchantid-and-has-a-hot-partition-it-needs-to-become-hierarchical-tenantid-then-userid-live-with-300-million-carts) · [Logical partitions](#db-cosmos-partitioning/h-logical-partitions)
+> 🔗 **Go deeper:** [Q52. A carts container moves to hierarchical keys, live](#db-interview-tier3/h-q52-vivek-s-carts-container-is-partitioned-on-merchantid-and-has-a-hot-partition-it-needs-to-become-hierarchical-tenantid-then-userid-live-with-300-million-carts) · [Logical partitions](#db-cosmos-partitioning/h-logical-partitions)
 
 ### Q388. Pool or silo for 120 banks on one platform
 

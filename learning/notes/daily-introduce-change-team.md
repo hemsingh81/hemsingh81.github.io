@@ -109,7 +109,7 @@ Rogers's research divides people into innovators (2.5%), early adopters (13.5%),
 - **The change is required**, such as a security rule. Do not offer "if it doesn't help, we stop". Explain why honestly. Then put all your effort into knowledge and ability.
 - **The excitement ends.** Early numbers often go up because people are paying attention. Measure for some weeks, not some days.
 
-> 🔗 **More detail:** step 8 for a whole organisation, where the new way becomes the easiest way: [Enterprise Architecture · Ch 5 · Tech strategy, tech radar and roadmaps — Golden paths](#ea-tech-strategy/h-golden-paths-ankita-s-team-makes-the-standard-the-shortcut).
+> 🔗 **More detail:** step 8 for a whole organisation, where the new way becomes the easiest way: [Enterprise Architecture · Ch 5 · Tech strategy, tech radar and roadmaps — Golden paths](#ea-tech-strategy/h-golden-paths-ritu-s-team-makes-the-standard-the-shortcut).
 
 The same eight steps as a diagram, with an honest way to stop if the pilot does not help:
 
@@ -189,27 +189,27 @@ If you ask for worries early, people help to make the decision. The decision is 
 ### Scenario 1: Introducing an AI coding assistant to a sceptical team
 
 **The situation:** you want the team to use an AI coding assistant. In the first talk, three reactions appear:
-- Rahul (senior): "AI code is full of bugs. I don't trust it."
-- Sneha (mid-level): "Will this be used to measure us or cut the team?"
-- Aditya (junior): "Sounds cool, I want to try it!"
+- Vivek (senior): "AI code is full of bugs. I don't trust it."
+- Pooja (mid-level): "Will this be used to measure us or cut the team?"
+- Rohan (junior): "Sounds cool, I want to try it!"
 
 **A weak approach:**
 > (email) "From Monday, everyone must use the AI assistant. Licences have been assigned."
 
-Rahul ignores it, Sneha worries quietly, and after a month people stop using it.
+Vivek ignores it, Pooja worries quietly, and after a month people stop using it.
 
 **A strong approach, mapped to ADKAR:**
 
 - **Awareness:** in the sprint retro, show the real problem.
   > "Last sprint we spent about 30% of our hours on boilerplate and test setup. That's time we're not spending on design."
 - **Desire:** speak to each concern.
-  > To Rahul: "You're right that AI code needs review. I want your help writing the review rules, because you'll spot the risks best."
-  > To Sneha: "This is not a productivity measure and nobody's role is at risk. The goal is less boring work."
+  > To Vivek: "You're right that AI code needs review. I want your help writing the review rules, because you'll spot the risks best."
+  > To Pooja: "This is not a productivity measure and nobody's role is at risk. The goal is less boring work."
 - **Knowledge:** a 30-minute demo using the team's own codebase, showing good and bad suggestions.
-- **Ability:** a two-week pilot with Aditya and one volunteer, on test scaffolding only, with pair sessions.
-- **Reinforcement:** in the next retro, the pilot pair shares what saved time and what didn't. Rahul's review checklist becomes the team standard.
+- **Ability:** a two-week pilot with Rohan and one volunteer, on test scaffolding only, with pair sessions.
+- **Reinforcement:** in the next retro, the pilot pair shares what saved time and what didn't. Vivek's review checklist becomes the team standard.
 
-**A typical result:** within a month, most of the team uses it for boilerplate and tests. Rahul, the strongest sceptic, now owns the review rules and supports the tool.
+**A typical result:** within a month, most of the team uses it for boilerplate and tests. Vivek, the strongest sceptic, now owns the review rules and supports the tool.
 
 **Lesson:** **give your strongest critic a role in the change.** Their doubt becomes your quality check.
 

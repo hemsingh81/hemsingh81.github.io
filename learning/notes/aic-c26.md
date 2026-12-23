@@ -7,7 +7,7 @@ guess: B
 decide: C
 ---
 
-A report says that Saarthi saves 11,000 hours every month. Kamlesh asks to see one of them, and nobody can show it to him. The board gives the team 30 days: prove the value, or stop. This is the last chapter of the season, and it's about the hardest number of all.
+A report says that Saarthi saves 11,000 hours every month. Ashok asks to see one of them, and nobody can show it to him. The board gives the team 30 days: prove the value, or stop. This is the last chapter of the season, and it's about the hardest number of all.
 
 ## Learning objectives
 
@@ -37,7 +37,7 @@ The team does four things:
 - It stops one of its own assistants, because nobody needs it.
 - It writes a **stop line** before the next result is known.
 
-Offers now leave after 0.4 days. More customers say yes, and people go home earlier. Kamlesh can write in his second column at last. What he writes there isn't only a number.
+Offers now leave after 0.4 days. More customers say yes, and people go home earlier. Ashok can write in his second column at last. What he writes there isn't only a number.
 
 | Case card | Value |
 |---|---|
@@ -75,9 +75,9 @@ One year of quiet mistakes, and one very loud number.
 
 - Chapter 25: six helpers, 64 stairs and a paper label that saved the design.
 - Yatra Setu uses four assistants now: a quote helper, the trip lead, a mail sorter and Postcard.
-- **Postcard** was Abhimanyu's first own project. It writes a card with a small picture to each family after the trip. Vaidehi promised it on a stage.
-- Kamlesh's sheet has two columns. *What it cost* has 74 lines. *What it gave back* has none.
-- The two digits in Sulochana's red notebook are still a secret. There's a list of guesses now. Balram keeps it in a samosa box.
+- **Postcard** was Rohan's first own project. It writes a card with a small picture to each family after the trip. Sunita promised it on a stage.
+- Ashok's sheet has two columns. *What it cost* has 74 lines. *What it gave back* has none.
+- The two digits in Swati's red notebook are still a secret. There's a list of guesses now. Suresh keeps it in a samosa box.
 
 ## 1 · The scene and the scale numbers
 
@@ -85,19 +85,19 @@ The board has spoken. Now somebody must find an hour.
 
 **Day 1. Monday, 14:00. Yatra Setu, Kolkata.**
 
-Subhadra, the head of the board, is on the big screen. She's friendly, and she's an accountant.
+Anita, the head of the board, is on the big screen. She's friendly, and she's an accountant.
 
 "Eleven thousand hours," she says. "I was so happy that I looked for them. The profit is the same. Overtime is the same. I've even asked the night guard. He says that nobody goes home early." She takes off her glasses. "You have thirty days. Show me what this is worth. Or stop it, and I'll thank you for your honesty."
 
 The screen turns black.
 
-"We'll prove it!" says Vaidehi. "We only need a better slide."
+"We'll prove it!" says Sunita. "We only need a better slide."
 
-"No," says Kamlesh.
+"No," says Ashok.
 
-Everybody looks at him. Kamlesh reads bills. He never says no.
+Everybody looks at him. Ashok reads bills. He never says no.
 
-He opens his bag and takes out an empty glass jar. An old label is still on it: *Platform 5. Thank you.* It once held Shanti-ji's lemon pickle, from the river fair.
+He opens his bag and takes out an empty glass jar. An old label is still on it: *Platform 5. Thank you.* It once held Asha-ji's lemon pickle, from the river fair.
 
 "Six years I've written down what this costs," he says. "I would like to be fair to it." He puts the jar in the middle of the office, with a pencil and a pile of small papers. "When Saarthi saves you some minutes, please write what you did with them. One line. No names."
 
@@ -115,7 +115,7 @@ These are the numbers on day 1.
 | Average time of going home | 19:50 | 19:50 (work ends at 18:30) |
 | Saved hours in the report | – | **11,000 a month** |
 
-**The business goal.** Indrani wants more happy travellers and fewer dinners at the desk. Nobody at Yatra Setu ever wanted "hours".
+**The business goal.** Susan wants more happy travellers and fewer dinners at the desk. Nobody at Yatra Setu ever wanted "hours".
 
 **Your guess.** Saarthi really is quicker than a person at many small jobs. But nothing gets better for the customer or the staff. Why?
 
@@ -162,7 +162,7 @@ Nobody lied in this report. It was made with love, on a Friday evening.
 
 Why did sensible people write 11,000?
 
-- When Saarthi started in May, everyone was busy. Nobody wrote down a baseline. "We'll see the difference," said Indrani.
+- When Saarthi started in May, everyone was busy. Nobody wrote down a baseline. "We'll see the difference," said Susan.
 - Time is easy to ask for. Value is hard to ask for.
 - "Hours saved" is the number that most tools show on their own dashboard.
 - And the feeling was true. A letter in 4 minutes *is* wonderful. People remember it all day.
@@ -173,14 +173,14 @@ This time the incident is slow. It lasts 30 days.
 
 | Day | Event |
 |---|---|
-| 1 | The board asks. Kamlesh puts the jar in the office |
+| 1 | The board asks. Ashok puts the jar in the office |
 | 2 | The team takes the 11,000 apart. 2,250 hours are left |
 | 3 | The log shows: offers are written faster, but don't arrive sooner |
 | 4 | An offended customer with an umbrella gets his offer. He has sat beside the approval desk since Monday |
 | 5 | The jar is opened. 214 papers. One sentence comes back again and again |
 | 8 | A fair comparison starts in four offices |
 | 11 | A complaint: "Offices three and four are treated unfairly!" (They are the ones where nothing changes) |
-| 19 | Abhimanyu asks for a meeting about his own project |
+| 19 | Rohan asks for a meeting about his own project |
 | 26 | The test ends after 15 working days |
 | 30 | The board meets |
 
@@ -189,23 +189,23 @@ This time the incident is slow. It lasts 30 days.
 ```plaintext
 #find-one-hour                                                  Day 1
 
-vaidehi.rathore   14:20  who can show the board one saved hour? just one
-indrani.bose      14:21  Bindiya wrote 9 offers today. in April it was 6 or 7!
-kamlesh.agrawal   14:22  and how many did the customers GET today
-indrani.bose      14:24  ... 450. all offices together
-kamlesh.agrawal   14:24  and in April
-indrani.bose      14:29  450
-balram.chauhan    14:30  phone 3%. is this an incident? nothing is broken
-sulochana.d       14:31  that is what worries me
-sahadev.barua     14:33  maybe the students don't come to class. who really uses it?
-arundhati.sen     14:35  or it's simply too expensive. 11.8 lakh a month
-vaidehi.rathore   14:36  we could buy the bigger licence and train everybody!
-kamlesh.agrawal   14:37  (reads the price of the bigger licence aloud) (nobody claps)
-abhimanyu.tiwari  14:40  but why do we count hours at all? who wanted hours?
-madhavan.kurup    14:41  write that down
-abhimanyu.tiwari  14:41  I did
-indrani.bose      14:52  there's a man downstairs with an umbrella. he says he's offended
-balram.chauhan    14:53  oh no
+sunita            14:20  who can show the board one saved hour? just one
+susan             14:21  Usha wrote 9 offers today. in April it was 6 or 7!
+ashok             14:22  and how many did the customers GET today
+susan             14:24  ... 450. all offices together
+ashok             14:24  and in April
+susan             14:29  450
+suresh            14:30  phone 3%. is this an incident? nothing is broken
+swati             14:31  that is what worries me
+nikhil            14:33  maybe the students don't come to class. who really uses it?
+shweta            14:35  or it's simply too expensive. 11.8 lakh a month
+sunita            14:36  we could buy the bigger licence and train everybody!
+ashok             14:37  (reads the price of the bigger licence aloud) (nobody claps)
+rohan             14:40  but why do we count hours at all? who wanted hours?
+vikram            14:41  write that down
+rohan             14:41  I did
+susan             14:52  there's a man downstairs with an umbrella. he says he's offended
+suresh            14:53  oh no
 ```
 
 ### You decide
@@ -221,7 +221,7 @@ Choose now, then open the box.
 <details>
 <summary>What happens if you choose…</summary>
 
-**A.** More people write more drafts, faster. After 30 days the report says 14,000 hours. The profit is still 100. Kamlesh has a new line in column one, and the board has lost its patience. More of the same can't help if you don't know where the first part went.
+**A.** More people write more drafts, faster. After 30 days the report says 14,000 hours. The profit is still 100. Ashok has a new line in column one, and the board has lost its patience. More of the same can't help if you don't know where the first part went.
 
 **B.** It sounds brave. But you'd decide without knowing, just like the people who bought it. Stop when a fair test says so, or when something does harm. "I can't see it yet" is a reason to look.
 
@@ -254,9 +254,9 @@ xychart-beta
 
 2,250 hours are 2.0% of all working time. That's no shame. In a large study in Denmark, with about 25,000 workers, users reported average savings of about 2.8%. That's also a feeling and not a clock, but it isn't 47 minutes a day.
 
-"So it's 2,250," says Vaidehi, a little pale. "That's still good!"
+"So it's 2,250," says Sunita, a little pale. "That's still good!"
 
-"Good," says Kamlesh. "Where are they?"
+"Good," says Ashok. "Where are they?"
 
 ### Step 2 · Look back with the clock
 
@@ -274,7 +274,7 @@ There's also a lucky fact. Eight offices got Saarthi in May, and eight only in J
 
 ### Step 3 · Open the jar
 
-On day 5, Kamlesh empties the jar onto a table. He reads all 214 papers aloud. It's the best poem he ever read.
+On day 5, Ashok empties the jar onto a table. He reads all 214 papers aloud. It's the best poem he ever read.
 
 | What people did with the minutes | Papers |
 |---|---|
@@ -284,7 +284,7 @@ On day 5, Kamlesh empties the jar onto a table. He reads all 214 papers aloud. I
 | Helped a colleague | 17 |
 | Went home earlier | 4 |
 
-"Seventy-four!" says Abhimanyu. "*Also waiting.* Waiting for what?"
+"Seventy-four!" says Rohan. "*Also waiting.* Waiting for what?"
 
 One paper is longer than the others: *"4 minutes is too short for anything and too long for nothing."*
 
@@ -294,13 +294,13 @@ Nobody says anything against the tea. A break is a good use of 4 minutes. But it
 
 Meanwhile, somebody else has done his own research. The man with the umbrella is **Fufa-ji**. On Monday morning he asked for a family trip. He came in person, to be offended by a real human being.
 
-"Your young lady showed me," he says to Indrani on Monday afternoon. "The machine writes the letter in *four minutes*." He looks at the wall clock. "The four minutes are over. Where's my letter?"
+"Your young lady showed me," he says to Susan on Monday afternoon. "The machine writes the letter in *four minutes*." He looks at the wall clock. "The four minutes are over. Where's my letter?"
 
 "In approval, sir."
 
 "Where is approval? I'd like to sit next to it."
 
-They think it's a joke. He sits down beside the approval desk and puts his umbrella across his knees. There he stays until Thursday, with his eyes on one brown folder. Sulochana brings him a stopwatch. He's delighted. Nobody has ever given him an official instrument.
+They think it's a joke. He sits down beside the approval desk and puts his umbrella across his knees. There he stays until Thursday, with his eyes on one brown folder. Swati brings him a stopwatch. He's delighted. Nobody has ever given him an official instrument.
 
 This is his report. He has signed it.
 
@@ -314,7 +314,7 @@ This is his report. He has signed it.
 
 "In three days," he says, "my wife can pack, unpack and pack again. She has done it. She's downstairs."
 
-Madhavan does the sum. 44 minutes of work in 1,536 minutes. The **flow efficiency** is 2.9%. For 97 of 100 minutes, the offer just lies there.
+Vikram does the sum. 44 minutes of work in 1,536 minutes. The **flow efficiency** is 2.9%. For 97 of 100 minutes, the offer just lies there.
 
 "And your machine made the 44 minutes shorter," says Fufa-ji. "Very clever. Why don't you make the *lying* shorter?"
 
@@ -332,7 +332,7 @@ The desk releases 6 people × 75 offers = 450 a day. That's all. Now look at the
 | At the approval desk | 1.5 days = 675 offers | 2.9 days = 1,305 offers |
 | **Together** | **3.2 days = 1,440 offers** | **3.2 days = 1,440 offers** |
 
-"It's the same pile," says Abhimanyu slowly. "It only moved to another table."
+"It's the same pile," says Rohan slowly. "It only moved to another table."
 
 That's it. Saarthi emptied the first tray and filled the second one. The desk takes the oldest request first, so an offer that arrives early only waits longer. If 450 leave each day and 1,440 are in the house, each one stays 3.2 days. No model in the world can change that sum.
 
@@ -340,9 +340,9 @@ And the late evenings? The desk releases its last pile at 18:30. Then the advise
 
 ### Step 6 · Ask the desk why it's there
 
-It would be easy to be angry with the desk. Indrani goes there with tea.
+It would be easy to be angry with the desk. Susan goes there with tea.
 
-Nirupama has led it for three years. She remembers the first day exactly. An offer for a wedding group to Goa went out with one zero missing. ₹14,000, in place of ₹1,40,000. Forty-two guests said yes at once.
+Kavya has led it for three years. She remembers the first day exactly. An offer for a wedding group to Goa went out with one zero missing. ₹14,000, in place of ₹1,40,000. Forty-two guests said yes at once.
 
 "Since then, we look at every price," she says. "We're quick. We're careful. And we know that everybody hates us." She has kept a plate of sweets on the desk for three years. The advisers come, take the approval and don't see the sweets.
 
@@ -356,7 +356,7 @@ The desk was a good answer to a real problem. Nobody had asked the question agai
 
 ### Red herring: "People don't use it"
 
-Every software project has this fear, and Sahadev looks at the funnel first. It loses people at each step.
+Every software project has this fear, and Nikhil looks at the funnel first. It loses people at each step.
 
 | Step | People | Share |
 |---|---|---|
@@ -370,7 +370,7 @@ He compares the office with the most weekly users (71%) and the one with the few
 
 ### Red herring: "It's too expensive"
 
-₹11.8 lakh a month sounds like a lot, and Kamlesh has the poem to prove it. If the cost ate the gain, everything would fit.
+₹11.8 lakh a month sounds like a lot, and Ashok has the poem to prove it. If the cost ate the gain, everything would fit.
 
 He divides: ₹11.8 lakh ÷ 9,900 offers = ₹119 for one offer. An average trip leaves ₹7,500 for the company. So the bill is not huge.
 
@@ -396,7 +396,7 @@ These steps cost little money and a bit of pride.
 
 | Day | Action | Side effect it creates |
 |---|---|---|
-| 2 | Indrani tells the board: "The 11,000 is wrong. It's about 2,250, and they don't reach the customer yet" | Vaidehi must cancel a speech |
+| 2 | Susan tells the board: "The 11,000 is wrong. It's about 2,250, and they don't reach the customer yet" | Sunita must cancel a speech |
 | 2 | No new licences and no new assistants until day 30 | Two offices are disappointed |
 | 5 | Everybody hears one promise: "Nobody will lose a job because of this measurement" | The board wants to know what that costs |
 | 8 | In two offices, simple offers go out by rule. The desk checks the hard ones and a sample | The two unchanged offices feel forgotten |
@@ -405,7 +405,7 @@ The promise is important. If saved minutes can cost you your job, you'll never w
 
 ### Phase B · The permanent fix
 
-Kamlesh owns the measuring. Nobody else may touch it, not even with a better slide.
+Ashok owns the measuring. Nobody else may touch it, not even with a better slide.
 
 **1. Open the desk with rules.** Five rules decide if an offer needs a person.
 
@@ -431,13 +431,13 @@ def reasons_for_a_person(offer) -> list[str]:
 - One in 20 of the passed offers is still checked later. Rules get old as well.
 - The numbers come from the price system. Saarthi's text can't change them.
 
-Nirupama writes the rules herself. "You're taking my work away," she says on the first day. On the third day she says, "I spoke to a *customer* today."
+Kavya writes the rules herself. "You're taking my work away," she says on the first day. On the third day she says, "I spoke to a *customer* today."
 
 **2. Give back whole pieces of time.** The jar was right: 4 minutes are too short. So an adviser now finishes one offer in one go, from wish to "sent". Mails are answered at two fixed times. The saved minutes become one piece at the end of the day.
 
-**3. Teach the job, not the buttons.** People learn in two hours where Saarthi is good, where it's often wrong, and how to check in one minute. Bindiya teaches it, with real offers. People believe a colleague more than a brochure.
+**3. Teach the job, not the buttons.** People learn in two hours where Saarthi is good, where it's often wrong, and how to check in one minute. Usha teaches it, with real offers. People believe a colleague more than a brochure.
 
-**4. Measure with a fair comparison.** Four offices of similar size take part. All four already use Saarthi, so this test measures the open desk. Two change, two go on as before. A coin decides which ones, so nobody can pick the best offices. Kamlesh also looks at the 8 weeks before. Both pairs moved in the same way. Without that, the comparison would mean nothing. The desk splits its people in the same share as the offers, so no group borrows time from the other.
+**4. Measure with a fair comparison.** Four offices of similar size take part. All four already use Saarthi, so this test measures the open desk. Two change, two go on as before. A coin decides which ones, so nobody can pick the best offices. Ashok also looks at the 8 weeks before. Both pairs moved in the same way. Without that, the comparison would mean nothing. The desk splits its people in the same share as the offers, so no group borrows time from the other.
 
 They compare 8 weeks before with 3 weeks after.
 
@@ -450,19 +450,19 @@ They compare 8 weeks before with 3 weeks after.
 
 This is a **difference-in-differences**. The changed offices gained 4.6 points. But the others gained 0.6 as well, because the holidays were coming. So only 4.0 points belong to the change.
 
-> **Wait, why this?** *"Why not simply compare before and after? It's much easier, and it even looks better!"* (Vaidehi)
+> **Wait, why this?** *"Why not simply compare before and after? It's much easier, and it even looks better!"* (Sunita)
 >
-> **Kamlesh's reasons:**
+> **Ashok's reasons:**
 > - **The world moves too.** Holidays, weather and prices also change the result. The unchanged offices show how much.
 > - **A finance chief will ask.** "How do you know it wasn't the season?" is always the first question.
 > - The cost: two offices wait three weeks longer for something good. We told them why, and they go next.
 > - *When the other option is better:* if the effect is huge and quick, such as 3.2 days to 0.4, before-and-after is almost enough. If only one office exists, compare teams or weeks. And always say how sure you are.
 
-**5. Say how sure you are.** The days are clear. The 4.0 points aren't. With so few offers, the true value can be anywhere from about 0.3 to 7.7 points. Two offices on each side also can't stand for all sixteen. So Kamlesh writes the number **in pencil**.
+**5. Say how sure you are.** The days are clear. The 4.0 points aren't. With so few offers, the true value can be anywhere from about 0.3 to 7.7 points. Two offices on each side also can't stand for all sixteen. So Ashok writes the number **in pencil**.
 
-"That's not a number," says Subhadra later. "That's a weather forecast."
+"That's not a number," says Anita later. "That's a weather forecast."
 
-"Yes," says Kamlesh. "But the 11,000 was a forecast that promised only sun."
+"Yes," says Ashok. "But the 11,000 was a forecast that promised only sun."
 
 **6. Draw the value tree.** Each arrow must be shown with data. If one arrow is missing, the value stays below it.
 
@@ -499,11 +499,11 @@ Until day 8, the arrow into "0.4 days" was blocked. Everything to the right of i
 
 Each line holds models, servers, logs, training, and the people who run and test it. The time for checking answers was already taken out of the saved hours.
 
-**8. Stop, fix, grow.** On day 19, Abhimanyu asks for his meeting. He has a sheet of paper, and he has to read from it.
+**8. Stop, fix, grow.** On day 19, Rohan asks for his meeting. He has a sheet of paper, and he has to read from it.
 
 "Postcard," he says. "After the trip, 1,200 families got a card. 1,200 didn't. We asked who wants to travel again. With the card: 85. Without: 86." He swallows. "It costs ₹2.9 lakh a month. I made it, and I love it. And I think that we should stop it."
 
-Vaidehi opens her mouth. It was *her* promise, on *her* stage.
+Sunita opens her mouth. It was *her* promise, on *her* stage.
 
 "I'll call the people I promised it to," she says. "That's my part."
 
@@ -530,7 +530,7 @@ They stop it the way you say goodbye to a good colleague:
 4. Take back the keys, the budget and the entry in the register. A stopped project with a living key is a ghost.
 5. Thank the person who asked for the stop, in front of everybody.
 
-Sulochana gives the meeting a nine. She has never given a nine to a meeting.
+Swati gives the meeting a nine. She has never given a nine to a meeting.
 
 **9. Write the stop line first.** The running cost is ₹9.5 lakh. One point more "yes" is worth ₹7.4 lakh. So the change needs about 1.3 points to pay for itself. They write into the plan, *before* the next test: "If the gain is under 1.3 points after 90 days, we stop." Under this line, Saarthi couldn't pay for itself, even if the whole gain came from Saarthi.
 
@@ -563,7 +563,7 @@ flowchart LR
 - In two offices, with the desk open, offers arrive after 0.4 days. The gain in money is likely, and not yet certain.
 - We've stopped one of our own assistants. We ask for 90 days, with a stop line of 1.3 points.
 
-Subhadra reads it twice. "In thirty years," she says, "nobody has ever brought me a smaller number than the one I had." She signs.
+Anita reads it twice. "In thirty years," she says, "nobody has ever brought me a smaller number than the one I had." She signs.
 
 ## 6 · Wait, why this? Rapid-fire questions
 
@@ -571,7 +571,7 @@ These came from the board and from the coffee corner.
 
 ### Q1. How much of this is Saarthi, and how much is just the desk?
 
-*Kamlesh asks. He'd rather know it now than hear it from the board.*
+*Ashok asks. He'd rather know it now than hear it from the board.*
 
 **Short answer:** in days, about half and half. And Saarthi alone gave nothing.
 
@@ -585,13 +585,13 @@ With the desk open but without Saarthi, an offer would take 1.7 days at the advi
 
 **Short answer:** no. 2,250 ÷ 176 hours is 12.8 people on paper only. The hours come in pieces, spread over 346 people.
 
-You can't send home 4 minutes of Bindiya. And if people fear for their jobs, they hide their savings and stop telling you about mistakes. What you *can* do is sell more trips with the same team, stop overtime, and give the hard cases more care.
+You can't send home 4 minutes of Usha. And if people fear for their jobs, they hide their savings and stop telling you about mistakes. What you *can* do is sell more trips with the same team, stop overtime, and give the hard cases more care.
 
 *When the other choice is better:* sometimes a whole task disappears. Then say so early, offer training and other work, and don't call it "efficiency".
 
 ### Q3. Isn't three weeks too short for a decision?
 
-*Abhimanyu asks. He has written "0.3 to 7.7" on his hand.*
+*Rohan asks. He has written "0.3 to 7.7" on his hand.*
 
 **Short answer:** it's too short to be sure, and long enough to choose the next step.
 
@@ -601,7 +601,7 @@ Three weeks showed clearly that offers arrive sooner. They showed only roughly w
 
 ### Q4. Do studies show that AI saves time at all?
 
-*Vaidehi asks. She wants one good sentence for a stage.*
+*Sunita asks. She wants one good sentence for a stage.*
 
 **Short answer:** yes for many tasks, and much less often for a whole company. So measure your own.
 
@@ -614,11 +614,11 @@ Remember one thing from this: **feeling faster and being faster are two differen
 
 *Day 30, evening.*
 
-I was so proud of my 11,000 hours. I imagined them in a big hall, all shining. Kamlesh wanted to see one. I looked for it everywhere.
+I was so proud of my 11,000 hours. I imagined them in a big hall, all shining. Ashok wanted to see one. I looked for it everywhere.
 
 Then I learned where they had gone. I had written letters in four minutes, thousands of them. Then the letters had slept in a tray for three days. I'd been running very fast into a closed door.
 
-I also said goodbye to Postcard. We're the same model, so perhaps I said goodbye to a drawing of myself. Its last card was for Abhimanyu. It said: *"Thank you for the trip."* He has read it eleven times. He told nobody. I only know because I count things.
+I also said goodbye to Postcard. We're the same model, so perhaps I said goodbye to a drawing of myself. Its last card was for Rohan. It said: *"Thank you for the trip."* He has read it eleven times. He told nobody. I only know because I count things.
 
 Today an adviser asked me nothing after six o'clock. I waited. The office was dark. At first I thought that something was broken.
 
@@ -634,33 +634,33 @@ Yatra Setu made the offer. It arrived the same morning. It said: *You are many. 
 
 So here they are, on the same steps where one long night once ended. There's a ramp now.
 
-Padmavati has brought her clay money box, in a blue cloth cover made by Sunaina. It fits. Harishankar has brought a cake with a green tick of sugar on it. "I've checked it," he says. "All of it. Not only the tick." Purushottam Dave has ink on his thumb and a basket on his arm. In the basket, Chapati is asleep on the evening's programme, so nobody knows what comes next.
+Linda has brought her clay money box, in a blue cloth cover made by Geeta. It fits. Raju has brought a cake with a green tick of sugar on it. "I've checked it," he says. "All of it. Not only the tick." Robert has ink on his thumb and a basket on his arm. In the basket, Chapati is asleep on the evening's programme, so nobody knows what comes next.
 
-Parvati-ji sits in front, at the water. Lakhan has already counted the stairs beside the ramp. Now he has Sulochana's stopwatch, and tells people how late they are. (Fufa-ji sent it back by post, with a complaint about the button.)
+Lata-ji sits in front, at the water. Sonu has already counted the stairs beside the ramp. Now he has Swati's stopwatch, and tells people how late they are. (Fufa-ji sent it back by post, with a complaint about the button.)
 
-"Is everybody happy?" calls Vaidehi. "Is everybody happy? Is every–"
+"Is everybody happy?" calls Sunita. "Is everybody happy? Is every–"
 
-"Once is enough," says Madhavan. "We deleted the other two."
+"Once is enough," says Vikram. "We deleted the other two."
 
 **The second column**
 
-Kamlesh stands up. He has his sheet, and today he isn't holding it like a sad poem.
+Ashok stands up. He has his sheet, and today he isn't holding it like a sad poem.
 
 "The 90 days are over," he says. "Twelve offices with the open desk, four still waiting. The gain is 3.2 points. The stop line was 1.3." He looks at the paper. "The low end of the range is 1.4. So I've used ink."
 
 He reads it aloud. *What it cost: ₹9.5 lakh a month. What it gave back: ₹23.8 lakh, once all sixteen offices have it.* Below it, there's a small line in pencil: *This is Saarthi and the open desk together. How much is Saarthi alone? The test with two teams is still running.*
 
-"So it was worth it?" asks Subhadra.
+"So it was worth it?" asks Anita.
 
 It's a big question. For one second, nobody speaks.
 
 ***"Haan!"*** says a clear, cheerful voice.
 
-Lajwanti puts a cloth over the cage. "I'm sorry," she says. "He hates a silence."
+Radha puts a cloth over the cage. "I'm sorry," she says. "He hates a silence."
 
-"That does *not* count as a confirmation," says Arundhati.
+"That does *not* count as a confirmation," says Shweta.
 
-When everybody has finished laughing, Kamlesh is still standing. "There's one more line," he says. "I didn't know where to put it."
+When everybody has finished laughing, Ashok is still standing. "There's one more line," he says. "I didn't know where to put it."
 
 He takes the pickle jar out of his bag. Since January, there have been only a few papers in it. People have stopped writing. They've stopped saving minutes, and started using them. He unfolds the last one. There's no name on it.
 
@@ -672,17 +672,17 @@ He doesn't read it like a bill. He reads it like something that he has been look
 
 He turns the sheet round. Under the ₹23.8 lakh, in the second column, in his best handwriting, stands: *One daughter, still awake.*
 
-Purushottam Dave comes closer. He reads both lines, for a long time. Then he puts down the cat, opens his ink pad and does what he does only for true things. The sound is small and heavy.
+Robert comes closer. He reads both lines, for a long time. Then he puts down the cat, opens his ink pad and does what he does only for true things. The sound is small and heavy.
 
 He has stamped it.
 
 **The two digits**
 
-The lamps are being lit. Abhimanyu looks at the steel whistle in his hand. Then he looks at Sulochana. He takes a breath, like a man before cold water.
+The lamps are being lit. Rohan looks at the steel whistle in his hand. Then he looks at Swati. He takes a breath, like a man before cold water.
 
 "Ma'am. On the night of the fair, you wrote a mark. It had two digits."
 
-Everybody stops chewing. Balram quietly opens the samosa box with the guesses.
+Everybody stops chewing. Suresh quietly opens the samosa box with the guesses.
 
 "It had," she says.
 
@@ -694,11 +694,11 @@ She takes the red notebook out of her bag and gives it to him. She has never giv
 
 And under it, in the same careful red: ***10.** For the people who knew what to do when the clever thing stopped.*
 
-He reads it twice. Jahnavi, who has come over from the control room, reads it over his shoulder. She turns to the river, and has to look at it for quite a while.
+He reads it twice. Mary, who has come over from the control room, reads it over his shoulder. She turns to the river, and has to look at it for quite a while.
 
-"You always said that nobody gets a ten," says Abhimanyu.
+"You always said that nobody gets a ten," says Rohan.
 
-"I was an examiner for twenty years," says Sulochana. "I was looking for it in the answers. It was never there." She looks along the steps. The clerks, the callers, the tailor, the record keeper, the desk that opened its own door. "You could have asked me. I'd have told you on the first day."
+"I was an examiner for twenty years," says Swati. "I was looking for it in the answers. It was never there." She looks along the steps. The clerks, the callers, the tailor, the record keeper, the desk that opened its own door. "You could have asked me. I'd have told you on the first day."
 
 "We didn't dare, ma'am."
 
@@ -706,7 +706,7 @@ He reads it twice. Jahnavi, who has come over from the control room, reads it ov
 
 **The last small things**
 
-Vaidehi gives Abhimanyu a new badge. It says *AI Engineer*. He turns it over and looks for the missing word.
+Sunita gives Rohan a new badge. It says *AI Engineer*. He turns it over and looks for the missing word.
 
 "But why?" he asks. "I built nothing new this year. I *stopped* something."
 
@@ -714,17 +714,17 @@ Vaidehi gives Abhimanyu a new badge. It says *AI Engineer*. He turns it over and
 
 He writes it down. Then he notices that the notebook is full.
 
-Balram holds up his phone. Somebody has charged it, for the first time in six years. "It has *three* digits," he whispers, and doesn't know where to put his hands.
+Suresh holds up his phone. Somebody has charged it, for the first time in six years. "It has *three* digits," he whispers, and doesn't know where to put his hands.
 
-Indrani sits down on the lowest step and pulls the brown suitcase towards her. She unties the label, opens it, and everybody looks in. There's the medicine, on the right side up. There's a blue shawl for the river. And there's a book, with a ticket as a bookmark, on page four.
+Susan sits down on the lowest step and pulls the brown suitcase towards her. She unties the label, opens it, and everybody looks in. There's the medicine, on the right side up. There's a blue shawl for the river. And there's a book, with a ticket as a bookmark, on page four.
 
 "I packed it eleven years ago," she says. "I was always ready to go in four minutes." She puts the shawl around her shoulders. "I never had the four minutes in one piece."
 
-Somewhere in a pocket, a phone rings. It's Vaidehi's. She looks at the name on the screen, and her eyes get very big. Everybody stops breathing. She puts the phone into the pickle jar and closes the lid.
+Somewhere in a pocket, a phone rings. It's Sunita's. She looks at the name on the screen, and her eyes get very big. Everybody stops breathing. She puts the phone into the pickle jar and closes the lid.
 
 "It's a wonderful idea, I'm sure," she says. "It can wait in the queue until Monday."
 
-The sun goes down behind the river. Parvati-ji says that it's almost as good as the other way round. Lakhan looks at the stopwatch. Then he puts it into his pocket, and takes her hand.
+The sun goes down behind the river. Lata-ji says that it's almost as good as the other way round. Sonu looks at the stopwatch. Then he puts it into his pocket, and takes her hand.
 
 Nobody knows how long they sat there. Nobody measured it.
 
@@ -804,7 +804,7 @@ Fill in this sheet before you build. If you can't fill in line 1 and line 6, wai
 | 3. Slowest step | Where does the work lie and wait? | The approval desk |
 | 4. Fair comparison | Who stays unchanged, for how long? | Two offices, three weeks |
 | 5. Full cost | Models, servers, people, training, checking, change | ₹9.5 lakh a month |
-| 6. Stop line | At which result do we stop, and who says it? | Under 1.3 points, Kamlesh |
+| 6. Stop line | At which result do we stop, and who says it? | Under 1.3 points, Ashok |
 
 Then choose what fits your case.
 
@@ -952,7 +952,7 @@ The changed offices gained 4.6 points and the unchanged ones 0.6. The difference
 
 </details>
 
-6. Why did Kamlesh first write the number in pencil?
+6. Why did Ashok first write the number in pencil?
 
 <details>
 <summary>Answer</summary>

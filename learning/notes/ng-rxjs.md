@@ -54,22 +54,22 @@ This chapter:
 
 Three problems arrive at once: a wrong search result, a crashing tab and a double refund. The story shows what they share.
 
-It is Monday, 09:12, one week later. Hema's reconciliation spreadsheet (the sheet that checks money records match) arrives in the engineering channel with one red row. **QC-20417** was refunded twice: €498 paid out for a €249 pair of headphones.
+It is Monday, 09:12, one week later. Seema's reconciliation spreadsheet (the sheet that checks money records match) arrives in the engineering channel with one red row. **QC-20417** was refunded twice: €498 paid out for a €249 pair of headphones.
 
-By 09:30, the incident channel has more. There is a search ticket about headboards. There is also a photo of Gopal's warehouse PC. It shows "Aw, Snap!" (Chrome's crash page) for the third time this month. Naina reads all three and asks for one post-mortem, not three.
+By 09:30, the incident channel has more. There is a search ticket about headboards. There is also a photo of Pankaj's warehouse PC. It shows "Aw, Snap!" (Chrome's crash page) for the third time this month. Meera reads all three and asks for one post-mortem, not three.
 
 One week in year 2. Three problems, three teams, one root cause.
 
 ### Monday, 10:14: "head" after "headphones"
 
-A shopper types **headphones** into the search box of the Storefront (the customer shop). Yash built the box, and it sends a request on every key press.
+A shopper types **headphones** into the search box of the Storefront (the customer shop). Rohan built the box, and it sends a request on every key press.
 
 - **10:14:02.000** The shopper has typed "head". A request for "head" is sent. It matches **4,812 products** (head torches, headboards, head massagers) and will take **1.9 seconds**.
 - **10:14:02.600** They finish typing "headphones". That request matches **212 products** and takes **0.4 seconds**.
 - **10:14:03.000** Headphones appear. The shopper moves to click one.
 - **10:14:03.900** The slow "head" answer arrives and **replaces** the list. The shopper is now pointing at a headboard.
 
-A support ticket arrives: *"Your search thinks I want a headboard."* Analytics show that about **7% of searches** show results for a *shorter* start of what was typed. And Vivek Chauhan, who owns the APIs, sees **ten requests for each search**.
+A support ticket arrives: *"Your search thinks I want a headboard."* Analytics show that about **7% of searches** show results for a *shorter* start of what was typed. And Vivek, who owns the APIs, sees **ten requests for each search**.
 
 ```ts
 // product-search.component.ts — as it was
@@ -79,11 +79,11 @@ onInput(term: string): void {
 }
 ```
 
-### Wednesday, 12:52: Gopal's tab dies
+### Wednesday, 12:52: Pankaj's tab dies
 
-Gopal opened QuickCart Admin at 06:40. At **12:52**, the warehouse PC shows Chrome's "Aw, Snap!" page with *Out of Memory*. It is the third time this month.
+Pankaj opened QuickCart Admin at 06:40. At **12:52**, the warehouse PC shows Chrome's "Aw, Snap!" page with *Out of Memory*. It is the third time this month.
 
-Yash repeats the problem with Chrome's Performance monitor. He switches between the Picking, Packing and Carriers screens, the way Gopal does all morning:
+Rohan repeats the problem with Chrome's Performance monitor. He switches between the Picking, Packing and Carriers screens, the way Pankaj does all morning:
 
 | After | JS heap | DOM nodes |
 |---|---|---|
@@ -100,18 +100,18 @@ ngOnInit(): void {
 }
 ```
 
-Every time Gopal switches screens, about 100 widgets are destroyed and created again. The old ones leave the screen, but their subscriptions to the live order feed stay. By noon there are about **9,000 zombie subscriptions** (subscriptions nobody needs, still running).
+Every time Pankaj switches screens, about 100 widgets are destroyed and created again. The old ones leave the screen, but their subscriptions to the live order feed stay. By noon there are about **9,000 zombie subscriptions** (subscriptions nobody needs, still running).
 
 Each one handles four feed messages a second. Each one also keeps a destroyed component and its removed DOM in memory.
 
 ### Friday, 14:02: the double refund
 
-A support agent is refunding Ishita's order **QC-20417**: a pair of headphones, €249. The warehouse Wi-Fi is slow, and the **Refund** button shows no loading spinner.
+A support agent is refunding Geeta's order **QC-20417**: a pair of headphones, €249. The warehouse Wi-Fi is slow, and the **Refund** button shows no loading spinner.
 
 - **14:02:11.204** Click. `POST /api/refunds`.
 - **14:02:11.391** Nothing seems to happen, so the agent clicks again. A second `POST /api/refunds`.
 
-Both reach PayGate. Ishita is refunded **€498**. Hema Wadhwa's finance team finds it on Monday while checking the accounts.
+Both reach PayGate. Geeta is refunded **€498**. Seema's finance team finds it on Monday while checking the accounts.
 
 ```ts
 // refund-button.component.ts — as it was
@@ -120,11 +120,11 @@ refund(): void {
 }
 ```
 
-Pallavi Shah, the payments lead, is not happy. "After a double refund, we must email a loyal customer to ask for money back. That is the worst email we ever send. It must be **impossible**, not just unlikely."
+Anjali, the payments lead, is not happy. "After a double refund, we must email a loyal customer to ask for money back. That is the worst email we ever send. It must be **impossible**, not just unlikely."
 
 ### The post-mortem
 
-Naina Oberoi reads the three reports. "Three teams, three bugs. Do they have the same cause?"
+Meera reads the three reports. "Three teams, three bugs. Do they have the same cause?"
 
 "They all miss the same question," you say. "Each one is about **time** or **lifetime** (how long something lives):
 
@@ -145,7 +145,7 @@ This section starts with what an observable is. Then it covers operators, errors
 
 **In plain English:** an observable is a source of values that arrive over time, like key presses, server messages or ticks of a clock. You subscribe to start receiving them, and unsubscribe to stop. Operators let you change the stream on the way.
 
-Think of the conveyor belt (moving belt) in Gopal's fulfilment centre. Parcels arrive **one at a time, over time**, and you take each one as it comes. An **observable** is that belt:
+Think of the conveyor belt (moving belt) in Pankaj's fulfilment centre. Parcels arrive **one at a time, over time**, and you take each one as it comes. An **observable** is that belt:
 
 - It delivers values over time through **`next`**.
 - It can end normally with **`complete`** (the work shift ends).
@@ -207,7 +207,7 @@ Observables are **lazy**: nothing runs until someone subscribes. That is why `th
 | QuickCart examples | `HttpClient` calls, `timer`, `of`, `from` | DOM events, a shared WebSocket, a `Subject` |
 | Common surprise | Two `async` pipes on one HTTP observable send **two requests** | You subscribe late and miss the value you wanted |
 
-> **Small test:** Gopal's order detail page has `@if (order$ | async; as o)` at the top and `{{ (order$ | async)?.total }}` at the bottom. `order$` is a normal `HttpClient` call. How many `GET`s does each page view send, and what is the cleanest fix?
+> **Small test:** Pankaj's order detail page has `@if (order$ | async; as o)` at the top and `{{ (order$ | async)?.total }}` at the bottom. `order$` is a normal `HttpClient` call. How many `GET`s does each page view send, and what is the cleanest fix?
 
 <details><summary>Answer</summary>
 
@@ -239,7 +239,7 @@ To turn a cold observable into a hot, shared one, use a **multicasting** operato
 
 > **Watch out!** `shareReplay(1)` (the short form) keeps `refCount` **off**. Then the source subscription stays alive **for ever**, even after every subscriber has gone. On an HTTP call that finishes, that does no harm. On a WebSocket or a `timer`, it is a leak that runs as long as the browser tab is open. Always write the object form.
 
-**A worked example: three ways to share Gopal's live feed.** Two widgets subscribe at 09:00 and both leave at 09:05:
+**A worked example: three ways to share Pankaj's live feed.** Two widgets subscribe at 09:00 and both leave at 09:05:
 
 | Operator | A widget joining at 09:01 gets | After 09:05 |
 |---|---|---|
@@ -323,7 +323,7 @@ Results arrive in the order the jobs **finish**, not the order they started. Tha
 
 #### `concatMap`: ordered saves
 
-Radhika is editing a product: price, then description, then stock. Each edit is saved with a `PATCH`. The saves must reach the server **in order**, and none may be lost. `concatMap` puts the inner jobs in a **queue** and runs them one at a time.
+Divya is editing a product: price, then description, then stock. Each edit is saved with a `PATCH`. The saves must reach the server **in order**, and none may be lost. `concatMap` puts the inner jobs in a **queue** and runs them one at a time.
 
 ```text
 edits             --1--2-3--------------
@@ -548,7 +548,7 @@ Angular removed the component from the page. But the garbage collector (the auto
 
 `HttpClient` calls finish after one answer, so they free themselves. **Endless** sources never finish, so they leak unless you unsubscribe: WebSockets, `interval`, router events, `Subject`s in long-living services, and DOM events through `fromEvent`.
 
-**A worked example: what 9,000 zombies cost.** Each zombie handled four feed messages a second. So by noon, Gopal's tab ran about 36,000 callbacks a second for components that nobody could see. It also held 91 copies of `CarrierPanel` and their detached DOM: 410,000 DOM nodes at the end. The fix was one line for each subscription.
+**A worked example: what 9,000 zombies cost.** Each zombie handled four feed messages a second. So by noon, Pankaj's tab ran about 36,000 callbacks a second for components that nobody could see. It also held 91 copies of `CarrierPanel` and their detached DOM: 410,000 DOM nodes at the end. The fix was one line for each subscription.
 
 > **Limits:** a subscription without cleanup is only a leak if the source lives longer than the subscriber. An HTTP call that finishes frees itself. So does a stream from a component's own `Subject` that is destroyed with the component. Search for leaks among sources that live long: root services, WebSockets, timers and global DOM events.
 
@@ -560,7 +560,7 @@ The names of the panels change a little between Chrome versions, but the method 
 2. **Take two heap snapshots.** In the **Memory** panel, take a snapshot. Repeat the action 10 times, force garbage collection (the bin icon), and take a second one.
 3. **Compare.** Choose the **Comparison** view and sort by the change in count. Look for your component classes (use a development build, because production builds shorten class names).
 4. **Look for detached nodes.** Type `Detached` in the class filter to list DOM nodes that are off the page but still alive.
-5. **Read the retainers.** Select a leaked instance. The **Retainers** panel shows what keeps it alive. For Gopal's bug it showed, roughly: `CarrierPanel`, a subscriber's callback, the subject's list of observers, `LiveOrderFeed`. That chain is your proof, and your fix.
+5. **Read the retainers.** Select a leaked instance. The **Retainers** panel shows what keeps it alive. For Pankaj's bug it showed, roughly: `CarrierPanel`, a subscriber's callback, the subject's list of observers, `LiveOrderFeed`. That chain is your proof, and your fix.
 
 > **Try this yourself:** Add `fromEvent(window, 'resize').subscribe(...)` with no cleanup to a component that you can open and close. Open and close it 20 times, compare two snapshots, and find the leaked instances. Then add `takeUntilDestroyed()` and watch them disappear.
 
@@ -603,7 +603,7 @@ But `toSignal` is usually easier to read in new code, because the value becomes 
 - **In a root service, `takeUntilDestroyed()` only runs when the whole app is destroyed.** In a browser, that never happens. Limit long-running streams to a route provider, as `LiveOrderFeed` does, or unsubscribe yourself.
 - **Streams that finish by themselves** do not need it, but it does no harm. One rule for all streams is easier to check automatically than a decision each time.
 
-> **Small test:** Yash moves the feed subscription from the constructor into `ngOnInit` and keeps `.pipe(takeUntilDestroyed())` with no argument. What happens?
+> **Small test:** Rohan moves the feed subscription from the constructor into `ngOnInit` and keeps `.pipe(takeUntilDestroyed())` with no argument. What happens?
 
 <details><summary>Answer</summary>
 
@@ -1179,7 +1179,7 @@ export class OrderDashboard {
 
   constructor() {
     inject(LiveOrderFeed)
-      .messages$.pipe(takeUntilDestroyed())         // the fix for Gopal's six-hour crash
+      .messages$.pipe(takeUntilDestroyed())         // the fix for Pankaj's six-hour crash
       .subscribe((msg) => {
         if (msg.type === 'snapshot') this.store.loadSnapshot(msg.orders);
         else if (msg.type === 'upsert') this.store.upsertMany(msg.orders);
@@ -1342,7 +1342,7 @@ export class ProductAutosave {
 
 This incident shows how one sharing setting can keep a connection open after nobody needs it.
 
-> **Production war story:** *The socket that lived longer than Admin.* After the leak fix, Chetan saw a problem with the live feed servers. They held about twice as many connections as there were Admin users. Someone had added `shareReplay(1)` to the feed "so new widgets get the last message". The short form keeps `refCount` off. So the socket stayed open after every widget unsubscribed. It stayed open even after the user had left Admin for the Storefront preview. The fix was to change to `share()` (the feed sends a fresh snapshot anyway). This halved the number of connections in one night.
+> **Production war story:** *The socket that lived longer than Admin.* After the leak fix, Suresh saw a problem with the live feed servers. They held about twice as many connections as there were Admin users. Someone had added `shareReplay(1)` to the feed "so new widgets get the last message". The short form keeps `refCount` off. So the socket stayed open after every widget unsubscribed. It stayed open even after the user had left Admin for the Storefront preview. The fix was to change to `share()` (the feed sends a fresh snapshot anyway). This halved the number of connections in one night.
 
 > **Production war story:** *`takeUntil` in the wrong place.* An older Admin screen had `takeUntil(this.destroy$)` *before* a `switchMap` to a polling `interval` (asking again every few seconds). Destroying the component ended the outer stream. But the inner interval, created after the `takeUntil`, kept asking the stock API every 5 seconds for the rest of the session. A lint rule (automatic code check) now enforces "`takeUntil` and `takeUntilDestroyed` go last".
 
@@ -1399,7 +1399,7 @@ The short form keeps `refCount` off, so the source subscription stays alive afte
 
 </details>
 
-5. `exhaustMap` is on the **Refund** button. Why does Pallavi still insist on an idempotency key?
+5. `exhaustMap` is on the **Refund** button. Why does Anjali still insist on an idempotency key?
 
 <details><summary>Answer</summary>
 
@@ -1407,7 +1407,7 @@ The short form keeps `refCount` off, so the source subscription stays alive afte
 
 </details>
 
-6. Gopal's tab grows by hundreds of megabytes an hour. Which sources do you suspect first, and what is the one-line fix?
+6. Pankaj's tab grows by hundreds of megabytes an hour. Which sources do you suspect first, and what is the one-line fix?
 
 <details><summary>Answer</summary>
 
@@ -1426,7 +1426,7 @@ Long-living sources that never finish: the WebSocket feed, timers, router events
 7. **`resource`, `httpResource` and `rxResource` are stable in v22.** Check `hasValue()` before `value()`, and use `httpResource` only for GETs.
 8. **The frontend makes double submits unlikely. Only an idempotency key makes them impossible.**
 
-Next: the Admin and Storefront are still shipped as one bundle of 4.8 MB. A curious shopper can open `/admin/refunds` by typing the URL. And Radhika is about to lose 40 minutes of edits to the Back button. Go to [Chapter 7: Routing, guards and lazy loading](#ng-routing).
+Next: the Admin and Storefront are still shipped as one bundle of 4.8 MB. A curious shopper can open `/admin/refunds` by typing the URL. And Divya is about to lose 40 minutes of edits to the Back button. Go to [Chapter 7: Routing, guards and lazy loading](#ng-routing).
 
 ## Next steps
 

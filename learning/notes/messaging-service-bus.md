@@ -58,7 +58,7 @@ You will see how Kafka and RabbitMQ handle the same problems. You also get the C
 
 This incident starts with one customer receiving four invoices.
 
-### "Why did Ishita get four invoices?"
+### "Why did Geeta get four invoices?"
 
 It is year two. QuickCart has grown too big for its first queues. The checkout events from [Chapter 1](#messaging-why) now go through a **Service Bus Premium** namespace (a container for queues and topics) called `qc-orders-sb-eu`. It has:
 
@@ -76,17 +76,17 @@ Orders jump to about six times the normal level. The **invoice worker** listens 
 
 **09:12.** The PDF creator gets fonts and logos from a template service. That service becomes slow. A PDF that took 3 seconds now takes 25.
 
-**09:14.** Tarun Bhatia, Checkout lead, writes in the incident channel:
+**09:14.** Amit, Checkout lead, writes in the incident channel:
 
-> **Tarun:** "Customer support is getting calls. People are receiving the same invoice two, three, four times."
+> **Amit:** "Customer support is getting calls. People are receiving the same invoice two, three, four times."
 
-**09:16.** Ishita, a loyal QuickCart customer, has four identical emails for order **QC-20417**. Each has a PDF. She sends all four to support with one word: *"Really?"*
+**09:16.** Geeta, a loyal QuickCart customer, has four identical emails for order **QC-20417**. Each has a PDF. She sends all four to support with one word: *"Really?"*
 
 Support copies her reply into the incident channel. Nobody types anything for a full minute.
 
-**09:21.** Pallavi Shah, payments lead, joins and asks the most important question:
+**09:21.** Anjali, payments lead, joins and asks the most important question:
 
-> **Pallavi:** "Is the *payment capture* running more than once too?"
+> **Anjali:** "Is the *payment capture* running more than once too?"
 
 Yes, it is. The capture handler receives each message three or four times. But since Chapter 2, every capture sends an **idempotency key** to PayGate (the payment company). So PayGate just returns the first result for every repeat. **Nobody is charged twice.** The invoices had no such protection.
 
@@ -109,9 +109,9 @@ So the last message in the buffer waits more than **ten minutes** before anyone 
 
 **Friday.** Before Black Friday you run a load test. KEDA (a tool that adds pods when work grows) scales the payment worker to **60 pods**. The speed of processing does not change. The backlog grows, and most pods do nothing. The queue has sessions turned on, and the test script uses only **8 test orders**.
 
-Naina Oberoi, CTO, sums up the week:
+Meera, CTO, sums up the week:
 
-> **Naina:** "We picked Service Bus *because* it was the simple, managed option. Why does the simple option fail badly three times in one week?"
+> **Meera:** "We picked Service Bus *because* it was the simple, managed option. Why does the simple option fail badly three times in one week?"
 >
 > **You:** "Because we used it like a database table. It is a system of leases. When we design for leases, it really is simple, in the best way."
 
@@ -215,7 +215,7 @@ PeekLock is like a **library loan**. You borrow the book (the message). It is yo
 2. **Renew the loan** before the due date (lock renewal).
 3. **Do nothing.** The library thinks you lost it and lends it to another person. The lock expires and the broker delivers the message again.
 
-Choice 3 is how Ishita got four invoices. The library did not know that the first borrower was still reading. It saw a late book and lent it again.
+Choice 3 is how Geeta got four invoices. The library did not know that the first borrower was still reading. It saw a late book and lent it again.
 
 The example is not perfect. A library cannot lend the same real book twice. Service Bus can, and does. When the lock expires, worker A still has its copy and continues to work. Nobody takes it back. Now two people have the "only" copy.
 
@@ -245,7 +245,7 @@ sequenceDiagram
 - **Lock lost during a short network problem.** Renewal is a request to the broker. A network problem of 90 seconds can make renewals fail, even if your handler is fine. If complete returns `MessageLockLost`, think "someone else may have done this too". It is not an error to retry.
 - **Settling with the wrong object.** Settle with the same receiver (or the processor's event args) that received the message. Settling after that receiver is closed, for example during a shutdown, fails.
 
-> **Mini-challenge:** After the sale, Tarun suggests the easiest fix. Increase the invoice subscription's lock duration from 60 seconds to the 5-minute maximum, and change nothing else. What does that fix, and what does it make worse?
+> **Mini-challenge:** After the sale, Amit suggests the easiest fix. Increase the invoice subscription's lock duration from 60 seconds to the 5-minute maximum, and change nothing else. What does that fix, and what does it make worse?
 >
 > <details><summary>Answer</summary>
 >
@@ -444,7 +444,7 @@ That is what happened in the Friday load test: 8 sessions and 60 pods, so 52 pod
 
 > **Watch out!** A queue is not an archive. The Basic tier limits TTL to 14 days. Standard and Premium allow much longer TTLs. But a million old messages in a queue is a backlog, not a history. If you need history, use a log (Chapter 5) or a database.
 
-**Ishita's delivery reminder, from start to end.** Her order QC-20417 is due on Thursday.
+**Geeta's delivery reminder, from start to end.** Her order QC-20417 is due on Thursday.
 
 - On Monday, the relay schedules a `DeliveryReminder` for Wednesday 09:00. It saves the sequence number on the order.
 - On Tuesday the courier moves the delivery to Friday. The order service cancels the scheduled message by its sequence number. It schedules a new one for Thursday 09:00.
@@ -967,7 +967,7 @@ public sealed class OrderEventSender : IAsyncDisposable
         finally { batch.Dispose(); }
     }
 
-    // Step 8: "remind Ishita the day before delivery", and cancel if the date moves.
+    // Step 8: "remind Geeta the day before delivery", and cancel if the date moves.
     public async Task<long> ScheduleReminderAsync(string orderId, DateTimeOffset deliveryDay, CancellationToken ct)
     {
         var reminder = new ServiceBusMessage(BinaryData.FromObjectAsJson(new { orderId }))

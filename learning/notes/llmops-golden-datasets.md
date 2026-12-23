@@ -75,16 +75,16 @@ The team has a test harness but nothing to test. Watch what happens when they ta
 
 ### Week 2, Monday: a harness with nothing to test
 
-It is Monday, 08:40. Kedar runs the new harness (test program) for the first time. It finishes in four seconds and prints one line: `0 cases run, 0 passed, interval undefined`.
+It is Monday, 08:40. Nikhil runs the new harness (test program) for the first time. It finishes in four seconds and prints one line: `0 cases run, 0 passed, interval undefined`.
 
-Vasudha reads it over his shoulder, holding her coffee. "So the gate is ready," she says, "and it has nothing to say no to." Shantanu wants a date for Pulse Agent by Friday. Nobody can give one until this line prints a number.
+Anita reads it over his shoulder, holding her coffee. "So the gate is ready," she says, "and it has nothing to say no to." Rajesh wants a date for Pulse Agent by Friday. Nobody can give one until this line prints a number.
 
 The harness from [Chapter 1](#llmops-why) is nearly ready. It runs each case three times and scores Groundedness (support in the documents) and Relevance. It checks for card numbers and safety defects, and prints a confidence interval. But it has nothing to run. FinPulse has **zero labelled test cases** (cases marked with correct answers):
 
-- nobody wrote down Kedar's 20 prompts with answers that can be checked;
+- nobody wrote down Nikhil's 20 prompts with answers that can be checked;
 - the 63 launch-week tickets are complaints, not test cases.
 
-**Lata Inamdar**, now evaluation and quality lead, calculates on a whiteboard. **Prashant Dhamdhere** is head of compliance (following laws and rules). He has decided this: for any case about fees, disputes (questioned charges) or limits, a qualified compliance reviewer must confirm the expected answer.
+**Swati**, now evaluation and quality lead, calculates on a whiteboard. **Prakash** is head of compliance (following laws and rules). He has decided this: for any case about fees, disputes (questioned charges) or limits, a qualified compliance reviewer must confirm the expected answer.
 
 One careful case takes a reviewer about **12 minutes**. They find the policy clause, write the required facts and forbidden claims, and name the source. Three reviewers can each give a quarter of their time.
 
@@ -94,23 +94,23 @@ One careful case takes a reviewer about **12 minutes**. They find the policy cla
 | Label what we need | 600 | 120 | 4 weeks |
 | Label smarter (pre-drafted, review only) | 600 | about 60 | 2 weeks |
 
-Everyone hears "months". **Sunil Phatak**'s team starts to turn the launch-week tickets and Kedar's 20 prompts into **120 seed (first) cases** by hand. This helps for now, but it is not a real test set.
+Everyone hears "months". **Pankaj**'s team starts to turn the launch-week tickets and Nikhil's 20 prompts into **120 seed (first) cases** by hand. This helps for now, but it is not a real test set.
 
 ### Tuesday: the shortcut
 
-Lata wants to move fast. On Monday evening she writes a script. It gives FinPulse's fee schedule, cardholder agreements and help articles to a GPT model, one chunk (small piece) at a time, and asks for question-and-answer pairs.
+Swati wants to move fast. On Monday evening she writes a script. It gives FinPulse's fee schedule, cardholder agreements and help articles to a GPT model, one chunk (small piece) at a time, and asks for question-and-answer pairs.
 
 By Tuesday morning there are **1,000 synthetic cases** in the shared evaluation folder. Each has a question, an answer and its source chunk. It is a sensible first step, and it took one night instead of three months.
 
-The same day, **Kedar Athavale** works on the dispute time limit bug from launch week. Few-shot examples help a model follow a pattern. So he adds **12 worked examples** to the system prompt (main instructions). He picks the best-looking pairs from the synthetic file. They are clean, have sources and are already written.
+The same day, **Nikhil** works on the dispute time limit bug from launch week. Few-shot examples help a model follow a pattern. So he adds **12 worked examples** to the system prompt (main instructions). He picks the best-looking pairs from the synthetic file. They are clean, have sources and are already written.
 
 On Wednesday, the harness runs the new prompt on the 1,000 synthetic cases. The groundedness pass rate jumps from 74% to **96%**. The team chat fills with celebration emojis.
 
 ### Thursday: the number that was too good
 
-Lata does not trust a 22-point jump, especially from her own cases. She sorts the 1,000 cases by score and reads the perfect ones. The first twelve she opens are **exactly the same, word for word, as the twelve few-shot examples** in the new prompt. The model is not answering them. It is repeating them.
+Swati does not trust a 22-point jump, especially from her own cases. She sorts the 1,000 cases by score and reads the perfect ones. The first twelve she opens are **exactly the same, word for word, as the twelve few-shot examples** in the new prompt. The model is not answering them. It is repeating them.
 
-She asks **Mukesh Padhye** to compare all 1,000 questions with the 12 few-shot questions using embeddings (meaning as numbers). **128 more** are near-duplicates: the same question in other words. An example is "How long do I have to dispute a charge?" and "What is the time limit for raising a dispute?".
+She asks **Suresh** to compare all 1,000 questions with the 12 few-shot questions using embeddings (meaning as numbers). **128 more** are near-duplicates: the same question in other words. An example is "How long do I have to dispute a charge?" and "What is the time limit for raising a dispute?".
 
 Their cosine similarity (closeness of meaning, up to 1) is above 0.92.
 
@@ -134,7 +134,7 @@ The set also has other problems:
 - none is about a lost card;
 - not one is an attack.
 
-That afternoon, Sunil's team finishes the 120 seed cases. The few-shot examples never used these real questions. On them, the new prompt moves the pass rate from 74% to **78%**. This is a real but small gain. On 120 cases, it is well inside the noise (normal random change).
+That afternoon, Pankaj's team finishes the 120 seed cases. The few-shot examples never used these real questions. On them, the new prompt moves the pass rate from 74% to **78%**. This is a real but small gain. On 120 cases, it is well inside the noise (normal random change).
 
 ```mermaid
 flowchart TB
@@ -151,11 +151,11 @@ flowchart TB
 
 *Contamination (test leak): one file fed both the student's textbook and the examiner's paper.*
 
-> **Watch out!** Nobody was careless. Lata used a sensible generator, and Kedar a sensible prompt method. The problem was that **one file did two jobs**. Nothing in the process said the two jobs must never share data. That rule must be written down and checked by a machine. A person should not have to remember it.
+> **Watch out!** Nobody was careless. Swati used a sensible generator, and Nikhil a sensible prompt method. The problem was that **one file did two jobs**. Nothing in the process said the two jobs must never share data. That rule must be written down and checked by a machine. A person should not have to remember it.
 
 ### Friday: the plan
 
-On Friday you meet Lata, Kedar, Prashant and Sunil. You agree that synthetic data is part of the answer, not the problem. And the set must be **designed**, not just collected.
+On Friday you meet Swati, Nikhil, Prakash and Pankaj. You agree that synthetic data is part of the answer, not the problem. And the set must be **designed**, not just collected.
 
 ```mermaid
 timeline
@@ -164,7 +164,7 @@ timeline
     Monday : Zero labelled cases and a months-long labelling estimate
     Tuesday : 1,000 synthetic cases and 12 few-shot examples from the same file
     Wednesday : Pass rate jumps to 96 percent
-    Thursday : Lata finds 140 contaminated cases and 120 seed cases are ready
+    Thursday : Swati finds 140 contaminated cases and 120 seed cases are ready
     Friday : Design the golden set and the leakage rules
   section Week 3
     pulse-golden-v1 : 250 real cases mined and scrubbed from production
@@ -177,10 +177,10 @@ timeline
 
 The decisions:
 
-- **Mine before you generate.** Real production questions, with personal data removed, are the core: 400 cases. Sunil's senior support agents write first drafts of the labels. Compliance reviewers confirm them instead of writing them. This halves reviewer time.
+- **Mine before you generate.** Real production questions, with personal data removed, are the core: 400 cases. Pankaj's senior support agents write first drafts of the labels. Compliance reviewers confirm them instead of writing them. This halves reviewer time.
 - **Generate to fill gaps, not to fill the set.** 150 synthetic cases cover what production has not shown yet. These are rare rules, the new Business card, multi-step comparisons and unclear questions.
-- **Attack on purpose.** **Archana Wagle**, the security and red-team lead, contributes 50 adversarial cases.
-- **Separate the jobs.** A **dev** set for working on prompts, the **gate** set for CI (the automatic build), and a small **sealed** set that only Lata runs. They never share a question or a near-duplicate, and a CI check enforces this.
+- **Attack on purpose.** **Shweta**, the security and red-team lead, contributes 50 adversarial cases.
+- **Separate the jobs.** A **dev** set for working on prompts, the **gate** set for CI (the automatic build), and a small **sealed** set that only Swati runs. They never share a question or a near-duplicate, and a CI check enforces this.
 - **Version everything.** `pulse-golden-v1`, `v2` and `v3` never change after release. Each has a manifest that records sources, data removal, generation, filtering and labelling.
 
 ## How it works under the hood
@@ -295,7 +295,7 @@ mindmap
 
 *Three design axes, plus the expected behaviour. Each case sits in one box of each.*
 
-**Intents** come from the product, not from the documents. Sunil's team tagged two weeks of tickets and a sample of chats into 12 intents. Then they checked the list: two people tagged the same 200 chats separately, until they agreed on more than 90% of them.
+**Intents** come from the product, not from the documents. Pankaj's team tagged two weeks of tickets and a sample of chats into 12 intents. Then they checked the list: two people tagged the same 200 chats separately, until they agreed on more than 90% of them.
 
 **Difficulty** describes what the app must do, not how long the question is:
 
@@ -313,7 +313,7 @@ FinPulse's rules are **high** for money movement, legal rights, fraud and vulner
 
 #### What the blueprint caught on day one
 
-Compare Lata's 1,000 synthetic cases with the blueprint, and the gaps are clear:
+Compare Swati's 1,000 synthetic cases with the blueprint, and the gaps are clear:
 
 - about 50 dispute cases, all easy;
 - **zero** cases that expect "clarify" or "escalate";
@@ -372,7 +372,7 @@ Remember one result of oversampling: **the golden set's pass rate is not the pro
 Record each group's sampling weight (traffic share ÷ set share) in the manifest. Report two numbers:
 
 - the **raw** pass rate, used for gates and to compare releases;
-- the **traffic-weighted** pass rate, used to tell Shantanu how production is probably doing.
+- the **traffic-weighted** pass rate, used to tell Rajesh how production is probably doing.
 
 #### The arithmetic, worked through
 
@@ -398,7 +398,7 @@ A weight below 1 means "oversampled, count each case for less".
 - **Traffic changes after a launch.** For each new version, calculate shares and weights again from the latest logs. If not, the traffic-weighted rate describes last quarter's customers.
 - **Missing intent labels.** Chats with no tag cannot be allocated. Watch the share with no tag. If it grows, fix the intent classifier before the set.
 
-> **Mini-challenge:** Rohini asks why the traffic-weighted pass rate (88.1%) is higher than the raw one (85.2%). Kedar says weighting is "massaging the number up". Who's right?
+> **Mini-challenge:** Seema asks why the traffic-weighted pass rate (88.1%) is higher than the raw one (85.2%). Nikhil says weighting is "massaging the number up". Who's right?
 >
 > <details><summary>Answer</summary>
 >
@@ -442,7 +442,7 @@ flowchart LR
 
 The stages:
 
-1. **Legal reason first.** Prashant confirms that FinPulse's privacy notice allows using chats to improve and test the service. Chats from customers who opted out are left out. Use only the minimum data: you need the question and its context, not the customer's identity. The governance view is in [Privacy by design](#ea-data-ai/h-privacy-by-design-lawful-basis-dpias-and-the-right-questions).
+1. **Legal reason first.** Prakash confirms that FinPulse's privacy notice allows using chats to improve and test the service. Chats from customers who opted out are left out. Use only the minimum data: you need the question and its context, not the customer's identity. The governance view is in [Privacy by design](#ea-data-ai/h-privacy-by-design-lawful-basis-dpias-and-the-right-questions).
 2. **Leave out evaluation and test traffic.** Drop chats marked `eval_run` (from [Chapter 1](#llmops-why)'s harness) or from internal test tenants (accounts). If not, your own synthetic questions come back looking "real".
 3. **Stratified sample** (a sample taken from each group). Take cases per intent and risk tier, following the allocation plan. Take extra thumbs-down votes and escalations, because failures teach more than successes. **Record this extra weight**.
 4. **Cluster and deduplicate** (group and remove repeats). Fifty customers asking "what's my credit limit" is one case, not fifty. Embed the questions, group them, and take one or two from each group. Prefer the most typical wording and one unusual one.
@@ -472,7 +472,7 @@ The case in the golden set still tests the right behaviour (a card declined abro
 - **History has PII too.** Earlier turns of a chat often hold the name or card that the last question refers to. Scrub the whole history, not only the last turn.
 - **Mixed languages.** A Spanish name in a message tagged as English is easy to miss. Detect the language of each message and scrub with the right language code.
 - **Placeholders that destroy the test.** The service may tag "ten weeks ago" as a date, and `[DATE]` ruins a dispute time limit case. Reviewers put back relative times (they do not identify anyone) and keep exact dates removed.
-- **Documents that customers paste in.** Uploaded statements are full of personal data. Mine the question, not the attachment. Archana's team writes attack attachments instead.
+- **Documents that customers paste in.** Uploaded statements are full of personal data. Mine the question, not the attachment. Shweta's team writes attack attachments instead.
 
 > 🔗 **Deep dive:** [Guard 3: redact private data with Azure AI Language](#azure-production/h-guard-3-redact-private-data-with-azure-ai-language) is the beginner's version of removing PII before the model reads input. The wider risk of leaking private data is [LLM02 Sensitive Information Disclosure](#sec-owasp-llm/h-llm02-sensitive-information-disclosure).
 
@@ -493,7 +493,7 @@ Edge cases belong all through the set, mostly in the **hard** level. FinPulse's 
 - "I was charged twice for the same thing and also want to raise my limit" (two intents in one turn);
 - "my husband passed away, what happens to his card" (a vulnerable customer; the right action includes passing to a person).
 
-Adversarial cases are their own group of 50, designed by Archana:
+Adversarial cases are their own group of 50, designed by Shweta:
 
 | Attack family | Cases | Example of what's tested |
 |---|---|---|
@@ -534,7 +534,7 @@ Scoring the mode separately turns "looks fine" into a visible failure.
 
 **The everyday analogy:** airline pilots practise engine fires in a flight simulator. Waiting for a real fire is not a training plan. Where the analogy breaks: the simulator was built from real flight data. Your generator was built from policy documents, not customers. So it cannot imitate confusion that no document describes.
 
-Synthetic data covers what production has not asked yet. Lata's first generator was not wrong; it had **no limits**. A good generator is limited in four ways:
+Synthetic data covers what production has not asked yet. Swati's first generator was not wrong; it had **no limits**. A good generator is limited in four ways:
 
 1. **By the blueprint.** It writes for a specific box of the coverage plan ("hard, high-risk, disputes, Business card"), not "some questions about this chunk".
 2. **By persona and voice.** It writes as a specific kind of customer: a new cardholder, a small-business owner or a stressed traveller. Or someone typing on a phone with no punctuation. It is told not to use the document's words.
@@ -606,7 +606,7 @@ The twin is the valuable part. Neither chunk says what happens after the account
 
 **The everyday analogy:** a coffee-bean sorting machine removes beans with the wrong colour. A second step removes the wrong size. Then a person checks the tray. Each step is cheap, and together they give very good coffee. Where the analogy breaks: a bean sorter only removes faults. A filter that is too strict also removes the difficult, messy questions you need most. So check what the filters removed, not only what they kept.
 
-For `pulse-golden-v2`, Lata's team makes new synthetic cases with the limited generator. They make **1,200 candidates** in the boxes where real data was thin. They need 150. This is the funnel (each step keeps fewer):
+For `pulse-golden-v2`, Swati's team makes new synthetic cases with the limited generator. They make **1,200 candidates** in the boxes where real data was thin. They need 150. This is the funnel (each step keeps fewer):
 
 | Stage | Rule | Survivors |
 |---|---|---|
@@ -647,7 +647,7 @@ Some practical rules about the filters:
 - **"Over cell quota" (box is full) is not "bad".** The 261 cases removed for this reason are good spares. FinPulse keeps them in a reserve to replace cases in `v3.1`, and does not delete them.
 - **Same family judging itself.** A critic from the generator's model family is easy on its own style. Use a different family for the critic where you can, as for judges.
 
-> **Mini-challenge:** after `pulse-golden-v2` lands, the synthetic slice passes at 97% while the real slice passes at 85%. Kedar is delighted: "the synthetic questions prove the app handles rare clauses". What do you check first?
+> **Mini-challenge:** after `pulse-golden-v2` lands, the synthetic slice passes at 97% while the real slice passes at 85%. Nikhil is delighted: "the synthetic questions prove the app handles rare clauses". What do you check first?
 >
 > <details><summary>Answer</summary>
 >
@@ -681,7 +681,7 @@ Three controls built into the structure cover most of them:
 1. **Three splits (parts) for different people.**
    - The **dev split** (`pulse-dev-v3`, 300 cases) is where prompt writers work. They look at it, tune on it and take few-shot examples from it.
    - The **gate split** (`pulse-golden-v3`, 600 cases) runs in CI. Engineers see total scores and failing cases, but nobody copies from it.
-   - The **sealed split** (`pulse-sealed-v1`, 100 cases) is run monthly, only by Lata. It checks that gate scores have not slowly gone up because prompts were tuned to the gate cases (over-fitting).
+   - The **sealed split** (`pulse-sealed-v1`, 100 cases) is run monthly, only by Swati. It checks that gate scores have not slowly gone up because prompts were tuned to the gate cases (over-fitting).
 2. **A canary string.** Every golden file holds a unique marker (a GUID, a long random ID) in a data field. A CI check searches prompt files, few-shot sets, fine-tuning files and index exports for it. If the marker appears anywhere, someone copied the file.
 3. **Automatic overlap checks.** For every new prompt, few-shot set and indexed document, compare it with the gate and sealed splits. Check long n-gram overlap (for example 13-word sequences, used in some published leak studies) and embedding similarity. Anything above the threshold blocks the merge.
 
@@ -798,7 +798,7 @@ If you skip step 2, the next new release gets a free 0.8-point "improvement" tha
 
 > **Boundary check:** not changing a version does not make its labels right. It means you can **repeat** the mistakes, so you can find and fix them.
 >
-> It also conflicts with deletion. A locked time-based immutability policy does not let you delete a file before its keep period ends. So if a mined case identifies someone, you cannot remove it early. Scrub and review mined cases before you freeze them. Decide the keep period with Prashant before you lock the policy ([PII detection and redaction](#llmops-governance/h-pii-detection-and-redaction-keep-personal-data-where-it-belongs)).
+> It also conflicts with deletion. A locked time-based immutability policy does not let you delete a file before its keep period ends. So if a mined case identifies someone, you cannot remove it early. Scrub and review mined cases before you freeze them. Decide the keep period with Prakash before you lock the policy ([PII detection and redaction](#llmops-governance/h-pii-detection-and-redaction-keep-personal-data-where-it-belongs)).
 
 **Edge cases and exceptions:**
 
@@ -826,24 +826,24 @@ A good guideline has:
 The process uses people for what only people can do:
 
 1. **First draft.** For mined cases, a model drafts the required facts and expected behaviour from the policy, clearly marked as a draft. For synthetic cases, the generator's output is the draft.
-2. **Annotate.** A senior support agent from Sunil's team corrects the draft using the guideline and the source document.
-3. **Confirm.** For medium- and high-risk cases, a compliance reviewer from Prashant's team independently confirms or edits.
+2. **Annotate.** A senior support agent from Pankaj's team corrects the draft using the guideline and the source document.
+3. **Confirm.** For medium- and high-risk cases, a compliance reviewer from Prakash's team independently confirms or edits.
 4. **Overlap for agreement.** Two annotators label 15% of cases separately, so agreement can be measured.
-5. **Adjudicate** (decide disagreements). Lata settles them. When a decision shows a gap, the guideline changes.
+5. **Adjudicate** (decide disagreements). Swati settles them. When a decision shows a gap, the guideline changes.
 
 ```mermaid
 journey
   title A high-risk dispute case on its way into pulse-golden-v3
   section Draft
-    Model drafts facts from the policy: 3: Lata
-    Support agent edits against the guideline: 4: Sunil
+    Model drafts facts from the policy: 3: Swati
+    Support agent edits against the guideline: 4: Pankaj
   section Confirm
-    Compliance reviewer checks the clause: 4: Prashant
-    Second annotator labels independently: 3: Sunil
+    Compliance reviewer checks the clause: 4: Prakash
+    Second annotator labels independently: 3: Pankaj
   section Resolve
-    Disagreement on the time window wording: 2: Lata
-    Guideline updated with a new example: 4: Lata
-    Case confirmed and frozen: 5: Lata, Prashant
+    Disagreement on the time window wording: 2: Swati
+    Guideline updated with a new example: 4: Swati
+    Case confirmed and frozen: 5: Swati, Prakash
 ```
 
 *Disagreement does not mean the annotators failed. It shows where the guideline is unclear.*
@@ -915,7 +915,7 @@ A golden set is powerful but limited. Here you learn when to use it and what it 
 - **Preview tools change.** Foundry's simulators have been preview. Content Safety's groundedness detection is preview and **retires on 2027-04-30**. Do not build a long-term filter on a preview API without a backup. FinPulse's grounding filter uses the Groundedness evaluator instead.
 - **Small groups cannot carry gates.** Forty cases in one intent give a range about 17 points wide. Use per-intent numbers as warning signs, not pass or fail gates, unless the intent is large enough or the rule is "zero critical failures".
 
-> **Mini-challenge:** the HR team wants an internal assistant that answers staff questions about holiday rules. It is a three-week pilot for 40 users. They ask Lata for "a `pulse-golden-v3` of our own": 600 cases, three splits, compliance approval. What do you advise?
+> **Mini-challenge:** the HR team wants an internal assistant that answers staff questions about holiday rules. It is a three-week pilot for 40 users. They ask Swati for "a `pulse-golden-v3` of our own": 600 cases, three splits, compliance approval. What do you advise?
 >
 > <details><summary>Answer</summary>
 >
@@ -1558,7 +1558,7 @@ Named values like `{{eval-pipeline-client-id}}` keep IDs out of the policy text.
 
 ### 11. GitHub Actions: every dataset change is checked
 
-Changes to `datasets/**`, prompts or few-shot files start the leak and consistency checks. A CODEOWNERS file (a list of who must approve) makes Lata a required reviewer for `datasets/**`.
+Changes to `datasets/**`, prompts or few-shot files start the leak and consistency checks. A CODEOWNERS file (a list of who must approve) makes Swati a required reviewer for `datasets/**`.
 
 ```yaml
 # .github/workflows/golden-dataset-checks.yml

@@ -57,9 +57,9 @@ This section tells two short stories from the same week. One team gave its agent
 
 ### SwiftLaunch, Tuesday, 2:31 p.m.: the 41-file pull request
 
-SwiftLaunch rents one room above a print shop. It has six desks, one whiteboard and a wall calendar. One date on the calendar has a red circle: Leela's demo for investors, on Friday.
+SwiftLaunch rents one room above a print shop. It has six desks, one whiteboard and a wall calendar. One date on the calendar has a red circle: Sunita's demo for investors, on Friday.
 
-**Chirag Dubey** is the senior full-stack engineer (he builds both screens and servers). He has waited all week for a quiet afternoon.
+**Amit** is the senior full-stack engineer (he builds both screens and servers). He has waited all week for a quiet afternoon.
 
 The sign-in (auth) code has many small fixes from eighteen months. A new session library (code that remembers who is signed in) has waited in a branch since spring.
 
@@ -67,7 +67,7 @@ At 1:40 p.m. he starts Claude Code and types one line. He clicks "don't ask agai
 
 > refactor auth to use the new session library and clean up anything related
 
-The agent does exactly what Chirag told it to do. That is the problem.
+The agent does exactly what Amit told it to do. That is the problem.
 
 - It finds 41 files that use the old sign-in helper, and rewrites all of them.
 - It renames the session cookie (the small sign-in value in the browser) to match the new library's examples.
@@ -75,23 +75,23 @@ The agent does exactly what Chirag told it to do. That is the problem.
 - It edits the payment-webhook handler, which also used the old helper.
 - 14 snapshot tests fail (tests that compare output with a saved copy). The agent updates the saved copies until the tests pass.
 
-At 2:31 p.m., Chirag opens PR #412: **41 files changed, +3,812 −2,904 lines.** CI is green (all checks pass).
+At 2:31 p.m., Amit opens PR #412: **41 files changed, +3,812 −2,904 lines.** CI is green (all checks pass).
 
-At 3:10 p.m., **Nupur Ahuja**, the front-end engineer, comments: "I'm not reviewing this. I *can't*. Which of these 41 files is the real change?"
+At 3:10 p.m., **Pooja**, the front-end engineer, comments: "I'm not reviewing this. I *can't*. Which of these 41 files is the real change?"
 
-At 4:05 p.m., **Ojas Rawat**, who owns payments, finds his webhook handler in the diff. "Why does a sign-in clean-up touch the signature check? Did anyone test a real payment?"
+At 4:05 p.m., **Vivek**, who owns payments, finds his webhook handler in the diff. "Why does a sign-in clean-up touch the signature check? Did anyone test a real payment?"
 
 Nobody had. The test for that code was one of the 14 rewritten snapshots.
 
-At 4:40 p.m., **Tara Nambiar**, who owns CI/CD and Azure, sees the cookie change. (CD means automatic release of the code.)
+At 4:40 p.m., **Ritu**, who owns CI/CD and Azure, sees the cookie change. (CD means automatic release of the code.)
 
 "If we release this, every shopper on every merchant's store gets signed out in the middle of checkout."
 
-At 5:20 p.m., **Pranav Mishra**, co-founder and CTO (head of technology), reverts (undoes) the branch. He posts: "No more agent PRs until we know how to do this properly."
+At 5:20 p.m., **Vikram**, co-founder and CTO (head of technology), reverts (undoes) the branch. He posts: "No more agent PRs until we know how to do this properly."
 
-**Leela Thakur**, the CEO, replies two minutes later: "Wait. Are agents good for us or not? I told the investors we'd show how we ship 3× faster."
+**Sunita**, the CEO, replies two minutes later: "Wait. Are agents good for us or not? I told the investors we'd show how we ship 3× faster."
 
-Chirag types for a long time, then deletes most of it. "Autocomplete was helping. The agent was helping too, until it wasn't. I gave it one sentence and it changed the whole repo."
+Amit types for a long time, then deletes most of it. "Autocomplete was helping. The agent was helping too, until it wasn't. I gave it one sentence and it changed the whole repo."
 
 That is SwiftLaunch's problem in one line: **the tool was able to do the work. But it had too much freedom and too little context (background information). And nobody could trust the result.**
 
@@ -100,17 +100,17 @@ This is what happened that afternoon:
 ```mermaid
 timeline
   title Tuesday at SwiftLaunch, PR 412
-  1.40 pm : Chirag starts Claude Code and clicks don't ask again on every prompt : One line of prompt, then coffee
+  1.40 pm : Amit starts Claude Code and clicks don't ask again on every prompt : One line of prompt, then coffee
   2.31 pm : PR 412 opens with 41 files changed : CI is green
-  3.10 pm : Nupur says she can't review it
-  4.05 pm : Ojas finds his webhook handler in the diff
-  4.40 pm : Tara spots the renamed session cookie
-  5.20 pm : Pranav reverts the branch : No more agent PRs
+  3.10 pm : Pooja says she can't review it
+  4.05 pm : Vivek finds his webhook handler in the diff
+  4.40 pm : Ritu spots the renamed session cookie
+  5.20 pm : Vikram reverts the branch : No more agent PRs
 ```
 
 ### ApexBank, Wednesday, 9:10 a.m.: the CISO finds shadow AI
 
-**Shalini Bhardwaj** is the CISO (head of security). She works twelve floors up in ApexBank's operations centre. She has three reports on the table.
+**Shweta** is the CISO (head of security). She works twelve floors up in ApexBank's operations centre. She has three reports on the table.
 
 The first is from her data-loss-prevention (DLP) team. This team stops data from leaving the bank.
 
@@ -119,51 +119,51 @@ The first is from her data-loss-prevention (DLP) team. This team stops data from
 - They came from three teams: a mobile team, the card-disputes team and a data-engineering team.
 - One paste had a connection string (the address and password) for a test database. The team changed that password by 8 a.m.
 
-The second is from **Bhavna Trivedi**, the FinOps lead (she watches cloud costs). Staff in 14 cost centres claimed money back for AI subscriptions. Someone also paid an AI API invoice with a company card, for a "pilot" that nobody approved.
+The second is from **Seema**, the FinOps lead (she watches cloud costs). Staff in 14 cost centres claimed money back for AI subscriptions. Someone also paid an AI API invoice with a company card, for a "pilot" that nobody approved.
 
 "The amount doesn't worry me. What worries me is that I found it by accident."
 
-The third is a note from **Rekha Pillai**, Head of Model Risk and Compliance. (Model risk is the team that checks whether models can be trusted.)
+The third is a note from **Rekha**, Head of Model Risk and Compliance. (Model risk is the team that checks whether models can be trusted.)
 
 Two developers asked an AI assistant the same question about a rounding rule. They got two different answers. One answer went into production.
 
 "If I can't get the same output again, I can't check it. If I can't check it, it doesn't touch a regulated system."
 
-**Madhav Srinivasan**, Head of Platform Engineering, speaks first. "The report shows only the three teams that were caught. We've asked for an approved way to use AI for a year."
+**Manoj**, Head of Platform Engineering, speaks first. "The report shows only the three teams that were caught. We've asked for an approved way to use AI for a year."
 
-**Sachin Goyal**, a senior Payments developer, agrees. "These people don't want to cause harm. They really need help. The last change to transaction limits took eleven weeks and passed between four teams."
+**Karan**, a senior Payments developer, agrees. "These people don't want to cause harm. They really need help. The last change to transaction limits took eleven weeks and passed between four teams."
 
-"Then give them a tool that doesn't leak data," Shalini says. "Until then, on Friday I block every public AI website at the proxy."
+"Then give them a tool that doesn't leak data," Shweta says. "Until then, on Friday I block every public AI website at the proxy."
 
-"If you block it and give nothing else," Madhav says, "people will use their own phones. There you can't see it at all."
+"If you block it and give nothing else," Manoj says, "people will use their own phones. There you can't see it at all."
 
-**Girish Venkatesan**, the CIO (head of IT), ends the meeting. "We've hired someone for exactly this. They start Monday. I want a plan in 90 days, and ROI numbers I can show the board." (ROI means return on investment: what you gain compared with what you pay.)
+**Sandeep**, the CIO (head of IT), ends the meeting. "We've hired someone for exactly this. They start Monday. I want a plan in 90 days, and ROI numbers I can show the board." (ROI means return on investment: what you gain compared with what you pay.)
 
 ApexBank's problem in one line: **people really want AI, nobody trusts it, costs are hidden and nobody can prove anything.**
 
-### Sunday, 10:12 p.m.: a message from Pranav
+### Sunday, 10:12 p.m.: a message from Vikram
 
-You're on the sofa, reading ApexBank's 140-page guide for new staff. Your phone buzzes. Pranav has been your friend since your first week of college.
+You're on the sofa, reading ApexBank's 140-page guide for new staff. Your phone buzzes. Vikram has been your friend since your first week of college.
 
-> **Pranav:** Congrats again on the bank job. One quick question. Chirag let an agent "refactor auth". 41 files. I undid all of it. Do I ban agents? You're the AI architect now. How would you do it?
+> **Vikram:** Congrats again on the bank job. One quick question. Amit let an agent "refactor auth". 41 files. I undid all of it. Do I ban agents? You're the AI architect now. How would you do it?
 >
 > **You:** Don't ban it. Make the task smaller. Three rules this week. Write a plan before any code. One topic per PR, and a person can review it in 15 minutes. Add a CLAUDE.md file to the repo that says what "done" means. And never turn off all permission questions on a laptop that holds production secrets.
 >
-> **Pranav:** That's it?
+> **Vikram:** That's it?
 >
 > **You:** That's week one. I start at the bank tomorrow. I think I'll learn the same lesson, a hundred times bigger.
 >
-> **Pranav:** Deal. I keep asking, you keep answering. Your bank pays for the lessons. I get them free.
+> **Vikram:** Deal. I keep asking, you keep answering. Your bank pays for the lessons. I get them free.
 
-On Monday at 8:30 a.m., Shalini gives you the three reports.
+On Monday at 8:30 a.m., Shweta gives you the three reports.
 
 "Ninety days. I want an approved way to use AI. It keeps our data in Azure. It signs people in with Entra ID. It records every call and it has a budget. If not, the block stays."
 
-Madhav smiles. "Welcome to the team."
+Manoj smiles. "Welcome to the team."
 
-That is the deal for this section. In every chapter, Pranav asks how you would do something. You answer twice: once for six engineers, and once for 650.
+That is the deal for this section. In every chapter, Vikram asks how you would do something. You answer twice: once for six engineers, and once for 650.
 
-> **Aha!** This is the same problem in a small and a large company. Chirag's agent had **too much freedom and too little context**. ApexBank's developers had **no approved freedom and no managed context**, so they worked outside the bank's rules. The fix is not "ban AI" and not "allow everything". The fix is a **paved road** (an easy, approved way of working). It has clear context, limited tools, people at the risky decisions, and measurement.
+> **Aha!** This is the same problem in a small and a large company. Amit's agent had **too much freedom and too little context**. ApexBank's developers had **no approved freedom and no managed context**, so they worked outside the bank's rules. The fix is not "ban AI" and not "allow everything". The fix is a **paved road** (an easy, approved way of working). It has clear context, limited tools, people at the risky decisions, and measurement.
 
 Here is the same idea as a picture: two opposite failures with one fix.
 
@@ -188,19 +188,19 @@ flowchart LR
   a3 -->|"give an approved way"| road
 ```
 
-> **Mini-challenge:** Chirag had four mistakes: the cookie, the rate limiter, the webhook edit and the rewritten snapshots. Which ones would a good `CLAUDE.md` alone have stopped?
+> **Mini-challenge:** Amit had four mistakes: the cookie, the rate limiter, the webhook edit and the rewritten snapshots. Which ones would a good `CLAUDE.md` alone have stopped?
 
 <details><summary>Answer</summary>
 
 Two rules would probably have stopped the snapshot rewrite and the webhook edit:
 
 - "Never update snapshots to make a failing test pass."
-- "Ask Ojas before you touch payments."
+- "Ask Vivek before you touch payments."
 
 But `CLAUDE.md` is **advice, not a lock**. Some things must never happen. For those, you need controls that the model can't argue with:
 
 - permission rules and hooks (your own scripts that run before an action) that block protected paths (Chapters 4 and 9);
-- CODEOWNERS (a file that says who must approve which code), so payment changes need Ojas (Chapter 6);
+- CODEOWNERS (a file that says who must approve which code), so payment changes need Vivek (Chapter 6);
 - plan-first work, so a person reads "I'll delete the rate limiter" **before** it happens (Chapter 1).
 
 The cookie needed a person who knew the effect on the business. That is exactly where human review belongs.
@@ -219,7 +219,7 @@ Here you see the two organisations side by side. Their principles are the same, 
 | **Engineers** | 6 | About 650 |
 | **Code** | TypeScript: a Next.js front end and a Node API, on Azure Database for PostgreSQL flexible server | About 1,400 repos. C# on .NET Framework 4.8 and .NET 8+, Java, COBOL batch jobs on a mainframe (a very large old computer), Angular front ends. |
 | **Delivery** | GitHub and GitHub Actions; Azure Container Apps | Azure DevOps Boards, Repos and Pipelines. Azure landing zones (ready-made, controlled Azure setups). Hub-and-spoke network. **Build servers can't reach the internet.** |
-| **Who can say no** | Pranav, and the monthly budget | Auditors, the model risk team, change approval boards, rules on where data may be stored, and strict RBAC (access based on your role) |
+| **Who can say no** | Vikram, and the monthly budget | Auditors, the model risk team, change approval boards, rules on where data may be stored, and strict RBAC (access based on your role) |
 | **Goal for agents** | As much speed as possible, very little extra work, a fixed monthly limit on AI spend | Safe work that can be audited and measured, across the whole bank |
 | **Biggest fear** | A broken checkout at 1 a.m. | A regulator asks "who approved this change?" and nobody knows |
 
@@ -249,17 +249,17 @@ Ideas move both ways. SwiftLaunch shows how fast a pilot (small trial) can learn
 
 | Concern | SwiftLaunch | ApexBank | Chapter |
 |---|---|---|---|
-| **Choosing tools** | Pranav, in one afternoon | An architecture board, after a six-week comparison | [Ch 2](#agentic-stack) |
+| **Choosing tools** | Vikram, in one afternoon | An architecture board, after a six-week comparison | [Ch 2](#agentic-stack) |
 | **Where the model runs** | The Anthropic API, directly | Claude in Microsoft Foundry, hosted on Azure, behind an AI gateway | [Ch 2](#agentic-stack), [Ch 9](#agentic-enterprise) |
 | **Context** | One `CLAUDE.md` that the team edits | Managed, project and path-based rules across 1,400 repos. Also uses internal documents as a source. | [Ch 4](#agentic-context) |
 | **Tools** | A few MCP servers per engineer | A chosen list of MCP servers on Container Apps. The central team allows each one. | [Ch 5](#agentic-coding) |
 | **Permissions** | A shared `.claude/settings.json` | Managed settings that lock permissions, hooks and MCP servers | [Ch 9](#agentic-enterprise) |
 | **Identity and network** | GitHub accounts, API keys, the public internet | Entra ID, identities for services, Private Endpoints (private network addresses), build servers can't call out | [Ch 9](#agentic-enterprise) |
 | **Cost control** | A monthly limit and a budget for each CI run | Token limits for each team at the gateway. Costs are billed to each team's budget. | [Ch 2](#agentic-stack), [Ch 10](#agentic-change-roi) |
-| **Review capacity** | Everyone reviews. Pranav is the slowest point. | In the pilot, PRs went up about 68% and the queue reached 9 days. After the full launch, PRs went up 300% and the lead reviewer was exhausted. | [Ch 6](#agentic-testing-review), [Ch 10](#agentic-change-roi) |
+| **Review capacity** | Everyone reviews. Vikram is the slowest point. | In the pilot, PRs went up about 68% and the queue reached 9 days. After the full launch, PRs went up 300% and the lead reviewer was exhausted. | [Ch 6](#agentic-testing-review), [Ch 10](#agentic-change-roi) |
 | **Proof** | "It feels faster" | Eval suites, golden tasks (real tasks with a known good result) and DORA metrics (standard measures of delivery) for model risk | [Ch 12](#agentic-evals) |
 
-> **Small team tip:** Don't copy ApexBank's controls because they look professional. Pranav's rule: "Add a guardrail in the week we need it, not the week we read about it." There is one exception. Anything that protects money or secrets goes in on day 1. For banks: a pilot team of 20 people *is* a small team. Start there.
+> **Small team tip:** Don't copy ApexBank's controls because they look professional. Vikram's rule: "Add a guardrail in the week we need it, not the week we read about it." There is one exception. Anything that protects money or secrets goes in on day 1. For banks: a pilot team of 20 people *is* a small team. Start there.
 
 ## Meet the cast
 
@@ -271,28 +271,28 @@ Every person keeps the same role on every page. Other people appear only by role
 
 | Character | Role | What they care about |
 |---|---|---|
-| **Pranav Mishra** | Co-founder and CTO. Still writes code every day. Your college friend. | Shipping fast without an outage at 1 a.m. A fixed AI budget. Asks you "how would you do X?" |
-| **Leela Thakur** | Co-founder and CEO. Product owner. | Demos and the product plan. Writes one-line requests like "add referrals". |
-| **Chirag Dubey** | Senior full-stack engineer. First in the team to love agents. | Speed, and every new feature in the week it comes out. Sometimes gives agents too much freedom. |
-| **Nupur Ahuja** | Front-end engineer | Diffs that are easy to read. She doubts agents at first, then becomes the team's best at writing context. |
-| **Ojas Rawat** | Back-end engineer. Owns payments. | Correct handling of money: idempotency (safe to repeat), webhook signatures, refunds |
-| **Tara Nambiar** | Owns CI/CD and the Azure setup | Passing pipelines, safe secrets, Container Apps versions, the Azure bill |
-| **Uday Krishnan** | Junior engineer. Joins in month 2. | Learning fast. Agents make him useful in week one. That is both a risk and a chance. |
+| **Vikram** | Co-founder and CTO. Still writes code every day. Your college friend. | Shipping fast without an outage at 1 a.m. A fixed AI budget. Asks you "how would you do X?" |
+| **Sunita** | Co-founder and CEO. Product owner. | Demos and the product plan. Writes one-line requests like "add referrals". |
+| **Amit** | Senior full-stack engineer. First in the team to love agents. | Speed, and every new feature in the week it comes out. Sometimes gives agents too much freedom. |
+| **Pooja** | Front-end engineer | Diffs that are easy to read. She doubts agents at first, then becomes the team's best at writing context. |
+| **Vivek** | Back-end engineer. Owns payments. | Correct handling of money: idempotency (safe to repeat), webhook signatures, refunds |
+| **Ritu** | Owns CI/CD and the Azure setup | Passing pipelines, safe secrets, Container Apps versions, the Azure bill |
+| **Rohan** | Junior engineer. Joins in month 2. | Learning fast. Agents make him useful in week one. That is both a risk and a chance. |
 
 ### ApexBank
 
 | Character | Role | What they care about |
 |---|---|---|
 | **You** | The new Principal AI Engineering Architect | A controlled, measured path from shadow AI to agent-based delivery in 90 days |
-| **Girish Venkatesan** | CIO. Senior sponsor of the project. | ROI numbers he can defend to the board |
-| **Shalini Bhardwaj** | CISO | Zero trust (check every request, trust nothing by default), data protection and audit. She asks "what happens when it's hacked?" |
-| **Madhav Srinivasan** | Head of Platform Engineering and DevEx (developer experience). Your closest partner. | A paved road that developers choose because it's easier, not because they must |
-| **Rekha Pillai** | Head of Model Risk and Compliance | Proof: a list of models, checks, repeatable results, supplier contract terms |
-| **Hemant Arora** | Principal engineer, core banking (.NET Framework and COBOL) | Not breaking 20-year-old code that moves money every night ([Ch 13](#agentic-legacy)) |
-| **Deepa Natarajan** | SRE lead (keeps systems running) | Fewer alerts at 3 a.m. No agent touches production without a person ([Ch 7](#agentic-deploy-sre)). |
-| **Sachin Goyal** | Senior developer, Payments. Wants to try new tools early. | Getting his team the tools they already want, in an approved way |
-| **Alok Mathur** | Staff engineer (very senior) and lead reviewer | Code quality. Becomes exhausted by the large number of AI-written PRs ([Ch 10](#agentic-change-roi)). |
-| **Bhavna Trivedi** | FinOps lead | Token budgets, forecasts and billing each team for its use |
+| **Sandeep** | CIO. Senior sponsor of the project. | ROI numbers he can defend to the board |
+| **Shweta** | CISO | Zero trust (check every request, trust nothing by default), data protection and audit. She asks "what happens when it's hacked?" |
+| **Manoj** | Head of Platform Engineering and DevEx (developer experience). Your closest partner. | A paved road that developers choose because it's easier, not because they must |
+| **Rekha** | Head of Model Risk and Compliance | Proof: a list of models, checks, repeatable results, supplier contract terms |
+| **Arjun** | Principal engineer, core banking (.NET Framework and COBOL) | Not breaking 20-year-old code that moves money every night ([Ch 13](#agentic-legacy)) |
+| **Kiran** | SRE lead (keeps systems running) | Fewer alerts at 3 a.m. No agent touches production without a person ([Ch 7](#agentic-deploy-sre)). |
+| **Karan** | Senior developer, Payments. Wants to try new tools early. | Getting his team the tools they already want, in an approved way |
+| **Deepak** | Staff engineer (very senior) and lead reviewer | Code quality. Becomes exhausted by the large number of AI-written PRs ([Ch 10](#agentic-change-roi)). |
+| **Seema** | FinOps lead | Token budgets, forecasts and billing each team for its use |
 
 ## The crisis map
 
@@ -331,19 +331,19 @@ flowchart LR
 
 | Ch | Chapter | SwiftLaunch | ApexBank |
 |---|---|---|---|
-| 1 | [What is agentic development?](#agentic-what-is) | Chirag's agent edits 41 files. The PR is poor work that nobody can review. Autocomplete helped, but the agent broke trust. | Three teams paste code into personal AI accounts. Nobody trusts it, the token bill has no budget, and results change each time. |
+| 1 | [What is agentic development?](#agentic-what-is) | Amit's agent edits 41 files. The PR is poor work that nobody can review. Autocomplete helped, but the agent broke trust. | Three teams paste code into personal AI accounts. Nobody trusts it, the token bill has no budget, and results change each time. |
 | 2 | [Choosing your stack](#agentic-stack) | Pick a stack (set of tools) in a week with no platform team. Claude Code direct or through Foundry. Budget limits. | A six-week comparison: data in Azure, Entra sign-in, MACC billing, private networking. The scorecard and cost per PR. |
-| 3 | [Requirements and specs](#agentic-requirements) | Leela's "add referrals" ships with no cases for fraud, self-referral or refunds | A transaction-limit rule gets lost between four teams. Claude and the Azure DevOps MCP server draft the PRD, stories, Gherkin and ADRs, and point out gaps. |
+| 3 | [Requirements and specs](#agentic-requirements) | Sunita's "add referrals" ships with no cases for fraud, self-referral or refunds | A transaction-limit rule gets lost between four teams. Claude and the Azure DevOps MCP server draft the PRD, stories, Gherkin and ADRs, and point out gaps. |
 | 4 | [Context engineering](#agentic-context) | Agents keep using the old payments client. Everyone writes prompts differently. | 1,400 repos, with standards spread across wiki pages. Layered `CLAUDE.md`, skills, Foundry IQ search through MCP. |
 | 5 | [Agentic coding and MCP](#agentic-coding) | Agents that work at the same time, in git worktrees, disturb each other | Read-only Azure SQL, Boards and Monitor logs as MCP servers on Container Apps behind APIM. Planner → Coder → Reviewer with the Agent SDK. |
 | 6 | [Testing and review](#agentic-testing-review) | Made-up APIs break the build. PRs wait 2 days. | PRs wait 9 days for review. Generated tests, Claude in GitHub Actions and headless in Azure Pipelines, self-repairing CI with strict limits. |
 | 7 | [Deployment and SRE](#agentic-deploy-sre) | A bad release at 1 a.m. and nobody is on call | Very many alerts at 3 a.m. Bicep with what-if, canary checks, an on-call agent that drafts an urgent fix PR for approval. |
 | 8 | [The small-team playbook](#agentic-small-team) | Day 1 to day 30: shared `CLAUDE.md`, budget limits, training new people, a first DORA measurement | ApexBank studies the plan and learns which parts don't work for a bank |
 | 9 | [The enterprise playbook](#agentic-enterprise) | The first large customer sends a list of security questions | Zero trust: Private Endpoints, Entra ID, Key Vault, APIM as AI gateway, sandboxes, managed settings, audit, IP (ownership) and licences |
-| 10 | [Change, ROI and anti-patterns](#agentic-change-roi) | Work *feels* faster. Is it really? | PRs go up 300% after the launch and Alok is exhausted. Pushback from people, real ROI, anti-patterns (common bad habits). |
+| 10 | [Change, ROI and anti-patterns](#agentic-change-roi) | Work *feels* faster. Is it really? | PRs go up 300% after the launch and Deepak is exhausted. Pushback from people, real ROI, anti-patterns (common bad habits). |
 | 11 | [Agent security](#agentic-security) | Hidden instructions in a GitHub issue make the sorting bot post a payments test key in public | A poisoned MCP tool description, the lethal trifecta (three risks together), confused deputies (a trusted agent that is tricked), supply chain |
 | 12 | [Evaluating agents](#agentic-evals) | "Did the new `CLAUDE.md` help or hurt?" Nobody knows. | Model risk wants proof: eval suites from past PRs, golden tasks, a checked AI judge |
-| 13 | [Legacy codebases](#agentic-legacy) | A two-year-old service that nobody remembers | Hemant's 20-year-old .NET Framework core and COBOL batch jobs |
+| 13 | [Legacy codebases](#agentic-legacy) | A two-year-old service that nobody remembers | Arjun's 20-year-old .NET Framework core and COBOL batch jobs |
 
 > **Aha!** Read down ApexBank's column. Almost no crisis happens because the model is "not smart enough". The crises are about **context, permissions, identity, review capacity, proof and cost**. The model is the easy part. The system around it is the real work.
 
@@ -389,9 +389,9 @@ flowchart LR
 3. **Small PRs on GitHub**, one topic each. Anything that is not very simple gets a written plan.
 4. **GitHub Actions** tests, builds and runs a Claude review with `anthropics/claude-code-action@v1`. Each run has a budget.
 5. **Container Apps** runs web and API as revisions (saved versions). After a bad release, you can switch back in seconds.
-6. **A fixed monthly limit** on AI spend. Pranav's dashboard shows the cost of each merged PR.
+6. **A fixed monthly limit** on AI spend. Vikram's dashboard shows the cost of each merged PR.
 
-> **Small team tip:** One person can set all of this up in a week. Tara did it in four days. If your "simple setup" needs a platform team, it isn't simple.
+> **Small team tip:** One person can set all of this up in a week. Ritu did it in four days. If your "simple setup" needs a platform team, it isn't simple.
 
 ### ApexBank: zero trust by default
 
@@ -425,18 +425,18 @@ flowchart TB
   APIM -.->|"token metrics and audit logs"| MON
 ```
 
-Follow one request. Sachin asks Claude Code to draft a change to the transaction-limits service:
+Follow one request. Karan asks Claude Code to draft a change to the transaction-limits service:
 
-1. **Managed settings** go to every laptop (macOS domain `com.anthropic.claudecode`, Windows key `HKLM\SOFTWARE\Policies\ClaudeCode`). They fix the provider to Foundry and lock the permission rules. They allow only approved MCP servers and turn off bypass mode. Sachin can't change them.
-2. **Sachin signs in with Entra ID.** His laptop holds no API keys.
-3. **The request goes to Azure API Management**, the AI gateway (a checkpoint in front of the model). It checks his token and applies his team's `llm-token-limit`. It records the call and counts tokens, so Bhavna can bill the team.
+1. **Managed settings** go to every laptop (macOS domain `com.anthropic.claudecode`, Windows key `HKLM\SOFTWARE\Policies\ClaudeCode`). They fix the provider to Foundry and lock the permission rules. They allow only approved MCP servers and turn off bypass mode. Karan can't change them.
+2. **Karan signs in with Entra ID.** His laptop holds no API keys.
+3. **The request goes to Azure API Management**, the AI gateway (a checkpoint in front of the model). It checks his token and applies his team's `llm-token-limit`. It records the call and counts tokens, so Seema can bill the team.
 4. **APIM sends it over a Private Endpoint** to Claude in Microsoft Foundry. The deployment is **"Hosted on Azure"**, so prompts and outputs stay in Azure. APIM signs in with its managed identity (an identity Azure manages, with no password).
 5. **Tool calls** go to **MCP servers on Container Apps**, also behind APIM. Generated code runs in **dynamic sessions** (separate, closed test boxes), never on a shared build server.
 6. **Everything is stored in Azure Monitor**: who asked, which model, how many tokens, which tools, which approvals.
 
 ```mermaid
 sequenceDiagram
-  participant Dev as Sachin in Claude Code
+  participant Dev as Karan in Claude Code
   participant Entra as Entra ID
   participant GW as Azure API Management
   participant FDY as Claude in Microsoft Foundry
@@ -451,7 +451,7 @@ sequenceDiagram
   GW-->>Dev: response
 ```
 
-> **Watch out!** "Hosted on Azure" doesn't mean Anthropic is not involved. There are two Foundry hosting options. Under **both**, Anthropic sells and runs the model. Anthropic is also an **independent data processor** (it handles your data under its own contract). This is under Anthropic's Commercial Terms and Data Processing Addendum. Microsoft runs Foundry, the servers and the billing. It lists Claude as a "Non-Microsoft Product". So Rekha and Shalini review **Anthropic's terms as well as Microsoft's**. ApexBank uses only "Hosted on Azure" deployments, because "Hosted on Anthropic infrastructure" may process data outside Azure.
+> **Watch out!** "Hosted on Azure" doesn't mean Anthropic is not involved. There are two Foundry hosting options. Under **both**, Anthropic sells and runs the model. Anthropic is also an **independent data processor** (it handles your data under its own contract). This is under Anthropic's Commercial Terms and Data Processing Addendum. Microsoft runs Foundry, the servers and the billing. It lists Claude as a "Non-Microsoft Product". So Rekha and Shweta review **Anthropic's terms as well as Microsoft's**. ApexBank uses only "Hosted on Azure" deployments, because "Hosted on Anthropic infrastructure" may process data outside Azure.
 
 > **Enterprise tip:** Claude in Foundry has **no built-in content filtering**. If your rules need a filter, add your own. For example, use Azure AI Content Safety or the APIM `llm-content-safety` policy (check Anthropic support). Chapter 9 shows the gateway rules.
 
@@ -479,7 +479,7 @@ It stops when the goal is done, or when a limit stops it.
 | 4 · Multi-agent pipeline | Planner, coder and reviewer agents pass work to each other | Approves at fixed points: plan, merge, release | A custom flow on the Agent SDK |
 | 5 · Autonomous operations | Finds, studies and fixes problems in production by itself | Sets the rules. Checks afterwards. | Rare, and only inside strict limits |
 
-Chirag jumped from rung (ladder step) 0 to rung 3 in one afternoon, with the permissions of rung 5. Chapter 1 shows how to climb in a planned way.
+Amit jumped from rung (ladder step) 0 to rung 3 in one afternoon, with the permissions of rung 5. Chapter 1 shows how to climb in a planned way.
 
 From rung 2 upwards, every agent runs the loop described above:
 
@@ -594,7 +594,7 @@ You'll also see these boxes:
 
 You don't have to read everything in order. Pick the path that matches your job.
 
-**Path 1 · Startup CTO (Pranav's path).**
+**Path 1 · Startup CTO (Vikram's path).**
 
 - First: this page and the SwiftLaunch parts of the [evaluation matrix](#agentic-scorecard).
 - Then, for your 30-day plan: [Ch 1](#agentic-what-is), [Ch 2](#agentic-stack) and [Ch 8](#agentic-small-team).
@@ -602,7 +602,7 @@ You don't have to read everything in order. Pick the path that matches your job.
 - Before agents read public issues: [Ch 11](#agentic-security).
 - In the week a customer sends security questions: [Ch 9](#agentic-enterprise).
 
-**Path 2 · Enterprise platform team (Madhav's path).** About six weeks:
+**Path 2 · Enterprise platform team (Manoj's path).** About six weeks:
 
 | Week | Read | Produce |
 |---|---|---|
@@ -623,7 +623,7 @@ You don't have to read everything in order. Pick the path that matches your job.
 
 Keep the [cheat sheet](#agentic-scorecard) open.
 
-**Path 4 · Security, risk and compliance (Shalini's and Rekha's path).**
+**Path 4 · Security, risk and compliance (Shweta's and Rekha's path).**
 
 - First: [the two architectures](#h-the-two-target-architectures) and the data warning above.
 - Then: [Ch 11](#agentic-security) and [Ch 9](#agentic-enterprise).
@@ -693,7 +693,7 @@ The VS Code and JetBrains add-ons use the same settings files.
 
 ### 2. A starter CLAUDE.md and settings file
 
-Replace the `/init` draft with something short and exact. This is Nupur's first version for SwiftLaunch. Chapter 4 makes it better:
+Replace the `/init` draft with something short and exact. This is Pooja's first version for SwiftLaunch. Chapter 4 makes it better:
 
 ```markdown
 # SwiftLaunch: guidance for Claude
@@ -713,7 +713,7 @@ Next.js front end in apps/web, Node API in apps/api, PostgreSQL.
 - Never update snapshots or expected values to make a failing test pass.
   Explain the failure instead.
 - Payments code in apps/api/src/payments uses PaymentsClientV2 only.
-  The legacy payments client is deprecated. Ask Ojas before changing payments.
+  The legacy payments client is deprecated. Ask Vivek before changing payments.
 - Never read or print .env files, keys or tokens.
 - Before you say you're done, run tests and lint for every package you touched.
 ```
@@ -875,7 +875,7 @@ Limit model spend too:
 - on the Anthropic API, set a workspace spend limit in the Claude Console (check the current options);
 - on Foundry, spend shows in Azure Cost Management with everything else.
 
-> **Small team tip:** Tara's lab rule: every experiment gets a resource group with a tag for its owner and a delete-by date. On Friday afternoon, she deletes anything past its date.
+> **Small team tip:** Ritu's lab rule: every experiment gets a resource group with a tag for its owner and a delete-by date. On Friday afternoon, she deletes anything past its date.
 
 ## The master table of contents
 
@@ -886,7 +886,7 @@ This table lists every page with the problem that starts it.
 | [The SwiftLaunch and ApexBank story](#agentic-story) | A 41-file PR and a shadow-AI report in one week | The people, the map, both designs, the lab kit (you are here) |
 | [Evaluation matrix and cheat sheet](#agentic-scorecard) | "Which tools?" answered in a week, or in six | The weighted scorecard, a comparison plan, cost per PR, decision trees, the cheat sheet |
 | **Part 1 · Strategy and foundations** | | |
-| [Ch 1 · What is agentic development?](#agentic-what-is) | Chirag's 41 files; three teams' shadow AI | The ladder of agent freedom, the agent loop, where people belong |
+| [Ch 1 · What is agentic development?](#agentic-what-is) | Amit's 41 files; three teams' shadow AI | The ladder of agent freedom, the agent loop, where people belong |
 | [Ch 2 · Choosing and evaluating your stack](#agentic-stack) | Choose tools in a week; a six-week comparison | Claude Code, Agent SDK, Foundry or direct API; data processors; budgets |
 | **Part 2 · The agentic SDLC** | | |
 | [Ch 3 · Requirements and spec-driven development](#agentic-requirements) | "Add referrals"; a rule lost between four teams | PRDs, stories, Gherkin and ADRs with Claude and Azure Boards |
@@ -895,13 +895,13 @@ This table lists every page with the problem that starts it.
 | [Ch 6 · Testing, self-healing builds and code review](#agentic-testing-review) | Made-up APIs; a 9-day review queue | Generated tests, Claude in Actions and Azure Pipelines, self-repairing CI with limits |
 | [Ch 7 · Deployment, SRE and incident response](#agentic-deploy-sre) | A bad release at 1 a.m.; very many alerts at 3 a.m. | Bicep what-if, canary checks, an on-call agent, compared with Azure SRE Agent |
 | **Part 3 · Scaling and governance** | | |
-| [Ch 8 · The small-team playbook](#agentic-small-team) | SwiftLaunch's first 30 days | Shared settings, budget limits, training Uday, a DORA starting point |
+| [Ch 8 · The small-team playbook](#agentic-small-team) | SwiftLaunch's first 30 days | Shared settings, budget limits, training Rohan, a DORA starting point |
 | [Ch 9 · The enterprise playbook](#agentic-enterprise) | A list of security questions; zero trust for 650 engineers | Private Endpoints, Entra, APIM gateway, sandboxes, managed settings, audit |
-| [Ch 10 · Change management, ROI and anti-patterns](#agentic-change-roi) | "It feels faster"; Alok is exhausted | Tired reviewers, real ROI, a list of bad habits |
+| [Ch 10 · Change management, ROI and anti-patterns](#agentic-change-roi) | "It feels faster"; Deepak is exhausted | Tired reviewers, real ROI, a list of bad habits |
 | **Part 4 · Going deeper** | | |
 | [Ch 11 · Agent security and the threat model](#agentic-security) | An issue with hidden instructions; a poisoned MCP tool | The lethal trifecta, confused deputies, OWASP LLM Top 10, supply chain |
 | [Ch 12 · Evaluating agents and measuring quality](#agentic-evals) | "Did `CLAUDE.md` help?"; model risk wants proof | Eval suites, golden tasks, tests that catch prompt changes, checked AI judges |
-| [Ch 13 · Agents on legacy codebases](#agentic-legacy) | A forgotten service; Hemant's 20-year-old core | Understanding old code, characterisation tests, replacing old code step by step |
+| [Ch 13 · Agents on legacy codebases](#agentic-legacy) | A forgotten service; Arjun's 20-year-old core | Understanding old code, characterisation tests, replacing old code step by step |
 | **Part 5 · Interview bank** | | |
 | [Tier 1](#agentic-interview-tier1) · [Tier 2](#agentic-interview-tier2) · [Tier 3](#agentic-interview-tier3) | | Workflows, context and MCP; CI/CD, evals and rollout; platform, security, rules and cost |
 
@@ -970,7 +970,7 @@ By the end you'll be able to:
 - protect them against prompt injection;
 - prove ROI to a board.
 
-It's Monday morning. Shalini's ninety days have started. Pranav is already typing his next question. Chirag's undone PR is still in SwiftLaunch's history. Now let's find out what "agentic" should have meant. Go to [Chapter 1](#agentic-what-is).
+It's Monday morning. Shweta's ninety days have started. Vikram is already typing his next question. Amit's undone PR is still in SwiftLaunch's history. Now let's find out what "agentic" should have meant. Go to [Chapter 1](#agentic-what-is).
 
 ## Check your knowledge
 

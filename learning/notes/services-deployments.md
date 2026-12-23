@@ -51,19 +51,19 @@ A Friday release breaks payments, and going back takes a long time.
 
 **Month 34. 7 million users. Friday, 18:40.**
 
-The new checkout, **Checkout v2**, has taken six weeks to build. It is faster and supports split payments. The marketing team has already planned the announcement for Monday. Dev's team has tested it well on the web app. At 18:40, Dev clicks "Run pipeline" on the Ordering service.
+The new checkout, **Checkout v2**, has taken six weeks to build. It is faster and supports split payments. The marketing team has already planned the announcement for Monday. Amit's team has tested it well on the web app. At 18:40, Amit clicks "Run pipeline" on the Ordering service.
 
-The office is half empty. The big screen by the kitchen shows the Friday order graph going up, as it does every week at this hour. "Green everywhere," Dev says to nobody, and clicks.
+The office is half empty. The big screen by the kitchen shows the Friday order graph going up, as it does every week at this hour. "Green everywhere," Amit says to nobody, and clicks.
 
-The pipeline builds a new image, runs the tests (all pass), changes the database, and deploys the new revision (version) of Ordering to Container Apps. It uses single-revision mode: when the new revision is healthy, it gets **100% of traffic**. At 18:46 the deploy finishes. Dev posts a rocket emoji in the team channel.
+The pipeline builds a new image, runs the tests (all pass), changes the database, and deploys the new revision (version) of Ordering to Container Apps. It uses single-revision mode: when the new revision is healthy, it gets **100% of traffic**. At 18:46 the deploy finishes. Amit posts a rocket emoji in the team channel.
 
-**18:52.** Sanjana's phone buzzes. Payment failures have gone up from 0.3% to 11%. She types one line in the channel: "Dev. Are you seeing this?"
+**18:52.** Ritu's phone buzzes. Payment failures have gone up from 0.3% to 11%. She types one line in the channel: "Amit. Are you seeing this?"
 
 **18:55.** The failures page in Application Insights shows a pattern: **every** failure comes from the **Android app**. iOS and web are fine.
 
 **18:58.** They find the cause. The Android app (version 7.2, used by most Android customers) sends the payment method as `"paymentType": "CARD"`. Checkout v2 expects a new object, `"payment": { "method": "card" }`. The web and iOS apps were updated last week. The Android update is still waiting for the app store to review it.
 
-**19:01.** "Roll back!" says Maya.
+**19:01.** "Roll back!" says Meera.
 
 Then it gets worse:
 - Nobody can quickly find the old image, because it has no clear tag. The pipeline must **rebuild** the old commit: 9 minutes.
@@ -72,7 +72,7 @@ Then it gets worse:
 
 **19:31.** The rollback finishes. Android payments work again. In total, Android customers had **40 minutes** of failing payments in the busiest hour of the week. About a third of a Friday dinner rush was lost for this group, with many angry reviews.
 
-On Monday, Lakshmi books a room for the review meeting. She writes three questions on the whiteboard:
+On Monday, Anita books a room for the review meeting. She writes three questions on the whiteboard:
 1. Why did **100%** of users get the new code at once?
 2. Why did rollback take **30 minutes** instead of 30 seconds?
 3. Why couldn't the old code run against the new database?
@@ -150,7 +150,7 @@ flowchart TB
 
 | | |
 |---|---|
-| **Why / when** | Dev and test environments. Single workers that must never run twice. A planned maintenance time for a big change that does not work with the old one. |
+| **Why / when** | Amit and test environments. Single workers that must never run twice. A planned maintenance time for a big change that does not work with the old one. |
 | **Pros** | The simplest method. Never two versions at once. No extra capacity. |
 | **Cons** | Downtime on every deploy. A rollback is another full recreate. |
 | **Cost** | Lowest |
@@ -167,7 +167,7 @@ flowchart TB
 - **Stopping is not instant.** Kubernetes sends `SIGTERM` (a "please stop" signal) and waits for a set time. A pod that ignores it makes your downtime longer. See [Graceful shutdown: leaving without slamming the door](#sd-scaling/h-graceful-shutdown-leaving-without-slamming-the-door).
 - **Overlapping runs.** A job that runs past its next start time makes two copies anyway. Use a lease (a temporary lock) so only one runs.
 
-> **Mini-challenge:** Dev wants to move the payouts job to a rolling update "so it has zero downtime like everything else". What could go wrong?
+> **Mini-challenge:** Amit wants to move the payouts job to a rolling update "so it has zero downtime like everything else". What could go wrong?
 >
 > <details><summary>Answer</summary>
 >
@@ -243,7 +243,7 @@ For these few minutes, any menu request can go to either version. The maths is i
 
 - **Readiness that checks a shared system.** If every pod checks Azure SQL and SQL has a short problem, old and new pods all become "not ready" together. The deploy has then caused an outage. Never check shared systems in the liveness check.
 
-> **Mini-challenge:** Sanjana sets `maxSurge: 0` and `maxUnavailable: 0` "to be extra safe". What happens?
+> **Mini-challenge:** Ritu sets `maxSurge: 0` and `maxUnavailable: 0` "to be extra safe". What happens?
 >
 > <details><summary>Answer</summary>
 >
@@ -312,9 +312,9 @@ Switch by changing the weights from 100/0 to 0/100. DNS does not change, and Fro
 
 The example has a limit. Real kitchens have separate fridges. Blue and green almost always share one database, cache and broker. So going back to the first kitchen works only if green has not changed the shared fridge.
 
-**Worked example.** Dev deploys partner portal v5 to `staging` at 14:00. He runs swap with preview (production's settings are applied, with no partners yet), tests it quickly, and finishes the swap at 14:08. At 14:31 Spice Route Kitchen reports that the photo upload button is gone.
+**Worked example.** Amit deploys partner portal v5 to `staging` at 14:00. He runs swap with preview (production's settings are applied, with no partners yet), tests it quickly, and finishes the swap at 14:08. At 14:31 Spice Route Kitchen reports that the photo upload button is gone.
 
-Dev swaps back. By 14:32 everyone is on v4, which was still warm in the staging slot.
+Amit swaps back. By 14:32 everyone is on v4, which was still warm in the staging slot.
 
 > **Boundary check:** blue-green is a fast **switch**, not a slow one. At the swap, 100% of users move. So a bug in a rare case is found with everyone watching. Use it together with flags when you need a small blast radius.
 
@@ -473,7 +473,7 @@ SwiftBite does both. First a **canary** of Checkout v2 to prove it is safe. Then
 
 On Azure, the Istio add-on on AKS supports traffic mirroring. In API Management, a `send-one-way-request` policy can send a copy of a request to another backend without waiting for it.
 
-> **Watch out!** Shadow only requests that **just read** and are **safe to repeat**. A copy of "charge Ananya's card" sent to a shadow Payments service would really charge her twice. Shadow searches, menu reads and price calculations. Never payments, orders or notifications.
+> **Watch out!** Shadow only requests that **just read** and are **safe to repeat**. A copy of "charge Geeta's card" sent to a shadow Payments service would really charge her twice. Shadow searches, menu reads and price calculations. Never payments, orders or notifications.
 
 **The everyday example:** a trainee pilot in a simulator flies the captain's exact route at the same time. Everything is compared, and nothing moves the real plane. The example has a limit. The simulator has its own engines, but your shadow usually shares the real database. So its practice load is real load.
 
@@ -553,7 +553,7 @@ The example has a limit. A dimmer works at once. A flag changes only when each i
 **Worked example.** `CheckoutV2` is set to: `staff` on, `ios` 50%, `android` 5%.
 
 - A support agent in `staff` gets v2.
-- Ananya on Android falls in the lowest 5% of the hash (a fixed number made from her user ID and the flag name). So she gets v2 on every request and every instance.
+- Geeta on Android falls in the lowest 5% of the hash (a fixed number made from her user ID and the flag name). So she gets v2 on every request and every instance.
 - Most Android customers get v1.
 - If you set Android to 0%, she goes back to v1 at the next refresh.
 
@@ -624,7 +624,7 @@ Cars use one bridge at a time, but your code often writes to **both** columns at
 - **A new `NOT NULL` column with no default.** Old code's inserts fail. Add it as nullable or with a default, and make it stricter in the contract step.
 - **Two writes that drift apart.** One code path forgets the old column, and a rollback then reads empty values. Run a "do the columns differ?" check before you contract.
 
-> **Mini-challenge:** Promotions wants to rename `Orders.DiscountCode` to `PromoCode`. Dev suggests one `sp_rename` "because it is instant". How should it be done?
+> **Mini-challenge:** Promotions wants to rename `Orders.DiscountCode` to `PromoCode`. Amit suggests one `sp_rename` "because it is instant". How should it be done?
 >
 > <details><summary>Answer</summary>
 >
@@ -824,7 +824,7 @@ flowchart LR
 
 The example has a limit. A recipe cannot stop someone adding salt at the table. People can still change resources outside the code. That is why drift detection exists.
 
-**Worked example.** Dev's pull request raises Ordering's `maxReplicas` from 30 to 40. The what-if posted on the pull request (shortened, illustrative) shows one change that he did not make:
+**Worked example.** Amit's pull request raises Ordering's `maxReplicas` from 30 to 40. The what-if posted on the pull request (shortened, illustrative) shows one change that he did not make:
 
 ```text
 ~ Microsoft.App/containerApps/ordering
@@ -852,7 +852,7 @@ SwiftBite uses **trunk-based development**: branches that live a short time (hou
 
 | Environment | Purpose | How it's deployed |
 |---|---|---|
-| **Dev / PR environments** | One per pull request, short-lived | Automatically when the PR opens; deleted on merge (Container Apps make this cheap) |
+| **Amit / PR environments** | One per pull request, short-lived | Automatically when the PR opens; deleted on merge (Container Apps make this cheap) |
 | **Test** | Integration and contract tests against other services | Every merge to `main` |
 | **Staging** | Close to production; speed and quick tests; same Bicep, smaller sizes | Every merge, after the tests pass |
 | **Production** | Customers | Controlled: canary + automatic checks, approvals for high-risk services |
@@ -970,7 +970,7 @@ stages:
 
 **The everyday example:** airport security. Every bag goes through the same belt and scanner, whoever owns it. Nobody walks around the side because they are late.
 
-**Worked example.** Dev merges at 10:00.
+**Worked example.** Amit merges at 10:00.
 
 - By 10:07 the image `ordering:a1b2c3d` is built, tested and scanned, and the expand-only migration has run.
 - By 10:52 the new revision has passed quick tests and moved up through 10, 25, 50 and 100%.
@@ -984,7 +984,7 @@ Production runs exactly the image that was tested at 10:01. **Build once, move t
 - **Two pipelines racing.** Two merges ten minutes apart can run two canaries that reset each other's weights. Run deploys for each service one at a time, with a `concurrency:` group or an exclusive lock.
 - **Migrations run before the code.** So they must be expand steps that today's code can live with. A pipeline rule can fail the build on `DROP` outside a contract release.
 
-> **Mini-challenge:** Sanjana adds `environment: production` to the canary job. The build job still signs in, but the canary job now fails at `azure/login` with "no matching federated identity". What is wrong?
+> **Mini-challenge:** Ritu adds `environment: production` to the canary job. The build job still signs in, but the canary job now fails at `azure/login` with "no matching federated identity". What is wrong?
 >
 > <details><summary>Answer</summary>
 >
@@ -1064,7 +1064,7 @@ The DORA research programme (a long study of software delivery) found four measu
 
 **18:44.** Android payments are normal again. **About fifty** customers saw an error, tried again and succeeded. Nobody had to rebuild anything. Nobody had to write a reverse migration.
 
-**18:50.** Dev finds the bug (a currency rounding problem in the Android app's request) and opens a fix for Monday. Maya is at dinner. She learns about it from the automatic message, smiles, and goes back to her food.
+**18:50.** Amit finds the bug (a currency rounding problem in the Android app's request) and opens a fix for Monday. Meera is at dinner. She learns about it from the automatic message, smiles, and goes back to her food.
 
 Here is the same week as a timeline. Each day widens the blast radius a little, and only after the last step looked safe:
 
@@ -1077,7 +1077,7 @@ timeline
   Friday evening : Flag on for 5% of Android users : Alert fires three minutes later : Flag off for Android within 30 seconds
 ```
 
-Lakshmi's three questions, answered:
+Anita's three questions, answered:
 1. **Why did 100% get it at once?** → Now: canary revisions and targeted flags. Blast radius: 5% of one platform.
 2. **Why did rollback take 30 minutes?** → Now: flags and traffic weights. Rollback takes about a minute and is automatic.
 3. **Why could the old code not run on the new database?** → Now: expand-and-contract. The old code always can.

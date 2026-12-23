@@ -30,7 +30,7 @@ Two things go wrong on the same night.
 
 **Problem 1: the tokens run out.**
 
-- Balram checked that the system could take many more *requests*. Nobody counted the *tokens*.
+- Suresh checked that the system could take many more *requests*. Nobody counted the *tokens*.
 - Each question carries a prompt of 9,000 tokens, plus an answer of about 400.
 - At 19:05, families ask 620 questions a minute. That needs about 6.4 million tokens a minute. The limit is 3 million.
 - The provider starts to refuse calls with error 429, "too many requests".
@@ -86,8 +86,8 @@ Here's what happened in [Chapter 1](#aic-c01).
 - The team made the job smaller: time, place and menu. All other questions go to a planner.
 - Each family now has one current plan in a table called `current_fact`. A planner checks it.
 - In June, 93% of the answers were good. By October, every family of Baraat Brothers used Saarthi.
-- The busiest evening until now had 90 questions a minute. Balram said, "We can take ten times more. I counted the requests."
-- Then Urmila showed the calendar. One night has 11,000 weddings.
+- The busiest evening until now had 90 questions a minute. Suresh said, "We can take ten times more. I counted the requests."
+- Then Emma showed the calendar. One night has 11,000 weddings.
 
 ## 1 · The scene and the scale numbers
 
@@ -97,13 +97,13 @@ The night begins quietly, with a snack order.
 
 In the Hindu calendar, this is the day when the gods wake up and weddings can begin again. From the office window you can see three wedding tents and one very confused traffic policeman.
 
-Balram Chauhan has two screens, one phone (3%) and no dinner. "More traffic than ever, and the processors are at 9%," he says. "Look how calm she is."
+Suresh has two screens, one phone (3%) and no dinner. "More traffic than ever, and the processors are at 9%," he says. "Look how calm she is."
 
-"Never call a system calm," says Arundhati Sen, the head of AI safety. She's looking at the new lock on the office door. She likes it.
+"Never call a system calm," says Shweta, the head of AI safety. She's looking at the new lock on the office door. She likes it.
 
-"I'm ordering samosas," says Balram. "One plate each."
+"I'm ordering samosas," says Suresh. "One plate each."
 
-Urmila sits in the corner with a printed list of 11,000 weddings. It's as thick as a brick. Her nephew gets married tonight too. Fufa-ji is with the groom, wearing a pink turban.
+Emma sits in the corner with a printed list of 11,000 weddings. It's as thick as a brick. Her nephew gets married tonight too. Fufa-ji is with the groom, wearing a pink turban.
 
 "Every family will ask the same thing," she says. "*Where do we go, and when?*"
 
@@ -119,7 +119,7 @@ These are the numbers the team wrote down before the night.
 | Token limit of the model | 3,000,000 tokens a minute |
 | Tokens for one question | Not written down |
 
-**The business goal.** Tonight brings a quarter of Baraat Brothers' yearly income. A family that can't find its hall won't remember the flowers. Urmila needs every "where" and "when" to be answered in seconds.
+**The business goal.** Tonight brings a quarter of Baraat Brothers' yearly income. A family that can't find its hall won't remember the flowers. Emma needs every "where" and "when" to be answered in seconds.
 
 Look at the last row of the table again. The team knew the limit in tokens. It never worked out how many tokens a question needs.
 
@@ -201,7 +201,7 @@ In Chapter 1 the same number was about 8,000. It grew a little every week. No al
 
 ### The mistake
 
-Balram tested the system in October. He sent 900 short test messages in a minute, and everything stayed green. So "we can take ten times more" was a sensible thing to say.
+Suresh tested the system in October. He sent 900 short test messages in a minute, and everything stayed green. So "we can take ten times more" was a sensible thing to say.
 
 But his test messages were the word "hello", without a wedding plan. Each one used about 60 tokens. A real question uses 9,400.
 
@@ -222,7 +222,7 @@ This table shows the whole evening. "Needed" means all tokens that the questions
 | 19:46 | The family of wedding W-2210 asks for its hall. The answer goes into the cache |
 | 19:49 | The groom's brother of wedding W-4471 asks the same. He gets the hall of W-2210 |
 | 19:58 | 140 guests, a brass band and a horse arrive at the wrong gate |
-| 20:01 | A bride's father phones Urmila: "The food is ready. The bride is ready. Where's the groom?" |
+| 20:01 | A bride's father phones Emma: "The food is ready. The bride is ready. Where's the groom?" |
 | 20:03 | The cache is turned off and emptied |
 | 20:06 to 20:15 | Three calm actions (you'll see them in Phase A) |
 | 20:32 | 99% of the questions are answered again |
@@ -233,30 +233,30 @@ This table shows the whole evening. "Needed" means all tokens that the questions
 The chat room fills up fast. The samosas haven't arrived yet.
 
 ```plaintext
-19:12 Balram      429 errors everywhere. Success is 31%. Processors at 22%.
-19:13 Vaidehi     Is the provider down?
-19:13 Madhavan    Their status page is green. Let me find a marker.
-19:14 Balram      I'm adding more chat servers.
-19:16 Balram      More servers. More errors. Not what I wanted.
-19:18 Urmila      Two families called my own phone. It's 19:18. Please hurry.
-19:21 Kamlesh     Thirty lakh tokens a minute, and nobody is happy.
-19:24 Balram      Also my samosas are not confirmed. I asked three people to order.
-19:33 Madhavan    Most questions are the same! Where is it, when is it.
-19:34 Madhavan    So let's save answers and use them again. A semantic cache.
-19:35 Arundhati   And what if two families ask the same thing?
-19:35 Madhavan    That's exactly why it works!
-19:41 Madhavan    It's on. Errors are falling. 72% answered!
-19:42 Vaidehi     You're a genius. I'm telling Urmila.
-20:01 Urmila      Where. Is. The groom.
-20:02 Abhimanyu   Saarthi told him Gulmohar Garden, Gate 3.
-20:02 Urmila      His wedding is at Champa Palace!
-20:03 Arundhati   Turn off the cache. Now. Empty it too.
-20:03 Madhavan    Done.
-20:04 Urmila      Fufa-ji is calling. He says the wrong wedding has excellent paneer.
-20:05 Balram      The samosa shop is calling. They ask why we need 27 plates.
+19:12 Suresh      429 errors everywhere. Success is 31%. Processors at 22%.
+19:13 Sunita      Is the provider down?
+19:13 Vikram      Their status page is green. Let me find a marker.
+19:14 Suresh      I'm adding more chat servers.
+19:16 Suresh      More servers. More errors. Not what I wanted.
+19:18 Emma        Two families called my own phone. It's 19:18. Please hurry.
+19:21 Ashok       Thirty lakh tokens a minute, and nobody is happy.
+19:24 Suresh      Also my samosas are not confirmed. I asked three people to order.
+19:33 Vikram      Most questions are the same! Where is it, when is it.
+19:34 Vikram      So let's save answers and use them again. A semantic cache.
+19:35 Shweta      And what if two families ask the same thing?
+19:35 Vikram      That's exactly why it works!
+19:41 Vikram      It's on. Errors are falling. 72% answered!
+19:42 Sunita      You're a genius. I'm telling Emma.
+20:01 Emma        Where. Is. The groom.
+20:02 Rohan       Saarthi told him Gulmohar Garden, Gate 3.
+20:02 Emma        His wedding is at Champa Palace!
+20:03 Shweta      Turn off the cache. Now. Empty it too.
+20:03 Vikram      Done.
+20:04 Emma        Fufa-ji is calling. He says the wrong wedding has excellent paneer.
+20:05 Suresh      The samosa shop is calling. They ask why we need 27 plates.
 ```
 
-Nobody answered the last message. But Abhimanyu wrote the number 27 in his notebook.
+Nobody answered the last message. But Rohan wrote the number 27 in his notebook.
 
 ### You decide
 
@@ -282,7 +282,7 @@ The next morning, after four hours of sleep, the team follows the night step by 
 
 ### Step 1 · Which calls failed, and how?
 
-Balram groups all model calls by minute and result. This query runs on the logs in Azure Monitor (KQL is its query language).
+Suresh groups all model calls by minute and result. This query runs on the logs in Azure Monitor (KQL is its query language).
 
 ```kusto
 model_calls
@@ -330,7 +330,7 @@ There's one more fact in Microsoft's documentation. Refused calls still count to
 
 ### Step 3 · Count tokens, not requests
 
-Madhavan takes the prompt and counts each part. Then he multiplies.
+Vikram takes the prompt and counts each part. Then he multiplies.
 
 - One question: 2,200 + 2,400 + 3,000 + 1,300 + 100 + 400 = **9,400 tokens**.
 - At 19:05: 620 × 9,400 = 5.83 million tokens a minute.
@@ -352,7 +352,7 @@ The bars cross the line at 18:25. With a small calculation in October, the team 
 
 ### Step 4 · Follow one question through three layers
 
-Abhimanyu takes one question from 19:05 and counts its calls. He finds 27.
+Rohan takes one question from 19:05 and counts its calls. He finds 27.
 
 ```mermaid
 sequenceDiagram
@@ -379,9 +379,9 @@ sequenceDiagram
 - The numbers multiply: 3 × 3 × 3 = 27.
 - On average a question made 7.9 calls that minute (4,900 ÷ 620), because some succeeded earlier.
 
-Abhimanyu looks at his notebook. "But why did we get 27 plates of samosas?"
+Rohan looks at his notebook. "But why did we get 27 plates of samosas?"
 
-Balram thinks. "I asked three people to order. Each of them pressed the button three times. And the shop's app sends an order three times if nobody confirms."
+Suresh thinks. "I asked three people to order. Each of them pressed the button three times. And the shop's app sends an order three times if nobody confirms."
 
 Everybody turns to look at the plates. They cover two desks.
 
@@ -398,7 +398,7 @@ The album job writes sentences such as "The family smiles under yellow flowers."
 
 ### Step 6 · How did a groom get another groom's hall?
 
-Arundhati pulls the record of the 19:49 answer.
+Shweta pulls the record of the 19:49 answer.
 
 ```json
 {
@@ -445,7 +445,7 @@ The proof against it:
 
 ### Red herring: "We need more servers"
 
-Balram added 20 chat servers at 19:14. For normal web systems, that's often right.
+Suresh added 20 chat servers at 19:14. For normal web systems, that's often right.
 
 The proof against it:
 
@@ -483,13 +483,13 @@ Every quick action has a price. This table shows both sides.
 | 20:15 | Answer "where" and "when" from `current_fact` with a fixed sentence, without a model | The text is dry. No friendly words |
 | 20:20 | Other questions wait in a line. Weddings of tonight go first | Families with a wedding next week see "we'll answer tomorrow" |
 
-By 20:32, 99% of tonight's questions get an answer. The dry sentence helps the most: "Hall: Champa Palace. Gate: 1. Start: 20:00. Checked by Devki."
+By 20:32, 99% of tonight's questions get an answer. The dry sentence helps the most: "Hall: Champa Palace. Gate: 1. Start: 20:00. Checked by Geeta."
 
 Nobody complains about the missing friendly words. A family in the street wants a gate number.
 
 ### Phase B · The permanent fix
 
-The main parts are live in ten days. The rest takes five weeks. Madhavan writes "HOW MANY TOKENS?" on the whiteboard, in red. He had to ask Sulochana for the marker.
+The main parts are live in ten days. The rest takes five weeks. Vikram writes "HOW MANY TOKENS?" on the whiteboard, in red. He had to ask Swati for the marker.
 
 **1. A plan in tokens.**
 
@@ -509,7 +509,7 @@ Read both results. The first looks wonderful, and it's useless. The second would
 
 **2. A shorter prompt.**
 
-Sulochana checks each prompt part with the test set. She removes a part, runs 300 questions and compares the marks. If the marks don't change, the part goes.
+Swati checks each prompt part with the test set. She removes a part, runs 300 questions and compares the marks. If the marks don't change, the part goes.
 
 | Part | Before | After | What changed |
 |---|---|---|---|
@@ -553,9 +553,9 @@ In a replay of the big night, the questions divide like this:
 
 The small model has its own limit of 4 million tokens a minute. So the two models don't fight for the same space.
 
-> **Wait, why this?** *"We're an AI company. Why do we answer with a simple table?"* asks Vaidehi.
+> **Wait, why this?** *"We're an AI company. Why do we answer with a simple table?"* asks Sunita.
 >
-> **Reasons and costs**, from Abhimanyu:
+> **Reasons and costs**, from Rohan:
 > - **It's always right when the table is right.** A model can mix up two halls. A lookup can't.
 > - **It's fast and nearly free.** It takes 40 milliseconds, and it works even if all models are down.
 > - **It keeps tokens for the hard questions.** 38% fewer model calls on the worst night.
@@ -595,7 +595,7 @@ At the gateway, this scope separates the cache. In Azure API Management, the pol
 ```
 
 - `vary-by` splits the store. An answer from one scope can never appear in another.
-- `plan_version` is in the key too. When Devki changes the menu, the old answer can't be found any more.
+- `plan_version` is in the key too. When Geeta changes the menu, the old answer can't be found any more.
 - Requests without a scope skip this policy.
 
 The proof check now runs *after* the cache as well. A stored answer must pass the same guard as a new one.
@@ -702,7 +702,7 @@ In December the team replays the big night, with 45% more traffic. It also adds 
 | Answers from the wrong wedding | 1,021 in 22 minutes | 0 of 20,000 twin questions |
 | Cost for each question (illustrative) | ₹1.41 | ₹0.10 |
 
-Balram watches the replay with one plate of samosas. He ordered it himself, once, and then he waited.
+Suresh watches the replay with one plate of samosas. He ordered it himself, once, and then he waited.
 
 ## 6 · Wait, why this? Rapid-fire questions
 
@@ -710,7 +710,7 @@ The team asks why it chose these fixes and not simpler ones.
 
 ### Q1. Why not keep the cache for all questions and make the match stricter?
 
-*Madhavan asks this. It was his idea, and it did cut the errors.*
+*Vikram asks this. It was his idea, and it did cut the errors.*
 
 **Short answer:** The two questions were identical. No match setting can separate them.
 
@@ -722,7 +722,7 @@ A shared cache with only a match setting is fine when every answer is public and
 
 ### Q2. Why do we retry in only one place? More tries give more chances.
 
-*Abhimanyu asks "but why?" and points at the samosas.*
+*Rohan asks "but why?" and points at the samosas.*
 
 **Short answer:** Because tries multiply. Three layers with three tries are 27 calls, not nine.
 
@@ -734,23 +734,23 @@ Retry in the phone is better for sending the question itself over a weak network
 
 ### Q3. Why don't we rent provisioned capacity all year?
 
-*Kamlesh asks this. He likes a bill that's the same each month.*
+*Ashok asks this. He likes a bill that's the same each month.*
 
 **Short answer:** We'd use about 5% of it. It pays off only above about 25%.
 
 The story's numbers: a block of 1 million tokens a minute costs ₹6 lakh a month. Used all day, it could handle 43.2 billion tokens. We need about 2.2 billion. With pay-as-you-go, our tokens cost about ₹1.2 lakh.
 
-So the team pays as it goes, and rents a block by the hour for the three biggest nights. Eight hours cost ₹20,000. Kamlesh calls it "insurance with a clock".
+So the team pays as it goes, and rents a block by the hour for the three biggest nights. Eight hours cost ₹20,000. Ashok calls it "insurance with a clock".
 
 All-year capacity is better when traffic is steady and high, or when every answer must have the same speed. A call centre that's busy all day is a good example.
 
 ### Q4. Why not send everything to the small model and save more?
 
-*Vaidehi asks this. She saw the price list.*
+*Sunita asks this. She saw the price list.*
 
 **Short answer:** It fails on the questions where families need help the most.
 
-Sulochana tested it. On easy questions, the small model gets 93% good answers, the same as the large one. On long, mixed questions it gets 74%, and the large model gets 91%. Those are the questions where somebody is worried.
+Swati tested it. On easy questions, the small model gets 93% good answers, the same as the large one. On long, mixed questions it gets 74%, and the large model gets 91%. Those are the questions where somebody is worried.
 
 The router costs something: one small step for each question, and a test set for each path. A mistake in the router also sends hard questions to the wrong place.
 
@@ -760,7 +760,7 @@ One small model for everything is better when all questions are of one simple ki
 
 *Dear diary,*
 
-*Last night 240,000 people needed me. I felt very important. Then I got tired. I didn't know that I could get tired. Madhavan says it's called a limit.*
+*Last night 240,000 people needed me. I felt very important. Then I got tired. I didn't know that I could get tired. Vikram says it's called a limit.*
 
 *People asked again and again. Each time I read 18 examples about my old mistakes. That's not a nice thing to read 4,900 times a minute.*
 
@@ -776,25 +776,25 @@ One small model for everything is better when all questions are of one simple ki
 
 **The first week of January. 11:00. Saarthi Labs.**
 
-The office still smells a little of samosas. One of the 27 paper plates hangs on the wall, in a frame. Under it, Abhimanyu has written: *3 × 3 × 3*.
+The office still smells a little of samosas. One of the 27 paper plates hangs on the wall, in a frame. Under it, Rohan has written: *3 × 3 × 3*.
 
-Kamlesh Agrawal comes in with the December bill. He puts on his glasses. He always reads bills standing up.
+Ashok comes in with the December bill. He puts on his glasses. He always reads bills standing up.
 
 "Family assistant," he reads. "In November, sixteen lakh ninety-two thousand rupees. In December..." He stops. He takes off his glasses and cleans them. "One lakh twenty-one thousand."
 
-Everybody claps. Vaidehi hugs the whiteboard.
+Everybody claps. Sunita hugs the whiteboard.
 
-"Please don't clap," says Kamlesh. "I haven't finished. The total for December is eleven lakh sixty thousand."
+"Please don't clap," says Ashok. "I haven't finished. The total for December is eleven lakh sixty thousand."
 
 It gets quiet.
 
-"But the family assistant is only one lakh," says Madhavan. "What's the rest?"
+"But the family assistant is only one lakh," says Vikram. "What's the rest?"
 
-Kamlesh turns the page. Then he turns another page. He reads slowly now, like a poem in a language he doesn't know. "Flower agent. Hotel agent. Photo album. Music and band. Something called *dress-bot-final-2*..."
+Ashok turns the page. Then he turns another page. He reads slowly now, like a poem in a language he doesn't know. "Flower agent. Hotel agent. Photo album. Music and band. Something called *dress-bot-final-2*..."
 
-"Who owns those?" asks Vaidehi.
+"Who owns those?" asks Sunita.
 
-"I called every team," says Kamlesh. "This bill has fourteen lines. It has fourteen different owners." He looks up. "And four of them say it isn't theirs."
+"I called every team," says Ashok. "This bill has fourteen lines. It has fourteen different owners." He looks up. "And four of them say it isn't theirs."
 
 **→ Next: [Chapter 3 · Fourteen bots, one bill](#aic-c03)**
 
@@ -899,10 +899,10 @@ Tools that can help (check the current docs before you choose):
 
 Imagine a small post office on the day before a festival.
 
-There's one clerk, Ramdas. He can read 3,000 pages in an hour. People wait in a line and hand him letters.
+There's one clerk, Raju. He can read 3,000 pages in an hour. People wait in a line and hand him letters.
 
-- Balram says, "The line is short. We can take ten times more people." He counted people. He didn't notice that each person brings a book of 94 pages.
-- When Ramdas is busy, he says, "Please come back in eight minutes." People come back after ten seconds. And they send two cousins too.
+- Suresh says, "The line is short. We can take ten times more people." He counted people. He didn't notice that each person brings a book of 94 pages.
+- When Raju is busy, he says, "Please come back in eight minutes." People come back after ten seconds. And they send two cousins too.
 - One man in the line wants captions for his holiday photos. He came first, so he goes first.
 
 Then somebody has a clever idea. "People ask for the same thing. Let's put the answers on the wall!" The next woman asks, "Where is my parcel?" She reads the answer on the wall and goes home happily, with somebody else's parcel.
@@ -1001,7 +1001,7 @@ Small numbers in each layer look harmless. The product is what hits the model.
 
 ## Check your understanding
 
-1. **Why did Balram's test in October not find the problem?**
+1. **Why did Suresh's test in October not find the problem?**
 
 <details><summary>Answer</summary>
 

@@ -27,7 +27,7 @@
           ${d.g("box", 320, 350, `<rect x="-24" y="-48" width="48" height="48" rx="6" fill="#46586a"/>${[0, 1, 2].map((k) => `<rect data-id="f${k}" class="h" x="-19" y="${-17 - k * 13}" width="38" height="12" rx="2" fill="#ffb13d"/>`).join("")}<path d="M-14 -36h28M-14 -24h28M-14 -12h28" stroke="#2c3947" stroke-width="3"/>`, { c: "h" })}
           ${d.sign("four", 320, 182, "4 minutes", { size: 24 })}`,
         lines: [
-          { say: "At ten, the ticket sale opens. Three minutes later, Rajendra's room is very quiet.", do: (s) => { s.show("clock"); s.cam(); } },
+          { say: "At ten, the ticket sale opens. Three minutes later, Suresh's room is very quiet.", do: (s) => { s.show("clock"); s.cam(); } },
           { by: "rajendra", say: "The database is at a hundred percent. It doesn't come down.", cap: "The database is at 100%. It doesn't come down.", do: (s) => { s.show("flat"); s.cam(260, 182, 1.15); } },
           { by: "milind", say: "Listen. It took my money, and then said something went wrong.", cap: "Listen. “It took my money, and then said something went wrong.”", gap: 0.7, do: (s) => { s.show("mails", "oops"); s.cam(380, 182, 1.15); } },
           { by: "rajendra", say: "I'll give it a bigger machine.", do: (s) => { s.hide("oops"); s.cam(260, 182, 1.15); s.show("box"); s.move("box", 0, -14, 1.4); } },

@@ -59,7 +59,7 @@ The big danger is that the gateway slowly collects business rules until it becom
 
 This story shows the problem first. A phone on a weak signal has to make many calls before it can show one screen.
 
-It is Monday, 09:30. Rupali puts her phone in the middle of the meeting table, screen up, and starts a stopwatch. The event home screen shows a loading circle.
+It is Monday, 09:30. Pooja puts her phone in the middle of the meeting table, screen up, and starts a stopwatch. The event home screen shows a loading circle.
 
 Somebody coughs. Somebody checks their own phone. At eight seconds, the page finally appears.
 
@@ -67,20 +67,20 @@ Somebody coughs. Somebody checks their own phone. At eight seconds, the page fin
 
 It is **month 16**. The event page is fast now, thanks to [Chapter 5](#arch-cqrs). But three different kinds of client now need different things from MelaPass.
 
-**The phone app is slow at the festival.** **Rupali Gadre**, the mobile developer, brings her phone to the Monday meeting. She has slowed it on purpose to a weak 4G signal, like a crowded festival field. She opens the event home screen for the **Holi Colour Run**.
+**The phone app is slow at the festival.** **Pooja**, the mobile developer, brings her phone to the Monday meeting. She has slowed it on purpose to a weak 4G signal, like a crowded festival field. She opens the event home screen for the **Holi Colour Run**.
 
 - It makes **six calls** to three services, some of them one after another.
 - It downloads about **180 KB** of JSON.
 - The phone uses about a third of that.
 - The screen takes **8 seconds** to appear.
 
-"The web site wants the full event document," Rupali says. "My phone wants a title, a time, four numbers and a button. I am downloading a whole book to read one postcard."
+"The web site wants the full event document," Pooja says. "My phone wants a title, a time, four numbers and a button. I am downloading a whole book to read one postcard."
 
 **The scanners almost stopped a sale.** This was at the Holi Colour Run gate opening the week before. One venue's handheld ticket scanners got a software update with a retry bug. Every failed scan was retried at once, again and again, without end.
 
 The scanners called `booking-api` directly, with an API key that had been in a config file since month 4. For twenty minutes they sent about **1,200 requests a second**. `booking-api` became slow for everyone, and an evening ticket sale for another event had trouble.
 
-**Rajendra Vaidya**, on call, had no way to slow down only that one venue. He could only block all scanners or none.
+**Suresh**, on call, had no way to slow down only that one venue. He could only block all scanners or none.
 
 **Every service is its own front door.** You write the public addresses on the whiteboard.
 
@@ -88,11 +88,11 @@ The scanners called `booking-api` directly, with an API key that had been in a c
 - Each one checks sign-in tokens in its own way. An audit (formal check) finds one endpoint that forgot to check.
 - Two weeks ago, `catalogue-api` renamed a field. Phones running a version from three months back crashed on the event page. Phones do not all update at once.
 
-**And the business wants more.** **Milind Dabholkar**, the product manager, has signed twelve new venues. Each wants to connect its own scanners and see its own sales. "I need a partner API by the summer," he says, "with keys we can give out and take back."
+**And the business wants more.** **Mohan**, the product manager, has signed twelve new venues. Each wants to connect its own scanners and see its own sales. "I need a partner API by the summer," he says, "with keys we can give out and take back."
 
-**Pournima Lele**, the junior developer, asks the first question. "Can't each service just add rate limiting and token checks properly? We would fix it five times, but at least it is fixed."
+**Neha**, the junior developer, asks the first question. "Can't each service just add rate limiting and token checks properly? We would fix it five times, but at least it is fixed."
 
-"You could," says **Sudhir Karnik**, the principal architect. "Then you would have five copies of the same security code, kept the same by five teams. And the scanners would still need to know where every service is. Think of a festival. You do not let people climb the fence anywhere they like and check wristbands at every food stall. You build one main gate."
+"You could," says **Arjun**, the principal architect. "Then you would have five copies of the same security code, kept the same by five teams. And the scanners would still need to know where every service is. Think of a festival. You do not let people climb the fence anywhere they like and check wristbands at every food stall. You build one main gate."
 
 He draws the plan:
 
@@ -102,9 +102,9 @@ He draws the plan:
 - A **partner API product** in API Management for venue scanners, with a key and a limit for each venue.
 - Every service behind them becomes **internal**, with no public address at all.
 
-**Ganesh Mirajkar**, the lead developer, has one worry. "Doesn't that put one box in front of everything? If it breaks, everything breaks."
+**Amit**, the lead developer, has one worry. "Doesn't that put one box in front of everything? If it breaks, everything breaks."
 
-"Yes," Sudhir says. "So we run it with more than one unit, keep it small and simple, and never put business rules in it. A front door should be boring. The day it becomes clever is the day it becomes our next monolith."
+"Yes," Arjun says. "So we run it with more than one unit, keep it small and simple, and never put business rules in it. A front door should be boring. The day it becomes clever is the day it becomes our next monolith."
 
 Here is the before and after:
 
@@ -138,7 +138,7 @@ flowchart LR
 
 This chapter covers two patterns that work together. The **API gateway** is the shared front door. The **backend-for-frontend** is the helper for each app, behind that door.
 
-> **Mini-challenge:** before you read on, make a guess. In Rupali's 8 seconds on a festival field, what costs more: making six calls, or downloading 180 KB?
+> **Mini-challenge:** before you read on, make a guess. In Pooja's 8 seconds on a festival field, what costs more: making six calls, or downloading 180 KB?
 
 <details><summary>Answer</summary>
 
@@ -213,7 +213,7 @@ What the gateway must **not** do is just as important. It does not decide prices
 
 ### API gateway: How It Works (The Flow)
 
-Follow one request from Rupali's phone: "show me the home screen for the Holi Colour Run".
+Follow one request from Pooja's phone: "show me the home screen for the Holi Colour Run".
 
 1. **The phone sends an HTTPS request** to `https://api.melapass.example/mobile/v1/events/holi-colour-run/home`. The fan's sign-in token is in the `Authorization` header. DNS (the internet's address book) sends it to the nearest **Azure Front Door** point of presence (an edge location). Microsoft runs it, close to the fan.
 2. **Front Door** completes the TLS handshake (sets up the secure connection) close to the fan. It runs its **web application firewall (WAF)** rules to block known attacks. Then it sends the request to **API Management** over Microsoft's network. It adds a header, `X-Azure-FDID`, holding the ID of MelaPass's Front Door profile.
@@ -321,7 +321,7 @@ So the web site gets a cookie, and `web-bff` does the token work. You will see t
 - API Management answers the extra calls with **HTTP 429 Too Many Requests** and a `Retry-After` header (how long to wait).
 - `booking-api` never sees the flood.
 - The other eleven venues, and every fan, continue as normal.
-- Rajendra gets an alert naming the venue, and Milind calls the venue's IT team.
+- Suresh gets an alert naming the venue, and Mohan calls the venue's IT team.
 
 **A backend is slow.** If `mobile-bff` takes too long, API Management stops waiting after a set time (timeout). It returns an error quickly, instead of keeping thousands of connections open. API Management backends can also have a circuit breaker rule.
 
@@ -352,7 +352,7 @@ The limit changes "one caller behaving badly" into "one caller waiting". Everybo
 - **A limit set from an average.** A limit based on a quiet Tuesday will block real traffic on the busiest day. Set it from the peak, with some extra room. Watch how often good callers get 429.
 - **Shared identity.** If many devices share one key, they share one limit. Limit by the most exact identity you have: the fan, then the device's certificate, then the venue.
 
-> **Mini-challenge:** Milind signs a stadium with 30 scanners at its main gate. At 18:00 the gates open, and each scanner reads about one ticket a second. The "Venue Partners" limit is 20 calls a second for each venue. What happens in the next ten minutes, and what would you change?
+> **Mini-challenge:** Mohan signs a stadium with 30 scanners at its main gate. At 18:00 the gates open, and each scanner reads about one ticket a second. The "Venue Partners" limit is 20 calls a second for each venue. What happens in the next ten minutes, and what would you change?
 
 <details><summary>Answer</summary>
 
@@ -452,7 +452,7 @@ API Management comes in two families. A tier is a price and feature level. The *
 
 MelaPass picked **Standard v2 with two units** for the live system, and a Developer tier instance for testing. With two units, one can fail and the front door stays up.
 
-A **unit** is a slice of capacity that you pay for even when no traffic arrives. So, unlike Functions, the gateway costs money even when it is idle. Ujwala accepted this after Sudhir compared it with "one bad scanner update stopping a Saturday sale".
+A **unit** is a slice of capacity that you pay for even when no traffic arrives. So, unlike Functions, the gateway costs money even when it is idle. Sunita accepted this after Arjun compared it with "one bad scanner update stopping a Saturday sale".
 
 > **Boundary check:** you cannot just slide from one tier to another. Moving between the classic and v2 families is more like a migration (moving to a new system) than changing a setting. Check the current docs for what can be changed in place. So choose the family with next year's networking and regions in mind.
 
@@ -568,11 +568,11 @@ Line by line:
 
 **The feature:** the **Venue Partners** API, which lets venue scanners check tickets at the gate, and the removal of every public address.
 
-**The problem.** One venue's scanner bug sent 1,200 requests a second straight to `booking-api` during the Holi Colour Run gate opening. Rajendra could only block all scanners or none. Milind had twelve more venues waiting. Three services were public, with three different ways of checking tokens.
+**The problem.** One venue's scanner bug sent 1,200 requests a second straight to `booking-api` during the Holi Colour Run gate opening. Suresh could only block all scanners or none. Mohan had twelve more venues waiting. Three services were public, with three different ways of checking tokens.
 
-**The choice.** Sudhir and you set up `afd-melapass` and `apim-melapass-prod-uks` in two weeks. Pournima did the first API import and really enjoyed it. The team made three decisions:
+**The choice.** Arjun and you set up `afd-melapass` and `apim-melapass-prod-uks` in two weeks. Neha did the first API import and really enjoyed it. The team made three decisions:
 
-- **One product per audience.** "MelaPass Apps" is for the web site and phone app. "Venue Partners" is for scanners. Each venue gets its own subscription key from the developer portal. It also gets a limit of 20 calls a second and a quota of 50,000 calls a day. Milind can now give out a key on Monday and cancel it on Tuesday, without a new release.
+- **One product per audience.** "MelaPass Apps" is for the web site and phone app. "Venue Partners" is for scanners. Each venue gets its own subscription key from the developer portal. It also gets a limit of 20 calls a second and a quota of 50,000 calls a day. Mohan can now give out a key on Monday and cancel it on Tuesday, without a new release.
 - **Services go private.** `catalogue-api`, `booking-api` and `payments-api` lost their public addresses. Their Container Apps ingress was set to internal. So they can only be reached by apps inside `cae-melapass-prod-uks`, and by API Management through the virtual network.
 - **Versions in the path.** The mobile API is published as `/mobile/v1`. A month later the event home screen changed shape, so the team published `/mobile/v2` next to it. Phones that had not updated kept calling `v1` for six months, until fewer than 2% did.
 
@@ -588,7 +588,7 @@ Line by line:
 | Extra time added by Front Door and the gateway | n/a | About 10 to 15 milliseconds per call |
 | Old app versions broken by a change | 1 crash in the last month | 0, thanks to `/v1` and `/v2` |
 
-A month later, another venue's scanners hit the same retry bug. Rajendra's phone buzzed with "Venue 7 is receiving 429s". He sent it on to Milind, who called the venue. Nothing else happened. "That," Rajendra said, "is the most boring incident I have ever had. I love it."
+A month later, another venue's scanners hit the same retry bug. Suresh's phone buzzed with "Venue 7 is receiving 429s". He sent it on to Mohan, who called the venue. Nothing else happened. "That," Suresh said, "is the most boring incident I have ever had. I love it."
 
 **Elsewhere in the industry.** Most banks that offer open-banking APIs (APIs that other companies can use) publish them through an API gateway. Each partner app has its own key, quota and version. The main banking systems are never reachable directly.
 
@@ -625,7 +625,7 @@ A month later, another venue's scanners hit the same retry bug. Rajendra's phone
 - you cannot keep it always available. A gateway with one unit is a single point of failure for everything;
 - every millisecond matters for calls between your own services. Those should talk directly inside the network, not through the public gateway.
 
-> **Mini-challenge:** Ganesh needs to put something in front of a small internal API used by three of MelaPass's own services. There are no partners, no outside callers and no versions yet. Does it go behind `apim-melapass-prod-uks`?
+> **Mini-challenge:** Amit needs to put something in front of a small internal API used by three of MelaPass's own services. There are no partners, no outside callers and no versions yet. Does it go behind `apim-melapass-prod-uks`?
 
 <details><summary>Answer</summary>
 
@@ -706,7 +706,7 @@ How does a BFF differ from the gateway?
 
 ### Backend-for-frontend: How It Works (The Flow)
 
-Here is the event home screen on Rupali's phone, after the change.
+Here is the event home screen on Pooja's phone, after the change.
 
 1. **The phone makes one call:** `GET /mobile/v1/events/holi-colour-run/home`, with the fan's token. Front Door and API Management check it, as you saw in the gateway section.
 2. **API Management routes it** to `mobile-bff`.
@@ -720,7 +720,7 @@ Here is the event home screen on Rupali's phone, after the change.
 
 ```text
  +------------------+
- | Rupali's phone   |
+ | Pooja's phone    |
  +------------------+
           | (1) one call
           v
@@ -883,7 +883,7 @@ This is also a reason to keep the BFF small: no database, no heavy work, just ca
 - **Retries that multiply.** The standard resilience handler (ready code for timeouts and retries) retries the required calls. If the app also retries the whole screen, one tap can become many back-end calls, as in the 27-call story in [Chapter 7](#arch-resilience). The optional tickets call correctly has no retries.
 - **More calls under load.** One phone call becomes three back-end calls. 25,000 fans opening the event at 10:00 means 75,000 back-end calls. That is why availability comes from Redis.
 
-> **Mini-challenge:** Rupali's next release adds a "friends going" panel, served by a new `social-api` that sometimes takes two seconds. Ganesh adds it to the event home endpoint as a fourth parallel call. What should `mobile-bff` do with it, and what happens to phones still on the previous app version?
+> **Mini-challenge:** Pooja's next release adds a "friends going" panel, served by a new `social-api` that sometimes takes two seconds. Amit adds it to the event home endpoint as a fourth parallel call. What should `mobile-bff` do with it, and what happens to phones still on the previous app version?
 
 <details><summary>Answer</summary>
 
@@ -1005,21 +1005,21 @@ What each part does:
 
 **The feature:** the event home screen in the phone app, and the matching page on the web site.
 
-**The problem.** On a weak festival signal, Rupali's event home screen made six calls, downloaded about 180 KB and took 8 seconds. The web site wanted more data on the same screen. So every change to the shared services for one client could break the other.
+**The problem.** On a weak festival signal, Pooja's event home screen made six calls, downloaded about 180 KB and took 8 seconds. The web site wanted more data on the same screen. So every change to the shared services for one client could break the other.
 
 Two weeks earlier, the web team had renamed a field for the web site and crashed older phones.
 
-**The choice.** Rupali built `mobile-bff` herself, with Ganesh working beside her on the first endpoint. Sudhir set one ownership rule: **the team that builds the app owns its BFF**. Rupali's mobile team owns `mobile-bff`, and the web team owns `web-bff`.
+**The choice.** Pooja built `mobile-bff` herself, with Amit working beside her on the first endpoint. Arjun set one ownership rule: **the team that builds the app owns its BFF**. Pooja's mobile team owns `mobile-bff`, and the web team owns `web-bff`.
 
 A screen change and its BFF change are released together, often in the same pull request. So nobody waits for another team.
 
-Pournima asked the obvious question. "Why two BFFs? Couldn't we have one, with `?client=mobile` on the URL?"
+Neha asked the obvious question. "Why two BFFs? Couldn't we have one, with `?client=mobile` on the URL?"
 
-"You could start that way," Sudhir said, "and in a year you would have a file full of `if mobile ... else ...`. Every web change would need a mobile test, and every mobile release would wait for the web team's review. Two small BFFs, each owned by the team that uses it, stay simple. The day you have three apps with exactly the same screens, join them. Until then, keep them apart."
+"You could start that way," Arjun said, "and in a year you would have a file full of `if mobile ... else ...`. Every web change would need a mobile test, and every mobile release would wait for the web team's review. Two small BFFs, each owned by the team that uses it, stay simple. The day you have three apps with exactly the same screens, join them. Until then, keep them apart."
 
-Ganesh pointed out a risk. "And the day someone puts the refund rules in `mobile-bff` because it is quicker?"
+Amit pointed out a risk. "And the day someone puts the refund rules in `mobile-bff` because it is quicker?"
 
-"Then the web site's refund rules and the phone's refund rules slowly become different, and one of them is wrong," Sudhir said. "Rules live in services. BFFs only collect and shape."
+"Then the web site's refund rules and the phone's refund rules slowly become different, and one of them is wrong," Arjun said. "Rules live in services. BFFs only collect and shape."
 
 **The result.** Illustrative numbers on a slowed-down 4G connection:
 
@@ -1032,11 +1032,11 @@ Ganesh pointed out a risk. "And the day someone puts the refund rules in `mobile
 | Older app versions broken by web changes | 1 in the last month | 0 |
 | Mobile releases waiting on another team's review | Most | None |
 
-As usual, Ujwala asked about cost. Two extra container apps cost very little, because they hold no data and shrink at night. The bigger saving was in support tickets. Complaints about "the app is slow at the festival" fell by about two-thirds over the summer.
+As usual, Sunita asked about cost. Two extra container apps cost very little, because they hold no data and shrink at night. The bigger saving was in support tickets. Complaints about "the app is slow at the festival" fell by about two-thirds over the summer.
 
 **Elsewhere in the industry.** Most video-streaming and shopping apps that run on phones, TVs and web browsers keep a separate backend for each kind of device. A TV remote, a phone screen and a laptop need very different amounts of data from the same list of items.
 
-> **Boundary check:** "the app team owns its BFF" works only if that team can run a service: releases, logs and an on-call list. Rupali's team learned this by working with Ganesh. Without that, nobody owns the BFF, and slowly everybody starts changing it.
+> **Boundary check:** "the app team owns its BFF" works only if that team can run a service: releases, logs and an on-call list. Pooja's team learned this by working with Amit. Without that, nobody owns the BFF, and slowly everybody starts changing it.
 
 **Edge cases and exceptions:**
 
@@ -1087,11 +1087,11 @@ It's tempting to add one small rule to the gateway, and then another. This secti
 > [!CAUTION]
 > Keep prices, seats and refunds out of the gateway. Those rules belong in the services.
 
-Three weeks after the new front door went live, Milind came to the daily team meeting with a request. "Loyalty members should get early-bird prices (cheaper early prices) when Diwali on the Common goes on sale again later this year. The booking team is busy until next month. Couldn't we add a policy in API Management that takes 10% off when the token says 'gold member'? It is only a few lines."
+Three weeks after the new front door went live, Mohan came to the daily team meeting with a request. "Loyalty members should get early-bird prices (cheaper early prices) when Diwali on the Common goes on sale again later this year. The booking team is busy until next month. Couldn't we add a policy in API Management that takes 10% off when the token says 'gold member'? It is only a few lines."
 
 It **was** only a few lines. That is exactly how the trap works.
 
-Sudhir explained it with the festival gate. "Imagine the stewards at the gate started selling food, checking which stage you may enter, and giving refunds for lost wristbands. Every change to the food menu would mean training the stewards again. Any steward's mistake would stop everyone getting in. And the queue at the gate would get longer every month. That is what happens when a gateway collects business rules. It becomes the same monolith we spent a year getting away from."
+Arjun explained it with the festival gate. "Imagine the stewards at the gate started selling food, checking which stage you may enter, and giving refunds for lost wristbands. Every change to the food menu would mean training the stewards again. Any steward's mistake would stop everyone getting in. And the queue at the gate would get longer every month. That is what happens when a gateway collects business rules. It becomes the same monolith we spent a year getting away from."
 
 ```text
    HEALTHY GATEWAY          GATEWAY MONOLITH
@@ -1118,7 +1118,7 @@ Those are exactly the problems that [Chapter 1](#arch-monolith-layered) describe
 
 #### The early-bird discount, both ways
 
-Here is Milind's discount built in the two places it could live (line counts are illustrative):
+Here is Mohan's discount built in the two places it could live (line counts are illustrative):
 
 | | As a gateway policy | In `booking-api` |
 |---|---|---|
@@ -1146,8 +1146,8 @@ Then there are two copies to keep the same. The booking team spent four days and
 
 **How MelaPass avoids it:**
 
-- **The gateway rule.** Gateway policies may only answer: who is calling, how often, where to send it, which version, and which headers to add or remove. Anything else needs Sudhir's review and, almost always, gets a "no".
-- **Rules in services.** The early-bird discount went into `booking-api`'s pricing code, with unit tests, a feature flag and a launch date. Once Milind explained the deadline, it took the booking team four days, not a month.
+- **The gateway rule.** Gateway policies may only answer: who is calling, how often, where to send it, which version, and which headers to add or remove. Anything else needs Arjun's review and, almost always, gets a "no".
+- **Rules in services.** The early-bird discount went into `booking-api`'s pricing code, with unit tests, a feature flag and a launch date. Once Mohan explained the deadline, it took the booking team four days, not a month.
 - **Combining in BFFs.** Any "call several services and join the results" logic lives in `web-bff` or `mobile-bff`, in C#, where it can be tested and debugged.
 - **Settings kept as code.** API Management's APIs and policies are kept in Git and released by a pipeline (automatic release steps). This approach is often called **APIOps**. Each service team owns its own API definition in its own repository. The platform team owns only the global policies.
 - **The same rule for BFFs.** A BFF can also become a small monolith, if every team adds "just one more" feature to one shared BFF. So: one BFF for each kind of client, owned by that client's team, and no business rules in any of them.
@@ -1216,7 +1216,7 @@ Routing, auth offload (checking who is calling), rate limiting, caching and vers
 
 </details>
 
-2. Pournima says: "Front Door already reads web requests and has a WAF. Why do we also need API Management?" What do you tell her?
+2. Neha says: "Front Door already reads web requests and has a WAF. Why do we also need API Management?" What do you tell her?
 
 <details><summary>Answer</summary>
 
@@ -1244,7 +1244,7 @@ The app shows the event at once and fetches the tickets a moment later. So one s
 
 </details>
 
-5. Milind asks to put an early-bird discount in an API Management policy "because it's only a few lines". What is the risk, and where should it go?
+5. Mohan asks to put an early-bird discount in an API Management policy "because it's only a few lines". What is the risk, and where should it go?
 
 <details><summary>Answer</summary>
 

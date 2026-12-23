@@ -69,7 +69,7 @@ A customer emails NexaCorp's data protection officer. She is a plumber in Leeds 
 
 This is really a subject access request (a person asking to see their data). So the time limit has already started. Under GDPR, NexaCorp has one month to answer her.
 
-The DPO forwards it to Jagdish Naidu, the CISO. Jagdish forwards it to Tanuja Rege, the Head of Data. Tanuja spends two days finding out.
+The DPO forwards it to Sanjay, the CISO. Sanjay forwards it to Nisha, the Head of Data. Nisha spends two days finding out.
 
 On Wednesday she walks into your office with a spreadsheet and closes the door.
 
@@ -81,9 +81,9 @@ You read the list. It is worse than seventeen rows.
 |---|---|---|---|---|---|
 | 1 | Claims summariser | Claims operations | Full claim files, including injury notes | A public chatbot, by copy and paste | Nobody |
 | 2 | Renewal "risk nudge" (a small push on the price) | Pricing | Claim history and payment behaviour | A notebook in a personal Azure subscription | A team lead, by word of mouth |
-| 3 | Support copilot (assistant) | Mohit's team | Ticket history with parts of card numbers | Azure OpenAI in a sandbox subscription | Mohit |
+| 3 | Support copilot (assistant) | Amit's team | Ticket history with parts of card numbers | Azure OpenAI in a sandbox subscription | Amit |
 | 4 | AI copywriter | Marketing | 40,000 customer emails and names | A SaaS tool (online software) bought on a credit card | Marketing manager |
-| 5 | Fraud signals agent | Payments | Transaction data | Microsoft Foundry, prototype | Nitin, in a Teams chat |
+| 5 | Fraud signals agent | Payments | Transaction data | Microsoft Foundry, prototype | Sandeep, in a Teams chat |
 | 6 | Underwriting assistant (helps decide cover) | Commercial lines | Business financials and owner details | Spreadsheet plus a plugin | Nobody |
 | 7–17 | Meeting bots, code assistants, a CV screener, a churn (customers leaving) model… | Various | Various | Various | Mostly nobody |
 
@@ -110,25 +110,25 @@ You spend the rest of the week following each problem back to its cause. Each on
 | AI costs hidden | £38K (illustrative) of Azure OpenAI spend last month, across 6 subscriptions | No AI platform and no chargeback (billing the team) |
 | No legal reason recorded | The marketing copywriter used customer emails for a purpose nobody told customers about | No privacy review in the path of AI work |
 
-Kamini Sarin, the CFO, notices the AI spend line before anyone else. She has been watching the cloud bill since [Chapter 6](#ea-finops). "We've just got the £400K under control," she says. "I'm not having a second one grow in the dark."
+Seema, the CFO, notices the AI spend line before anyone else. She has been watching the cloud bill since [Chapter 6](#ea-finops). "We've just got the £400K under control," she says. "I'm not having a second one grow in the dark."
 
-### The meeting with Anirudh
+### The meeting with Rajesh
 
-On Friday, Sushant Grover, the CTO, takes you and Tanuja to see Anirudh Bhalla, the CEO.
+On Friday, Vikram, the CTO, takes you and Nisha to see Rajesh, the CEO.
 
-Anirudh has read one page about the plumber's email. That is all he reads.
+Rajesh has read one page about the plumber's email. That is all he reads.
 
 "Let me be clear about two things," he says. "One: I want AI in this business. Our competitors are shipping it, and our claims team is faster because of it. Two: I do not want to read about NexaCorp in the press because a chatbot leaked an injury report. I don't want a lecture on regulation either. I want a plan by the end of the month that keeps the good pilots alive and makes the bad ones safe."
 
 Then he looks at you. "And I don't want a committee that takes nine weeks to say yes. I've heard about the last architecture team."
 
-On the way out, Jagdish stops you. "The EU AI Act," he says quietly. "The banned practices already apply. General-purpose AI rules already apply. The high-risk duties were due in August 2026, and the Digital Omnibus moved them to December 2027. Our lawyers say whether our pilots are high-risk 'depends'. I need an inventory (a full list) either way, because I can't classify what I can't see."
+On the way out, Sanjay stops you. "The EU AI Act," he says quietly. "The banned practices already apply. General-purpose AI rules already apply. The high-risk duties were due in August 2026, and the Digital Omnibus moved them to December 2027. Our lawyers say whether our pilots are high-risk 'depends'. I need an inventory (a full list) either way, because I can't classify what I can't see."
 
 You now have three jobs that pull in different directions:
 
 1. **Keep the value.** The claims summariser alone saves real hours every week.
 2. **Close the risk.** Customer data is leaving the company, and two pilots may be high-risk systems.
-3. **Don't become the bottleneck.** Gayatri Khanna, the VP Product, has already told Sushant she'll "route around anything that looks like a committee".
+3. **Don't become the bottleneck.** Divya, the VP Product, has already told Vikram she'll "route around anything that looks like a committee".
 
 > **Aha!** This is not an AI problem. It is a **data ownership** problem that AI made visible. AI just moves data faster and further than any report did. Fix ownership, classification and lineage first. Then AI governance is a thin, fast layer on top. If you skip them, every AI review becomes a long search through old systems.
 
@@ -202,13 +202,13 @@ You need four roles. The names matter less than the split:
 | **Data owner** | A business leader, for example the Head of Claims for claims data | Who may use the data, for what purpose, at what risk | Write pipelines |
 | **Data steward** (day-to-day carer) | A senior analyst or product manager in the domain | Definitions, quality rules, the catalogue entry, answering questions | Approve high-risk uses alone |
 | **Data custodian** (technical keeper) | The engineering team that runs the data store | Security, backups, how access works, the pipeline | Decide the purpose |
-| **Data governance lead** | Tanuja, with a small council of domain representatives | The shared rules: classification, contracts, retention (how long to keep), the catalogue | Own every dataset from the centre |
+| **Data governance lead** | Nisha, with a small council of domain representatives | The shared rules: classification, contracts, retention (how long to keep), the catalogue | Own every dataset from the centre |
 
 > **Watch out!** The owner must be a **business** person, not the database team. Engineers can tell you where the claims data is. Only the Head of Claims can say if it is all right to use injury notes to train a summariser. If you make IT the owner of everything, you get perfect backups and nobody who can decide about purpose.
 
 How do you get owners in practice? You do not send an email asking for volunteers. You use the [capability map from Chapter 2](#ea-capabilities).
 
-Each business capability already has one leader who answers for it. The data that capability creates belongs to that leader. In one afternoon, you and Tanuja map NexaCorp's 30 databases to 11 capabilities.
+Each business capability already has one leader who answers for it. The data that capability creates belongs to that leader. In one afternoon, you and Nisha map NexaCorp's 30 databases to 11 capabilities.
 
 You get a draft owner for 26 of them. The other four turn out to be abandoned, and two are deleted within the month.
 
@@ -325,12 +325,12 @@ This is the decision tree for NexaCorp, one question at a time:
 |---|---|---|
 | More than about 8 domains producing analytical data (data for reports)? | About 9, so only just | Go to the next question |
 | Do domains have engineers who can own a pipeline? | Payments and claims do; the other 7 don't | Hub and spoke for most domains |
-| Is there a platform team for self-service tools? | Tanuja's team runs one shared platform, not yet self-service for domains | The mesh stays a year-2 target |
+| Is there a platform team for self-service tools? | Nisha's team runs one shared platform, not yet self-service for domains | The mesh stays a year-2 target |
 
-NexaCorp has 22 engineering teams, but only about 9 real domains that produce data. Most domain teams have no data engineers. So you and Tanuja choose **hub and spoke** (a central team does the building, and domains own the data):
+NexaCorp has 22 engineering teams, but only about 9 real domains that produce data. Most domain teams have no data engineers. So you and Nisha choose **hub and spoke** (a central team does the building, and domains own the data):
 
 - **Domains own** their data products: the owner, the definitions and the contract.
-- **Tanuja's central team builds** most pipelines for now, on one shared platform.
+- **Nisha's central team builds** most pipelines for now, on one shared platform.
 - **Two mature domains**, payments and claims, publish their own products from day one, as a pilot for a future mesh.
 
 You write it as an ADR, of course. The key line in the consequences section says: *"We will revisit full domain ownership of pipelines when at least five domains have a data engineer. We are not adopting data mesh as a brand; we are adopting its ownership and contract principles."*
@@ -455,7 +455,7 @@ Two GDPR ideas apply on top of the table:
 - **Special-category data** (Article 9), such as health, ethnicity or biometrics, needs a lawful basis (legal reason) *and also* an Article 9 condition. Injury notes in claims files are health data.
 - **Criminal-offence data** (Article 10) has its own rules. Fraud investigation notes may contain it.
 
-Lineage is the family tree of data. Tanuja's team rebuilt this for the claims summariser, by hand, in three days:
+Lineage is the family tree of data. Nisha's team rebuilt this for the claims summariser, by hand, in three days:
 
 ```mermaid
 flowchart LR
@@ -477,7 +477,7 @@ This is how lineage answers the plumber's question:
 3. List the registered users of those products during her renewal period: the renewal risk nudge and the claims summariser.
 4. Search their logs for her records.
 
-Without lineage, Tanuja's team took three days to rebuild one path by hand. With lineage captured automatically, it is one catalogue query and one log search.
+Without lineage, Nisha's team took three days to rebuild one path by hand. With lineage captured automatically, it is one catalogue query and one log search.
 
 > **Boundary check:** labels and lineage are only as good as their coverage. Automatic lineage sees only supported pipelines. A copy in a notebook, or a paste into a chatbot, leaves no trace. That is exactly the top path in the diagram. So label the data, and also close the untracked ways out with DLP and the paved road.
 
@@ -571,7 +571,7 @@ With ownership, classification and contracts in place, AI governance becomes ver
 4. **Registration:** everything that goes live is in the model and agent register.
 5. **Evidence over time:** evaluations, monitoring and regular review.
 
-The intake must be **fast**. You and Sushant agree this rule with Gayatri: *a Tier 0 or Tier 1 decision within two working days, with no meeting*. If intake is slower than buying a SaaS tool with a credit card, teams will buy the SaaS tool.
+The intake must be **fast**. You and Vikram agree this rule with Divya: *a Tier 0 or Tier 1 decision within two working days, with no meeting*. If intake is slower than buying a SaaS tool with a credit card, teams will buy the SaaS tool.
 
 ```mermaid
 flowchart TB
@@ -597,7 +597,7 @@ Chest pain goes straight in. Nobody gets heart tests for a splinter, and nobody 
 
 AI ideas do not. If the desk is slow, they leave and use the public chatbot.
 
-#### Worked example: Mohit's support copilot through the door
+#### Worked example: Amit's support copilot through the door
 
 | Question on the flowchart | Answer for the support copilot | Effect |
 |---|---|---|
@@ -775,7 +775,7 @@ Quietly letting the analyst skim (read too fast) is not one of the choices.
 
 > **Boundary check:** human review does not fix a bias (unfair lean) that the person shares with the model. It does not count as real review under Article 22 if the person cannot really change the result. And it limits how much you can process. So oversight is a capacity decision, not a tick box on a form.
 
-> **Mini-challenge:** Fraud analysts accept 98% of the cases the fraud agent drafts. Nitin is delighted. Look at the agent's register entry in Template 5. What doesn't add up?
+> **Mini-challenge:** Fraud analysts accept 98% of the cases the fraud agent drafts. Sandeep is delighted. Look at the agent's register entry in Template 5. What doesn't add up?
 
 <details><summary>Answer</summary>
 
@@ -797,7 +797,7 @@ Take a sample of accepted cases and define "accept" before you celebrate.
 
 **In plain English:** evaluation evidence is a repeatable test with a pass mark set in advance. It runs every time the AI changes. The results are kept where an auditor can find them.
 
-The claims team says the summariser is "really accurate". Jagdish asks how they know. They say, "We'd notice if it wasn't."
+The claims team says the summariser is "really accurate". Sanjay asks how they know. They say, "We'd notice if it wasn't."
 
 **The everyday example:** a driving test, not your mum saying you drive well. The examiner follows a fixed route and marks agreed mistakes. One serious mistake fails you, however good the rest was.
 
@@ -843,7 +843,7 @@ Three outside references come up in every AI governance talk. Use them as **shar
 
 | Reference | What it is | How NexaCorp uses it |
 |---|---|---|
-| **ISO/IEC 42001:2023** | An international standard you can be certified against, for an **AI management system**: policies, roles, risk and impact assessment, controls across the whole AI life cycle. It has a structure like ISO/IEC 27001. | Jagdish already runs an ISO 27001 programme. So the AI management system reuses the same parts: risk register, internal audit, management review. Certification is a year-2 decision, depending on customer demand. |
+| **ISO/IEC 42001:2023** | An international standard you can be certified against, for an **AI management system**: policies, roles, risk and impact assessment, controls across the whole AI life cycle. It has a structure like ISO/IEC 27001. | Sanjay already runs an ISO 27001 programme. So the AI management system reuses the same parts: risk register, internal audit, management review. Certification is a year-2 decision, depending on customer demand. |
 | **NIST AI Risk Management Framework (AI RMF 1.0)** | A voluntary US framework with four functions: **Govern, Map, Measure, Manage**. NIST also published a Generative AI Profile in 2024. | The four functions shape the risk assessment template: map the context, measure the risks, manage them with controls, govern all of it. |
 | **EU AI Act** | An EU law with duties based on risk for providers and deployers of AI systems, and separate rules for general-purpose AI models. | The legal minimum for EU customers. The intake form marks possible high-risk systems for legal review. |
 
@@ -909,7 +909,7 @@ timeline
 >
 > **Check EUR-Lex for later amendments before you plan around either date.** Your governance should not depend on the date anyway. The inventory, the tiers and the evidence are worth having in any case. The extra time is a chance to do them well, not a reason to stop.
 
-How do you explain this to Anirudh, who reads one page? Like this:
+How do you explain this to Rajesh, who reads one page? Like this:
 
 > *"Some AI uses are banned already; we checked, and we don't do any of them. Two of our pilots, premium-finance scoring and the CV screener, may count as 'high-risk' under EU law. The rules for those were due this August, and EU law has now moved them to December 2027. Either way, we're pausing both until legal confirms, and building the evidence they'll need. Everything else carries on through a two-day approval."*
 
@@ -985,7 +985,7 @@ Why did the claims team paste files into a public chatbot? An approved model wou
 
 **The everyday example:** a road crossing placed where people already walk. Councils learn that if you put a fence across a well-used path over the grass, people climb the fence. If you put the crossing on the path, it is safe and people use it.
 
-Ankita Bhosale, Head of Platform Engineering, already owns the paved road for apps and landing zones. Together you add an **AI lane** to it:
+Ritu, Head of Platform Engineering, already owns the paved road for apps and landing zones. Together you add an **AI lane** to it:
 
 ```mermaid
 flowchart LR
@@ -1042,7 +1042,7 @@ What they **don't** get: public endpoints, API keys pasted into code, or Confide
 
 **In plain English:** measure AI cost as cost for each useful thing done, such as each claim summarised. Then you can compare it with what that thing is worth, and notice when it changes.
 
-Kamini's question from earlier needs a proper answer. AI cost behaves differently from normal cloud cost:
+Seema's question from earlier needs a proper answer. AI cost behaves differently from normal cloud cost:
 
 - It grows with **usage and prompt size**, not with servers. A longer prompt costs more on every call.
 - **Reasoning models and agents** can use many times more tokens than a simple call, and the number changes from request to request.
@@ -1052,7 +1052,7 @@ Kamini's question from earlier needs a proper answer. AI cost behaves differentl
 
 So you treat each AI use case like a product with **unit economics**: cost for each claim summarised, each support ticket drafted and each fraud case scored. The intake form asks for an estimate. The gateway measures the real number.
 
-Vandana Shetty, the FinOps lead from [Chapter 6](#ea-finops), adds an "AI" view to the showback report, per use case and per team.
+Anita, the FinOps lead from [Chapter 6](#ea-finops), adds an "AI" view to the showback report, per use case and per team.
 
 | Use case | Volume per month (illustrative) | Estimated cost per unit (illustrative) | Value per unit (illustrative) | Verdict |
 |---|---|---|---|---|
@@ -1098,13 +1098,13 @@ The data source is the **AI gateway's measurement of each call**. It counts toke
 
 **In plain English:** the operating model says who decides what, how often they meet, and what the platform does automatically. So most decisions never need a meeting.
 
-Who does what, week by week? This is the operating model you agree with Sushant, Tanuja and Jagdish. It is small on purpose.
+Who does what, week by week? This is the operating model you agree with Vikram, Nisha and Sanjay. It is small on purpose.
 
 ```mermaid
 flowchart TB
   subgraph council["Data and AI council, monthly, 60 minutes"]
-    C1["Tanuja, chair for data"]
-    C2["Jagdish, chair for AI risk"]
+    C1["Nisha, chair for data"]
+    C2["Sanjay, chair for AI risk"]
     C3["DPO, legal, EA, Platform"]
   end
   subgraph fed["Federated owners"]
@@ -1292,7 +1292,7 @@ The part for people goes in the catalogue. The part for machines lives next to t
 
 ## Summary
 - Producer: Payments domain, payments-ledger team
-- Owner: VP Engineering, Commerce (Nitin Ahluwalia), delegated to the payments data steward
+- Owner: VP Engineering, Commerce (Sandeep), delegated to the payments data steward
 - Consumers: Finance revenue reporting, Fraud signals agent, Customer 360
 - Status: Active. v2 deprecated, removal in 60 days.
 - Classification: Confidential. Card numbers are never present (PCI scope stays in the vault).
@@ -1376,7 +1376,7 @@ Keep it to one screen. Every question should change the tier or a control. If it
 
 ### Template 4 · AI risk assessment
 
-Use this one only for Tier 2 and Tier 3. Its sections follow the NIST AI RMF functions, so Jagdish's auditors know the shape. Its privacy section is also the DPIA draft.
+Use this one only for Tier 2 and Tier 3. Its sections follow the NIST AI RMF functions, so Sanjay's auditors know the shape. Its privacy section is also the DPIA draft.
 
 ```markdown
 # AI risk assessment: Claims summariser (Tier 2)
@@ -1419,7 +1419,7 @@ Use this one only for Tier 2 and Tier 3. Its sections follow the NIST AI RMF fun
 - Use-case owner: Claims operations lead
 - Data owner sign-off: Head of Claims
 - DPO sign-off: Pending
-- Security sign-off: Jagdish Naidu, CISO
+- Security sign-off: Sanjay, CISO
 - Next review: 6 months, or on any incident or model change
 ```
 
@@ -1435,7 +1435,7 @@ Use this one only for Tier 2 and Tier 3. Its sections follow the NIST AI RMF fun
 | Use case | Flag suspicious payment patterns for the fraud team |
 | Risk tier | 2 (Elevated) |
 | Owner | Payments fraud lead |
-| Accountable executive | Nitin Ahluwalia, VP Engineering, Commerce |
+| Accountable executive | Sandeep, VP Engineering, Commerce |
 | Model | Approved chat model deployment in Foundry project payments-fraud, version pinned |
 | Data products read | payments.transactions v3, customer.customer-360 (Confidential view) |
 | Tools | read_transaction_history, open_fraud_case (draft only) |
@@ -1509,10 +1509,10 @@ flowchart LR
 
 Some practical notes from NexaCorp's rollout:
 
-- **Start Purview with scanning, not by labelling everything.** Scan the 30 databases and the data lake. Look at what the classifiers (automatic detectors) find, and fix the ten biggest surprises. Tanuja's first scan found sort codes (UK bank branch numbers) in a marketing table.
-- **Use Azure Policy to make the paved road the only road.** Ankita assigns an initiative at the landing zone management group. It blocks AI resources with public network access or key-based sign-in. That alone stopped three new "sandbox" deployments in the first week.
+- **Start Purview with scanning, not by labelling everything.** Scan the 30 databases and the data lake. Look at what the classifiers (automatic detectors) find, and fix the ten biggest surprises. Nisha's first scan found sort codes (UK bank branch numbers) in a marketing table.
+- **Use Azure Policy to make the paved road the only road.** Ritu assigns an initiative at the landing zone management group. It blocks AI resources with public network access or key-based sign-in. That alone stopped three new "sandbox" deployments in the first week.
 - **Make the register come automatically.** The same platform template creates the Foundry project, the gateway route and the register entry. So the register cannot go out of date.
-- **Turn on Defender for Cloud's AI posture features** in the subscriptions that run AI. Then Jagdish sees wrong settings and suspicious prompts in the same place as his other alerts.
+- **Turn on Defender for Cloud's AI posture features** in the subscriptions that run AI. Then Sanjay sees wrong settings and suspicious prompts in the same place as his other alerts.
 
 > **Boundary check:** tools find, label and block. They do not decide. Purview can tell you a table has sort codes. Only an owner can say if marketing should have it. If you buy the whole suite without named owners, you get very detailed reports about a problem nobody is responsible for.
 
@@ -1520,7 +1520,7 @@ Some practical notes from NexaCorp's rollout:
 >
 > For built-in Foundry guardrails, see [Azure AI Playbook · Built-in guardrails in Microsoft Foundry](#azure-production/h-built-in-guardrails-in-microsoft-foundry). For governance as code in general, see [Chapter 7](#ea-governance).
 
-This is the 90-day plan you give Anirudh, on one page:
+This is the 90-day plan you give Rajesh, on one page:
 
 ```mermaid
 gantt
@@ -1578,7 +1578,7 @@ Don't ban everything, because people will then hide it.
 3. **Open a front door:** a 15-minute intake with tiers, and a two-day answer for low-risk cases.
 4. **Start the paved road**, so the safe way is the fast way.
 
-The longer version is in [Tier 3 · Q44](#ea-interview-tier3/h-q44-anirudh-the-ceo-comes-back-from-a-conference-and-says-i-want-ai-everywhere-in-this-company-by-next-quarter-how-do-you-respond) and [Q58](#ea-interview-tier3/h-q58-nexacorp-sells-to-eu-customers-and-uses-ai-in-claims-fraud-and-premium-finance-as-cto-design-the-ai-governance-programme-in-light-of-the-eu-ai-act).
+The longer version is in [Tier 3 · Q44](#ea-interview-tier3/h-q44-rajesh-the-ceo-comes-back-from-a-conference-and-says-i-want-ai-everywhere-in-this-company-by-next-quarter-how-do-you-respond) and [Q58](#ea-interview-tier3/h-q58-nexacorp-sells-to-eu-customers-and-uses-ai-in-claims-fraud-and-premium-finance-as-cto-design-the-ai-governance-programme-in-light-of-the-eu-ai-act).
 
 **Q: Should we adopt data mesh?**
 
@@ -1611,7 +1611,7 @@ It matters for three reasons. It is the only way to answer "which AI touched my 
 
 Look at the mix of tiers and the queue. If the council sees Tier 1 cases, the tiers or the platform controls are wrong. Move decisions down to data owners and the platform.
 
-Automate what a machine can check. Keep the council for Tier 3 and exceptions. The full Monday-morning redesign is in [Tier 3 · Q45](#ea-interview-tier3/h-q45-gayatri-the-vp-product-tells-the-exec-team-that-architecture-has-become-the-bottleneck-she-has-data-releases-needing-architecture-sign-off-take-11-days-longer-how-do-you-respond).
+Automate what a machine can check. Keep the council for Tier 3 and exceptions. The full Monday-morning redesign is in [Tier 3 · Q45](#ea-interview-tier3/h-q45-divya-the-vp-product-tells-the-exec-team-that-architecture-has-become-the-bottleneck-she-has-data-releases-needing-architecture-sign-off-take-11-days-longer-how-do-you-respond).
 
 ## Check your understanding
 

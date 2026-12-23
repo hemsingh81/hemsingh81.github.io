@@ -60,46 +60,46 @@ Both teams have finished a first trial and now must choose for real. Notice that
 
 ### SwiftLaunch
 
-**Week 2, Monday, 09:30.** "The redo" from Chapter 1 worked. There were six small sign-in PRs, and each was reviewed in under half an hour. Leela Thakur, the CEO, now believes in it.
+**Week 2, Monday, 09:30.** "The redo" from Chapter 1 worked. There were six small sign-in PRs, and each was reviewed in under half an hour. Sunita, the CEO, now believes in it.
 
-She gives Pranav two things: **one week** to choose a setup, and a **fixed AI budget of $1,500 a month, everything included, CI too**.
+She gives Vikram two things: **one week** to choose a setup, and a **fixed AI budget of $1,500 a month, everything included, CI too**.
 
 By 10:15 the whiteboard has nine items on it:
 - Claude Code with **Team plan seats** (a fixed price per person), or everyone with **API keys**?
-- Tara Nambiar: "We're on Azure anyway. Shouldn't we go through **Microsoft Foundry**?"
-- Chirag Dubey: "**Fable 5.2** for everything. It's the best model."
-- Ojas Rawat: "Nothing touches payments without a person. I don't care which model."
+- Ritu: "We're on Azure anyway. Shouldn't we go through **Microsoft Foundry**?"
+- Amit: "**Fable 5.2** for everything. It's the best model."
+- Vivek: "Nothing touches payments without a person. I don't care which model."
 - The **Claude Code GitHub Action** for `@claude` mentions?
 - The managed **Code Review** product?
 - The **GitHub Copilot coding agent**, which can use Claude models?
 - **Claude Managed Agents**?
 - An **MCP server** for GitHub so the agent can read issues?
 
-**Wednesday, 16:40.** Tara is checking the week's receipts when one line in the Anthropic Console (the account website) makes her stop. Chirag's test workflow runs Claude on **every push to every branch**, with no limit on turns or money.
+**Wednesday, 16:40.** Ritu is checking the week's receipts when one line in the Anthropic Console (the account website) makes her stop. Amit's test workflow runs Claude on **every push to every branch**, with no limit on turns or money.
 
 It has run 41 times since yesterday and spent **$63**. That is 4% of the month's budget in one day, on a branch nobody will merge.
 
-That evening, Pranav messages you:
+That evening, Vikram messages you:
 
-> **Pranav:** No platform team, one week, $1,500 a month. Which of these nine things do I actually need? And how do I stop a robot spending our month's budget overnight?
+> **Vikram:** No platform team, one week, $1,500 a month. Which of these nine things do I actually need? And how do I stop a robot spending our month's budget overnight?
 
 ### ApexBank
 
-**Week 3.** The approved trial (pilot) from Chapter 1 is running. 40 engineers use Claude Code with a trial Foundry resource, with strict managed settings. It goes so well that Girish Venkatesan, the CIO, wants a long-term decision. He gives you **six weeks** to bring a written decision (a memo) to the board's technology committee.
+**Week 3.** The approved trial (pilot) from Chapter 1 is running. 40 engineers use Claude Code with a trial Foundry resource, with strict managed settings. It goes so well that Sandeep, the CIO, wants a long-term decision. He gives you **six weeks** to bring a written decision (a memo) to the board's technology committee.
 
 The first meeting of the steering group has 23 people. The purchasing team brings a list of requirements with **47 rows**. Most of them can't be scored ("Solution must be enterprise-grade"). After 90 minutes, five rules that can't change appear, each with an owner:
 
-1. **Data stays in Azure.** Prompts contain code. Code sometimes contains test data that looks very like customer data. (Shalini Bhardwaj, CISO.)
-2. **Entra ID sign-in.** No shared API keys on laptops or in pipelines. (Shalini.)
-3. **MACC billing.** ApexBank has a Microsoft Azure Consumption Commitment (a promise to spend an amount on Azure). Girish wants AI spend to count towards it, not a new supplier contract. (Bhavna Trivedi, FinOps.)
-4. **Private networking.** Private Endpoints only. The Azure Pipelines build servers have **no direct internet access**. (Madhav Srinivasan, Head of Platform Engineering.)
-5. **Model-risk proof.** Fixed model versions, a validation report (a report that shows the model was checked) and proof that results are stable enough to rely on. (Rekha Pillai, Head of Model Risk and Compliance.)
+1. **Data stays in Azure.** Prompts contain code. Code sometimes contains test data that looks very like customer data. (Shweta, CISO.)
+2. **Entra ID sign-in.** No shared API keys on laptops or in pipelines. (Shweta.)
+3. **MACC billing.** ApexBank has a Microsoft Azure Consumption Commitment (a promise to spend an amount on Azure). Sandeep wants AI spend to count towards it, not a new supplier contract. (Seema, FinOps.)
+4. **Private networking.** Private Endpoints only. The Azure Pipelines build servers have **no direct internet access**. (Manoj, Head of Platform Engineering.)
+5. **Model-risk proof.** Fixed model versions, a validation report (a report that shows the model was checked) and proof that results are stable enough to rely on. (Rekha, Head of Model Risk and Compliance.)
 
 Then come the questions nobody can answer:
-- Bhavna: "What does an agent-assisted pull request **cost**? Not per token. Per PR."
+- Seema: "What does an agent-assisted pull request **cost**? Not per token. Per PR."
 - Rekha: "If we buy Claude through Azure, is Microsoft our only data processor?"
-- Madhav: "Azure DevOps is our hub. 1,400 repos aren't moving to GitHub. What works with that?"
-- Sachin Goyal, the Payments developer from the trial: "Whatever we choose, if it's slower than my phone, people will go back to their phones."
+- Manoj: "Azure DevOps is our hub. 1,400 repos aren't moving to GitHub. What works with that?"
+- Karan, the Payments developer from the trial: "Whatever we choose, if it's slower than my phone, people will go back to their phones."
 
 You have six weeks, and a room full of people who can each block one thing.
 
@@ -210,8 +210,8 @@ You can also set **effort** (how hard the model thinks): `low`, `medium`, `high`
 |---|---|---|
 | Label and summarise 12 new issues | `haiku` | Cheap, easy to check, a person reads the result anyway |
 | Add the waiting-list count endpoint | `sonnet` | Normal coding, well covered by the `api-endpoint` skill |
-| Change refund handling in `packages/pay` | `opusplan` | Ojas marks payments as critical: Opus plans, Sonnet writes |
-| Solve an 18-month-old race condition in session handling | `fable`, by name | One of Chirag's "named, hard problems", from the experiments workspace |
+| Change refund handling in `packages/pay` | `opusplan` | Vivek marks payments as critical: Opus plans, Sonnet writes |
+| Solve an 18-month-old race condition in session handling | `fable`, by name | One of Amit's "named, hard problems", from the experiments workspace |
 
 > **Check the limits:** a short name is a moving target. `sonnet` means the newest Sonnet your provider offers, so it can change without warning when a new model comes out. That is fine for SwiftLaunch. For anything you have checked and approved (ApexBank's model-risk approval), fix each short name to a deployment with the `ANTHROPIC_DEFAULT_*_MODEL` variables in the setup section.
 
@@ -251,7 +251,7 @@ This is ApexBank's choice for internal agents, because the agent, its network an
 
 So it is a reasonable option for a startup that tries background agents. It is not the default for a regulated bank.
 
-> **Check the limits:** "you host it" means you own its updates, its identity and its logs. An SDK agent on Container Apps is one more service for Deepa's on-call team. It has a managed identity to limit and a version to keep up to date. Count this work before you choose it for one small bot.
+> **Check the limits:** "you host it" means you own its updates, its identity and its logs. An SDK agent on Container Apps is one more service for Kiran's on-call team. It has a managed identity to limit and a version to keep up to date. Count this work before you choose it for one small bot.
 
 > **Enterprise tip:** Microsoft also has its own agent platform: the Foundry Agent Service and the Agent Framework, covered in [Azure agents](#azure-agents). It is a good choice for agents built around Azure OpenAI or several providers. In this course we use the Claude Agent SDK, because it shares Claude Code's permissions, hooks and `CLAUDE.md`. So your developers' safety limits and your bots' safety limits are the same code.
 
@@ -281,7 +281,7 @@ The menu looks the same, and a label on each dish says which kitchen made it. On
 
 Some words in that table need explaining:
 - **Hosted on Azure or hosted on Anthropic infrastructure.** Every Claude model in the Foundry list has one of these labels. "It's in Foundry" does **not** always mean "it's in Azure". Read the label for every deployment.
-- **Independent data processor.** Buying Claude through Azure changes **who sends you the bill**. It does not remove Anthropic from the path of your data. In **both** hosting options, Anthropic sells and runs the model. It processes data as an independent processor under its own Commercial Terms and Data Processing Addendum (DPA). So Rekha and Shalini must review **Anthropic's terms**, not only Microsoft's.
+- **Independent data processor.** Buying Claude through Azure changes **who sends you the bill**. It does not remove Anthropic from the path of your data. In **both** hosting options, Anthropic sells and runs the model. It processes data as an independent processor under its own Commercial Terms and Data Processing Addendum (DPA). So Rekha and Shweta must review **Anthropic's terms**, not only Microsoft's.
 - **CCU.** Foundry bills Claude in Claude Consumption Units through an **Azure Marketplace** subscription. You see the charges in Cost Management with everything else.
 - **MACC-eligible.** Claude on Foundry can count towards a Microsoft Azure Consumption Commitment. Check the terms of your own agreement.
 - **Global Standard or Data Zone Standard.** Global Standard can send requests to Azure capacity anywhere in the world. **Data Zone Standard** keeps processing inside one area. For Claude today that is the **US** area, for some models hosted on Azure. A US bank that wants US-only processing chooses Data Zone Standard where it is offered.
@@ -338,7 +338,7 @@ Three rows give three different results. None of them depended on how smart the 
 
 <details><summary>Answer</summary>
 
-The rule says "data stays in Azure", so yes, unless someone with authority allows a limited exception. That is the right result: Rekha and Shalini decide about sending *any* data outside Azure, not the prototype team. A sensible exception would have:
+The rule says "data stays in Azure", so yes, unless someone with authority allows a limited exception. That is the right result: Rekha and Shweta decide about sending *any* data outside Azure, not the prototype team. A sensible exception would have:
 
 - a time limit;
 - a separate subscription with made-up data only;
@@ -557,15 +557,15 @@ Work it out for 100 tried tasks.
 
 ### SwiftLaunch: a one-week decision
 
-You send Pranav a plan that fits in one week and needs no platform team.
+You send Vikram a plan that fits in one week and needs no platform team.
 
 | Day | What | Who | Output |
 |---|---|---|---|
-| **Mon** | Choose **5 golden tasks** from last month's merged PRs (a bug fix, a small feature, missing tests, a refactor, a migration). For each, write the check command (the tests from the real PR). | Pranav, Nupur | `bakeoff/tasks.json` |
-| **Tue** | Run the tasks in Claude Code with the **Anthropic API directly**, first with `sonnet`, then with `opusplan` | Chirag, Nupur | Pass or fail, minutes, tokens, cost |
-| **Wed** | Tara creates a **Foundry** resource, deploys Sonnet 5.5 and runs the same tasks again with `CLAUDE_CODE_USE_FOUNDRY=1` | Tara | The same numbers on the Foundry path |
-| **Thu** | CI: the **GitHub Action** with limits on five real PRs; a trial of the managed **Code Review** on the same PRs | Tara, Ojas | Cost per CI run; review comments worth keeping |
-| **Fri** | Score with the scorecard, decide, and write a one-page ADR (architecture decision record) | Pranav | ADR-007, "Our agent stack" |
+| **Mon** | Choose **5 golden tasks** from last month's merged PRs (a bug fix, a small feature, missing tests, a refactor, a migration). For each, write the check command (the tests from the real PR). | Vikram, Pooja | `bakeoff/tasks.json` |
+| **Tue** | Run the tasks in Claude Code with the **Anthropic API directly**, first with `sonnet`, then with `opusplan` | Amit, Pooja | Pass or fail, minutes, tokens, cost |
+| **Wed** | Ritu creates a **Foundry** resource, deploys Sonnet 5.5 and runs the same tasks again with `CLAUDE_CODE_USE_FOUNDRY=1` | Ritu | The same numbers on the Foundry path |
+| **Thu** | CI: the **GitHub Action** with limits on five real PRs; a trial of the managed **Code Review** on the same PRs | Ritu, Vivek | Cost per CI run; review comments worth keeping |
+| **Fri** | Score with the scorecard, decide, and write a one-page ADR (architecture decision record) | Vikram | ADR-007, "Our agent stack" |
 
 This is what they found (illustrative numbers from the story, not public test results):
 
@@ -582,7 +582,7 @@ This is what they found (illustrative numbers from the story, not public test re
 **The decision**, as written in ADR-007:
 - **People:** Claude Code with **Team plan seats** for the six engineers. The cost is predictable, there is an admin screen, and you get the managed Code Review on GitHub.
 - **CI and bots:** an **API key from a separate Console workspace** with its own monthly spend limit (check the current Console options), saved as a GitHub secret. Every workflow uses `--max-turns`, `--max-budget-usd` and a job timeout. It starts only on an `@claude` mention or on a schedule. Never on every push.
-- **Models:** `sonnet` by default. `opusplan` for anything Ojas marks as critical for payments. `haiku` for sorting and summaries. No Fable by default; Chirag can use it for named, hard problems.
+- **Models:** `sonnet` by default. `opusplan` for anything Vivek marks as critical for payments. `haiku` for sorting and summaries. No Fable by default; Amit can use it for named, hard problems.
 - **MCP:** the GitHub MCP server in a shared `.mcp.json`.
 - **Not now:** the Copilot coding agent (a second set of safety rules to keep), Managed Agents (no need for hosted background agents yet), an AI gateway.
 - **Way out:** moving Claude Code to Foundry takes a few environment variables. Look again when a large customer asks for processing only in Azure. (This happens in [Chapter 9](#agentic-enterprise).)
@@ -620,7 +620,7 @@ flowchart TB
 
 > 🔗 **Deep dive:** how to choose golden tasks and keep them honest over months is in [Evaluation matrix and cheat sheet — Choosing golden tasks](#agentic-scorecard/h-choosing-golden-tasks).
 
-> **Mini-challenge:** on Friday, Chirag wants Fable 5.2 as the default. He says: "It's the best model, and we're not a bank, so data location doesn't matter." What is the best answer against this? Use only the numbers in this chapter.
+> **Mini-challenge:** on Friday, Amit wants Fable 5.2 as the default. He says: "It's the best model, and we're not a bank, so data location doesn't matter." What is the best answer against this? Use only the numbers in this chapter.
 
 <details><summary>Answer</summary>
 
@@ -649,13 +649,13 @@ flowchart LR
 
 | Week | Work | Owners |
 |---|---|---|
-| **1 · Frame** | Agree the eight criteria, weights and gates. Choose **30 golden tasks** from past PRs: 10 in .NET 8, 6 in .NET Framework 4.8, 6 in Java, 6 in Angular, and 2 read-only tasks to explain COBOL. Legal and compliance read **Anthropic's Commercial Terms and DPA** as well as Microsoft's terms. Shalini draws the data path diagram and the threat model (list of attacks). | You, Rekha, Shalini, Sachin, Hemant Arora for the old-code tasks |
-| **2 · Build** | A Foundry resource in the AI network area with a **Private Endpoint** and public access off. **Data Zone Standard** deployments where offered, with fixed versions. An **APIM v2** instance with `llm-token-limit`. Your own **Azure Pipelines build servers** in that area. They can reach only the Private Endpoint and the internal package store. | Madhav's Platform team |
-| **Gate 1** | Check every possible setup, on paper and on the network, against data location, security and company rules | Shalini, Rekha |
-| **3–4 · Run** | Each setup that passed runs all 30 tasks **three times** through the test program. The 40 trial engineers do their real work with setup B and record problems. | Sachin, the trial group |
-| **5 · Analyse** | Bhavna compares the program's cost estimates with Cost Management (CCU to dollars) and works out cost per PR. Rekha measures the **difference** across the three runs. Madhav runs the developer survey. | Bhavna, Rekha, Madhav |
+| **1 · Frame** | Agree the eight criteria, weights and gates. Choose **30 golden tasks** from past PRs: 10 in .NET 8, 6 in .NET Framework 4.8, 6 in Java, 6 in Angular, and 2 read-only tasks to explain COBOL. Legal and compliance read **Anthropic's Commercial Terms and DPA** as well as Microsoft's terms. Shweta draws the data path diagram and the threat model (list of attacks). | You, Rekha, Shweta, Karan, Arjun for the old-code tasks |
+| **2 · Build** | A Foundry resource in the AI network area with a **Private Endpoint** and public access off. **Data Zone Standard** deployments where offered, with fixed versions. An **APIM v2** instance with `llm-token-limit`. Your own **Azure Pipelines build servers** in that area. They can reach only the Private Endpoint and the internal package store. | Manoj's Platform team |
+| **Gate 1** | Check every possible setup, on paper and on the network, against data location, security and company rules | Shweta, Rekha |
+| **3–4 · Run** | Each setup that passed runs all 30 tasks **three times** through the test program. The 40 trial engineers do their real work with setup B and record problems. | Karan, the trial group |
+| **5 · Analyse** | Seema compares the program's cost estimates with Cost Management (CCU to dollars) and works out cost per PR. Rekha measures the **difference** across the three runs. Manoj runs the developer survey. | Seema, Rekha, Manoj |
 | **Gate 2** | Model-risk approval: fixed versions, a validation report and the monitoring plan | Rekha |
-| **6 · Decide** | Score, write the decision memo for Girish, plan the rollout groups (waves) | You |
+| **6 · Decide** | Score, write the decision memo for Sandeep, plan the rollout groups (waves) | You |
 
 **Gate 1 results.** Several options were removed before any golden task ran, each with a written reason:
 
@@ -707,9 +707,9 @@ The review bot (E) found 61% of the problems that human reviewers had found on t
 
 What the numbers showed:
 - **The gateway cost almost nothing.** B's quality was about the same as A's, and each call took about 0.2 seconds longer. Its limits per engineer and billing data made it a clear win.
-- **`opusplan` won on hard code.** C did better almost only on the .NET Framework and Java tasks, the oldest and most tangled code. It became the default for Hemant's core banking teams.
+- **`opusplan` won on hard code.** C did better almost only on the .NET Framework and Java tasks, the oldest and most tangled code. It became the default for Arjun's core banking teams.
 - **Haiku failed the stability test.** Only 14 of 30 tasks gave stable results. Rekha's decision: fine for sorting and summaries, not approved for code changes.
-- **Cost per merged PR** came to about **$5.40** for B and **$7.10** for C, after Bhavna added review runs, stopped sessions and CI. This is small next to the engineer time that either one saved.
+- **Cost per merged PR** came to about **$5.40** for B and **$7.10** for C, after Seema added review runs, stopped sessions and CI. This is small next to the engineer time that either one saved.
 
 **A worked example: what "22 of 30 stable" means for Rekha.** Setup B passed 70% of its 90 runs. 22 of its 30 tasks gave the same result all three times. So for 8 tasks, the same prompt on the same commit sometimes passed and sometimes failed. Rekha's report turns this into a rule:
 
@@ -734,7 +734,7 @@ What the numbers showed:
 
 Default model choice: `sonnet` for most work, `opusplan` for the old core banking code, `haiku` for sorting only. Rollout in four waves of about 150 engineers. Each wave starts only if the numbers from the one before are good.
 
-> **Mini-challenge:** Madhav suggests leaving setup A out of wave 1 planning, because "nobody will ever call Foundry without the gateway". Why did A still deserve a place in the bake-off?
+> **Mini-challenge:** Manoj suggests leaving setup A out of wave 1 planning, because "nobody will ever call Foundry without the gateway". Why did A still deserve a place in the bake-off?
 
 <details><summary>Answer</summary>
 
@@ -824,7 +824,7 @@ Then add one line to the `ask` list in `.claude/settings.json` from Chapter 1. N
 
 #### 3. The GitHub Action, with budget caps
 
-This workflow runs only when someone writes `@claude` in an issue or PR comment. Only one run per issue or PR at a time, with a turn limit, a money limit and a timeout. This fixes Chirag's $63 day.
+This workflow runs only when someone writes `@claude` in an issue or PR comment. Only one run per issue or PR at a time, with a turn limit, a money limit and a timeout. This fixes Amit's $63 day.
 
 ```yaml
 # .github/workflows/claude.yml
@@ -1160,7 +1160,7 @@ What each numbered block does:
 1. `validate-azure-ad-token` rejects anything that is not an Entra token from ApexBank's tenant (the bank's Entra directory), made for Foundry.
 2. `set-variable` saves the caller's object ID (`oid`) from the token, because step 5 replaces the header.
 3. `llm-token-limit` gives each engineer a short-time limit and a monthly quota. Over the limit, the caller gets a 429 and Claude Code waits and tries later.
-4. `llm-emit-token-metric` writes token counts for each caller to Application Insights. Bhavna links callers to cost centres for billing.
+4. `llm-emit-token-metric` writes token counts for each caller to Application Insights. Seema links callers to cost centres for billing.
 5. `authentication-managed-identity` means the gateway, not the laptop, has the right to call Foundry.
 
 To send Claude Code through the gateway, point the Foundry base URL at APIM, not at Foundry:
@@ -1390,7 +1390,7 @@ if __name__ == "__main__":
 
 Notes on using it well:
 - **The JSON fields** (`total_cost_usd`, `num_turns`, `usage`, `is_error`, `session_id`) are what Claude Code's JSON output contains at the time of writing. Print one result and check before you depend on them.
-- **Cost is an estimate.** Claude Code estimates cost at list prices. On Foundry, the bill comes in CCU. So Bhavna compares the program's totals with **Cost Management** for the same period before anyone quotes a number.
+- **Cost is an estimate.** Claude Code estimates cost at list prices. On Foundry, the bill comes in CCU. So Seema compares the program's totals with **Cost Management** for the same period before anyone quotes a number.
 - **"Stable tasks"** counts tasks whose result was the same in every run (all pass or all fail). It is the simplest honest measure of non-determinism (different results each time), and it is what Rekha asked for.
 - **Keep the `session_id`.** It links each row to the chat record. That is your proof when someone asks "why did this one fail?"
 - **For SwiftLaunch**, remove the APIM setups, set `ANTHROPIC_API_KEY`, use `npm test` checks, and run five tasks twice. The same script, in one evening.

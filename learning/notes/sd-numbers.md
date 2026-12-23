@@ -51,35 +51,35 @@ This page gives you the numbers to remember, a method for estimates, and four wo
 | Replica | A second copy of data or a server |
 | Bottleneck | The one part that slows everything else |
 
-## The hook: Ira's napkin
+## The hook: Meera's napkin
 
 This story shows why a quick calculation should come before a big technical change.
 
-It is 4 p.m., two days after the launch-week failure (see [the PulseStream story](#sd-story)). The Pune office still smells of last night's pizza. The whiteboard still says "WHY 100%??" in Sid's handwriting. Anushka has agreed to go live again on Saturday. Ishaan has already told 40,000 sneaker collectors.
+It is 4 p.m., two days after the launch-week failure (see [the PulseStream story](#sd-story)). The Pune office still smells of last night's pizza. The whiteboard still says "WHY 100%??" in Amit's handwriting. Priya has agreed to go live again on Saturday. Rajesh has already told 40,000 sneaker collectors.
 
-Sid has a plan. "Let's move to Kubernetes. Let's put the database on its own group of servers. Let's add Kafka for comments and a Redis cluster for everything."
+Amit has a plan. "Let's move to Kubernetes. Let's put the database on its own group of servers. Let's add Kafka for comments and a Redis cluster for everything."
 
-Ira does not say no. She takes a paper napkin and a pen. "Before we buy anything, tell me the numbers. How many viewers on Saturday?"
+Meera does not say no. She takes a paper napkin and a pen. "Before we buy anything, tell me the numbers. How many viewers on Saturday?"
 
-"Maybe 20,000?" says Ishaan.
+"Maybe 20,000?" says Rajesh.
 
 "How often does each browser ask for new comments?"
 
-"Every second," says Sid. "That is what broke us."
+"Every second," says Amit. "That is what broke us."
 
-Ira writes: **20,000 viewers × 1 request per second = 20,000 requests per second.**
+Meera writes: **20,000 viewers × 1 request per second = 20,000 requests per second.**
 
 "And how many comments do people actually *write*?"
 
 You check the logs from Thursday. "About one comment per hundred viewers per minute."
 
-Ira writes: **20,000 ÷ 100 = 200 comments per minute ≈ 3–4 comments per second.**
+Meera writes: **20,000 ÷ 100 = 200 comments per minute ≈ 3–4 comments per second.**
 
 She draws a circle around the two numbers. "So we do 20,000 reads every second to deliver **4 new things every second**. That is not a scaling problem. It is a design problem. The server should *push* (send) new comments. The browsers should not ask 20,000 times a second. Then we send about one message per second to each viewer, in groups. One good server can keep that many connections open."
 
-Sid looks at the napkin. "So we do not need Kubernetes on Saturday."
+Amit looks at the napkin. "So we do not need Kubernetes on Saturday."
 
-"Not on Saturday," says Ira. "We need three changes, and we have two days:
+"Not on Saturday," says Meera. "We need three changes, and we have two days:
 
 - **push instead of poll** (the server sends; the browser does not keep asking);
 - the database on its own machine;
@@ -87,7 +87,7 @@ Sid looks at the napkin. "So we do not need Kubernetes on Saturday."
 
 Saturday's stream had 23,000 viewers. Nothing failed.
 
-This picture shows Ira's napkin:
+This picture shows Meera's napkin:
 
 ```mermaid
 flowchart TB
@@ -252,11 +252,11 @@ Common sizes to remember (assumptions for estimates, not standards):
 
 > **Watch out!** People often mix up **bits** and **bytes**. Network speeds are in **bits** per second (Mbps, Gbps). Storage is in **bytes**. Divide bits by 8 to get bytes. A "1 Gbps" link moves at most about 125 MB per second.
 
-> **Mini-challenge:** Tanvi must copy a 1 TB database backup to another region over a 1 Gbps link. Sid says, "A gigabit a second, a thousand gigabytes: about seventeen minutes." How long will it really take?
+> **Mini-challenge:** Nisha must copy a 1 TB database backup to another region over a 1 Gbps link. Amit says, "A gigabit a second, a thousand gigabytes: about seventeen minutes." How long will it really take?
 
 <details><summary>Answer</summary>
 
-Sid mixed up bits and bytes.
+Amit mixed up bits and bytes.
 
 - 1 TB = 8,000 gigabits.
 - At 1 Gbps, that is **8,000 seconds, about 2.2 hours** at full speed.
@@ -297,7 +297,7 @@ Remember those two lines. Then you can change any "per day" number to "per secon
 | 04:00 in India, quiet | \~8,000 | 0.25× |
 | The daily average | \~35,000 | 1× |
 | 21:00 evening peak | \~100,000 | \~3× |
-| The first minute of an Anushka Drop | 1,000,000+ at the edge | 30× or more |
+| The first minute of an Priya Drop | 1,000,000+ at the edge | 30× or more |
 
 > **Boundary check:** dividing by 10⁵ gives an **average**, and real traffic is never average. The 16% extra is very small next to a 3× daily peak or a 30× event. So always multiply by a peak factor, and say which one.
 
@@ -447,7 +447,7 @@ A **back-of-the-envelope** estimate is a quick, rough calculation. This section 
 > [!TIP]
 > Say each assumption aloud or write it down. Your reasoning matters more than the final number.
 
-Use the same eight steps every time. Write down each assumption. The interviewer (or Ira) will score your **reasoning** (how you think), not your final number.
+Use the same eight steps every time. Write down each assumption. The interviewer (or Meera) will score your **reasoning** (how you think), not your final number.
 
 1. **Users.** Start from daily active users (DAU) or monthly active users (MAU). If you only have MAU, a popular app often has a DAU/MAU ratio of \~20–50%. Say which you choose.
 2. **Actions per user per day.** How many times does each user do the thing you are designing (open the feed, upload, send a message)?
@@ -530,7 +530,7 @@ Hot set (last ~3 days, most reads hit recent posts) ~ 30 GB
 - Feed **reads** are by far the biggest load: design for reads first.
 - 800 GB of feed cache will not fit in one Redis server. You will **shard the cache** (split it across servers, [Ch 6](#sd-caching)).
 - Post bodies are small. A 30 GB set of popular data is easy.
-- Writes are very small (\~300/s), *except* when one post must be copied into **40 million** follower feeds. That is the celebrity problem. It is why Anushka's posts need a different path ([Case 3](#sd-case-news-feed)).
+- Writes are very small (\~300/s), *except* when one post must be copied into **40 million** follower feeds. That is the celebrity problem. It is why Priya's posts need a different path ([Case 3](#sd-case-news-feed)).
 
 > **Boundary check:** this estimate stops being true if each post gets bigger (rich cards make the 20 KB much bigger). It also changes if many users are inactive. If only a third open the app, making feeds for everyone wastes most of the 800 GB.
 
@@ -591,7 +591,7 @@ This example finds how many open connections you need for live comments.
 **Assumptions:**
 - 100M DAU, each with the app open for **\~30 minutes a day**.
 - The busiest time is in the evening, at about **2.5×** the daily average.
-- Anushka's biggest live stream: **2 million** simultaneous viewers.
+- Priya's biggest live stream: **2 million** simultaneous viewers.
 - About 2% of viewers comment once a minute during a stream.
 
 **Connections open at once, using Little's Law:**
@@ -603,7 +603,7 @@ Average concurrency = DAU x (minutes online per day / 1,440)
 Peak (x 2.5)        ~ 5 million connections
 ```
 
-**Live comments in Anushka's stream:**
+**Live comments in Priya's stream:**
 
 ```text
 Comments in   = 2M x 2% per minute = 40,000 comments/min
@@ -653,7 +653,7 @@ With a managed service (Azure runs it for you) such as **Azure Web PubSub**, you
 
 This example looks at a short, very high peak when a limited sale opens.
 
-**The question:** Anushka announces a Drop of **10,000 pairs** of limited sneakers. How hard does it hit checkout? (Full design: [Case 2](#sd-case-flash-sale).)
+**The question:** Priya announces a Drop of **10,000 pairs** of limited sneakers. How hard does it hit checkout? (Full design: [Case 2](#sd-case-flash-sale).)
 
 **Assumptions:**
 - **5 million** users are waiting when the Drop opens.
@@ -862,7 +862,7 @@ Say each server has 200 worker threads and there are 10 servers (2,000 total). T
 
 </details>
 
-> **Mini-challenge 4:** Anushka has 40 million followers. Suppose PulseStream copies each of her posts into every follower's ready-made feed. Each insert takes 0.1 ms of one worker's time. How long would one post take with 100 workers?
+> **Mini-challenge 4:** Priya has 40 million followers. Suppose PulseStream copies each of her posts into every follower's ready-made feed. Each insert takes 0.1 ms of one worker's time. How long would one post take with 100 workers?
 
 <details><summary>Answer</summary>
 

@@ -91,17 +91,17 @@ We're still in the reception. Nobody has moved.
 
 **Monday, 13:07. Dabba Junction's head office, Pune. Year 2, September. Rain on the windows.**
 
-Trilok makes the photo larger. The spoon is still standing in the ghee.
+John makes the photo larger. The spoon is still standing in the ghee.
 
 "How did this gentleman get my private number?" he asks.
 
-"It was on your apology letter," says Sulochana. "In February. After the fasting day."
+"It was on your apology letter," says Swati. "In February. After the fasting day."
 
 "He kept it?"
 
 "People keep a letter that says sorry."
 
-Abhimanyu has the chat open on his laptop. It's very short.
+Rohan has the chat open on his laptop. It's very short.
 
 ```plaintext
 12:31  customer   my food is cold
@@ -114,9 +114,9 @@ Abhimanyu has the chat open on his laptop. It's very short.
 13:04  system     status: SOLVED
 ```
 
-Sulochana reads each of Saarthi's lines like an examiner. "Polite. Short. Correct rule. No false promise. The judge gives it a good mark, and so do I." She takes off her glasses. "And the man is eating cold rice."
+Swati reads each of Saarthi's lines like an examiner. "Polite. Short. Correct rule. No false promise. The judge gives it a good mark, and so do I." She takes off her glasses. "And the man is eating cold rice."
 
-Vaidehi turns to the visitors with a brave smile. "Would you like some tea?" she says. "In another room?"
+Sunita turns to the visitors with a brave smile. "Would you like some tea?" she says. "In another room?"
 
 The visitors would.
 
@@ -134,7 +134,7 @@ Here are the numbers behind the screen.
 | Cost of one chat | ₹2.10, illustrative |
 | Support people | 60 |
 
-**The business goal.** Dabba Junction lives from people who order again tomorrow. Trilok doesn't sell chats. He sells a warm lunch, 108,000 times a day. The agent is useful only if it helps with that.
+**The business goal.** Dabba Junction lives from people who order again tomorrow. John doesn't sell chats. He sells a warm lunch, 108,000 times a day. The agent is useful only if it helps with that.
 
 **Your guess.** The screen says that 82% of the chats are solved, but people still complain. What's going on?
 
@@ -209,7 +209,7 @@ Two good ideas met each other.
 - It goes up when the bot improves, at least at the beginning.
 - It's close to money: each chat with a person costs four minutes of work.
 
-**The second idea was the photo.** In July, false "cold food" claims were growing. So Kamlesh and Trilok asked for a small rule: no photo, no refund. Refund costs fell by 40% in a month. Kamlesh read that number aloud in a cheerful voice, which nobody had heard before.
+**The second idea was the photo.** In July, false "cold food" claims were growing. So Ashok and John asked for a small rule: no photo, no refund. Refund costs fell by 40% in a month. Ashok read that number aloud in a cheerful voice, which nobody had heard before.
 
 Now put the two ideas together. The photo rule makes some honest people give up. Each person who gives up is a chat without a hand-over. So the "solved" number went *up*.
 
@@ -224,12 +224,12 @@ The photo starts the incident. The real story is two weeks older.
 | 1 September | 36 kitchens in Pune and Nashik get a new "monsoon bag". It keeps the rain out. It's also thinner. |
 | 2 to 12 September | Chats about cold food grow from 4% to 13% of all chats. The screen stays green. |
 | Monday 13:05 | The photo of the white ghee arrives. |
-| 13:20 | War room opens in the kitchen of the head office, because Balram has found samosas there. |
-| 13:35 | Sulochana reads 20 chats about cold food. All answers are good. In 11 of the 20, the customer just stops writing. |
+| 13:20 | War room opens in the kitchen of the head office, because Suresh has found samosas there. |
+| 13:35 | Swati reads 20 chats about cold food. All answers are good. In 11 of the 20, the customer just stops writing. |
 | 13:50 | Decision. |
 | 14:00 to 17:00 | Ten people call 100 customers whose chats were "solved" today. |
 | 17:30 | The result: **58 of 100** were really helped. |
-| Tuesday | Abhimanyu buys two food thermometers and orders 40 lunches. |
+| Tuesday | Rohan buys two food thermometers and orders 40 lunches. |
 | Wednesday | The cold food is traced to 36 kitchens. |
 | Thursday | 500 calls are complete. The true number is **50%**, not 82%. |
 
@@ -238,23 +238,23 @@ The photo starts the incident. The real story is two weeks older.
 ```plaintext
 #inc-white-ghee                                          Monday
 
-trilok.bhatt     13:20  one photo is one photo. is it one, or is it many
-balram.chauhan   13:21  no errors. no slow calls. 1.2 s. everything is healthy
-balram.chauhan   13:21  except my phone. 3%
-sahadev.barua    13:23  92% good answers, and we tested that judge for five weeks
-sulochana.d      13:35  I read 20 cold food chats. the answers are good. all 20
-sulochana.d      13:35  in 11 of them the customer stops. "leave it". "forget it"
-abhimanyu.t      13:37  and those are counted as...
-abhimanyu.t      13:38  solved. all 11. but why??
-madhavan.k       13:40  because our query asks if a person came. nobody came
-kamlesh.agrawal  13:41  the photo rule was mine. it saved 40 per cent...
-trilok.bhatt     13:42  it was mine too. there were false claims. it was a fair rule
-arundhati.sen    13:43  a guard for thieves. and what if the person is honest and tired
-vaidehi.rathore  13:44  how many of the 82% are like this man
-sulochana.d      13:44  we don't know
-vaidehi.rathore  13:45  I just told two visitors that every number is checked
-sulochana.d      13:46  it is checked. it is a correct count of the wrong thing
-madhavan.k       13:48  three options. has anyone seen the red marker
+john             13:20  one photo is one photo. is it one, or is it many
+suresh           13:21  no errors. no slow calls. 1.2 s. everything is healthy
+suresh           13:21  except my phone. 3%
+nikhil           13:23  92% good answers, and we tested that judge for five weeks
+swati            13:35  I read 20 cold food chats. the answers are good. all 20
+swati            13:35  in 11 of them the customer stops. "leave it". "forget it"
+rohan            13:37  and those are counted as...
+rohan            13:38  solved. all 11. but why??
+vikram           13:40  because our query asks if a person came. nobody came
+ashok            13:41  the photo rule was mine. it saved 40 per cent...
+john             13:42  it was mine too. there were false claims. it was a fair rule
+shweta           13:43  a guard for thieves. and what if the person is honest and tired
+sunita           13:44  how many of the 82% are like this man
+swati            13:44  we don't know
+sunita           13:45  I just told two visitors that every number is checked
+swati            13:46  it is checked. it is a correct count of the wrong thing
+vikram           13:48  three options. has anyone seen the red marker
 ```
 
 ### You decide
@@ -283,7 +283,7 @@ The logs say what the agent did. The team wants to know what the customer got.
 
 ### Step 1 · Read the definition, not the number
 
-Abhimanyu prints the query and puts it next to the screen. The screen says "Solved". The query says "no person came". He crosses out one word and writes what it really counts: **"Ended without a person"**.
+Rohan prints the query and puts it next to the screen. The screen says "Solved". The query says "no person came". He crosses out one word and writes what it really counts: **"Ended without a person"**.
 
 A chat can end that way for at least four reasons:
 
@@ -350,9 +350,9 @@ Ninety customers a day hear "done" and get nothing. Here's one of those chats, s
 
 ### Step 5 · Run the same task eight times
 
-"But I tested refunds," says Sahadev. "It worked."
+"But I tested refunds," says Nikhil. "It worked."
 
-"How many times?" asks Sulochana.
+"How many times?" asks Swati.
 
 He's quiet. Then he says, "Once. It worked very well once."
 
@@ -376,7 +376,7 @@ Only 18 of the 40 tasks work every time. A demo shows you pass^1. Customers live
 
 ### Step 6 · Ask what changed in the world
 
-Why is there so much cold food now? Balram compares August with September.
+Why is there so much cold food now? Suresh compares August with September.
 
 | Topic | August | September |
 |---|---|---|
@@ -397,7 +397,7 @@ Then he splits cold food by kitchen.
 | 204 kitchens, old bag | 91,800 | 476 | 5 |
 | 36 kitchens, new bag | 16,200 | **1,344** | **83** |
 
-Abhimanyu's thermometers finish the job. He orders 20 lunches in each bag. After 45 minutes, the old bag holds 54°C and the new one 31°C. One dabba near the air conditioner is at 24°C, and its ghee is white.
+Rohan's thermometers finish the job. He orders 20 lunches in each bag. After 45 minutes, the old bag holds 54°C and the new one 31°C. One dabba near the air conditioner is at 24°C, and its ghee is white.
 
 "The dashboard says green," he writes in his notebook. "The thermometer says twenty-four."
 
@@ -438,16 +438,16 @@ All of this happened between Monday and Friday.
 
 | Action | Side effect it creates |
 |---|---|
-| Pay the first cold-food claim of each month at once, without a photo, up to ₹200 | Some false claims will return. Kamlesh sets a weekly limit and watches it |
+| Pay the first cold-food claim of each month at once, without a photo, up to ₹200 | Some false claims will return. Ashok sets a weekly limit and watches it |
 | Pay the refunds that are stuck: 90 a day for 12 days, about 1,080 | One hard day for the finance team, and many surprised customers |
 | Put a "talk to a person" button in every chat | Hand-overs rise from 18% to 23% in one day |
 | Give the 36 kitchens their old bags back, with a plastic cover | The covers look terrible. The dal is hot |
-| Change the word on the wall from "Solved" to "Ended without a person", in grey | Vaidehi has no green number to show for six weeks |
+| Change the word on the wall from "Solved" to "Ended without a person", in grey | Sunita has no green number to show for six weeks |
 | Call 50 customers a day and check the record | Two people do only this |
 
 ### Phase B · The permanent fix
 
-This takes eight weeks. Sulochana owns the numbers and Sahadev owns the agent. Trilok owns the bags.
+This takes eight weeks. Swati owns the numbers and Nikhil owns the agent. John owns the bags.
 
 **1. A main number that asks about the customer.**
 
@@ -620,9 +620,9 @@ After seven days, each group has 8,900 chats.
 
 Look at the last line. The better agent makes the old green number *worse* by 7 points. It hands over more, because it no longer lets people walk away. With the old dashboard, the team would have rejected the better agent.
 
-> **Wait, why this?** *"Why wait seven days? On day two, B was already winning. Let's give it to everyone!"* — Vaidehi
+> **Wait, why this?** *"Why wait seven days? On day two, B was already winning. Let's give it to everyone!"* — Sunita
 >
-> **Reasons and costs** (Madhavan, at the whiteboard):
+> **Reasons and costs** (Vikram, at the whiteboard):
 > - **Early results jump around.** If you look every day and stop when you like the picture, you'll often choose a winner that isn't one.
 > - **Days are different.** Monday has offices. Sunday has families. Two days don't show a week.
 > - **Solved in 24 hours needs 24 hours.** On day two you know the result for day one only.
@@ -667,7 +667,7 @@ Eight weeks later, the same measurements look like this.
 | Hand-overs a day | 2,520 | 3,312 |
 | Agent cost for each problem it really solved (illustrative) | ₹4.20 | ₹3.64 |
 
-This isn't free. 792 more hand-overs a day need about 53 hours, so Trilok hires eight more people. He signs without a word. He's seen the cancellations fall.
+This isn't free. 792 more hand-overs a day need about 53 hours, so John hires eight more people. He signs without a word. He's seen the cancellations fall.
 
 And 1,260 chats a day disappeared completely. Those people have no problem any more. Their dal is hot.
 
@@ -677,7 +677,7 @@ Four short questions, asked over a warm lunch.
 
 ### Q1. Why don't we just ask the customer, "Did this solve your problem?"
 
-*Vaidehi asks this. It's one line of text.*
+*Sunita asks this. It's one line of text.*
 
 **Short answer:** Do ask. But don't build your main number on it, because the people you lost don't answer.
 
@@ -689,7 +689,7 @@ Four short questions, asked over a warm lunch.
 
 ### Q2. Why do we accept fewer chats without a person? That was the whole business case.
 
-*Kamlesh asks this. He has a sheet of paper and a careful voice.*
+*Ashok asks this. He has a sheet of paper and a careful voice.*
 
 **Short answer:** Because the old number was partly made of people who left. Those people cost more than a phone call.
 
@@ -701,7 +701,7 @@ Four short questions, asked over a warm lunch.
 
 ### Q3. If the offline tests are good, why do we need an A/B test?
 
-*Sahadev asks this. His student has passed every exam.*
+*Nikhil asks this. His student has passed every exam.*
 
 **Short answer:** Offline tests ask, "Does it do the task right?" An A/B test asks, "Does it matter to people?"
 
@@ -713,7 +713,7 @@ Four short questions, asked over a warm lunch.
 
 ### Q4. Why eight tries for each task? Why not two, or a hundred?
 
-*Abhimanyu asks this. He'll have to wait for the results.*
+*Rohan asks this. He'll have to wait for the results.*
 
 **Short answer:** Eight shows the unsteady tasks clearly, at a cost we can pay every night.
 
@@ -737,7 +737,7 @@ I've read that sentence many times now. "Leave it." It's two words, and I unders
 
 Today when somebody says "leave it", I don't leave it. I check the order, I pay what's fair, and I say when it's done. I only say "done" after the money says it first.
 
-Trilok sir sends me a photo each morning. Golden ghee, liquid, shining.
+John sir sends me a photo each morning. Golden ghee, liquid, shining.
 
 I've learned this: silence isn't thank you.
 
@@ -747,17 +747,17 @@ The rain is over, and the wall screen has a new first line.
 
 **Thursday, 16:00. Saarthi Labs, Jaipur. Year 2, November.**
 
-The line says **"Solved in 24 hours: 89%"**. It's a calm blue. Trilok has forbidden green. A food thermometer hangs beside the screen on a red thread, where a garland used to be.
+The line says **"Solved in 24 hours: 89%"**. It's a calm blue. John has forbidden green. A food thermometer hangs beside the screen on a red thread, where a garland used to be.
 
-Sulochana looks at the number for a long time. "Nine out of ten," she says. For the first time, she adds: "Nearly."
+Swati looks at the number for a long time. "Nine out of ten," she says. For the first time, she adds: "Nearly."
 
 Then a jeep stops outside, covered in dust up to the windows. A woman comes in with a cloth bag, muddy shoes and a voice that's used to open fields.
 
-"Savitri Yadav," she says. "Head of Field Teams, Hara Khet Helpline. We give advice to farmers, by phone and by chat. We've been trying your Saarthi for three weeks."
+"Lisa," she says. "Head of Field Teams, Hara Khet Helpline. We give advice to farmers, by phone and by chat. We've been trying your Saarthi for three weeks."
 
-"And?" asks Vaidehi, already reaching for a brochure.
+"And?" asks Sunita, already reaching for a brochure.
 
-Savitri puts a small recorder on the table and presses play. A farmer's voice asks, in village Hindi, *"Wheat is three weeks old. Do I give water now?"*
+Lisa puts a small recorder on the table and presses play. A farmer's voice asks, in village Hindi, *"Wheat is three weeks old. Do I give water now?"*
 
 Then comes Saarthi, in its first, general version for new clients:
 
@@ -765,7 +765,7 @@ Then comes Saarthi, in its first, general version for new clients:
 
 There's a long silence on the tape. Then the farmer speaks to somebody next to him. *"Did it say yes or no?"*
 
-Savitri switches the recorder off.
+Lisa switches the recorder off.
 
 "My farmers don't understand it," she says. "It's long, it's polite, and it speaks like a city. It doesn't know our words, our soil or our seeds."
 
@@ -773,9 +773,9 @@ She opens the cloth bag and takes out a thick pile of advice sheets. She drops i
 
 "I don't want a cleverer prompt. I want a model of our own, with our own farming knowledge *inside* it. All of this. Put it in."
 
-Sahadev's eyes are shining. At last, a student of his own to teach!
+Nikhil's eyes are shining. At last, a student of his own to teach!
 
-Sulochana picks up the top sheet. It's about fertiliser for wheat. She reads the small line at the bottom, the one nobody reads.
+Swati picks up the top sheet. It's about fertiliser for wheat. She reads the small line at the bottom, the one nobody reads.
 
 *Valid until March.*
 

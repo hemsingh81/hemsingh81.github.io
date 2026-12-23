@@ -65,7 +65,7 @@ The chapter then explains the decision for the board. It also links to the exact
 
 The story starts on your first morning as principal architect. This section shows what the CTO puts on the table.
 
-It is 10:00 on Monday in week 1. Two hours ago, the 07:52 email made you principal architect. Sushant Grover, the CTO (head of technology), has booked the small meeting room with the broken blind. He has brought three things.
+It is 10:00 on Monday in week 1. Two hours ago, the 07:52 email made you principal architect. Vikram, the CTO (head of technology), has booked the small meeting room with the broken blind. He has brought three things.
 
 The first is a ring binder. It holds the **NexaCorp Target State Architecture, v3.2** (a description of the future systems). All 40 pages are printed because, he says, "nobody has ever scrolled past page two on a screen." It has:
 
@@ -73,16 +73,16 @@ The first is a ring binder. It holds the **NexaCorp Target State Architecture, v
 - 11 pages of principles ("All services SHALL be loosely coupled", meaning they must not depend heavily on each other);
 - a large folded diagram with 140 boxes and no key to explain them.
 
-"The CEO read the first paragraph," Sushant says. "Then he asked me what it was for. I did not have a good answer."
+"The CEO read the first paragraph," Vikram says. "Then he asked me what it was for. I did not have a good answer."
 
 The second is one printed page from Azure Cost Management. Last month's bill has a red circle around it: **£400K**. Eighteen months ago it was £150K.
 
-Income also grew in that time, but the cloud bill grew about three times faster. At the bottom, Kamini Sarin has written a note by hand: *"Which product is this? Which customer? Which feature?"* Nobody could tell her.
+Income also grew in that time, but the cloud bill grew about three times faster. At the bottom, Seema has written a note by hand: *"Which product is this? Which customer? Which feature?"* Nobody could tell her.
 
 The third is a screenshot with two columns.
 
-- On the left is `commerce-payments`, built by Nitin Ahluwalia's Commerce teams on Azure SQL.
-- On the right is `payhub`, built by Mohit Chawla's team on Cosmos DB.
+- On the left is `commerce-payments`, built by Sandeep's Commerce teams on Azure SQL.
+- On the right is `payhub`, built by Amit's team on Cosmos DB.
 
 Both take card payments for small-business insurance premiums (the price paid for insurance). Both talk to the same acquirer (the bank that handles the card payments). Each has its own retry logic, refund steps, fraud rules and on-call rota.
 
@@ -90,11 +90,11 @@ They are two of the **14 microservices (small separate services) in the payments
 
 "How did this happen?" you ask.
 
-"The architecture review board," Sushant says. "The queue was nine weeks. Mohit's team could not wait nine weeks for a decision about a payments service. So they did not ask. Nitin's teams did ask. They got approval in week ten. By then `payhub` was already in production (running for real users). Nobody on the board knew it existed."
+"The architecture review board," Vikram says. "The queue was nine weeks. Amit's team could not wait nine weeks for a decision about a payments service. So they did not ask. Sandeep's teams did ask. They got approval in week ten. By then `payhub` was already in production (running for real users). Nobody on the board knew it existed."
 
 He turns the binder over and taps the back cover. "This is what the old EA team left behind. A document nobody reads. A queue nobody waits in. And teams who have learned that the fastest way to get work done is to go around us. I did not promote you to run that. I promoted you to make it unnecessary."
 
-This is what Sushant describes. You will draw it for him like this on Friday:
+This is what Vikram describes. You will draw it for him like this on Friday:
 
 ```mermaid
 flowchart LR
@@ -116,9 +116,9 @@ flowchart LR
 
 > **Aha!** Shadow IT is usually not caused by bad discipline. It is a **price signal** (the price is telling you something). The official path costs nine weeks. The unofficial path costs nine days. So sensible teams choose the unofficial path. Shouting louder does not fix it. You fix it by making the official path cheaper than the shortcut.
 
-At 11:15, Sushant takes you up one floor to meet Anirudh Bhalla, the CEO (head of the company). He has a meeting in five minutes and does not sit down.
+At 11:15, Vikram takes you up one floor to meet Rajesh, the CEO (head of the company). He has a meeting in five minutes and does not sit down.
 
-"Sushant says you are the person who will fix architecture," he says. "I do not know what that means. I am not sure I need to. Here is what I need."
+"Vikram says you are the person who will fix architecture," he says. "I do not know what that means. I am not sure I need to. Here is what I need."
 
 He takes a marker pen and writes one line on the glass wall:
 
@@ -128,10 +128,10 @@ He takes a marker pen and writes one line on the glass wall:
 
 ```mermaid
 sequenceDiagram
-  participant S as Sushant, CTO
+  participant S as Vikram, CTO
   participant Y as You
-  participant A as Anirudh, CEO
-  participant K as Kamini, CFO
+  participant A as Rajesh, CEO
+  participant K as Seema, CFO
   S->>Y: 40-page document, £400K bill, two payment services
   S->>Y: Make the old review board unnecessary
   Y->>A: First meeting, five minutes
@@ -149,7 +149,7 @@ For the rest of week 1, you do the least exciting and most important job of an e
 
 By Friday you have a page of notes, and the pattern is very clear. Nobody asks for *more* architecture. Everybody asks for **fewer surprises, faster answers, and someone to make the boring decisions once**.
 
-Gayatri Khanna, the VP of Product (senior product leader), says it more directly: "Every time the word 'architecture' appears in a roadmap meeting, my launch date moves later."
+Divya, the VP of Product (senior product leader), says it more directly: "Every time the word 'architecture' appears in a roadmap meeting, my launch date moves later."
 
 That is the job. It is not to draw box number 141. It is to make the right thing the easy thing. It is also to explain it in words that a CEO, a CFO (head of finance) and a stream-aligned team can all use.
 
@@ -186,15 +186,15 @@ These are the problems you take over, with the important numbers:
 | Symptom | The number | Who feels it | Chapter that fixes it |
 |---|---|---|---|
 | Review queue | 9 weeks, on average, for an architecture review | Every team lead | [Ch 1](#ea-what-is) |
-| Duplicated payments | 14 conflicting microservices in payments, two of them doing the same job | Nitin, Mohit, Kamini | [Ch 2](#ea-capabilities) |
-| Decisions that don't stick | The Cosmos DB vs Azure SQL debate reopened three times | Saurabh and every new hire | [Ch 3](#ea-adr-rfc) |
-| "Let's build our own" | Two teams starting their own notification engine and auth engine | Ankita, Jagdish | [Ch 4](#ea-build-buy) |
-| Technology sprawl | 30 databases, 5 front-end frameworks | Hiring managers, Jagdish's security team | [Ch 5](#ea-tech-strategy) |
-| Bill shock | £400K a month, growing about 3× faster than revenue | Kamini, then Vandana | [Ch 6](#ea-finops) |
-| Audit pain | A SOC 2 audit run from spreadsheets; a public storage account | Jagdish, Ankita | [Ch 7](#ea-governance) |
-| Ungoverned AI | Five AI pilots, two using real customer data | Tanuja, Jagdish | [Ch 8](#ea-data-ai) |
-| Lost in translation | A £500K refactor (code clean-up) explained with cyclomatic complexity (a code difficulty score) and rejected in five minutes | You, Kamini | [Ch 9](#ea-exec-communication) |
-| Freedom vs shared direction | VP priorities that clash; a board that people say slows them down | Nitin, Gayatri, Saurabh | [Ch 10](#ea-leading-influence) |
+| Duplicated payments | 14 conflicting microservices in payments, two of them doing the same job | Sandeep, Amit, Seema | [Ch 2](#ea-capabilities) |
+| Decisions that don't stick | The Cosmos DB vs Azure SQL debate reopened three times | Arjun and every new hire | [Ch 3](#ea-adr-rfc) |
+| "Let's build our own" | Two teams starting their own notification engine and auth engine | Ritu, Sanjay | [Ch 4](#ea-build-buy) |
+| Technology sprawl | 30 databases, 5 front-end frameworks | Hiring managers, Sanjay's security team | [Ch 5](#ea-tech-strategy) |
+| Bill shock | £400K a month, growing about 3× faster than revenue | Seema, then Anita | [Ch 6](#ea-finops) |
+| Audit pain | A SOC 2 audit run from spreadsheets; a public storage account | Sanjay, Ritu | [Ch 7](#ea-governance) |
+| Ungoverned AI | Five AI pilots, two using real customer data | Nisha, Sanjay | [Ch 8](#ea-data-ai) |
+| Lost in translation | A £500K refactor (code clean-up) explained with cyclomatic complexity (a code difficulty score) and rejected in five minutes | You, Seema | [Ch 9](#ea-exec-communication) |
+| Freedom vs shared direction | VP priorities that clash; a board that people say slows them down | Sandeep, Divya, Arjun | [Ch 10](#ea-leading-influence) |
 
 This is where the money goes. These shares are **illustrative**. They show the kind of split a company like NexaCorp sees. They are not a real invoice.
 
@@ -210,7 +210,7 @@ pie showData
   "Everything else" : 4
 ```
 
-> **Watch out!** The biggest slice is not the most interesting one. Production compute (the servers that run the live system) is usually hardest to cut and easiest to defend. The quick wins are elsewhere. 14% is non-production (test systems) left running at weekends. 12% is logs that nobody reads. [Chapter 6](#ea-finops) shows how Vandana finds them. It also shows why the first question is "who owns this?", not "how do we shrink it?"
+> **Watch out!** The biggest slice is not the most interesting one. Production compute (the servers that run the live system) is usually hardest to cut and easiest to defend. The quick wins are elsewhere. 14% is non-production (test systems) left running at weekends. 12% is logs that nobody reads. [Chapter 6](#ea-finops) shows how Anita finds them. It also shows why the first question is "who owns this?", not "how do we shrink it?"
 
 ### Why EA must enable, not gatekeep
 
@@ -222,7 +222,7 @@ The result is beautiful diagrams and slow companies. Teams learn to go around it
 
 The second is **no architecture at all**: "you build it, you run it, you choose it." The result is fast teams and an expensive company. Each team makes a choice that is sensible for itself. But 22 such choices add up to 30 databases, 5 front-end frameworks and two payment services.
 
-Your job is between the two. Sushant calls it **enablement**:
+Your job is between the two. Vikram calls it **enablement**:
 
 | | Ivory tower | No architecture | Enablement (where you're heading) |
 |---|---|---|---|
@@ -262,7 +262,7 @@ erDiagram
   }
 ```
 
-> **Aha!** The model is very small on purpose. Capabilities, applications, data, teams, costs and decisions are enough to answer Anirudh's and Kamini's questions.
+> **Aha!** The model is very small on purpose. Capabilities, applications, data, teams, costs and decisions are enough to answer Rajesh's and Seema's questions.
 >
 > - "Why do we have two payment services?" means one capability has two applications.
 > - "Which feature burns the money?" means a cost line has no owner.
@@ -277,17 +277,17 @@ These are the people of NexaCorp. Each one keeps the same role on every page of 
 
 | Who | Role | Where they shine | What they care about |
 |---|---|---|---|
-| **Anirudh Bhalla** | CEO | The one-line request in week 1; the board report pack in month 8 | Customers, growth and risk. He reads one page at most, and reads the first paragraph twice |
-| **Kamini Sarin** | CFO | The bill shock (Ch 6); rejecting the £500K refactor (Ch 9) | Unit economics: cost per policy, cost per payment, and whether a spend line has a name next to it |
-| **Sushant Grover** | CTO and your boss | Promoting you; protecting your work when it gets political (Ch 10) | Enablement, not an ivory tower. He will support you once, if you have prepared well |
-| **Nitin Ahluwalia** | VP Engineering, Commerce | The duplicate payment services (Ch 2); the priority conflict with Gayatri (Ch 10) | His teams' freedom and their on-call workload. His teams built `commerce-payments` |
-| **Gayatri Khanna** | VP Product | Every chapter where "architecture" sounds like "delay" | Getting products out fast. She hates "architecture bottlenecks" (places where work gets stuck) and says so in roadmap meetings |
-| **Jagdish Naidu** | CISO (head of security) | The SOC 2 audit and PCI scope surprise (Ch 7); AI rules (Ch 8) | GDPR, SOC 2, PCI DSS and the EU AI Act (laws and security standards). He would rather prevent problems than find them later |
-| **Ankita Bhosale** | Head of Platform Engineering | The paved road (Ch 5); landing zones and policy as code (Ch 7) | Golden paths (recommended ways) that teams choose because they are faster, not because they are forced |
-| **Tanuja Rege** | Head of Data | Data ownership and Microsoft Purview (Ch 8); combining databases (Ch 5) | Every data item type with one owner, one system of record (main trusted source) and one sensitivity label |
-| **Mohit Chawla** | Engineering manager | Building `payhub` without asking (Ch 2); the build-or-buy argument about notifications (Ch 4) | Delivering. He went around the old board because it was nine weeks slow |
-| **Saurabh Kohli** | Senior engineer you mentor (coach) towards architect | Opening the Cosmos DB vs Azure SQL question again (Ch 3); being mentored (Ch 10) | Being right. Very clever but blunt. He is learning that being right does not mean people will follow you |
-| **Vandana Shetty** | FinOps lead; joins in Chapter 6 | Sharing out costs, unit economics, FOCUS exports and FinOps hubs (Ch 6) | Showback (show costs) before chargeback (bill costs), and engineers who see their own cost the day they release |
+| **Rajesh** | CEO | The one-line request in week 1; the board report pack in month 8 | Customers, growth and risk. He reads one page at most, and reads the first paragraph twice |
+| **Seema** | CFO | The bill shock (Ch 6); rejecting the £500K refactor (Ch 9) | Unit economics: cost per policy, cost per payment, and whether a spend line has a name next to it |
+| **Vikram** | CTO and your boss | Promoting you; protecting your work when it gets political (Ch 10) | Enablement, not an ivory tower. He will support you once, if you have prepared well |
+| **Sandeep** | VP Engineering, Commerce | The duplicate payment services (Ch 2); the priority conflict with Divya (Ch 10) | His teams' freedom and their on-call workload. His teams built `commerce-payments` |
+| **Divya** | VP Product | Every chapter where "architecture" sounds like "delay" | Getting products out fast. She hates "architecture bottlenecks" (places where work gets stuck) and says so in roadmap meetings |
+| **Sanjay** | CISO (head of security) | The SOC 2 audit and PCI scope surprise (Ch 7); AI rules (Ch 8) | GDPR, SOC 2, PCI DSS and the EU AI Act (laws and security standards). He would rather prevent problems than find them later |
+| **Ritu** | Head of Platform Engineering | The paved road (Ch 5); landing zones and policy as code (Ch 7) | Golden paths (recommended ways) that teams choose because they are faster, not because they are forced |
+| **Nisha** | Head of Data | Data ownership and Microsoft Purview (Ch 8); combining databases (Ch 5) | Every data item type with one owner, one system of record (main trusted source) and one sensitivity label |
+| **Amit** | Engineering manager | Building `payhub` without asking (Ch 2); the build-or-buy argument about notifications (Ch 4) | Delivering. He went around the old board because it was nine weeks slow |
+| **Arjun** | Senior engineer you mentor (coach) towards architect | Opening the Cosmos DB vs Azure SQL question again (Ch 3); being mentored (Ch 10) | Being right. Very clever but blunt. He is learning that being right does not mean people will follow you |
+| **Anita** | FinOps lead; joins in Chapter 6 | Sharing out costs, unit economics, FOCUS exports and FinOps hubs (Ch 6) | Showback (show costs) before chargeback (bill costs), and engineers who see their own cost the day they release |
 | **You** | NexaCorp's new principal and enterprise architect | Every chapter | Decisions that are right now, can be changed later, and fit on one page |
 
 All other people appear by role only: a board member, an auditor, a new hire, a broker partner, a regulator.
@@ -312,16 +312,16 @@ quadrantChart
   quadrant-2 Keep satisfied
   quadrant-3 Monitor
   quadrant-4 Keep informed
-  Anirudh: [0.22, 0.95]
-  Kamini: [0.58, 0.86]
-  Sushant: [0.9, 0.9]
-  Gayatri: [0.35, 0.78]
-  Nitin: [0.62, 0.72]
-  Jagdish: [0.74, 0.7]
-  Ankita: [0.85, 0.55]
-  Tanuja: [0.7, 0.5]
-  Mohit: [0.45, 0.32]
-  Saurabh: [0.92, 0.2]
+  Rajesh: [0.22, 0.95]
+  Seema: [0.58, 0.86]
+  Vikram: [0.9, 0.9]
+  Divya: [0.35, 0.78]
+  Sandeep: [0.62, 0.72]
+  Sanjay: [0.74, 0.7]
+  Ritu: [0.85, 0.55]
+  Nisha: [0.7, 0.5]
+  Amit: [0.45, 0.32]
+  Arjun: [0.92, 0.2]
 ```
 
 > **Try this Monday:** Draw this grid for your own organisation from memory, in ten minutes. Then ask: who is top-left (powerful but not interested)? Most architecture efforts die quietly there. In [Chapter 10](#ea-leading-influence) you learn to move those people to the right. You talk about their problem, not yours.
@@ -335,15 +335,15 @@ Every chapter starts with a crisis in the company. Here is the full map, in stor
 | Ch | Stage | The crisis | What it forces you to learn |
 |---|---|---|---|
 | [1](#ea-what-is) | Week 1 | Promoted into chaos. The last EA team was an ivory tower. It had a 40-page document and a 9-week review queue. Teams went around it into shadow IT. | What EA really is. TOGAF (a popular EA method) without the heavy process. BDAT. Team Topologies. Helping instead of blocking |
-| [2](#ea-capabilities) | Month 1 | Anirudh asks "why do we have two payment services?" Engineers answer with APIs and Kubernetes. The board talks about winning customers. Nobody can link spending to capabilities. | Business capability maps, value streams, heat maps, and linking applications and cost to them |
+| [2](#ea-capabilities) | Month 1 | Rajesh asks "why do we have two payment services?" Engineers answer with APIs and Kubernetes. The board talks about winning customers. Nobody can link spending to capabilities. | Business capability maps, value streams, heat maps, and linking applications and cost to them |
 | [3](#ea-adr-rfc) | Month 2 | A new hire asks "Cosmos DB or Azure SQL?" again, for the third time. Nobody remembers why it was decided. Decisions live in Teams chats. | Architecture decision records, RFCs, a small review board, and good decision habits |
 | [4](#ea-build-buy) | Month 3 | Teams want to build their own notification and login systems. Sellers promise magic. | Build vs buy vs open source, Wardley mapping, total cost of ownership, exit plans |
 | [5](#ea-tech-strategy) | Month 4 | 30 databases and 5 front-end frameworks. This makes hiring and security very hard, and nobody believes any roadmap. | Technology strategy, a tech radar (list of what to use or avoid), paved roads, and roadmaps people trust |
-| [6](#ea-finops) | Month 5 | A shocking bill: £400K a month, growing 3× faster than income. Nobody knows which feature spends the money. Vandana joins. | FinOps phases, FOCUS, sharing out costs, unit economics, and ways to lower Azure costs |
+| [6](#ea-finops) | Month 5 | A shocking bill: £400K a month, growing 3× faster than income. Nobody knows which feature spends the money. Anita joins. | FinOps phases, FOCUS, sharing out costs, unit economics, and ways to lower Azure costs |
 | [7](#ea-governance) | Month 6 | A SOC 2 audit and a PCI scope surprise. Checklists done by hand. A storage account found open to the public. Technical debt (old shortcuts in the system) that nobody manages. | Governance as code (rules enforced by software), landing zones, Azure Policy, compliance proof, and the tech-debt quadrant |
 | [8](#ea-data-ai) | Month 7 | Teams start AI trials with customer data. Nobody owns the data. The EU AI Act is coming. | Data ownership, Microsoft Purview, an AI platform with safety rules, and AI risk levels |
-| [9](#ea-exec-communication) | Month 8 | You ask for a £500K refactor and talk about coupling (how parts depend on each other) and cyclomatic complexity. Kamini rejects it in five minutes. | The Pyramid Principle, BLUF, one-page memos, and explaining technology as risk, income, speed and cost |
-| [10](#ea-leading-influence) | Months 9–12 | Nitin's and Gayatri's priorities clash. People say the review board slows work. You coach Saurabh. You change habits across independent teams. | Leading without being the boss, influence, coaching architects, and changing habits in a large company |
+| [9](#ea-exec-communication) | Month 8 | You ask for a £500K refactor and talk about coupling (how parts depend on each other) and cyclomatic complexity. Seema rejects it in five minutes. | The Pyramid Principle, BLUF, one-page memos, and explaining technology as risk, income, speed and cost |
+| [10](#ea-leading-influence) | Months 9–12 | Sandeep's and Divya's priorities clash. People say the review board slows work. You coach Arjun. You change habits across independent teams. | Leading without being the boss, influence, coaching architects, and changing habits in a large company |
 | — | Any time | You need the document to copy, not the chapter. | [The template library](#ea-templates): ADRs, RFCs, scorecards, principles, memos and more |
 | — | Before an interview | You need to say it aloud, under pressure. | Interview banks: [Tier 1](#ea-interview-tier1), [Tier 2](#ea-interview-tier2) and [Tier 3](#ea-interview-tier3) |
 
@@ -357,32 +357,32 @@ timeline
   Month 2 : Cosmos DB vs Azure SQL, round three : The first decision records
   Month 3 : Build our own notifications and auth? : Wardley maps and total cost of ownership
   Month 4 : Thirty databases and five front-end frameworks : The tech radar and the paved road
-  Month 5 : Bill shock at £400K a month : Vandana joins and unit economics arrive
+  Month 5 : Bill shock at £400K a month : Anita joins and unit economics arrive
   Month 6 : SOC 2 and a PCI scope surprise : Policy as code and landing zones
   Month 7 : AI pilots with customer data : Purview and the AI platform
   Month 8 : The £500K refactor rejected in five minutes : The one-page memo
   Months 9 to 12 : Competing VPs and a board called a bottleneck : Influence, mentoring and culture
 ```
 
-And this is how the year feels to Mohit's team. They are the people who first went around the old board. The scores are illustrative. 5 means "architecture helped us release". 1 means "architecture cost us a quarter (three months)".
+And this is how the year feels to Amit's team. They are the people who first went around the old board. The scores are illustrative. 5 means "architecture helped us release". 1 means "architecture cost us a quarter (three months)".
 
 ```mermaid
 journey
-  title Mohit's team and architecture over the year, illustrative scores
+  title Amit's team and architecture over the year, illustrative scores
   section Before you arrive
-    Wait nine weeks for a review: 1: Mohit
-    Build payhub without asking: 3: Mohit
-    Discover commerce-payments exists: 1: Mohit, Nitin
+    Wait nine weeks for a review: 1: Amit
+    Build payhub without asking: 3: Amit
+    Discover commerce-payments exists: 1: Amit, Sandeep
   section Months 1 to 4
-    Capability map shows the duplicate: 2: Mohit, Nitin
-    ADR settles the database question: 4: Mohit, Saurabh
-    Paved road gives a service in a day: 5: Mohit, Ankita
+    Capability map shows the duplicate: 2: Amit, Sandeep
+    ADR settles the database question: 4: Amit, Arjun
+    Paved road gives a service in a day: 5: Amit, Ritu
   section Months 5 to 8
-    Cost per payment on their dashboard: 4: Mohit, Vandana
-    Policy blocks a public storage account: 3: Mohit, Jagdish
+    Cost per payment on their dashboard: 4: Amit, Anita
+    Policy blocks a public storage account: 3: Amit, Sanjay
   section Months 9 to 12
-    Payments consolidation lands: 4: Mohit, Nitin
-    Saurabh runs the review, not you: 5: Mohit, Saurabh
+    Payments consolidation lands: 4: Amit, Sandeep
+    Arjun runs the review, not you: 5: Amit, Arjun
 ```
 
 > **Aha!** Look at the drop in month 6. A safety rule always costs something on the day it stops you. A complaint alone does not tell you if the rule is good. A good rule makes people say "this stopped me doing something risky". A bad rule makes them say "this stopped me doing my job". [Chapter 7](#ea-governance) teaches how to tell them apart.
@@ -410,7 +410,7 @@ The target document is the official rule, but it describes a company that does n
 
 You do not close the board in week 1. You make it unnecessary for most decisions.
 
-- You build a one-page capability map with Nitin, Gayatri and Kamini. You colour it by spending and problems.
+- You build a one-page capability map with Sandeep, Divya and Seema. You colour it by spending and problems.
 - You start **architecture decision records**. They live in the repo (code storage), next to the code, with a two-page template.
 - A decision that affects one team is that team's ADR. Other engineers in the team review it.
 - Only some decisions go to a much lighter review: those that affect several teams, or are expensive to undo. It meets weekly for 45 minutes and promises an answer within five working days.
@@ -436,9 +436,9 @@ stateDiagram-v2
 
 After decisions are written down, the most common ones become **defaults**.
 
-- Ankita's platform team builds the paved road. It has a service template, a pipeline (automatic build and release), a landing zone (ready-made Azure setup), observability (seeing what the system does) and secrets setup. All are on by default.
+- Ritu's platform team builds the paved road. It has a service template, a pipeline (automatic build and release), a landing zone (ready-made Azure setup), observability (seeing what the system does) and secrets setup. All are on by default.
 - Using the paved road takes a day. You may leave it, but you must write an ADR that says why.
-- Vandana's cost sharing and Jagdish's compliance controls (checks for laws and standards) are built into the same road. So the cheap, safe choice is also the fast one.
+- Anita's cost sharing and Sanjay's compliance controls (checks for laws and standards) are built into the same road. So the cheap, safe choice is also the fast one.
 
 Rules move from review meetings into **Azure Policy**, **Microsoft Defender for Cloud** and **Microsoft Purview**. A storage account was public in month 6. In month 7, nobody can create a public one.
 
@@ -447,7 +447,7 @@ Rules move from review meetings into **Azure Policy**, **Microsoft Defender for 
 The last stage has almost no new tools. It is about **people**:
 
 - one-page memos that get a £500K decision made in one meeting;
-- a review board led by senior engineers such as Saurabh;
+- a review board led by senior engineers such as Arjun;
 - VPs who settle priority conflicts with a shared capability map, instead of taking them to senior managers;
 - work measured by results (lead time, cost per payment, audit problems, team satisfaction), not by how many designs were approved.
 
@@ -522,7 +522,7 @@ flowchart TB
 
 ### The whole journey as a roadmap
 
-This is the year as a roadmap that you show Sushant in month 1. It is honest about overlap. No piece of work ends neatly before the next one starts.
+This is the year as a roadmap that you show Vikram in month 1. It is honest about overlap. No piece of work ends neatly before the next one starts.
 
 ```mermaid
 gantt
@@ -536,7 +536,7 @@ gantt
   Build vs buy and Wardley maps :s1, 2026-03-02, 45d
   Tech radar and paved road v1 :s2, 2026-04-01, 90d
   section Money and risk
-  FinOps with Vandana :m1, 2026-05-01, 120d
+  FinOps with Anita :m1, 2026-05-01, 120d
   Policy as code and landing zones :m2, 2026-06-01, 90d
   Data and AI governance :m3, 2026-07-01, 90d
   section People
@@ -675,7 +675,7 @@ This is the full map. The left column is the company decision. The middle column
 | **Choosing and combining patterns** | [Patterns · Ch 13 — Choosing in five questions](#dp-selection-matrix/h-choosing-in-five-questions); [Complexity budget](#dp-selection-matrix/h-complexity-budget); [The review checklist](#dp-selection-matrix/h-the-review-checklist) | When a pattern choice needs a review across teams and when the team decides alone. A limit on complexity that the review board can apply ([Ch 3](#ea-adr-rfc)) |
 | **Agentic SDLC governance** (rules for AI agents that help build software) | [Agentic · Ch 9 — The paved road](#agentic-enterprise/h-the-paved-road); [Human approval gates](#agentic-enterprise/h-human-approval-gates); [Agentic · Ch 10 — Measuring what actually matters](#agentic-change-roi/h-measuring-what-actually-matters); [Agentic · Ch 11 — Start with a threat model](#agentic-security/h-start-with-a-threat-model-not-a-settings-file) | Coding agents as a company ability: approved tools, limits on data, ROI (return on money) that the CFO accepts, and clear responsibility for code written by agents ([Ch 7](#ea-governance), [Ch 8](#ea-data-ai)) |
 | **The AI platform on Azure** | [Agentic · Ch 9 — APIM as the AI gateway](#agentic-enterprise/h-apim-as-the-ai-gateway); [Azure AI · Production — Responsible AI](#azure-production/h-5-responsible-ai-build-it-in-don-t-bolt-it-on); [Azure AI · The Azure AI service map](#azure-big-picture/h-the-azure-ai-service-map) | One AI platform instead of five trials, AI risk levels, getting ready for the EU AI Act, and Purview labels that stay with data inside prompts ([Ch 8](#ea-data-ai)) |
-| **FinOps, scaling and cost** | [Services · Ch 11 — FinOps: cost per order is the number that matters](#services-scale/h-10-finops-cost-per-order-is-the-number-that-matters); [Azure AI · Tokens and cost — Chargeback per tenant or team](#azure-tokens-cost/h-chargeback-per-tenant-or-team); [Services · Ch 11 — The Well-Architected review](#services-scale/h-11-the-well-architected-review) | The FinOps way of working: Inform, Optimize, Operate. FOCUS exports. Showback before chargeback. Unit economics that Kamini can take to the board ([Ch 6](#ea-finops)) |
+| **FinOps, scaling and cost** | [Services · Ch 11 — FinOps: cost per order is the number that matters](#services-scale/h-10-finops-cost-per-order-is-the-number-that-matters); [Azure AI · Tokens and cost — Chargeback per tenant or team](#azure-tokens-cost/h-chargeback-per-tenant-or-team); [Services · Ch 11 — The Well-Architected review](#services-scale/h-11-the-well-architected-review) | The FinOps way of working: Inform, Optimize, Operate. FOCUS exports. Showback before chargeback. Unit economics that Seema can take to the board ([Ch 6](#ea-finops)) |
 | **Updating old systems**: LedgerOne | [Patterns · Ch 6 — Strangler fig](#dp-strangler-acl/h-pattern-strangler-fig); [Anti-corruption layer](#dp-strangler-acl/h-pattern-anti-corruption-layer); [Agentic · Ch 13 — Migration programmes with agents](#agentic-legacy/h-step-6-migration-programmes-with-agents) | Pay for the updates as a set of investments, order them by capability, and keep the board patient over several years ([Ch 5](#ea-tech-strategy), [Ch 9](#ea-exec-communication)) |
 | **Front-end standards**: five frameworks | [React · Ch 17 — Trade-offs and anti-patterns](#react-architecture/h-trade-offs-and-anti-patterns); [Angular · Ch 15 — Modern vs legacy, and the trade-offs](#ng-micro-frontends/h-modern-vs-legacy-and-the-trade-offs) | Choose one standard on the radar, explain the hiring and security reasons, and plan removal without stopping new features ([Ch 5](#ea-tech-strategy)) |
 
@@ -740,7 +740,7 @@ flowchart TB
 | 4 | Chapter 3 and the ADR template | Write the Cosmos DB vs Azure SQL ADR in 15 minutes |
 | 5 | Tier 1 bank | Answer every question in under two minutes |
 | 6 | Chapters 4 and 5 | Build or buy for notifications. Put five technologies on a radar and defend your choices |
-| 7 | Chapters 6 and 7 | Explain the £400K bill to Kamini in unit economics; name three Azure Policy effects and when to use each |
+| 7 | Chapters 6 and 7 | Explain the £400K bill to Seema in unit economics; name three Azure Policy effects and when to use each |
 | 8 | Tier 2 bank, Chapter 8 | Time yourself: three minutes per answer, limits first |
 | 9 | Chapters 9 and 10 | Rewrite the £500K refactor request as a one-page memo with the answer first |
 | 10 | Tier 3 bank | One full situation: tell a panel about your first 90 days as NexaCorp's enterprise architect |
@@ -793,7 +793,7 @@ This last section says what you should be able to do when you finish.
 
 Nobody became an enterprise architect because they love meetings. Most of us got here because we were good engineers who cared about the whole system. Then we found that the whole system includes the CFO, the board, the audit committee and 22 teams with opinions.
 
-This track will not make you love meetings. It will make them shorter and more useful. At the end, you can answer Anirudh's one line, "make us faster without making us riskier", with one page that he reads to the end.
+This track will not make you love meetings. It will make them shorter and more useful. At the end, you can answer Rajesh's one line, "make us faster without making us riskier", with one page that he reads to the end.
 
 Start with [Chapter 1](#ea-what-is), or open the [cheat sheet](#ea-cheatsheet) and keep it next to you.
 

@@ -3,7 +3,7 @@ LabFilm.kit("react-server-components", `
 @title 📦 🪛 🪑
 - You buy a chair. A box comes, with a hundred parts and no chair. You only wanted to sit down! {shake 1}
 @stall
-r: Anushka shared her PulseStream page with 30 million people. They saw a grey box. {sign ⬜ PulseStream}
+r: Priya shared her PulseStream page with 30 million people. They saw a grey box. {sign ⬜ PulseStream}
 r: The app sent an empty page and a big file. Every phone had to build the page itself. {sign 📱 Build it yourself}
 j: New phones can do that quickly!
 p: And my old phone? Must it build the chair, too? {table 📱🪛}

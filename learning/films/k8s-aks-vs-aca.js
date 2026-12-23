@@ -3,7 +3,7 @@ LabFilm.kit("k8s-aks-vs-aca", `
 @title 🍳 🏨
 - You want one omelette. Do you need a hotel kitchen? Some teams get one, and wait for it. {hop 2}
 @stall
-r: Malini's team had eight weeks to build a points service. {sign 8 weeks to launch}
+r: Divya's team had eight weeks to build a points service. {sign 8 weeks to launch}
 r: They waited eleven days, only to get a space on the cluster. {sign 11 days of waiting}
 j: So Kubernetes is too slow. We should drop it!
 p: When I want one omelette, I don't rent a hotel kitchen. {table 🍳🥚}

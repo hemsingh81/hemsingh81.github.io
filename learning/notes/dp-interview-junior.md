@@ -107,14 +107,14 @@ It decides how parts are split, how they depend on each other, and how data and 
 
 **Full answer:**
 
-Both are the same idea at different zoom levels: *a named trade-off that someone has already paid for*. The name is half the value. When Darshan says "put an adapter around the PayRail SDK", everyone in the NexusCommerce team understands without a drawing.
+Both are the same idea at different zoom levels: *a named trade-off that someone has already paid for*. The name is half the value. When Amit says "put an adapter around the PayRail SDK", everyone in the NexusCommerce team understands without a drawing.
 
 | | Design pattern | Architecture pattern | Cloud design pattern |
 |---|---|---|---|
 | **Size** | A few classes | A whole application or system | Deployed infrastructure and how it behaves when running |
 | **Examples** | Strategy, Factory, Adapter, Decorator | Layered, hexagonal, modular monolith, CQRS, saga | Circuit breaker, claim check, deployment stamps, valet key |
 | **Cost of changing it** | An afternoon | Months | Months, plus a data move (migration) |
-| **NexusCommerce example** | A `VolumeTierDiscount` strategy for Lavanya's pricing rules | Moving from one ASP.NET Core project to a hexagonal modular monolith | Putting a circuit breaker in front of ShipWise |
+| **NexusCommerce example** | A `VolumeTierDiscount` strategy for Divya's pricing rules | Moving from one ASP.NET Core project to a hexagonal modular monolith | Putting a circuit breaker in front of ShipWise |
 
 Some names appear at more than one zoom level, and this confuses people. The **Adapter** design pattern wraps one class so it fits another interface. The adapters in **ports and adapters** do the same job for a whole outside system (PayRail, LedgerPro, SQL).
 
@@ -138,7 +138,7 @@ mindmap
       Deployment stamps for big tenants
 ```
 
-The most important thing to say in an interview: **a pattern is never the goal**. The goal is a business result (Lavanya releases a pricing rule in days, not weeks). A pattern is worth having only when the problem it solves really exists.
+The most important thing to say in an interview: **a pattern is never the goal**. The goal is a business result (Divya releases a pricing rule in days, not weeks). A pattern is worth having only when the problem it solves really exists.
 
 > **Boundary check:** if you cannot name a problem that the pattern removes in *your* system today, you are adding cost, not architecture.
 
@@ -177,7 +177,7 @@ In month 2, NexusCommerce was a classic layered app. Controllers called services
 
 - Upgrading the PayRail SDK broke **40 files**, because the service layer used SDK types directly.
 - Unit testing one discount needed a real database, because the pricing rules were in stored procedures and EF entities.
-- Lavanya's new volume-tier rule took **3 weeks** to release.
+- Divya's new volume-tier rule took **3 weeks** to release.
 
 The real cause is the direction of dependencies:
 
@@ -331,7 +331,7 @@ public sealed class FakePaymentGateway : IPaymentGateway
 }
 ```
 
-Now, when the PayRail SDK upgrade arrives, Ritesh changes one file, runs the adapter's integration tests and is finished.
+Now, when the PayRail SDK upgrade arrives, Rohan changes one file, runs the adapter's integration tests and is finished.
 
 **What great candidates add:**
 - Ports are designed from what the core needs, not copied from the vendor's SDK.
@@ -418,7 +418,7 @@ services.AddScoped<IPaymentGateway, PayRailPaymentGateway>();   // the port meet
 - An interface for every class "because DI needs interfaces". Concrete classes can be injected too. Interfaces are for real swap points.
 - `new PayRailClient()` inside a business service.
 
-**Interviewer follow-up:** *Ritesh registered a scoped service inside a singleton and it worked on his laptop. What went wrong in production?*
+**Interviewer follow-up:** *Rohan registered a scoped service inside a singleton and it worked on his laptop. What went wrong in production?*
 
 **Answer:** The singleton kept the first scoped instance for the whole life of the app, so every request shared one `DbContext`. That gives old data, thread safety errors under load and growing memory. It "worked" on the laptop because there was only one request at a time.
 
@@ -529,10 +529,10 @@ So its invariants can be enforced in one transaction. Every change goes through 
 
 **Full answer:**
 
-NexusCommerce's `Order` aggregate holds the order and its `OrderLine`s. These rules from Lavanya must be true every time it is saved:
+NexusCommerce's `Order` aggregate holds the order and its `OrderLine`s. These rules from Divya must be true every time it is saved:
 
 - Lines change only while the order is a **draft**.
-- Quantities are multiples of the supplier's **pack size** (Prerna's paint is sent in boxes of 6).
+- Quantities are multiples of the supplier's **pack size** (Geeta's paint is sent in boxes of 6).
 - A product appears on at most one line.
 
 ```mermaid
@@ -582,7 +582,7 @@ Vaughn Vernon's rules keep aggregates healthy. Make them **small**. Refer to oth
 
 Now the interesting case. "An order must not go over the buyer's available credit" covers both `Order` *and* `CreditAccount`. It is **not** an order invariant. It is enforced by reserving credit as a checkout step, while the order waits in a "pending credit" state.
 
-> **Aha!** The border of the aggregate *is* your consistency border. Inside it, rules apply at once. Across it, rules apply after a delay. Drawing it is a talk with Lavanya, not a database decision.
+> **Aha!** The border of the aggregate *is* your consistency border. Inside it, rules apply at once. Across it, rules apply after a delay. Drawing it is a talk with Divya, not a database decision.
 
 > 🔗 **Deep dive:** The building blocks, with the month 8 crisis, are in [Chapter 2](#dp-modular-monolith-ddd). DDD basics are in [Services · Ch 2 · Breaking the monolith — Domain-Driven Design, made simple](#services-breaking-monolith/h-domain-driven-design-made-simple).
 
@@ -594,7 +594,7 @@ Now the interesting case. "An order must not go over the buyer's available credi
 - A `Customer` aggregate that holds every order the customer ever placed.
 - Public setters, or "invariants are checked in the controller".
 
-**Interviewer follow-up:** *Two of Trisha's buyers edit the same draft order at once. What happens?*
+**Interviewer follow-up:** *Two of Mary's buyers edit the same draft order at once. What happens?*
 
 **Answer:** Both load version 7. The first save works and changes it to 8. The second save says "update where version = 7", finds zero rows, and EF Core throws `DbUpdateConcurrencyException`. The API returns 409 and the client loads again. Without the version check, the second save silently replaces the first: a lost update.
 
@@ -725,7 +725,7 @@ You do not need a library to send domain events. A small dispatcher that finds h
 
 **Interviewer follow-up:** *Should domain event handlers run before or after the commit?*
 
-**Answer:** Handlers that must succeed or fail *with* the change (updating another aggregate in the same module) can run before the save, in the same transaction. Anything with effects outside (emails, other services) runs *after* the save, through the outbox. If not, you might email Trisha about an order that then failed to save.
+**Answer:** Handlers that must succeed or fail *with* the change (updating another aggregate in the same module) can run before the save, in the same transaction. Anything with effects outside (emails, other services) runs *after* the save, through the outbox. If not, you might email Mary about an order that then failed to save.
 
 **Interviewer follow-up:** *A downstream handler fails after the order committed. Is the order inconsistent?*
 
@@ -743,7 +743,7 @@ You get most of the team benefits of microservices without the cost of distribut
 
 **Full answer:**
 
-Month 8: 14 developers, one codebase, no walls. Orders code read Inventory tables directly. "Customer" meant four different things. A pricing change broke invoicing. Ritesh's first real change failed tests in two modules he had never opened. He spent a day believing he had broken production. He had not. The codebase had.
+Month 8: 14 developers, one codebase, no walls. Orders code read Inventory tables directly. "Customer" meant four different things. A pricing change broke invoicing. Rohan's first real change failed tests in two modules he had never opened. He spent a day believing he had broken production. He had not. The codebase had.
 
 The fix was not microservices. It was modules with walls:
 
@@ -822,7 +822,7 @@ The idea comes from Garcia-Molina and Salem's 1987 paper, "Sagas".
 
 **Full answer:**
 
-Year 1: checkout covers Orders, Credit, Inventory and Payments (PayRail). One Tuesday it failed halfway. Trisha's card payment was **captured** (taken), stock was **not** reserved, and her credit hold stayed for **3 days** because nothing released it. Every service had done its own job, but nobody owned the whole thing.
+Year 1: checkout covers Orders, Credit, Inventory and Payments (PayRail). One Tuesday it failed halfway. Mary's card payment was **captured** (taken), stock was **not** reserved, and her credit hold stayed for **3 days** because nothing released it. Every service had done its own job, but nobody owned the whole thing.
 
 You cannot put four databases and PayRail in one ACID transaction. A saga makes the failure path clear:
 
@@ -865,7 +865,7 @@ There are two styles of coordination. **Choreography**: services react to each o
 
 **Interviewer follow-up:** *What if a compensation fails?*
 
-**Answer:** Try it again. Compensations must be designed to succeed in the end (safe to repeat, retried with growing waits). If it keeps failing, it goes to a dead-letter queue (a side queue) and alerts a person who has a runbook. A compensation that is silently lost is exactly Trisha's 3-day credit hold.
+**Answer:** Try it again. Compensations must be designed to succeed in the end (safe to repeat, retried with growing waits). If it keeps failing, it goes to a dead-letter queue (a side queue) and alerts a person who has a runbook. A compensation that is silently lost is exactly Mary's 3-day credit hold.
 
 **Interviewer follow-up:** *Can you have a saga inside a monolith?*
 
@@ -910,7 +910,7 @@ app.MapGet("/suppliers/{supplierId:guid}/orders/today", (Guid supplierId, ReadDb
 > 🔗 **Deep dive:** Already explained in detail in [Services · Ch 3 · Who owns the data? — CQRS, explained simply](#services-data/h-cqrs-explained-simply). Read model design is in [Chapter 4](#dp-cqrs-event-sourcing).
 
 **What great candidates add:**
-- Separate stores mean eventual consistency. So Prerna's dashboard can be a few seconds behind, and the screen must say so honestly.
+- Separate stores mean eventual consistency. So Geeta's dashboard can be a few seconds behind, and the screen must say so honestly.
 - Read models can be thrown away and rebuilt, so changing the read side's schema is cheap. You can use CQRS for just one module or even one screen.
 
 **Red flags:**
@@ -921,7 +921,7 @@ app.MapGet("/suppliers/{supplierId:guid}/orders/today", (Guid supplierId, ReadDb
 
 **Answer:** It is a very good first step and may be enough: heavy reads leave the main database. But it keeps the *write* schema, so the analytics joins stay heavy. When the shape of reads is very different from writes, a read model built for the purpose is better.
 
-**Interviewer follow-up:** *Trisha places an order and immediately opens "My orders", but it isn't there. What do you do?*
+**Interviewer follow-up:** *Mary places an order and immediately opens "My orders", but it isn't there. What do you do?*
 
 **Answer:** Simplest first:
 
@@ -943,13 +943,13 @@ You get a perfect audit record and "what was true on 14 March?". The cost is har
 
 **Full answer:**
 
-After an auditor's visit, Himani asked about Trisha's chain's credit limit: "Show me every change in two years, who made it and why." The `CreditAccounts` table had one `CreditLimit` column. Every change overwrote it. The history was lost.
+After an auditor's visit, Seema asked about Mary's chain's credit limit: "Show me every change in two years, who made it and why." The `CreditAccounts` table had one `CreditLimit` column. Every change overwrote it. The history was lost.
 
 With event sourcing, the stream of events *is* the record:
 
 ```mermaid
 flowchart LR
-  E1["CreditAccountOpened<br/>limit 50,000"] --> E2["CreditLimitRaised<br/>to 80,000 by Lavanya"]
+  E1["CreditAccountOpened<br/>limit 50,000"] --> E2["CreditLimitRaised<br/>to 80,000 by Divya"]
   E2 --> E3["CreditHeld<br/>12,000 for order 1042"]
   E3 --> E4["CreditReleased<br/>12,000, order cancelled"]
   E4 --> S["Current state<br/>limit 80,000, held 0"]
@@ -994,7 +994,7 @@ On Azure, there are common stores. One is Cosmos DB, partitioned by stream ID, w
 
 **What great candidates add:**
 - Event sourcing (a way to store data) is not event-driven architecture (a way for services to talk).
-- An audit table next to normal tables may satisfy Himani at much lower cost. Event sourcing is better only when events *decide* the state.
+- An audit table next to normal tables may satisfy Seema at much lower cost. Event sourcing is better only when events *decide* the state.
 
 **Red flags:**
 - "Event sourcing means we publish events to Service Bus."
@@ -1101,7 +1101,7 @@ This is covered in detail elsewhere, so here is how it fits with the *patterns*:
 | **Claim check** | "File uploaded" can arrive twice. Do not import the catalogue twice. |
 | **Async request-reply** | The client may send the same long job twice |
 
-Trisha's buying system calls `POST /orders`, sometimes times out, and tries again with the **same** `Idempotency-Key`. The first request saved the key with its result. The retry gets the saved result, not a second order.
+Mary's buying system calls `POST /orders`, sometimes times out, and tries again with the **same** `Idempotency-Key`. The first request saved the key with its result. The retry gets the saved result, not a second order.
 
 Where you can, prefer operations that are **idempotent by nature**: "set reserved quantity for order 1042 to 12" is safe to repeat. "Add 12 to reserved stock" is not.
 
@@ -1330,7 +1330,7 @@ It is named after the fig tree that slowly grows around another tree (Martin Fow
 
 **Full answer:**
 
-Year 2: invoicing depended on **LedgerPro**, the 15-year-old SOAP/XML ERP, where status "7Z" apparently means partly paid. A full rewrite had been **given up after 9 months**. It was still rebuilding undocumented special cases while the old system kept changing. Vaibhav's decision: "No more big bangs."
+Year 2: invoicing depended on **LedgerPro**, the 15-year-old SOAP/XML ERP, where status "7Z" apparently means partly paid. A full rewrite had been **given up after 9 months**. It was still rebuilding undocumented special cases while the old system kept changing. Vikram's decision: "No more big bangs."
 
 ```mermaid
 timeline

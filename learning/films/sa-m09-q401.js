@@ -33,7 +33,7 @@
         ] },
       { name: "The question", draw: (d) => inter(d, `${spoon(d, 488, 282)}${d.sign("slow", 320, 66, ["Very slow,", "and not busy"], { fill: "#fff3c4", size: 24 })}`),
         lines: [
-          { say: "Tanay has an interview today. By mistake, he brought his lunch spoon.", gap: 0.8, do: (s) => { s.cam(470, 240, 1.5); s.move("spoon", 4, -10, 1.1); } },
+          { say: "Rohan has an interview today. By mistake, he brought his lunch spoon.", gap: 0.8, do: (s) => { s.cam(470, 240, 1.5); s.move("spoon", 4, -10, 1.1); } },
           { by: "madhavi", say: "When ticket sales start, a checkout gets very slow. But its processors have little to do. Why?", gap: 0.8, do: (s) => { s.cam(); s.show("slow"); } },
         ] },
       { name: "The sale starts", draw: (d) => `${d.room("#e6e0d2", "#c9bba0")}<rect x="22" y="40" width="130" height="110" rx="6" fill="#d2654f"/>${d.text(87, 90, "Tickets", { size: 24, w: 800, fill: "#fff" })}${d.text(87, 122, "today", { size: 24, w: 800, fill: "#fff" })}
@@ -67,7 +67,7 @@
           { by: "tanay", say: "So it gets stuck, too. The machine isn't tired. Then what do the workers do?", gap: 0.8, do: (s) => { s.hide("mini"); s.cam(450, 220, 1.4); s.move("spoon", -28, -54); } },
           { by: "madhavi", say: "Yes. What does a worker do until the price comes?", gap: 0.8, do: (s) => { s.cam(); s.show("do"); } },
         ] },
-      { name: "You decide", draw: (d) => d.stopwatch(12, 15, "12:15, and Madhavi waits for your answer"),
+      { name: "You decide", draw: (d) => d.stopwatch(12, 15, "12:15, and Kavita waits for your answer"),
         lines: [
           { say: "Now you. The next big sale is coming. What do you do?", gap: 0.2, ask: [
             { l: "A", t: "Let a worker help others while the price is on its way" },

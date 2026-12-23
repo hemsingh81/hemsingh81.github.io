@@ -155,7 +155,7 @@ So finding one order among billions takes about **four logical reads**. That is 
 - During the flash sale (a short, busy discount), every insert went to a random leaf page.
 - When a page was full, SQL Server did a **page split**. It added a new page, moved about half the rows, and fixed the pointers.
 - Every split is fully written to the log.
-- Gangadhar's numbers showed pages only about 60% full. The log write rate was at the DTU S3 limit. The buffer pool kept reading old pages back in, because random inserts touch the whole index, not just the newest end.
+- Rahul's numbers showed pages only about 60% full. The log write rate was at the DTU S3 limit. The buffer pool kept reading old pages back in, because random inserts touch the whole index, not just the newest end.
 
 ```mermaid
 sequenceDiagram
@@ -485,7 +485,7 @@ CREATE INDEX IX_Customers_EmailLower ON dbo.Customers (EmailLower);
 CREATE INDEX CONCURRENTLY ix_customers_email_lower ON shop.customers (lower(email));
 ```
 
-**Implicit conversion** (automatic type change) is the most hidden problem, because the query looks fine. If a `varchar` column is compared with an `nvarchar` parameter, SQL Server converts the *column*, because `nvarchar` has higher priority. That was half of Vasant's month-2 crisis. The full story is in [Tier 2](#db-interview-tier2) and [Chapter 3](#db-execution-plans).
+**Implicit conversion** (automatic type change) is the most hidden problem, because the query looks fine. If a `varchar` column is compared with an `nvarchar` parameter, SQL Server converts the *column*, because `nvarchar` has higher priority. That was half of Amit's month-2 crisis. The full story is in [Tier 2](#db-interview-tier2) and [Chapter 3](#db-execution-plans).
 
 **In Cosmos DB** this shows up as RU cost. Some system functions on a property use the index well (for example `STARTSWITH`). Others scan the index and raise the RU charge.
 
@@ -553,7 +553,7 @@ flowchart LR
 | Clustered Index Scan | Read the whole table | Reports, small tables, most rows needed |
 | Columnstore Index Scan | Read compressed column blocks, skip blocks using their min and max | Analysis and totals |
 
-**ShopScale's surprise.** In month 1, Gangadhar found that the *slowest* order-history query had a seek, and one of the *fastest* dashboard queries had a scan.
+**ShopScale's surprise.** In month 1, Rahul found that the *slowest* order-history query had a seek, and one of the *fastest* dashboard queries had a scan.
 - The seek was on `IX_Orders_Status_OrderDate` for one shopper's in-progress orders. It returned 500,000 rows, then did 500,000 key lookups, to give three rows ([Q2](#db-interview-tier1/h-q2-what-s-the-difference-between-a-clustered-and-a-non-clustered-index-and-what-is-a-key-lookup)).
 - The scan was on a 30-row list of warehouses, which fits on one page.
 
@@ -727,7 +727,7 @@ WHERE s.object_id = OBJECT_ID('dbo.Orders');
 - The optimizer guessed about 9,000 recent rows. There were over 600,000.
 - Even the plan built for this giant merchant got memory for only 9,000 rows, so its hash join spilled to tempdb.
 
-Gangadhar's `modification_counter` query showed how many rows had changed since that update.
+Rahul's `modification_counter` query showed how many rows had changed since that update.
 
 ```mermaid
 sequenceDiagram
@@ -814,7 +814,7 @@ Think of a bank transfer at a counter. Atomicity: money leaves one account *and*
 | **I** | Locks, or row versions with RCSI and snapshot | MVCC snapshots; serializable via SSI | Single item writes are atomic; the account's **consistency level** controls reads across copies |
 | **D** | Log saved to disk before commit returns | WAL saved to disk before commit returns (with `synchronous_commit` on) | Write confirmed by a majority of copies in the region |
 
-**ShopScale's ledger** (account book). Kamala's payment capture does two inserts and an update in `ledger.entries` and `ledger.balances`. It takes money from the customer's wallet and adds it to what the merchant is owed. Then it marks the payment captured.
+**ShopScale's ledger** (account book). Nisha's payment capture does two inserts and an update in `ledger.entries` and `ledger.balances`. It takes money from the customer's wallet and adds it to what the merchant is owed. Then it marks the payment captured.
 - Without atomicity, a crash in between loses money.
 - Without isolation, a balance report could see money leave but not arrive, and report $1,240 missing.
 
@@ -942,7 +942,7 @@ Or use optimistic concurrency (check that nothing changed before saving) with a 
 **Interviewer follow-up:** *Explain write skew with ShopScale's on-call rota, and how you'd prevent it.*
 
 **Answer:** The rule is "at least one DBA (database admin) on call".
-- Gangadhar and Kamala each open a transaction.
+- Rahul and Nisha each open a transaction.
 - Each counts two people on call.
 - Each removes themselves and commits.
 - Neither saw the other's change, because they updated **different rows**. So snapshot isolation sees no clash.
@@ -1010,7 +1010,7 @@ sequenceDiagram
 
 **ShopScale's two crises.**
 - **Month 3:** the on-premises order warehouse, `OrderWarehouse`, used locking read committed. A 20-minute finance report held shared locks long enough to queue the order feed's writes. Turning on RCSI stopped readers blocking writers.
-- **Month 4:** PostgreSQL's MVCC showed its cost. A finance reporting session left open and idle for 11 days held back the **xmin horizon** (the oldest version still needed). Vacuum could not remove newer dead tuples. Kamala's 60 GB ledger grew to 400 GB on disk.
+- **Month 4:** PostgreSQL's MVCC showed its cost. A finance reporting session left open and idle for 11 days held back the **xmin horizon** (the oldest version still needed). Vacuum could not remove newer dead tuples. Nisha's 60 GB ledger grew to 400 GB on disk.
 
 Same idea, different cost. [Chapter 4](#db-concurrency) covers locking and [Chapter 5](#db-postgres-mvcc) covers PostgreSQL MVCC and vacuum. System Design has a one-page version in [MVCC and isolation levels, briefly](#sd-storage-engines/h-13-mvcc-and-isolation-levels-briefly).
 
@@ -1079,7 +1079,7 @@ sequenceDiagram
 **ShopScale, week 1.** The limit in the flash sale was the **log**, not the CPU.
 - The DTU S3 database has a fixed log write rate.
 - The GUID page splits ([Q1](#db-interview-tier1/h-q1-how-does-sql-server-store-a-table-on-disk-explain-pages-heaps-and-b-trees)) made much more log per insert.
-- Gangadhar saw `WRITELOG` waits at the top and the "log IO percentage" metric at 100%.
+- Rahul saw `WRITELOG` waits at the top and the "log IO percentage" metric at 100%.
 
 Two fixes helped. A sequential clustering key reduced the log. Moving to vCore raised the log rate limit ([Q16](#db-interview-tier1/h-q16-dtu-vs-vcore-how-do-you-choose-an-azure-sql-database-purchasing-model)).
 
@@ -1182,7 +1182,7 @@ Look at `UnitPrice` on the order line. It is not a mistake. It is the **price at
 
 **ShopScale, both ways.**
 - Orders and the ledger stay normalised in Azure SQL and PostgreSQL. Money must be right, and many writers use the same records.
-- The catalogue went the other way. In month 6, Jyoti's team had designed Cosmos DB like **12 relational tables** (products, variants, prices, stock, promotions and so on). The product page joined them in app code: a dozen queries, many across partitions, for one page view. Part of the **$25,000/month** bill was those joins.
+- The catalogue went the other way. In month 6, Vivek's team had designed Cosmos DB like **12 relational tables** (products, variants, prices, stock, promotions and so on). The product page joined them in app code: a dozen queries, many across partitions, for one page view. Part of the **$25,000/month** bill was those joins.
 - After the redesign, a product is **one document** with its variants and images inside (embedded), in the `catalog` container. Order history comes from the denormalised `orders-view` container, filled by the change feed.
 
 | Approach | Read cost | Write cost | Integrity | Good for |
@@ -1349,7 +1349,7 @@ flowchart TB
 Every response shows its cost in the `x-ms-request-charge` header (SDKs call it `RequestCharge`). Log it from day one.
 
 **ShopScale, month 6.**
-- Jyoti's team partitioned carts, sessions and the other ten containers by `/merchantId`.
+- Vivek's team partitioned carts, sessions and the other ten containers by `/merchantId`.
 - Merchant `40017`, the giant, had a large share of traffic. So one logical partition, and its physical partition, got most requests.
 - The container had enough RU/s **in total**. But that one physical partition reached its share and returned **429 Too Many Requests**, while others sat idle.
 - With the 12-container relational design and joins in app code, the bill was **$25,000/month**, with throttling (requests being refused) too.

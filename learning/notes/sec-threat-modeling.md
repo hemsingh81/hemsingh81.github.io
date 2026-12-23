@@ -76,13 +76,13 @@ Row twelve says "Threat model: link", and the cell next to it is empty. Nobody h
 
 Instant payouts is the feature VaultPay's merchants ask for most. Today, merchants wait two working days for their balance to reach their bank. With instant payouts, they tap a button and the money arrives in seconds.
 
-It goes over Faster Payments, through a payout partner, for a 1% fee. Sales has three large company prospects who require it. Brijesh Talwar, the CEO, has promised one of them a live demo next Wednesday.
+It goes over Faster Payments, through a payout partner, for a 1% fee. Sales has three large company prospects who require it. Rajesh, the CEO, has promised one of them a live demo next Wednesday.
 
-Revati Dixit's API team has built it in five weeks. The code is reviewed, the tests pass, and the launch is in the release calendar for Monday. On Thursday evening, Mukund Saran, the CISO, asks one question in the release channel: "Where is the threat model?"
+Anjali's API team has built it in five weeks. The code is reviewed, the tests pass, and the launch is in the release calendar for Monday. On Thursday evening, Sanjay, the CISO, asks one question in the release channel: "Where is the threat model?"
 
-Revati's reply is honest: "We have not done one. We will do it after launch."
+Anjali's reply is honest: "We have not done one. We will do it after launch."
 
-Usha Raman, the compliance and audit manager, replies before you do.
+Rekha, the compliance and audit manager, replies before you do.
 
 > **Auditor's view:** A SOC 2 Type II auditor samples important changes during the audit period. They ask for proof that risks were checked before release (the risk assessment criteria, CC3.1 to CC3.4, and change management, CC8.1). PCI DSS v4.0.1 asks for software engineering methods that prevent or reduce common attacks (requirement 6.2.4). For flexible requirements, it asks for a documented, focused risk analysis (12.3.1). "We will do it after launch" is a finding in both. A threat model done *before* release, with owners and dates, is exactly the evidence they want.
 
@@ -90,7 +90,7 @@ You ask for 60 minutes on Friday morning with five people. Not a week. Not a com
 
 ### Friday 09:00: one hour, one whiteboard
 
-The room: Revati (who knows the code), Aniket Pawar (identity), Keshav Nanda (platform and network), the product manager for payouts, and you as facilitator. Mukund joins for the last ten minutes to hear the result.
+The room: Anjali (who knows the code), Vivek (identity), Amit (platform and network), the product manager for payouts, and you as facilitator. Sanjay joins for the last ten minutes to hear the result.
 
 In 15 minutes, the group draws the data flows on the whiteboard. In 25 minutes, they check each element with STRIDE. They find 25 threats. Most already have a protection. Four do not, and each could lose real money in the first week:
 
@@ -99,7 +99,7 @@ In 15 minutes, the group draws the data flows on the whiteboard. In 25 minutes, 
 3. **The race.** The Payouts API reads the balance, checks it, then reserves funds in a separate call. Two requests sent at the same moment both pass the check. A merchant with £1,000 can take out £2,000.
 4. **Fail open** (carry on when a check breaks). If the risk service times out, the code logs a warning and carries on. While the risk service is down, every payout skips the fraud checks.
 
-The product manager does the maths aloud: one bad weekend could cost more than the feature earns in three months. Mukund asks for a four-day delay. Brijesh is not happy, but he agrees. The demo moves to Friday, and it goes well.
+The product manager does the maths aloud: one bad weekend could cost more than the feature earns in three months. Sanjay asks for a four-day delay. Rajesh is not happy, but he agrees. The demo moves to Friday, and it goes well.
 
 > **Aha!** A code review would not have found any of those four bugs. Each line of code was correct. The flaws were in the *design*: how the parts fit, and what each one assumed about the others. That is what threat modelling is for.
 
@@ -138,7 +138,7 @@ The picture has a limit. A house keeps its doors where you put them. Software ge
 
 | | Found at design time | Found after launch |
 |---|---|---|
-| Who finds it | Keshav, asking "what if two requests arrive at once?" | A fraud ring with a script that sends 50 requests in parallel |
+| Who finds it | Amit, asking "what if two requests arrive at once?" | A fraud ring with a script that sends 50 requests in parallel |
 | What it costs | One sentence in the design document: "reserve with a single conditional update" | Lost money, an incident, a rushed fix, checking every balance again, a note to the regulator |
 | Time to fix | Ten minutes of talking | Days, while the feature is switched off |
 
@@ -161,12 +161,12 @@ The most important word in that heading is **before**. A threat model done after
 | Role | Who at VaultPay | Job in the session |
 |---|---|---|
 | Facilitator | You, the security architect | Keeps time, asks the STRIDE questions, stops people designing fixes |
-| Builder | Revati Dixit, API lead | Knows how it really works, corrects the diagram |
-| Identity | Aniket Pawar | Knows how users and services authenticate |
-| Platform | Keshav Nanda | Knows the network, the pipelines and the cloud resources |
+| Builder | Anjali, API lead | Knows how it really works, corrects the diagram |
+| Identity | Vivek | Knows how users and services authenticate |
+| Platform | Amit | Knows the network, the pipelines and the cloud resources |
 | Product | Payouts product manager | Knows what the business is trying to do, and what a loss costs |
 | Scribe | Rotates | Writes every threat down as it's said, without judging |
-| Risk owner | Mukund Saran, for the last 10 minutes | Hears the top risks and accepts or rejects the remaining risk |
+| Risk owner | Sanjay, for the last 10 minutes | Hears the top risks and accepts or rejects the remaining risk |
 
 **What to bring:** the design document or a rough architecture drawing, the list of data the feature touches, and the API contract if there is one. Do not bring a finished threat model to review. Bring an empty one to fill.
 
@@ -191,7 +191,7 @@ gantt
 **Ground rules that the facilitator says aloud:**
 
 - **No fixing while you look for problems.** Write the threat down and move on. Designing the fix now uses the time you need to find the next threat.
-- **No blame.** Say "The design allows X", not "Revati forgot X".
+- **No blame.** Say "The design allows X", not "Anjali forgot X".
 - **Every threat is written down**, even if someone says "that is already handled". The scribe notes the existing protection. That is evidence too.
 - **Simple questions are the point.** "What stops someone just calling that endpoint?" has found more real bugs than any tool.
 - **Stop at 60 minutes.** If you are not finished, book a second session for the part you did not reach. Long sessions make long lists and no action.
@@ -203,11 +203,11 @@ gantt
 | Time | What happened | What it produced |
 |---|---|---|
 | 09:00 | The product manager named the assets: "balances, bank details, and the partner's trust in us" | A1 to A6 |
-| 09:07 | Revati drew the flows; Keshav added the queue and the Key Vault read nobody had drawn | DF6, DF7, DF13 |
+| 09:07 | Anjali drew the flows; Amit added the queue and the Key Vault read nobody had drawn | DF6, DF7, DF13 |
 | 09:21 | STRIDE on the BFF and Payouts API; the scribe kept writing while people argued | T01 to T13 |
 | 09:31 | The product manager: "Wait, can they change the bank account and pay out in the same minute?" | T01 jumps to the top |
 | 09:46 | Scoring: four Highs with no existing control | The launch blockers |
-| 09:52 | Mukund joins, hears four sentences, asks for a four-day delay | A decision, with owners |
+| 09:52 | Sanjay joins, hears four sentences, asks for a four-day delay | A decision, with owners |
 
 **Edge cases and exceptions:**
 
@@ -230,7 +230,7 @@ Assets decide everything that follows. A threat to something nobody values is no
 
 **The everyday analogy:** before you move house, you write down what cannot be replaced (passports, the hard drive with the photos, the cat), and you carry those yourself. Everything else goes in the van. Assets are the passports: they decide what needs your attention. The picture has a limit. You list only what **you** value. An attacker may value something you never thought of. A sole trader's bank details are worth more to a fraudster than to VaultPay.
 
-**A worked example.** Usha added A4, the audit trail, because a payout dispute is decided on evidence. The product manager added A5, availability, because three enterprise contracts promise payout times. Neither appeared in the engineers' first list, and both produced threats (T08 and T14).
+**A worked example.** Rekha added A4, the audit trail, because a payout dispute is decided on evidence. The product manager added A5, availability, because three enterprise contracts promise payout times. Neither appeared in the engineers' first list, and both produced threats (T08 and T14).
 
 **Edge cases and exceptions:**
 
@@ -308,7 +308,7 @@ flowchart LR
 **The everyday analogy:** a hospital floor plan with the badge-controlled doors marked in red. Corridors are data flows, wards are processes and the pharmacy store is a data store. Every red door is a trust boundary where someone must check who comes through.
 The picture has a limit: a floor plan shows space, not time. A DFD will not tell you that the webhook can arrive before the payout row is saved. The sequence walk in the next section is for that.
 
-**A worked example: the arrow nobody drew.** The design document showed the payout adapter talking to the partner. While drawing, Keshav asked: "Where does the adapter get its client certificate?" That added DF13, the read from Key Vault.
+**A worked example: the arrow nobody drew.** The design document showed the payout adapter talking to the partner. While drawing, Amit asked: "Where does the adapter get its client certificate?" That added DF13, the read from Key Vault.
 
 The question "who else can read that key?" became T12. One arrow gave one threat, in under a minute.
 
@@ -321,7 +321,7 @@ The question "who else can read that key?" became T12. One arrow gave one threat
 
 > **Boundary check:** a DFD is not a deployment diagram. It does not show regions, replicas or subnets, and it should not. Draw at the level where trust changes. If you pass about 15 elements, you are modelling too much at once.
 
-> **Mini-challenge:** Keshav suggests removing TB2 from the diagram. He says: "The BFF and API Management are ours, so why is there a boundary between them and the payments spoke?" What would you lose?
+> **Mini-challenge:** Amit suggests removing TB2 from the diagram. He says: "The BFF and API Management are ours, so why is there a boundary between them and the payments spoke?" What would you lose?
 >
 > <details><summary>Answer</summary>
 >
@@ -404,7 +404,7 @@ The facilitator's questions, one for each letter:
 - **A threat fits two letters.** T20 is E and T. T25 is D and E. Do not argue about the letter. The letter helps you think. It is not an exam about sorting.
 - **"R only if it holds logs" is too narrow.** Ask R about any store used as evidence. The payouts table decides disputes, so it is evidence.
 - **You trust the partner because of a contract.** Still ask S. An attacker who pretends to be the partner is not bound by the contract.
-- **An element with no owning team.** A shared library or a forgotten old endpoint still gets threats. Put them on Shobha's platform task list until a team claims them. Do not drop them.
+- **An element with no owning team.** A shared library or a forgotten old endpoint still gets threats. Put them on Meera's platform task list until a team claims them. Do not drop them.
 
 > **Boundary check:** STRIDE per element finds threats **to** elements. It is weak at threats that come from **combinations**. Changing a bank account is fine. An instant payout is fine. Both in one minute is T01. The product manager's knowledge and attack trees add that. STRIDE also covers privacy harm poorly. That is LINDDUN's job (see [Choosing a method](#h-choosing-a-method-stride-isn-t-the-only-one)).
 
@@ -545,7 +545,7 @@ On the "make VaultPay pay twice" branch, any one child is enough (OR). So you mu
 | Take over a real merchant | Phish, change bank account, pay out at once: medium | Phish, change account, then wait 24 hours without the alerts being noticed: high |
 | Abuse a merchant you control | Synthetic KYB plus stolen cards: medium | Same, plus 30 days of account age and caps: high |
 
-The attacker's best option changed from "one request" to "a month of waiting". That change is what you report to Mukund.
+The attacker's best option changed from "one request" to "a month of waiting". That change is what you report to Sanjay.
 
 **Edge cases and exceptions:**
 
@@ -611,12 +611,12 @@ And the talk it forces ("why do you think that is a 4?") is the useful part.
 
 **The everyday analogy:** a triage nurse in a hospital emergency room. The nurse does not diagnose. They sort patients, in about a minute each, using a simple shared scale. The scale is not exact, but it is used the same way every time. The short talk catches the patient who looks fine but is not. Scoring is triage for threats.
 
-**A worked example: scoring T07 aloud.** Revati starts with a likelihood of 2: "You would need two requests in the same millisecond." Keshav disagrees: "A script sends 50 at once without trying. That is a known pattern, and the tools are free."
+**A worked example: scoring T07 aloud.** Anjali starts with a likelihood of 2: "You would need two requests in the same millisecond." Amit disagrees: "A script sends 50 at once without trying. That is a known pattern, and the tools are free."
 The room agrees on 4.
 
 Impact is 4. A merchant with £1,000 can take out £2,000, but the daily limit caps how far one account can go. R = 16, High.
 
-The scribe writes the **reason**: "parallel requests are very easy to script; loss limited by the daily cap". Mukund and the auditor will read that sentence.
+The scribe writes the **reason**: "parallel requests are very easy to script; loss limited by the daily cap". Sanjay and the auditor will read that sentence.
 
 **Edge cases and exceptions:**
 
@@ -643,7 +643,7 @@ For each threat, choose one of four answers:
 | **Mitigate** | Add a protection that lowers likelihood or impact | Step-up authentication for payout and bank account changes |
 | **Eliminate** | Remove the feature or flow that creates the threat | Removed "auto-retry on failed webhook"; retries now need a ledger check |
 | **Transfer** | Move the risk to someone better placed to hold it | Partner's contract covers losses from their own API compromise; fraud insurance |
-| **Accept** | Decide, in writing, to live with it for now | Residual account-takeover risk accepted by Mukund until month 10, with monitoring |
+| **Accept** | Decide, in writing, to live with it for now | Residual account-takeover risk accepted by Sanjay until month 10, with monitoring |
 
 **Match every mitigation to a control framework** that you are already audited against. This does three things:
 
@@ -892,9 +892,9 @@ This is the model as it is in VaultPay's repository at `docs/threat-models/insta
 | Feature | Instant payouts to merchant bank accounts over Faster Payments, through a payout partner |
 | Version | 1.2 |
 | Status | Signed off, live |
-| Model owner | Revati Dixit, API team lead |
+| Model owner | Anjali, API team lead |
 | Security reviewer | You, principal security and identity architect |
-| Risk owner | Mukund Saran, CISO |
+| Risk owner | Sanjay, CISO |
 | Session held | Month 4, week 3 (Friday) |
 | Last reviewed | Month 4, week 4 (sign-off after fixes) |
 | Next review | Month 10, or earlier on any trigger in the engineering standard |
@@ -956,31 +956,31 @@ L = likelihood, I = impact, R = risk (L × I) before mitigation. Res = residual 
 
 | ID | Element | STRIDE | Threat | L | I | R | Mitigation | Controls | Owner | Res | Status |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| T01 | E1 merchant, DF1 | S | Phished merchant session changes the bank account and cashes out instantly | 4 | 5 | 20 | Step-up (sign-in within 5 minutes) for beneficiary change and payout; 24-hour cooling-off before a new beneficiary can receive instant payouts; email and push alert on change | API6:2023, ASVS authentication, CC6.1 | Aniket Pawar | 8 | Done |
-| T02 | P7 webhook receiver, DF9 | S | Forged "failed" webhook triggers a retry and a double payout | 3 | 5 | 15 | mTLS at Application Gateway, HMAC with timestamp, event-ID dedupe, re-fetch status from partner API, no auto-retry without ledger check | API10:2023, ASVS API, PCI 6.2.4 | Revati Dixit | 4 | Done |
-| T03 | P5 Ledger API, DF5 | S | Another internal service calls the reserve endpoint | 2 | 5 | 10 | Managed identity token, app role `Ledger.Reserve`, assignment required, exact audience | API2:2023, CC6.1 | Revati Dixit | 3 | Done |
-| T04 | DF1, P3 | T | Client changes amount, fee or currency in the request | 4 | 4 | 16 | Server computes fee and available balance; currency fixed to account; amount must be at most the available balance | API3:2023, ASVS validation | Revati Dixit | 4 | Done |
-| T05 | P3, D1 | T | BOLA: merchant A changes merchant B's beneficiary by ID | 3 | 5 | 15 | Tenant-scoped queries; resource-based authorisation handler; per-endpoint BOLA tests in CI | API1:2023, A01:2025, CC6.1 | Revati Dixit | 4 | Done |
-| T06 | D2 queue, DF6 | T | Payout command forged or replayed on the queue | 2 | 5 | 10 | Sender role only for Payouts API, Receiver only for adapter; Private Endpoint; adapter checks reservation state and idempotency key | CC6.1, PCI 7.2 | Keshav Nanda | 3 | Done |
-| T07 | P3, P5 | T | Two concurrent requests both pass the balance check | 4 | 4 | 16 | Atomic conditional reservation in one statement; unique index on merchant and idempotency key; parallel-request test | API6:2023, ASVS business logic | Revati Dixit | 4 | Done |
-| T08 | E1 merchant | R | Merchant denies requesting a payout | 3 | 3 | 9 | Audit event with user ID, auth time, MFA method, device, IP, idempotency key; immutable storage | ASVS logging, CC7.2, PCI 10.2 | Usha Raman | 4 | Done |
-| T09 | E3 ops, P8 | R | Ops user releases a held payout and later denies it | 2 | 4 | 8 | Staff object ID and PIM activation ID on every admin action; four-eyes over £10,000 | CC6.3, PCI 10.2 | Mukund Saran | 3 | Done |
-| T10 | P3, logs | I | Full bank details in API responses or logs | 3 | 4 | 12 | Mask to last four digits in responses; log redaction processor; never log bodies | A09:2025, CC6.7, SOC 2 C1.1 | Revati Dixit | 3 | Done |
-| T11 | P3 | I | BOLA on `GET /payouts/{id}` reveals another merchant's payouts | 3 | 4 | 12 | Same handler as T05; non-sequential IDs reduce enumeration but aren't the control | API1:2023 | Revati Dixit | 3 | Done |
-| T12 | D3 Key Vault, P6 | I | Partner mTLS private key exfiltrated | 2 | 5 | 10 | Only the adapter's identity can read it; no standing human access (PIM); rotation every 90 days; alert on reads by other identities | ASVS secret management, CC6.1 | Keshav Nanda | 4 | Done |
-| T13 | P3 | I | Stack traces or partner error bodies returned to clients | 3 | 2 | 6 | Global exception handler returns ProblemDetails with a correlation ID only | A10:2025, A02:2025 | Revati Dixit | 2 | Done |
-| T14 | P2, P3 | D | Payout flood exhausts the partner's rate limit for everyone | 3 | 4 | 12 | Per-merchant rate limit and daily quota in APIM; queue-based load levelling; partner quota alert | API4:2023, CC7.2 | Keshav Nanda | 4 | Done |
-| T15 | P6 adapter | D | Partner outage causes a retry storm and duplicate submissions | 3 | 4 | 12 | Backoff with jitter, circuit breaker, idempotency key sent to partner, dead-letter with ops alert | A10:2025, CC7.4 | Revati Dixit | 4 | Done |
-| T16 | P7, DF9 | D | Webhook endpoint flooded with junk | 3 | 2 | 6 | WAF rate rule; mTLS rejects at handshake; 64 KB body limit | API4:2023 | Keshav Nanda | 2 | Done |
-| T17 | P3 | E | Viewer or finance user changes beneficiaries (BFLA) | 3 | 5 | 15 | Permissions `Payouts.Request` and `Beneficiaries.Write` checked in code; role matrix tests | API5:2023, CC6.3 | Aniket Pawar | 3 | Done |
-| T18 | E3 ops, P8 | E | Phished ops admin raises limits or releases held payouts | 3 | 5 | 15 | Phishing-resistant MFA, compliant device, PIM activation with approval, four-eyes, alert on limit changes | CC6.1, PCI 8.4 | Aniket Pawar | 5 | Done |
-| T19 | P3 identity | E | Payouts API identity has broad roles, so a compromise reaches other resources | 2 | 5 | 10 | Data-plane roles on named resources only; quarterly role review | CC6.3, PCI 7.2 | Keshav Nanda | 3 | Done |
-| T20 | CI/CD | E, T | Compromised pipeline deploys modified payout code | 2 | 5 | 10 | Workload identity federation; branch protection; two reviewers on payments repo; environment approval; signed artefacts (see [Chapter 9](#sec-devsecops)) | A03:2025, A08:2025, CC8.1 | Keshav Nanda | 4 | Month 5 |
+| T01 | E1 merchant, DF1 | S | Phished merchant session changes the bank account and cashes out instantly | 4 | 5 | 20 | Step-up (sign-in within 5 minutes) for beneficiary change and payout; 24-hour cooling-off before a new beneficiary can receive instant payouts; email and push alert on change | API6:2023, ASVS authentication, CC6.1 | Vivek | 8 | Done |
+| T02 | P7 webhook receiver, DF9 | S | Forged "failed" webhook triggers a retry and a double payout | 3 | 5 | 15 | mTLS at Application Gateway, HMAC with timestamp, event-ID dedupe, re-fetch status from partner API, no auto-retry without ledger check | API10:2023, ASVS API, PCI 6.2.4 | Anjali | 4 | Done |
+| T03 | P5 Ledger API, DF5 | S | Another internal service calls the reserve endpoint | 2 | 5 | 10 | Managed identity token, app role `Ledger.Reserve`, assignment required, exact audience | API2:2023, CC6.1 | Anjali | 3 | Done |
+| T04 | DF1, P3 | T | Client changes amount, fee or currency in the request | 4 | 4 | 16 | Server computes fee and available balance; currency fixed to account; amount must be at most the available balance | API3:2023, ASVS validation | Anjali | 4 | Done |
+| T05 | P3, D1 | T | BOLA: merchant A changes merchant B's beneficiary by ID | 3 | 5 | 15 | Tenant-scoped queries; resource-based authorisation handler; per-endpoint BOLA tests in CI | API1:2023, A01:2025, CC6.1 | Anjali | 4 | Done |
+| T06 | D2 queue, DF6 | T | Payout command forged or replayed on the queue | 2 | 5 | 10 | Sender role only for Payouts API, Receiver only for adapter; Private Endpoint; adapter checks reservation state and idempotency key | CC6.1, PCI 7.2 | Amit | 3 | Done |
+| T07 | P3, P5 | T | Two concurrent requests both pass the balance check | 4 | 4 | 16 | Atomic conditional reservation in one statement; unique index on merchant and idempotency key; parallel-request test | API6:2023, ASVS business logic | Anjali | 4 | Done |
+| T08 | E1 merchant | R | Merchant denies requesting a payout | 3 | 3 | 9 | Audit event with user ID, auth time, MFA method, device, IP, idempotency key; immutable storage | ASVS logging, CC7.2, PCI 10.2 | Rekha | 4 | Done |
+| T09 | E3 ops, P8 | R | Ops user releases a held payout and later denies it | 2 | 4 | 8 | Staff object ID and PIM activation ID on every admin action; four-eyes over £10,000 | CC6.3, PCI 10.2 | Sanjay | 3 | Done |
+| T10 | P3, logs | I | Full bank details in API responses or logs | 3 | 4 | 12 | Mask to last four digits in responses; log redaction processor; never log bodies | A09:2025, CC6.7, SOC 2 C1.1 | Anjali | 3 | Done |
+| T11 | P3 | I | BOLA on `GET /payouts/{id}` reveals another merchant's payouts | 3 | 4 | 12 | Same handler as T05; non-sequential IDs reduce enumeration but aren't the control | API1:2023 | Anjali | 3 | Done |
+| T12 | D3 Key Vault, P6 | I | Partner mTLS private key exfiltrated | 2 | 5 | 10 | Only the adapter's identity can read it; no standing human access (PIM); rotation every 90 days; alert on reads by other identities | ASVS secret management, CC6.1 | Amit | 4 | Done |
+| T13 | P3 | I | Stack traces or partner error bodies returned to clients | 3 | 2 | 6 | Global exception handler returns ProblemDetails with a correlation ID only | A10:2025, A02:2025 | Anjali | 2 | Done |
+| T14 | P2, P3 | D | Payout flood exhausts the partner's rate limit for everyone | 3 | 4 | 12 | Per-merchant rate limit and daily quota in APIM; queue-based load levelling; partner quota alert | API4:2023, CC7.2 | Amit | 4 | Done |
+| T15 | P6 adapter | D | Partner outage causes a retry storm and duplicate submissions | 3 | 4 | 12 | Backoff with jitter, circuit breaker, idempotency key sent to partner, dead-letter with ops alert | A10:2025, CC7.4 | Anjali | 4 | Done |
+| T16 | P7, DF9 | D | Webhook endpoint flooded with junk | 3 | 2 | 6 | WAF rate rule; mTLS rejects at handshake; 64 KB body limit | API4:2023 | Amit | 2 | Done |
+| T17 | P3 | E | Viewer or finance user changes beneficiaries (BFLA) | 3 | 5 | 15 | Permissions `Payouts.Request` and `Beneficiaries.Write` checked in code; role matrix tests | API5:2023, CC6.3 | Vivek | 3 | Done |
+| T18 | E3 ops, P8 | E | Phished ops admin raises limits or releases held payouts | 3 | 5 | 15 | Phishing-resistant MFA, compliant device, PIM activation with approval, four-eyes, alert on limit changes | CC6.1, PCI 8.4 | Vivek | 5 | Done |
+| T19 | P3 identity | E | Payouts API identity has broad roles, so a compromise reaches other resources | 2 | 5 | 10 | Data-plane roles on named resources only; quarterly role review | CC6.3, PCI 7.2 | Amit | 3 | Done |
+| T20 | CI/CD | E, T | Compromised pipeline deploys modified payout code | 2 | 5 | 10 | Workload identity federation; branch protection; two reviewers on payments repo; environment approval; signed artefacts (see [Chapter 9](#sec-devsecops)) | A03:2025, A08:2025, CC8.1 | Amit | 4 | Month 5 |
 | T21 | E1, P4 | S, E | Synthetic merchant funds balance with stolen cards and cashes out instantly | 4 | 5 | 20 | Eligibility: KYB verified, account at least 30 days old, settled funds only, daily cap; risk velocity rules; hold over threshold | API6:2023 | Fraud analytics lead | 8 | Done |
-| T22 | DF1, P3 | T | Negative amounts or rounding tricks credit the merchant | 3 | 3 | 9 | Integer minor units; amount between £1 and the limit; fee rounded up server-side | ASVS validation | Revati Dixit | 2 | Done |
-| T23 | D1 database | I | Insider or compromised admin bulk-reads bank details | 2 | 5 | 10 | Entra-only auth; PIM-gated read group; column encryption for account numbers; SQL auditing with bulk-read alert | CC6.1, SOC 2 C1.1, PCI 10.2 | Mukund Saran | 4 | Month 6 |
-| T24 | P3 config | E | Feature flag mistake exposes payouts to ineligible merchants or skips checks | 2 | 4 | 8 | Eligibility checked in code regardless of flag; flag store RBAC; flag changes audited | CC8.1 | Revati Dixit | 3 | Done |
-| T25 | P3, P4 | D, E | Risk service timeout makes payouts skip fraud checks (fail open) | 3 | 5 | 15 | Fail closed: hold the payout and queue for review; alert on risk-service errors | A10:2025, CC7.2 | Revati Dixit | 3 | Done |
+| T22 | DF1, P3 | T | Negative amounts or rounding tricks credit the merchant | 3 | 3 | 9 | Integer minor units; amount between £1 and the limit; fee rounded up server-side | ASVS validation | Anjali | 2 | Done |
+| T23 | D1 database | I | Insider or compromised admin bulk-reads bank details | 2 | 5 | 10 | Entra-only auth; PIM-gated read group; column encryption for account numbers; SQL auditing with bulk-read alert | CC6.1, SOC 2 C1.1, PCI 10.2 | Sanjay | 4 | Month 6 |
+| T24 | P3 config | E | Feature flag mistake exposes payouts to ineligible merchants or skips checks | 2 | 4 | 8 | Eligibility checked in code regardless of flag; flag store RBAC; flag changes audited | CC8.1 | Anjali | 3 | Done |
+| T25 | P3, P4 | D, E | Risk service timeout makes payouts skip fraud checks (fail open) | 3 | 5 | 15 | Fail closed: hold the payout and queue for review; alert on risk-service errors | A10:2025, CC7.2 | Anjali | 3 | Done |
 
 #### 8. Launch blockers (High with no prior control)
 
@@ -997,11 +997,11 @@ T21 was High, but existing KYB controls applied; the session extended them with 
 
 | Threat | Residual | Why it's not lower | Decision | Accepted by | Expires | Register |
 |---|---|---|---|---|---|---|
-| T01 | 8 Medium | Real-time phishing kits can still pass step-up for some merchants | Accept with Sentinel detection on "beneficiary change then payout", and passkeys pilot | Mukund Saran | Month 10 | RR-044 |
-| T21 | 8 Medium | Synthetic identities can pass KYB | Accept with fraud monitoring and weekly caps review | Mukund Saran | Month 10 | RR-045 |
-| T18 | 5 Low | A determined insider with approval collusion | Accept | Mukund Saran | Month 10 | RR-046 |
-| T20 | 4 Low after month 5 | Artefact signing not live until month 5 | Accept interim, tracked to month 5 | Mukund Saran | Month 5 | RR-047 |
-| T23 | 4 Low after month 6 | Column encryption lands month 6 | Accept interim, tracked to month 6 | Mukund Saran | Month 6 | RR-048 |
+| T01 | 8 Medium | Real-time phishing kits can still pass step-up for some merchants | Accept with Sentinel detection on "beneficiary change then payout", and passkeys pilot | Sanjay | Month 10 | RR-044 |
+| T21 | 8 Medium | Synthetic identities can pass KYB | Accept with fraud monitoring and weekly caps review | Sanjay | Month 10 | RR-045 |
+| T18 | 5 Low | A determined insider with approval collusion | Accept | Sanjay | Month 10 | RR-046 |
+| T20 | 4 Low after month 5 | Artefact signing not live until month 5 | Accept interim, tracked to month 5 | Sanjay | Month 5 | RR-047 |
+| T23 | 4 Low after month 6 | Column encryption lands month 6 | Accept interim, tracked to month 6 | Sanjay | Month 6 | RR-048 |
 
 Accepted risks are written in the risk register using the format in [Template 5: risk register entry](#ea-governance/h-template-5-risk-register-entry), with expiry dates, as described in [Exceptions with an expiry date](#ea-governance/h-exceptions-with-an-expiry-date).
 
@@ -1015,9 +1015,9 @@ Accepted risks are written in the risk register using the format in [Template 5:
 
 | Version | When | Change | By |
 |---|---|---|---|
-| 1.0 | Month 4, week 3 | Session held, 25 threats, 4 blockers | Revati Dixit and you |
-| 1.1 | Month 4, week 3 | Blockers fixed, residual risks scored | Revati Dixit |
-| 1.2 | Month 4, week 4 | Signed off by Mukund Saran, register entries linked | You |
+| 1.0 | Month 4, week 3 | Session held, 25 threats, 4 blockers | Anjali and you |
+| 1.1 | Month 4, week 3 | Blockers fixed, residual risks scored | Anjali |
+| 1.2 | Month 4, week 4 | Signed off by Sanjay, register entries linked | You |
 
 ### The blank template
 
@@ -1467,25 +1467,25 @@ These stories show what a threat model can catch, and how the practice can fail.
 
 ### The BOLA that a threat model would have asked about
 
-Back in week 1, before this track's story starts, the invoices API let one merchant read another's invoices by changing an ID. In this chapter's terms, that is T05 and T11. Revati's team had a design document, a code review and passing tests.
+Back in week 1, before this track's story starts, the invoices API let one merchant read another's invoices by changing an ID. In this chapter's terms, that is T05 and T11. Anjali's team had a design document, a code review and passing tests.
 
 Nobody had asked the **I** question at the invoices process: "Can one tenant see another tenant's data here?"
 
-In month 4 you ran a threat model on the invoices API after the fact. That question was the third one asked, and the answer was clear in seconds. Revati said it best: "We were not missing skill. We were missing the question." That is why VaultPay's prompt cards put access across tenants under **I** and **E** for every process that takes an ID.
+In month 4 you ran a threat model on the invoices API after the fact. That question was the third one asked, and the answer was clear in seconds. Anjali said it best: "We were not missing skill. We were missing the question." That is why VaultPay's prompt cards put access across tenants under **I** and **E** for every process that takes an ID.
 
 > 🔗 **Deep dive:** the attack, the fix and the tests for BOLA are in [Chapter 7](#sec-owasp-web-api). The authorisation model that prevents it is in [Chapter 3](#sec-entra-authz).
 
 ### The 140-threat document
 
-Before joining VaultPay, Mukund had seen a large retailer's threat modelling programme fail. A consulting company ran a three-day workshop for each system. It delivered a 40-page document with 140 threats per system, mostly made by a tool and sorted in a hurry.
+Before joining VaultPay, Sanjay had seen a large retailer's threat modelling programme fail. A consulting company ran a three-day workshop for each system. It delivered a 40-page document with 140 threats per system, mostly made by a tool and sorted in a hurry.
 
 The documents went into a SharePoint library. A year later, an auditor asked how many of the Highs had been fixed. Nobody knew, because none had owners or tickets, and half no longer matched the architecture.
 
-The programme was stopped as "too expensive for the value". Mukund brought this lesson to VaultPay. **The unit of threat modelling is the mitigation with an owner, not the number of threats.** A session that produces five fixes with owners has done its job. A document with 140 threats and no owners has not.
+The programme was stopped as "too expensive for the value". Sanjay brought this lesson to VaultPay. **The unit of threat modelling is the mitigation with an owner, not the number of threats.** A session that produces five fixes with owners has done its job. A document with 140 threats and no owners has not.
 
 ### The webhook probe
 
-Three weeks after launch, Keshav notices a sudden group of failed TLS connections in the Application Gateway logs for the webhook listener. There were a few thousand in an hour, from a few IPs, with no client certificate.
+Three weeks after launch, Amit notices a sudden group of failed TLS connections in the Application Gateway logs for the webhook listener. There were a few thousand in an hour, from a few IPs, with no client certificate.
 
 An automatic scanner had found the host name. It was trying common webhook paths with JSON bodies that looked like events from popular payment providers.
 

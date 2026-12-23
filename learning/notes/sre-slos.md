@@ -75,7 +75,7 @@ This story shows two teams arguing with true numbers. Neither number shows what 
 
 ### Month 2, Tuesday 03:00: the page that proved nothing
 
-At 03:00 on a Tuesday in month 2, Anjali Wagh's phone rings: `checkout-api CPU > 85% for 10 minutes`. It is the fourth CPU page (alert) this week. She opens the dashboard.
+At 03:00 on a Tuesday in month 2, Anjali's phone rings: `checkout-api CPU > 85% for 10 minutes`. It is the fourth CPU page (alert) this week. She opens the dashboard.
 
 Average latency is 118 ms. Error rate is 0.04%. Pods are healthy.
 
@@ -90,13 +90,13 @@ She is wrong, and the system gave her no way to know.
 
 None of this moved the average. None of it raised the error rate, because slow is not an error. The only signal that fired was CPU, and users do not feel CPU.
 
-By 09:00 the merchant's operations manager has emailed support: "Your checkout hung for four or five seconds all morning. Our basket abandonment doubled." (Abandonment means shoppers leaving without paying.) Ashwini sends it to the operations channel with one line: "Our dashboards say 118 ms. Which of us is wrong?" Neither is wrong. That is the problem.
+By 09:00 the merchant's operations manager has emailed support: "Your checkout hung for four or five seconds all morning. Our basket abandonment doubled." (Abandonment means shoppers leaving without paying.) Kavya sends it to the operations channel with one line: "Our dashboards say 118 ms. Which of us is wrong?" Neither is wrong. That is the problem.
 
 ### Tuesday 10:00: two true numbers, one war
 
 At 10:00 there is the weekly operations review. Every week it ends with both sides annoyed.
 
-**Vidya Panse**, Head of Product, shows her slide first.
+**Divya**, Head of Product, shows her slide first.
 
 - Uptime last month: **99.97%**, from the synthetic ping (a test call).
 - Average checkout latency: **120 ms**.
@@ -104,7 +104,7 @@ At 10:00 there is the weekly operations review. Every week it ends with both sid
 
 She wants to move from weekly releases to **daily** releases. "We're reliable. We're just slow to ship."
 
-**Chandrakant Mahale**, Head of Operations, has his own slide.
+**Pankaj**, Head of Operations, has his own slide.
 
 - Month 1: the 45-minute blackout in week 1, and the lost £18,420 payout.
 - This morning's 03:00 page.
@@ -112,7 +112,7 @@ She wants to move from weekly releases to **daily** releases. "We're reliable. W
 
 He wants a **six-week deploy freeze**. "Every release is a risk. We're not reliable. We're lucky."
 
-Then the sales director, who is at the meeting for the first time, says something new. The three big company contracts signed last quarter promise merchants **99.99% availability**, with service credits. Nobody in the room had seen those contracts. Sayali Jog writes "4 min 19 s/month" on a sticky note and passes it to you.
+Then the sales director, who is at the meeting for the first time, says something new. The three big company contracts signed last quarter promise merchants **99.99% availability**, with service credits. Nobody in the room had seen those contracts. Kiran writes "4 min 19 s/month" on a sticky note and passes it to you.
 
 ```mermaid
 timeline
@@ -123,12 +123,12 @@ timeline
     03.00 : CPU page, acknowledged as no impact
     10.00 : Ops review, 99.97 percent uptime vs a 6-week freeze request
     10.40 : The 99.99 percent contracts surface
-    11.15 : Sharad asks for one number both sides trust
+    11.15 : Vikram asks for one number both sides trust
   section Wednesday to Friday
-    SLI workshop : You and Sayali define good and valid events
+    SLI workshop : You and Kiran define good and valid events
     Backfill : Last 30 days measured against the new SLIs
   section Week 2 of month 2
-    Policy signed : Error budget policy agreed by Vidya and Chandrakant
+    Policy signed : Error budget policy agreed by Divya and Pankaj
     Gate live : Release pipeline checks the budget before production
 ```
 
@@ -136,9 +136,9 @@ timeline
 
 ### 11:15: "Give me one number we both trust"
 
-**Sharad Gharpure**, the CTO, ends the meeting with a question for you. "Vidya's numbers say we're fine. Chandrakant's say we're not. Both can't be right about what our merchants feel. Give me one number we both trust, and a rule for what we do when it's bad."
+**Vikram**, the CTO, ends the meeting with a question for you. "Divya's numbers say we're fine. Pankaj's say we're not. Both can't be right about what our merchants feel. Give me one number we both trust, and a rule for what we do when it's bad."
 
-Over the next three days you and Sayali study the old numbers closely:
+Over the next three days you and Kiran study the old numbers closely:
 
 - **The 99.97% uptime** came from a synthetic probe that called `GET /health` on `checkout-api` once a minute. During the week-1 blackout, `/health` still returned `200`. The failure was in the configuration of `payments-svc`, not in the `checkout-api` process. The probe measured "is the pod alive?", not "can a shopper pay?".
 - **The 120 ms average** was real. But it was mostly fast cache hits, which hide the slow requests. If you calculate percentiles from the same data, the **p99 is about 4 seconds**. One shopper in a hundred waits more than four seconds to pay.
@@ -153,14 +153,14 @@ Then they calculate the new SLIs for the past 30 days (a backfill). The result i
 | Checkout latency | 120 ms average | **98.5%** of successful requests under 800 ms | 99% | Failing |
 | Payout completion | Not measured | **99.1%** final within 15 minutes | 99.5% | Failing |
 
-Vidya is not happy, because PulsePay is less reliable than she thought. Chandrakant is not happy either, because the numbers also say that **most weeks are fine**. Almost all the overspend came from two bad days:
+Divya is not happy, because PulsePay is less reliable than she thought. Pankaj is not happy either, because the numbers also say that **most weeks are fine**. Almost all the overspend came from two bad days:
 
 - the Redis failover behind this morning's page;
 - a bad deploy that broke card payments for one acquirer for a short time.
 
 (The week-1 blackout is outside this rolling 30-day window. It is counted in its own postmortem, the written review of an incident.) A six-week freeze would punish 28 good days for 2 bad ones. Both of them can accept that.
 
-> **Aha!** The SLO does not end the argument by choosing a winner. It ends it by giving both sides a shared **money** to count in. Vidya can spend budget on speed. Chandrakant can demand reliability work when the budget is gone. Neither needs to win a debate in a meeting any more.
+> **Aha!** The SLO does not end the argument by choosing a winner. It ends it by giving both sides a shared **money** to count in. Divya can spend budget on speed. Pankaj can demand reliability work when the budget is gone. Neither needs to win a debate in a meeting any more.
 
 ## How it works under the hood
 
@@ -363,7 +363,7 @@ Now calculate the numbers that people usually quote:
 
 - **Mean** (average):
   - 1,200,000 ÷ 10,000 = **120 ms**.
-  - This is Vidya's number. It is true.
+  - This is Divya's number. It is true.
 - **Median (p50)**: put the requests in order. The 5,000th is on the fast path. **50 ms.**
 - **p90**: the 9,000th request. The first 8,850 are fast. Positions 8,851 to 9,850 are the normal path. **150 ms.**
 - **p95**: the 9,500th. It is still the normal path. **150 ms.**
@@ -495,7 +495,7 @@ Then use three simple rules:
 
 **In plain English:** choose the lowest target that keeps users happy. Check that today's system can roughly meet it. Only then ask if a higher one is worth paying for.
 
-**A worked example: how checkout got 99.9%.** You and Sayali go through the four inputs in order:
+**A worked example: how checkout got 99.9%.** You and Kiran go through the four inputs in order:
 
 | Input | What you found | Effect on the target |
 |---|---|---|
@@ -583,7 +583,7 @@ Each step costs far more than the last and removes a smaller part of the risk.
 
 > **Boundary check:** the minutes in the table assume full outages at average traffic. A partial outage (2% of requests failing) uses the budget fifty times more slowly than a full one. So "43 minutes" can be two days of a slow leak. That is why request-based SLOs count the budget in events. The minutes only help you picture it.
 
-> **Mini-challenge:** Vidya wants to tighten checkout to 99.95%. Last quarter, PulsePay's incidents took on average 25 minutes from the first bad request to full recovery. There were about two a month. Can the new target work without changing how incidents are handled?
+> **Mini-challenge:** Divya wants to tighten checkout to 99.95%. Last quarter, PulsePay's incidents took on average 25 minutes from the first bad request to full recovery. There were about two a month. Can the new target work without changing how incidents are handled?
 >
 > <details><summary>Answer</summary>
 >
@@ -612,20 +612,20 @@ flowchart LR
 
 *You should miss your SLO a few times a year, and your SLA almost never.*
 
-The three big company contracts promised **99.99%** with credits. Your review with Sharad finds four problems with them:
+The three big company contracts promised **99.99%** with credits. Your review with Vikram finds four problems with them:
 
 1. **No agreed measurement.** The contracts did not say what "available" means: which endpoint (address), measured where, over what window, and if planned maintenance counts. An SLA with no measurement rule is a court case waiting for an incident.
 2. **Tighter than the SLO.** PulsePay's own target is 99.9%. Promising 99.99% to customers means the contract is broken every time the internal target is only just met.
 3. **Tighter than the dependencies.** Several Azure services and card networks that PulsePay uses publish SLAs, or really deliver availability, below 99.99% for PulsePay's set-up. Check the current SLA documents for exact figures. The point: you cannot sell more nines than the platform below you gives, unless you have extra copies (redundancy) that you do not have yet.
 4. **Already broken.** The week-1 blackout alone was 45 minutes.
 
-Sharad negotiates this result:
+Vikram negotiates this result:
 
 - The three merchants get the credits they are owed for month 1 (illustrative: a few thousand pounds in total).
 - At renewal, the contracts change to a standard SLA of **99.5% monthly availability**. It is measured at PulsePay's API edge, leaves out announced maintenance, and has a clear credit table.
 - Sales gets a rule: **no SLA tighter than one nine below the internal SLO without the SRE lead's sign-off.**
 
-To the sales director's credit, they ask for a one-page explanation for new customers. Ashwini Kher writes it.
+To the sales director's credit, they ask for a one-page explanation for new customers. Kavya writes it.
 
 **In plain English:** the SLO is the standard you set for yourselves. The SLA is a much lower line, and below it you pay customers. The gap between them is your time to notice and fix things before money moves.
 
@@ -673,7 +673,7 @@ This is what PulsePay does with that maths:
 
 - **Divide the budget.** Checkout's budget of 0.1% is shared across the hard path: `checkout-api` 0.03%, `payments-svc` 0.03%, data and network dependencies 0.04%. Each internal team gets an **internal SLO** that fits its share: `payments-svc` runs to 99.97%.
 - **Turn hard dependencies into soft ones.**
-  - `fraud-svc` fails open (allows the payment) for low-value transactions and fails closed (blocks it) for high-value ones. This is a risk decision signed by Vidya and the fraud team.
+  - `fraud-svc` fails open (allows the payment) for low-value transactions and fails closed (blocks it) for high-value ones. This is a risk decision signed by Divya and the fraud team.
   - If Redis fails, the app uses SQL.
   - The outbox absorbs Service Bus outages.
   - Each fallback takes a dependency out of the multiplication.
@@ -752,7 +752,7 @@ So without a change, checkout becomes Frozen on about day 18. The pipeline will 
 
 ### The error budget policy: freeze rules, release gating and exceptions
 
-The policy is the part that ends the war. It is a one-page document, signed by Vidya, Chandrakant and Sharad. It says before anything happens what to do at each budget level, so nobody has to argue during an incident.
+The policy is the part that ends the war. It is a one-page document, signed by Divya, Pankaj and Vikram. It says before anything happens what to do at each budget level, so nobody has to argue during an incident.
 
 ```mermaid
 stateDiagram-v2
@@ -778,24 +778,24 @@ PulsePay's policy for checkout and payouts:
 
 | State | Releases to the checkout or payout path | Other obligations |
 |---|---|---|
-| **Healthy** (over 50% left) | Daily releases allowed, through canary with automatic rollback | None. This is Vidya's daily-release world. |
+| **Healthy** (over 50% left) | Daily releases allowed, through canary with automatic rollback | None. This is Divya's daily-release world. |
 | **Caution** (25 to 50%) | Releases continue; changes to payment logic need a second reviewer and a longer canary | One reliability item in every team's sprint |
-| **Restricted** (0 to 25%) | Only low-risk changes and reliability fixes, plus features with Sayali's sign-off | Reliability work takes priority over new features |
+| **Restricted** (0 to 25%) | Only low-risk changes and reliability fixes, plus features with Kiran's sign-off | Reliability work takes priority over new features |
 | **Frozen** (exhausted) | Feature releases stop; only reliability fixes, security patches and legally required changes | Postmortem for every incident that spent over 20% of the budget, with dated actions |
 | **Recovering** | As Restricted | Back to Healthy after 7 days of burn rate under 1 |
 
 **Exceptions.** They are written into the policy, so nobody invents them under pressure:
 
 - **Security fixes and legal deadlines** are always released.
-- **Silver bullets (special passes):** Vidya may override a freeze twice per quarter for a release that the business really needs. It must be in writing, and Sharad must agree. Unused passes are not saved for later.
+- **Silver bullets (special passes):** Divya may override a freeze twice per quarter for a release that the business really needs. It must be in writing, and Vikram must agree. Unused passes are not saved for later.
 - **Outside outages** (a cloud region failure, or a card network outage with no PulsePay change involved) **count** against the budget, because shoppers felt them. They do not start a freeze by themselves. They start an architecture review: a dependency that can use the whole budget needs a second copy or a fallback.
-- **Disagreements** about whether an event should count go to Sayali, then Sharad. Never solve them by editing the SLI during an incident.
+- **Disagreements** about whether an event should count go to Kiran, then Vikram. Never solve them by editing the SLI during an incident.
 
 What each leader got:
 
-- **Vidya** got daily releases whenever the budget is healthy, which is most weeks according to the backfill. She also got a rule that freezes have an end and are automatic, not political.
-- **Chandrakant** got a full stop when reliability is really bad, promised time for reliability work, and postmortems that lead to real action.
-- **Sharad** got one number and one rule.
+- **Divya** got daily releases whenever the budget is healthy, which is most weeks according to the backfill. She also got a rule that freezes have an end and are automatic, not political.
+- **Pankaj** got a full stop when reliability is really bad, promised time for reliability work, and postmortems that lead to real action.
+- **Vikram** got one number and one rule.
 
 ```mermaid
 sequenceDiagram
@@ -827,21 +827,21 @@ The canary part is covered in [Progressive delivery: canaries that judge themsel
 
 **The everyday analogy:** the rules of a sport are agreed before the season, not argued about after each goal. A referee who made up a rule during the match would lose the trust of both teams, even if the decision was fair.
 
-> **Boundary check:** a gate only controls what goes through it. In week 1, a script outside the pipeline pushed Mandar's configuration change, so no budget gate would have seen it. The policy must cover every way into production (code, configuration, feature flags, infrastructure). Otherwise the riskiest changes go around it.
+> **Boundary check:** a gate only controls what goes through it. In week 1, a script outside the pipeline pushed Amit's configuration change, so no budget gate would have seen it. The policy must cover every way into production (code, configuration, feature flags, infrastructure). Otherwise the riskiest changes go around it.
 
 **Edge cases and exceptions:**
 
 - **Who is frozen when a shared journey's budget runs out?** Several services spend checkout's budget. PulsePay freezes the services on the checkout path, and the postmortem decides which team does the fix. This way, one team's incident does not quietly stop another team's unrelated work for long.
-- **Changing the label to avoid the freeze.** When "reliability" changes are allowed, every change becomes a "reliability" change. Sayali checks the type of everything released during Frozen. Repeated wrong labels go to Sharad.
+- **Changing the label to avoid the freeze.** When "reliability" changes are allowed, every change becomes a "reliability" change. Kiran checks the type of everything released during Frozen. Repeated wrong labels go to Vikram.
 - **The gate itself fails.** If the budget query fails, the gate must still decide. PulsePay's script fails closed (blocks) for features and open (allows) for fixes. Blocking a rollback fix during an outage is worse than the risk the gate protects against.
 
-> **Mini-challenge:** checkout's budget is at 22%. Mandar wants to release a new saved-cards feature. Ninad wants to release a Collector configuration change that reduces trace sampling. What does the policy say for each?
+> **Mini-challenge:** checkout's budget is at 22%. Amit wants to release a new saved-cards feature. Manoj wants to release a Collector configuration change that reduces trace sampling. What does the policy say for each?
 >
 > <details><summary>Answer</summary>
 >
-> 22% means Restricted. Mandar's feature needs Sayali's sign-off, and goes through the canary as usual.
+> 22% means Restricted. Amit's feature needs Kiran's sign-off, and goes through the canary as usual.
 >
-> Ninad's change is not on the checkout path, so checkout's state does not block it. But it changes data that is used to investigate the SLO, so it should still be low-risk and easy to undo.
+> Manoj's change is not on the checkout path, so checkout's state does not block it. But it changes data that is used to investigate the SLO, so it should still be low-risk and easy to undo.
 >
 > Both go through the pipeline. A change that goes around it is the week-1 mistake again.
 >
@@ -917,7 +917,7 @@ Here you learn when SLOs help, when they don't, and what they cost you.
 
 - **Every user journey that people argue about.** Checkout, payouts, payment links, merchant sign-in. If Product and Operations disagree about whether it is reliable enough, it needs an SLO.
 - **Internal services on the critical path**, with internal SLOs that fit their share of the parent's budget.
-- **Platform services that other teams build on:** the OTel Collector, the AKS platform, the message bus. Ninad's Collector has an SLO ("99.9% of spans received are exported within 60 seconds"), because every other SLI depends on it.
+- **Platform services that other teams build on:** the OTel Collector, the AKS platform, the message bus. Manoj's Collector has an SLO ("99.9% of spans received are exported within 60 seconds"), because every other SLI depends on it.
 - **Data pipelines**, with SLIs for freshness (how new the data is) and completeness. The patterns are in [Quality and governance](#de-quality-governance).
 - **Before you sign any SLA.** No SLA without an SLO that has been measured for at least a quarter (three months).
 
@@ -935,10 +935,10 @@ Here you learn when SLOs help, when they don't, and what they cost you.
 
 - **Small numbers jump around.** An SLI over 400 requests a day moves 0.25% for each failure. Use window-based SLIs or longer windows for quiet services, and do not page (call a person) on them.
 - **Measuring has a delay.** Log Analytics takes minutes to receive data. Prometheus reads at set intervals. So budget numbers are behind reality. This matters for gates: a release can start while the last incident's events are still arriving. Check again after the canary.
-- **Rolling windows need 30 days of history.** You must keep SLI data for at least the window plus some extra. Managed Prometheus keeps data for 18 months, which is enough. In Log Analytics, you set how long each table is kept, and it is a cost talk with Aparna Deo in [Chapter 6](#sre-azure-monitor).
+- **Rolling windows need 30 days of history.** You must keep SLI data for at least the window plus some extra. Managed Prometheus keeps data for 18 months, which is enough. In Log Analytics, you set how long each table is kept, and it is a cost talk with Seema in [Chapter 6](#sre-azure-monitor).
 - **Moving an SLI's source table to a cheaper plan can stop its alerts.** Moving a Log Analytics table to the Auxiliary plan stops the alerts on it. Keep SLI source tables on the Analytics plan, or calculate SLIs from Prometheus.
 - **SLAs are legal documents.** Ask lawyers to review the measurement rules, the exclusions and the credit maths. Keep them matched to what you can really measure.
-- **Error budget policies need support from leaders.** Without Sharad's signature, the first freeze becomes an argument and the policy dies.
+- **Error budget policies need support from leaders.** Without Vikram's signature, the first freeze becomes an argument and the policy dies.
 
 ## Templates, formulas and queries
 
@@ -970,8 +970,8 @@ Keep one file per SLO, in the service's repository, and review it like code. Thi
 |---|---|
 | Service | Checkout (checkout-api, payments-svc and their hard dependencies) |
 | User journey | A shopper submits payment on a PulsePay checkout page |
-| Owner | Payments team; SRE contact: Sayali Jog |
-| Approved by | Vidya Panse (Product), Chandrakant Mahale (Operations), Sharad Gharpure (CTO) |
+| Owner | Payments team; SRE contact: Kiran |
+| Approved by | Divya (Product), Pankaj (Operations), Vikram (CTO) |
 | Status | Active since month 2, week 2 |
 
 ## SLI
@@ -1470,7 +1470,7 @@ Each user journey has one SLO dashboard in `amg-pulsepay`, built from the record
 3. **Burn rate**, 1-hour and 6-hour, against the 14.4 and 6 lines from Chapter 5.
 4. **Daily budget spend**, as bars (KQL 3's chart, from Prometheus or from Log Analytics through Grafana's Azure Monitor data source).
 
-Sharad reads a version for leaders. It has only panels 1 and 2 for checkout and payouts, plus the policy state in words. Panels that only look good (CPU, pod count, request totals) go on the team's dashboard for finding problems, not on the SLO one.
+Vikram reads a version for leaders. It has only panels 1 and 2 for checkout and payouts, plus the policy state in words. Panels that only look good (CPU, pod count, request totals) go on the team's dashboard for finding problems, not on the SLO one.
 
 [Chapter 7](#sre-kql) covers dashboards as code and the leadership dashboard built in month 5.
 
@@ -1497,7 +1497,7 @@ These short stories show how numbers and policies can look fine while users suff
 > [!TIP]
 > Write down every event you exclude from an SLI, and review the list.
 
-> **War story:** *The SLO that was always green.* PulsePay's first draft SLI for checkout came from `checkout-api`'s own request telemetry. In month 3, a wrong Front Door rule sent 6% of EU checkout traffic to an old, retired server for 25 minutes. Shoppers saw errors. `checkout-api` saw nothing, because the requests never reached it, and its SLI stayed at 99.99%. The only alarm was Ashwini's support queue. **Lesson:** an SLI measured inside the service cannot see failures in front of it. Measure customer-facing SLOs at the edge. Keep a browser view to catch what even the edge cannot.
+> **War story:** *The SLO that was always green.* PulsePay's first draft SLI for checkout came from `checkout-api`'s own request telemetry. In month 3, a wrong Front Door rule sent 6% of EU checkout traffic to an old, retired server for 25 minutes. Shoppers saw errors. `checkout-api` saw nothing, because the requests never reached it, and its SLI stayed at 99.99%. The only alarm was Kavya's support queue. **Lesson:** an SLI measured inside the service cannot see failures in front of it. Measure customer-facing SLOs at the edge. Keep a browser view to catch what even the edge cannot.
 
 > **War story:** *The average that hid a problem in a migration.* A company moved its search service to a new cluster. It compared average latency before and after: 95 ms against 92 ms, a success. A month later, they found a problem. The 1% of queries with complex filters, used mostly by the largest customers, had gone from 600 ms to 7 seconds. The average did not move, because the new cluster answered the other 99% much faster. The biggest customer noticed first. **Lesson:** compare **distributions** (the whole spread), not averages: p50, p90, p99 and the share under your threshold, before and after every migration, if possible for each customer tier.
 

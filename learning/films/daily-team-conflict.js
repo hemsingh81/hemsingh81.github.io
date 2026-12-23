@@ -3,8 +3,8 @@ LabFilm.kit("daily-team-conflict", `
 @title 😠 🍉 😠
 - Two men shout about the best melon. One means the big one. The other one means the sweet one. {shake 2}
 @stall
-r: Divya and Arjun did the same with their code. They had written 34 comments. {sign 💬 34 comments}
-r: She wrote: mine is four times faster! {sign Divya: 4 times faster!}
+r: Anjali and Arjun did the same with their code. They had written 34 comments. {sign 💬 34 comments}
+r: She wrote: mine is four times faster! {sign Anjali: 4 times faster!}
 r: He wrote in big letters: nobody else can repair this! {sign Arjun: nobody can repair it!}
 j: Then you're the boss. Say who's right!
 p: Both are right. They only never said what best means. {table 🍉🍉}
@@ -14,7 +14,7 @@ p: Both are right. They only never said what best means. {table 🍉🍉}
 - Then find what both want: it must work, and be ready in time. {ok 3}
 @compare 🗣️ You say | 👂 They hear
 - You say: Arjun is right, and that's the end. {left Arjun is right. Finished}
-- Divya hears: my work doesn't count here. {right My work doesn't count}
+- Anjali hears: my work doesn't count here. {right My work doesn't count}
 - Now say: what matters most for this project? {left What matters most here?}
 - Both hear: we'll look for it together. {right We look together}
 @decide Two plans are on the table | ⚖️

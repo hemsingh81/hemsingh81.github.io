@@ -69,27 +69,27 @@ This story shows five things going wrong in one week. Each one comes from how sy
 
 It is month 6 at HorizonCloud. Horizon Shop is live in the UK and the EU. Horizon Learn has its first paying customers. Horizon Insights has a test (beta) AI assistant. Then, in one week, five things go wrong.
 
-It starts at 12:00 on Monday, when the flash sale (a short, big discount sale) banner goes live. By 12:04, the checkout p95 (95 out of 100 requests are faster) on Rasika's screen has gone from 300 ms to 9 seconds.
+It starts at 12:00 on Monday, when the flash sale (a short, big discount sale) banner goes live. By 12:04, the checkout p95 (95 out of 100 requests are faster) on Ritu's screen has gone from 300 ms to 9 seconds.
 
 By 12:06, the support team keeps getting the same sentence: "I pressed Pay and nothing happened, so I pressed it again."
 
-Mangesh is looking at the warehouse service's dashboard. It looks healthy, just slow. "It isn't down," he says. "It's just... thinking." That is the whole problem: one slow service, which the shop waits for directly, has frozen a busy shop.
+Amit is looking at the warehouse service's dashboard. It looks healthy, just slow. "It isn't down," he says. "It's just... thinking." That is the whole problem: one slow service, which the shop waits for directly, has frozen a busy shop.
 
 **Monday.** A flash sale brings ten times the normal traffic to Horizon Shop. The checkout service calls the warehouse service directly over HTTP to reserve stock. The warehouse slows down, checkout requests queue up behind it, and customers see loading circles. Some customers press "Pay" twice. Finance later finds 214 double charges.
 
-**Tuesday.** Months earlier, **Mangesh Ingle** had connected order delivery through an Event Grid custom topic. It was the first thing in the portal that said "events", and it worked the first time. Nobody had told him the difference between an event and a command, because nobody had written it down.
+**Tuesday.** Months earlier, **Amit** had connected order delivery through an Event Grid custom topic. It was the first thing in the portal that said "events", and it worked the first time. Nobody had told him the difference between an event and a command, because nobody had written it down.
 
 The warehouse webhook (its web address for receiving events) was down for a long weekend of maintenance. Event Grid stopped retrying, and no dead-letter destination (place for failed events) was set up. Forty-one orders disappeared without any record.
 
 **Wednesday.** A marketplace partner wants to sell Horizon Learn courses through its own app. They need an API with keys, usage limits and a test area (sandbox). Today the only "API" is the internal Horizon Learn back end. It is open to the internet with no request limit.
 
-**Thursday.** **Manasi Gore**, the data and AI lead, shows that Horizon Insights writes click data into Azure SQL one row at a time. It costs a lot, it is slow, and it cannot be replayed.
+**Thursday.** **Nisha**, the data and AI lead, shows that Horizon Insights writes click data into Azure SQL one row at a time. It costs a lot, it is slow, and it cannot be replayed.
 
-In the same meeting, **Jeevan Pawaskar** from FinOps (cloud cost) shows a chart. The AI assistant's token bill doubled in two weeks, and nobody can say which team or customer caused it.
+In the same meeting, **Ashok** from FinOps (cloud cost) shows a chart. The AI assistant's token bill doubled in two weeks, and nobody can say which team or customer caused it.
 
 **Friday.** The finance team asks for the nightly ERP (business system) data export to arrive in the data lake by 06:00. Today, someone runs a script on a laptop.
 
-**Kaustubh Dhavale**, the CTO, asks you to suggest an integration standard before the next sale. **Rasika Patwardhan**, the cloud platform lead, will own it. **Sanika Barve** from security wants every service private and without passwords. **Pushpa Hardikar**, the CEO, asks one question: "Will the next sale lose orders?"
+**Vikram**, the CTO, asks you to suggest an integration standard before the next sale. **Ritu**, the cloud platform lead, will own it. **Shweta** from security wants every service private and without passwords. **Sunita**, the CEO, asks one question: "Will the next sale lose orders?"
 
 The answer is the integration layer below. Every arrow you draw in this chapter fixes one of the week's failures.
 
@@ -428,7 +428,7 @@ await sender.SendMessageAsync(msg);
 
 #### Field notes
 
-> **War story:** in the week of the flash sale, the 214 double charges did not come only from customers double-clicking. The checkout API sent again after a 30-second timeout. Each retry made a new message with a new random `MessageId`. Duplicate detection was on, but it compares `MessageId`, so it found no match. The fix was one line: build `MessageId` from the business key (`reserve-{orderId}`). Mangesh had copied the SDK sample, which used a GUID (random ID). The platform standard did not yet say otherwise. Rasika added the rule to the standard the same afternoon.
+> **War story:** in the week of the flash sale, the 214 double charges did not come only from customers double-clicking. The checkout API sent again after a 30-second timeout. Each retry made a new message with a new random `MessageId`. Duplicate detection was on, but it compares `MessageId`, so it found no match. The fix was one line: build `MessageId` from the business key (`reserve-{orderId}`). Amit had copied the SDK sample, which used a GUID (random ID). The platform standard did not yet say otherwise. Ritu added the rule to the standard the same afternoon.
 
 The second most common failure is a DLQ that fills for weeks while nobody looks. For every production queue, make "DLQ count above zero for 15 minutes" an alert that calls the on-call engineer. Ship a tool to resend messages with the first release, not after the first incident.
 
@@ -676,7 +676,7 @@ resource kitSub 'Microsoft.EventGrid/namespaces/topics/eventSubscriptions@2025-0
 
 #### Field notes
 
-> **War story:** Tuesday's lost orders did not happen because of careless work. Mangesh chose Event Grid because the portal called it "events". The order flow worked in testing, and the platform had no rule that said "commands go to Service Bus". The warehouse webhook went down for a long maintenance weekend. Event Grid did what it is designed to do: it retried with longer waits, gave up, and, with no dead-letter destination, dropped the events. The fix had three parts: move commands to Service Bus, add dead-letter destinations to all other subscriptions, and add an Azure Policy that blocks subscriptions without one.
+> **War story:** Tuesday's lost orders did not happen because of careless work. Amit chose Event Grid because the portal called it "events". The order flow worked in testing, and the platform had no rule that said "commands go to Service Bus". The warehouse webhook went down for a long maintenance weekend. Event Grid did what it is designed to do: it retried with longer waits, gave up, and, with no dead-letter destination, dropped the events. The fix had three parts: move commands to Service Bus, add dead-letter destinations to all other subscriptions, and add an Azure Policy that blocks subscriptions without one.
 
 A second common failure is a handler that does slow work inside the webhook call. Event Grid expects a quick success reply. Slow handlers cause timeouts, retries and double processing. Reply fast and queue the work.
 
@@ -809,7 +809,7 @@ flowchart LR
 
 1. **Bandwidth:** 8,000 times 0.5 KB is about 4 MB a second coming in.
 2. **Throughput units:** one TU handles about 1 MB a second or 1,000 events a second coming in, whichever fills first (check the current quotas). Bandwidth needs 4 TUs; the number of events needs 8. The event count is the limit: 8 TUs at peak.
-3. **Auto-inflate:** start at 2 and allow up to 10, so the peak fits with a little spare. Jeevan's weekly check lowers it again afterwards.
+3. **Auto-inflate:** start at 2 and allow up to 10, so the peak fits with a little spare. Ashok's weekly check lowers it again afterwards.
 4. **Partitions:** the Stream Analytics job and the Databricks data pipeline each want up to 16 readers working at once at peak. So use 16 partitions, keyed by browser session.
 5. **Keeping period and Capture:** 72 hours covers a long weekend when a reader is down. Capture writes every five minutes, so the data lake has everything forever.
 
@@ -950,11 +950,11 @@ sasl.mechanism=OAUTHBEARER
 
 #### Field notes
 
-> **War story:** six weeks after launch, Manasi's data pipeline stopped moving on one partition while the others kept going. One broken event, made by an old mobile app version, caused an error every time it was read. The reader never saved a checkpoint past it, so it read the same event again and again. Event Hubs has no DLQ to save you.
+> **War story:** six weeks after launch, Nisha's data pipeline stopped moving on one partition while the others kept going. One broken event, made by an old mobile app version, caused an error every time it was read. The reader never saved a checkpoint past it, so it read the same event again and again. Event Hubs has no DLQ to save you.
 >
 > The fix was a "set aside and skip" rule. After three failures on the same position, write the raw event and the error to a `clickstream-parked` container, move the checkpoint past it, and alert. Nobody had built this, because the system never told them they needed it.
 
-Another common surprise: the bill does not go down after a traffic peak, because auto-inflate raised the TUs and nobody lowered them. Jeevan now runs a weekly check. It compares the current TU count with last week's peak use.
+Another common surprise: the bill does not go down after a traffic peak, because auto-inflate raised the TUs and nobody lowered them. Ashok now runs a weekly check. It compares the current TU count with last week's peak use.
 
 > 🔗 **Deep dive:** for sending database changes with Debezium into Event Hubs using the Kafka protocol, see [Debezium into Event Hubs over the Kafka protocol](#de-oltp-ingestion/h-debezium-into-event-hubs-over-the-kafka-protocol). For the streaming side, from Event Hubs to raw Delta tables with Structured Streaming, see [POS events: Event Hubs to bronze, then a watermarked aggregate with restatement](#de-delta-streaming/h-4-pos-events-event-hubs-to-bronze-then-a-watermarked-aggregate-with-restatement). For useful monitoring of reader delay, see [Monitoring lag the way that actually helps](#messaging-kafka/h-9-monitoring-lag-the-way-that-actually-helps).
 
@@ -1065,11 +1065,11 @@ When a breaker opens, APIM stops sending to that back end and moves to the next 
 **Worked example: one customer's minute of tokens.** The policy below gives each customer 20,000 tokens a minute and 5,000,000 a month. A normal assistant request uses about 1,500 prompt tokens and 500 answer tokens (illustrative), so 2,000 in all.
 
 - **Per minute:** about 10 full requests, then the eleventh gets a **429**. A burst of 15 questions from one company's training session is slowed for a minute, not blocked for the day.
-- **Per month:** about 2,500 full requests before the quota returns **403**. Jeevan can now set this number for each customer from what the contract pays for.
+- **Per month:** about 2,500 full requests before the quota returns **403**. Ashok can now set this number for each customer from what the contract pays for.
 - **Cache hits:** a question with a similar meaning is answered from Azure Managed Redis without calling the model. It costs only one embeddings call, so the model bill drops, even if the request still counts against the customer's limit. Here `llm-token-limit` runs before the cache lookup. Whether a cache hit uses estimated tokens depends on that order, so check the policy reference and test it.
 - **Fallback:** when the provisioned deployment returns 429, the breaker moves traffic to the Standard deployment. The customer still gets an answer, just billed at a higher rate.
 
-Every request also records token counts with the customer's label. This finally answers Jeevan's question about who doubled the bill.
+Every request also records token counts with the customer's label. This finally answers Ashok's question about who doubled the bill.
 
 ```mermaid
 sequenceDiagram
@@ -1188,7 +1188,7 @@ flowchart LR
 
 #### Configure it
 
-HorizonCloud uses **Premium v2**, placed inside its own APIM subnet, because every back end behind it is private and Sanika's standard is private by default. Create the instance with a managed identity. Setting up a v2 tier is much faster than classic, but still not instant.
+HorizonCloud uses **Premium v2**, placed inside its own APIM subnet, because every back end behind it is private and Shweta's standard is private by default. Create the instance with a managed identity. Setting up a v2 tier is much faster than classic, but still not instant.
 
 The option and property names for v2 VNet injection show the shape only, so check the current docs:
 
@@ -1327,7 +1327,7 @@ This is the assistant's AI gateway policy (shape only; check attribute names in 
 
 #### Field notes
 
-> **War story:** Jeevan's doubled token bill came from one internal team's test script. Every night it sent 40,000 questions to the production assistant, "because it was the only URL they had". There was no gateway, so no limit, no customer label and no way to know.
+> **War story:** Ashok's doubled token bill came from one internal team's test script. Every night it sent 40,000 questions to the production assistant, "because it was the only URL they had". There was no gateway, so no limit, no customer label and no way to know.
 >
 > After APIM was added, the same script got 429 within minutes. The token measurements showed the team by name, and they moved to their own deployment with its own budget. Nobody did anything wrong. The platform simply had no meter.
 
@@ -1601,7 +1601,7 @@ This is part of the workflow definition. It has a built-in Service Bus trigger t
 
 #### Field notes
 
-> **War story:** before the standard, Mangesh had built a Consumption Logic App. It checked a shared mailbox every 15 seconds for supplier price files. It worked well. Six months later, Jeevan found it was one of the bigger costs in the integration subscription: tens of thousands of checks a week, almost all finding nothing. The fix was to give suppliers an upload address that writes to Blob Storage, and to start the workflow on the blob-created event. When it was built, checking again and again was the only option the template offered.
+> **War story:** before the standard, Amit had built a Consumption Logic App. It checked a shared mailbox every 15 seconds for supplier price files. It worked well. Six months later, Ashok found it was one of the bigger costs in the integration subscription: tens of thousands of checks a week, almost all finding nothing. The fix was to give suppliers an upload address that writes to Blob Storage, and to start the workflow on the blob-created event. When it was built, checking again and again was the only option the template offered.
 
 Another common failure: a Consumption workflow calls a back end on a Private Endpoint and fails with a timeout, because shared (multitenant) Consumption cannot reach into your VNet. If the target is private, the workflow belongs on Standard with VNet integration.
 
@@ -1735,7 +1735,7 @@ Each window writes with an upsert (update or insert) keyed on supplier, product 
 
 #### Reference architecture
 
-HorizonCloud's existing factory runs the supplier price feeds that Mangesh built in month 3. The platform team keeps them healthy while new work goes to Fabric:
+HorizonCloud's existing factory runs the supplier price feeds that Amit built in month 3. The platform team keeps them healthy while new work goes to Fabric:
 
 ```mermaid
 flowchart LR
@@ -1760,7 +1760,7 @@ flowchart LR
   adf -.->|"diagnostics"| LAW
 ```
 
-Friday's nightly ERP export is new work. So, following Microsoft's advice and Rasika's new standard, it is built as a Fabric **Copy job** in incremental mode (only new data). It runs through an **on-premises data gateway** next to the ERP. [Chapter 8](#azs-ai-data) describes this design.
+Friday's nightly ERP export is new work. So, following Microsoft's advice and Ritu's new standard, it is built as a Fabric **Copy job** in incremental mode (only new data). It runs through an **on-premises data gateway** next to the ERP. [Chapter 8](#azs-ai-data) describes this design.
 
 #### Configure it
 
@@ -1842,7 +1842,7 @@ With no credential in `typeProperties`, ADF uses its system-assigned managed ide
 
 #### Field notes
 
-> **War story:** in month 7, the supplier feeds failed every night for a week with a general connection error. As part of Sanika's private-by-default work, the factory had moved to a Managed VNet IR. The managed private endpoint to the SQL pricing database was still waiting for approval. The deployment had created the endpoint, but nobody owned the approval step on the database side. Now the deployment pipeline approves the connection with the CLI, and fails clearly if the approval does not happen.
+> **War story:** in month 7, the supplier feeds failed every night for a week with a general connection error. As part of Shweta's private-by-default work, the factory had moved to a Managed VNet IR. The managed private endpoint to the SQL pricing database was still waiting for approval. The deployment had created the endpoint, but nobody owned the approval step on the database side. Now the deployment pipeline approves the connection with the CLI, and fails clearly if the approval does not happen.
 
 A second common failure is a flood of backfill runs. Someone sets a tumbling-window trigger's start date a year back with no limit on runs at once. ADF starts hundreds of runs together against the source database. Always set max concurrency on tumbling windows.
 
@@ -1975,7 +1975,7 @@ flowchart TB
 
 ### Production checklist
 
-This is the one-page summary that Rasika added to HorizonCloud's integration standard:
+This is the one-page summary that Ritu added to HorizonCloud's integration standard:
 
 | # | Rule | Applies to |
 |---|---|---|
@@ -2057,7 +2057,7 @@ Fabric Data Factory: it is new work moving large data into OneLake. Logic Apps i
 - **Data Factory:** supported, with no end date, but Microsoft recommends Fabric Data Factory for new work. Know the gaps (SSIS, managed private endpoints) and the parts being retired (Managed Airflow, Memory Optimized data flows).
 - **Security is the same six times:** managed identity, no keys, Private Endpoints, TLS 1.2, and the smallest role at the smallest level.
 
-On the Monday of the next sale, Pushpa's question has an answer. The orders queue grew to 38,000 messages at peak and emptied in eleven minutes. No order was lost and no customer was charged twice. The DLQ held nine messages, each with a reason, and all nine were sent again before lunch.
+On the Monday of the next sale, Sunita's question has an answer. The orders queue grew to 38,000 messages at peak and emptied in eleven minutes. No order was lost and no customer was charged twice. The DLQ held nine messages, each with a reason, and all nine were sent again before lunch.
 
 > 🔗 **Deep dive:** for the identity, Key Vault and Private Endpoint patterns used in this chapter, see [Chapter 6](#azs-security). For monitoring these services, see [Chapter 7](#azs-observability-devops). To look up any scenario in the whole track, use [Which Azure service should I pick?](#azs-chooser).
 

@@ -72,21 +72,21 @@ We begin with an invitation, printed on thick paper with a gold edge.
 
 **Monday, 28 June, 10:05. Naksha House, Bhopal.**
 
-Lakshmikant Dubey comes up the stairs slowly, because he's carrying a velvet box. He's the secretary of a state department that pays scholarships. The portal is called Chhatravritti, which simply means *scholarship*.
+Robert comes up the stairs slowly, because he's carrying a velvet box. He's the secretary of a state department that pays scholarships. The portal is called Chhatravritti, which simply means *scholarship*.
 
 "You're all invited," he says. "Next Monday, we open the new portal. There'll be a ribbon."
 
 He opens the box. Inside lie golden scissors.
 
-"They're beautiful," says Nachiket Pathak, the junior architect. "Are they new?"
+"They're beautiful," says Rohan, the junior architect. "Are they new?"
 
 "We bought them for the opening." The secretary gives a small cough. "That was 19 months ago. A colleague has polished them on the first of each month."
 
-Tukaram Shinde, who runs operations here, bends over the box. "Have they ever cut anything?"
+Suresh, who runs operations here, bends over the box. "Have they ever cut anything?"
 
-"They're for the opening," says Lakshmikant, a little surprised.
+"They're for the opening," says Robert, a little surprised.
 
-Gargi Vishwakarma, the founder, puts down her carpenter's pencil. "And why have you come to us, if it opens on Monday?"
+Sunita, the founder, puts down her carpenter's pencil. "And why have you come to us, if it opens on Monday?"
 
 He closes the box. For a moment he looks less like a department, and more like a man who sleeps badly.
 
@@ -107,13 +107,13 @@ These are the numbers that he has brought.
 | Rule changes in the old portal since the start | **46** |
 | Students who have used the new portal | **0** |
 
-Dhananjay Rao, who looks after speed and cost, reads the last line twice.
+Manoj, who looks after speed and cost, reads the last line twice.
 
 "Zero? Not even a test school?"
 
-"It isn't finished," says Lakshmikant. "How can one use something that isn't finished?"
+"It isn't finished," says Robert. "How can one use something that isn't finished?"
 
-Maitreyi Joshi, who looks after quality, asks her usual question. "How will we know on Monday that it's right?" Then she writes four scenarios with him.
+Shweta, who looks after quality, asks her usual question. "How will we know on Monday that it's right?" Then she writes four scenarios with him.
 
 | When... | The system must... | Measured by... |
 |---|---|---|
@@ -124,9 +124,9 @@ Maitreyi Joshi, who looks after quality, asks her usual question. "How will we k
 
 "The last one is strange," says the secretary. "First you build, then you open."
 
-"Could we open one small thing first?" asks Lopamudra Basu, the data architect.
+"Could we open one small thing first?" asks Nisha, the data architect.
 
-"The ribbon is 50 metres long," says Lakshmikant.
+"The ribbon is 50 metres long," says Robert.
 
 **Your guess.** The portal has been "90% finished" for a year, and Monday will go badly. What's the real cause?
 
@@ -232,7 +232,7 @@ The code is in [the strangler chapter](#dp-strangler-acl). Here we look at the o
 
 ## 3 · The day it went wrong
 
-Naksha House didn't write the paper. Gargi wrote a letter with one question: "What happens if it goes wrong at eleven?" The invitations were already sent.
+Naksha House didn't write the paper. Sunita wrote a letter with one question: "What happens if it goes wrong at eleven?" The invitations were already sent.
 
 ### Why it looked right
 
@@ -253,7 +253,7 @@ On Saturday evening, the old portal closed. All data of 3.1 million students sin
 |---|---|
 | Sat 3 July, 18:00 | The old portal closes. The copy starts |
 | Sun 4 July, 23:00 | The copy is ready, nine hours late. 41,300 records didn't fit |
-| Mon 5 July, 11:05 | The ribbon. The golden scissors don't cut. They've been polished for 19 months, and they're as sharp as a spoon. Tukaram gives the minister his pliers |
+| Mon 5 July, 11:05 | The ribbon. The golden scissors don't cut. They've been polished for 19 months, and they're as sharp as a spoon. Suresh gives the minister his pliers |
 | 11:10 | The portal opens. People clap |
 | 11:52 | A nursing student phones. She's in her second year, and the portal says *Not eligible* |
 | 12:30 | The help desk has 340 calls |
@@ -272,19 +272,19 @@ They sat behind the stage, between flowers and cables.
 
 helpdesk       12:31  340 calls. they all say "but last year I was eligible"
 new-team       12:33  the service is healthy. all 11 are green
-maitreyi.j     12:34  healthy, and wrong. which students?
+shweta         12:34  healthy, and wrong. which students?
 helpdesk       12:36  many are nurses. some have a gap year
 new-team       12:38  what's the rule for a gap year?
 old-team       12:39  since last year, one gap year is allowed. we changed it in June
 new-team       12:39  we have it on the list. for after the opening
-lopamudra.b    12:41  what else is on that list?
+nisha          12:41  what else is on that list?
 new-team       12:44  17 rules
-lakshmikant.d  12:45  the minister is asking if he can go for lunch
-tukaram.s      12:47  can we go back?
+robert         12:45  the minister is asking if he can go for lunch
+suresh         12:47  can we go back?
 new-team       12:49  we never tried. the plan has no page for that
 old-team       12:50  the old one is still warm. I didn't switch it off. sorry
-tukaram.s      12:50  don't be sorry. sit down, have my tea
-lakshmikant.d  13:55  I have to say something at 14:10. what do I say?
+suresh         12:50  don't be sorry. sit down, have my tea
+robert         13:55  I have to say something at 14:10. what do I say?
 ```
 
 ### You decide
@@ -313,7 +313,7 @@ The next morning, the flowers are still fresh. The team sits with both groups in
 
 ### Step 1 · Compare "finished" with "used"
 
-Dhananjay draws two lines from the monthly reports.
+Manoj draws two lines from the monthly reports.
 
 ```mermaid
 xychart-beta
@@ -332,7 +332,7 @@ xychart-beta
 
 ### Step 2 · Follow one rule
 
-Lopamudra takes the gap-year rule. In the old portal, she finds it in one stored procedure, changed by one person.
+Nisha takes the gap-year rule. In the old portal, she finds it in one stored procedure, changed by one person.
 
 ```sql
 -- old portal, procedure decide_renewal, changed on 11 June last year
@@ -368,7 +368,7 @@ For many years, people had been polite to this field, and it had accepted everyt
 
 ### Step 4 · Draw who talks to whom
 
-Gargi draws the teams on the left and the new system on the right.
+Sunita draws the teams on the left and the new system on the right.
 
 | Teams | What they built |
 |---|---|
@@ -385,7 +385,7 @@ So one small rule passes through screen, logic, database and test. It needs four
 
 Everyone has said this for years, also the old team. It explains the delay very well. If nobody can understand the old rules, nobody can copy them.
 
-Lopamudra makes a test. She has never seen this code. She picks five rules by chance and looks for them, with a clock. All five are found in one afternoon. The slowest takes 70 minutes.
+Nisha makes a test. She has never seen this code. She picks five rules by chance and looks for them, with a clock. All five are found in one afternoon. The slowest takes 70 minutes.
 
 The code isn't pretty. There are 640 stored procedures, and one is called `final_new_2`. But the old team changed it 46 times in 33 months, and each rule was live on time. **Ruled out.** It's ugly and well known. The new code is tidy, and no student had ever tested it.
 
@@ -407,9 +407,9 @@ Nobody was lazy or careless. The date was the design mistake.
 
 ## 5 · The better shape
 
-"In my mother's village, they once had to move a small temple, because of a new road," says Lakshmikant. It's the first thing he has said for an hour. "They wrote a number on each stone with chalk. And each evening the lamp was lit. Sometimes here, sometimes there. But each evening."
+"In my mother's village, they once had to move a small temple, because of a new road," says Robert. It's the first thing he has said for an hour. "They wrote a number on each stone with chalk. And each evening the lamp was lit. Sometimes here, sometimes there. But each evening."
 
-Gargi gives him the pencil. "Then let's number the stones."
+Sunita gives him the pencil. "Then let's number the stones."
 
 ### Phase A · Stop the pain
 
@@ -431,7 +431,7 @@ The move takes 14 months. The first part is live after six weeks.
 
 **1. Choose the first stone.**
 
-A good first slice is small and useful, and it can't do much harm. Dhananjay counts page visits. The answer surprises everybody.
+A good first slice is small and useful, and it can't do much harm. Manoj counts page visits. The answer surprises everybody.
 
 | Slice | Share of visits | Risk if wrong | Order |
 |---|---|---|---|
@@ -570,9 +570,9 @@ The 11 services don't fit these teams, so they become 3. That works with the sam
 
 Each slice has two dates: "all users on the new side" and "old code deleted". Between them lies one full period, for example a month with a payment run. The second date is on the wall, in red.
 
-> **Wait, why this?** Lakshmikant asks: *"Two portals for 14 months, and code that we'll throw away. Isn't that more expensive than one good jump?"*
+> **Wait, why this?** Robert asks: *"Two portals for 14 months, and code that we'll throw away. Isn't that more expensive than one good jump?"*
 >
-> **Reasons and costs** (Gargi, with the calculator of Dhananjay):
+> **Reasons and costs** (Sunita, with the calculator of Manoj):
 > - **Yes, it costs more each month.** Running both sides costs about 1.6 times the old bill. The front door and the copy job are thrown away later.
 > - **But you learn for that money.** The jump cost 33 months and found its first missing rule at lunchtime.
 > - **You can stop at any time.** If the budget ends in month 5, students still have a better status page. A half-finished jump is worth nothing.
@@ -677,11 +677,11 @@ What to watch: pride. Merging can look like failure. It's not. The company tried
 
 ## 7 · A new page in the Atlas
 
-Fourteen months later, on a Monday, Lakshmikant comes up the stairs quickly. He's holding a much smaller box.
+Fourteen months later, on a Monday, Robert comes up the stairs quickly. He's holding a much smaller box.
 
 "Slice five is live," he says. "Everybody can apply on the new side. On Friday, we opened it for all 33 districts. And do you know what happened?"
 
-"What?" asks Nachiket.
+"What?" asks Rohan.
 
 "Nothing!" The secretary smiles. "I sat in my office with a sandwich. Nobody phoned. It was the best opening of my life."
 
@@ -689,13 +689,13 @@ He opens the box. There are no golden scissors in it. There's an ordinary pair f
 
 "After the first day, we didn't know what to do with it," he explains. "Then we cut a small piece for each slice. The first piece went to the nursing student. She was the first person to use the new status page. She's in her third year now."
 
-Gargi has opened the Atlas. It's thick now. "What do we write?"
+Sunita has opened the Atlas. It's thick now. "What do we write?"
 
-"How long such a move takes, perhaps," says Nachiket, and looks at the secretary. "How long would you say?"
+"How long such a move takes, perhaps," says Rohan, and looks at the secretary. "How long would you say?"
 
-"Oh, it depends," says Lakshmikant.
+"Oh, it depends," says Robert.
 
-It's very quiet. Lopamudra moves the jar a little. There's hardly any room left in it.
+It's very quiet. Nisha moves the jar a little. There's hardly any room left in it.
 
 "On the last old part that you're ready to delete," he goes on calmly. "If nobody decides it, it takes for ever. If there's a date on the wall, you can count." He puts in a rupee anyway. "For the first half of the sentence," he says. "And I'll need a receipt. In three copies."
 
@@ -705,11 +705,11 @@ They write the page:
 >
 > *Costs: two systems for a while, some code that you throw away, and no big party.*
 
-He ties a piece of ribbon into the book as a bookmark. Tukaram cuts it with his pliers, like the first time.
+He ties a piece of ribbon into the book as a bookmark. Suresh cuts it with his pliers, like the first time.
 
-When the secretary has gone, Gargi turns the calendar to next Monday. Six names stand there, between ten and one o'clock.
+When the secretary has gone, Sunita turns the calendar to next Monday. Six names stand there, between ten and one o'clock.
 
-"Six clients in one morning?" says Nachiket. "Which ones do I prepare?"
+"Six clients in one morning?" says Rohan. "Which ones do I prepare?"
 
 She takes the flat carpenter's pencil from behind her ear. She looks at it for a moment. Then she gives it to him.
 
@@ -765,7 +765,7 @@ Here's the ADR of the department, ready to copy.
 ```markdown
 # ADR-0031: We replace the old portal part by part
 
-Status: accepted, 16 July. Decided by: Lakshmikant Dubey, with both teams
+Status: accepted, 16 July. Decided by: Robert, with both teams
 
 ## Context
 The rewrite with one opening day took 33 months, and 0 students could use it.
@@ -937,7 +937,7 @@ A system gets the communication structure of the organisation that builds it. Fo
 
 ## What next?
 
-- **Next chapter:** [The morning of six clients](#atl-c19). Nachiket has the pencil now, and nobody will tell him the answer.
+- **Next chapter:** [The morning of six clients](#atl-c19). Rohan has the pencil now, and nobody will tell him the answer.
 - **Go deeper on this site:**
   - [Strangler fig, branch by abstraction and anti-corruption layer](#dp-strangler-acl), with code.
   - [Breaking a monolith](#services-breaking-monolith), step by step.

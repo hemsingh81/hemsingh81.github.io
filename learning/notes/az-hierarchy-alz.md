@@ -79,13 +79,13 @@ A scanner had listed the URL for at least a week.
 
 It is your second day. You do not know where the coffee machine is yet. Two contract renewals now depend on what you say next.
 
-Bhuvan Kini, one of the application developers, was building a proof of concept (a quick trial) for the logistics team. It was a small Function App that turns carrier manifests (delivery lists) into PDFs. He needed a place to put the files.
+Amit, one of the application developers, was building a proof of concept (a quick trial) for the logistics team. It was a small Function App that turns carrier manifests (delivery lists) into PDFs. He needed a place to put the files.
 
 So he created a storage account in the portal. The PDF viewer "wouldn't load otherwise", so he allowed anonymous (no sign-in) blob access. Then he moved on.
 
 The container held three weeks of real manifests: customer names, delivery addresses and consignment values for two large EU customers.
 
-A security researcher found it with a routine scan of public blob endpoints. He emailed AetherCorp's general support address. Akhil Dhar, the security architect, forwarded the email to you with one line: "How many more of these do we have?"
+A security researcher found it with a routine scan of public blob endpoints. He emailed AetherCorp's general support address. Sanjay, the security architect, forwarded the email to you with one line: "How many more of these do we have?"
 
 That is a fair question. Nobody can answer it, because of what you find when you open the portal.
 
@@ -94,7 +94,7 @@ flowchart TB
   subgraph tenant["Entra tenant aethercorp.onmicrosoft.com"]
     subgraph sub["Subscription AetherCorp-Prod"]
       rg1["rg-logistics-api<br/>production"]
-      rg2["rg-bhuvan-poc<br/>Storage Account with public blobs"]
+      rg2["rg-amit-poc<br/>Storage Account with public blobs"]
       rg3["rg-dw-test<br/>forgotten SQL VM"]
       rg4["rg-network<br/>3 Virtual Networks, overlapping CIDRs"]
       rg5["rg-shared<br/>Key Vault with 140 secrets"]
@@ -108,39 +108,39 @@ That is everything they have in Azure. There is one subscription, called `Aether
 
 Thirty-eight people have **Owner** (full control) on the whole subscription, because Owner was the only role that "always worked". There are no management groups. The only Azure Policy assignments are the built-in Microsoft Defender for Cloud defaults.
 
-Sunanda Ghai, the finance controller, joins the afternoon call. For six months she has tried to split the Azure bill between the logistics product, the manufacturing product and internal IT. She cannot do it.
+Seema, the finance controller, joins the afternoon call. For six months she has tried to split the Azure bill between the logistics product, the manufacturing product and internal IT. She cannot do it.
 
 Everything is in one subscription, and fewer than a third of the resources have a `costCentre` tag. She also says that last quarter's bill had a data-transfer line that she still cannot explain. (That £180K story has its own chapter: [Chapter 8](#az-cost).)
 
-Jitendra Kaul, the CIO, has a different worry. AetherCorp's two biggest EU customers want proof of ISO 27001-aligned cloud controls (matching that security standard) before they renew. "I need to show an auditor that a developer *cannot* do what Bhuvan did," he says. "Not that we've asked them nicely."
+Sandeep, the CIO, has a different worry. AetherCorp's two biggest EU customers want proof of ISO 27001-aligned cloud controls (matching that security standard) before they renew. "I need to show an auditor that a developer *cannot* do what Amit did," he says. "Not that we've asked them nicely."
 
-> **Aha!** Bhuvan did nothing that the platform blocked. A storage account that allows anonymous access is a valid Azure resource. The failure is not one person. The tree has no branches and no rules on it, and 38 people have the keys to all of it.
+> **Aha!** Amit did nothing that the platform blocked. A storage account that allows anonymous access is a valid Azure resource. The failure is not one person. The tree has no branches and no rules on it, and 38 people have the keys to all of it.
 
 ### Why "just add a policy" doesn't work yet
 
-Akhil first wants to assign the built-in policy that denies anonymous blob access. You stop him, gently. Suppose you assign it to the whole subscription today. It also hits the three old apps in `rg-logistics-api`. It turns out that they serve public product images from blob storage.
+Sanjay first wants to assign the built-in policy that denies anonymous blob access. You stop him, gently. Suppose you assign it to the whole subscription today. It also hits the three old apps in `rg-logistics-api`. It turns out that they serve public product images from blob storage.
 
 With one subscription, every rule applies to everything or nothing. You cannot have:
 
 - strict rules for internal systems and different rules for public systems;
-- a relaxed test area for Bhuvan's next proof of concept;
+- a relaxed test area for Amit's next proof of concept;
 - a separate bill for each product.
 
 To have **different rules for different things**, you need **different places to put the rules**. A resource hierarchy and a landing zone give you those places. The rest of this chapter shows how to design them.
 
 **The everyday analogy:** imagine one light switch for a whole house. If you switch it off, the kitchen goes dark during dinner. If you leave it on, nobody upstairs can sleep. A better switch does not fix this. One switch per room does.
 
-**A worked example: what Akhil's policy would have done on Tuesday.** This is the same built-in "deny anonymous blob access" policy. It is assigned on `AetherCorp-Prod` and applied to what exists today:
+**A worked example: what Sanjay's policy would have done on Tuesday.** This is the same built-in "deny anonymous blob access" policy. It is assigned on `AetherCorp-Prod` and applied to what exists today:
 
 | Resource | What happens | Outcome |
 |---|---|---|
-| A new public storage account from Bhuvan's next proof of concept | The `PUT` (create request) is denied before it reaches the storage provider | Good: prevented |
+| A new public storage account from Amit's next proof of concept | The `PUT` (create request) is denied before it reaches the storage provider | Good: prevented |
 | `aetherpoc`, the account that already leaks | The next scan marks it non-compliant (breaking the rule). Nothing is changed or deleted | It stays public until someone fixes it by hand |
 | The image accounts behind the three old apps in `rg-logistics-api` | They are marked non-compliant. The next pipeline run that deploys them again with public access on is **denied** | The next product-image release fails, probably on a busy day |
 
 > **Boundary check:** a deny policy only checks future changes made through the control plane (the management side). It does not fix what is already deployed. It does not cancel URLs or SAS tokens (signed access links) that people already have. And with one subscription, it cannot treat one app differently from another.
 
-> **Mini-challenge:** Akhil suggests a quicker fix. Put a `ReadOnly` resource lock on the whole `AetherCorp-Prod` subscription until the hierarchy exists. What does that stop? What does it not stop? What breaks?
+> **Mini-challenge:** Sanjay suggests a quicker fix. Put a `ReadOnly` resource lock on the whole `AetherCorp-Prod` subscription until the hierarchy exists. What does that stop? What does it not stop? What breaks?
 
 <details><summary>Answer</summary>
 
@@ -179,7 +179,7 @@ Reading a blob, querying a database or calling a Function is a **data-plane** ac
 - **Azure Policy** checks control-plane requests. It can stop someone *creating* a storage account that allows public access. It does not check each blob read. (A few resource-provider modes, such as the Key Vault and Kubernetes modes, can check data-plane objects. Chapter 2 covers them.)
 - **Resource locks** block only control-plane writes and deletes. A `CanNotDelete` lock on a storage account does not stop someone deleting the blobs inside it.
 
-You have now fixed the hierarchy. Bhuvan's colleague tries to create another public storage account. This is what happens:
+You have now fixed the hierarchy. Amit's colleague tries to create another public storage account. This is what happens:
 
 ```mermaid
 sequenceDiagram
@@ -284,7 +284,7 @@ People often get this table wrong, in interviews and in production.
 | Diagnostic settings | Resource | **No** | You enforce them with `deployIfNotExists` policies. |
 | Microsoft Defender for Cloud plans | Subscription | Set per subscription | Usually enforced with policy on an MG. |
 
-> **Aha!** "Tags inherit" is the most common wrong answer in AZ-305 practice tests and real design reviews. Tags do not inherit. Sunanda's missing `costCentre` tags are not a people problem. Nothing in the platform adds them. Chapter 2 shows the `modify` policy that does.
+> **Aha!** "Tags inherit" is the most common wrong answer in AZ-305 practice tests and real design reviews. Tags do not inherit. Seema's missing `costCentre` tags are not a people problem. Nothing in the platform adds them. Chapter 2 shows the `modify` policy that does.
 
 ```mermaid
 flowchart TB
@@ -307,7 +307,7 @@ Every rule on the path from the root to the resource applies at the same time. S
 - A consultant's pass opens every ward in their department (RBAC).
 - The sign "Cardiology" on the door of Ward 7 does not put "Cardiology" on every bed inside (tags). If finance wants to charge equipment to cardiology, someone must label the equipment.
 
-**A worked example: Sunanda's missing cost split.** The logistics team tags `rg-manifests` with `costCentre: CC-LOG-01`. At month end, Sunanda filters cost by `costCentre`:
+**A worked example: Seema's missing cost split.** The logistics team tags `rg-manifests` with `costCentre: CC-LOG-01`. At month end, Seema filters cost by `costCentre`:
 
 | What she sees | Why |
 |---|---|
@@ -326,11 +326,11 @@ Chapter 2 shows the `modify` policy in [tagging policies that give finance a spl
 - **A lock on a resource group blocks more than you think.** ARM deletes old deployment history automatically when a group gets close to its history limit. A `CanNotDelete` lock on the group stops that clean-up. In time, deployments fail too. Check the current docs for the limit and the workaround.
 - **You do not write deny assignments yourself.** They come from deployment stacks, managed applications and (until it retires) Blueprints. If an Owner is "denied" and you see no policy, look for one of those.
 
-> **Mini-challenge:** The `corp` management group denies public IPs. The logistics team lead is Owner on `sub-logistics-prod`. She tries to create a public IP for a quick test. What happens? What could she do next that should worry Akhil?
+> **Mini-challenge:** The `corp` management group denies public IPs. The logistics team lead is Owner on `sub-logistics-prod`. She tries to create a public IP for a quick test. What happens? What could she do next that should worry Sanjay?
 
 <details><summary>Answer</summary>
 
-The create is denied. Policy applies to every role, including Owner. The next step should worry Akhil.
+The create is denied. Policy applies to every role, including Owner. The next step should worry Sanjay.
 
 Owner includes the right to create **policy exemptions**. So she could exempt her own subscription from the Corp assignment. That is why Chapter 2 removes permanent Owner, puts it behind PIM (on only when needed), and alerts on new exemptions.
 
@@ -377,7 +377,7 @@ With MCA, one billing account can create subscriptions that trust different tena
 
 **The everyday analogy:** your passport (identity), your bank card (billing) and your building's house rules (management). If you change banks, your passport and house rules stay. If you move to another building, you get new house rules but keep your bank card. The analogy is not perfect. Changing a subscription's **tenant** is not like renewing a passport. It deletes every role assignment inside it.
 
-**A worked example: three invoices, one rulebook.** Sunanda wants separate invoices for logistics, manufacturing and internal IT. Akhil wants one set of Corp rules for all three. With AetherCorp's MCA:
+**A worked example: three invoices, one rulebook.** Seema wants separate invoices for logistics, manufacturing and internal IT. Sanjay wants one set of Corp rules for all three. With AetherCorp's MCA:
 
 | Need | Tree | Change |
 |---|---|---|
@@ -421,7 +421,7 @@ Production and non-production for one workload sit under the **same** landing-zo
 | Today, in `AetherCorp-Prod` | Tomorrow | Why |
 |---|---|---|
 | `rg-logistics-api` (production) | `sub-logistics-prod` under `corp`, plus `sub-logistics-nonprod` next to it | Own quotas and bill. Same rules for prod and dev |
-| `rg-bhuvan-poc` | A Sandbox subscription with a budget and an end date | Experiments cannot reach the hub |
+| `rg-amit-poc` | A Sandbox subscription with a budget and an end date | Experiments cannot reach the hub |
 | `rg-dw-test`, the forgotten SQL VM | Moved to a subscription under `decommissioned` | Nothing is deleted until the data owner agrees |
 | `rg-network`, three overlapping VNets | Built again as the hub in the Connectivity subscription | Chapter 3 |
 | `rg-shared`, one Key Vault with 140 secrets | Split into one vault per workload subscription | If one team's access leaks, it no longer exposes all 140 |
@@ -496,12 +496,12 @@ The analogy is not perfect. An airline can use both kinds of gate. A subscriptio
 
 Avoid assigning to the Tenant Root Group itself. You want a level that you fully own and can create again. In a test tenant you can also create a second "canary" (test) intermediate root to try policy changes before production.
 
-**Platform.** The central platform team runs these subscriptions. Ishwar Batra owns them.
+**Platform.** The central platform team runs these subscriptions. Manoj owns them.
 
 - **Identity**: domain controllers for apps that still need Active Directory Domain Services, Microsoft Entra Domain Services if used, and identity tools. It is separate because a problem with a domain controller affects the whole company.
 - **Management**: the central Log Analytics workspace, Automation, Azure Monitor resources and Azure Update Manager settings. Often also a central Recovery Services vault for platform resources. Chapter 9 ([operations baseline](#az-ops-hybrid)) explains it fully.
-- **Connectivity**: the hub virtual network (or Virtual WAN hub), Azure Firewall, VPN Gateway and ExpressRoute gateways. Also the DNS Private Resolver and the Private DNS Zones for private endpoints. Madhuri Sule, the network engineer, owns this. Chapters 3 and 4 ([hub-and-spoke](#az-hub-spoke) and [private DNS](#az-private-endpoints-dns)) are all about it.
-- **Security**: new in the reference design. On **15 July 2025** Microsoft announced the **Security management group**. It holds **Microsoft Sentinel and other security tools** in its own Security subscription, apart from the operational logs in Management. It gives Akhil's team a clean access boundary. Security analysts can use the SIEM (security log analysis tool) without becoming contributors on the platform's operations workspace. Existing setups can add it if they want. Older ALZ diagrams do not show it.
+- **Connectivity**: the hub virtual network (or Virtual WAN hub), Azure Firewall, VPN Gateway and ExpressRoute gateways. Also the DNS Private Resolver and the Private DNS Zones for private endpoints. Ritu, the network engineer, owns this. Chapters 3 and 4 ([hub-and-spoke](#az-hub-spoke) and [private DNS](#az-private-endpoints-dns)) are all about it.
+- **Security**: new in the reference design. On **15 July 2025** Microsoft announced the **Security management group**. It holds **Microsoft Sentinel and other security tools** in its own Security subscription, apart from the operational logs in Management. It gives Sanjay's team a clean access boundary. Security analysts can use the SIEM (security log analysis tool) without becoming contributors on the platform's operations workspace. Existing setups can add it if they want. Older ALZ diagrams do not show it.
 
 **Landing zones.** This is where application subscriptions live.
 
@@ -514,7 +514,7 @@ Avoid assigning to the Tenant Root Group itself. You want a level that you fully
   AetherCorp's ERP integration, data platform and internal APIs go here.
 - **Online**: workloads that **do** face the internet, such as the customer portal and the public carrier-tracking API. They may still peer to the hub to reach private back ends. The policies allow public traffic in through approved services (Azure Front Door, Application Gateway with WAF). Chapter 5 ([load balancing](#az-load-balancing)) covers that edge.
 
-**Sandbox.** Subscriptions for experiments. They have relaxed policy, **no** connection to the hub or on-premises, small budgets and a planned end date. Bhuvan's next proof of concept goes here. The platform makes it safe, so you do not depend on him being careful.
+**Sandbox.** Subscriptions for experiments. They have relaxed policy, **no** connection to the hub or on-premises, small budgets and a planned end date. Amit's next proof of concept goes here. The platform makes it safe, so you do not depend on him being careful.
 
 > 🔗 **Workload deep dive:** The Agentic SDLC track builds this kind of separate, budget-limited test area for AI coding agents. See [an Azure sandbox subscription with budgets](#agentic-story/h-5-an-azure-sandbox-subscription-with-budgets) and, for small teams, [budget caps with a daily cost alert](#agentic-small-team/h-9-budget-caps-an-azure-budget-and-a-daily-cost-alert).
 
@@ -528,7 +528,7 @@ Avoid assigning to the Tenant Root Group itself. You want a level that you fully
 |---|---|---|
 | ERP integration, data platform | `corp` | Internal only, needs Leeds |
 | Customer portal, carrier-tracking API | `online` | Open to the internet through Front Door or Application Gateway |
-| Bhuvan's next PDF proof of concept | `sandbox` | No real data, no hub, ends in 60 days (illustrative) |
+| Amit's next PDF proof of concept | `sandbox` | No real data, no hub, ends in 60 days (illustrative) |
 | The forgotten SQL VM | `decommissioned` | Waiting for the data owner to agree |
 | Microsoft Sentinel | `security` | Analysts need the SIEM, not the platform |
 
@@ -627,7 +627,7 @@ sequenceDiagram
   participant MG as Management Group API
   participant Net as Connectivity subscription
   Team->>Repo: Pull request adds logistics-tracking-prod.yaml
-  Repo->>CI: Review by Ishwar's team then merge
+  Repo->>CI: Review by Manoj's team then merge
   CI->>Bill: Create subscription alias under the logistics invoice section
   Bill-->>CI: New subscription ID
   CI->>MG: Place subscription under landing-zones corp
@@ -643,7 +643,7 @@ A vending request is a small file that people can review. It records every decis
 - **archetype** (`corp`, `online` or `sandbox`), which decides the management group;
 - **billing scope** (the MCA invoice section or EA account), which decides who pays;
 - **owner groups** (Entra groups, never single people) for Contributor and Reader;
-- **network**: an address range from Madhuri's IP plan, and whether to peer to the hub;
+- **network**: an address range from Ritu's IP plan, and whether to peer to the hub;
 - **budget** and who gets alerts;
 - **tags**: `costCentre`, `owner`, `dataClassification`, `environment`.
 
@@ -663,7 +663,7 @@ The management group has the policies, so the new subscription is governed from 
 | Time | What happens |
 |---|---|
 | 09:10 | The team lead opens a pull request with the request file |
-| 10:30 | Ishwar's team approves. Madhuri's IP plan has already reserved the spoke's range |
+| 10:30 | Manoj's team approves. Ritu's IP plan has already reserved the spoke's range |
 | 10:32 | The pipeline creates the alias |
 | 10:36 | The subscription is under `corp` and policies apply |
 | 10:50 | The spoke is peered, groups are assigned, budget and tags are set |
@@ -747,7 +747,7 @@ Use the full ALZ tree, with platform subscriptions and vending, when any of thes
 - **More than a few workloads or teams.** After about five application teams, hand-made subscriptions slowly become different from each other.
 - **You must show compliance evidence.** For example ISO 27001, SOC 2, or the UK and EU regulators that AetherCorp's customers answer to. Or customer security forms that ask "how do you prevent public storage?". Policy on a management group is evidence you can screenshot and export.
 - **Hybrid connectivity.** Once you have a VPN or ExpressRoute to a datacentre like Leeds, you need a central hub and a central IP plan.
-- **Spend is high enough that finance cares.** If Sunanda needs showback (cost per team) per product, a subscription per product is the cheapest way.
+- **Spend is high enough that finance cares.** If Seema needs showback (cost per team) per product, a subscription per product is the cheapest way.
 
 ### When NOT to use the full thing
 
@@ -785,7 +785,7 @@ All numbers below come from the docs when this page was written. **Check the cur
 - **Resource moves** between resource groups or subscriptions work for many types, not all. Some must move together, for example some network resources that depend on each other. Check the table of move support per type first.
 - **Budgets only alert. They do not stop spending.** Only credit-based subscriptions have a hard spending limit. If you really must shut things down, use action groups to start automation.
 
-> **Mini-challenge:** Sunanda asks for a hard cap: "Sandbox subscriptions must never spend more than their budget." You set a budget at 100% that triggers an action group. That group runs automation to stop everything. Why will she still sometimes see spend above the budget?
+> **Mini-challenge:** Seema asks for a hard cap: "Sandbox subscriptions must never spend more than their budget." You set a budget at 100% that triggers an action group. That group runs automation to stop everything. Why will she still sometimes see spend above the budget?
 
 <details><summary>Answer</summary>
 
@@ -1276,7 +1276,7 @@ You cannot move 300 engineers' resources in one weekend. This is how the first q
 ```mermaid
 timeline
   title AetherCorp landing zone, first quarter
-  Week 1 : Bhuvan's storage account fixed : Default management group set to quarantine : Intermediate root and ALZ hierarchy deployed empty
+  Week 1 : Amit's storage account fixed : Default management group set to quarantine : Intermediate root and ALZ hierarchy deployed empty
   Week 2 : Platform subscriptions vended for management, connectivity, identity and security : Central Log Analytics workspace live
   Week 3 : Vending pipeline live : First Sandbox subscriptions for the proof-of-concept teams
   Month 1 : Corp and Online archetype policies in audit mode : Owner count cut from 38 to 4 with PIM
@@ -1293,7 +1293,7 @@ The order matters:
 
 Switching to deny does not change what already exists. Non-compliant resources stay, and only their next change is blocked. So the list of audit findings is your clean-up list. Deny will not clean it up for you.
 
-Bhuvan also helped write the Sandbox archetype. Nobody knows better what a developer needs from a sandbox than the developer whose trial caused the incident.
+Amit also helped write the Sandbox archetype. Nobody knows better what a developer needs from a sandbox than the developer whose trial caused the incident.
 
 ## Interview corner
 

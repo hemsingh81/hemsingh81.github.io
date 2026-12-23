@@ -31,7 +31,7 @@
         ] },
       { name: "The question", draw: (d) => talk(d, "", `${d.g("held", 0, 0, `${bags(416, 290)}${arm(462, 322, 416, 312)}`)}${d.g("down", 0, 0, bags(316, 340), { c: "h" })}`),
         lines: [
-          { say: "Tanay has an interview today. He brings three bags of peanuts from the traffic jam.", cap: "Tanay has an interview today. He brings 3 bags of peanuts from the traffic jam.", gap: 0.5 },
+          { say: "Rohan has an interview today. He brings three bags of peanuts from the traffic jam.", cap: "Rohan has an interview today. He brings 3 bags of peanuts from the traffic jam.", gap: 0.5 },
           { by: "madhavi", say: "On sale day, a shop adds many servers. But fewer payments succeed. Why?", gap: 0.8, do: (s) => mad(s) },
           { by: "tanay", say: "More helpers, and less gets done? That's my family in the kitchen!", gap: 0.8, do: (s) => { s.cam(400, 230, 1.35); s.hide("held"); s.show("down"); } },
         ] },
@@ -45,7 +45,7 @@
           ${d.laptop("lap", 268, 296, d.g("down", 0, 0, `<path d="M-84 -34L-50 -28L-16 -30L20 -8L52 6L84 34" stroke="#ffb0a0" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${d.text(-44, 34, "-18%", { size: 34, w: 800, fill: "#ffb0a0" })}`, { c: "h" }), { s: 0.85 })}
           ${d.phone("ph", 482, 292, `${shoe(0, -40, 1.1)}${d.text(0, 14, "Payment", { size: 19, w: 800, fill: "#b3362c" })}${d.text(0, 40, "failed", { size: 19, w: 800, fill: "#b3362c" })}`, { c: "h" })}`,
         lines: [
-          { say: "It's sale day. Chitralekha looks after the checkout of a shop.", gap: 0.4 },
+          { say: "It's sale day. Kiran looks after the checkout of a shop.", gap: 0.4 },
           { by: "chitralekha", say: "All is green! We went from forty servers to two hundred and twenty.", cap: "All is green! We went from 40 servers to 220.", gap: 0.5, do: (s) => { s.cam(420, 170, 1.3); s.show("many", "cnt"); } },
           { by: "chitralekha", say: "But the successful payments went down by eighteen percent.", cap: "But the successful payments went down by 18%.", gap: 0.6, do: (s) => { s.cam(220, 250, 1.4); s.show("down"); } },
           { say: "All servers are healthy. So why do fewer people get their shoes?", gap: 1, do: (s) => { s.cam(450, 260, 1.4); s.show("ph"); } },
@@ -60,7 +60,7 @@
           { say: "When the checkout is busy, new servers start by themselves.", gap: 0.4, do: (s) => s.show("more") },
           { say: "And when a payment is refused, the server tries again. Often three times.", cap: "And when a payment is refused, the server tries again. Often 3 times.", gap: 0.6, do: (s) => { s.show("no"); s.send([[522, 190], [302, 190], [522, 190], [302, 190], [522, 190]], { t: "pay", fill: "#ffc1b8", ms: 800 }); } },
         ] },
-      { name: "Tanay thinks", draw: (d) => talk(d, "", `${d.g("pile", 0, 0, [[268, 300], [298, 300], [328, 300], [358, 300], [283, 264], [313, 264], [343, 264], [298, 228], [328, 228], [313, 192]].map(([x, y]) => mini(x, y)).join(""), { c: "h" })}
+      { name: "Rohan thinks", draw: (d) => talk(d, "", `${d.g("pile", 0, 0, [[268, 300], [298, 300], [328, 300], [358, 300], [283, 264], [313, 264], [343, 264], [298, 228], [328, 228], [313, 192]].map(([x, y]) => mini(x, y)).join(""), { c: "h" })}
           ${d.g("road", 0, 0, `${Array.from({ length: 20 }, (_, k) => booth(232 + (k % 5) * 22, 170 + Math.floor(k / 5) * 44, 0.65)).join("")}<path d="M344 232H416V268H344Z" fill="#8a8f99"/><path d="M344 250H416" stroke="#ffe9a0" stroke-width="3" stroke-dasharray="9 7"/><path d="M344 232H416M344 268H416" stroke="#6b4a35" stroke-width="5"/><path d="M344 232Q380 200 416 232" stroke="#b5653f" stroke-width="5" fill="none"/>`, { c: "h" })}
           ${d.g("loop", 0, 0, `<path d="M388 280C384 384 250 384 236 322" stroke="#6b5a80" stroke-width="5" stroke-dasharray="11 9" fill="none"/><path d="M226 332L236 312L250 328Z" fill="#6b5a80"/>`, { c: "h" })}
           ${d.g("turn", 378, 288, car(0, 0, 0, 1.1), { c: "h slow" })}`),

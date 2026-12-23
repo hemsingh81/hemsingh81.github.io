@@ -62,7 +62,7 @@ This story starts with a screen that shows no new data during a failure. It show
 > [!CAUTION]
 > A daily cap controls cost. When it acts, new data stops arriving, so you can't see what is happening.
 
-It is Wednesday of week 3, 03:12. Anjali Wagh has the Application Insights transaction search open on her laptop at the kitchen table. She scrolls to the newest row: 22:41 the night before. She refreshes. Still 22:41.
+It is Wednesday of week 3, 03:12. Anjali has the Application Insights transaction search open on her laptop at the kitchen table. She scrolls to the newest row: 22:41 the night before. She refreshes. Still 22:41.
 
 Somewhere a card route is failing. A synthetic checkout (an automatic test payment) has just paged her three times. The system PulsePay now pays four times more for than ever before shows nothing. "We turned sampling *off*," she types into the channel, "so why is there *less* data?"
 
@@ -112,19 +112,19 @@ flowchart LR
 
 ### Week 3, Tuesday 22:41: the cap
 
-With sampling off, ingestion (data sent in) into `law-pulsepay-prod` was **4.6 times** the week-1 level (illustrative). Months earlier, **Aparna Deo**, PulsePay's FinOps (cloud cost) analyst, had set a **daily cap** (limit) on the workspace to stop surprise bills.
+With sampling off, ingestion (data sent in) into `law-pulsepay-prod` was **4.6 times** the week-1 level (illustrative). Months earlier, **Seema**, PulsePay's FinOps (cloud cost) analyst, had set a **daily cap** (limit) on the workspace to stop surprise bills.
 
 A daily cap does exactly what it says. When the day's ingestion reaches it, the workspace stops accepting billable data until the cap resets.
 
 At 22:41 on Tuesday, the cap was reached. From that moment, Application Insights received nothing.
 
-**Do the numbers agree? (illustrative check).** Suppose Aparna's cap was about 1.5 times a normal day's ingestion, and it reset at 15:00. At 4.6 times the normal rate, with traffic spread evenly, the day's allowance lasts 1.5 ÷ 4.6 × 24 ≈ 7.8 hours, so until about 22:50.
+**Do the numbers agree? (illustrative check).** Suppose Seema's cap was about 1.5 times a normal day's ingestion, and it reset at 15:00. At 4.6 times the normal rate, with traffic spread evenly, the day's allowance lasts 1.5 ÷ 4.6 × 24 ≈ 7.8 hours, so until about 22:50.
 
 Real traffic is higher in the evening than at night, so the cap was reached a little earlier, at 22:41. A limit sized for a normal day ran out before midnight on an unusual day, and stayed closed until 15:00 the next day.
 
 ### Wednesday 03:06: the page with no data
 
-At 03:06, the synthetic checkout test that **Sayali Jog** had added in week 2 failed three times in a row, and **Anjali Wagh** was paged. The test failed only for cards sent through the second (backup) acquirer route.
+At 03:06, the synthetic checkout test that **Kiran** had added in week 2 failed three times in a row, and **Anjali** was paged. The test failed only for cards sent through the second (backup) acquirer route.
 
 ```mermaid
 timeline
@@ -140,7 +140,7 @@ timeline
     03.25 : payments-svc spans found in Jaeger, no link to checkout-api
     03.58 : Acquirer status page confirms a degraded route
     04.20 : Route recovers by itself
-    09.30 : Aparna emails the ingestion chart to Sharad
+    09.30 : Seema emails the ingestion chart to Vikram
 ```
 
 *When PulsePay was paying the most for traces, it had none.*
@@ -149,11 +149,11 @@ Anjali opened Application Insights: nothing after 22:41. She found the Jaeger se
 
 PulsePay could not say how many merchants had been affected, because the data that would have told them had been stopped by the cap.
 
-At 09:30, Aparna sent **Sharad Gharpure** one chart: ingestion by week, with week 3 far higher than the rest. Sharad forwarded it to you with one line: "We're paying four times more to see less."
+At 09:30, Seema sent **Vikram** one chart: ingestion by week, with week 3 far higher than the rest. Vikram forwarded it to you with one line: "We're paying four times more to see less."
 
 ### Where the extra ingestion came from
 
-You and **Ninad Sapre**, who owns AKS and Grafana, studied a typical hour of trace and log ingestion in week 3:
+You and **Manoj**, who owns AKS and Grafana, studied a typical hour of trace and log ingestion in week 3:
 
 ```mermaid
 pie title Week 3 trace and log ingestion by kind, illustrative
@@ -176,9 +176,9 @@ The findings were clear:
 5. **Double instrumentation.** Some .NET services had both the classic SDK's HTTP tracking and an early OpenTelemetry trial, so each outgoing call produced two spans.
 6. **No place to make decisions.** Each SDK sent data straight to its back end. So there was no central place to remove data, sample or choose where it goes.
 
-Sayali summed it up at the review: "We don't have a sampling problem or a propagation problem. We have no pipeline." **Vidya Panse** asked if fixing it would stop releases. It would not. The plan was one service at a time, using the normal deploy process.
+Kiran summed it up at the review: "We don't have a sampling problem or a propagation problem. We have no pipeline." **Divya** asked if fixing it would stop releases. It would not. The plan was one service at a time, using the normal deploy process.
 
-The target you agreed with Sharad:
+The target you agreed with Vikram:
 
 - **One SDK family**: OpenTelemetry everywhere, through a supported distro.
 - **One format for passing context**: W3C Trace Context, with baggage limited to an approved list.
@@ -231,7 +231,7 @@ The comparison is not perfect: electricity does not care what you plug in. Telem
 
 So you can rarely see a span in less than 20 seconds, and it usually takes minutes. That is why the burn-rate alerts in [Chapter 5](#sre-burn-rate) use metrics, and why the last few minutes of every chart are not complete.
 
-> **Boundary check:** a pipeline adds steps, and every step can lose data when it is overloaded. The benefit is central rules. The cost is that the Collector becomes part of the live system, with its own monitoring, capacity plan and on-call owner (Ninad).
+> **Boundary check:** a pipeline adds steps, and every step can lose data when it is overloaded. The benefit is central rules. The cost is that the Collector becomes part of the live system, with its own monitoring, capacity plan and on-call owner (Manoj).
 
 ### API vs SDK: why the split matters
 
@@ -400,7 +400,7 @@ This is what makes it dangerous:
 3. **It gets copied into telemetry.** Baggage is not added to spans automatically, but many teams add a processor that copies all baggage into span attributes. Then it ends up in Application Insights and is kept for months.
 4. **It costs on every hop.** Every request carries it. The specification sets size limits, and proxies have limits on header size.
 
-In week 2, a fraud engineer suggested putting `customer.email` and `card.last4` in baggage so `fraud-svc` could log them. Sayali caught it in the design review. It would have sent customer emails to every later service and to the acquirer, and copied them into logs.
+In week 2, a fraud engineer suggested putting `customer.email` and `card.last4` in baggage so `fraud-svc` could log them. Kiran caught it in the design review. It would have sent customer emails to every later service and to the acquirer, and copied them into logs.
 
 The rules you wrote into PulsePay's standard:
 
@@ -606,7 +606,7 @@ flowchart TB
 
 *Agents stay small and local; the gateway levels hold the rules. Container Apps services use the same gateway, so every service gets the same sampling and cleaning.*
 
-**On AKS**, Ninad runs the **OpenTelemetry Operator**. It manages Collectors as custom Kubernetes resources (`mode: daemonset`, `deployment`, `statefulset` or `sidecar`) and can add automatic instrumentation into pods. The DaemonSet agent receives OTLP from the pods on its server. (Apps find it through the server's IP address, from the downward API.) The agent adds Kubernetes details, drops health check spans, and sends data on to the gateway.
+**On AKS**, Manoj runs the **OpenTelemetry Operator**. It manages Collectors as custom Kubernetes resources (`mode: daemonset`, `deployment`, `statefulset` or `sidecar`) and can add automatic instrumentation into pods. The DaemonSet agent receives OTLP from the pods on its server. (Apps find it through the server's IP address, from the downward API.) The agent adds Kubernetes details, drops health check spans, and sends data on to the gateway.
 
 **On Azure Container Apps** there are no DaemonSets and no access to the servers. You have three options:
 
@@ -831,7 +831,7 @@ The `tail_sampling` processor has a **composite** (combined) rule that limits to
 
 - the sampler level is sized for an hour with ten times the normal load;
 - the exporter's sending queue is large enough to hold sudden peaks;
-- Aparna has an alert for unusual ingestion on the workspace, not a hard daily cap that could switch telemetry off in the middle of an incident.
+- Seema has an alert for unusual ingestion on the workspace, not a hard daily cap that could switch telemetry off in the middle of an incident.
 
 **Collector memory for tier 2.** At the daytime peak:
 
@@ -967,7 +967,7 @@ These are ready pieces: Collector settings, a sampling record, a test, formulas 
 
 ### Template 1: the full Collector configuration
 
-PulsePay runs three Collector roles. Each block below is a full Collector configuration; on AKS, Ninad puts each one inside an OpenTelemetry Operator resource (section 4 of the implementation). Fix the contrib image to a tested version. Test every change with `otelcol validate` and the `debug` exporter in staging before production.
+PulsePay runs three Collector roles. Each block below is a full Collector configuration; on AKS, Manoj puts each one inside an OpenTelemetry Operator resource (section 4 of the implementation). Fix the contrib image to a tested version. Test every change with `otelcol validate` and the `debug` exporter in staging before production.
 
 **Role 1: the node agent** (DaemonSet on every AKS node). It receives OTLP from local pods, drops health check spans, adds Kubernetes and Azure details, and sends everything to gateway tier 1.
 
@@ -1242,7 +1242,7 @@ Every change to the rules is a reviewed pull request with this record at the top
 | Expected ingestion | About 26 GB of spans a day (illustrative), ten times more in a bad hour |
 | Where counts come from | SDK metrics and spanmetrics in tier 1, never kept traces |
 | Protection for peaks | Sampler level sized for an error hour ten times bigger; alert on unusual ingestion; no hard daily cap |
-| Owner | Ninad Sapre (pipeline), Sayali Jog (rules) |
+| Owner | Manoj (pipeline), Kiran (rules) |
 | Review date | Quarterly, and after any SLO change |
 
 ### Template 3: the propagation contract test

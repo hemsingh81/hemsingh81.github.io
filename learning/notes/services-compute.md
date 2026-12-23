@@ -53,31 +53,31 @@ The monthly bill and a messy mix of hosting force the team to rethink.
 
 **Month 30. 6 million users. The monthly review.**
 
-It is the first Monday of the month. Maya has the Azure bill on the big screen in the meeting room. Lakshmi, Sanjana and you sit around the table. Nobody is smiling. Sanjana's phone lies face down on the table. She has had four alert calls since Saturday.
+It is the first Monday of the month. Meera has the Azure bill on the big screen in the meeting room. Anita, Ritu and you sit around the table. Nobody is smiling. Ritu's phone lies face down on the table. She has had four alert calls since Saturday.
 
-"Walk me through this," Maya says, scrolling. "Why do we have **seven** App Service plans?"
+"Walk me through this," Meera says, scrolling. "Why do we have **seven** App Service plans?"
 
-Sanjana sighs. "Every team made their own. Partner Portal has one. Ordering has one. Promotions has *two*, because someone needed a test plan and never deleted it. Three of them run at 4% CPU all day."
+Ritu sighs. "Every team made their own. Partner Portal has one. Ordering has one. Promotions has *two*, because someone needed a test plan and never deleted it. Three of them run at 4% CPU all day."
 
 "And this line? Functions on a Premium plan, running 24/7, for **Notifications**?"
 
-"That was after the cold-start incident in month 22," Sanjana says. "Someone changed plans in a panic and never looked at it again."
+"That was after the cold-start incident in month 22," Ritu says. "Someone changed plans in a panic and never looked at it again."
 
-Maya keeps scrolling. Two storage accounts with no tags (labels). A virtual machine called `dev-test-temp-DONOTDELETE` that has been running for nine months. And a new cost line: **an AKS cluster** with three machines and almost nothing running on it.
+Meera keeps scrolling. Two storage accounts with no tags (labels). A virtual machine called `dev-test-temp-DONOTDELETE` that has been running for nine months. And a new cost line: **an AKS cluster** with three machines and almost nothing running on it.
 
-"Karthik set that up," Lakshmi says carefully. Karthik is a skilled engineer on the Delivery team. "He thinks we should move *everything* to Kubernetes. He says it's what real companies use."
+"Vivek set that up," Anita says carefully. Vivek is a skilled engineer on the Delivery team. "He thinks we should move *everything* to Kubernetes. He says it's what real companies use."
 
-The bill is not even the worst part. The worst part is the **on-call plan**. Last Saturday, Sanjana was called four times:
+The bill is not even the worst part. The worst part is the **on-call plan**. Last Saturday, Ritu was called four times:
 - **01:12** Notifications Function stopped picking up messages (a host key had been rotated by hand).
 - **02:40** Partner Portal ran out of memory on its very small plan.
-- **03:05** a machine in Karthik's AKS cluster needed a security update, and the cluster sent alerts that nobody understood.
+- **03:05** a machine in Vivek's AKS cluster needed a security update, and the cluster sent alerts that nobody understood.
 - **04:30** the Ordering container on App Service restarted, because a release had been only half done.
 
 There are four ways of hosting, four ways of releasing, four dashboards and four sets of scaling settings.
 
 "We don't have a hosting strategy," you say. "We have a hosting *accident*."
 
-Maya closes the laptop. "Then give me a strategy. By Friday. One page. Where does each service live, and why?"
+Meera closes the laptop. "Then give me a strategy. By Friday. One page. Where does each service live, and why?"
 
 That's this chapter.
 
@@ -512,7 +512,7 @@ public static async Task<string> RestaurantAcceptance(
 
 **Special cases:**
 
-- **Keys changed by hand.** Sanjana's 01:12 alert came from a host key that someone changed by hand. Use identity-based connections for triggers, so there is no secret to change.
+- **Keys changed by hand.** Ritu's 01:12 alert came from a host key that someone changed by hand. Use identity-based connections for triggers, so there is no secret to change.
 - **At-least-once delivery.** A Service Bus trigger can run twice for one message, after a timeout or a crash. So `SendAsync` must be idempotent.
 - **Poison messages.** A message that always fails is retried up to the queue's delivery limit, then dead-lettered. Set an alert on the dead-letter count, or failures pile up without anyone seeing them.
 
@@ -802,7 +802,7 @@ spec:
 
 *(Shape only. AKS Automatic uses `--sku automatic`; check the docs for its current requirements.)*
 
-> **Mini-challenge:** Karthik's `eta-predictor` readiness check calls the ETA database to prove that the service is "really" ready. One evening the database is slow for 30 seconds. What happens to the three pods, and to callers?
+> **Mini-challenge:** Vivek's `eta-predictor` readiness check calls the ETA database to prove that the service is "really" ready. One evening the database is slow for 30 seconds. What happens to the three pods, and to callers?
 
 <details><summary>Answer</summary>
 
@@ -909,7 +909,7 @@ So it goes to **Container Apps**, and scales on Event Hubs lag.
 
 ### Total cost of ownership: the bill you don't see
 
-When Karthik says "AKS is cheaper because nodes cost less than App Service plans", he compares only **one line** of the bill. The full picture is:
+When Vivek says "AKS is cheaper because nodes cost less than App Service plans", he compares only **one line** of the bill. The full picture is:
 
 **Total cost of ownership = cloud bill + people time + incident cost + opportunity cost**
 
@@ -926,7 +926,7 @@ Here is a simple way to compare:
 - Let **R** be your full cost for one engineer hour.
 - Then **monthly TCO (total cost of ownership) ≈ C + H × R**.
 
-For SwiftBite, Sanjana estimated that a production-quality AKS setup would need about **two engineers' worth of time, all the time**. This includes upgrades, security, on-call and tools. AKS might save a little on compute, but H × R would be far bigger than that saving.
+For SwiftBite, Ritu estimated that a production-quality AKS setup would need about **two engineers' worth of time, all the time**. This includes upgrades, security, on-call and tools. AKS might save a little on compute, but H × R would be far bigger than that saving.
 
 **The formula with illustrative numbers.** Let R = 100 cost units for each engineer hour.
 
@@ -945,7 +945,7 @@ AKS wins on the cloud line and loses the total by a factor of eight. The numbers
 
 ### SwiftBite's final placement
 
-You give Maya one page on Friday. Here it is.
+You give Meera one page on Friday. Here it is.
 
 | Service | Home | Why |
 |---|---|---|
@@ -962,7 +962,7 @@ You give Maya one page on Friday. Here it is.
 | **Menu image processing** | Functions, Flex Consumption (Event Grid blob events) | Bursts when restaurants upload photos, then idle |
 | **Restaurant acceptance timer** | Durable Functions | Waits for a person, with a timeout |
 | **Nightly payouts** | Container Apps job (scheduled) | Runs until done, and uses the environment's network |
-| **Karthik's AKS cluster** | **Removed, with an ADR** | No current need justifies the people cost |
+| **Vivek's AKS cluster** | **Removed, with an ADR** | No current need justifies the people cost |
 
 ```mermaid
 flowchart TB
@@ -993,7 +993,7 @@ You also write the **architecture decision record (ADR)** (a short note of a dec
 > **Revisit when** any of these become true. We need custom Kubernetes operators. We need mesh features Container Apps can't provide. We run GPU inference at a scale Container Apps GPU profiles can't serve. We pass roughly 100 services. Or we fund a platform team of at least three engineers.
 > **Consequences:** fewer platform skills to maintain. Some advanced traffic control is limited to what Container Apps revisions offer.
 
-Karthik reads it twice. "Fair," he says. "But I am putting the GPU condition in my calendar." Good. This is exactly how an ADR should work.
+Vivek reads it twice. "Fair," he says. "But I am putting the GPU condition in my calendar." Good. This is exactly how an ADR should work.
 
 **Special cases:**
 

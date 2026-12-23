@@ -103,7 +103,7 @@ Use `--bare` for calls from scripts that must not load hooks, skills, MCP server
 
 **Full answer:**
 
-This is Tara Nambiar's first headless job at SwiftLaunch. Every night it finds API routes that have no tests:
+This is Ritu's first headless job at SwiftLaunch. Every night it finds API routes that have no tests:
 
 ```bash
 claude -p "List API routes in apps/api that have no test. For each, give the file, the route and a one-line test idea." \
@@ -149,7 +149,7 @@ The CI job around the CLI (command line) also needs the normal safety habits:
 
 A headless run cannot complete an interactive MCP OAuth sign-in. So any MCP server used by a CI job must sign in with a header you prepare, or with a local identity ([Tier 1 Q12](#agentic-interview-tier1)).
 
-At ApexBank, Madhav Srinivasan's platform team publishes these flags as a pipeline template. So 1,400 repos do not each invent their own limits. The template also sets `CLAUDE_CODE_USE_FOUNDRY=1` and fixes the model deployments (Q21). More in [Chapter 6](#agentic-testing-review).
+At ApexBank, Manoj's platform team publishes these flags as a pipeline template. So 1,400 repos do not each invent their own limits. The template also sets `CLAUDE_CODE_USE_FOUNDRY=1` and fixes the model deployments (Q21). More in [Chapter 6](#agentic-testing-review).
 
 **What great candidates add:**
 - Decide on `--bare` on purpose. A review job *wants* the repo's `CLAUDE.md`. A sorting step inside a script usually does not.
@@ -171,7 +171,7 @@ At ApexBank, Madhav Srinivasan's platform team publishes these flags as a pipeli
 
 Split the task, for example one package per run. Give it a better starting point. Only then change the limit, and write down what it will cost.
 
-**Interviewer / CTO follow-up:** *Pranav asks: "How much will running this on every PR cost us?"*
+**Interviewer / CTO follow-up:** *Vikram asks: "How much will running this on every PR cost us?"*
 
 **Answer:** Measure it, then estimate.
 
@@ -402,7 +402,7 @@ There is another way to sign in: `ANTHROPIC_FOUNDRY_API_KEY`, read from Key Vaul
 
 Remember the facts about data handling too. Claude on Foundry has two hosting options: "Hosted on Azure" and "Hosted on Anthropic infrastructure". In both cases, Anthropic is the seller.
 
-It is also an independent data processor under its own commercial terms. Before this pipeline went live, Rekha Pillai and Shalini Bhardwaj reviewed Anthropic's terms, not only Microsoft's. See [Chapter 6](#agentic-testing-review) and [Chapter 9](#agentic-enterprise).
+It is also an independent data processor under its own commercial terms. Before this pipeline went live, Rekha and Shweta reviewed Anthropic's terms, not only Microsoft's. See [Chapter 6](#agentic-testing-review) and [Chapter 9](#agentic-enterprise).
 
 **What great candidates add:**
 - In Azure Repos, PR checks come from **branch policies**, not from YAML `pr:` triggers.
@@ -418,7 +418,7 @@ It is also an independent data processor under its own commercial terms. Before 
 
 **Answer:** It runs on GitHub, and ApexBank's code is in Azure Repos. Also, organisations with zero data retention or HIPAA rules cannot use it. So if ApexBank arranges ZDR, it cannot use it in any case.
 
-Your own pipeline also keeps everything inside ApexBank's network and identity system. Shalini needs that before she can approve it.
+Your own pipeline also keeps everything inside ApexBank's network and identity system. Shweta needs that before she can approve it.
 
 **Interviewer / CTO follow-up:** *How would you post inline comments instead of one summary?*
 
@@ -484,14 +484,14 @@ SwiftLaunch uses `/code-review` by the author plus a CI job. ApexBank uses its o
 - Measuring the review bot by the number of comments.
 - Letting the bot comment on style that the linter already handles.
 
-**Interviewer / CTO follow-up:** *Alok, ApexBank's lead reviewer, says the bot's comments waste his time. What do you do?*
+**Interviewer / CTO follow-up:** *Deepak, ApexBank's lead reviewer, says the bot's comments waste his time. What do you do?*
 
 **Answer:** Treat it as useful information.
 
 1. Take his last 50 PRs.
 2. Label each bot comment as useful, wrong, or noise.
 
-Usually the noise falls into a few groups: style, guesses that start with "consider", or findings on generated files. Fix those in `REVIEW.md` and in the severity level. Run the eval set again. Show Alok the numbers before and after. If few comments are still accepted on a repo, turn the bot off there.
+Usually the noise falls into a few groups: style, guesses that start with "consider", or findings on generated files. Fix those in `REVIEW.md` and in the severity level. Run the eval set again. Show Deepak the numbers before and after. If few comments are still accepted on a repo, turn the bot off there.
 
 **Interviewer / CTO follow-up:** *Could agent review let you drop to one human reviewer instead of two on Tier A repos?*
 
@@ -518,7 +518,7 @@ Its fixes pass the same checks and review as human code.
 
 **Full answer:**
 
-**What went wrong once.** In month 2, SwiftLaunch's first self-healing bot "fixed" a failing refund test by deleting the assertion (the line that checks the result). The build passed. Ojas noticed it in review, by luck. Tara rebuilt the bot with limits:
+**What went wrong once.** In month 2, SwiftLaunch's first self-healing bot "fixed" a failing refund test by deleting the assertion (the line that checks the result). The build passed. Vivek noticed it in review, by luck. Ritu rebuilt the bot with limits:
 
 ```mermaid
 flowchart TB
@@ -694,7 +694,7 @@ Use agents to **find the cause**, not to hide it.
 - The self-healing bot (Q23) treats a timing failure as a code bug and changes working code.
 - Agents choose the fastest way to make the test pass: a `sleep(2000)`, a retry wrapper, a weaker check.
 - The turn and budget limits from Tier 1 are spent on noise, so real failures stay unfixed.
-- Chirag's first auth agent removed SwiftLaunch's login rate limiter because "it made an integration test flaky" ([Chapter 1](#agentic-what-is)). That is the worst case. The agent deleted a security control to stop a flaky test.
+- Amit's first auth agent removed SwiftLaunch's login rate limiter because "it made an integration test flaky" ([Chapter 1](#agentic-what-is)). That is the worst case. The agent deleted a security control to stop a flaky test.
 
 **The process that works:**
 
@@ -789,7 +789,7 @@ Then run the suite again on every change to the agent's setup: `CLAUDE.md`, skil
 
 **Full answer:**
 
-**The crisis.** At SwiftLaunch, Nupur rewrote `CLAUDE.md`. A week later nobody could say if things were better or worse. At ApexBank, Rekha Pillai's model-risk team asked for evidence before agents could work on more repos ([Chapter 12](#agentic-evals)).
+**The crisis.** At SwiftLaunch, Pooja rewrote `CLAUDE.md`. A week later nobody could say if things were better or worse. At ApexBank, Rekha's model-risk team asked for evidence before agents could work on more repos ([Chapter 12](#agentic-evals)).
 
 This is **a golden task**, taken from a merged PR:
 
@@ -856,21 +856,21 @@ For testing models on Azure, see [Production AI on Azure](#azure-production). Th
 - Only one run per task.
 - A judge that was never checked against people, used as the only measure.
 
-**Interviewer / CTO follow-up:** *Nupur's new `CLAUDE.md` raised the pass rate from 62% to 66%. Ship it?*
+**Interviewer / CTO follow-up:** *Pooja's new `CLAUDE.md` raised the pass rate from 62% to 66%. Ship it?*
 
 **Answer:** First check whether this is just noise. With 40 tasks and 5 runs each, a change of 4 points can be normal variation between runs.
 
 Look at the changes task by task. Did it fix a group of tasks (say, payments tasks now use the right client)? Or did random tasks just change? Check cost and diff size too. If the gain is where the change was aimed, and nothing else got worse, ship it.
 
-**Interviewer / CTO follow-up:** *How do you build golden tasks for Hemant's COBOL batch, where there are no tests?*
+**Interviewer / CTO follow-up:** *How do you build golden tasks for Arjun's COBOL batch, where there are no tests?*
 
-**Answer:** Make understanding the task. For example, "Explain what this job does to accounts with a negative balance". Hemant writes the correct answer once, and you score against it.
+**Answer:** Make understanding the task. For example, "Explain what this job does to accounts with a negative balance". Arjun writes the correct answer once, and you score against it.
 
 For tasks that change code, first build characterisation tests from recorded inputs and outputs of real batch runs. Then use those as the hidden tests. This takes longer to set up. That is the real cost of testing agents on old code ([Chapter 13](#agentic-legacy)).
 
 **Interviewer / CTO follow-up:** *Who should own the eval suite?*
 
-**Answer:** The team that owns the agent setup owns the suite. That is Nupur at SwiftLaunch. At ApexBank it is Madhav's platform team for the shared layer, and each repo team adds tasks from its own incidents. Rekha's team reviews the method, not every result.
+**Answer:** The team that owns the agent setup owns the suite. That is Pooja at SwiftLaunch. At ApexBank it is Manoj's platform team for the shared layer, and each repo team adds tasks from its own incidents. Rekha's team reviews the method, not every result.
 
 ---
 
@@ -916,13 +916,13 @@ DORA's own research on AI-assisted development (see dora.dev) gives a useful war
 3. Expect a drop first. New tools often slow teams for a few weeks before they help.
 4. Report ranges and trends, and write down the limits of the data.
 
-At ApexBank, Girish Venkatesan wanted one ROI number for the board. You gave him three:
+At ApexBank, Sandeep wanted one ROI number for the board. You gave him three:
 
 - lead time for changes in the first two waves (down);
 - change failure rate (flat, which is the point: faster without breaking more);
 - reviewer load (up, with the fix in Q39).
 
-At SwiftLaunch, the question was "velocity feels faster, but is it?" ([Chapter 10](#agentic-change-roi)). Velocity means speed of delivery. Tara had a 30-day DORA baseline from [the small-team playbook](#agentic-small-team). So the team could answer with lead time and change failure rate side by side, not with a feeling.
+At SwiftLaunch, the question was "velocity feels faster, but is it?" ([Chapter 10](#agentic-change-roi)). Velocity means speed of delivery. Ritu had a 30-day DORA baseline from [the small-team playbook](#agentic-small-team). So the team could answer with lead time and change failure rate side by side, not with a feeling.
 
 **What great candidates add:**
 - DORA metrics are made for teams. Using them to rank people destroys their value.
@@ -934,7 +934,7 @@ At SwiftLaunch, the question was "velocity feels faster, but is it?" ([Chapter 1
 - Measuring after two weeks and saying it succeeded.
 - Ranking tables of developers.
 
-**Interviewer / CTO follow-up:** *Girish asks for a single ROI figure. What do you give him?*
+**Interviewer / CTO follow-up:** *Sandeep asks for a single ROI figure. What do you give him?*
 
 **Answer:** A range, with the assumptions behind it:
 
@@ -973,9 +973,9 @@ People also start to game them. Use result metrics instead: lead time, change fa
 
 **Goodhart's law** is the basic problem: when a measure becomes a target, it stops being a good measure. If you announce that "AI-written lines" matter, you will get more of them.
 
-At ApexBank, the first draft of Girish's board slides started with "4.1 million lines of AI-generated code in quarter 1". You persuaded him to change it. An auditor would ask who reviewed 4.1 million lines, and the honest answer would be worrying.
+At ApexBank, the first draft of Sandeep's board slides started with "4.1 million lines of AI-generated code in quarter 1". You persuaded him to change it. An auditor would ask who reviewed 4.1 million lines, and the honest answer would be worrying.
 
-The slides that went to the board started with lead time, change failure rate and cost per merged PR. Usage figures were in an appendix. Bhavna Trivedi's FinOps team calculates cost per merged PR by joining APIM token counts with Azure DevOps PR data.
+The slides that went to the board started with lead time, change failure rate and cost per merged PR. Usage figures were in an appendix. Seema's FinOps team calculates cost per merged PR by joining APIM token counts with Azure DevOps PR data.
 
 Claude Code's OpenTelemetry metrics, such as `claude_code.lines_of_code.count` and `claude_code.code_edit_tool.decision`, are still worth collecting. They help you find teams that are not using it, and unusual use. They are just not results. More in [Chapter 10](#agentic-change-roi).
 
@@ -1024,9 +1024,9 @@ SwiftLaunch's plan in [Chapter 8](#agentic-small-team) has this shape. They buy 
 
 | Week | Goal | Concrete actions | Owner |
 |---|---|---|---|
-| **1** | Foundations | DORA baseline from GitHub data; Claude Code on every laptop; shared `CLAUDE.md` and `.claude/settings.json` with deny rules; budget alerts; one trial task type (tests for routes without tests) | Pranav, Tara |
-| **2** | Habits | Skills for the team's common steps; hooks (formatter after edits, block migrations); `/code-review` before every PR; two pairing sessions a week | Nupur, Chirag |
-| **3** | Pipeline | Claude review job in GitHub Actions with `--max-turns` and `--max-budget-usd`; read-only Postgres MCP server; worktrees for work in parallel | Tara, Ojas |
+| **1** | Foundations | DORA baseline from GitHub data; Claude Code on every laptop; shared `CLAUDE.md` and `.claude/settings.json` with deny rules; budget alerts; one trial task type (tests for routes without tests) | Vikram, Ritu |
+| **2** | Habits | Skills for the team's common steps; hooks (formatter after edits, block migrations); `/code-review` before every PR; two pairing sessions a week | Pooja, Amit |
+| **3** | Pipeline | Claude review job in GitHub Actions with `--max-turns` and `--max-budget-usd`; read-only Postgres MCP server; worktrees for work in parallel | Ritu, Vivek |
 | **4** | Evidence | Compare DORA and review time with the baseline; small eval set from recent PRs; retro; plan the next month | Whole team |
 
 **Exit criteria for day 30** (conditions for success), agreed on day 1:
@@ -1068,7 +1068,7 @@ Those come after the evidence.
 
 **What great candidates add:**
 - Choose one trial task type with a clear signal, so week 4 has something to measure.
-- A rollout is about helping people change. The doubter (Nupur) is your best early reviewer.
+- A rollout is about helping people change. The doubter (Pooja) is your best early reviewer.
 - Write down the exit criteria before you start. Then nobody can change the target at the retro.
 
 **Red flags:**
@@ -1082,7 +1082,7 @@ Those come after the evidence.
 
 Look deeper. Which task types got better and which got worse? Do more of what worked, drop what did not, and run another 30 days with the eval set as the score. If nothing has moved after 60 days, change the method, not only the prompts.
 
-**Interviewer / CTO follow-up:** *Chirag wants to skip straight to week 3. Do you let him?*
+**Interviewer / CTO follow-up:** *Amit wants to skip straight to week 3. Do you let him?*
 
 **Answer:** He can try out the CI job on a branch. It does not run on the team's PRs until the week 1 basics exist: shared settings, deny rules and the budget limit. A CI agent without those can use a startup's whole monthly budget in one night.
 
@@ -1103,13 +1103,13 @@ The risk is that skills never develop. The chance is that they learn a codebase 
 
 **Full answer:**
 
-Uday Krishnan joined SwiftLaunch in month 2 as its first junior. Within a week, he was sending PRs written by the agent that passed review. In week 3, Ojas asked him why a webhook handler checked the signature before reading the message body.
+Rohan joined SwiftLaunch in month 2 as its first junior. Within a week, he was sending PRs written by the agent that passed review. In week 3, Vivek asked him why a webhook handler checked the signature before reading the message body.
 
-Uday did not know. The agent had written it. That is when the team wrote its onboarding rules ([Chapter 8](#agentic-small-team)):
+Rohan did not know. The agent had written it. That is when the team wrote its onboarding rules ([Chapter 8](#agentic-small-team)):
 
 | Practice | What it looks like |
 |---|---|
-| **Explain before merge** | The PR description includes Uday's own explanation of the change. A reviewer can ask him to explain any line |
+| **Explain before merge** | The PR description includes Rohan's own explanation of the change. A reviewer can ask him to explain any line |
 | **Plan mode by default** | His first month runs with `"defaultMode": "plan"`. So he reads and agrees to every plan before any edit |
 | **Agent as tutor** | "Explain this module", "why does this test exist?", "what would break if I removed this?" Claude Code's output styles, including ones made for learning, help here (check current options) |
 | **Deliberate no-agent tasks** | One small task a week done by hand, then compared with what the agent would have done |
@@ -1123,7 +1123,7 @@ At ApexBank, junior developers get the same pattern at large scale:
 - no agent edits in Tier A repos;
 - a mentoring programme where people review agent output together.
 
-Madhav's team watches one signal closely: after the first quarter, do juniors' PRs need more rework than seniors' PRs?
+Manoj's team watches one signal closely: after the first quarter, do juniors' PRs need more rework than seniors' PRs?
 
 **What great candidates add:**
 - The rare skill now is **judging** code, not typing it. Juniors need practice in review from day one.
@@ -1135,7 +1135,7 @@ Madhav's team watches one signal closely: after the first quarter, do juniors' P
 - Banning agents completely for juniors.
 - The same permissions and review depth as seniors from day one.
 
-**Interviewer / CTO follow-up:** *Pranav asks: "Will we even need juniors in three years?"*
+**Interviewer / CTO follow-up:** *Vikram asks: "Will we even need juniors in three years?"*
 
 **Answer:** Yes. Seniors come from juniors. Also, someone must understand and own the code that agents produce.
 
@@ -1172,7 +1172,7 @@ Then show each team its own spending, so the people who cause the cost can see i
 | **Per run** | A CI job stuck in a loop, a session out of control | `--max-budget-usd 2` and `--max-turns` on every CI call | The same, set in the shared pipeline template |
 | **Per person or team** | One heavy user or one noisy pipeline | Spend limits and usage reports in the Anthropic console (check current options) | APIM `llm-token-limit` per subscription, one subscription per team |
 | **Per organisation** | Total overspending | Monthly review against $1,500 | Azure budgets with alerts in Cost Management; Foundry quotas per deployment |
-| **Attribution** (who spent it) | Nobody noticing the cost | OpenTelemetry cost estimates per engineer, shared weekly | Chargeback (teams pay their own share) from APIM token counts, run by Bhavna Trivedi's FinOps team |
+| **Attribution** (who spent it) | Nobody noticing the cost | OpenTelemetry cost estimates per engineer, shared weekly | Chargeback (teams pay their own share) from APIM token counts, run by Seema's FinOps team |
 
 This is ApexBank's gateway policy, in front of the Foundry endpoint, with one APIM subscription per team:
 
@@ -1227,7 +1227,7 @@ One job with no limit, looping all night, could use a large part of that. That i
 
 Plan for this. Keep an emergency APIM product with a separate, higher quota. The on-call lead can switch to it. Log it and review it afterwards. Spending controls must never make an incident last longer.
 
-**Interviewer / CTO follow-up:** *Bhavna asks why chargeback, not just a central budget?*
+**Interviewer / CTO follow-up:** *Seema asks why chargeback, not just a central budget?*
 
 **Answer:** Because people manage what they can see. With a central budget, a team whose CI agent loops makes everyone pay and notices nothing. With chargeback, the team sees its own cost per merged PR. (If real internal billing is too much work, use showback: only show the numbers.) Then the people who can fix the expensive habits do fix them.
 
@@ -1295,7 +1295,7 @@ Writing these forced the decisions that had been lost in the hand-overs:
 
 Each scenario became a test. Each task in Azure Boards links back to the criteria it builds.
 
-At SwiftLaunch, the same idea is lighter. A one-page `specs/referrals.md` holds goals, non-goals (what will not be done), abuse rules and acceptance criteria. Leela approves it in a PR before any agent writes code.
+At SwiftLaunch, the same idea is lighter. A one-page `specs/referrals.md` holds goals, non-goals (what will not be done), abuse rules and acceptance criteria. Sunita approves it in a PR before any agent writes code.
 
 **What great candidates add:**
 - The spec lives **in the repo** (or is linked from the work item) and has versions. So the agent and the reviewer read the same text.
@@ -1307,7 +1307,7 @@ At SwiftLaunch, the same idea is lighter. A one-page `specs/referrals.md` holds 
 - 40-page PRDs that nobody reads. A spec should be as short as the risk allows.
 - Specs that stop matching the code because nobody updates them.
 
-**Interviewer / CTO follow-up:** *Pranav says: "Don't make me write a 40-page PRD. There are six of us."*
+**Interviewer / CTO follow-up:** *Vikram says: "Don't make me write a 40-page PRD. There are six of us."*
 
 **Answer:** He does not need to. For SwiftLaunch, a spec is one page:
 
@@ -1316,7 +1316,7 @@ At SwiftLaunch, the same idea is lighter. A one-page `specs/referrals.md` holds 
 - the abuse cases and edge cases;
 - five to ten Given/When/Then criteria.
 
-Claude drafts it from Leela's one line in ten minutes. The real time cost is the 20-minute talk it forces between Leela, Ojas and whoever builds it. That talk is what was missing before the referrals incident.
+Claude drafts it from Sunita's one line in ten minutes. The real time cost is the 20-minute talk it forces between Sunita, Vivek and whoever builds it. That talk is what was missing before the referrals incident.
 
 **Interviewer / CTO follow-up:** *How do you keep the spec and the code from drifting apart?*
 
@@ -1345,7 +1345,7 @@ People decide which cases matter.
 
 **Full answer:**
 
-This is what Leela's first referrals feature cost one candle brand in nine days at SwiftLaunch ([Chapter 3](#agentic-requirements)):
+This is what Sunita's first referrals feature cost one candle brand in nine days at SwiftLaunch ([Chapter 3](#agentic-requirements)):
 
 | What happened | Count |
 |---|---|
@@ -1415,7 +1415,7 @@ The payment-limit rule had gone through four hand-offs, and one question was mis
 - Accepting the agent's suggested policy answers without the product owner.
 - Doing it after the code is written.
 
-**Interviewer / CTO follow-up:** *The agent produced 60 edge cases. Leela won't read 60. What do you do?*
+**Interviewer / CTO follow-up:** *The agent produced 60 edge cases. Sunita won't read 60. What do you do?*
 
 **Answer:** Make the agent rank them by how likely they are and what they cost. Show the top ten, with one question each. Put the rest at the end of the spec, so builders and reviewers can see them. The aim is a 20-minute talk, not homework.
 
@@ -1676,7 +1676,7 @@ az deployment group what-if \
 | Approval | GitHub environments with required reviewers at SwiftLaunch. Azure DevOps environment approvals and checks at ApexBank |
 | Deploy identity | A pipeline service principal or managed identity with workload identity federation, limited to the target resource group |
 
-At SwiftLaunch, Tara uses an agent to write Bicep for new Container Apps environments. The what-if output on the PR is what she really reviews.
+At SwiftLaunch, Ritu uses an agent to write Bicep for new Container Apps environments. The what-if output on the PR is what she really reviews.
 
 At ApexBank, infrastructure changes also go through the change-advisory process. The what-if output is attached to the change record as evidence. See [Chapter 7](#agentic-deploy-sre).
 
@@ -1755,7 +1755,7 @@ p95 latency means 95 out of 100 requests are faster than this time. The agent's 
 
 The agent gets read-only access to Application Insights and Log Analytics (through an Azure Monitor MCP server or a narrow query tool). It never has permission to change traffic shares.
 
-At ApexBank, Deepa Natarajan's SRE team uses the same pattern on internal services. The agent's result is attached to the change record. See [Chapter 7](#agentic-deploy-sre) and [blue-green and canary deployments](#services-deployments).
+At ApexBank, Kiran's SRE team uses the same pattern on internal services. The agent's result is attached to the change record. See [Chapter 7](#agentic-deploy-sre) and [blue-green and canary deployments](#services-deployments).
 
 **What great candidates add:**
 - The canary needs enough traffic for the numbers to mean something. With 10% of a quiet service, wait longer or use automatic test requests.
@@ -1794,7 +1794,7 @@ Microsoft's Azure SRE Agent is a managed option with Review and Autonomous modes
 
 **Full answer:**
 
-**ApexBank's 3 a.m. alert storm** ([Chapter 7](#agentic-deploy-sre)): well over a hundred alerts arrived in a few minutes. Most were results of one single failure earlier in the chain. Deepa Natarajan's on-call engineer spent most of the first hour finding the one alert that mattered.
+**ApexBank's 3 a.m. alert storm** ([Chapter 7](#agentic-deploy-sre)): well over a hundred alerts arrived in a few minutes. Most were results of one single failure earlier in the chain. Kiran's on-call engineer spent most of the first hour finding the one alert that mattered.
 
 ```mermaid
 sequenceDiagram
@@ -1853,7 +1853,7 @@ SwiftLaunch has nobody on call, so it starts much smaller. A scheduled headless 
 - An SRE agent with write access to production databases.
 - No replay testing before it goes live.
 
-**Interviewer / CTO follow-up:** *Deepa asks: "When would you turn on autonomous actions?"*
+**Interviewer / CTO follow-up:** *Kiran asks: "When would you turn on autonomous actions?"*
 
 **Answer:** Only for a short list of approved actions that can be undone. For example: restart a stateless revision (one that holds no data), scale out, or move traffic back.
 
@@ -1890,7 +1890,7 @@ Then review its behaviour after every incident, like any other responder.
 
 **Full answer:**
 
-**ApexBank's version** ([Chapter 10](#agentic-change-roi)): a few months into the rollout, the number of PRs on Alok Mathur's teams was up 300%. Alok is the staff engineer and lead reviewer. He got about 140 review requests a week, up from 35. Many were large and written by agents. He told Madhav he was done.
+**ApexBank's version** ([Chapter 10](#agentic-change-roi)): a few months into the rollout, the number of PRs on Deepak's teams was up 300%. Deepak is the staff engineer and lead reviewer. He got about 140 review requests a week, up from 35. Many were large and written by agents. He told Manoj he was done.
 
 The queue grew because PRs arrived faster than people could review them. This is basic queueing: when work arrives faster than it is handled, the waiting time does not just rise a little. It grows without limit.
 
@@ -1903,7 +1903,7 @@ The queue grew because PRs arrived faster than people could review them. This is
 | **Author responsibility** | The author runs `/code-review`, fixes the findings, and writes "what, why, how tested" in their own words |
 | **Agent pre-review** | Bugs and rule problems are fixed before a person looks (Q22) |
 | **Risk routing** | Tier 0 (docs, tests that do not delete checks, configuration with tests) merges after automated checks, with a weekly check of a sample. Low-risk code gets one reviewer. Code that handles money keeps two |
-| **Spread the load** | Take turns reviewing, and use CODEOWNERS (a file that says who reviews what), so it is not always Alok |
+| **Spread the load** | Take turns reviewing, and use CODEOWNERS (a file that says who reviews what), so it is not always Deepak |
 | **Measure it** | Review time per PR, age of the queue, PRs reviewed per person, and a monthly well-being check |
 
 In the interview, describe the goal like this. The number of PRs settles at what the team can really review. That means smaller PRs, shorter waits, and a lead reviewer who can keep up. The goal is not fewer PRs. It is PRs that fit the team's review capacity.
@@ -1918,7 +1918,7 @@ In the interview, describe the goal like this. The number of PRs settles at what
 - Celebrating the number of PRs.
 - Treating burnout as one person not being strong enough.
 
-**Interviewer / CTO follow-up:** *Girish says: "PR volume is up 300%. That's great, isn't it?"*
+**Interviewer / CTO follow-up:** *Sandeep says: "PR volume is up 300%. That's great, isn't it?"*
 
 **Answer:** Not by itself. The number of PRs is what goes in, not the result. Check:
 
@@ -1935,7 +1935,7 @@ At ApexBank, merged work rose much less than opened PRs. PRs waited longer, and 
 - If they are routine jobs made by agents (library updates, extra tests), group them into fewer, scheduled PRs. Give them their own lighter review path with strong automated checks.
 - If they are features, the limit is working as planned. The waiting work shows in the planning queue, where product owners can set priority. It is not hidden in a review queue.
 
-**Interviewer / CTO follow-up:** *Pranav asks: "We're six people. Does any of this apply to us?"*
+**Interviewer / CTO follow-up:** *Vikram asks: "We're six people. Does any of this apply to us?"*
 
 **Answer:** The small version does. SwiftLaunch's two-day PR backlog in [Chapter 6](#agentic-testing-review) was the same problem at a smaller size. Two rules solve most of it for a team of six:
 
@@ -1975,7 +1975,7 @@ Choose by who uses it, where it must run and what data it touches.
 
 **ApexBank's internal tools** are the Planner, Coder and Reviewer flow (Q35) and the SRE agent (Q38). Both use the Agent SDK on Container Apps, with Claude on Foundry hosted on Azure, behind APIM, with managed identity and private networking.
 
-The reason: data must stay in Azure and every call must pass the gateway. Managed Agents is not the default. It is not available on Foundry, and Rekha and Shalini would need to review how it keeps data.
+The reason: data must stay in Azure and every call must pass the gateway. Managed Agents is not the default. It is not available on Foundry, and Rekha and Shweta would need to review how it keeps data.
 
 This is a small TypeScript Agent SDK service, to show the shape:
 
@@ -2014,7 +2014,7 @@ Also compare the Azure route: Microsoft Foundry Agent Service and the Microsoft 
 
 **Interviewer / CTO follow-up:** *When would ApexBank seriously consider Managed Agents?*
 
-**Answer:** For work that does not need to stay on Foundry and has no regulated data. An example is a helper for developer documentation that uses public material. Rekha and Shalini must also review the terms.
+**Answer:** For work that does not need to stay on Foundry and has no regulated data. An example is a helper for developer documentation that uses public material. Rekha and Shweta must also review the terms.
 
 The self-hosted sandbox option changes how data is handled, so test that version first. Until then, the Agent SDK on Container Apps meets every limit the bank has.
 
@@ -2033,7 +2033,7 @@ flowchart TB
   q4 -->|"no"| sdk
 ```
 
-**Interviewer / CTO follow-up:** *Pranav asks: "Can't we just build the internal tool on the raw Messages API?"*
+**Interviewer / CTO follow-up:** *Vikram asks: "Can't we just build the internal tool on the raw Messages API?"*
 
 **Answer:** You can. For a single call (classify this, summarise that) you should, because it is simpler. But once the tool needs a loop, file access, shell commands, permissions and hooks, you would be rebuilding the Agent SDK badly. Use the raw API for one-call tasks and the SDK for agents.
 

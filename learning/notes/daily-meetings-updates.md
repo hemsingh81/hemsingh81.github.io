@@ -91,7 +91,7 @@ flowchart TB
 
 1. **Open (1 minute):** "The goal today is to decide X. We have 30 minutes."
 2. **Keep time.** Put side topics aside: "Good point. Let's take that offline."
-3. **Bring in quiet people:** "Divya, you know this area. What do you think?"
+3. **Bring in quiet people:** "Anjali, you know this area. What do you think?"
 4. **Summarise decisions as you go.**
 5. **Close (2 minutes):** decisions, owners, dates.
 
@@ -103,7 +103,7 @@ Send notes on the same day:
 > **Decided:** We'll use Azure SQL for transactional data and Snowflake for reporting.
 > **Actions:**
 > - Hem: update the architecture diagram, Wed
-> - Ravi: estimate the migration effort, Fri
+> - Amit: estimate the migration effort, Fri
 > **Open question:** retention period, to be confirmed by the client by 6 Dec.
 
 > **Limit:** purpose, agenda and outcome are for working meetings. One-to-ones, team social time and early idea sessions need free talk. If you force a decision there, you lose ideas or trust.
@@ -198,9 +198,9 @@ Solve problems **after** the stand-up, only with the people involved.
 
 **Before and after:**
 
-> Before: "Hi Ravi" … (four minutes later) … "you there?"
+> Before: "Hi Amit" … (four minutes later) … "you there?"
 >
-> After: "Hi Ravi, does the orders API return 409 or 422 for a duplicate order? I'm writing the client error handling. No rush, any time today."
+> After: "Hi Amit, does the orders API return 409 or 422 for a duplicate order? I'm writing the client error handling. No rush, any time today."
 
 ## Presenting to leaders or clients
 
@@ -230,11 +230,11 @@ Solve problems **after** the stand-up, only with the people involved.
 >
 > (When logging comes up) "Good point. I'll park logging for Thursday's session."
 >
-> (At 25 minutes) "I'm hearing Service Bus, because we need guaranteed ordering and the volumes are moderate. Any strong objections?" (Silence.) "Decision: Service Bus. Ravi, could you write the ADR by Wednesday?"
+> (At 25 minutes) "I'm hearing Service Bus, because we need guaranteed ordering and the volumes are moderate. Any strong objections?" (Silence.) "Decision: Service Bus. Amit, could you write the ADR by Wednesday?"
 
 **After (sent within an hour):**
 > **Decision:** Azure Service Bus for order events (needs ordering; moderate volume).
-> **Action:** Ravi writes ADR-007 by Wednesday.
+> **Action:** Amit writes ADR-007 by Wednesday.
 > **Parked:** logging approach, Thursday design session.
 
 **Lesson:** **goal, pre-read, time-box, decide, write it down.**
@@ -260,7 +260,7 @@ Solve problems **after** the stand-up, only with the people involved.
 **The situation:** every morning, two developers start to fix a problem live during the stand-up. Ten people wait.
 
 **What to say (kindly, in the moment):**
-> "This looks important. Ravi and Divya, can you take it right after the stand-up? Let's finish updates first so everyone can get back to work."
+> "This looks important. Amit and Anjali, can you take it right after the stand-up? Let's finish updates first so everyone can get back to work."
 
 **And once, to the whole team:**
 > "Let's keep stand-up to 15 minutes: done, doing, blocked. Anything that needs discussion, we'll pick up straight after, with only the people involved."
@@ -274,7 +274,7 @@ Solve problems **after** the stand-up, only with the people involved.
 **Do:**
 1. **Check the facts first** (was it really your change?).
 2. **Reply briefly and calmly**, the same night if it's urgent:
-   > "Hi Suresh, thank you for flagging this. We're looking into it now and will update you by 9 am with the cause and the fix."
+   > "Hi David, thank you for flagging this. We're looking into it now and will update you by 9 am with the cause and the fix."
 3. **Next morning, a clear update:**
    > "**Cause:** an API version change on our side last night. **Fixed:** rolled back at 7:40 am; integration working. **Prevention:** we've added a contract test so API changes can't break the integration again. Sorry for the disruption."
 4. If it turns out it **wasn't** your change, say so factually and offer help: "The logs show the failure started after a certificate expired on the partner's side. Happy to join a call with them to fix it."

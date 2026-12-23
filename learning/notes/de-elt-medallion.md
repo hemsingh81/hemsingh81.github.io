@@ -76,16 +76,16 @@ This story shows what goes wrong when nobody can safely run a job again. It give
 
 You start at **OmniRetail** on a Monday. OmniRetail sells through stores in the US and the UK, a website, a mobile app and a loyalty programme. It has just added an AI chatbot for customer service.
 
-Its data team is **OmniRetail Data**. The team reports to **Bharat Ketkar**, the Chief Data Officer. He hired you as principal data platform architect.
+Its data team is **OmniRetail Data**. The team reports to **Vikram**, the Chief Data Officer. He hired you as principal data platform architect.
 
-At 06:00 on your first morning, a SQL Server Agent job (a scheduled database job) called `NightlySalesRollup` fails. It has run every night for six years. It is the last step in a chain of jobs. **Dinesh Lokhande** built the chain when OmniRetail had one website and forty stores:
+At 06:00 on your first morning, a SQL Server Agent job (a scheduled database job) called `NightlySalesRollup` fails. It has run every night for six years. It is the last step in a chain of jobs. **Rahul** built the chain when OmniRetail had one website and forty stores:
 
 1. At 01:00 a cron job (timed script) on a Linux VM copies yesterday's orders from Azure SQL to CSV files.
 2. Another cron job copies store sales files from an SFTP folder (a secure file server).
 3. A SQL Agent job loads the CSV files into staging (temporary) tables on a reporting SQL Server. Then it runs a stored procedure (a program inside the database) of 2,400 lines. This cleans, joins and totals the data into `rpt.DailySales`.
-4. At 07:00 the executive dashboard reads from `rpt.DailySales`. Its owner is **Shubhangi Nerurkar**, Head of BI and analytics.
+4. At 07:00 the executive dashboard reads from `rpt.DailySales`. Its owner is **Anita**, Head of BI and analytics.
 
-At 06:03 your phone rings before you have found the coffee machine. It is Shubhangi: "Welcome to OmniRetail. The dashboard has no Sunday. The board meets at nine. And the only person who understands the job is on a train." The person on the train is Dinesh. The job is six years old.
+At 06:03 your phone rings before you have found the coffee machine. It is Anita: "Welcome to OmniRetail. The dashboard has no Sunday. The board meets at nine. And the only person who understands the job is on a train." The person on the train is Rahul. The job is six years old.
 
 This morning, step 3 used all the tempdb space (the database's scratch space) at 05:52 and failed at 06:00. Sunday was the first day of a promotion. There were more orders than the procedure had ever seen.
 
@@ -104,14 +104,14 @@ timeline
   section Wednesday
     10.00 : Board pack shows three different revenue numbers
   section Thursday
-    09.00 : Bharat asks you for a plan by Friday
+    09.00 : Vikram asks you for a plan by Friday
 ```
 
 *Every failure this week had the same cause: a pipeline that was not safe to run again and did not keep the raw data.*
 
 ### 06:40: the retry that doubled Sunday
 
-The night operator follows the runbook (written instructions): "If NightlySalesRollup fails, rerun from step 1." The rerun takes 75 minutes. At 07:55 Shubhangi's dashboard finally loads. Sunday shows **$8.2M** in sales. The real figure is **$4.1M**. Finance confirms it by lunch.
+The night operator follows the runbook (written instructions): "If NightlySalesRollup fails, rerun from step 1." The rerun takes 75 minutes. At 07:55 Anita's dashboard finally loads. Sunday shows **$8.2M** in sales. The real figure is **$4.1M**. Finance confirms it by lunch.
 
 This is the most common data bug in the world. The stored procedure started with an `INSERT INTO rpt.DailySales SELECT ...` from staging. The first run had saved all of Sunday's rows.
 
@@ -123,7 +123,7 @@ By 08:30, pictures of the dashboard are in two Slack channels and in one email t
 
 On Tuesday the job succeeds. That is worse.
 
-A supplier sends marketplace sales as a CSV file. Overnight, the supplier added a column called `loyalty_points` between `discount_amount` and `tax_amount`. Dinesh's loader matches columns by **position**, not by name, because the first files had no header row. So `loyalty_points` went into the `discount` column, and `discount_amount` went into `tax`.
+A supplier sends marketplace sales as a CSV file. Overnight, the supplier added a column called `loyalty_points` between `discount_amount` and `tax_amount`. Rahul's loader matches columns by **position**, not by name, because the first files had no header row. So `loyalty_points` went into the `discount` column, and `discount_amount` went into `tax`.
 
 The loader also had a "self-healing" step, added after a bad week in 2022. Every night it deletes the last 90 days of marketplace data. Then it loads it again from the files on the SFTP server, "in case anything was corrected".
 
@@ -143,16 +143,16 @@ On Wednesday, the report pack for the board goes out. It has three revenue numbe
 
 *These figures are illustrative. All three are correct for their own definition. None of them says which definition it uses.*
 
-Bharat's question to you on Thursday is short: "Why can't we get one number, on time, that is still right if we run it twice?"
+Vikram's question to you on Thursday is short: "Why can't we get one number, on time, that is still right if we run it twice?"
 
-### Why Dinesh's scripts worked for six years
+### Why Rahul's scripts worked for six years
 
-It would be easy to blame Dinesh. Do not do it, and do not let anyone else do it. His scripts ran every night for six years while the company grew ten times bigger. Each "strange" choice was a sensible fix for a real problem at that time:
+It would be easy to blame Rahul. Do not do it, and do not let anyone else do it. His scripts ran every night for six years while the company grew ten times bigger. Each "strange" choice was a sensible fix for a real problem at that time:
 
 - **Matching CSV columns by position** was the only way when the first supplier sent files without headers.
 - **Delete and reload 90 days** made sense when suppliers corrected old data without telling anyone.
 - **Rerun from step 1** was safe when the whole procedure was one transaction (all or nothing). It stopped being safe when someone split it into two, to stop the log growing too big.
-- **Everything in one stored procedure** was quick to change when only Dinesh changed it.
+- **Everything in one stored procedure** was quick to change when only Rahul changed it.
 
 As the business grew, the system let each of these choices become dangerous. Nothing in the design made a pipeline safe to run again. Nothing kept the raw input, or checked the shape of new data. That is what you will fix.
 
@@ -264,7 +264,7 @@ ELT also has costs:
 - The data logic moves from a drag-and-drop tool into SQL and Python. So you need software engineering habits: version control, tests and code review.
 - "Load everything" can become "load everything and understand nothing" if nobody owns the layers.
 
-> **Aha!** The real gift of ELT is not speed. It is **replay** (running history again). When Tuesday's supplier file damaged 90 days of history, the ELT fix is simple. Keep the raw files in bronze, correct the column matching, and run silver and gold again for 90 days. In Dinesh's world the raw files were gone, so the history was gone.
+> **Aha!** The real gift of ELT is not speed. It is **replay** (running history again). When Tuesday's supplier file damaged 90 days of history, the ELT fix is simple. Keep the raw files in bronze, correct the column matching, and run silver and gold again for 90 days. In Rahul's world the raw files were gone, so the history was gone.
 
 Sometimes you still change data on the way in. This is called "light ETL" or "EtLT". Examples are:
 
@@ -276,7 +276,7 @@ The rule is: change data on the way in only when keeping the raw form is against
 
 **A worked example: Tuesday's supplier file, two ways.**
 
-In Dinesh's ETL world, the column bug wrote over 90 days of marketplace history. The SFTP server had kept only 7 days of files. At best, you ask the supplier again for 83 days of files, and hope they match what was sent before.
+In Rahul's ETL world, the column bug wrote over 90 days of marketplace history. The SFTP server had kept only 7 days of files. At best, you ask the supplier again for 83 days of files, and hope they match what was sent before.
 
 In the ELT world that you built by week 4, every file the supplier ever sent is in bronze, with its `_source_file` and `_ingested_at`. The fix is:
 
@@ -356,7 +356,7 @@ It is the same source, the same code pattern with checkpoints, and three trigger
 - **`availableNow` after a long stop** processes all the waiting data before it stops, in several small batches. A job that usually runs 25 minutes can run for hours after a week of waiting data. Set a time limit and an alert on run time.
 - **Fabric mirroring is not a Spark trigger.** It copies a source database into OneLake all the time. But the changes built on top still need their own schedule. "Almost real time in bronze" does not mean almost real time in gold.
 
-> **Mini-challenge:** Swati asks why the restocking stream costs so much more than the dashboard job, when both process the same rows. Answer in one sentence. Which one change would reduce the cost most?
+> **Mini-challenge:** Seema asks why the restocking stream costs so much more than the dashboard job, when both process the same rows. Answer in one sentence. Which one change would reduce the cost most?
 >
 > <details><summary>Answer</summary>
 >
@@ -493,7 +493,7 @@ The rules for bronze:
 
 Auto Loader reads every column as text, with the expected schema from earlier files. So `discount_amount` and `tax_amount` go into their own columns by name. `loyalty_points` goes into `_rescued_data` as `{"loyalty_points": "120"}`.
 
-An alert starts on the first `_rescued_data` that is not empty. Nothing moves and nothing is written over. On Wednesday, Dinesh decides whether silver should include the new column.
+An alert starts on the first `_rescued_data` that is not empty. Nothing moves and nothing is written over. On Wednesday, Rahul decides whether silver should include the new column.
 
 > **Boundary check:** bronze protects you from *losing* data, not from *reading it wrong*. A CSV without headers still matches by position. If a supplier swaps two columns of the same type, no schema check will notice. For those files, agree on a header or a contract with the supplier, and check value ranges in silver.
 
@@ -547,7 +547,7 @@ If finance and e-commerce need different measures, give them different names.
 Gold is built for people and programs that ask questions. Its rules:
 
 1. **Shape it for the readers.** Usually this is a **Kimball star schema**. Fact tables (things that happened) have a stated level of detail. They are joined to dimension tables (lookup details). Sometimes it is one wide, flat table for ML inputs or AI search.
-2. **One definition for each measure.** "Net revenue" is defined once, in code, with an owner. At OmniRetail, finance's definition wins, and Shubhangi's dashboard changes to match it. (Chapter 6 adds a semantic layer, a shared place for definitions, so every tool uses the same one.)
+2. **One definition for each measure.** "Net revenue" is defined once, in code, with an owner. At OmniRetail, finance's definition wins, and Anita's dashboard changes to match it. (Chapter 6 adds a semantic layer, a shared place for definitions, so every tool uses the same one.)
 3. **Totals are calculated, never edited.** `agg_daily_sales` is rebuilt from `fact_sales`. Nobody types a correction into a gold table.
 4. **Can be rebuilt.** You can drop any gold table and rebuild it from silver. If you cannot, it holds data that should be in silver.
 5. **Speed matters.** Gold tables are clustered on the columns people filter by (liquid clustering, Chapter 5). Big totals are materialised (saved in advance).
@@ -566,7 +566,7 @@ Gold is built for people and programs that ask questions. Its rules:
 
 **A worked example: Wednesday's three revenues, solved.**
 
-- Finance's $26.4M becomes `net_amount` in `fact_sales`. Shubhangi owns it.
+- Finance's $26.4M becomes `net_amount` in `fact_sales`. Anita owns it.
 - The BI dashboard's $28.9M was gross order value, including cancelled orders. It becomes `gross_amount`, with a clear name. A written flag filters out cancellations.
 - E-commerce's $27.7M, by dispatch date and online only, becomes a separate measure on a fact table by dispatch date.
 
@@ -801,7 +801,7 @@ It has four main sources, and a strong silver layer does the same job with fewer
 
 **In plain English:** a load is idempotent if running it again, with the same input, changes nothing. Because of this, retries, reruns and backfills (running old days again) become normal work, not incidents.
 
-**An everyday example:** a light switch is idempotent. Pressing "on" twice leaves the light on. A doorbell is not: pressing it twice rings it twice. Dinesh's `INSERT INTO rpt.DailySales` was a doorbell.
+**An everyday example:** a light switch is idempotent. Pressing "on" twice leaves the light on. A doorbell is not: pressing it twice rings it twice. Rahul's `INSERT INTO rpt.DailySales` was a doorbell.
 
 This example has a limit. A light switch has one state. A pipeline has two kinds: the target table, and its records of progress (watermarks, run logs, checkpoints). Both must be the same after a rerun.
 
@@ -819,7 +819,7 @@ If your pipeline is not idempotent, each of these becomes an incident. If it is,
 
 ### The retry that duplicated a day of sales
 
-Here is Monday's failure, step by step, as it would look in a simple lakehouse version of Dinesh's job. The same pattern happens in SQL Server, Spark or Snowflake.
+Here is Monday's failure, step by step, as it would look in a simple lakehouse version of Rahul's job. The same pattern happens in SQL Server, Spark or Snowflake.
 
 ```mermaid
 sequenceDiagram
@@ -1040,7 +1040,7 @@ Design for the copy. Then "exactly-once" is something you can prove with a row c
 
 ### What OmniRetail built in the first month
 
-By the end of week 4, Dinesh and **Vrushali Dandekar**, the data platform lead, have rebuilt the sales pipeline on Azure Databricks. Dinesh owns the new silver jobs, because nobody knows the odd details of the sources better.
+By the end of week 4, Rahul and **Nisha**, the data platform lead, have rebuilt the sales pipeline on Azure Databricks. Rahul owns the new silver jobs, because nobody knows the odd details of the sources better.
 
 ```mermaid
 gantt
@@ -1070,7 +1070,7 @@ The changes, most important first:
 3. `silver.dim_customer` is SCD Type 2 with a surrogate key that always comes out the same.
 4. `gold.fact_sales` is written with `replaceWhere` for each sale date. Late lines are MERGEd on `order_id, line_number`.
 5. Every row has `_run_id`. `etl.watermarks` moves forward only after a save.
-6. Finance's net revenue definition is the one `net_amount` column in gold, with **Shubhangi** as its named owner. The dashboard shows one number.
+6. Finance's net revenue definition is the one `net_amount` column in gold, with **Anita** as its named owner. The dashboard shows one number.
 
 ## Boundaries, trade-offs and anti-patterns
 
@@ -1095,7 +1095,7 @@ They get the full medallion design. It is the same platform with two depths, and
 ### When NOT to use it
 
 - **Do not build three layers for one small, clean source** that feeds one report. One well-tested dbt model or materialized view (a saved query result) over a mirrored table may be enough. Layers cost storage, compute and the effort of understanding three copies.
-- **Do not stream a nightly report.** If people read it once a day, an always-on cluster is waste. Swati Mhatre, OmniRetail's FinOps (cloud cost) analyst, found two such jobs in month 5.
+- **Do not stream a nightly report.** If people read it once a day, an always-on cluster is waste. Seema, OmniRetail's FinOps (cloud cost) analyst, found two such jobs in month 5.
 - **Do not use SCD2 on details that change very often**, such as "last login time" or "basket value". The dimension becomes huge. Use a mini-dimension (Kimball Type 4), or keep it as a fact.
 - **Do not put business logic in bronze.** Not even "just a filter". On the day someone needs the filtered rows, they are gone.
 - **Do not use Data Vault** because it sounds serious. Use it when you have dozens of overlapping sources, strict audit needs and a team to run it.

@@ -83,7 +83,7 @@ These words come back many times on this page.
 
 **Friday, 15 January, 09:10. Naksha House, Bhopal, above the bicycle shop.**
 
-A woman stands in the door with a travel bag. There's pink chalk on her nose. She's Falguni Desai, head of the game studio Patang Live, and she has come straight from the night train.
+A woman stands in the door with a travel bag. There's pink chalk on her nose. She's Emma, head of the game studio Patang Live, and she has come straight from the night train.
 
 "I need forty minutes and a lot of tea," she says.
 
@@ -91,23 +91,23 @@ Yesterday was Uttarayan, the great kite festival. In Gujarat, people stand on ev
 
 Patang Live is the same thing on a phone. Six players share one **sky**. The match takes 90 seconds. Five kites are cut, and the last one wins. Everybody in India can see the list of today's top 100 kite cutters.
 
-"Last night 300,000 people pressed Play," says Falguni. "At 27,000 the game stopped. All kites hung in the air for 52 minutes. One grandmother wrote to us that it was very peaceful."
+"Last night 300,000 people pressed Play," says Emma. "At 27,000 the game stopped. All kites hung in the air for 52 minutes. One grandmother wrote to us that it was very peaceful."
 
-"And today?" asks Tukaram. He's repairing the inside of an old radio.
+"And today?" asks Suresh. He's repairing the inside of an old radio.
 
 "Today is the second festival day. Tonight they'll all come again." She holds up two fingers. "But we were awake all night. We've moved the database to a machine that is four times bigger. So tonight we're ready. I only want you to look at it, and to tell me that I'm right."
 
-Nobody says that she's right. Nachiket gives her tea, which is also an answer.
+Nobody says that she's right. Rohan gives her tea, which is also an answer.
 
-"Why do you have chalk on your nose?" asks Gargi.
+"Why do you have chalk on your nose?" asks Sunita.
 
-Falguni pulls something out of her pocket. It's a piece of pink chalk on a cut string.
+Emma pulls something out of her pocket. It's a piece of pink chalk on a cut string.
 
 "In our office there's a blackboard with *our* top scores. The chalk always disappeared. So I tied it to the board. One chalk, one string." She sighs. "Yesterday all 22 of us played at lunch. After each cut, everyone ran to the board. You've never seen such a queue. Two people pulled, and the string broke. My nose was near."
 
-Gargi turns the chalk in her fingers for a long time. She draws a small rectangle with her carpenter's pencil, and says nothing.
+Sunita turns the chalk in her fingers for a long time. She draws a small rectangle with her carpenter's pencil, and says nothing.
 
-These are the numbers that Falguni has brought.
+These are the numbers that Emma has brought.
 
 | What | Number |
 |---|---|
@@ -121,7 +121,7 @@ These are the numbers that Falguni has brought.
 | Normal evening in December | 2,000 players |
 | Engineers in the studio | 9 |
 
-"What does *ready* mean?" asks Maitreyi. "How will we know?" So they write the wish as tests with a number.
+"What does *ready* mean?" asks Shweta. "How will we know?" So they write the wish as tests with a number.
 
 | When... | the system must... | measured by... |
 |---|---|---|
@@ -129,13 +129,13 @@ These are the numbers that Falguni has brought.
 | a kite is cut anywhere in India | show the new top list | the list is at most 5 seconds old |
 | one server dies during matches | go on with those matches | they continue within 15 seconds, and no finished result is lost |
 
-Falguni looks at the third line. "What happens to a match today if a server dies?"
+Emma looks at the third line. "What happens to a match today if a server dies?"
 
-"Nothing," says Lopamudra. "Your servers remember nothing. Everything lives in the database. Each move, too."
+"Nothing," says Nisha. "Your servers remember nothing. Everything lives in the database. Each move, too."
 
 "Isn't that good?"
 
-"It's very tidy," says Lopamudra. She sticks a name tag on the table and leaves it empty.
+"It's very tidy," says Nisha. She sticks a name tag on the table and leaves it empty.
 
 **Your guess.** Tonight the machine is four times bigger. Will the game hold, and what stopped it last night?
 
@@ -239,7 +239,7 @@ These relatives look similar. The difference matters when you choose.
 
 ## 3 · The day it went wrong
 
-It's Friday evening. Falguni sits at the big table in Naksha House, with her laptop and her chalk. Her team is in Ahmedabad, on a video call.
+It's Friday evening. Emma sits at the big table in Naksha House, with her laptop and her chalk. Her team is in Ahmedabad, on a video call.
 
 ### Why it looked right
 
@@ -262,7 +262,7 @@ This is the second evening, minute by minute.
 | 18:29 | 30,000 players. A cut now needs a full second to be counted |
 | 18:33 | All 640 database connections are busy. Moves freeze too |
 | 18:36 | Four times as many requests as normal. People tap again, and the app also tries again |
-| 18:38 | Falguni opens the war room |
+| 18:38 | Emma opens the war room |
 | 18:52 | The decision |
 | 19:31 | The change runs on all 24 game servers |
 | 20:10 | 75,000 players are in the sky |
@@ -274,22 +274,22 @@ The numbers come in quickly. Look for the one that doesn't fit.
 ```plaintext
 #patang-tonight                                              Friday
 
-falguni.desai    18:38  it stopped. at 30,000. yesterday it was 27,000
-nachiket.p       18:39  then we need a machine that's ten times bigger!
-dhananjay.rao    18:40  I looked at the price. please sit down first
-dhananjay.rao    18:40  also: database CPU is at 11%. it isn't working hard
-tukaram.shinde   18:41  640 connections, all "active". active doing what?
-lopamudra.basu   18:42  waiting. 616 of 640 are waiting for a lock
-nachiket.p       18:43  there are addresses with 300 requests a minute. robots?
-maitreyi.joshi   18:44  when did those start?
-nachiket.p       18:45  18:36
-maitreyi.joshi   18:45  and the freeze?
-nachiket.p       18:46  18:33. hm
-gargi.v          18:47  falguni, how many people can hold your chalk?
-falguni.desai    18:47  one. why?
-falguni.desai    18:48  oh
-lopamudra.basu   18:49  table "scoreboard", id = 1. that's the chalk
-tukaram.shinde   18:50  three options, please. it's a festival, not a seminar
+emma             18:38  it stopped. at 30,000. yesterday it was 27,000
+rohan            18:39  then we need a machine that's ten times bigger!
+manoj            18:40  I looked at the price. please sit down first
+manoj            18:40  also: database CPU is at 11%. it isn't working hard
+suresh           18:41  640 connections, all "active". active doing what?
+nisha            18:42  waiting. 616 of 640 are waiting for a lock
+rohan            18:43  there are addresses with 300 requests a minute. robots?
+shweta           18:44  when did those start?
+rohan            18:45  18:36
+shweta           18:45  and the freeze?
+rohan            18:46  18:33. hm
+sunita           18:47  emma, how many people can hold your chalk?
+emma             18:47  one. why?
+emma             18:48  oh
+nisha            18:49  table "scoreboard", id = 1. that's the chalk
+suresh           18:50  three options, please. it's a festival, not a seminar
 ```
 
 ### You decide
@@ -350,7 +350,7 @@ SET    cuts_today = cuts_today + 1,
 WHERE  id = 1;
 ```
 
-There's no other id. The table "scoreboard" has one row, for the whole country. Lopamudra writes *"Owned by everybody"* on her name tag, and then she crosses it out. "That's not an owner," she says.
+There's no other id. The table "scoreboard" has one row, for the whole country. Nisha writes *"Owned by everybody"* on her name tag, and then she crosses it out. "That's not an owner," she says.
 
 ### Step 3 · Measure how long one person holds the chalk
 
@@ -363,7 +363,7 @@ A lock is a queue for one. So its limit is easy to work out: one second, divided
 
 How do cuts become players? Six players make 5 cuts in 90 seconds. So 108 players make one cut each second. 250 × 108 = 27,000. The sum lands exactly on Thursday's number.
 
-"So four times the machine gave us eleven percent," says Dhananjay. "I'd like to have that on a T-shirt."
+"So four times the machine gave us eleven percent," says Manoj. "I'd like to have that on a T-shirt."
 
 More cores do more things *at the same time*. This row allows only one thing at a time. The hold time comes mostly from the disk and the network, and they didn't change much.
 
@@ -384,15 +384,15 @@ Now the robots play again on the copy, this time without the score row. It holds
 
 This limit has a different face. Each move is saved in the row of its match, and 80,000 players make 40,000 moves a second. That's the most small saves that this machine can do. No single row is hot any more. The *number of trips* is the problem.
 
-"So there are two queues," says Nachiket. "The second one was hiding behind the first."
+"So there are two queues," says Rohan. "The second one was hiding behind the first."
 
-"There's always one behind the first," says Dhananjay. "Write down both, or you'll be very happy for one week."
+"There's always one behind the first," says Manoj. "Write down both, or you'll be very happy for one week."
 
 ### Red herring: "Robots are playing"
 
-Nachiket had found 1,900 addresses with hundreds of requests a minute. No human pulls a thread so fast. Cheating is common in games, and people wrote angry comments about it.
+Rohan had found 1,900 addresses with hundreds of requests a minute. No human pulls a thread so fast. Cheating is common in games, and people wrote angry comments about it.
 
-Maitreyi draws two times on the board. The freeze: 18:33. The first strange address: 18:36. Something that comes later can't be the cause.
+Shweta draws two times on the board. The freeze: 18:33. The first strange address: 18:36. Something that comes later can't be the cause.
 
 Then she looks inside. Behind one address there are often hundreds of phones, because mobile networks share addresses. The rest was the game's own app. When a move got no answer, it tried again after one second, and again, without a longer pause. The "robots" were real people with a frozen kite, and an app that wanted to help too much.
 
@@ -424,7 +424,7 @@ This was done on Friday evening, between 18:52 and 20:10.
 | The app waits longer after each failed try, with a random part | After a real short fault, some players wait a few seconds more |
 | A waiting page with a practice kite opens at 75,000 players, because saves get slow there | 225,000 people don't get a real sky tonight |
 
-"Seventy-five thousand," says Falguni at 22:00. "I should be sad. But this morning I'd have taken it." Somebody in Ahmedabad has tied the chalk to a longer string.
+"Seventy-five thousand," says Emma at 22:00. "I should be sad. But this morning I'd have taken it." Somebody in Ahmedabad has tied the chalk to a longer string.
 
 ### Phase B · Change the shape
 
@@ -532,7 +532,7 @@ The database now has a quiet job: history, money, prizes. It has never looked so
 
 **4. Write down what may be lost.**
 
-Maitreyi makes this table, and Falguni signs it. It's the most important page of the project.
+Shweta makes this table, and Emma signs it. It's the most important page of the project.
 
 | Data | Lives in | If a machine dies |
 |---|---|---|
@@ -549,7 +549,7 @@ In the first load test, a film star plays an exhibition match. 40,000 robots wat
 
 So the sky sends one picture a second to a shared channel, and the watchers read there. The sky now talks to six players and one channel. It doesn't know that it's famous.
 
-> **Wait, why this?** Nachiket asks: *"Why don't we copy all skies to all machines? Then every machine can answer everything!"*
+> **Wait, why this?** Rohan asks: *"Why don't we copy all skies to all machines? Then every machine can answer everything!"*
 >
 > **Reasons:**
 > - One move needs one sky. Copies on the 11 other machines help nobody, and each move would have to travel there.
@@ -612,9 +612,9 @@ First come the robots, then the people. These are the results, with the old desi
 | Age of the top list | Exact, when it worked | Up to 3 seconds |
 | One machine switched off | No effect | 4,167 skies stop for 9 seconds, then go on |
 
-On Basant evening, 214,000 people play at the same time. The slowest minute stays under 0.1 seconds. Falguni sends one photo: her whole team, on the roof, with real kites.
+On Basant evening, 214,000 people play at the same time. The slowest minute stays under 0.1 seconds. Emma sends one photo: her whole team, on the roof, with real kites.
 
-Some things got worse, and Tukaram reads them aloud so that nobody forgets.
+Some things got worse, and Suresh reads them aloud so that nobody forgets.
 
 - In a quiet month, the bill is 35% higher. Twelve small machines and a snapshot store cost more than the old set.
 - A release needs care. Old machines must finish their matches first. That takes about 90 seconds.
@@ -677,35 +677,35 @@ Watch the restart. When you release a new version, save all boards first, then s
 
 **Friday, 19 February, 15:30. Naksha House.**
 
-Falguni has come back, this time with a normal train and a clean nose. She has brought a real kite for the wall and the piece of pink chalk.
+Emma has come back, this time with a normal train and a clean nose. She has brought a real kite for the wall and the piece of pink chalk.
 
-"How's the blackboard?" asks Gargi.
+"How's the blackboard?" asks Sunita.
 
 "Better. Everybody has their own little paper now. Every ten minutes, one person walks to the board and writes for all." She smiles. "Nobody has pulled anybody's nose since January."
 
-Lopamudra opens the Atlas and Nachiket writes, slowly and very neatly.
+Nisha opens the Atlas and Rohan writes, slowly and very neatly.
 
 "So," he says, "should live data stay in memory? It depends."
 
 *Clink.* He doesn't even look up. He has the rupee ready in his other hand.
 
-"I can finish it," says Falguni. "It depends on two things. How many people change the same thing at the same moment, and what one lost second costs. If it's a few people, use the database and go home early. If it's thousands and a lost second costs nothing, use memory. If a lost second costs money, save first and answer after."
+"I can finish it," says Emma. "It depends on two things. How many people change the same thing at the same moment, and what one lost second costs. If it's a few people, use the database and go home early. If it's thousands and a lost second costs nothing, use memory. If a lost second costs money, save first and answer after."
 
-The jar gets nothing. Tukaram bows a little.
+The jar gets nothing. Suresh bows a little.
 
 The new page says:
 
 > **Space-based and actors.** For many small changes at the same moment. Give each thing one owner. Answer from memory, save behind. Costs: hard tests, careful releases, and a written answer to "what may we lose?" Don't use it because it's exciting. *A row is one piece of chalk.*
 
-Gargi fixes the pink chalk next to the page with a pin.
+Sunita fixes the pink chalk next to the page with a pin.
 
-In that moment, a cheerful voice comes up through the floor, from the bicycle shop. *"Payment received! Forty rupees!"* It's the little speaker box that stands beside the till. Tukaram loves it. He says it's the only system that always tells him the truth.
+In that moment, a cheerful voice comes up through the floor, from the bicycle shop. *"Payment received! Forty rupees!"* It's the little speaker box that stands beside the till. Suresh loves it. He says it's the only system that always tells him the truth.
 
-"The man who makes those boxes comes at half past four," says Gargi. "He has 800,000 of them. He wrote that everything he owns is doubled, so nothing can happen to him."
+"The man who makes those boxes comes at half past four," says Sunita. "He has 800,000 of them. He wrote that everything he owns is doubled, so nothing can happen to him."
 
 Nobody says anything.
 
-"I know," says Gargi. "That's why I said yes."
+"I know," says Sunita. "That's why I said yes."
 
 **→ Next: [Chapter 10 · The ship with twelve rooms](#atl-c10)**
 
@@ -727,7 +727,7 @@ Before you go this far, try the cheap steps in this order:
 
 1. Make the hold time shorter. Do only the one change inside the transaction.
 2. Split the hot row into 16 or 64 rows, and add them up when you read.
-3. Collect changes in memory for a few seconds, as Falguni did in Phase A.
+3. Collect changes in memory for a few seconds, as Emma did in Phase A.
 4. Only then move the live data out of the database.
 
 You've outgrown the shape when units talk to each other more than to users, or when a few actors do most of the work. Then split those actors again, or put the talking ones together. If whole regions should fail alone, the next step is [cells](#atl-c10).

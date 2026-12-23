@@ -79,23 +79,23 @@ These words are used differently by different companies. In this chapter they me
 
 The visitor has a straight back and a small wooden box. She sits down only after everybody else has a chair.
 
-"Shakuntala Pillai," she says. "Service head of Nagrik Mitra. Before that, I sat behind a government counter for 26 years. Counter 4."
+"Lisa," she says. "Service head of Nagrik Mitra. Before that, I sat behind a government counter for 26 years. Counter 4."
 
 *Nagrik mitra* means "the citizen's friend". They have 118 small centres and a website. People come with a question about a form, and leave with a clear list: the fee, the papers, the days.
 
-She opens the box and takes out a rubber stamp. She presses it on Gargi's drawing paper. It says **SEE COUNTER 4**.
+She opens the box and takes out a rubber stamp. She presses it on Sunita's drawing paper. It says **SEE COUNTER 4**.
 
 "Counter 1 had this stamp," she says. "People came to me with it all day. And do you know what stamp I had?"
 
 She takes out the second one. **SEE COUNTER 1.**
 
-Tukaram laughs so much that he must put down his radio.
+Suresh laughs so much that he must put down his radio.
 
-"On Wednesday I saw this stamp again," says Shakuntala. "Inside a computer."
+"On Wednesday I saw this stamp again," says Lisa. "Inside a computer."
 
 Then she tells the story. A mother came to the centre at Station Road. On her daughter's birth certificate, one letter of the name is wrong. There's an *e* where an *a* should be. The clerk typed the question, and nine AI agents began to work.
 
-"Nine?" asks Dhananjay. His pencil is already moving.
+"Nine?" asks Manoj. His pencil is already moving.
 
 "A greeter, a planner, a law reader, a forms expert, a fees expert, a translator, a checker, a critic and a writer. In the first week I was proud. It looked like my old office, but polite."
 
@@ -113,11 +113,11 @@ These are the numbers.
 | Cost a month, illustrative | 420,000 × ₹4.10 = ₹17.22 lakh (one lakh is 100,000) |
 | Right answers, 400 checked by hand | 284 of 400 = 71% |
 
-"What did the mother need to know?" asks Gargi.
+"What did the mother need to know?" asks Sunita.
 
-"Twenty rupees. Three papers. Seven days." Shakuntala closes the box. "At counter 4, I said it in eight seconds. While drinking tea."
+"Twenty rupees. Three papers. Seven days." Lisa closes the box. "At counter 4, I said it in eight seconds. While drinking tea."
 
-Maitreyi writes the wishes as tests.
+Shweta writes the wishes as tests.
 
 | When… | the system must… | measured by… |
 |---|---|---|
@@ -135,7 +135,7 @@ Maitreyi writes the wishes as tests.
 
 ## 2 · The shape, drawn slowly
 
-Gargi doesn't draw agents first. She draws what Shakuntala did at counter 4, in eight seconds.
+Sunita doesn't draw agents first. She draws what Lisa did at counter 4, in eight seconds.
 
 "You *understood* the question. You *knew* the rule. You *said* it kindly. Three different things. Which of them needs a model?"
 
@@ -274,7 +274,7 @@ This was Wednesday at Station Road.
 | 10:36 | A third person asks the same thing. Answer: ₹50, four papers, and a sworn court paper |
 | 10:37 | The three people compare their lists |
 | 10:40 | The clerk turns the screen around, so that they can't see it any more |
-| 11:15 | Shakuntala asks the question herself. Twice. Two answers |
+| 11:15 | Lisa asks the question herself. Twice. Two answers |
 | 15:00 | Complaints of the month are counted: **340 people** paid for a court paper that they didn't need |
 
 A court paper costs about ₹600 here, and half a day. So people lost 340 × 600 = ₹2.04 lakh, in the story's own prices. For one family, ₹600 can be the week's vegetables.
@@ -286,23 +286,23 @@ On Friday afternoon, Nagrik Mitra's team joins from Station Road.
 ```plaintext
 #one-letter                                                 Friday
 
-shakuntala.p  14:02  same question. three fees. in one line of people
-nachiket.p    14:03  NINE agents! I love it. can we give them a boss?
-dhananjay.r   14:03  that would be number ten. each one has a price tag now
-maitreyi.j    14:05  I asked it 20 times. 3 fees, 7 lists of papers
-maitreyi.j    14:06  everything right: 9 of 20
-lopamudra.b   14:08  who owns the fee? I want to hang a tag on it
-shakuntala.p  14:09  the fees expert
-lopamudra.b   14:10  it says "my fees are from march". the fee changed in july
-lopamudra.b   14:11  and the law reader found BOTH papers, old and new
-tukaram.s     14:13  I read one conversation. law reader says: ask the forms expert
-tukaram.s     14:13  forms expert says: ask the law reader. four times
-shakuntala.p  14:14  SEE COUNTER 4
-nachiket.p    14:16  could a bigger model decide who's right?
-gargi.v       14:17  shakuntala-ji, how did YOU know it was twenty?
-shakuntala.p  14:18  there was a table on the wall. it had a date on it
-gargi.v       14:19  where's that table now?
-shakuntala.p  14:21  ... we took it down when the agents came
+lisa          14:02  same question. three fees. in one line of people
+rohan         14:03  NINE agents! I love it. can we give them a boss?
+manoj         14:03  that would be number ten. each one has a price tag now
+shweta        14:05  I asked it 20 times. 3 fees, 7 lists of papers
+shweta        14:06  everything right: 9 of 20
+nisha         14:08  who owns the fee? I want to hang a tag on it
+lisa          14:09  the fees expert
+nisha         14:10  it says "my fees are from march". the fee changed in july
+nisha         14:11  and the law reader found BOTH papers, old and new
+suresh        14:13  I read one conversation. law reader says: ask the forms expert
+suresh        14:13  forms expert says: ask the law reader. four times
+lisa          14:14  SEE COUNTER 4
+rohan         14:16  could a bigger model decide who's right?
+sunita        14:17  lisa-ji, how did YOU know it was twenty?
+lisa          14:18  there was a table on the wall. it had a date on it
+sunita        14:19  where's that table now?
+lisa          14:21  ... we took it down when the agents came
 ```
 
 ### You decide
@@ -327,7 +327,7 @@ Choose first, then open the box.
 
 ## 4 · Finding the cause
 
-"An agent system writes down everything," says Maitreyi. "It's like a very long letter. Let's read it."
+"An agent system writes down everything," says Shweta. "It's like a very long letter. Let's read it."
 
 ### Step 1 · Ask the same thing twenty times
 
@@ -365,13 +365,13 @@ xychart-beta
 - The law reader and the forms expert sent the question to each other four times.
 - The critic asked for "more detail" five times. Its prompt says that it must always find something.
 
-Then Dhananjay does a small sum. Suppose that each call is good 98 times out of 100, and that all 41 must be good. Then the whole chain is good in 0.98⁴¹ = 44% of the cases. Real calls aren't that independent, and some agents repair others. But the direction is right: **long chains lose, even with good parts.**
+Then Manoj does a small sum. Suppose that each call is good 98 times out of 100, and that all 41 must be good. Then the whole chain is good in 0.98⁴¹ = 44% of the cases. Real calls aren't that independent, and some agents repair others. But the direction is right: **long chains lose, even with good parts.**
 
 Researchers who studied teams of agents list 14 ways to fail. Many come from the design, not from the model.
 
 ### Step 3 · Look for the owner of the fee
 
-Lopamudra asks one question for each fact: where does it live, and since when?
+Nisha asks one question for each fact: where does it live, and since when?
 
 | Fact | Where it lives | Date | Owner |
 |---|---|---|---|
@@ -385,7 +385,7 @@ So all three answers of Wednesday were *in the system*. The agents didn't invent
 
 ### Step 4 · How much freedom does the work need?
 
-The last step isn't about the machine. Shakuntala and two old clerks read 500 real questions of one day. For each one they ask: *could we have written down the steps before the person came in?*
+The last step isn't about the machine. Lisa and two old clerks read 500 real questions of one day. For each one they ask: *could we have written down the steps before the person came in?*
 
 | Kind of question | In 500 | Share |
 |---|---|---|
@@ -393,13 +393,13 @@ The last step isn't about the machine. Shakuntala and two old clerks read 500 re
 | Steps known, but the answer is in a text ("may my uncle sign?") | 85 | 17% |
 | Really open: two offices, lost papers, an unusual life | 25 | 5% |
 
-Nachiket looks at the last line for a long time. "We gave all of them the shape that only 25 need," he says.
+Rohan looks at the last line for a long time. "We gave all of them the shape that only 25 need," he says.
 
 ### Red herring: "Set the randomness to zero"
 
 Models have a setting called *temperature*. At zero, the model takes its most likely next word each time. So 20 runs should give 20 equal answers. Half the team was sure of it, and it's a sensible idea.
 
-Maitreyi tried it at once. She got four different lists of papers in 20 runs instead of seven, and the old ₹10 fee twice. Two things explain it.
+Shweta tried it at once. She got four different lists of papers in 20 runs instead of seven, and the old ₹10 fee twice. Two things explain it.
 
 First, many model services aren't fully deterministic, even at zero. In 2025, Thinking Machines Lab sent one prompt to one model 1,000 times at zero, and got 80 different texts. Their explanation: the server works on many requests together, and the size of this group changes with the traffic. That changes tiny rounding errors, and sometimes a word. (Some newer models don't offer the setting at all.)
 
@@ -432,13 +432,13 @@ These four actions take one weekend.
 | No agent may name a fee. The screen adds it from the table, or says "ask the clerk" | Some answers have a hole in them |
 | The 340 people get a call, an apology and their ₹600 | ₹2.04 lakh, and three days on the phone |
 
-On Monday, Station Road has one line of people and one fee. Shakuntala brings the clerk a cup of tea.
+On Monday, Station Road has one line of people and one fee. Lisa brings the clerk a cup of tea.
 
 ### Phase B · Change the shape
 
 The new system has five parts. Only one of them is an agent.
 
-**1. The rules become data.** Shakuntala and the two old clerks write them. An engineer types. Each row has a number, an owner and two dates.
+**1. The rules become data.** Lisa and the two old clerks write them. An engineer types. Each row has a number, an owner and two dates.
 
 ```sql
 CREATE TABLE service_rule (
@@ -569,7 +569,7 @@ The average number of calls follows from the shares: 0.78 × 2 + 0.17 × 3 + 0.0
 
 ### Did it work?
 
-After six weeks, Maitreyi repeats every test from section 4.
+After six weeks, Shweta repeats every test from section 4.
 
 | Measure | Nine agents | New design |
 |---|---|---|
@@ -643,31 +643,31 @@ The mother is back. Her daughter is with her, six years old, and holds the new c
 
 "Seven days," says the mother. "Like you said."
 
-Nachiket sits next to the clerk and watches the screen. A question comes in, and four seconds later there's an answer. No greetings, no discussion.
+Rohan sits next to the clerk and watches the screen. A question comes in, and four seconds later there's an answer. No greetings, no discussion.
 
 "It's a little sad," he says. "They were so polite to each other."
 
-"One of them is still here," says Shakuntala. She points at a small lamp on the screen. "Yesterday a man came. His father had two names, in two states, and the office had burned the papers in 1987. The agent looked for eight steps, and then it wrote: *I can't solve this. Here's what I found.* My clerk solved it in an hour." She thinks. "I've had colleagues who never learned that sentence."
+"One of them is still here," says Lisa. She points at a small lamp on the screen. "Yesterday a man came. His father had two names, in two states, and the office had burned the papers in 1987. The agent looked for eight steps, and then it wrote: *I can't solve this. Here's what I found.* My clerk solved it in an hour." She thinks. "I've had colleagues who never learned that sentence."
 
 Back in Bhopal, the team stands around the Atlas.
 
-"Do we need an agent for the next one?" asks Nachiket. "It depends…" He looks at the jar, and breathes in. "It depends on the path. If I can write the steps down before the work begins, I write them down. If the next step depends on what we've just found, I take one agent, with limits and a person at the end."
+"Do we need an agent for the next one?" asks Rohan. "It depends…" He looks at the jar, and breathes in. "It depends on the path. If I can write the steps down before the work begins, I write them down. If the next step depends on what we've just found, I take one agent, with limits and a person at the end."
 
-"And several agents?" asks Gargi.
+"And several agents?" asks Sunita.
 
 "If the parts are truly separate, and the result is worth the bill."
 
-The coin stays in his pocket. That's three clients in a row. Dhananjay writes it down as a risk for the jar's income.
+The coin stays in his pocket. That's three clients in a row. Manoj writes it down as a risk for the jar's income.
 
-Gargi writes the page.
+Sunita writes the page.
 
 > **AI workflow and AI agent.** Models read messy words and write kind ones. Rules decide. Code checks. Costs: somebody must write the rules, and keep them true. A free agent fits open work, with limits. *A stamp can send people from counter to counter all day. It never knows the fee.*
 
-Under the text, Shakuntala presses her stamp. **SEE COUNTER 4.** Then she draws a line through it, and writes the rule number beside it.
+Under the text, Lisa presses her stamp. **SEE COUNTER 4.** Then she draws a line through it, and writes the rule number beside it.
 
 "By the way," she says at the door, "do you know the question that we *can't* answer? It comes 300 times a day. 'Which button do I press on the scholarship portal?'"
 
-"Chhatravritti?" asks Lopamudra. "The state portal from 2009?"
+"Chhatravritti?" asks Nisha. "The state portal from 2009?"
 
 "The new one will be ready soon. They've been saying that for more than a year." She puts the stamps back into their box. "The department secretary asked me for your number. He asked very quietly."
 

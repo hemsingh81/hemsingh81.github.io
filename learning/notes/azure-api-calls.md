@@ -54,11 +54,11 @@ Learn this page well. Then an AI SDK (ready-made code library) will never look l
 
 A real-looking bug shows why this matters. The call succeeded, but the reply was cut off, and nobody read the field that said so.
 
-Tuesday, 11:20. Sameer reports the third strange draft reply of the morning. It ends: *"We're sorry about the rattle, Priya, and we'll send a replacement as soon as"*.
+Tuesday, 11:20. Pankaj reports the third strange draft reply of the morning. It ends: *"We're sorry about the rattle, Geeta, and we'll send a replacement as soon as"*.
 
-There is nothing after "as". Nandini opens the logs. Every call shows HTTP 200 (success).
+There is nothing after "as". Kavya opens the logs. Every call shows HTTP 200 (success).
 
-"So it worked?" asks Sameer. It did not. The reason was in every response, in a field that nobody read.
+"So it worked?" asks Pankaj. It did not. The reason was in every response, in a field that nobody read.
 
 Think of a letter to a pen friend who lives inside a data centre. This friend is very clever, but takes every word exactly as written.
 
@@ -73,13 +73,13 @@ Most developers read the answer and throw away the note. Most hidden bugs are in
 
 > **Aha!** For an engineer, the answer text is the least interesting part of a response. The **note** tells you whether the answer is complete or cut off, what it cost and whether it was filtered. Production code reads the note first.
 
-In [Chapter 2](#azure-workbench) you made your first keyless call (a call with no API key). Now we look at that call field by field. We use the **AirPure Support Copilot** (our support assistant product) and Priya's ticket:
+In [Chapter 2](#azure-workbench) you made your first keyless call (a call with no API key). Now we look at that call field by field. We use the **AirPure Support Copilot** (our support assistant product) and Geeta's ticket:
 
 ```plaintext
 Hi, I ordered the AirPure 300 air purifier (order #A-55821) on March 3rd.
 It arrived yesterday but the fan makes a loud rattling noise. This is the
 second time this happens!! I want a replacement, not a refund.
-- Priya
+- Geeta
 ```
 
 ## Part 1: Every way to call a model on Azure
@@ -259,7 +259,7 @@ This is the AirPure summary call in both styles:
 
 ```python
 # Shape only: check names against the SDK version you install.
-TICKET = "Hi, I ordered the AirPure 300 air purifier (order #A-55821)... I want a replacement, not a refund. - Priya"
+TICKET = "Hi, I ordered the AirPure 300 air purifier (order #A-55821)... I want a replacement, not a refund. - Geeta"
 
 # Chat Completions: you own the whole conversation
 chat = client.chat.completions.create(
@@ -319,7 +319,7 @@ sequenceDiagram
   API-->>App: A-55821
 ```
 
-**A worked example, with illustrative numbers:** a three-turn chat about Priya's ticket. The system prompt plus the ticket is 450 tokens.
+**A worked example, with illustrative numbers:** a three-turn chat about Geeta's ticket. The system prompt plus the ticket is 450 tokens.
 
 | Turn | New text | Input tokens billed | Output |
 |---|---|---|---|
@@ -341,7 +341,7 @@ That is **1,545** input tokens on either API (before any prompt-cache discount).
 - **`instructions` do not carry over.** With `previous_response_id`, the `instructions` from the earlier call are not used again. OpenAI's API reference says so; check the current Azure docs. Send them on every call, as the tool loop in Part 7 does.
 - **Branches.** Two follow-up calls from the same response id make two branches. This is fine for "regenerate". It is confusing if your UI expects one line of history. Store which id each turn continued from.
 
-> **Mini-challenge:** Nandini's team has a "store nothing" rule. They set `store=False` but still link calls with `previous_response_id`. What happens on turn 2?
+> **Mini-challenge:** Kavya's team has a "store nothing" rule. They set `store=False` but still link calls with `previous_response_id`. What happens on turn 2?
 
 <details><summary>Answer</summary>
 
@@ -438,7 +438,7 @@ Here is the AirPure extraction request as raw JSON (Chat Completions, strict str
     },
     {
       "role": "user",
-      "content": "Hi, I ordered the AirPure 300 air purifier (order #A-55821) on March 3rd. It arrived yesterday but the fan makes a loud rattling noise. This is the second time this happens!! I want a replacement, not a refund. - Priya"
+      "content": "Hi, I ordered the AirPure 300 air purifier (order #A-55821) on March 3rd. It arrived yesterday but the fan makes a loud rattling noise. This is the second time this happens!! I want a replacement, not a refund. - Geeta"
     }
   ],
   "temperature": 0,
@@ -585,7 +585,7 @@ Prompt caching is on by default for supported models. It works only when the pro
 
 > **Watch out!** If you send the breakpoint fields to an older model, you get an **HTTP 400**. Put caching options in a setting for each deployment. Do not write them into shared request code. The exact place of each field is shape only — check the current docs. [Tokens and cost engineering](#azure-tokens-cost) shows how to arrange prompts so the cache really works.
 
-**A worked example, with illustrative numbers:** Priya's usage note says 412 in, 71 out, 483 total, nothing cached. Now give AirPure a fixed system prompt of 1,300 tokens and send two tickets one minute apart.
+**A worked example, with illustrative numbers:** Geeta's usage note says 412 in, 71 out, 483 total, nothing cached. Now give AirPure a fixed system prompt of 1,300 tokens and send two tickets one minute apart.
 
 - On a GPT-5.5-or-earlier model, the second call can report `cached_tokens: 1280`.
 - That is the first 1,024 tokens plus two full steps of 128 tokens.
@@ -646,7 +646,7 @@ def read_slip(completion):
 
 > **Watch out!** If the **prompt** itself triggers the content filter, you get no `finish_reason` at all. You get an **HTTP 400** error with an error code such as `content_filter`. Handle it in your error code, not in your answer code (Part 10).
 
-> **Try this yourself:** send Priya's ticket with `max_completion_tokens=5`. Watch `finish_reason` become `length`. See what `json.loads` does with half a JSON. After this, you will never forget to check it.
+> **Try this yourself:** send Geeta's ticket with `max_completion_tokens=5`. Watch `finish_reason` become `length`. See what `json.loads` does with half a JSON. After this, you will never forget to check it.
 
 ## Part 5: Streaming, so users see words immediately
 
@@ -703,7 +703,7 @@ reply = "".join(parts)
 
 > **Watch out!** On Azure, some chunks arrive with an **empty `choices` list**. Examples are content filter notes or the last usage chunk. Code that reads `chunk.choices[0]` without checking will crash on the first chunk. Always check.
 
-**A worked example:** the log line in Part 11 shows time to first token 410 ms and total 2,340 ms. Without streaming, Sameer watches a loading spinner for 2.3 seconds. With streaming, words appear in 0.4 seconds. The tokens and cost are the same, but it feels very different.
+**A worked example:** the log line in Part 11 shows time to first token 410 ms and total 2,340 ms. Without streaming, Pankaj watches a loading spinner for 2.3 seconds. With streaming, words appear in 0.4 seconds. The tokens and cost are the same, but it feels very different.
 
 ### Assembling streamed tool calls
 
@@ -883,7 +883,7 @@ form = r.output_parsed
 
 > **Aha!** Strict structured output removes **shape** errors, not **truth** errors. The model can still fill `order_number` with a well-formed number that is not in the ticket. That is why [Chapter 6](#azure-production) checks every value against the source.
 
-**A worked example:** send Priya's ticket with the order number removed. The schema allows `["string", "null"]` and the rules say "use null". So `order_number` comes back `null`. If you make it plain `"string"`, strict mode must produce *some* string. The easiest string to produce is a believable fake.
+**A worked example:** send Geeta's ticket with the order number removed. The schema allows `["string", "null"]` and the rules say "use null". So `order_number` comes back `null`. If you make it plain `"string"`, strict mode must produce *some* string. The easiest string to produce is a believable fake.
 
 > **Boundary check:** a schema is an agreement with every program that reads the data. A new enum value (allowed value), such as `warranty_claim`, breaks code that only expects the old list. So give the schema version numbers, like an API.
 
@@ -1016,7 +1016,7 @@ print(resp.output_text)
 - **Bad arguments.** Without strict mode, `json.loads` can fail on the arguments. Do not let the loop crash. Answer that `tool_call_id` with an error result that the model can read.
 - **One of two parallel calls fails.** Every `tool_call_id` still needs a `tool` message. Send the failure as data.
 
-> **Mini-challenge:** someone changes `tool_choice="auto"` to `"required"` in the Chat Completions loop "so it always checks the order". What happens to Priya's ticket?
+> **Mini-challenge:** someone changes `tool_choice="auto"` to `"required"` in the Chat Completions loop "so it always checks the order". What happens to Geeta's ticket?
 
 <details><summary>Answer</summary>
 
@@ -1061,7 +1061,7 @@ out = client.chat.completions.create(
 
 In the Responses API, the parts are `{"type": "input_text", ...}` and `{"type": "input_image", "image_url": ...}`. [Chapter 5](#azure-beyond-text) explains images, speech and documents in detail.
 
-**A worked example:** a 3 MB photo of Priya's purifier becomes about 4 MB as base64, because this adds about a third. Instead, upload it to Blob Storage once and pass a short-lived SAS URL. The request stays small.
+**A worked example:** a 3 MB photo of Geeta's purifier becomes about 4 MB as base64, because this adds about a third. Instead, upload it to Blob Storage once and pass a short-lived SAS URL. The request stays small.
 
 > **Boundary check:** `detail: "low"` is cheap because the model sees a small version of the image. It cannot read a serial number, and no prompt will change that. For exact characters, use OCR (reading text from images) ([Chapter 5](#azure-beyond-text)).
 
@@ -1070,7 +1070,7 @@ In the Responses API, the parts are `{"type": "input_text", ...}` and `{"type": 
 - **Hidden data in photos.** Phone photos can carry the GPS location in EXIF data (details stored inside the file). Remove it before you store or send the photo.
 - **A URL the service cannot open.** A storage account may be locked to your private network. Then the model service may not be able to open the SAS link. Send base64, or check the current docs for your network setup.
 
-> **Mini-challenge:** Sameer asks the vision deployment to read the serial number from a sticker photo, sent with `detail: "low"`. He gets `AP300-2026-0047119`. The sticker says `...0047719`. What do you change?
+> **Mini-challenge:** Pankaj asks the vision deployment to read the serial number from a sticker photo, sent with `detail: "low"`. He gets `AP300-2026-0047119`. The sticker says `...0047719`. What do you change?
 
 <details><summary>Answer</summary>
 
@@ -1374,11 +1374,11 @@ log.info(json.dumps({
 - **Missing detail objects.** Some responses return `prompt_tokens_details` or `completion_tokens_details` as `None`. Then the log line itself crashes. Check each nested field.
 - **Error messages.** Logging `str(e)` can put request details into the log. Log the status and error code. Keep messages in the trace store.
 
-> **Mini-challenge:** Nandini asks for the first 50 characters of each reply in the log line, "just for debugging". What do you say?
+> **Mini-challenge:** Kavya asks for the first 50 characters of each reply in the log line, "just for debugging". What do you say?
 
 <details><summary>Answer</summary>
 
-No. 50 characters of a reply to Priya are content, often with her name. More people can read logs, and logs are kept longer than traces. Log the response id and trace id. A person who is allowed to see content can use the id to find it in the trace store.
+No. 50 characters of a reply to Geeta are content, often with her name. More people can read logs, and logs are kept longer than traces. Log the response id and trace id. A person who is allowed to see content can use the id to find it in the trace store.
 
 </details>
 

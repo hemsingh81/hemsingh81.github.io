@@ -84,7 +84,7 @@ A short recap of Part 1 comes first.
 - In [Chapter 1](#aic-c01), a wedding assistant was perfect on stage and then failed with 40 real families.
 - In [Chapter 2](#aic-c02), about 11,000 weddings on one night taught the team to plan capacity in tokens (small pieces of words).
 - In [Chapter 3](#aic-c03), fourteen separate bots moved behind one shared AI gateway. Now each bot has a budget, a step limit and an owner.
-- Then the phone rang. It was Trilok Bhatt, Head of Operations at Dabba Junction. *"My old bot scored 96 out of 100. So why are my customers angry?"*
+- Then the phone rang. It was John, Head of Operations at Dabba Junction. *"My old bot scored 96 out of 100. So why are my customers angry?"*
 
 ## 1 · The scene and the scale numbers
 
@@ -96,21 +96,21 @@ The first thing everybody sees is a gold frame. Inside it is a certificate. Arou
 
 > **DABBA DOST, our meal assistant. Test result: 96 / 100. PASS.**
 
-"We change the flowers every Monday," says Trilok. He's a big, careful man with three phones. All three are buzzing.
+"We change the flowers every Monday," says John. He's a big, careful man with three phones. All three are buzzing.
 
-Abhimanyu reads the certificate twice. "Sir, this is excellent. So what's the problem?"
+Rohan reads the certificate twice. "Sir, this is excellent. So what's the problem?"
 
-Trilok puts one phone on the table and presses play. It's a voice message from a customer.
+John puts one phone on the table and presses play. It's a voice message from a customer.
 
 *"I asked where my lunch is. Your bot explained to me what lunch is."*
 
 He plays another. *"It told me I get a twenty per cent coupon. Your own website says half my money back. Who's lying, the bot or the website?"*
 
-"I have 340 of these from last week," says Trilok. "But the bot scores 96. So I thought: the bot's fine, and my customers are becoming difficult."
+"I have 340 of these from last week," says John. "But the bot scores 96. So I thought: the bot's fine, and my customers are becoming difficult."
 
-Sulochana Deshmukh says nothing. She was a school examiner for 20 years. She walks up to the frame, moves one marigold aside, and looks at the small print.
+Swati says nothing. She was a school examiner for 20 years. She walks up to the frame, moves one marigold aside, and looks at the small print.
 
-"Trilok ji," she asks, "may I see the question paper?"
+"John," she asks, "may I see the question paper?"
 
 "The question paper?"
 
@@ -131,7 +131,7 @@ Here are the numbers behind that room.
 | Complaints about the bot itself | 340 last week |
 | Monthly AI cost | 360,000 chats × ₹1.20 = **₹4.32 lakh** (illustrative) |
 
-**The business goal.** Trilok wants hungry people to get a true, useful answer in under a minute. Only the difficult cases should reach his 60 support people. He'll pay for a new assistant, but only if somebody can prove it's better.
+**The business goal.** John wants hungry people to get a true, useful answer in under a minute. Only the difficult cases should reach his 60 support people. He'll pay for a new assistant, but only if somebody can prove it's better.
 
 That last part is the hard part. How do you prove it?
 
@@ -209,7 +209,7 @@ The team is careful, friendly and in a small hurry. That's enough.
 
 ### The mistake
 
-On Tuesday afternoon, Sahadev runs the exam himself. The bot scores 96. He runs it four more times: 95, 96, 97, 96.
+On Tuesday afternoon, Nikhil runs the exam himself. The bot scores 96. He runs it four more times: 95, 96, 97, 96.
 
 "A steady student," he says. "Not lucky. It really knows this paper."
 
@@ -226,7 +226,7 @@ This was a sensible choice:
 
 The trouble is one missing question. The team asked "did the score change?" Nobody asked "what does this score measure?"
 
-Only Sulochana wrote something in her notebook: *Paper not yet seen. Marks not yet believed.*
+Only Swati wrote something in her notebook: *Paper not yet seen. Marks not yet believed.*
 
 ### Live incident timeline
 
@@ -237,12 +237,12 @@ Thursday is Mahashivratri, a day when many Hindu families fast. People who fast 
 | 05:30 | 31 kitchens run short of buckwheat flour. They send the normal mini thali instead, with wheat puris. They record the swap in the menu system. |
 | 07:10 | First customer asks the bot: "Is my thali okay for my fast?" The bot says: "Yes! Our vrat thali has no grain, onion or garlic." |
 | 09:45 | A daughter writes: "My mother has kept this fast for 41 years. There's wheat in this box." |
-| 10:20 | Trilok calls Vaidehi. "Your gateway broke my bot." |
-| 10:35 | War room opens. Abhimanyu runs the exam again. **96.** |
-| 11:05 | Sulochana finally gets the question paper by e-mail. |
+| 10:20 | John calls Sunita. "Your gateway broke my bot." |
+| 10:35 | War room opens. Rohan runs the exam again. **96.** |
+| 11:05 | Swati finally gets the question paper by e-mail. |
 | 11:40 | A log search finds **212 customers** who got a wrong "yes". New ones are still arriving. |
 | 11:52 | The bot stops answering food questions. They go to people. |
-| 12:30 | Trilok's team calls all 212. 140 haven't eaten yet and get a correct meal. 72 have. |
+| 12:30 | John's team calls all 212. 140 haven't eaten yet and get a correct meal. 72 have. |
 | 15:00 | Dabba Junction sends a clear apology and a full refund to every affected family. |
 
 Nobody was hurt. But 72 people had broken a promise they'd made to themselves, because a machine said "Yes!" with an exclamation mark.
@@ -252,31 +252,31 @@ Nobody was hurt. But 72 people had broken a promise they'd made to themselves, b
 ```plaintext
 #inc-dabba-vrat                                        Thursday
 
-trilok.bhatt     10:33  212 chats about fasting. bot says all is fine. it is not fine
-vaidehi.rathore  10:34  team is here. what do we know
-abhimanyu.t      10:35  running the exam now
-abhimanyu.t      10:39  96. same as yesterday. but why??
-balram.chauhan   10:40  gateway is healthy. no errors, no 429, 1.4 s average
-balram.chauhan   10:40  phone at 3%. if I vanish, call the samosa shop
-trilok.bhatt     10:42  so your machine says it passed and my customers say it failed
-sahadev.barua    10:44  it knows its lessons. ask it anything from the paper, it answers
-sulochana.d      11:05  I have the question paper now. one minute
-sulochana.d      11:09  there are 100 questions. two are about food rules
-sulochana.d      11:09  both ask "what is a Jain meal". none ask "what is in MY meal TODAY"
-abhimanyu.t      11:11  so it learned the definition, not the lunch
-sulochana.d      11:14  also question 17. key says late dabba = 20% coupon. is that the rule
-trilok.bhatt     11:15  no. it's half the money back. since august
-sulochana.d      11:16  the bot said 20% coupon and got full marks for it
-kamlesh.agrawal  11:17  ...we paid tokens for that
-madhavan.k       11:20  stop. the exam is not evidence today. what do we do about lunch
-arundhati.sen    11:22  and what if someone asks about nuts, not fasting
-trilok.bhatt     11:23  please don't say that again before I sit down
-madhavan.k       11:25  decision needed in 15 minutes. options on the whiteboard
+john             10:33  212 chats about fasting. bot says all is fine. it is not fine
+sunita           10:34  team is here. what do we know
+rohan            10:35  running the exam now
+rohan            10:39  96. same as yesterday. but why??
+suresh           10:40  gateway is healthy. no errors, no 429, 1.4 s average
+suresh           10:40  phone at 3%. if I vanish, call the samosa shop
+john             10:42  so your machine says it passed and my customers say it failed
+nikhil           10:44  it knows its lessons. ask it anything from the paper, it answers
+swati            11:05  I have the question paper now. one minute
+swati            11:09  there are 100 questions. two are about food rules
+swati            11:09  both ask "what is a Jain meal". none ask "what is in MY meal TODAY"
+rohan            11:11  so it learned the definition, not the lunch
+swati            11:14  also question 17. key says late dabba = 20% coupon. is that the rule
+john             11:15  no. it's half the money back. since august
+swati            11:16  the bot said 20% coupon and got full marks for it
+ashok            11:17  ...we paid tokens for that
+vikram           11:20  stop. the exam is not evidence today. what do we do about lunch
+shweta           11:22  and what if someone asks about nuts, not fasting
+john             11:23  please don't say that again before I sit down
+vikram           11:25  decision needed in 15 minutes. options on the whiteboard
 ```
 
 ### You decide
 
-It's 11:25. The wrong answers are still going out. Lunch begins in an hour. Madhavan writes three options on the whiteboard, and asks who has taken the red marker.
+It's 11:25. The wrong answers are still going out. Lunch begins in an hour. Vikram writes three options on the whiteboard, and asks who has taken the red marker.
 
 - **A.** Stop the bot from answering any food question. Send those to people. Then read 50 real chats by hand before changing anything else.
 - **B.** Add the fasting questions to the prompt as new examples. Run the exam, and release when it's 95 or more.
@@ -300,7 +300,7 @@ The bleeding has stopped. Now the team investigates the exam itself, as if it we
 
 ### Step 1 · Compare the exam with real life
 
-Sulochana's first question is simple. What do real customers ask? Abhimanyu sorts four weeks of chats into six groups and does the same with the exam.
+Swati's first question is simple. What do real customers ask? Rohan sorts four weeks of chats into six groups and does the same with the exam.
 
 ```sql
 SELECT topic,
@@ -321,13 +321,13 @@ GROUP BY topic ORDER BY live_pct DESC;
 | F. Greetings and other | 6% | 12 |
 | **Total** | **100%** | **100** |
 
-"This is a geography paper for swimming students," says Sulochana. She gives the exam three out of ten.
+"This is a geography paper for swimming students," says Swati. She gives the exam three out of ten.
 
 The two largest worries of real customers, A and B, are 58% of live chats. They're 14% of the exam.
 
 ### Step 2 · Look for leaked questions
 
-Abhimanyu notices that some exam questions sound familiar. He writes a small check. It cuts each text into groups of four words and counts how many groups two texts share.
+Rohan notices that some exam questions sound familiar. He writes a small check. It cuts each text into groups of four words and counts how many groups two texts share.
 
 ```python
 import re
@@ -356,13 +356,13 @@ Is that memory or knowledge? The team asks the same 38 things in new words. "Wha
 
 ### Step 3 · Check whether the answer key is still true
 
-Trilok's rule book has changed since last year. He sits with Sulochana and reads all 100 expected answers. It takes two teas.
+John's rule book has changed since last year. He sits with Swati and reads all 100 expected answers. It takes two teas.
 
 **14 of the 100 "right" answers are now wrong.** The bot had marks for 13 of them, because it repeated the old rule exactly.
 
-"And the fourteenth?" asks Abhimanyu.
+"And the fourteenth?" asks Rohan.
 
-Sulochana turns the page. "On the fourteenth, the bot gave the *new* rule. We marked it wrong."
+Swati turns the page. "On the fourteenth, the bot gave the *new* rule. We marked it wrong."
 
 Nobody speaks for a moment. The bot had told the truth once, and lost a mark for it.
 
@@ -387,7 +387,7 @@ The bot is excellent at the questions nobody is angry about. It's weak exactly w
 
 ### Step 5 · Explain the missing 33 points
 
-Madhavan wants to know where 96 became 63. He takes the old exam's own slice scores and weights them by live traffic.
+Vikram wants to know where 96 became 63. He takes the old exam's own slice scores and weights them by live traffic.
 
 ```mermaid
 xychart-beta
@@ -404,7 +404,7 @@ The 86 is a rough number, because slice C had only two questions in the old exam
 
 ### Step 6 · Read every wrong answer
 
-The new paper has 400 − 244 = 156 wrong answers. Abhimanyu asks if a script can sort them. Sulochana gives him a chair, a pen and a pile of paper.
+The new paper has 400 − 244 = 156 wrong answers. Rohan asks if a script can sort them. Swati gives him a chair, a pen and a pile of paper.
 
 They read all 156 and write one cause next to each. This is **error analysis**, and it's the most useful afternoon of the project.
 
@@ -424,13 +424,13 @@ The first two causes make 92 of the 156, or 59%. Neither needs a smarter model. 
 
 This idea was very tempting, because kitchens do make mistakes.
 
-Trilok's team took 500 chats with one or two stars and checked each order. In **290 of the 500 (58%)** the food was right and on time. Those people came with a normal question and left angry. **Ruled out as the main cause.** Food problems are real, but they can't explain more than half of the bad ratings.
+John's team took 500 chats with one or two stars and checked each order. In **290 of the 500 (58%)** the food was right and on time. Those people came with a normal question and left angry. **Ruled out as the main cause.** Food problems are real, but they can't explain more than half of the bad ratings.
 
 ### Red herring: "The move to the gateway broke it"
 
 The trouble became visible one day after the move, so everyone looked at the move. But "after" doesn't mean "because of".
 
-Sulochana's markers took 100 chats from the week before and 100 from the day after, mixed them, and marked them blind.
+Swati's markers took 100 chats from the week before and 100 from the day after, mixed them, and marked them blind.
 
 | Chats | Good | Range that fits (95%) |
 |---|---|---|
@@ -463,16 +463,16 @@ Everything here happened between Thursday and Saturday.
 
 | Action | Side effect it creates |
 |---|---|
-| Food and fasting questions go to people | About 1,080 more chats a day for Trilok's team; waiting time rises from 2 to 6 minutes |
+| Food and fasting questions go to people | About 1,080 more chats a day for John's team; waiting time rises from 2 to 6 minutes |
 | Call the 212 customers who got a wrong "yes" | One full afternoon of work for 20 people |
-| Replace `faq_v1.txt` with today's rules | The old exam score drops to 87, and Vaidehi has to explain why this is good news |
+| Replace `faq_v1.txt` with today's rules | The old exam score drops to 87, and Sunita has to explain why this is good news |
 | Remove the 9 prompt examples that taught an old rule | Answers on those topics become less even in style |
 | Stop using the exam as a release gate | For two weeks there's no quick gate, so releases need a person's yes |
-| Take the certificate off the wall | A pale square remains on the paint. Trilok hangs the garland on the coffee machine |
+| Take the certificate off the wall | A pale square remains on the paint. John hangs the garland on the coffee machine |
 
 ### Phase B · The permanent fix
 
-This part takes six weeks. Sulochana owns the exam. Sahadev owns the bot. They agree on one rule: Sahadev may not see the paper.
+This part takes six weeks. Swati owns the exam. Nikhil owns the bot. They agree on one rule: Nikhil may not see the paper.
 
 **1. A blueprint before any question.**
 
@@ -511,13 +511,13 @@ An exact expected sentence is too strict, and it grows old. So each case holds t
 }
 ```
 
-The customer's question means "will today's thali work for my fast?" Look at `rule_version` and `review_by`. When Trilok changes a rule, every case that uses it is flagged at once.
+The customer's question means "will today's thali work for my fast?" Look at `rule_version` and `review_by`. When John changes a rule, every case that uses it is flagged at once.
 
 **3. Three boxes that never mix.**
 
 The first 400 cases had a small problem. The team had read their 156 failures and learned from them. An exam paper you've discussed in class isn't an exam any more.
 
-So the first paper became the practice set, and Sulochana's markers wrote a second paper from the same blueprint.
+So the first paper became the practice set, and Swati's markers wrote a second paper from the same blueprint.
 
 ```mermaid
 flowchart TB
@@ -544,10 +544,10 @@ flowchart TB
 - The leak check from Step 2 runs in the pipeline. If a prompt example is too close to a gate case, the build stops.
 - Forty gate cases, 10%, are replaced every month. Old ones move to the practice set.
 
-> **Wait, why this?** *"Why pay people to write a second paper? We already have 400 good questions."* — Kamlesh, holding the invoice
+> **Wait, why this?** *"Why pay people to write a second paper? We already have 400 good questions."* — Ashok, holding the invoice
 >
-> **Reasons and costs** (Sulochana):
-> - **You can't unread a question.** Sahadev fixed the bot by reading those failures. A high score on them proves he can read.
+> **Reasons and costs** (Swati):
+> - **You can't unread a question.** Nikhil fixed the bot by reading those failures. A high score on them proves he can read.
 > - **The gap is information.** If practice says 95 and the gate says 80, the bot has learned the questions, not the subject.
 > - **The cost is real.** The second paper took three people two weeks, plus some care every month.
 > - *When the other option is better:* for a first prototype, or a tool used by ten colleagues, one set of 50 to 100 cases is enough. Read the failures, fix them, enjoy yourself. Just don't call that number a proof.
@@ -659,7 +659,7 @@ Six weeks later, both bots sit the second paper. Neither has seen it.
 
 The old bot scores 62% on the second paper, so the two papers are about equally hard. All three food failures were chats that went to a person without need. None was a wrong "yes". Customer ratings climb from 2.1 to 4.0.
 
-Then Abhimanyu, for fun, gives Saarthi the old exam from the gold frame.
+Then Rohan, for fun, gives Saarthi the old exam from the gold frame.
 
 **82 out of 100.** The better bot fails the old exam.
 
@@ -667,11 +667,11 @@ It loses all 14 marks where the key is out of date, because it tells people toda
 
 ## 6 · Wait, why this? Rapid-fire questions
 
-Four people have questions. Sulochana likes questions.
+Four people have questions. Swati likes questions.
 
 ### Q1. Why not use a famous public benchmark?
 
-*Vaidehi asks this. A benchmark would look very good on a slide.*
+*Sunita asks this. A benchmark would look very good on a slide.*
 
 **Short answer:** Public benchmarks help you choose a model. They can't tell you whether your bot is good at your job.
 
@@ -683,7 +683,7 @@ Four people have questions. Sulochana likes questions.
 
 ### Q2. Why 400 cases? Why not 40, or 4,000?
 
-*Kamlesh asks this. Each case costs marking time, and he's counted it.*
+*Ashok asks this. Each case costs marking time, and he's counted it.*
 
 **Short answer:** 400 cases give a total score that's right within about 5 points. That's enough to see the changes we care about.
 
@@ -695,19 +695,19 @@ Four people have questions. Sulochana likes questions.
 
 ### Q3. Why must people mark blind?
 
-*Sahadev asks this, with his feelings slightly hurt.*
+*Nikhil asks this, with his feelings slightly hurt.*
 
 **Short answer:** People who know which answer is "ours" are kinder to it. They don't mean to be. They just are.
 
-- Sulochana tested this. She gave her markers 40 answers with the label "new version" and the same 40 with the label "old version". The "new" pile got 5 more good marks.
+- Swati tested this. She gave her markers 40 answers with the label "new version" and the same 40 with the label "old version". The "new" pile got 5 more good marks.
 - Blind marking costs almost nothing. You remove the name and mix the order.
-- It also protects Sahadev. When his bot wins, nobody can say the markers were his friends.
+- It also protects Nikhil. When his bot wins, nobody can say the markers were his friends.
 
 *When the other choice is better:* in error analysis you *want* to see everything, including the version, the trace and the prompt. Blind is for scores. Open is for learning.
 
 ### Q4. Why keep old questions out of the prompt? Examples make the bot better.
 
-*Abhimanyu asks this. He writes "but why?" at the top of a new page.*
+*Rohan asks this. He writes "but why?" at the top of a new page.*
 
 **Short answer:** Good examples belong in the prompt. They just can't sit in the exam as well.
 
@@ -727,7 +727,7 @@ I got 82.
 
 The bot before me got 96. I'd like to say I took it well. I didn't. I asked for my paper back, and I found the reason. The paper asked, "What do I get if my dabba is late?" I wrote, "Half your money." The key said, "A twenty per cent coupon."
 
-I was right, and I lost the mark! Sulochana ma'am gave me nine out of ten for this. I asked where the tenth mark was. She said it lives in a village far away, and nobody's visited.
+I was right, and I lost the mark! Swati ma'am gave me nine out of ten for this. I asked where the tenth mark was. She said it lives in a village far away, and nobody's visited.
 
 Then she told me about a lady who has kept one fast for 41 years. That lady never asked for my score. She asked about her lunch.
 
@@ -741,21 +741,21 @@ Spring becomes summer. The new exam is loved, trusted and very tired.
 
 Each week the exam team marks the 400 gate cases for the new version, plus 200 fresh chats. That's 600 answers. Each takes four minutes, and two people mark each one.
 
-Kamlesh has done the sum and reads it aloud in his sad poem voice. "Six hundred answers. Two readers. Four minutes. Eighty hours... every week... Eighty hours."
+Ashok has done the sum and reads it aloud in his sad poem voice. "Six hundred answers. Two readers. Four minutes. Eighty hours... every week... Eighty hours."
 
-Sulochana's three markers have sore eyes. One has started to say "partly correct" to the tea seller.
+Swati's three markers have sore eyes. One has started to say "partly correct" to the tea seller.
 
-It's worse for the builders. Sahadev finds a fix on Monday, and he gets his marks the next Monday. Eleven small improvements are waiting in a line. Trilok, who now has a taste for honest numbers, wants to test every single one.
+It's worse for the builders. Nikhil finds a fix on Monday, and he gets his marks the next Monday. Eleven small improvements are waiting in a line. John, who now has a taste for honest numbers, wants to test every single one.
 
-"We can hire six more markers," says Vaidehi.
+"We can hire six more markers," says Sunita.
 
-"We can test less often," says Madhavan, drawing an eye on the whiteboard, and then a line through it.
+"We can test less often," says Vikram, drawing an eye on the whiteboard, and then a line through it.
 
-Abhimanyu has been quiet. Now he looks at the pile of 600 answers. Then he looks at the screen, where a language model is waiting politely for work.
+Rohan has been quiet. Now he looks at the pile of 600 answers. Then he looks at the screen, where a language model is waiting politely for work.
 
 "The model can read," he says slowly. "It can read very fast. What if... an AI marks the AI?"
 
-Everybody turns to Sulochana. She has been an examiner for 20 years. She closes her red pen.
+Everybody turns to Swati. She has been an examiner for 20 years. She closes her red pen.
 
 "It's a good idea," she says. "I have only one question. Who marks the marker?"
 
@@ -1014,7 +1014,7 @@ Read them and write one cause next to each. Count the causes and start with the 
 - **Give every number a range.** To halve the range, you need four times the cases.
 - **Read your failures.** The cheapest way to improve a bot is an afternoon with a pen.
 
-Trilok has a new frame in his reception, by the way. The garland is back too. Inside is the list of 156 wrong answers, with 140 neatly crossed out. "This one," he tells visitors, "is worth the flowers."
+John has a new frame in his reception, by the way. The garland is back too. Inside is the list of 156 wrong answers, with 140 neatly crossed out. "This one," he tells visitors, "is worth the flowers."
 
 ## What next?
 

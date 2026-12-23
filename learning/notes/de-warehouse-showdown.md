@@ -74,19 +74,19 @@ This story starts with a surprise bill. It shows how three platforms can cost a 
 
 It is 07:45 on the first Monday of month 5. The office is still half dark and the coffee machine is warming up. Your laptop makes a sound before you sit down.
 
-Swati Mhatre, the FinOps analyst, sends one chart to Bharat Ketkar, Vrushali Dandekar and you. Monthly data platform compute has grown from about $22K to **$60K** in four months (the figures in this story are illustrative). The subject line is "Is this the plan?"
+Seema, the FinOps analyst, sends one chart to Vikram, Nisha and you. Monthly data platform compute has grown from about $22K to **$60K** in four months (the figures in this story are illustrative). The subject line is "Is this the plan?"
 
-The chart is one line: flat for three months, then rising steeply. Under it Swati has written one sentence: "Nothing failed, nothing was attacked, and I can't tell you who owns half of this." Bharat replies four minutes later: "09:30, my office. Bring the breakdown."
+The chart is one line: flat for three months, then rising steeply. Under it Seema has written one sentence: "Nothing failed, nothing was attacked, and I can't tell you who owns half of this." Vikram replies four minutes later: "09:30, my office. Bring the breakdown."
 
 It is not the plan. OmniRetail ended up with three platforms by accident:
 
 - **Azure Databricks**, the lakehouse (lake plus warehouse) that the data engineering team built in months 2 to 4.
 - **Snowflake on Azure**, which came with a UK online shop that OmniRetail bought two years ago. The UK finance team runs its month-end close (final accounts) on it and likes it very much.
-- **Microsoft Fabric**, bought as an F64 capacity. With it, Shubhangi Nerurkar's reporting (BI) team could publish Power BI reports to the whole company without a licence for each user.
+- **Microsoft Fabric**, bought as an F64 capacity. With it, Anita's reporting (BI) team could publish Power BI reports to the whole company without a licence for each user.
 
 ### 09:30: three platforms, three bills, one meeting
 
-You spend the morning with Swati splitting up the $60K. Nothing in it is fraud, and nothing is an outage. It is six ordinary defaults and habits. Each one was sensible on the day it was set.
+You spend the morning with Seema splitting up the $60K. Nothing in it is fraud, and nothing is an outage. It is six ordinary defaults and habits. Each one was sensible on the day it was set.
 
 ```mermaid
 pie title Month 5 compute, about $60K, illustrative
@@ -120,7 +120,7 @@ Putting the column inside a function hides it from the file statistics. So every
 
 It refreshed thirty times a day, and each time it read everything.
 
-**Fabric throttling, "fixed" by buying bigger.** On the last working day of month 4, Shubhangi's 7:00 AM dashboard failed with `CapacityLimitExceeded`. Fabric counts overnight Warehouse loads as **background** work and spreads their cost over 24 hours.
+**Fabric throttling, "fixed" by buying bigger.** On the last working day of month 4, Anita's 7:00 AM dashboard failed with `CapacityLimitExceeded`. Fabric counts overnight Warehouse loads as **background** work and spreads their cost over 24 hours.
 
 These loads had used up so much future capacity that new **interactive** requests (from people) were rejected. The quick fix was to change F64 to F128. It worked, and nobody changed it back.
 
@@ -133,7 +133,7 @@ You say this before anyone starts to defend themselves.
 - The analyst wanted a fast close.
 - The engineers used the cluster their notebooks were on.
 - The report author wrote the filter that reads most naturally.
-- Shubhangi fixed an outage at 07:05 on a month-end morning.
+- Anita fixed an outage at 07:05 on a month-end morning.
 
 Each decision was sensible on its own. **The platforms let each of them build up a bill for weeks without any warning.** There was no budget alert, no policy and no owner for each compute resource.
 
@@ -141,7 +141,7 @@ Each decision was sensible on its own. **The platforms let each of them build up
 timeline
     title Month 5, from bill to decision
     section Week 1
-        Monday 07.45 : Swati sends the $60K chart
+        Monday 07.45 : Seema sends the $60K chart
         Monday 09.30 : Bill broken into six causes
         Friday : Quick wins, auto-suspend, job compute, filters fixed
     section Week 2
@@ -173,16 +173,16 @@ Look at the planned work row: the useful work did not change at all.
 
 ### The real question: one platform, two or three?
 
-By Friday of week 1 the quick wins have brought the monthly cost down to about $27K (still illustrative). Then Bharat asks the harder question: "Do we need three warehouses?"
+By Friday of week 1 the quick wins have brought the monthly cost down to about $27K (still illustrative). Then Vikram asks the harder question: "Do we need three warehouses?"
 
 Everyone has a view:
 
 - The Snowflake account manager suggests moving everything to Snowflake.
 - The Databricks team suggests closing Snowflake.
 - Microsoft suggests Fabric for everything.
-- Shubhangi wants T-SQL and Power BI to stay fast.
+- Anita wants T-SQL and Power BI to stay fast.
 - The UK finance team does not want to rebuild a close process that works.
-- Umesh Bendre, the DBA (database administrator), just wants nobody to query his production Azure SQL database ever again.
+- Suresh, the DBA (database administrator), just wants nobody to query his production Azure SQL database ever again.
 
 You have a job for the rest of month 5. Understand how each platform really works. Measure them on OmniRetail's own queries. Then make a decision that still looks right when the next bill arrives.
 
@@ -794,7 +794,7 @@ Fabric Spark writes **V-Order** Parquet by default. This is a way of writing fil
 
 The Fabric Warehouse has no indexes to tune and uses Entra login only. For moving from Synapse dedicated pools, Microsoft's **Migration Assistant for Fabric Data Warehouse** moves schema and code. Synapse itself is not retired, but stays on Spark 3.5.
 
-For OmniRetail the split is simple. Gold data is built in Databricks. Shubhangi's team builds finance and product sales marts (small reporting data sets) in a **Fabric Warehouse** with T-SQL. They know T-SQL, and the marts need transactions across many tables when loading. Power BI reads them with Direct Lake.
+For OmniRetail the split is simple. Gold data is built in Databricks. Anita's team builds finance and product sales marts (small reporting data sets) in a **Fabric Warehouse** with T-SQL. They know T-SQL, and the marts need transactions across many tables when loading. Power BI reads them with Direct Lake.
 
 **Worked example.** Blueprint 9 deletes November from the mart, adds the new November rows and updates the load log, all in one transaction. If the insert fails halfway, everything is undone, and Power BI never sees an empty November.
 
@@ -910,7 +910,7 @@ An F64 has 64 CUs. So one minute of the whole capacity is 64 × 60 = 3,840 CU-se
 | 02:00 to 05:00, Spark joins | about 128% | about 0.28 minutes | 60 minutes: interactive rejected |
 | 05:00 to 07:00 | about 128% | about 0.28 minutes | about 93 minutes: the 07:00 dashboard is refused |
 
-Now change to F128 at 07:05, as Shubhangi did:
+Now change to F128 at 07:05, as Anita did:
 
 - The same demand is about 64% of the bigger capacity, so the debt stops growing.
 - The existing debt is about 93 × 3,840 ≈ 357,000 CU-seconds.
@@ -1128,7 +1128,7 @@ A vendor's own speed tests answer the vendor's question. You ran OmniRetail's ow
 2. **Real queries, counted by use.** The 25 most used dashboard queries, 10 month-end close queries from the UK team and the 5 heaviest dbt models. Each was weighted by how often it runs in a month.
 3. **Cold and warm.** Every query was timed on a warehouse just started, and again with full caches, because Monday 07:00 is cold and Monday 11:00 is warm.
 4. **Many users, not only speed.** A replay of 09:00 with 60 pretend users, measuring waiting time as well as run time.
-5. **Cost in units, converted once.** DBUs, credits and CU-seconds were recorded for each query. Then they were converted with OmniRetail's own contract rates in a spreadsheet that Swati owned. (This chapter gives no prices, and your report for other teams should not either.)
+5. **Cost in units, converted once.** DBUs, credits and CU-seconds were recorded for each query. Then they were converted with OmniRetail's own contract rates in a spreadsheet that Seema owned. (This chapter gives no prices, and your report for other teams should not either.)
 6. **People cost.** Hours spent tuning each platform to get its result. A platform that needs an expert for every slow query is not cheap.
 
 The results were not exciting, which was good. Each platform was fastest at something. Once pruning was fixed, all three were within a factor of two on most queries.
@@ -1182,7 +1182,7 @@ erDiagram
     }
 ```
 
-*Swati's chargeback model: every DBU, credit and CU leads back to a compute resource, an owner group and a cost centre. Each data product reports a cost per unit, such as cost per thousand orders processed.*
+*Seema's chargeback model: every DBU, credit and CU leads back to a compute resource, an owner group and a cost centre. Each data product reports a cost per unit, such as cost per thousand orders processed.*
 
 **Worked example.** After week 1 the bill fell 55% and the number of orders stayed the same. So cost per thousand orders also fell 55%. If that number rises while order volume falls, it is time to ask questions, whatever the total bill does.
 
@@ -1190,7 +1190,7 @@ erDiagram
 
 **Edge cases and exceptions:**
 
-- **No tags by default.** Resources created before the tagging rule have no tags. Check every month, and give "unallocated" cost a named owner: Swati.
+- **No tags by default.** Resources created before the tagging rule have no tags. Check every month, and give "unallocated" cost a named owner: Seema.
 - **Fights about charges.** If you charge teams before they can see and change their costs, you start the chargeback wars described in the Enterprise Architecture track. Show them their costs first.
 
 > 🔗 **Deep dive:** why cost per unit ends budget arguments is explained in [Unit economics: the number that ends arguments](#ea-finops/h-unit-economics-the-number-that-ends-arguments). [Chapter 8](#de-quality-governance) builds the full data FinOps chargeback on this model.
@@ -1537,7 +1537,7 @@ COMMIT TRANSACTION;
 - [ ] One owning catalog for each shared table. Other engines read through Iceberg REST, mirroring or shortcuts.
 - [ ] The Iceberg compatibility level (v2 or v3, deletion vectors) is agreed with every engine that reads.
 - [ ] Snapshots by clone at period end on every platform that holds data that may be audited.
-- [ ] Budgets and alerts for unusual spending on each platform, with Swati on the alert list.
+- [ ] Budgets and alerts for unusual spending on each platform, with Seema on the alert list.
 
 ## War stories
 

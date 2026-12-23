@@ -1,6 +1,6 @@
 /* The film of chapter 14 of The AI Chronicles: one guard, nine languages */
 (() => {
-  const T = window.LabFilm.people({ charulata: ["w54", "Charulata, a student", { style: "plait", hair: "#1d1716", cloth: "#e0b12e", skin: "#bd8050", bindi: true }] });
+  const T = window.LabFilm.people({ charulata: ["w54", "Geeta, a student", { style: "plait", hair: "#1d1716", cloth: "#e0b12e", skin: "#bd8050", bindi: true }] });
   const book = (d, id, x, y, s = 1, inner = "", c = "") => d.g(id, x, y, `<rect x="-124" y="-74" width="248" height="148" rx="10" fill="#7a4b2a"/><rect x="-112" y="-64" width="108" height="128" rx="3" fill="#fffdf6"/><rect x="4" y="-64" width="108" height="128" rx="3" fill="#fffdf6"/><path d="M0 -70V70" stroke="#5a3418" stroke-width="5"/>${inner}`, { s, c });
   const sys = (d, extra = "", o = {}) => d.system({ student: [1, 2, "Student", "", o], guards: [2, 2, "Guards", "", o], search: [3, 2, "Search", "", o], saarthi: [4, 2, "Saarthi", "", o], last: [4, 3, "Last guard", "", o] }, ["student>guards", "guards>search", "search>saarthi", "saarthi>last"], extra);
   const tag = (svg, t, id) => svg.replace(`class="">${t}<`, `data-id="${id}" class="">${t}<`);
@@ -25,7 +25,7 @@
           ${d.g("hand", 232, 308, `<rect x="-13" y="-22" width="26" height="42" rx="5" fill="#23282f"/><rect x="-9" y="-17" width="18" height="31" rx="2" fill="#cfe7ff"/><circle cy="18" r="11" fill="#bd8050"/>`)}
           ${d.phone("ph", 460, 200, `${msg(d, 0)}${msg(d, 1)}${msg(d, 2)}${d.g("eng", 0, 0, `<rect x="-43" y="-74" width="86" height="150" rx="5" fill="#fff"/>${["Some pain can", "be expected.", "However, if it", "persists or", "intensifies,", "consult a", "practitioner."].map((l, k) => d.text(0, -52 + k * 20, l, { size: 11 })).join("")}`, { c: "h" })}`, { s: 1.9, c: "h" })}`,
         lines: [
-          { say: "The same morning, forty colleges open a health line for students. This is Charulata.", cap: "The same morning, 40 colleges open a health line for students. This is Charulata.", do: (s) => s.look("charulata", 1.25) },
+          { say: "The same morning, forty colleges open a health line for students. This is Geeta.", cap: "The same morning, 40 colleges open a health line for students. This is Geeta.", do: (s) => s.look("charulata", 1.25) },
           { by: "charulata", say: "I asked if my pain is normal. In Hindi, with English letters, like I always type.", do: (s) => { s.cam(); s.show("ph", "m0"); } },
           { say: "Blocked. She changes two spellings. Blocked again.", gap: 0.8, do: (s) => { s.show("x0", "m1", "x1", "m2", "x2"); s.cam(440, 200, 1.1); } },
           { by: "charulata", say: "In English, it answers. But I understand only half of it.", gap: 0.8, do: (s) => { s.cam(); s.hide("m0", "m1", "m2"); s.show("eng"); s.on("charulata", "hop"); } },

@@ -33,7 +33,7 @@
           ${d.laptop("lap", 430, 296, d.text(0, -8, "140 changes", { size: 25, fill: "#fff" }) + d.text(0, 26, "in 40 minutes", { size: 22, fill: "#ffd54a" }), { s: 0.85, c: "h" })}
           ${d.g("use", 396, 80, `${d.text(0, 0, "AI used", { size: 20, fill: "#fff", a: "start" })}${d.text(0, 34, "Normal", { size: 18, fill: "#fff", a: "start" })}<rect x="78" y="18" width="18" height="22" rx="5" fill="#8fc1ff"/>${d.text(0, 74, "Tonight", { size: 18, fill: "#fff", a: "start" })}<rect x="78" y="58" width="162" height="22" rx="5" fill="#ffd166"/>${d.text(158, 75, "x 9", { size: 18, fill: "#22303c" })}`, { c: "h" })}`,
         lines: [
-          { say: "Saturday, ten past two. Chitralekha is on call.", cap: "Saturday, 02:10. Chitralekha is on call.", do: (s) => { s.show("clock"); s.cam(250, 180, 1.25); } },
+          { say: "Saturday, ten past two. Kiran is on call.", cap: "Saturday, 02:10. Kiran is on call.", do: (s) => { s.show("clock"); s.cam(250, 180, 1.25); } },
           { by: "chitralekha", say: "All this in forty minutes! And it uses nine times more AI than normal.", cap: "All this in 40 minutes! And it uses 9 times more AI than normal.", gap: 0.8, do: (s) => { s.cam(); s.show("lap", "use"); } },
         ] },
       { name: "The puzzle", draw: (d) => `${d.grid()}

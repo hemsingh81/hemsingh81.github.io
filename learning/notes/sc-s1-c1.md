@@ -72,14 +72,14 @@ Each person keeps this role for the whole season. Other people in the story are 
 
 | Name | Role | What they are like |
 |---|---|---|
-| **Shyam Kulkarni** | CEO and co-founder | Sells the idea and counts things aloud. Has admin access he should not have. |
-| **Janaki Iyer** | CTO and co-founder | Wrote 80% of the code, often at 2 a.m. Knows all its weak spots. Often corrects other people's numbers. |
-| **Prabhu Rao** | Staff Engineer (very senior engineer), joined five weeks ago | Fifteen years at a large retailer. Has seen this kind of problem before. "Rule one: no theories without a graph." |
-| **Ajay Nair** | Junior Developer, four months out of college | Keeps asking "but why?" and is usually right to ask. |
-| **Bhavani Menon** | On-call SRE (keeps the site running), part-time contractor | Loves filter coffee. Her phone has only one alert set up. |
-| **Kanchana Reddy** | Lead of a weavers' cooperative (a group business) in Telangana | Friendly and speaks simply. Her group spent four months weaving tonight's 200 pairs. |
-| **Yamini Bhat** | Craft-and-fashion creator, 1.2M followers | Starts Drop #1 with one social media story. |
-| **Yuvan Malhotra** | Cricketer, 9M followers | Not in tonight's story. He comes later. |
+| **Rajesh** | CEO and co-founder | Sells the idea and counts things aloud. Has admin access he should not have. |
+| **Meera** | CTO and co-founder | Wrote 80% of the code, often at 2 a.m. Knows all its weak spots. Often corrects other people's numbers. |
+| **Arjun** | Staff Engineer (very senior engineer), joined five weeks ago | Fifteen years at a large retailer. Has seen this kind of problem before. "Rule one: no theories without a graph." |
+| **Rohan** | Junior Developer, four months out of college | Keeps asking "but why?" and is usually right to ask. |
+| **Kiran** | On-call SRE (keeps the site running), part-time contractor | Loves filter coffee. Her phone has only one alert set up. |
+| **Geeta** | Lead of a weavers' cooperative (a group business) in Telangana | Friendly and speaks simply. Her group spent four months weaving tonight's 200 pairs. |
+| **Priya** | Craft-and-fashion creator, 1.2M followers | Starts Drop #1 with one social media story. |
+| **Varun** | Cricketer, 9M followers | Not in tonight's story. He comes later. |
 
 ## 1 · The scene and the scale numbers
 
@@ -87,17 +87,17 @@ You start a few minutes before the sale. Look at the numbers, because you'll nee
 
 **Saturday 7 March 2026, 18:52. A co-working space in Bengaluru.**
 
-Shyam is walking up and down. A TV on the wall shows three graphs that update every 60 seconds. Nobody is eating the samosas.
+Rajesh is walking up and down. A TV on the wall shows three graphs that update every 60 seconds. Nobody is eating the samosas.
 
-In eight minutes, Haat runs its first **Drop**: 200 pairs of hand-woven ikat sneakers. Kanchana Reddy's weavers in Telangana made them over four months. Kanchana is on a video call from Hyderabad. A dozen weavers stand behind her to watch.
+In eight minutes, Haat runs its first **Drop**: 200 pairs of hand-woven ikat sneakers. Geeta's weavers in Telangana made them over four months. Geeta is on a video call from Hyderabad. A dozen weavers stand behind her to watch.
 
-At exactly 19:00, **Yamini Bhat** will post a story with a swipe-up link to her 1.2 million followers.
+At exactly 19:00, **Priya** will post a story with a swipe-up link to her 1.2 million followers.
 
-"Two hundred pairs," Shyam says, for the fourth time. "We'll sell them all in ten minutes. Maybe fifteen."
+"Two hundred pairs," Rajesh says, for the fourth time. "We'll sell them all in ten minutes. Maybe fifteen."
 
-Prabhu says, "Selling out does not worry me. I worry about what happens after 11 seconds."
+Arjun says, "Selling out does not worry me. I worry about what happens after 11 seconds."
 
-Ajay sits next to Prabhu to learn from him. Bhavani is at home in Jayanagar, with coffee and her phone on the table.
+Rohan sits next to Arjun to learn from him. Kiran is at home in Jayanagar, with coffee and her phone on the table.
 
 These are Haat's numbers for that night, measured later.
 
@@ -119,7 +119,7 @@ These are Haat's numbers for that night, measured later.
 | Speed target | not written down: page p95 under 800 ms, checkout under 3 s |
 | Uptime target | none ("it's usually up") |
 | Servers | 1 VM (virtual machine), 4 vCPU / 16 GB; gunicorn (the program that runs the Python code) with 4 workers × 4 threads = **16 request slots** |
-| Team | 3 full-time engineers (Janaki, Prabhu, Ajay) + Bhavani part-time; Shyam runs the business |
+| Team | 3 full-time engineers (Meera, Arjun, Rohan) + Kiran part-time; Rajesh runs the business |
 | Monthly cloud bill | about $230 (example figure) |
 
 The 45 req/s counts only requests that reach gunicorn. Images are different. nginx (the web server in front) sends them straight from disk. They use no request slot, but they use the same network card.
@@ -130,7 +130,7 @@ The 45 req/s counts only requests that reach gunicorn. Images are different. ngi
 
 This is Haat's system as it stands, with one server and one database. Follow the checkout path step by step.
 
-Janaki built this in six weeks. For 8 requests a second, it is a very good system: one server, one database, one codebase.
+Meera built this in six weeks. For 8 requests a second, it is a very good system: one server, one database, one codebase.
 
 ```mermaid
 flowchart TB
@@ -162,7 +162,7 @@ flowchart TB
 
 On a normal day, one checkout keeps its thread busy for about 1.6 s. That is payment about 1.2 s, email about 0.4 s and a few ms of SQL. A product page needs only about 60 ms.
 
-Janaki wrote this code in week 2, at 2:14 a.m.:
+Meera wrote this code in week 2, at 2:14 a.m.:
 
 ```python
 # orders/views.py
@@ -184,15 +184,15 @@ def checkout(request, product_id):
     return redirect("thanks")
 ```
 
-> **Ajay, two weeks ago, in code review:** "Shouldn't the stock check and the subtraction be one step?"
+> **Rohan, two weeks ago, in code review:** "Shouldn't the stock check and the subtraction be one step?"
 >
-> **Janaki:** "We get 30 orders a day, Ajay. Release it."
+> **Meera:** "We get 30 orders a day, Rohan. Release it."
 >
 > She was right, but only for 30 orders a day.
 
 Django created the product admin screen from four lines of code. Staff can edit every field on it, including `stock`.
 
-**How Janaki estimated capacity:** "A request takes 60 ms and we have 16 slots. So 16 ÷ 0.06 ≈ 266 requests a second. 45 is fine." The real limit was about six times lower.
+**How Meera estimated capacity:** "A request takes 60 ms and we have 16 slots. So 16 ÷ 0.06 ≈ 266 requests a second. 45 is fine." The real limit was about six times lower.
 
 ## 3 · The mistake and the war room
 
@@ -229,19 +229,19 @@ So the site is full at **45 requests a second**, not 266. When more requests arr
 
 | Time (IST) | Event |
 |---|---|
-| 18:55:00 | Traffic is 6 req/s. Shyam tweets "5 minutes" with a fire emoji. |
-| 19:00:00 | Yamini posts her story. |
+| 18:55:00 | Traffic is 6 req/s. Rajesh tweets "5 minutes" with a fire emoji. |
+| 19:00:00 | Priya posts her story. |
 | 19:00:20 | 38 req/s. Checkout attempts start. |
 | 19:00:40 | **45 req/s and not going higher.** This is not lower demand. It is the server's limit. Requests are waiting in line. |
 | 19:01:10 | Product page p95 is **6.8 s**. Some checkouts wait 30 s, pass the time limit and get a `502` error. |
-| 19:01:30 | Bhavani's phone: `UptimeCheck haat.shop: response > 3000 ms (3 of 3 locations)`. This is Haat's only alert. |
-| 19:02:05 | Shyam opens the product in `/admin` "to add a countdown line". The form shows **stock: 31**. |
+| 19:01:30 | Kiran's phone: `UptimeCheck haat.shop: response > 3000 ms (3 of 3 locations)`. This is Haat's only alert. |
+| 19:02:05 | Rajesh opens the product in `/admin` "to add a countdown line". The form shows **stock: 31**. |
 | 19:02:40 | First angry post: "@haatshop paid twice?? or not at all?? page just spins" |
-| 19:04:50 | The product page changes to **SOLD OUT**. Shyam cheers. Ajay does not, because his screen shows 232 orders. |
-| 19:05:12 | Shyam saves the admin form with a new title, "SOLD OUT, restock soon?" and a folded-hands emoji. The form still has **stock: 31**. |
+| 19:04:50 | The product page changes to **SOLD OUT**. Rajesh cheers. Rohan does not, because his screen shows 232 orders. |
+| 19:05:12 | Rajesh saves the admin form with a new title, "SOLD OUT, restock soon?" and a folded-hands emoji. The form still has **stock: 31**. |
 | 19:05:13 | **Orders start again.** |
 | 19:06:40 | Sold out again. |
-| 19:07:30 | Kanchana, on video: "Shyam… our delivery sheet says **263 orders**. We wove two hundred." |
+| 19:07:30 | Geeta, on video: "Rajesh… our delivery sheet says **263 orders**. We wove two hundred." |
 | 19:07:31 | The room goes silent. |
 
 ### The war room
@@ -250,41 +250,41 @@ The uptime alert started at 19:01:30:
 
 ```plaintext
 [TRIGGERED] UptimeCheck haat.shop · response > 3000 ms (3 of 3 locations)
-Service: haat-web · Urgency: high · 19:01:30 IST · Assigned: bhavani.menon
+Service: haat-web · Urgency: high · 19:01:30 IST · Assigned: kiran
 ```
 
 ```plaintext
 #incident-drop-01 (created 19:08)
 
-bhavani.menon   19:08  I saw the uptime alert. Server CPU is 38%, memory is fine.
+kiran           19:08  I saw the uptime alert. Server CPU is 38%, memory is fine.
                        p95 was 6.8s. Now it is 900ms because traffic stopped.
-                       But Shyam says we OVERSOLD?
-shyam.k         19:08  263 orders for 200 pairs. Yamini's followers are posting receipts.
-                       Kanchana's team cannot make 63 more pairs this month.
+                       But Rajesh says we OVERSOLD?
+rajesh          19:08  263 orders for 200 pairs. Priya's followers are posting receipts.
+                       Geeta's team cannot make 63 more pairs this month.
                        Maybe not this year.
-shyam.k         19:08  Can we just set stock to -63 and let the system handle it?
-janaki.iyer     19:09  Please do not change anything.
-janaki.iyer     19:09  First, stop more sales. Bhavani, can you turn sales off?
-bhavani.menon   19:09  We have no feature flags (on/off switches). "Sold out" is just
+rajesh          19:08  Can we just set stock to -63 and let the system handle it?
+meera           19:09  Please do not change anything.
+meera           19:09  First, stop more sales. Kiran, can you turn sales off?
+kiran           19:09  We have no feature flags (on/off switches). "Sold out" is just
                        stock==0 ... and we cannot trust stock now.
-bhavani.menon   19:10  UPDATE site_flags SET value='off' WHERE key='checkout';
-                       This is Janaki's maintenance switch for database changes.
+kiran           19:10  UPDATE site_flags SET value='off' WHERE key='checkout';
+                       This is Meera's maintenance switch for database changes.
                        Checkout is now off for ALL products.
-prabhu.rao      19:10  Good. Do not touch /admin. Do not touch the product.
+arjun           19:10  Good. Do not touch /admin. Do not touch the product.
                        Do not "fix" stock by hand.
-shyam.k         19:10  …I may have touched /admin.
-prabhu.rao      19:11  When?
-shyam.k         19:11  Around 19:05? I changed the title to say sold out.
-prabhu.rao      19:11  Okay. That is one clue. We will check it properly.
+rajesh          19:10  …I may have touched /admin.
+arjun           19:11  When?
+rajesh          19:11  Around 19:05? I changed the title to say sold out.
+arjun           19:11  Okay. That is one clue. We will check it properly.
                        Video call in 3 minutes.
-ajay.nair       19:12  Some orders also have 2 webhook events in our log. Is the payment
+rohan           19:12  Some orders also have 2 webhook events in our log. Is the payment
                        provider sending things twice?
-bhavani.menon   19:12  Coffee number 2. I saved a thread dump and a pg_stat_activity
+kiran           19:12  Coffee number 2. I saved a thread dump and a pg_stat_activity
                        snapshot at 19:01:50, if anyone wants real evidence.
-prabhu.rao      19:12  Bhavani, excellent. Bring both to the call.
-shyam.k         19:13  Yamini just messaged: "Do my followers get refunds or shoes?"
-shyam.k         19:13  I need an answer I can post in 30 minutes.
-prabhu.rao      19:13  You will get a true answer in 60. A quick wrong one is worse.
+arjun           19:12  Kiran, excellent. Bring both to the call.
+rajesh          19:13  Priya just messaged: "Do my followers get refunds or shoes?"
+rajesh          19:13  I need an answer I can post in 30 minutes.
+arjun           19:13  You will get a true answer in 60. A quick wrong one is worse.
 ```
 
 ## 4 · Live debugging
@@ -293,11 +293,11 @@ The team works through clues, one at a time. They want proof before they change 
 
 A **red herring** is a clue that looks right but leads you the wrong way.
 
-**19:15. Video call.** Prabhu shares his screen. "Rule one: no theories without a graph. Rule two: we prove the cause before we fix it."
+**19:15. Video call.** Arjun shares his screen. "Rule one: no theories without a graph. Rule two: we prove the cause before we fix it."
 
-### Step 1 · Is the box dying? (Bhavani)
+### Step 1 · Is the box dying? (Kiran)
 
-"Box" means the server. Bhavani checks its load:
+"Box" means the server. Kiran checks its load:
 
 ```bash
 $ uptime
@@ -309,15 +309,15 @@ $ vmstat 1 5
 
 Her dashboard agrees. CPU stayed at **31–38%** for the whole drop. iowait (waiting for disk) was **1%**.
 
-"So the machine was not the problem," Bhavani says. "It was busy **waiting** for something."
+"So the machine was not the problem," Kiran says. "It was busy **waiting** for something."
 
-Ajay asks, "But why is a server slow when it is two-thirds free?"
+Rohan asks, "But why is a server slow when it is two-thirds free?"
 
-Prabhu: "A slot is not a CPU. A thread waiting for the network uses no CPU. But it still cannot take another request."
+Arjun: "A slot is not a CPU. A thread waiting for the network uses no CPU. But it still cannot take another request."
 
-### Step 2 · What were the gunicorn threads doing? (Prabhu)
+### Step 2 · What were the gunicorn threads doing? (Arjun)
 
-At 19:01:50, Bhavani took a thread dump (a list of what each thread is doing) with the tool `py-spy`. She did this for all four workers.
+At 19:01:50, Kiran took a thread dump (a list of what each thread is doing) with the tool `py-spy`. She did this for all four workers.
 
 ```plaintext
 $ py-spy dump --pid 2231
@@ -335,11 +335,11 @@ Thread 0x7f1d (active): "ThreadPoolExecutor-0_3"
 summary across 4 workers: 14 of 16 threads in psp.charge()
 ```
 
-"14 of 16 threads are waiting for the payment provider," Prabhu says. "Little's law said 14.4. That is our limit, and why the site felt broken. But it does **not** explain 263 orders."
+"14 of 16 threads are waiting for the payment provider," Arjun says. "Little's law said 14.4. That is our limit, and why the site felt broken. But it does **not** explain 263 orders."
 
 ### Red herring: the payment provider is double-firing webhooks
 
-A red herring is a false clue. The idea here: the provider sent each message twice. Ajay opens the webhook log:
+A red herring is a false clue. The idea here: the provider sent each message twice. Rohan opens the webhook log:
 
 ```plaintext
 19:00:51.204 webhook evt_8Hk2... type=charge.succeeded   charge=ch_3Pq...
@@ -348,7 +348,7 @@ A red herring is a false clue. The idea here: the provider sent each message twi
 
 "Two events for one payment! If we create an order for each webhook…"
 
-Prabhu: "Good thought. Check three things. The event IDs. Whether our webhook code creates orders. And whether the 263 charge IDs are all different."
+Arjun: "Good thought. Check three things. The event IDs. Whether our webhook code creates orders. And whether the 263 charge IDs are all different."
 
 ```sql
 SELECT count(*), count(DISTINCT charge_id) FROM orders_order WHERE product_id = 42
@@ -362,11 +362,11 @@ SELECT count(*), count(DISTINCT charge_id) FROM orders_order WHERE product_id = 
 - The webhook handler (the code that receives the message) only writes to the log. The checkout code creates the orders.
 - All 263 orders have **different** charge IDs. **263 different people really paid.**
 
-**Not the cause.** Ajay notes that the handler must still be idempotent on `event_id`, because later it **will** matter. One large provider's docs say you may get the same event more than once, in any order, with retries for up to three days.
+**Not the cause.** Rohan notes that the handler must still be idempotent on `event_id`, because later it **will** matter. One large provider's docs say you may get the same event more than once, in any order, with retries for up to three days.
 
 ### Red herring: Postgres was slow
 
-Janaki has another idea: "The database has only 2 vCPU. Maybe it could not keep up."
+Meera has another idea: "The database has only 2 vCPU. Maybe it could not keep up."
 
 ```sql
 SELECT calls, round(mean_exec_time::numeric, 2) AS mean_ms, left(query, 60)
@@ -391,9 +391,9 @@ EXPLAIN ANALYZE SELECT * FROM catalog_product WHERE id = 42;
 - Finding one product by its ID takes 0.048 ms.
 - Database CPU never went above 41%.
 
-**Not the cause.** (Ajay marks the `COUNT(*)` query on line four to check later.)
+**Not the cause.** (Rohan marks the `COUNT(*)` query on line four to check later.)
 
-Then Prabhu looks at Bhavani's 19:01:50 snapshot of `pg_stat_activity` (a list of what each database connection is doing).
+Then Arjun looks at Kiran's 19:01:50 snapshot of `pg_stat_activity` (a list of what each database connection is doing).
 
 ```sql
 SELECT pid, state, round(extract(epoch FROM now() - xact_start) * 1000) AS xact_ms,
@@ -408,9 +408,9 @@ FROM pg_stat_activity WHERE datname = 'haat' ORDER BY xact_ms DESC NULLS LAST;
  ...   (14 rows)
 ```
 
-"**Idle in transaction** means the transaction is open but doing nothing," Prabhu says. "Each one waited about 1.4 seconds. It read the stock, then went to the payment provider. The database was not slow. The code gave it old numbers."
+"**Idle in transaction** means the transaction is open but doing nothing," Arjun says. "Each one waited about 1.4 seconds. It read the stock, then went to the payment provider. The database was not slow. The code gave it old numbers."
 
-### Step 3 · Prove the lost update (Prabhu and Ajay)
+### Step 3 · Prove the lost update (Arjun and Rohan)
 
 Luckily, the app writes some logs. Here they are for product 42:
 
@@ -431,7 +431,7 @@ UPDATE "catalog_product"
  WHERE "id" = 42;
 ```
 
-Ajay: "It writes `stock = 56`, not `stock = stock - 1`. So the database cannot protect us."
+Rohan: "It writes `stock = 56`, not `stock = stock - 1`. So the database cannot protect us."
 
 ```mermaid
 sequenceDiagram
@@ -450,7 +450,7 @@ sequenceDiagram
   Note over DB: Two sales, but stock went down once. The true count is 55.
 ```
 
-Prabhu explains how `READ COMMITTED` handles an `UPDATE`:
+Arjun explains how `READ COMMITTED` handles an `UPDATE`:
 
 - If another transaction has just changed the row, the `UPDATE` waits for it to commit.
 - It then checks its `WHERE` condition again on the newest row.
@@ -460,9 +460,9 @@ Prabhu explains how `READ COMMITTED` handles an `UPDATE`:
 
 The problem is the `SET` value. It is a fixed number, 56, based on a read made 1.6 seconds earlier.
 
-"With `stock = stock - 1`," Prabhu says, "Postgres subtracts 1 from the newest value. We would get 55. We did not send a calculation. We sent a number."
+"With `stock = stock - 1`," Arjun says, "Postgres subtracts 1 from the newest value. We would get 55. We did not send a calculation. We sent a number."
 
-**Repeating the bug on staging** (the test copy of the site). Ajay, 20:10:
+**Repeating the bug on staging** (the test copy of the site). Rohan, 20:10:
 
 ```bash
 $ psql staging -c "UPDATE catalog_product SET stock = 5 WHERE id = 42"
@@ -473,9 +473,9 @@ $ psql staging -c "SELECT count(*) FROM orders_order WHERE product_id = 42"
      9          <- 5 units, 9 orders. Reproduced.
 ```
 
-### Step 4 · The second wave (Janaki)
+### Step 4 · The second wave (Meera)
 
-Lost updates explain only some of the extra orders. Janaki counts the orders in 10-second groups:
+Lost updates explain only some of the extra orders. Meera counts the orders in 10-second groups:
 
 ```sql
 SELECT date_bin('10 seconds', created_at, '2026-01-01') AS bucket, count(*)
@@ -492,25 +492,25 @@ GROUP BY 1 ORDER BY 1;
  ...
 ```
 
-No orders for 20 seconds, then many new ones. Bhavani searches the web server's access log (the list of all requests):
+No orders for 20 seconds, then many new ones. Kiran searches the web server's access log (the list of all requests):
 
 ```bash
 $ grep '19:05:1[0-3]' /var/log/nginx/access.log | grep POST
-10.0.3.7 - shyam [07/Mar/2026:19:05:12 +0530] "POST /admin/catalog/product/42/change/ HTTP/1.1" 302 ...
+10.0.3.7 - rajesh [07/Mar/2026:19:05:12 +0530] "POST /admin/catalog/product/42/change/ HTTP/1.1" 302 ...
 10.0.8.2 - -     [07/Mar/2026:19:05:13 +0530] "POST /checkout/42/ HTTP/1.1" 302 ...
 ```
 
-Everyone looks at Shyam.
+Everyone looks at Rajesh.
 
-"I opened the form at 19:02 to add a countdown," Shyam says slowly. "I got busy. When we sold out, I changed the title and clicked save."
+"I opened the form at 19:02 to add a countdown," Rajesh says slowly. "I got busy. When we sold out, I changed the title and clicked save."
 
-"And the form still had **stock: 31** from three minutes earlier," Prabhu says kindly. "This is not your fault, Shyam. No screen should let an old number replace live stock. That is a design bug. Your click found it."
+"And the form still had **stock: 31** from three minutes earlier," Arjun says kindly. "This is not your fault, Rajesh. No screen should let an old number replace live stock. That is a design bug. Your click found it."
 
-Janaki checks the second wave. There are 31 different `write_stock` values, from 30 down to 0, with no repeats. There were fewer buyers then, so no two reads happened together. "We were lucky," she says. "We cannot depend on luck."
+Meera checks the second wave. There are 31 different `write_stock` values, from 30 down to 0, with no repeats. There were fewer buyers then, so no two reads happened together. "We were lucky," she says. "We cannot depend on luck."
 
 ### The root cause
 
-Janaki wrote this at 20:40:
+Meera wrote this at 20:40:
 
 | Cause | Evidence | Extra units sold |
 |---|---|---|
@@ -524,7 +524,7 @@ Janaki wrote this at 20:40:
 2. The same call kept 14 of 16 threads busy. So the site felt broken even to people who were only looking.
 3. The only alert checked if the site was up. Nothing checked for more orders than pairs.
 
-"Nobody did anything wrong," Prabhu says. "Janaki wrote sensible code for 30 orders a day. Shyam clicked a save button that should never have included stock. The system allowed it. So we change the system."
+"Nobody did anything wrong," Arjun says. "Meera wrote sensible code for 30 orders a day. Rajesh clicked a save button that should never have included stock. The system allowed it. So we change the system."
 
 ## 5 · The two-phase fix
 
@@ -545,7 +545,7 @@ Phase A means quick actions to stop the damage.
 | 19:42 | gunicorn threads raised from 4 to 8 per worker (**32 slots**) | Up to 32 database connections, still under 100. More room, but payment calls still use many slots. |
 | 19:45 | Checkout turned on again for everything except product 42 | — |
 | 20:55 | Postgres setting `idle_in_transaction_session_timeout = '5s'` | A valid long transaction would now be stopped too. That is fine, because none **should** wait this long. |
-| 21:15 | 63 customers get an email, a refund and first place for the restock. Shyam posts a public apology that blames nobody. | 63 refunds by hand. The brand is hurt, but honesty helps. |
+| 21:15 | 63 customers get an email, a refund and first place for the restock. Rajesh posts a public apology that blames nobody. | 63 refunds by hand. The brand is hurt, but honesty helps. |
 
 **The 19:40 hotfix:**
 
@@ -583,11 +583,11 @@ UPDATE catalog_product SET stock = stock - 1
 
 The admin change is one line: `readonly_fields = ["stock"]`.
 
-> **Wait, why this?** *"Why use `UPDATE … WHERE stock >= 1`? Why not lock the row with `SELECT … FOR UPDATE` and keep the old Python logic? Is that not the proper way?"* — Ajay
+> **Wait, why this?** *"Why use `UPDATE … WHERE stock >= 1`? Why not lock the row with `SELECT … FOR UPDATE` and keep the old Python logic? Is that not the proper way?"* — Rohan
 >
 > **Short answer:** Both work. The single `UPDATE` holds the lock for much less time.
 >
-> **Why (Prabhu):**
+> **Why (Arjun):**
 > - `SELECT … FOR UPDATE` locks the row when it reads it. A second buyer waits until the first commits, then sees the new stock.
 > - With `FOR UPDATE`, the lock lasts from the read to the commit. In the old code, that includes a 1.5 s payment call.
 > - With one `UPDATE`, the lock lasts about 1 millisecond.
@@ -699,7 +699,7 @@ COMMIT;
 
 The handler returns `200` (OK) quickly. The state checks (`AND state = 'HELD'`) mean that a repeated or late event changes nothing.
 
-**A difficult case that Ajay found:** the payment succeeds at minute 11, but the reservation ended at minute 10.
+**A difficult case that Rohan found:** the payment succeeds at minute 11, but the reservation ended at minute 10.
 
 - The handler sees `state = 'EXPIRED'`.
 - It tries to reserve one unit again, with the same conditional `UPDATE`.
@@ -707,11 +707,11 @@ The handler returns `200` (OK) quickly. The state checks (`AND state = 'HELD'`) 
 
 Either way, nobody pays for an item they will not get.
 
-> **Wait, why this?** *"Why reserve before payment? Why not take the money first, and refund if we run out? That is simpler."* — Shyam
+> **Wait, why this?** *"Why reserve before payment? Why not take the money first, and refund if we run out? That is simpler."* — Rajesh
 >
 > **Short answer:** Because you would often take money for shoes you do not have.
 >
-> **Why (Janaki):**
+> **Why (Meera):**
 > - Paying first is simpler. There are no holds and no expiry job.
 > - But if demand is ten times the stock, you charge hundreds of people and refund most of them. Refunds take days to arrive. That is tonight's disaster, every time.
 > - Reserving first never sells what you do not have. The `CHECK` constraint makes the database guarantee this.
@@ -798,7 +798,7 @@ The team questions its own design. Try to answer each question before you read t
 
 ### Q1. Why not just set the isolation level to SERIALIZABLE and keep the old code?
 
-*Asked by Ajay.*
+*Asked by Rohan.*
 
 **Short answer:** It would be correct, but cause new problems.
 
@@ -811,7 +811,7 @@ The team questions its own design. Try to answer each question before you read t
 
 ### Q2. Why keep stock in Postgres at all, when everyone uses Redis `DECR` for flash sales?
 
-*Asked by Bhavani: "Redis is single-threaded, atomic and takes microseconds."*
+*Asked by Kiran: "Redis is single-threaded, atomic and takes microseconds."*
 
 **Short answer:** Postgres is fast enough, and one database is simpler.
 
@@ -825,7 +825,7 @@ The team questions its own design. Try to answer each question before you read t
 
 ### Q3. A job queue in a Postgres table? Why not RabbitMQ, SQS or Kafka?
 
-*Asked by Ajay: "Isn't that a bad practice?"*
+*Asked by Rohan: "Isn't that a bad practice?"*
 
 **Short answer:** The job is saved in the same transaction as the order.
 
@@ -838,7 +838,7 @@ The team questions its own design. Try to answer each question before you read t
 
 ### Q4. If inventory is now a "module", why not make it a microservice now and save the migration later?
 
-*Asked by Prabhu, arguing the other side to test the idea.*
+*Asked by Arjun, arguing the other side to test the idea.*
 
 **Short answer:** Too early. First make a clear boundary.
 
@@ -856,9 +856,9 @@ Some weeks later, things look calm. This section sets up the next problem.
 
 **Tuesday 14 April 2026, 11:40.**
 
-Drop #2, on Saturday 4 April, went perfectly. It had 150 pairs of Kutch embroidery from a group in Gujarat. There were **150 orders, 0 oversold**, and checkout p95 was 160 ms. Kanchana sent a happy voice message. Shyam has framed the incident report next to the coffee machine.
+Drop #2, on Saturday 4 April, went perfectly. It had 150 pairs of Kutch embroidery from a group in Gujarat. There were **150 orders, 0 oversold**, and checkout p95 was 160 ms. Geeta sent a happy voice message. Rajesh has framed the incident report next to the coffee machine.
 
-Ajay has started a notebook called *Things That Will Bite Us* (problems waiting to happen). Page 1 says "who else can write stock?", underlined twice. Now he reads the capacity numbers that Prabhu asked everyone to record:
+Rohan has started a notebook called *Things That Will Bite Us* (problems waiting to happen). Page 1 says "who else can write stock?", underlined twice. Now he reads the capacity numbers that Arjun asked everyone to record:
 
 ```plaintext
 Drop #2 peak (52 req/s)
@@ -871,11 +871,11 @@ Drop #2 peak (52 req/s)
 
 Each product page view runs **41** queries. One of them is a `COUNT(*)` that reads the whole orders table. That is fine with 14,880 rows. What about a million?
 
-Then Shyam runs in, holding his phone high.
+Then Rajesh runs in, holding his phone high.
 
-> **Shyam:** "**Yuvan Malhotra.** The cricketer. Nine million followers. He wants a signature collection with us, 2,000 pairs. He will announce it on his channel the night before. We launch in **six weeks**, on the day of the league final. His manager says his last product drop had 'like 40,000 people in the first two minutes'."
+> **Rajesh:** "**Varun.** The cricketer. Nine million followers. He wants a signature collection with us, 2,000 pairs. He will announce it on his channel the night before. We launch in **six weeks**, on the day of the league final. His manager says his last product drop had 'like 40,000 people in the first two minutes'."
 
-Ajay quietly opens a calculator and writes on page 2 of the notebook:
+Rohan quietly opens a calculator and writes on page 2 of the notebook:
 
 ```plaintext
 40,000 shoppers at once, refreshing about every 10 s      ->  about 4,000 req/s   (77x drop #2)
@@ -885,13 +885,13 @@ First page loads: 40,000 x 2.4 MB in about 2 minutes      ->  96 GB, about 6.4 G
                   (check your VM size's network limit; example small sizes are 1-2 Gbit/s)
 ```
 
-Prabhu has read it too. He is already putting on his headphones.
+Arjun has read it too. He is already putting on his headphones.
 
-> **Prabhu:** "Janaki. Cancel your other plans. We need a CDN (servers near users that deliver files) and a cache. We need read replicas (copies for reading). And I need someone to tell me why the product page runs forty-one queries."
+> **Arjun:** "Meera. Cancel your other plans. We need a CDN (servers near users that deliver files) and a cache. We need read replicas (copies for reading). And I need someone to tell me why the product page runs forty-one queries."
 >
-> **Janaki** *(from across the room, not looking up)*: "It's forty-**three** on mobile."
+> **Meera** *(from across the room, not looking up)*: "It's forty-**three** on mobile."
 
-Bhavani's phone buzzes. It is a meeting invite: **"Yuvan Drop: Capacity Review, Day 1 of 42."**
+Kiran's phone buzzes. It is a meeting invite: **"Varun Drop: Capacity Review, Day 1 of 42."**
 
 **→ Next: [Chapter 2 · The Replica Remembers](#sc-s1-c2)**
 
@@ -899,7 +899,7 @@ Bhavani's phone buzzes. It is a meeting invite: **"Yuvan Drop: Capacity Review, 
 
 This section shows the sums behind the story. You'll see where the real traffic limit comes from.
 
-**1. Janaki's wrong estimate:** 16 ÷ 0.06 = **266.7 req/s**. This assumes every request takes 60 ms.
+**1. Meera's wrong estimate:** 16 ÷ 0.06 = **266.7 req/s**. This assumes every request takes 60 ms.
 
 **2. Little's law** (L = λW)
 
@@ -1130,7 +1130,7 @@ Pages: 20 × 0.05 = 1.0 slot. Checkouts: 4 × 1.2 = 4.8 slots. Total 5.8 of 8 = 
 
 ## What next?
 
-- **Next:** [Chapter 2 · The Replica Remembers](#sc-s1-c2): Yuvan's drop, and new problems at a bigger size.
+- **Next:** [Chapter 2 · The Replica Remembers](#sc-s1-c2): Varun's drop, and new problems at a bigger size.
 - **Deep dive:**
   - [The SKIP LOCKED worker and who blocks whom in PostgreSQL](#db-concurrency/h-9-postgresql-who-blocks-whom-and-a-skip-locked-worker)
   - [Reserve → pay → confirm at hyperscale](#sd-case-flash-sale/h-deep-dive-4-payment-expiry-and-the-reserve-pay-confirm-saga)

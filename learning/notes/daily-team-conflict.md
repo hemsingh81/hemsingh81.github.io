@@ -20,7 +20,7 @@ After reading this page, you'll be able to:
 
 Conflict (disagreement) in a team is normal and often useful: it means people care. As a leader, your job is to keep it about **the problem, not the people**. Help everyone feel heard, and reach a clear decision. You can handle most conflicts in five steps: **pause, listen, find the shared goal, agree options, confirm the decision.**
 
-Tuesday, 11:20. A pull request thread (a code review chat) has 34 comments. Divya: "it's four times faster, read the benchmark." Arjun, in capital letters: "NOBODY ELSE CAN MAINTAIN THIS." Your next message decides if this becomes a design talk or a long fight.
+Tuesday, 11:20. A pull request thread (a code review chat) has 34 comments. Anjali: "it's four times faster, read the benchmark." Arjun, in capital letters: "NOBODY ELSE CAN MAINTAIN THIS." Your next message decides if this becomes a design talk or a long fight.
 
 ## Words you need
 
@@ -72,12 +72,12 @@ flowchart TB
 | Step | What you say or do |
 |---|---|
 | 1. Pause | In the thread: "You both have a point. Let's talk at 3 pm, 20 minutes." |
-| 2. Listen | Separately. Divya: "Pricing is checkout's slowest call." Arjun: "If it breaks at 2 a.m., only Divya can fix it." |
+| 2. Listen | Separately. Anjali: "Pricing is checkout's slowest call." Arjun: "If it breaks at 2 a.m., only Anjali can fix it." |
 | 3. Shared goal | "We both want pricing fast **and** fixable by whoever is on call." |
 | 4. Options | Clever version plus tests; simple loop with a cache one level up; simple now, optimise later if needed. |
-| 5. Decide | "Divya's version, with tests Arjun reviews. Done Friday; review in a month." |
+| 5. Decide | "Anjali's version, with tests Arjun reviews. Done Friday; review in a month." |
 
-Nobody "won". Divya keeps her faster code. Arjun gets what he really wanted: code that others can support.
+Nobody "won". Anjali keeps her faster code. Arjun gets what he really wanted: code that others can support.
 
 > **Limit:** the method expects honest intentions. Bullying, harassment or unfair treatment is not a disagreement to mediate. Write down what you saw and use your HR process. Also, a ten-minute argument about a name just needs a decision.
 
@@ -284,7 +284,7 @@ This wins for one moment, but Arjun feels ignored. The team learns that it is no
 4. **Find the shared goal:**
    > "We both want this to stay fast at peak. Let's check it with numbers rather than opinions."
 5. **Agree the next step:**
-   > "Arjun, could you and Divya run a quick load test on that path by Thursday? If it's a problem, caching the code list is an easy fix, and I'd value your design for it."
+   > "Arjun, could you and Anjali run a quick load test on that path by Thursday? If it's a problem, caching the code list is an easy fix, and I'd value your design for it."
 
 **What happened next (a typical result):** the test shows that load is fine today, but there will be a problem at three times the volume. Arjun designs the caching. He becomes one of the design's strongest supporters, because he helped to make it.
 

@@ -61,15 +61,15 @@ This section starts with a complaint about timing. The investigation shows that 
 
 ### Year 3, month 3: the email with microseconds in it
 
-It's 09:12 on a Thursday. Hrishikesh is drinking coffee when his laptop makes a sound. The email from Sudha has two screenshots and one line on top.
+It's 09:12 on a Thursday. Vikram is drinking coffee when his laptop makes a sound. The email from Rekha has two screenshots and one line on top.
 
-He zooms into the times and counts the digits after the decimal point. Then he puts the cup down. The customer is right about something. Hrishikesh does not yet know what.
+He zooms into the times and counts the digits after the decimal point. Then he puts the cup down. The customer is right about something. Vikram does not yet know what.
 
 ApexWealth launched two months ago, and trading volume has grown three times since then. The **internal crossing engine** matches customers' small orders against each other. These are fractional orders (part of a share) and odd-lot orders (fewer than 100 shares).
 
 Each trade is at, or better than, the national best bid and offer (the best public prices). The engine now handles about 40% of retail (ordinary customer) orders.
 
-On a Thursday morning, **Sudha Kelkar** forwards an email to **Hrishikesh Apte** with one line on top: "Is he right?"
+On a Thursday morning, **Rekha** forwards an email to **Vikram** with one line on top: "Is he right?"
 
 The customer is an active trader who sells odd lots. He attached two screenshots from the order history in the app. The app shows acknowledgement times (when the system confirmed the order) to the microsecond:
 
@@ -84,7 +84,7 @@ His order was first by 22 microseconds, at the same price. Under price-time prio
 
 ### What the investigation found
 
-An engineer on Hrishikesh's team wrote the crossing engine, **CrossEngine v1**, in the months before launch. On paper it was a reasonable design. A pool of worker threads each picked up the next new order.
+An engineer on Vikram's team wrote the crossing engine, **CrossEngine v1**, in the months before launch. On paper it was a reasonable design. A pool of worker threads each picked up the next new order.
 
 There was a **lock on each price level** and another lock on the order-ID map. So orders at different prices could be handled at the same time. Its unit tests ran each test case on one thread, and there it worked perfectly.
 
@@ -111,7 +111,7 @@ sequenceDiagram
 
 *The order in the queue was the order in which threads got the locks. It was not the order in which customers arrived. No single line of code was wrong. The design had no single place that decided the arrival order.*
 
-Hrishikesh's team compared gateway acknowledgement times with queue positions in the logs. In the last month they found **1,212 priority inversions**. A priority inversion is an order placed behind a later order at the same price.
+Vikram's team compared gateway acknowledgement times with queue positions in the logs. In the last month they found **1,212 priority inversions**. A priority inversion is an order placed behind a later order at the same price.
 
 Most cost the customer nothing, because both orders filled within milliseconds. **Thirty-eight** lost a fill completely, like the one in the email.
 
@@ -148,7 +148,7 @@ pie title Where the 40 ms p99 went, CrossEngine v1, illustrative breakdown
 
 A customer had a **sell stop at $40.00**. It fired about 1.8 seconds later from the cached $39.98. By then the market was at $40.60.
 
-The order sold at $40.05 into an internal book with few buyers. This is the second complaint on Sudha's desk.
+The order sold at $40.05 into an internal book with few buyers. This is the second complaint on Rekha's desk.
 
 ```mermaid
 timeline
@@ -170,11 +170,11 @@ timeline
 
 ### The review
 
-**Damodar Pai** explains the risk: "If we can't replay a day, we can't prove our fairness. We can't show a regulator or a customer that we were fair on that day." **Sudha** confirms that ApexWealth will review all 38 lost fills.
+**Prakash** explains the risk: "If we can't replay a day, we can't prove our fairness. We can't show a regulator or a customer that we were fair on that day." **Rekha** confirms that ApexWealth will review all 38 lost fills.
 
-It will pay the customer where the customer was harmed. **Vishwanath Kamat** asks the one question that matters to him: "Can we be fast *and* fair?" Hrishikesh explains what the engineer who wrote v1 built. It was exactly what the request asked for: parallel and fast.
+It will pay the customer where the customer was harmed. **Rajesh** asks the one question that matters to him: "Can we be fast *and* fair?" Vikram explains what the engineer who wrote v1 built. It was exactly what the request asked for: parallel and fast.
 
-Nobody, including Hrishikesh, had written "deterministic (same input, same result) and replayable" in that request.
+Nobody, including Vikram, had written "deterministic (same input, same result) and replayable" in that request.
 
 **You** write the design rules for CrossEngine v2 on one slide:
 
@@ -1375,7 +1375,7 @@ CrossEngine v2's CI (the automatic build and test system) also runs a **priority
 
 A record is missing from the archived journal. The cause may be a lost file, a bad copy or a half-finished write. Production built its book from the inputs it received, so trading may have been fine.
 
-But this file cannot **prove** the day. Get the standby's copy of the journal, which received every input before matching, and replay that. If both copies are damaged, it is an incident for Sudha as well as for engineering.
+But this file cannot **prove** the day. Get the standby's copy of the journal, which received every input before matching, and replay that. If both copies are damaged, it is an incident for Rekha as well as for engineering.
 
 </details>
 

@@ -36,7 +36,7 @@
           ${d.sign("many", 320, 96, "9,000 shops", { size: 28 })}
           ${d.g("tag", 170, 366, `<path d="M-84 -20H76a8 8 0 0 1 8 8V12a8 8 0 0 1 -8 8H-84l-18 -20z" fill="#ffd54a"/>${d.text(-4, 7, "2 seconds. Who?", { size: 19, w: 800 })}`, { c: "h" })}`,
         lines: [
-          { say: "Mrinalini's software prints the bills in nine thousand shops.", cap: "Mrinalini's software prints the bills in 9,000 shops.", gap: 0.4, do: (s) => { s.show("many"); s.cam(230, 210, 1.25); } },
+          { say: "Emma's software prints the bills in nine thousand shops.", cap: "Emma's software prints the bills in 9,000 shops.", gap: 0.4, do: (s) => { s.show("many"); s.cam(230, 210, 1.25); } },
           { by: "mrinalini", say: "We let others add small parts, called plug-ins. A shopkeeper's nephew wrote the lemon.", gap: 0.5, do: (s) => { s.hide("many"); s.cam(300, 240, 1.15); s.show("onbill"); } },
           { by: "nachiket", say: "Let's make everything a plug-in. Even the total!", gap: 0.7, do: (s) => s.look("nachiket", 1.35) },
           { say: "She presses the button. One second. Two. Then the total appears.", gap: 0.5, do: (s) => { s.hide("onbill", "ready"); s.show("wait"); s.cam(380, 240, 1.45); setTimeout(() => { s.hide("wait"); s.show("ready"); }, 2600); } },

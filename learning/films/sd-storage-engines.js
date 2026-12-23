@@ -3,7 +3,7 @@ LabFilm.kit("sd-storage-engines", `
 @title 🥛 🌶️ ❓
 - Do you keep milk, spices and today's orders in one cupboard? {hop 1 2}
 @stall
-r: Anushka posted a short video, and a flood of likes came in. {sign ❤️❤️❤️}
+r: Priya posted a short video, and a flood of likes came in. {sign ❤️❤️❤️}
 r: Three minutes later, nobody could pay in our shop. {sign Paying doesn't work!}
 j: Likes stop the payments? They're two different things!
 r: Yes. But they lived in the same database.

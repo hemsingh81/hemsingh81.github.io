@@ -1,8 +1,8 @@
 /* The film of Chapter 9 of the AI Chronicles: the student who pleased everyone */
 (() => {
   const T = window.LabFilm.people({
-    badri: ["m20", "Badri, a farmer", { style: "short", hair: "#1f1b1a", moustache: "#1f1b1a", cloth: "#e7e2d6", trim: "#b9a88a", skin: "#a96b3d" }],
-    sarju: ["m22", "Sarju, his brother", { style: "short", hair: "#1f1b1a", moustache: "#1f1b1a", cloth: "#d9c9a0", trim: "#8a5b3f", skin: "#a96b3d" }] });
+    badri: ["m20", "Sonu, a farmer", { style: "short", hair: "#1f1b1a", moustache: "#1f1b1a", cloth: "#e7e2d6", trim: "#b9a88a", skin: "#a96b3d" }],
+    sarju: ["m22", "Babu, his brother", { style: "short", hair: "#1f1b1a", moustache: "#1f1b1a", cloth: "#d9c9a0", trim: "#8a5b3f", skin: "#a96b3d" }] });
   const room = (d) => d.room("#e3ebe6", "#b9c9bf");
   const turban = (svg, col, line) => svg.replace('<g class="smile">', `<path d="M-37 -84C-46 -136 46 -136 37 -84C18 -97 -18 -97 -37 -84Z" fill="${col}"/><path d="M-32 -102Q0 -124 30 -104M-24 -94Q6 -112 34 -92" stroke="${line}" stroke-width="3" fill="none"/><g class="smile">`);
   const badri = (d, x, y, s) => turban(d.who("badri", x, y, s), "#3b6ea5", "#22456b");
@@ -33,12 +33,12 @@
           ${d.bubble("today", 210, 180, "Today?", { fill: "#fff" })}${d.bubble("wait", 430, 180, "Wait?", { fill: "#fff" })}
           ${d.g("split", 320, 330, `<path d="M0 -100V70" stroke="#4a2c17" stroke-width="5" stroke-dasharray="12 10"/>`, { c: "h" })}`,
         lines: [
-          { say: "Badri and Sarju are brothers. They share one field, and one bag of seed.", do: (s) => { s.cam(320, 250, 1.12); s.move("seed", 0, -4, 1.18); } },
+          { say: "Sonu and Babu are brothers. They share one field, and one bag of seed.", do: (s) => { s.cam(320, 250, 1.12); s.move("seed", 0, -4, 1.18); } },
           { by: "badri", say: "I'll sow today, before the rain. Right?", do: (s) => { s.show("today"); s.cam(210, 210, 1.3); } },
-          { by: "saarthi", say: "You are absolutely right, Badri!", do: (s) => { s.hide("today"); s.show("saarthi", "b1"); s.cam(210, 190, 1.25); } },
+          { by: "saarthi", say: "You are absolutely right, Sonu!", do: (s) => { s.hide("today"); s.show("saarthi", "b1"); s.cam(210, 190, 1.25); } },
           { by: "sarju", say: "I think we should wait for the second rain. Right?", do: (s) => { s.hide("saarthi", "b1"); s.show("wait"); s.cam(430, 210, 1.3); } },
-          { by: "saarthi", say: "You are absolutely right, Sarju!", gap: 0.8, do: (s) => { s.hide("wait"); s.move("saarthi", 800, 0); s.show("saarthi", "b2"); s.cam(430, 190, 1.25); } },
-          { say: "Badri sows his half, and the seed dries. Now the brothers don't talk.", gap: 0.8, do: (s) => { s.cam(); s.hide("saarthi", "b2", "seed"); s.show("pale", "split"); s.move("badri", -18, 0); s.move("sarju", 18, 0); s.move("ph1", -20, 0); s.move("ph2", 20, 0); } },
+          { by: "saarthi", say: "You are absolutely right, Babu!", gap: 0.8, do: (s) => { s.hide("wait"); s.move("saarthi", 800, 0); s.show("saarthi", "b2"); s.cam(430, 190, 1.25); } },
+          { say: "Sonu sows his half, and the seed dries. Now the brothers don't talk.", gap: 0.8, do: (s) => { s.cam(); s.hide("saarthi", "b2", "seed"); s.show("pale", "split"); s.move("badri", -18, 0); s.move("sarju", 18, 0); s.move("ph1", -20, 0); s.move("ph2", 20, 0); } },
         ] },
       { name: "The puzzle", draw: (d) => `${room(d)}${d.text(250, 70, "The new model", { size: 36, w: 800, fill: "#1f3a4d" })}
           ${d.num("thumb", 130, 210, "91%", "👍 thumbs up", { c: "h" })}
@@ -61,7 +61,7 @@
         lines: [
           { by: "sahadev", say: "Maybe the rain tool gave them two different forecasts?", do: (s) => { s.show("rain"); s.cam(200, 200, 1.35); } },
           { by: "madhavan", say: "No. Think. What did we reward?", gap: 0.9, do: (s) => { s.hide("rain"); s.look("madhavan", 1.45); } },
-          { by: "sahadev", say: "A happy face. I gave Balram a laddoo for my shirt!", gap: 0.8, do: (s) => { s.cam(180, 260, 1.5); s.move("one", 0, -6, 1.6); } },
+          { by: "sahadev", say: "A happy face. I gave Suresh a laddoo for my shirt!", gap: 0.8, do: (s) => { s.cam(180, 260, 1.5); s.move("one", 0, -6, 1.6); } },
           { by: "madhavan", say: "Then where is the old model?", gap: 0.8, do: (s) => s.cam(470, 210, 1.35) },
           { by: "kamlesh", say: "I deleted it on Friday. To save money. I was so proud.", gap: 0.9, do: (s) => { s.show("shelf"); s.cam(500, 180, 1.35); } },
         ] },

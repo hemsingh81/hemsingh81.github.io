@@ -28,7 +28,7 @@
           ${d.g("env", 0, 0, [0, 1, 2, 3, 4, 5].map((k) => `<g transform="translate(${210 + k * 44} 360)"><rect x="-19" y="-13" width="38" height="26" rx="3" fill="#fff"/><path d="M-19 -13L0 3L19 -13" fill="none" stroke="#9fb3c4" stroke-width="2.5"/></g>`).join(""))}
           ${plan(d, "plan", 322, 206)}${saddle(d, "sad", 320, 312, 1.1, "h")}`,
         lines: [
-          { say: "The Monday before, Nachiket is alone in the office. Six clients visit him.", gap: 0.4, do: (s) => s.look("nachiket", 1.15) },
+          { say: "The Monday before, Rohan is alone in the office. Six clients visit him.", gap: 0.4, do: (s) => s.look("nachiket", 1.15) },
           { say: "He draws something beautiful for the first one, a river office.", gap: 0.5, do: (s) => { s.cam(380, 210, 1.2); s.show("plan"); } },
           { say: "Then comes a man who rents horses for weddings.", gap: 0.4, do: (s) => { s.hide("plan", "env"); s.show("sad"); s.look("owner", 1.25); } },
           { by: "nachiket", say: "What a saddle! Which horse wears it?", gap: 0.6, do: (s) => s.cam(330, 290, 1.4) },
@@ -65,9 +65,9 @@
         ] },
       { name: "You decide", draw: (d) => d.stopwatch(19, 14, "Saturday 19:14, five more drawings out"),
         lines: [
-          { say: "Now you. The other five clients trust their drawings. What does Nachiket do?", gap: 0.2, ask: [
+          { say: "Now you. The other five clients trust their drawings. What does Rohan do?", gap: 0.2, ask: [
             { l: "A", t: "Repair the stable first, and correct the other drawings when somebody complains" },
-            { l: "B", t: "Ask Gargi to choose all six shapes tonight, because she has seen more systems" },
+            { l: "B", t: "Ask Sunita to choose all six shapes tonight, because she has seen more systems" },
             { l: "C", t: "Call all six drawings back now. Then collect the facts, and compare three ideas for each" }] },
           { best: "C", say: "", gap: 0.7, answers: {
             A: "It's polite, and each time too late. A client who trusts you complains last. C is better: call now, before they build.",
@@ -84,7 +84,7 @@
         lines: [
           { by: "owner", say: "My grandfather bought this saddle first. Then he looked for a horse.", gap: 0.5, do: (s) => { s.move("sadg", -262, -14, 1.7); } },
           { by: "owner", say: "We've been looking for forty-one years.", cap: "We've been looking for 41 years.", gap: 0.9, do: (s) => { s.move("sadg", 0, 0, 1); s.show("yrs"); } },
-          { say: "Nachiket did the same. He had the drawing first, and then looked for reasons.", gap: 0.5, do: (s) => { s.hide("yrs"); s.show("plan", "frame"); } },
+          { say: "Rohan did the same. He had the drawing first, and then looked for reasons.", gap: 0.5, do: (s) => { s.hide("yrs"); s.show("plan", "frame"); } },
           { say: "First measure the horse. Then buy the saddle.", gap: 1.1, do: (s) => { s.show("rule"); } },
         ] },
       { name: "The repair", draw: (d) => d.system({ lake: [1, 1, "Lake Road"], town: [2.5, 1, "Old Town"], third: [4, 1, "Stable 3"], l1: [1, 2.3, "Own list"], l2: [2.5, 2.3, "Own list"], l3: [4, 2.3, "Own list"], one: [2.5, 2.7, "One list", "📋", { fill: "#ffd54a", c: "h" }] }, ["lake>l1", "town>l2", "third>l3", "lake>one", "town>one", "third>one"], `

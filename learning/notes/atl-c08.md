@@ -81,13 +81,13 @@ Most fights about events are fights about words. So here they are.
 
 *Dak* means post. In the old days, a dak runner carried letters through the forest, with a small bell on his stick. When people heard the bell, they knew that the post was coming.
 
-Narottam Solanki, head of operations, is on a video call. On the screen is a clockmaker in Jabalpur, in his shop, between a hundred clocks. On his table stands a parcel.
+John, head of operations, is on a video call. On the screen is a clockmaker in Jabalpur, in his shop, between a hundred clocks. On his table stands a parcel.
 
 The parcel says: *"KUKDOO-KOO!"*
 
 "Every ten minutes," says the clockmaker. He looks like a man who hasn't slept since Monday. "It's an alarm clock. A rooster. It's for a girl who starts her first job, on the early shift. I closed the box, and the tape sits on the wrong button."
 
-"Can't you open it?" asks Tukaram.
+"Can't you open it?" asks Suresh.
 
 The clockmaker turns the parcel. On it is a big yellow label: *DAK EXPRESS. SEALED. PLEASE DO NOT OPEN.*
 
@@ -97,13 +97,13 @@ He ordered the pickup on Monday at 16:20. Then his phone rang. *We have your ord
 
 "The parcel heard everything from you," he says. "And I heard everything from the parcel."
 
-Narottam closes his eyes for a moment. "All my screens are green," he says to Gargi. "I've got six services, and each one says that it has done its work. And it's true! They *have*."
+John closes his eyes for a moment. "All my screens are green," he says to Sunita. "I've got six services, and each one says that it has done its work. And it's true! They *have*."
 
-"Then who does the work that nobody has?" asks Gargi.
+"Then who does the work that nobody has?" asks Sunita.
 
 He opens his mouth, and the parcel answers for him.
 
-Lopamudra asks for the numbers.
+Nisha asks for the numbers.
 
 | Metric | Value |
 |---|---|
@@ -115,7 +115,7 @@ Lopamudra asks for the numbers.
 | Promise to customers | A courier comes within one working day |
 | This parcel | 14 texts, 0 couriers, 5 days |
 
-Maitreyi writes four sentences on the back of a delivery form.
+Shweta writes four sentences on the back of a delivery form.
 
 | When... | the system must... | measured by... |
 |---|---|---|
@@ -124,9 +124,9 @@ Maitreyi writes four sentences on the back of a delivery form.
 | the Messages service is down for two hours | still collect and deliver | 0 parcels late because of it |
 | a customer asks "where is it?" | show the whole journey on one page | an answer in 10 seconds |
 
-"The first one is strange," says Nachiket. "The others are about something that happens. This one is about something that *doesn't*."
+"The first one is strange," says Rohan. "The others are about something that happens. This one is about something that *doesn't*."
 
-"Yes," says Maitreyi. "Underline it."
+"Yes," says Shweta. "Underline it."
 
 **Your guess.** The payment was taken, the label was printed, and no courier was ever sent. Why does nobody at Dak Express know?
 
@@ -284,7 +284,7 @@ Two things went wrong on the same day. One of them was loud.
 | 17:30 | The phone partner is fast again. By now, 2,300 customers have got repeated texts |
 | Tuesday | The help desk answers 640 calls about the texts. Nobody calls about pickups yet |
 | Wednesday | The Messages team repairs its time limit. Everybody is relieved |
-| Saturday 11:30 | The clockmaker reaches Narottam himself |
+| Saturday 11:30 | The clockmaker reaches John himself |
 
 ### The war room
 
@@ -293,22 +293,22 @@ They sit at a packing table. The video call stays open, because nobody dares to 
 ```plaintext
 #parcel-7731                                          Saturday
 
-narottam    15:20  Orders: green. Payments: green. Pickup: green
-tukaram     15:21  who gets a call when a parcel isn't collected?
-narottam    15:21  the customer calls us
-tukaram     15:22  so the customer is the alarm
-dhananjay   15:24  14 texts. I'd like to see the price of that
-nachiket    15:26  the texts are the fault! something runs in a circle
-nachiket    15:26  stop the circle, and the pickup comes back
-lopamudra   15:29  why would it? texts don't send couriers
-maitreyi    15:31  is it one parcel, or is it one parcel that crows?
-narottam    15:31  ...
-maitreyi    15:32  the others may be quiet
-gargi       15:35  what did Pickup say about 7731?
-narottam    15:41  nothing. no entry. no error. it has never heard of it
-gargi       15:42  and who would be surprised by that?
+john        15:20  Orders: green. Payments: green. Pickup: green
+suresh      15:21  who gets a call when a parcel isn't collected?
+john        15:21  the customer calls us
+suresh      15:22  so the customer is the alarm
+manoj       15:24  14 texts. I'd like to see the price of that
+rohan       15:26  the texts are the fault! something runs in a circle
+rohan       15:26  stop the circle, and the pickup comes back
+nisha       15:29  why would it? texts don't send couriers
+shweta      15:31  is it one parcel, or is it one parcel that crows?
+john        15:31  ...
+shweta      15:32  the others may be quiet
+sunita      15:35  what did Pickup say about 7731?
+john        15:41  nothing. no entry. no error. it has never heard of it
+sunita      15:42  and who would be surprised by that?
 clockmaker  15:43  KUKDOO-KOO (sorry)
-narottam    15:44  only him
+john        15:44  only him
 ```
 
 ### You decide
@@ -356,7 +356,7 @@ GROUP  BY event ORDER BY min(happened_at);
 | LabelPrinted | 1 | 3 | 3 |
 | InvoiceReady | 1 | 2 | 2 |
 
-"That's 5 + 4 + 3 + 2 = 14," says Dhananjay. "The events happened once. The *deliveries* happened many times."
+"That's 5 + 4 + 3 + 2 = 14," says Manoj. "The events happened once. The *deliveries* happened many times."
 
 Why? Messages holds each event under a lock for 60 seconds. On Monday, a text often took 70. So the lock ended, the broker gave the event out again, and the next copy sent another text. It stopped only when one copy was quick enough.
 
@@ -397,11 +397,11 @@ WHERE  p.event = 'PaymentTaken'
 GROUP  BY p.service;
 ```
 
-One row comes back: `gift, 62`. "Sixty-two," says Narottam. "And only one of them had a rooster."
+One row comes back: `gift, 62`. "Sixty-two," says John. "And only one of them had a rooster."
 
 ### Step 4 · Walk from desk to desk
 
-Lopamudra takes her name tags and asks each team the same question: *whose job is it that a paid parcel gets collected?*
+Nisha takes her name tags and asks each team the same question: *whose job is it that a paid parcel gets collected?*
 
 | Team | Answer |
 |---|---|
@@ -415,9 +415,9 @@ Every answer is right. She comes back with one name tag left over. On it, she ha
 
 ### Red herring: "The 14 messages are the real trouble"
 
-It looks convincing. Both faults were on Monday afternoon, on the same parcel. Nachiket believes that a circle of events kept the services so busy that Pickup missed its turn. It has happened in other systems.
+It looks convincing. Both faults were on Monday afternoon, on the same parcel. Rohan believes that a circle of events kept the services so busy that Pickup missed its turn. It has happened in other systems.
 
-So Maitreyi compares two groups. The first is the 2,300 customers with repeated texts. Of their parcels, 2,299 were collected on time. The one that wasn't is the clockmaker's. The second is the 62 gifts. Of those senders, 61 got a normal number of texts.
+So Shweta compares two groups. The first is the 2,300 customers with repeated texts. Of their parcels, 2,299 were collected on time. The one that wasn't is the clockmaker's. The second is the 62 gifts. Of those senders, 61 got a normal number of texts.
 
 If repeats stopped pickups, thousands of parcels would still be standing around. And 61 parcels are missing a pickup without any repeats. **Ruled out.** They're two separate faults that met in one shop. The repeats are real, and they'll be repaired too. But they only got the attention, because they rang.
 
@@ -427,20 +427,20 @@ If repeats stopped pickups, thousands of parcels would still be standing around.
 
 - The new word "gift" and the old filter didn't fit together. That was the *trigger*. Next time it'll be something else.
 - Each service watched its own work: errors, waiting messages, dead letters. All of that is about things that *arrived*.
-- The plan "first payment, then pickup, then delivery" stood in no code and on no screen. It lived in Narottam's head.
+- The plan "first payment, then pickup, then delivery" stood in no code and on no screen. It lived in John's head.
 - So the first one to notice was a customer, after five days.
 
 Martin Fowler has described this danger: events make it easy to separate services, and then you lose sight of the larger flow. Nobody here was careless. Every team kept its promise. **The promise between the teams had no owner.**
 
 The old dak runner had a bell. But a bell only tells you that the post is coming. It can't tell you that the runner never left.
 
-So Narottam writes rule 5 under the other four: *each journey that must reach an end has one owner.* The owner knows what comes next, and until when.
+So John writes rule 5 under the other four: *each journey that must reach an end has one owner.* The owner knows what comes next, and until when.
 
 ## 5 · The better shape
 
-"So we need a rooster," says Narottam. "One that crows when *nothing* happens."
+"So we need a rooster," says John. "One that crows when *nothing* happens."
 
-It's meant as a joke. Gargi writes it down.
+It's meant as a joke. Sunita writes it down.
 
 ### Phase A · Stop the pain
 
@@ -590,9 +590,9 @@ Four more holes are known in every event-driven system. Each has a short answer,
 | An event fails again and again | A dead-letter queue with an owner, an alert and a button "try again" |
 | A producer changes the form of an event | Only add fields; keep a list of event types and test each listener against it, see [schemas](#messaging-schemas) |
 
-> **Wait, why this?** Nachiket asks: *"If the conductor is so good, why don't all services obey it? Then we'd see everything!"*
+> **Wait, why this?** Rohan asks: *"If the conductor is so good, why don't all services obey it? Then we'd see everything!"*
 >
-> **Reasons and costs** (Lopamudra, with a name tag on each finger):
+> **Reasons and costs** (Nisha, with a name tag on each finger):
 > - Then Journey would know texts, maps and statistics. Every team would have to ask the Journey team for every small change.
 > - If the conductor stops, everything stops. So it should conduct as little as possible.
 > - *When a conductor for everything is better:* in a strict process with ten steps, money and an audit, where each step must be proved.
@@ -643,7 +643,7 @@ These are the numbers after six more weeks.
 And what got worse?
 
 - **The first night was loud.** The rooster crowed 480 times. The deadline had counted the hours of the night, when no courier works. Now it counts working hours.
-- **Journey is a new important box.** Once, it was down for 20 minutes. No parcel was lost, but no new pickup was planned either. It now runs in two copies, and Tukaram has a phone number for it.
+- **Journey is a new important box.** Once, it was down for 20 minutes. No parcel was lost, but no new pickup was planned either. It now runs in two copies, and Suresh has a phone number for it.
 - **The inbox tables grow** by about a million rows a day. A job deletes rows after 14 days. No event may be repeated later than that.
 - **New steps need the Journey team.** That's the price for a plan that you can read.
 
@@ -707,15 +707,15 @@ After that, "TicketSold" can go out as an event, for the receipt and the statist
 
 A parcel stands on the big table. Nobody touches it, because it's ticking. On the label it says: *From a clock shop in Jabalpur. This one has a switch.*
 
-Inside is a plastic rooster, green and orange. Tukaram puts it on top of the "it depends" jar, where it looks very important.
+Inside is a plastic rooster, green and orange. Suresh puts it on top of the "it depends" jar, where it looks very important.
 
-"So what do I write?" asks Lopamudra, with the pencil over the Atlas. "Conductor or no conductor?"
+"So what do I write?" asks Nisha, with the pencil over the Atlas. "Conductor or no conductor?"
 
-"It depends," says Dhananjay.
+"It depends," says Manoj.
 
-*Kukdoo-koo*, says the rooster. Tukaram has his finger on the button.
+*Kukdoo-koo*, says the rooster. Suresh has his finger on the button.
 
-"I wasn't finished," says Dhananjay, with dignity. "It depends on the price of silence. If a step is missing and it's only a pity, let them listen freely. If a step is missing and somebody stands in a shop for five days, then pay for a conductor and a clock. And if the user needs the answer now, don't send an event at all. Ask."
+"I wasn't finished," says Manoj, with dignity. "It depends on the price of silence. If a step is missing and it's only a pity, let them listen freely. If a step is missing and somebody stands in a shop for five days, then pay for a conductor and a clock. And if the user needs the answer now, don't send an event at all. Ask."
 
 Nobody asks him for a rupee.
 
@@ -725,9 +725,9 @@ The new page shows a row of dancers, and beside them a small person with a clock
 - *A repeat is normal. Be ready for it.*
 - *Somebody must notice the silence.*
 
-Narottam has sent a photo as well. It's from a girl in Bhopal, at 05:10 in the morning, in a new work jacket. In her hand there's a rooster. She was on time every day this month.
+John has sent a photo as well. It's from a girl in Bhopal, at 05:10 in the morning, in a new work jacket. In her hand there's a rooster. She was on time every day this month.
 
-Then the phone rings. This time it's Gargi who takes it. She holds it a little away from her ear, and everybody can hear it: wind, laughter, and thousands of people shouting.
+Then the phone rings. This time it's Sunita who takes it. She holds it a little away from her ear, and everybody can hear it: wind, laughter, and thousands of people shouting.
 
 "Where are you calling from?" she asks.
 

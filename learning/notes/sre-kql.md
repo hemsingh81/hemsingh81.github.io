@@ -72,7 +72,7 @@ This story is a live outage that you solve with queries. Notice how each answer 
 
 One of PulsePay's largest merchants sells festival tickets. Its biggest sale of the year opens at 03:00 UK time. This time suits customers in Asia, where it is mid-morning.
 
-The merchant told PulsePay two weeks before. Ninad Sapre added more capacity to the `checkout-api` and `payments-svc` node pools (groups of servers) in advance. Sayali Jog put the sale on the on-call calendar.
+The merchant told PulsePay two weeks before. Manoj added more capacity to the `checkout-api` and `payments-svc` node pools (groups of servers) in advance. Kiran put the sale on the on-call calendar.
 
 Nobody connected this with a quiet change from the evening before. At 23:30 on Friday, the fraud team released **`fraud-svc` 2.14.0**. One change was in how it loads fraud rules for each merchant.
 
@@ -84,7 +84,7 @@ A fraud-team engineer watched it for the full 30 minutes that the runbook (writt
 
 At 02:58 the sale traffic arrived. It was about **six times** the normal Saturday-night rate. Almost all of it was from one large merchant whose rule set has more than 400 rules.
 
-Sayali is awake anyway. She has the merchant's countdown page open on one screen and the on-call board on the other. A mug of tea is getting cold beside the keyboard.
+Kiran is awake anyway. She has the merchant's countdown page open on one screen and the on-call board on the other. A mug of tea is getting cold beside the keyboard.
 
 At 02:59:30 the countdown reaches zero and the merchant's queue page fills. On her second screen, the `fraud-svc` p99 line goes up very steeply. No alert has fired yet. She says, to nobody, "That's not right."
 
@@ -92,11 +92,11 @@ At 02:59:30 the countdown reaches zero and the merchant's queue page fills. On h
 
 At 03:02 the fast-burn alert from [Chapter 5](#sre-burn-rate) fired. The checkout availability SLO (99.9% over 30 days) was using its error budget at more than **14.4 times** the safe rate, over both the 1-hour and 5-minute windows.
 
-**Anjali Wagh**, who was on call, got one page (urgent alert). In month 3 she got 400 Slack alerts a night. Now she gets one or two a week, so she answers this one in 40 seconds.
+**Anjali**, who was on call, got one page (urgent alert). In month 3 she got 400 Slack alerts a night. Now she gets one or two a week, so she answers this one in 40 seconds.
 
 Five months earlier, PulsePay had a 45-minute blackout. Fifteen engineers on a call argued about which service was broken. This time the setup is different, and the difference is mostly KQL.
 
-Anjali opens the on-call board in Grafana. She sees checkout success at 81% and falling, and pages Sayali as the second responder. Sayali opens the saved queries in `law-pulsepay-prod`. You join at 03:07, mostly to watch.
+Anjali opens the on-call board in Grafana. She sees checkout success at 81% and falling, and pages Kiran as the second responder. Kiran opens the saved queries in `law-pulsepay-prod`. You join at 03:07, mostly to watch.
 
 ### 03:05 to 03:16: the funnel
 
@@ -107,7 +107,7 @@ The team ran these steps, query by query. Every query is in the [query library](
 2. **03:08, which dependency?** The query for the slowest dependency per operation ([Query 23](#sre-kql/h-the-query-library)) gives a clear answer. In 93% of slow checkouts, the slowest call is `checkout-api` → `fraud-svc`, and it reaches `checkout-api`'s 2-second timeout.
 3. **03:10, the outer call hides the inner one.** The outer HTTP call to `fraud-svc` *contains* everything that `fraud-svc` does. The leaf-dependency query ([Query 24](#sre-kql/h-the-query-library)) shows where the time really goes: `fraud-svc` → Cosmos DB, with **`429`** (too many requests) result codes and more and more retries.
 4. **03:12, what changed?** The "what changed" query ([Query 26](#sre-kql/h-the-query-library)) compares failures before and after 02:58 and finds the pattern: `AppVersion == "2.14.0"` on `fraud-svc`, `MerchantTier == "enterprise"`. The deployments query ([Query 28](#sre-kql/h-the-query-library)) shows that `fraud-svc` 2.14.0 was released at 23:30.
-5. **03:14, decision.** Sayali acts as incident commander (the leader of the incident; [Chapter 8](#sre-incident-command) defines this role). She asks Ninad to roll `fraud-svc` back to 2.13.4 through the GitOps repository (the Git repository that controls what is deployed). Nobody argues: the proof is on one screen.
+5. **03:14, decision.** Kiran acts as incident commander (the leader of the incident; [Chapter 8](#sre-incident-command) defines this role). She asks Manoj to roll `fraud-svc` back to 2.13.4 through the GitOps repository (the Git repository that controls what is deployed). Nobody argues: the proof is on one screen.
 6. **03:22**, the rollback is complete. **03:27**, both burn-rate windows are back under 1.
 
 ```mermaid
@@ -122,7 +122,7 @@ timeline
     03.08 : Slowest dependency is the call to fraud-svc
     03.10 : Leaf dependencies show Cosmos DB 429s inside fraud-svc
     03.12 : diffpatterns isolates version 2.14.0 and enterprise merchants
-    03.14 : Sayali decides to roll back
+    03.14 : Kiran decides to roll back
     03.22 : Rollback complete
     03.27 : Burn rate back under 1
 ```
@@ -140,9 +140,9 @@ They are canary checks that include load and a review of the Cosmos DB partition
 
 The review also raises two complaints. They shape the second half of this chapter.
 
-**Sharad Gharpure**, the CTO, watched the incident channel from 03:15. "I scrolled Slack for 25 minutes and I couldn't tell whether merchants could take money. I don't want CPU graphs. I want one page that says yes or no, and how much budget we have left this month."
+**Vikram**, the CTO, watched the incident channel from 03:15. "I scrolled Slack for 25 minutes and I couldn't tell whether merchants could take money. I don't want CPU graphs. I want one page that says yes or no, and how much budget we have left this month."
 
-**Chandrakant Mahale**, Head of Operations, has the opposite complaint. "Sayali found it in eleven minutes because Sayali knows KQL. At 3 AM I need Anjali to find it in eleven minutes too, and she shouldn't have to type."
+**Pankaj**, Head of Operations, has the opposite complaint. "Kiran found it in eleven minutes because Kiran knows KQL. At 3 AM I need Anjali to find it in eleven minutes too, and she shouldn't have to type."
 
 **How much did Saturday cost? (illustrative worked example).**
 
@@ -157,7 +157,7 @@ The same 25 minutes on a quiet Tuesday night would cost about a sixth as much. M
 So the month-5 results to deliver are:
 
 1. A **query library** of saved, tested functions that anyone on call can run.
-2. An **exec board** (Azure Workbooks) for Sharad and Vidya Panse: SLO status, error budget, money flowing, incidents.
+2. An **exec board** (Azure Workbooks) for Vikram and Divya: SLO status, error budget, money flowing, incidents.
 3. An **on-call board** (Azure Managed Grafana) for Anjali: burn rates, the failure tree, slowest dependencies and recent changes on one screen.
 
 > **Aha!** Month 5 was not fast because people were clever. It was fast because of three simple decisions made in months 1–4:
@@ -456,7 +456,7 @@ One customer in 67 waited four seconds, and the average hid every one of them.
 - **Very small bins.** The p99 of 20 requests is just the slowest one. On a quiet night, make the bin wider, or show the count next to the percentile.
 - **Mixed operations.** In a p99 over `POST /checkout/pay` and a health probe (a test request) together, the many probe requests control the result. Filter to one operation first.
 
-> **Mini-challenge:** Sharad asks for "this month's p99", and an analyst averages the 30 daily p99 values. What is wrong, and how do you fix it?
+> **Mini-challenge:** Vikram asks for "this month's p99", and an analyst averages the 30 daily p99 values. What is wrong, and how do you fix it?
 >
 > <details><summary>Answer</summary>
 >
@@ -664,7 +664,7 @@ flowchart TD
 
 *Six questions, each answered by one saved query. You stop as soon as you can mitigate (reduce the harm). The root cause can wait for the postmortem (the review after the incident).*
 
-The funnel finds the **mitigation**, not the root cause. At 03:12, Sayali did not need to know *why* Cosmos DB was throttling. She only needed to know that rolling back `fraud-svc` would stop it.
+The funnel finds the **mitigation**, not the root cause. At 03:12, Kiran did not need to know *why* Cosmos DB was throttling. She only needed to know that rolling back `fraud-svc` would stop it.
 
 **In plain English:** the funnel is a fixed order of questions. It goes from "something is wrong" to "roll back this". Each question has a saved query, so nobody has to think up the next step under pressure.
 
@@ -682,7 +682,7 @@ Good doctors do not order every test at once. Where the comparison fails: a doct
 - **Two causes at once.** The failure tree shows two big branches. Split the work: one theory per person, each with a time limit, as [Chapter 8](#sre-incident-command/h-the-four-roles) describes.
 - **The telemetry itself is broken.** If `AppRequests` stops arriving, the funnel shows "no failures". Check how fresh the data is (`max(TimeGenerated)`) before you trust a quiet screen.
 
-> **Mini-challenge:** on payday in month 6, scheme B (a card network) was failing on acquirer 1. Which funnel step gives Mandar the answer, and which query?
+> **Mini-challenge:** on payday in month 6, scheme B (a card network) was failing on acquirer 1. Which funnel step gives Amit the answer, and which query?
 >
 > <details><summary>Answer</summary>
 >
@@ -712,7 +712,7 @@ Here you learn when KQL is the right tool, when it isn't, and what its limits ar
 - **Not as a reason for 100% sampling.** "We need every row or the queries are wrong" is false once you use `sum(ItemCount)`. Keeping everything so that KQL feels complete is how the large trace bill of week 3 happened ([Chapter 2](#sre-otel)).
 - **Not instead of structured telemetry** (data stored in named fields). Forensics built on `parse` over free text break silently when a log format changes. Put fields in `Properties`. Keep `parse` for services that you have not fixed yet.
 - **Not for dashboards that only look impressive.** A wall of 40 KQL tiles that nobody reads costs query time at every refresh. If a tile cannot change a decision, delete it. The exec board in this chapter has six tiles.
-- **Not to prove 99.999%.** You cannot honestly measure five nines from sampled telemetry over 30 days. PulsePay does not need it (Sharad's sales team learned that in [Chapter 4](#sre-slos)). KQL will print `99.9993` with no problem; that does not make it true.
+- **Not to prove 99.999%.** You cannot honestly measure five nines from sampled telemetry over 30 days. PulsePay does not need it (Vikram's sales team learned that in [Chapter 4](#sre-slos)). KQL will print `99.9993` with no problem; that does not make it true.
 - **Not on Basic or Auxiliary tables for live work.** The cheaper table plans charge for each query and support fewer query features (check the current docs for which operators work).
   Moving a table to **Auxiliary / Lake stops its alerts**. This is how PulsePay lost an alert in month 4 ([Chapter 6](#sre-azure-monitor)). The four App tables stay on the **Analytics** plan.
 
@@ -728,7 +728,7 @@ Here you learn when KQL is the right tool, when it isn't, and what its limits ar
 | `percentile()` accuracy | These are estimates, accurate enough for operations. Do not use them for SLA reports in a contract. Those should use checked data that is already summarised. |
 | Sampled data | Counts need `ItemCount`. Head sampling can miss rare events completely. Tail sampling keeps errors and slow traces ([Chapter 2](#sre-otel)). |
 | Cross-resource queries | `workspace("...")` and `app("...")` work, but they are slower and need extra permissions. Prefer one workspace per environment ([Ops baseline](#az-ops-hybrid/h-log-analytics-workspace-design-central-vs-per-team)). |
-| Query cost | Basic and Auxiliary queries are charged by the data they read. Analytics queries still use shared capacity at every dashboard refresh. Aparna Deo reviews the refresh intervals. |
+| Query cost | Basic and Auxiliary queries are charged by the data they read. Analytics queries still use shared capacity at every dashboard refresh. Seema reviews the refresh intervals. |
 
 > **War story:** *The query that created its own bill.* A team correctly moved very detailed traces to the Basic plan. Then they put a dashboard tile on it that ran a 30-day `contains` search every five minutes. Within a month, the query charges were bigger than the savings on ingestion. **Lesson:** tables that are cheap to store are expensive to query often. Put dashboards on Analytics tables or on summarised data.
 
@@ -1438,7 +1438,7 @@ AppRequests
 
 [Chapter 4](#sre-slos) has the full maths; this tile shows the result.
 
-**Worked example (illustrative).** 30 days, 30,000,000 checkouts, 5,400 bad. Budget = 30,000. Used = 5,400 ÷ 30,000 = **18%**, so **82%** is left. Sharad reads one number: 82% left, 12 days into the window.
+**Worked example (illustrative).** 30 days, 30,000,000 checkouts, 5,400 bad. Budget = 30,000. Used = 5,400 ÷ 30,000 = **18%**, so **82%** is left. Vikram reads one number: 82% left, 12 days into the window.
 
 That reading is from the Friday before the sale. Add Saturday's 6,300 bad checkouts from the worked example above. On Monday the tile shows (5,400 + 6,300) ÷ 30,000 = 39% used, **61% left**. The window moves: after 30 days, Saturday drops out of it, and that budget comes back.
 
@@ -1531,7 +1531,7 @@ flowchart LR
   FN --> GF["Azure Managed Grafana<br/>amg-pulsepay on-call board"]
   AMW -->|"PromQL"| GF
   ARG --> GF
-  WB --> Ex["Sharad, Vidya, Chandrakant"]
+  WB --> Ex["Vikram, Divya, Pankaj"]
   GF --> On["Anjali and the on-call rota"]
 ```
 
@@ -1540,7 +1540,7 @@ flowchart LR
 **Why two tools?**
 
 - **Workbooks** are in the Azure portal and use Azure RBAC (role-based access control) directly. They suit reports with settings, which leaders open from a bookmark.
-- **Grafana** suits screens with a lot of detail that refresh quickly. It mixes PromQL from `amw-pulsepay` with KQL from `law-pulsepay-prod`, and already has Ninad's platform dashboards.
+- **Grafana** suits screens with a lot of detail that refresh quickly. It mixes PromQL from `amw-pulsepay` with KQL from `law-pulsepay-prod`, and already has Manoj's platform dashboards.
 
 PulsePay runs **Azure Managed Grafana on the Standard tier**, on **Grafana 12**. Standard is the recommended tier. The Essential tier is retiring, and the remaining Essential workspaces are deleted at the end of March 2027 (check the current docs for the exact date).
 
@@ -1554,7 +1554,7 @@ Both read the same engine. Where the comparison fails: the car maker builds the 
 
 ### The exec board: six tiles, one question
 
-Sharad's question is "can merchants take money, and how much room do we have?". Each tile answers part of it in ten seconds.
+Vikram's question is "can merchants take money, and how much room do we have?". Each tile answers part of it in ten seconds.
 
 | Tile | Source | Shows |
 |---|---|---|
@@ -1585,19 +1585,19 @@ quadrantChart
   Thirty day trace search: [0.2, 0.9]
 ```
 
-*Tiles with high value and high cost get data that is summarised in advance. Tiles with low value and high cost get deleted. Aparna added the vertical axis (cost).*
+*Tiles with high value and high cost get data that is summarised in advance. Tiles with low value and high cost get deleted. Seema added the vertical axis (cost).*
 
-> **Mini-challenge:** Vidya asks to add "API requests per second" to the exec board, because "it's a nice big number". Where is it on the quadrant chart, and what do you say?
+> **Mini-challenge:** Divya asks to add "API requests per second" to the exec board, because "it's a nice big number". Where is it on the quadrant chart, and what do you say?
 >
 > <details><summary>Answer</summary>
 >
-> It has low value for decisions and is cheap to refresh: at best "fine but optional". Requests per second goes up on good days and bad days, so it cannot tell Sharad whether merchants can take money. Offer the payments-by-scheme tile instead, which already shows volume and success together. Or put the request rate on the on-call board, where an engineer can use it.
+> It has low value for decisions and is cheap to refresh: at best "fine but optional". Requests per second goes up on good days and bad days, so it cannot tell Vikram whether merchants can take money. Offer the payments-by-scheme tile instead, which already shows volume and success together. Or put the request rate on the on-call board, where an engineer can use it.
 >
 > </details>
 
 ### The on-call board: from page to mitigation
 
-Chandrakant wanted "Anjali shouldn't have to type". So the on-call board shows the forensics funnel from top to bottom.
+Pankaj wanted "Anjali shouldn't have to type". So the on-call board shows the forensics funnel from top to bottom.
 
 | Row | Panels | Source |
 |---|---|---|

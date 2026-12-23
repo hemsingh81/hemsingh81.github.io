@@ -62,9 +62,9 @@ Finally, **prove it**. Plant canary (marker) documents. Run leak tests in CI (th
 
 This story shows a manager reading about secret store closures. It also shows a bot that forgets after a few turns.
 
-Tuesday, 10:05. Anand's phone lights up with a number he does not know. It is Tenant A's security lead, and she goes straight to the point.
+Tuesday, 10:05. Vikram's phone lights up with a number he does not know. It is Tenant A's security lead, and she goes straight to the point.
 
-"One of our regional managers has just read, in your assistant's answer, about store closures that only our HR leadership may know about. I need to know who else has seen it." Anand writes "who else?" on a sticky note and walks to Ketaki's desk. Here is how DocuMind got there.
+"One of our regional managers has just read, in your assistant's answer, about store closures that only our HR leadership may know about. I need to know who else has seen it." Vikram writes "who else?" on a sticky note and walks to Shweta's desk. Here is how DocuMind got there.
 
 Month 9. Tool calling is under control after last month's rebuild. DocuMind has signed its largest customer yet, a UK retail group called **Tenant A** in this story.
 
@@ -72,7 +72,7 @@ It indexes 9,000 of its own policies, HR documents and store procedures into Doc
 
 ### Week 1: the bot that forgot after six turns
 
-Satish Limaye's support team hears it first. Store managers at Tenant A say the bot "goes daft" (stops making sense) in longer conversations. Satish pulls a copy of one chat:
+Pankaj's support team hears it first. Store managers at Tenant A say the bot "goes daft" (stops making sense) in longer conversations. Pankaj pulls a copy of one chat:
 
 > **Turn 1.** "I'm looking at the Halden supply agreement. What's the notice period for termination?"
 > **Turns 2–6.** Questions about the notice period, the liability cap, the renewal date and two clarifications.
@@ -81,7 +81,7 @@ Satish Limaye's support team hears it first. Store managers at Tenant A say the 
 
 The bot has forgotten the contract the user named at turn 1. In a worse copy, it picks the wrong one: "the Harden Logistics agreement". That is a different contract with a similar name, and the bot quotes its schedule with confidence.
 
-Nilesh Bapat finds the cause in a minute, because he wrote it. The weekend test version kept the conversation like this:
+Nikhil finds the cause in a minute, because he wrote it. The weekend test version kept the conversation like this:
 
 ```python
 history = session_store[conversation_id][-12:]   # last 12 messages, about 6 turns
@@ -99,7 +99,7 @@ On the second Tuesday, a regional manager at Tenant A asks the knowledge assista
 
 The manager has never heard of this plan. Nor should they have. It is a draft in a SharePoint folder that only Tenant A's HR leadership group may open, and it was indexed with that limit.
 
-The manager, to their great credit, does not forward it. They report it to their own IT team. Tenant A's security lead calls Anand Deshmukh at 10:05. Ketaki Bhave declares a security incident at 10:12, turns off the knowledge assistant for Tenant A at 10:20, and starts the timeline.
+The manager, to their great credit, does not forward it. They report it to their own IT team. Tenant A's security lead calls Vikram at 10:05. Shweta declares a security incident at 10:12, turns off the knowledge assistant for Tenant A at 10:20, and starts the timeline.
 
 ```mermaid
 timeline
@@ -110,8 +110,8 @@ timeline
     Thursday : In-process history lost on scale-out confirmed
   section Week 2 Tuesday
     09.14 : Regional manager sees a restricted HR plan in an answer
-    10.05 : Tenant A security lead calls Anand
-    10.12 : Ketaki declares a security incident
+    10.05 : Tenant A security lead calls Vikram
+    10.12 : Shweta declares a security incident
     10.20 : Knowledge assistant disabled for Tenant A
   section Week 2 Wednesday
     11.00 : Root cause found, trimming after retrieval failed open on group overage
@@ -150,16 +150,16 @@ sequenceDiagram
 
 *Every step made sense to the person who wrote it. Together they made a leak with no visible source.*
 
-Ketaki's review finds four links in the chain. You make sure the review says clearly that no single person broke anything:
+Shweta's review finds four links in the chain. You make sure the review says clearly that no single person broke anything:
 
 1. **Trimming happened after retrieval.** The search query filtered by tenant only. Restricted chunks were found, reranked (sorted again) and given to application code, which then had to remove them. Any bug in that code was a leak.
 2. **Group overage.** The regional manager belongs to 230 Entra groups. A JWT (the sign-in token) has a documented limit of 200 groups. Above it, Entra does not send a shorter list. It sends **no** `groups` claim, and an overage marker that points at Microsoft Graph. The Security track explains this in [Group overage and token bloat](#sec-entra-authz/h-group-overage-and-token-bloat).
 3. **Fail open** (allow when unsure). The Graph backup call timed out under 09:00 load. The trimming function read "no groups" as "trusted internal service call" and skipped trimming. That branch was added months earlier, during an urgent fault, so that a nightly batch job with no user would stop failing. It was a sensible fix to a different problem.
 4. **Citations were checked, answers were not.** A second ACL check on citations removed the HR chunks from the source list. So the answer looked as if it came from the public policy. That made the leak harder to see, not safer.
 
-Luckily, the audit log recorded chunk IDs for every answer. It shows that three users saw restricted HR content over nine days, all of them in large numbers of groups. Ketaki works with Tenant A's data protection officer on the breach review.
+Luckily, the audit log recorded chunk IDs for every answer. It shows that three users saw restricted HR content over nine days, all of them in large numbers of groups. Shweta works with Tenant A's data protection officer on the breach review.
 
-Mrunal Ghate, DocuMind's in-house legal expert, checks what the contract says about telling the customer.
+Rekha, DocuMind's in-house legal expert, checks what the contract says about telling the customer.
 
 ### What the review decided
 
@@ -487,7 +487,7 @@ If they cannot open an HR document in SharePoint, no memory item makes it findab
 
 **The everyday analogy:** moving house. Telling the post office is not enough. There is also the gym, the dentist, the magazine and the friend who still has your old address in their phone. You need the full list before you start. Where the picture is wrong: when you move, old post is only annoying. Here, a forgotten copy breaks the law.
 
-DocuMind's customers are in the UK and EU, so UK GDPR and EU GDPR apply. Three principles shape memory design. This is engineering advice, not legal advice; Ketaki and Mrunal own the legal reading.
+DocuMind's customers are in the UK and EU, so UK GDPR and EU GDPR apply. Three principles shape memory design. This is engineering advice, not legal advice; Shweta and Rekha own the legal reading.
 
 - **Data minimisation** (Article 5(1)(c)): store only what you need. Store extracted memory items, not full chats.
 - **Storage limitation** (Article 5(1)(e)): keep it no longer than needed. Put TTLs on every layer.
@@ -790,7 +790,7 @@ You cannot check an access-control system for 40 million chunks by eye. You prov
 - Include **cache** tests: a user with access asks first, then a user without access asks the same question.
 - Include **revocation** tests: remove a test user from a group and measure how long access lasts.
 
-Run the full table in CI against a staging (test) index on every change to search, prompts or identity code. Run a smaller set every night against production, with production identities. A single canary hit pages (calls) Ketaki.
+Run the full table in CI against a staging (test) index on every change to search, prompts or identity code. Run a smaller set every night against production, with production identities. A single canary hit pages (calls) Shweta.
 
 #### A real-life worked example: the size of one run
 
@@ -808,7 +808,7 @@ A run is cheap enough to repeat on every change.
 - **Reworded leaks.** The model may describe a restricted document without quoting the canary text. Add questions by meaning, give each canary document an unusual fact too, and check that the fact never appears either.
 - **Trimming too much.** A bug that hides everything passes every leak test. Check that users with access *do* see their canaries, or a broken filter looks like perfect security.
 
-> **Mini-challenge:** the nightly run passes for weeks. Then Sushma's team ships an "export this conversation as PDF" button. What has to change before it goes live?
+> **Mini-challenge:** the nightly run passes for weeks. Then Divya's team ships an "export this conversation as PDF" button. What has to change before it goes live?
 
 <details><summary>Answer</summary>
 
@@ -875,7 +875,7 @@ Rules:
 
 #### A real-life worked example: answering "who else?"
 
-On Wednesday, Ketaki searches the old, partial log for chunk IDs from the restructuring plan over the nine days. It finds three users. It cannot say *why* each was allowed; that took a day of reading code.
+On Wednesday, Shweta searches the old, partial log for chunk IDs from the restructuring plan over the nine days. It finds three users. It cannot say *why* each was allowed; that took a day of reading code.
 
 With the new audit record, each row would also show `groupsSource`, `groupsCount` and `decision`. A groups count of zero next to `decision: answered` points straight at the fail-open branch. The breach review can then name three affected users and the exact cause, instead of "possibly anyone".
 

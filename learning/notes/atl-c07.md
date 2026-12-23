@@ -79,21 +79,21 @@ These words help you to talk about services without a fight.
 
 **Tuesday, 11:00. A former guest house in Indore, first floor. The office of Musafir Stays.**
 
-A *musafir* is a traveller. Gargi, Lopamudra and Nachiket have travelled for four hours, and they would like some tea.
+A *musafir* is a traveller. Sunita, Nisha and Rohan have travelled for four hours, and they would like some tea.
 
-"Of course," says Vasundhara Rathi, the CTO. She puts a ring of keys on the table. It sounds as if a kitchen fell down the stairs. There are forty keys on it.
+"Of course," says Lisa, the CTO. She puts a ring of keys on the table. It sounds as if a kitchen fell down the stairs. There are forty keys on it.
 
 The tea is in a cupboard, and the cupboard has six locks.
 
 "This was a guest house," she says. "Six families shared this kitchen. Each of them put its own lock on the tea. The families have gone, but the locks are still here. So for tea, we need six keys."
 
-"Which six?" asks Nachiket.
+"Which six?" asks Rohan.
 
 "That's why I carry all forty."
 
-She tries the first key. Gargi looks at the cupboard for a long time, with her head a little to one side, as if somebody had told her a secret.
+She tries the first key. Sunita looks at the cupboard for a long time, with her head a little to one side, as if somebody had told her a secret.
 
-While the keys go in and out, Vasundhara tells the story. Three years ago, a consultant came for a week and drew a beautiful picture. "Every service should do one thing," he said. They followed the picture carefully. Now 1,100 hotels use Musafir Stays, and the code is clean, and nothing moves.
+While the keys go in and out, Lisa tells the story. Three years ago, a consultant came for a week and drew a beautiful picture. "Every service should do one thing," he said. They followed the picture carefully. Now 1,100 hotels use Musafir Stays, and the code is clean, and nothing moves.
 
 "This month we wanted one small feature," she says. "Early check-in for a fee. A guest arrives at eight, pays 300 rupees, and gets the room. Our competitor did it in a week."
 
@@ -101,7 +101,7 @@ While the keys go in and out, Vasundhara tells the story. Three years ago, a con
 
 "Today is day 17. It goes out on Thursday, so that's 19 days. Four of them were programming. For us, that's normal."
 
-Lopamudra writes down the numbers, with a name tag on each one.
+Nisha writes down the numbers, with a name tag on each one.
 
 | Metric | Value |
 |---|---|
@@ -115,9 +115,9 @@ Lopamudra writes down the numbers, with a name tag on each one.
 | Releases | 8 evenings a month, always several services together |
 | Booking page | 14 calls between services, 580 ms |
 
-"45 requests a second," says Gargi. "My nephew's old laptop can do that." She says it very kindly.
+"45 requests a second," says Sunita. "My nephew's old laptop can do that." She says it very kindly.
 
-Together they turn the wishes into sentences that can be tested. In the evening, Maitreyi checks each of them on the phone. "How will we know?" she asks four times.
+Together they turn the wishes into sentences that can be tested. In the evening, Shweta checks each of them on the phone. "How will we know?" she asks four times.
 
 | When... | the system must... | measured by... |
 |---|---|---|
@@ -224,7 +224,7 @@ SOA says "use the same thing everywhere". Microservices say "let each team move 
 
 ### What the price is made of
 
-Martin Fowler calls it the **microservice premium**: extra cost and risk that you pay before you get anything back. Here's what's inside, in Dhananjay's numbers for this client.
+Martin Fowler calls it the **microservice premium**: extra cost and risk that you pay before you get anything back. Here's what's inside, in Manoj's numbers for this client.
 
 | Price | The sum | Result |
 |---|---|---|
@@ -274,26 +274,26 @@ From 19:22 to 20:00, that's **38 minutes**. 300 bookings come in such an hour, s
 
 ### The war room
 
-Vasundhara is in the office kitchen, because the signal is good there.
+Lisa is in the office kitchen, because the signal is good there.
 
 ```plaintext
 #release-thursday                                      Thursday
 
-vasundhara  19:33  bookings are red. all of them
-tukaram     19:34  which box is broken?
-vasundhara  19:34  none. every box says "healthy"
-nachiket    19:36  booking-rules asks for a number and gets a small list
-tukaram     19:37  can we send booking-rules forward?
-vasundhara  19:38  it needs booking-data. and booking-data is stuck
-nachiket    19:39  then prices-rules back?
-vasundhara  19:41  then prices-data must go back too. maybe. it's on the paper
-maitreyi    19:43  where's the paper?
-vasundhara  19:43  our tester has it. she's on the stairs, for the signal
-lopamudra   19:46  six services, and none of them can go alone. forward or back
-gargi       19:52  Vasundhara, where are you standing?
-vasundhara  19:52  in the kitchen. why?
-gargi       19:53  look at the cupboard
-vasundhara  19:58  oh
+lisa        19:33  bookings are red. all of them
+suresh      19:34  which box is broken?
+lisa        19:34  none. every box says "healthy"
+rohan       19:36  booking-rules asks for a number and gets a small list
+suresh      19:37  can we send booking-rules forward?
+lisa        19:38  it needs booking-data. and booking-data is stuck
+rohan       19:39  then prices-rules back?
+lisa        19:41  then prices-data must go back too. maybe. it's on the paper
+shweta      19:43  where's the paper?
+lisa        19:43  our tester has it. she's on the stairs, for the signal
+nisha       19:46  six services, and none of them can go alone. forward or back
+sunita      19:52  Lisa, where are you standing?
+lisa        19:52  in the kitchen. why?
+sunita      19:53  look at the cupboard
+lisa        19:58  oh
 ```
 
 ### You decide
@@ -353,7 +353,7 @@ Of the 60 features, 51 touched the api, the rules and the data of the same busin
 
 ### Step 2 · Follow one page
 
-Nachiket opens the trace of a booking page. A **trace** shows each call of one request, and how long it took.
+Rohan opens the trace of a booking page. A **trace** shows each call of one request, and how long it took.
 
 ```plaintext
 GET /book/hotel-88/room-12                               580 ms
@@ -375,7 +375,7 @@ GET /book/hotel-88/room-12                               580 ms
 
 ### Step 3 · Who owns this table?
 
-Lopamudra walks around with her name tags. She wants to give each of the 62 tables one owner. After an hour she comes back with half of the tags still in her hand.
+Nisha walks around with her name tags. She wants to give each of the 62 tables one owner. After an hour she comes back with half of the tags still in her hand.
 
 All eight data services use the same database. Seventeen tables are written by more than one service. `room_nights`, the most important table of the company, is written by four.
 
@@ -385,7 +385,7 @@ Three people answer at once, with three different lists.
 
 ### Step 4 · Ask what a service is called
 
-Gargi does a small test. She reads out ten service names to the lady at the reception, who has worked with hotels for 20 years.
+Sunita does a small test. She reads out ten service names to the lady at the reception, who has worked with hotels for 20 years.
 
 "Payments?" "Yes, I know what that is." "Reviews?" "Of course." "Booking-checks?" "Is that when you check the booking?" "Rooms-data?" "I'm sorry, dear."
 
@@ -395,7 +395,7 @@ When nobody in the business can say what a service does, it was probably cut by 
 
 The board has already found money for this. And 3.6 services for each person really is a lot. More hands, one owner for each service, no more waiting. It sounds right.
 
-But Musafir Stays was larger once. Two years ago, 17 people worked there. Maitreyi looks up the lead time of that year. It was **21 days**, two days *more* than now.
+But Musafir Stays was larger once. Two years ago, 17 people worked there. Shweta looks up the lead time of that year. It was **21 days**, two days *more* than now.
 
 With 17 people, there were more meetings before each release evening, because more people held a key. A person can own a service. But no person can make six services move alone. **Ruled out** as the cause.
 
@@ -542,9 +542,9 @@ GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA payments TO payments_app;
 
 Three network borders remain. For each, the caller writes a small test: "this is what I send, and this is what I need back". The service runs the tests of its callers before each release. This is called a **contract test**.
 
-> **Wait, why this?** Nachiket asks: *"So microservices were a mistake? Shall I tear the page out of the Atlas?"*
+> **Wait, why this?** Rohan asks: *"So microservices were a mistake? Shall I tear the page out of the Atlas?"*
 >
-> **Reasons and costs** (Gargi, with the pencil):
+> **Reasons and costs** (Sunita, with the pencil):
 > - No. Three services are still there, and each earns its price. Search can grow alone. The payment audit looks at one small program, not at everything.
 > - Shared code isn't free. In the one program, a mistake in Reviews can take Booking down with it.
 > - *When microservices are the better option:* you have many teams, they often wait for each other, and you know your business parts well. Then the premium buys something that nothing else gives you: teams that don't have to wait.
@@ -584,7 +584,7 @@ flowchart TD
 
 ### Did it work?
 
-Six months after that Thursday, Vasundhara sends the numbers.
+Six months after that Thursday, Lisa sends the numbers.
 
 | Measure | Before | After |
 |---|---|---|
@@ -603,7 +603,7 @@ And what got worse?
 - The build and test of Stays takes 14 minutes. For one small service, it took 3.
 - In week 20, a memory problem in Reviews slowed Booking for 25 minutes. In separate services, it wouldn't have.
 - Stays grows as one block. If only Prices needs more power, all five get it.
-- For 14 weeks, the hotels got half as many features. Vasundhara had to defend that every Monday.
+- For 14 weeks, the hotels got half as many features. Lisa had to defend that every Monday.
 
 Others have gone back a little too. The company Segment had one service for each place it sends data to. It joined them into one, because the upkeep ate the team's time, and it kept separate services in other places.
 
@@ -665,11 +665,11 @@ Watch out for this mistake in your own work: the price of an architecture is pai
 
 **A Saturday in October. Naksha House.**
 
-Vasundhara has come to Bhopal, with a parcel. The big paper book is open on the table, and Lopamudra is drawing.
+Lisa has come to Bhopal, with a parcel. The big paper book is open on the table, and Nisha is drawing.
 
-"I've got only one question left," says Vasundhara. "How big should a service be?" She thinks for a moment. "I suppose it depends."
+"I've got only one question left," says Lisa. "How big should a service be?" She thinks for a moment. "I suppose it depends."
 
-Everybody stops moving. Tukaram slowly turns off his radio. Nachiket pushes the glass jar over the table with one finger, very politely.
+Everybody stops moving. Suresh slowly turns off his radio. Rohan pushes the glass jar over the table with one finger, very politely.
 
 "One rupee," he says. "Unless you finish the sentence."
 
@@ -677,15 +677,15 @@ She looks for a coin. She has none. So she puts a key into the jar.
 
 "It depends on who changes it," she says then. "If one team can change and release it alone, it's small enough. If two services always go out together, they're too small, and I put them back into one. And if two teams wait for each other in one program, *then* I cut, at the place where they stop talking."
 
-"You can have your key back," says Gargi.
+"You can have your key back," says Sunita.
 
-"Please," says Vasundhara. "Keep it."
+"Please," says Lisa. "Keep it."
 
 She opens the parcel. Inside are six old locks, cleaned and oiled. The cupboard has a new one now. Everybody in the office has a key, and they drink too much tea.
 
-On the new page, there are two drawings: a cake cut into layers, and a cake cut into pieces. "If you want to give a guest some cake," says the text, "which cut do you use?" Under it, Dhananjay has written the price of 40 plates.
+On the new page, there are two drawings: a cake cut into layers, and a cake cut into pieces. "If you want to give a guest some cake," says the text, "which cut do you use?" Under it, Manoj has written the price of 40 plates.
 
-Then the phone rings. Tukaram listens, and his eyebrows go up.
+Then the phone rings. Suresh listens, and his eyebrows go up.
 
 "It's a parcel company," he says, with his hand over the phone. "There's an angry customer on the other line, and... I think there's a rooster."
 

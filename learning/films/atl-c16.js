@@ -30,7 +30,7 @@
       { name: "The finance head", draw: (d) => `${d.naksha()}${d.who("mandakini", 320, 262, 1.3)}${d.table()}${parrot(d, "p1", 120, 262, { s: 0.85, flip: -1 })}${parrot(d, "p2", 530, 262, { s: 0.85 })}
           ${d.sign("n", 320, 362, "49,200 parrots for 380 shops", { fill: "#1f8a4d", ink: "#fff", size: 23 })}${d.sign("q", 320, 362, "How much did we sell on Tuesday?", { fill: "#ffd54a", size: 24 })}`,
         lines: [
-          { say: "Mandakini is head of finance for three hundred and eighty shops. They've ordered forty-nine thousand two hundred of these parrots.", cap: "Mandakini is head of finance for 380 shops. They've ordered 49,200 of these parrots.", gap: 0.3, do: (s) => s.show("n") },
+          { say: "Linda is head of finance for three hundred and eighty shops. They've ordered forty-nine thousand two hundred of these parrots.", cap: "Linda is head of finance for 380 shops. They've ordered 49,200 of these parrots.", gap: 0.3, do: (s) => s.show("n") },
           { by: "mandakini", say: "Two factories made them. Each one recorded the sentence itself.", gap: 0.6, do: (s) => { s.hide("n"); s.on("p2", "shake"); s.cam(410, 210, 1.3); } },
           { by: "mandakini", say: "But I have another question. How much did we sell on Tuesday?", gap: 0.6, do: (s) => { s.off("p2", "shake"); s.cam(); s.show("q"); } },
         ] },
@@ -100,7 +100,7 @@
           { say: "The price? The wall is five minutes old, and not five seconds.", gap: 0.7, do: (s) => { s.on("wall", "hot"); s.cam(460, 160, 1.35); } },
         ] },
       { name: "The lesson", draw: (d) => d.lesson("A new page in the Atlas", ["One fact, one road,", "one rule, one name."], "Fresh or exact? It depends.", "Every number has one owner.",
-          parrot(d, "p1", 104, 208, { s: 1.15, flip: -1 }) + d.bubble("b1", 104, 60, "Welcome!", { fill: "#dff5e3" }) + d.sign("tag", 104, 346, "Owner: Mandakini", { size: 16, fill: "#fff" })),
+          parrot(d, "p1", 104, 208, { s: 1.15, flip: -1 }) + d.bubble("b1", 104, 60, "Welcome!", { fill: "#dff5e3" }) + d.sign("tag", 104, 346, "Owner: Linda", { size: 16, fill: "#fff" })),
         lines: [
           { by: "mandakini", say: "Both factories use one recording now. And yes, it has an owner. Me!", gap: 0.4, do: (s) => s.show("tag") },
           { by: "parrot1", say: "Happy Diwali! Welcome!", gap: 0.5, do: (s) => { s.show("b1"); s.on("p1", "shake"); } },

@@ -3,7 +3,7 @@
   const T = window.LabFilm.people({});
   T.nikhil.color = "#a8dfff";
   const room = (d, extra = "", o = {}) => d.room("#e4e8f0", "#b6c0d2", { extra, ...o });
-  // Anushka's mother: armchair, phone and yellow knitting of the given length
+  // Priya's mother: armchair, phone and yellow knitting of the given length
   const mum = (d, id, x, y, len, s = 1) => d.g(id, x, y, `<rect x="-112" y="-96" width="224" height="190" rx="44" fill="#4f7a55"/>
     ${d.person("mumface", 0, 0, { style: "bun", hair: "#a8a29c", glasses: true, bindi: true, shawl: "#c23b3b", cloth: "#7d5a94", skin: "#b97a4b", s: 1.05 })}
     <rect x="-124" y="24" width="48" height="96" rx="22" fill="#5f8f66"/><rect x="76" y="24" width="48" height="96" rx="22" fill="#5f8f66"/><rect x="-86" y="66" width="172" height="54" rx="14" fill="#3f6646"/>
@@ -28,7 +28,7 @@
           ${d.g("ph", 250, 244, d.phone("p", 0, 0, `<rect x="-42" y="-40" width="84" height="52" rx="10" fill="#dff5e3"/>${d.text(0, -18, "Is the app", { size: 16, w: 700 })}${d.text(0, 2, "broken?", { size: 16, w: 700 })}`), { s: 1.1, c: "h" })}
           ${d.g("lap", 440, 322, d.laptop("l", 0, 0, `${d.text(0, -18, "Delivering…", { size: 20, w: 800, fill: "#fff" })}<rect x="-80" y="4" width="160" height="22" rx="8" fill="#46586a"/><rect x="-80" y="4" width="53" height="22" rx="8" fill="#7df0a8"/>`), { s: 0.85, c: "h" })}`,
         lines: [
-          { say: "It's Monday evening, nineteen thirty-eight. Ishaan has a message from Anushka's manager.", cap: "It's Monday evening, 19:38. Ishaan has a message from Anushka's manager.", do: (s) => { s.show("clock"); s.cam(240, 200, 1.1); } },
+          { say: "It's Monday evening, nineteen thirty-eight. Rajesh has a message from Priya's manager.", cap: "It's Monday evening, 19:38. Rajesh has a message from Priya's manager.", do: (s) => { s.show("clock"); s.cam(240, 200, 1.1); } },
           { by: "ishaan", say: "She posted thirty-eight minutes ago. Her own mother can't see it!", cap: "She posted 38 minutes ago. Her own mother can't see it!", gap: 0.8, do: (s) => { s.cam(); s.show("ph"); } },
           { by: "sid", say: "It's not broken. It's still delivering.", gap: 0.8, do: (s) => { s.hide("ph"); s.show("lap"); s.cam(340, 215, 1.04); } },
         ] },
@@ -36,7 +36,7 @@
           ${mum(d, "mum", 160, 260, 70)}${d.g("rack", 450, 220, rack(d))}
           ${d.g("baker", 190, 240, d.phone("a", 0, 0, `<rect x="-28" y="-22" width="56" height="34" rx="6" fill="#e8a33d"/><path d="M-28 -12q14 12 28 0t28 0v-10h-56Z" fill="#fff1cf"/><path d="M0 -22v-14" stroke="#c23b3b" stroke-width="4"/><circle cy="42" r="18" fill="#2f8f6b"/><path d="M-8 42l6 7l11 -13" stroke="#fff" stroke-width="4.5" fill="none"/>`), { s: 1.2, c: "h" })}
           ${d.g("anu", 450, 240, d.phone("b", 0, 0, `<rect x="-34" y="-44" width="68" height="72" rx="8" fill="#cfd6df"/>`), { s: 1.2, c: "h" })}
-          ${d.sign("n1", 190, 80, "Baker", { size: 22 })}${d.sign("n2", 450, 80, "Anushka", { size: 22 })}`,
+          ${d.sign("n1", 190, 80, "Baker", { size: 22 })}${d.sign("n2", 450, 80, "Priya", { size: 22 })}`,
         lines: [
           { say: "All the lamps are green, and every machine is working hard.", do: (s) => { s.cam(340, 210, 1.05); s.show("g0", "g1", "g2", "g3", "g4"); } },
           { say: "A baker's post arrives in seconds. So why does the most famous one take so long?", gap: 1, do: (s) => { s.cam(); s.hide("mum", "rack"); s.show("baker", "anu", "n1", "n2"); } },
@@ -89,7 +89,7 @@
           ${d.g("boards", 512, 318, [0, 1, 2, 3, 4].map((k) => `<rect x="${-92 + k * 38}" y="-22" width="32" height="44" rx="4" fill="${k === 2 ? "#ffd54a" : "#dfe8f5"}"/>${k === 2 ? d.text(0, 7, "★", { size: 20, w: 800 }) : `<path d="M${-84 + k * 38} -8h16M${-84 + k * 38} 2h16" stroke="#8a93a6" stroke-width="3"/>`}`).join(""), { c: "h" })}
           ${d.sign("fifty", 512, 372, "50 at most", { fill: "#fff1cf" })}`),
         lines: [
-          { say: "Now Anushka's post is written once, on the star board.", cap: "Now Anushka's post is written 1 time, on the star board.", gap: 0.6, do: (s) => { s.show("star"); s.go("post", "star", { t: "post", wait: 700 }); } },
+          { say: "Now Priya's post is written once, on the star board.", cap: "Now Priya's post is written 1 time, on the star board.", gap: 0.6, do: (s) => { s.show("star"); s.go("post", "star", { t: "post", wait: 700 }); } },
           { say: "When a follower opens the app, both come together: the door and the board.", gap: 0.6, do: (s) => { s.go("time", "follow", { t: "small news", fill: "#fffdf6", wait: 600, ms: 1800 }); s.go("star", "follow", { t: "big news", wait: 600, ms: 1800 }); } },
           { say: "From thirty-eight minutes to a few seconds.", cap: "From 38 minutes to a few seconds.", gap: 0.7, do: (s) => s.show("before", "after") },
           { say: "The price: each reader must look at up to fifty boards. So only a few creators get one.", cap: "The price: each reader must look at up to 50 boards. So only a few creators get one.", gap: 0.8, do: (s) => { s.hide("before", "after"); s.show("boards", "fifty"); } },

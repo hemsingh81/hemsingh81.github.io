@@ -124,7 +124,7 @@ On Friday 4 December, a load test at peak rate pushed tracking-api's p99 from it
 - CPU stayed at 18%.
 - The service scaled from its usual 12 replicas (running copies) to its maximum of 30. The p99 hardly moved.
 
-The cause was a small change that looked sensible. It was made by Prachi Naik, who is in her first year. A helper on the tracking path called an async carrier-ETA client (ETA means expected arrival time) with `.Result`, because the calling method was not async.
+The cause was a small change that looked sensible. It was made by Neha, who is in her first year. A helper on the tracking path called an async carrier-ETA client (ETA means expected arrival time) with `.Result`, because the calling method was not async.
 
 Review passed it. No analyser flagged it. The unit tests were green, because they used a mock (fake) that finished at once. The system allowed it, so the fix was to the system.
 
@@ -152,7 +152,7 @@ sequenceDiagram
 4. **Past the minimum, adding threads is slow.** Learn has a starvation tutorial. It shows that past a few times the number of cores, the count rises by about one or two threads a second. Each step in the p99 is one round of waiting while the pool catches up.
 5. **Adding replicas does not help much.** Each new replica has its own small pool. It gets its share of the burst at once and starves the same way. CPU-based scaling never starts at 18%.
 
-**How you prove it** (Sumedha Bhosle ran this on a staging replica):
+**How you prove it** (Kavita ran this on a staging replica):
 
 ```bash
 # Thread count climbs slowly, queue length stays high, completed items stay low
@@ -320,7 +320,7 @@ Do not bother if the path is not busy, or memory is not the limit. Then readable
 
 **Full answer:**
 
-After the starvation fix, Sumedha profiled the tracking API at 2,500 requests a second (9 million an hour). The next limit was memory creation, not CPU. There were many gen0 collections and a high allocation rate. She used a `dotnet-trace` with GC allocation events. The biggest sources:
+After the starvation fix, Kavita profiled the tracking API at 2,500 requests a second (9 million an hour). The next limit was memory creation, not CPU. There were many gen0 collections and a high allocation rate. She used a `dotnet-trace` with GC allocation events. The biggest sources:
 
 | Hot spot | Why it allocated | Fix |
 |---|---|---|
@@ -432,7 +432,7 @@ flowchart TB
 | **Classic Server GC** (`GCDynamicAdaptationMode=0`) | One per CPU | Bursty services where latency is critical and memory is their own | Without limits, memory grows with the number of cores, not with load |
 | **Workstation GC** | One | About one vCPU, many small replicas, low allocation rate | Longer pauses on big heaps |
 
-**ParcelPath's sizing rules.** Tushar Jadhav's platform team wrote them into the service template:
+**ParcelPath's sizing rules.** Manoj's platform team wrote them into the service template:
 
 1. **Always set CPU and memory per replica.** Container Apps requires them. On AKS, use policy to make requests and limits required.
 2. **Leave DATAS on.** Log `GC.GetConfigurationVariables()` at start-up. Then the first log line of every replica shows the mode and heap limit.
@@ -490,7 +490,7 @@ Find both by logging or tracing the SQL for each request. Fix N+1 with **project
 
 **Full answer:**
 
-Devika Menon's retailer-integration team said that the retailer tracking widget was slow for parcels with long histories. A trace of one request to `GET /parcels/{id}/timeline` showed **120 SQL calls**. The code:
+Divya's retailer-integration team said that the retailer tracking widget was slow for parcels with long histories. A trace of one request to `GET /parcels/{id}/timeline` showed **120 SQL calls**. The code:
 
 ```csharp
 // Before: lazy loading proxies turn each navigation into a query
@@ -551,7 +551,7 @@ EF Core turns the navigations inside `Select` into joins and a correlated count 
 | `AsSplitQuery()` | Explosion | Several round trips. No single consistent view across them unless you use a suitable isolation level ([SA Q453](#sa-m10/h-q453-split-queries-tear-order-totals-during-an-on-sale)) |
 | Turning off lazy loading | Hidden N+1 | You must load data on purpose (this is good) |
 
-**Guardrails that Yatin Shirodkar's team added:**
+**Guardrails that Deepak's team added:**
 - A test counts the SQL commands for each endpoint, using an EF Core interceptor. It fails if `GET /parcels/{id}/timeline` goes over a budget (say 3).
 - EF Core warns about several collection includes with no split mode. In the test setup, this warning is an error (check the current docs for the event ID and setup).
 - Lazy-loading proxies were removed from the tracking services.
@@ -624,7 +624,7 @@ var archived = await db.Parcels
 
 EF Core 10 also lets you write the setters as a normal lambda, not an expression tree. This makes updates with conditions easier (shape only — check the current docs).
 
-**Proving it.** First, a BenchmarkDotNet test against a SQL Server container for the small cost. Then the signal from production: request time and CPU per request on that endpoint, at the same traffic. Sumedha's rule: if the endpoint's p99 does not move, do not release the change, even if the benchmark looks great.
+**Proving it.** First, a BenchmarkDotNet test against a SQL Server container for the small cost. Then the signal from production: request time and CPU per request on that endpoint, at the same traffic. Kavita's rule: if the endpoint's p99 does not move, do not release the change, even if the benchmark looks great.
 
 ```mermaid
 flowchart TB
@@ -1174,7 +1174,7 @@ Keep `DefaultAzureCredential` for laptops.
 
 **Full answer:**
 
-Harshad Vyas found this on your second day. booking-api's Container App still had `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_CLIENT_SECRET` set from a test months before. `DefaultAzureCredential` found them **first**. So production signed in as an old app registration with a password (client secret), not as the service's user-assigned managed identity.
+Sanjay found this on your second day. booking-api's Container App still had `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_CLIENT_SECRET` set from a test months before. `DefaultAzureCredential` found them **first**. So production signed in as an old app registration with a password (client secret), not as the service's user-assigned managed identity.
 
 Everything worked. The secret was still valid for five more weeks (illustrative). Nobody knew.
 
@@ -1216,7 +1216,7 @@ Some libraries insist on `DefaultAzureCredential`. If you keep it everywhere, li
 
 One constructor version of `DefaultAzureCredential` can require the variable to have a supported value. Then a missing setting fails at start-up, and does not silently widen the chain.
 
-**The guardrails Harshad added:**
+**The guardrails Sanjay added:**
 - A start-up log line that names the credential type and client ID in use (never the token).
 - An Azure Policy and a pipeline check that fail if `AZURE_CLIENT_SECRET` appears in any Container App's environment.
 - An alert from Entra sign-in logs for service principals, when a production app registration signs in with a client secret.
@@ -1382,7 +1382,7 @@ Image size mostly costs **download time** on new nodes. Start-up time is usually
 
 **Full answer:**
 
-On Tuesday 8 December, Tushar Jadhav's team looked at a scale-out. A new tracking-api replica took more than a minute to start serving traffic (illustrative). Where the time went:
+On Tuesday 8 December, Manoj's team looked at a scale-out. A new tracking-api replica took more than a minute to start serving traffic (illustrative). Where the time went:
 
 | Phase | Before | Cause |
 |---|---|---|
@@ -1646,9 +1646,9 @@ public sealed class PrintLabel(ILabelRenderer renderer, ILogger<PrintLabel> log)
 | JSON | Newtonsoft.Json | System.Text.Json by default |
 | Logging filters | `host.json` | `host.json` for host logs. Your code's logs are filtered in `Program.cs` |
 
-**The migration plan Tushar ran:**
+**The migration plan Manoj ran:**
 1. Convert the project and packages. Fix the build errors, one binding at a time.
-2. **JSON attributes.** Booking messages used Newtonsoft's `[JsonProperty]`. System.Text.Json ignores those without any error and fills in default values. Yatin's contract test with a real message caught this before deployment.
+2. **JSON attributes.** Booking messages used Newtonsoft's `[JsonProperty]`. System.Text.Json ignores those without any error and fills in default values. Deepak's contract test with a real message caught this before deployment.
 3. Run it locally with Core Tools v4, against the Service Bus emulator or a dev namespace.
 4. In Azure, set `FUNCTIONS_WORKER_RUNTIME` to `dotnet-isolated` on the **staging slot**, deploy there, test, then **swap**. If you change the setting and the code separately in production, there is a time when they do not match, and you get errors.
 
@@ -1705,7 +1705,7 @@ On Wednesday 2 December at 16:40, a hotfix (urgent fix) for retailer-config-api 
 - Its production stage had no approvers before deployment.
 - The Azure service connection it used had no checks.
 
-Tushar's team had built approvals for the new YAML pipelines, but the old road was still open. Nobody did anything wrong on purpose. The system allowed it.
+Manoj's team had built approvals for the new YAML pipelines, but the old road was still open. Nobody did anything wrong on purpose. The system allowed it.
 
 The rule: **checks belong to the owner of the resource.** Approvals and checks are not written in YAML. So the pipeline author cannot remove them by editing the file. Every stage that uses a protected resource waits until all checks on it pass.
 
@@ -1909,7 +1909,7 @@ They catch what mocks cannot: SQL translation, migrations, serialisation, middle
 
 The regression: someone changed the EF Core query behind `GET /parcels/{id}`. It used a C# method that EF Core could not turn into SQL. In one branch, it processed rows in memory.
 
-Every unit test used a fake repository, so all 2,000 passed. Yatin Shirodkar's answer was not "more unit tests". It was a thin layer of **real** tests at the edge of the service.
+Every unit test used a fake repository, so all 2,000 passed. Deepak's answer was not "more unit tests". It was a thin layer of **real** tests at the edge of the service.
 
 ```mermaid
 flowchart TB

@@ -9,7 +9,7 @@ r: One groom arrives at another couple's wedding! {sign 🐴 The wrong wedding}
 j: Then we need a better model. That's the brain of the AI!
 p: A better singer? But my guests are still standing! {table 🎤🪑}
 @map a 📚 Data > b 🧠 Model > c 🔎 Checks > d 🙂 People
-- Phoolchand is right. The model is the singer. It needs a whole evening around it. {hot b}
+- Gopal is right. The model is the singer. It needs a whole evening around it. {hot b}
 - It needs good data: the right facts for each question. {a>b facts}
 - It needs checks, before the answer goes out and after. {b>c answer}
 - And it needs people, and money. {c>d help} {sign 💰 And a budget}

@@ -32,7 +32,7 @@ Start here. It shows how these answers differ from senior ones.
 
 At this level, **knowing how Angular works is only the entry ticket, not the answer**. The real test is this. Nine teams disagree, the migration cannot stop feature work, and the CFO wants to know what the business gets. Can you make a good decision?
 
-Naina Oberoi, QuickCart's CTO, said it clearly when she hired her first principal frontend architect: *"A senior developer tells me how the component works. A principal tells me what it costs nine teams to adopt it, how we get there without a freeze, and which number on the dashboard proves it worked."*
+Meera, QuickCart's CTO, said it clearly when she hired her first principal frontend architect: *"A senior developer tells me how the component works. A principal tells me what it costs nine teams to adopt it, how we get there without a freeze, and which number on the dashboard proves it worked."*
 
 | Lens | Senior answer | Principal answer |
 |---|---|---|
@@ -91,7 +91,7 @@ If you keep "when" and "what" apart, the whole history makes sense:
 
 | Era | When does a check run? | What gets checked? | What it cost QuickCart |
 |---|---|---|---|
-| **Zone.js + Default** | After any patched async task (click, timer, XHR, promise) once the microtask queue is empty | The whole tree, top-down, every binding compared | Gopal's 300-widget order board: every mouse move checked 300 widgets. INP was about 600 ms ([Chapter 5](#ng-signals)) |
+| **Zone.js + Default** | After any patched async task (click, timer, XHR, promise) once the microtask queue is empty | The whole tree, top-down, every binding compared | Pankaj's 300-widget order board: every mouse move checked 300 widgets. INP was about 600 ms ([Chapter 5](#ng-signals)) |
 | **Zone.js + OnPush** | Same trigger | Skips a component and its subtree unless it's dirty: a new input reference, an event inside it, the `AsyncPipe`, or `markForCheck()` | A big win, but only with immutable data |
 | **Signals in templates** | Same trigger, or a signal notification | The template is a reactive consumer. A signal change marks just that view, and Angular walks down through clean OnPush ancestors without re-checking them | The Black Friday countdown refreshes one view, not the whole storefront |
 | **Zoneless** (default for new apps since v21) | Only explicit notifications | Same as above | No zone.js in polyfills, no patched browser APIs, readable stack traces |
@@ -120,7 +120,7 @@ Compiled third-party code is not changed. So a library component that silently r
 
 **Introducing it with nine teams.** This is a people problem that looks like a technical one:
 
-1. **One page, not forty.** Write a short RFC (proposal document). Say what changed and why it matters (INP on Asha's cheap phone, CPU on Gopal's warehouse PC). Say what each team must do on day one. The answer: nothing.
+1. **One page, not forty.** Write a short RFC (proposal document). Say what changed and why it matters (INP on Radha's cheap phone, CPU on Pankaj's warehouse PC). Say what each team must do on day one. The answer: nothing.
 2. **Day 0: run `ng update` on the whole monorepo** (one shared repository) as its own release. It adds `Eager` everywhere, so behaviour does not change.
 3. **Show the work left.** CI counts `Eager` components for each team on a dashboard. The goal is a falling line, not zero by Friday.
 4. **New code gets the right default for free.** A lint rule flags only a *new* `Eager` without a comment that explains why.
@@ -202,7 +202,7 @@ flowchart LR
   P4 -.->|"regression found"| P2
 ```
 
-**Phase 0, baseline (week 1).** p75 INP for each Admin route, long tasks, browser error rate, first bundle size. Gopal's order board is the most important screen, so everyone should know its number.
+**Phase 0, baseline (week 1).** p75 INP for each Admin route, long tasks, browser error rate, first bundle size. Pankaj's order board is the most important screen, so everyone should know its number.
 
 **Phase 1, inventory (weeks 1–2).** An automatic scan makes a map per team ("Orders: 61 components, 14 `Eager`, 9 `NgZone` uses, 2 third-party grids"). It looks for:
 
@@ -225,7 +225,7 @@ constructor() {
 
 **Phase 3, zoneless in CI (from week 6).** TestBed is zoneless by default in v22, so change `fakeAsync` tests to `await fixture.whenStable()`. Run the Playwright tests against a zoneless build of Admin. In development, turn on the stricter "no changes" check (`provideCheckNoChangesConfig` in recent versions; check the zoneless guide for your version). It finds bindings that changed without telling Angular.
 
-**Phase 4, canary (two weeks).** Admin is internal, so it is a perfect canary. Deploy the zoneless build to a separate Static Web Apps environment. Let Gopal's fulfilment centre use it for real work shifts while you watch errors and INP.
+**Phase 4, canary (two weeks).** Admin is internal, so it is a perfect canary. Deploy the zoneless build to a separate Static Web Apps environment. Let Pankaj's fulfilment centre use it for real work shifts while you watch errors and INP.
 
 **Phase 5, switch.** The production change is one small commit: replace `provideZoneChangeDetection()` with `provideZonelessChangeDetection()` and remove zone.js from the polyfills. To roll back, deploy the previous artefact (build output) again. This takes minutes.
 
@@ -257,7 +257,7 @@ There are two honest options:
 - keep the switch as one commit you can undo, and deploy the old artefact again;
 - or build two complete versions from the same commit, and send a canary group to one.
 
-**Follow-up:** *Hema, the CFO, asks what the business gets for ten weeks of work across nine teams.*
+**Follow-up:** *Seema, the CFO, asks what the business gets for ten weeks of work across nine teams.*
 
 **Answer:** Explain it in her words. "We need most of this work anyway, because v22 made OnPush the default. Zoneless is only the last 10% on top.
 
@@ -306,7 +306,7 @@ flowchart TB
   V -.->|"2 · pull on refresh"| TOT
 ```
 
-Step by step, when Yash's "add to cart" handler calls `items.set(newItems)`:
+Step by step, when Rohan's "add to cart" handler calls `items.set(newItems)`:
 
 1. **Push.** `items` raises its version from 7 to 8. It tells its live consumers that they *might* be old. The cart summary view is marked for refresh. No calculation happens.
 2. **Pull.** When the view refreshes, it reads `total()`. `total` asks its dependencies if their versions changed. `subtotal` calculates again (45 becomes 60). So `shipping` calculates again (4.99 becomes 0). Then `total` calculates **once**: 60.
@@ -337,7 +337,7 @@ A `computed` read from normal code only checks versions when it is read. That is
 - "Effects are how you keep two signals in sync."
 - Believing every `computed` reruns on every write.
 
-**Follow-up:** *Gopal's order board holds 5,000 live orders. Each WebSocket message updates one order, and the totals `computed` is now slow. Redesign it.*
+**Follow-up:** *Pankaj's order board holds 5,000 live orders. Each WebSocket message updates one order, and the totals `computed` is now slow. Redesign it.*
 
 **Answer:** Make three changes.
 
@@ -365,7 +365,7 @@ For changes to data, do not use an effect at all. Call a method on a clear user 
 
 **Short answer:**
 
-- SSR (server-side rendering) creates HTML on the server, so search robots and Asha see content before any JavaScript runs.
+- SSR (server-side rendering) creates HTML on the server, so search robots and Radha see content before any JavaScript runs.
 - Hydration lets the browser app **take over** that DOM instead of building it again. Angular walks through the server DOM using markers that the server wrote, and connects components and listeners.
 - Incremental hydration (on by default in v22) leaves `@defer` blocks with `hydrate` triggers as plain server HTML until the trigger fires. Event replay records early clicks and plays them again when the block is ready.
 - At scale: record NG05xx errors with route, build and browser, group them, and repeat the problem with the exact HTML the user got.
@@ -374,7 +374,7 @@ For changes to data, do not use an effect at all. Call a method on a clear user 
 
 ```mermaid
 sequenceDiagram
-  participant A as Asha's phone
+  participant A as Radha's phone
   participant FD as Azure Front Door
   participant S as SSR server on App Service
   A->>FD: GET /p/noise-cancelling-headphones
@@ -414,7 +414,7 @@ What happens inside:
 
 | Cause | Example | Fix |
 |---|---|---|
-| Non-deterministic render | "Sale ends in 3 h 12 min" computed from `Date.now()`; server in UTC, Asha in Jakarta | Render an absolute end time; tick only in the browser with `afterNextRender` |
+| Non-deterministic render | "Sale ends in 3 h 12 min" computed from `Date.now()`; server in UTC, Radha in Jakarta | Render an absolute end time; tick only in the browser with `afterNextRender` |
 | Invalid HTML nesting | A `div` inside a `p`; the browser's parser repairs the server HTML, so the DOM differs | Valid HTML; Angular's dev-mode error names the node |
 | Direct DOM changes | CarouselKit moves slides around in its constructor | `afterNextRender`, `Renderer2`, or `ngSkipHydration` on that host as a last resort |
 | Something rewrites HTML in transit | A proxy or CDN "optimisation" strips HTML comments, which Angular uses as markers | Turn off HTML rewriting on SSR paths; the hydration guide warns about this |
@@ -586,7 +586,7 @@ flowchart TB
 }]
 ```
 
-At QuickCart, the Storefront stays one app to deploy, because joining parts at runtime costs LCP on Asha's phone. The one real micro-frontend case is NorthStar's warehouse portal joining Admin ([Chapter 17](#ng-migration)). Manav's result: the typical PR build went from 28 minutes to 7 ([Chapter 15](#ng-micro-frontends)).
+At QuickCart, the Storefront stays one app to deploy, because joining parts at runtime costs LCP on Radha's phone. The one real micro-frontend case is NorthStar's warehouse portal joining Admin ([Chapter 17](#ng-migration)). Manoj's result: the typical PR build went from 28 minutes to 7 ([Chapter 15](#ng-micro-frontends)).
 
 **What great candidates add:**
 - Conway's law (systems copy team structure), and a warning: micro-frontends do not fix unclear ownership; they make it permanent.
@@ -722,8 +722,8 @@ Dialogs use the CDK `FocusTrap` (keeps focus inside). `LiveAnnouncer` reads cart
 **Governance:**
 - **Definition of done** for every library component: keyboard map, ARIA notes, a component harness (test helper), an axe test (automatic accessibility test) and docs.
 - **CI:** axe checks on every component example and every key page. The rule is "no new serious or critical problems".
-- **Manual:** each release, screen-reader tests through search, product page, cart and checkout with NVDA, VoiceOver and TalkBack (on a cheap Android phone like Asha's).
-- **People:** Shreya leads, each team has a champion, and the accessibility statement has a working way to send feedback.
+- **Manual:** each release, screen-reader tests through search, product page, cart and checkout with NVDA, VoiceOver and TalkBack (on a cheap Android phone like Radha's).
+- **People:** Simran leads, each team has a champion, and the accessibility statement has a working way to send feedback.
 
 ```ts
 // e2e/a11y/checkout.spec.ts
@@ -849,7 +849,7 @@ Start with a service with signals. Use NgRx SignalStore when a feature store nee
 | State | QuickCart example | Home |
 |---|---|---|
 | Server, read | Product page, order history | `httpResource` with a `parse` schema |
-| Server, live | Gopal's live orders | SignalStore with entities, fed by a WebSocket |
+| Server, live | Pankaj's live orders | SignalStore with entities, fed by a WebSocket |
 | URL | Category filters, admin table page | Query parameters plus `withComponentInputBinding` |
 | Local UI | Dropdown open, accordion | Component signals |
 | Shared client, small | Cart count, session, flags | A root service with private writable signals |
@@ -893,12 +893,12 @@ export class CartStore {
 
 **Rules across teams:** each domain's state lives in a `data-access` library that offers a small facade (simple front: read-only signals and methods). Nx boundaries stop other teams from importing its inside parts. Teams share data through the URL, the server or events, not by injecting another team's store everywhere.
 
-The cart is a platform store owned by Tarun's Checkout team.
+The cart is a platform store owned by Amit's Checkout team.
 
 **What great candidates add:**
 - Reloading after changes: `reload()` the resource, or an optimistic update (show first, confirm later) with rollback.
 - Keeping the cart the same in all browser tabs with `BroadcastChannel`.
-- Money needs more than frontend state. Pallavi's double refund ([Chapter 6](#ng-rxjs)) is stopped by a disabled button **and** an idempotency key (no double action) that the server enforces.
+- Money needs more than frontend state. Anjali's double refund ([Chapter 6](#ng-rxjs)) is stopped by a disabled button **and** an idempotency key (no double action) that the server enforces.
 
 **Red flags:**
 - "NgRx for everything", or "never NgRx".
@@ -979,12 +979,12 @@ customMetrics
 
 **Rules that work with nine teams:**
 - **Budgets only get smaller.** `angular.json` budgets (`initial`, `anyComponentStyle`) start at today's measured size and only shrink. CODEOWNERS puts `angular.json` under platform review, so raising a budget is a visible decision.
-- **Owners per route.** Product pages belong to Catalog, checkout to Tarun's team, the order board to Admin Orders.
-- **Error budget rule.** If a route's p75 is outside "good" for seven days, its team's next sprint includes the fix. Chetan's monthly review shows the chart.
-- **Different apps, different priorities.** For the Storefront, LCP and CLS drive search ranking and sales. For Admin, INP is what Gopal feels ten hours a day.
+- **Owners per route.** Product pages belong to Catalog, checkout to Amit's team, the order board to Admin Orders.
+- **Error budget rule.** If a route's p75 is outside "good" for seven days, its team's next sprint includes the fix. Suresh's monthly review shows the chart.
+- **Different apps, different priorities.** For the Storefront, LCP and CLS drive search ranking and sales. For Admin, INP is what Pankaj feels ten hours a day.
 
 **What great candidates add:**
-- Lab and field numbers differ for good reasons: one test device versus Asha. They split field data by country, device and connection.
+- Lab and field numbers differ for good reasons: one test device versus Radha. They split field data by country, device and connection.
 - Only some browsers report some of these numbers (check web-vitals browser support), so field data is mostly from Chromium. Google's CrUX data (from real Chrome users) is the comparison for search.
 
 **Red flags:**
@@ -998,11 +998,11 @@ customMetrics
 
 - If TTFB (time to first byte) is high, check the Front Door cache hit ratio in APAC (Q45).
 - If the data says the LCP element is the main image found late, check that it is marked `priority` with `NgOptimizedImage` and is not lazy-loaded.
-- Fonts and Asha's slow 3G network add the rest.
+- Fonts and Radha's slow 3G network add the rest.
 
 Fix, then check each build with field data, not in the lab.
 
-**Follow-up:** *INP p75 on Gopal's order board is 380 ms. Walk me through finding the cause.*
+**Follow-up:** *INP p75 on Pankaj's order board is 380 ms. Walk me through finding the cause.*
 
 **Answer:** The attribution data names the action and splits it into waiting time before processing, processing time and drawing time. Long processing points to the handler or change detection: record it in Angular DevTools. The usual causes are a `computed` over 5,000 rows (Q43), no virtual scroll, or sorting on the main thread.
 
@@ -1150,7 +1150,7 @@ export default defineConfig({
 
 CI runs `npx playwright test --shard=1/6` on six machines. A test that fails and then passes on retry counts as **flaky** on the dashboard, not green. Tests set aside (tagged `@quarantine`) still run every night.
 
-Each has an owner and a two-week limit; then it is fixed or deleted. Aditi owns the framework and the dashboards; each team owns its tests. Result: 180 E2E tests became 38 user tasks plus component tests, and the required run went from 70 minutes to 12.
+Each has an owner and a two-week limit; then it is fixed or deleted. Swati owns the framework and the dashboards; each team owns its tests. Result: 180 E2E tests became 38 user tasks plus component tests, and the required run went from 70 minutes to 12.
 
 **What great candidates add:**
 - Test ownership follows code ownership (CODEOWNERS).
@@ -1165,7 +1165,7 @@ Each has an owner and a two-week limit; then it is fixed or deleted. Aditi owns 
 
 **Answer:** Most PRs fake the payment provider at the network level with `page.route`, which is fast and gives the same result every time. A nightly run uses PayGate's test mode with its published test cards in a preview environment.
 
-Never production. And one test that Pallavi insists on: double-click **Refund** and check that exactly one refund exists.
+Never production. And one test that Anjali insists on: double-click **Refund** and check that exactly one refund exists.
 
 **Follow-up:** *A team mocks every service in its component tests. How do you change the habit, not just this test?*
 
@@ -1185,7 +1185,7 @@ Never production. And one test that Pallavi insists on: double-click **Refund** 
 - Hidden source maps (files that map built code back to source) go to private storage, so the portal can show readable stack traces.
 - Personal data is removed, cookies wait for user consent, and alerts fire on the error rate per release, not on raw counts.
 
-**Full answer:** The test case is Ishita's failed order, QC-20417. Without linked traces, three teams spend two hours guessing. With them, one operation id links her click, the BFF request, the Orders API and the PayGate adapter's 502 error.
+**Full answer:** The test case is Geeta's failed order, QC-20417. Without linked traces, three teams spend two hours guessing. With them, one operation id links her click, the BFF request, the Orders API and the PayGate adapter's 502 error.
 
 ```mermaid
 sequenceDiagram
@@ -1245,7 +1245,7 @@ export class TelemetryErrorHandler implements ErrorHandler {
 
 **Source maps.** Build with `"sourceMap": { "scripts": true, "hidden": true }`: the maps are created, but the bundle does not point to them. Upload them per build id to a private Blob Storage container. Link it to Application Insights' source map support, so the portal shows readable stacks. Never publish them.
 
-**Alerting:** errors per 1,000 page views by `application_Version`, compared with the previous build. A new build with twice the old rate pages (alerts) Chetan's on-call engineer. Raw counts only follow the amount of traffic.
+**Alerting:** errors per 1,000 page views by `application_Version`, compared with the previous build. A new build with twice the old rate pages (alerts) Suresh's on-call engineer. Raw counts only follow the amount of traffic.
 
 **What great candidates add:**
 - Build id on every signal: telemetry, HTML, `version.json`.
@@ -1284,7 +1284,7 @@ Also check that no Front Door rule removes the headers. A BFF on the same origin
 - keep the BFF working with the previous frontend;
 - deploy the SSR server with slots or revisions, so you can switch and roll back at once.
 
-**Full answer:** Why it happens: Gopal opens Admin at 09:00 on build 41. Manav deploys build 42 at 14:00, and build 41's `chunk-*.js` files disappear. At 14:20 Gopal clicks **Returns**.
+**Full answer:** Why it happens: Pankaj opens Admin at 09:00 on build 41. Manoj deploys build 42 at 14:00, and build 41's `chunk-*.js` files disappear. At 14:20 Pankaj clicks **Returns**.
 
 The router imports a file that no longer exists, and he sees "Failed to fetch dynamically imported module". It is worse when the SPA fallback sends `index.html` with status 200 for the missing file. Then the browser reports a module with the wrong MIME type (file type), which is much harder to recognise.
 
@@ -1355,7 +1355,7 @@ The BFF adds new things first and removes old ones later (expand-and-contract), 
 
 Use versions in browser storage with readers that accept differences. Use expand-and-contract on the server. Turn off 42's flags before you roll back.
 
-**Follow-up:** *Gopal is ten minutes into a 30-field returns form when a deploy lands. Your reload-on-navigate loses his work.*
+**Follow-up:** *Pankaj is ten minutes into a 30-field returns form when a deploy lands. Your reload-on-navigate loses his work.*
 
 **Answer:** It must not. Reload-on-navigate only happens when the route's `canDeactivate` guard says the form has no changes ([Chapter 7](#ng-routing)). Drafts are saved to `sessionStorage` as he types, and a banner says "New version ready: refresh when you're done". Never force a reload in the middle of a form.
 
@@ -1373,7 +1373,7 @@ Use versions in browser storage with readers that accept differences. Use expand
 
 The team rule: new features go in the new code; the old code only gets fixes. Track progress by the share of traffic on new routes, not by tickets closed.
 
-**Full answer:** Spend two weeks checking everything with Jayant. Check the size (say 180 components, 40 routes, 12 NgModules) and test health (Karma at 20% coverage, Protractor broken). Check for dead libraries (a UI kit that stopped at Angular 8) and which routes the warehouses really use.
+**Full answer:** Spend two weeks checking everything with Arjun. Check the size (say 180 components, 40 routes, 12 NgModules) and test health (Karma at 20% coverage, Protractor broken). Check for dead libraries (a UI kit that stopped at Angular 8) and which routes the warehouses really use.
 
 | Option | Pros | Cons |
 |---|---|---|
@@ -1400,11 +1400,11 @@ The steps:
 
 Feature requests are sorted against the plan. If the route has moved, build it in Admin. If not, small fixes go into the old app.
 
-A big feature moves its route first, so the feature pays for the migration. Radhika agrees a fixed share of time for migration (about 20% of capacity) in the Admin roadmap ([Chapter 17](#ng-migration)).
+A big feature moves its route first, so the feature pays for the migration. Divya agrees a fixed share of time for migration (about 20% of capacity) in the Admin roadmap ([Chapter 17](#ng-migration)).
 
 **What great candidates add:**
 - Behaviour tests first, because they record knowledge that nobody wrote down.
-- Angular 8 has had no support for years. Extra protections (WAF, strict CSP, BFF sign-in, internal access only) are written down and accepted by Naina until the portal is gone.
+- Angular 8 has had no support for years. Extra protections (WAF, strict CSP, BFF sign-in, internal access only) are written down and accepted by Meera until the portal is gone.
 
 **Red flags:**
 - "Rewrite it in six months."
@@ -1415,9 +1415,9 @@ A big feature moves its route first, so the feature pays for the migration. Radh
 
 **Answer:** You would spend months making code current and then move it anyway. But decide with data: a two-day trial that upgrades 8 to 12 shows the real pain. If the code is healthy and well tested, upgrading in place can win. NorthStar's dead UI kit and weak tests point to strangling.
 
-**Follow-up:** *Jayant is leaving in three months.*
+**Follow-up:** *Arjun is leaving in three months.*
 
-**Answer:** Raise it with Naina as a risk on the day you hear. Pair with Jayant on the behaviour tests, which turn his knowledge into checks that run. Record walkthroughs and write short ADRs for the unusual business rules.
+**Answer:** Raise it with Meera as a risk on the day you hear. Pair with Arjun on the behaviour tests, which turn his knowledge into checks that run. Record walkthroughs and write short ADRs for the unusual business rules.
 
 Move the areas that only he understands first. Keep him as a reviewer on migration PRs until he leaves.
 
@@ -1446,7 +1446,7 @@ React would win in some cases. The programme is a separate organisation with Rea
 | Rendering | Low here | SSR, incremental hydration, per-route modes | Server Components through frameworks such as Next.js |
 | Upgrades | Medium | Yearly major, LTS windows, `ng update` migrations | Library by library |
 
-The portal needs sign-in, so search ranking matters less than easy forms. Hema's cost question has a clear answer. React means building the component library again (only the CSS variable tokens carry over). It means a second set of tools for Manav's team, and less movement of people between teams.
+The portal needs sign-in, so search ranking matters less than easy forms. Seema's cost question has a clear answer. React means building the component library again (only the CSS variable tokens carry over). It means a second set of tools for Manoj's team, and less movement of people between teams.
 
 The benefit is more people to hire from. Recommendation: Angular. Look again if the programme becomes a separate organisation.
 
@@ -1479,7 +1479,7 @@ flowchart TB
 
 **Answer:** Ask what "heavy" means. If it is bundle size, measure a real screen with standalone components, zoneless, lazy routes and `@defer`. If it is new ideas to learn, signals have replaced most of the RxJS that a newcomer used to need.
 
-Offer the trial, pair them with Riya, and let the ADR decide, not job title or loud voices.
+Offer the trial, pair them with Pooja, and let the ADR decide, not job title or loud voices.
 
 **Follow-up:** *Could we use React for the portal and Angular everywhere else, joined by micro-frontends?*
 
@@ -1515,7 +1515,7 @@ Anything without support, such as v20 since 28 November 2026, is a recorded risk
 From v22, Angular releases one major every 12 months with four to six minors. Each major gets 12 months of active support and 12 months of LTS (long-term support). So there are fewer breaking changes to plan for, and each major may carry more change. That means you need a proper process ([Chapter 17](#ng-migration)).
 
 **The policy, as an ADR:**
-1. **Lowest allowed version.** No production app on a major without support. Exceptions need Naina's approval, extra protections and an end date.
+1. **Lowest allowed version.** No production app on a major without support. Exceptions need Meera's approval, extra protections and an end date.
 2. **Major window.** The monorepo moves within one quarter of a new major, after the first patch releases, and well before the Black Friday change freeze.
 3. **Minors and patches.** Weekly grouped bot PRs with a short delay after release, merged when CI is green.
 4. **Deprecations during the year.** `@typescript-eslint/no-deprecated` marks uses. The platform team runs Angular's migrations for everyone (control flow, `inject()`, signal inputs and others; check `ng generate @angular/core:` for the current list). Then the major upgrade is mostly mechanical.
@@ -1543,7 +1543,7 @@ Measure it: days behind the latest major, apps on a supported version (target 10
 
 **Follow-up:** *An acquired app is still on v20. Its team says upgrading isn't worth it because the app will be strangled within six months.*
 
-**Answer:** It has no support today, so no security fixes. Check how exposed it is. If it is internal and behind the BFF, with WAF, strict CSP and dependency scanning, a written risk acceptance from Naina with an end date may be fine.
+**Answer:** It has no support today, so no security fixes. Check how exposed it is. If it is internal and behind the BFF, with WAF, strict CSP and dependency scanning, a written risk acceptance from Meera with an end date may be fine.
 
 If it is public, it is not fine: upgrade at least to a supported major, or strangle it faster. Some vendors sell extra support for old Angular versions; consider that only if the dates really cannot move.
 

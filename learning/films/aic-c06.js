@@ -98,7 +98,7 @@
           { say: "Now a chat is solved only after a real result, and a quiet day.", cap: "Now a chat is solved only after a real result, and a quiet day: 24 hours.", gap: 0.8, do: (s) => { s.go("saarthi", "end", { t: "paid" }); s.go("end", "sol", { t: "paid", wait: 1400 }); s.show("sun", "tick"); } },
           { say: "And the cold food? A new, thin bag. The kitchens get better ones.", gap: 0.8, do: (s) => { s.show("bags"); s.move("thin", -430, 0); s.move("thick", -480, 0); } },
           { say: "Before, sixty-four percent were solved within a day. Now eighty-nine.", cap: "Before, 64% were solved within a day. Now 89%.", gap: 0.8, do: (s) => { s.hide("bags", "sun", "tick", "cust", "saarthi", "end", "sol"); s.show("res"); } },
-          { say: "The price: more chats go to people. Trilok hires eight more.", cap: "The price: more chats go to people. Trilok hires 8 more.", gap: 0.8, do: (s) => { s.hide("res"); s.show("cust", "saarthi", "end", "sol", "person"); s.go("saarthi", "person", { t: "Hard one", wait: 500 }); s.show("more"); } },
+          { say: "The price: more chats go to people. John hires eight more.", cap: "The price: more chats go to people. John hires 8 more.", gap: 0.8, do: (s) => { s.hide("res"); s.show("cust", "saarthi", "end", "sol", "person"); s.go("saarthi", "person", { t: "Hard one", wait: 500 }); s.show("more"); } },
         ] },
       { name: "The lesson", draw: (d) => d.lesson("A note in the red book", "Count results, not quiet endings.", "Check the records, not only the words.", "A hot lunch is the best answer.", `
           <g transform="translate(96 284) scale(.68)">${lunch(d, 0, 0, 1, true)}</g>

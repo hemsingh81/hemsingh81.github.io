@@ -78,9 +78,9 @@ There is only a list of child orders (small pieces) at three venues, and each mu
 
 It will take eleven and a half minutes. To see how a 1,000-share order got this far, go back twenty-four minutes.
 
-ApexWealth & Trade has been trading for six months. Retail customers trade US and Indian shares from the app. Smita Chandran's asset management desk sends fund trades through the same platform as **block** orders (large orders split between accounts afterwards).
+ApexWealth & Trade has been trading for six months. Retail customers trade US and Indian shares from the app. Anita's asset management desk sends fund trades through the same platform as **block** orders (large orders split between accounts afterwards).
 
-At 10:12:04, a junior execution trader on Smita's desk enters a normal order. It is for the **Apex Balanced Growth Fund**: buy **1,000** shares of **Lumora Health (LUMORA)**, last traded at **$50.00**. The new order screen has a switch for the quantity unit, **Shares** or **Thousands**, because the same screen also books bonds.
+At 10:12:04, a junior execution trader on Anita's desk enters a normal order. It is for the **Apex Balanced Growth Fund**: buy **1,000** shares of **Lumora Health (LUMORA)**, last traded at **$50.00**. The new order screen has a switch for the quantity unit, **Shares** or **Thousands**, because the same screen also books bonds.
 
 The switch remembers its last setting, and his last order was a bond. He types `1,000`. The order that leaves is for **1,000,000 shares**.
 
@@ -143,7 +143,7 @@ Her app showed $6,701.80 free, and she spent $6,600.00 on another stock. At 10:3
 | 130 shares at $58.40 in the auction | −$7,592.00 |
 | **Cash after the reopen** | **−$7,490.20** |
 
-By the close of the day, **312 retail accounts** were below zero, by **$412,600** in total. The brokerage must collect these debts or accept the loss. Padmini Chitnis, the CFO, writes the number on the whiteboard.
+By the close of the day, **312 retail accounts** were below zero, by **$412,600** in total. The brokerage must collect these debts or accept the loss. Seema, the CFO, writes the number on the whiteboard.
 
 > **Mini-challenge:** suppose ApexWealth had fixed only the timeout bug. The OMS keeps the reservation through the pause, but still reserves market orders at the last offer. Is the school teacher safe?
 
@@ -161,7 +161,7 @@ But to stop one parent order (the large order), someone had to cancel child orde
 
 The fund wanted 1,000. The other 237,000 went to ApexWealth's error account. LUMORA closed at $57.10, a **gain** on paper of about $355,000.
 
-Damodar Pai, the Chief Risk Officer, will not call it good news: "We held $13 million of a stock nobody wanted. There was also $50 million of unchecked buying behind it. The direction of the price was luck." At 13:00 the clearing firm made an **intraday margin call of $4.2 million** (it asked for more money the same day).
+Prakash, the Chief Risk Officer, will not call it good news: "We held $13 million of a stock nobody wanted. There was also $50 million of unchecked buying behind it. The direction of the price was luck." At 13:00 the clearing firm made an **intraday margin call of $4.2 million** (it asked for more money the same day).
 
 The reason was that so much was in one stock.
 
@@ -169,7 +169,7 @@ The reason was that so much was in one stock.
 
 To settle well on T+1, US institutional trades must be **allocated, confirmed and affirmed on the trade date**. The industry measures affirmation at **9 p.m. ET**.
 
-Smita's desk spent the evening sorting out the fat-finger block. So allocations for **47 other blocks** went out at 22:40. On Friday morning, Venkatesh Gowda's operations team finds **19 settlement fails** worth **$31.6 million**.
+Anita's desk spent the evening sorting out the fat-finger block. So allocations for **47 other blocks** went out at 22:40. On Friday morning, Pankaj's operations team finds **19 settlement fails** worth **$31.6 million**.
 
 ```mermaid
 pie title The 19 settlement fails on T+1, by root cause
@@ -204,9 +204,9 @@ timeline
 
 ### What the incident review found
 
-Damodar opens the review before anyone else can speak: "The trader typed what the screen asked for. The customer spent money the app said she had. Operations did the most urgent thing first. The system let every one of them down, so we're fixing the system."
+Prakash opens the review before anyone else can speak: "The trader typed what the screen asked for. The customer spent money the app said she had. Operations did the most urgent thing first. The system let every one of them down, so we're fixing the system."
 
-You have been ApexWealth's principal architect for three weeks. Sudha Kelkar, head of compliance, sets the question for the quarter: "Which controls would we show the SEC as our Rule 15c3-5 controls? And which of them fired yesterday?" The answer is one.
+You have been ApexWealth's principal architect for three weeks. Rekha, head of compliance, sets the question for the quarter: "Which controls would we show the SEC as our Rule 15c3-5 controls? And which of them fired yesterday?" The answer is one.
 
 It was a credit limit set 10 times higher than it should have been, since the fund's whole daily limit should have been $25 million. The findings:
 
@@ -248,7 +248,7 @@ The case that made the rule famous is **Knight Capital, 1 August 2012**. In 45 m
 
 In October 2013, the SEC brought its first Market Access Rule case, against this firm, with a $12 million fine.
 
-ApexWealth sends most orders through **executing brokers**, which run their own 15c3-5 controls. It also runs an **internal crossing engine**. Which firm must run which control is a legal question for Sudha's team.
+ApexWealth sends most orders through **executing brokers**, which run their own 15c3-5 controls. It also runs an **internal crossing engine**. Which firm must run which control is a legal question for Rekha's team.
 
 Her rule is simple. ApexWealth runs the full set itself, as the first and fastest layer. It treats the brokers' checks as a second safety net.
 
@@ -277,7 +277,7 @@ The risk engine has only microseconds. So "are you sure?" becomes a clear reject
 | $1.00 to $10.00 | 10% | 7% |
 | Above $10.00 | 5% | 3% |
 
-A buy limit of $90.00 when the offer is $50.02 is almost certainly a typing mistake, and it is rejected. Ambika Sawant, the quant (a maths specialist), wants bands that change with how much each stock usually moves.
+A buy limit of $90.00 when the offer is $50.02 is almost certainly a typing mistake, and it is rejected. Nisha, the quant (a maths specialist), wants bands that change with how much each stock usually moves.
 
 That is fine, if they are calculated away from the hot path (the fast order route) and published as simple numbers.
 
@@ -397,11 +397,11 @@ It replaces the day-trading margin rules with **intraday margin standards** (mar
 
 For a system, the old rule was a **counting** problem: count trades every night and set a flag. The new rule is an **exposure** (amount at risk) problem. Margin applies to the positions a customer opens and closes during the day.
 
-So you must calculate it on every fill and check it on every order. ApexWealth runs both models side by side until it switches over. It logs where they disagree, so Sudha's team can see the effect on customers.
+So you must calculate it on every fill and check it on every order. ApexWealth runs both models side by side until it switches over. It logs where they disagree, so Rekha's team can see the effect on customers.
 
 > **Watch out!** People and blog posts that learned from old material still say the $25,000 rule is current. For any margin rule you learned before 2026, say "check the current rules".
 
-> **Boundary check:** during the change-over, both models are allowed, and they can disagree for the same customer. Running them together shows you where. It does not tell you which one to apply. Sudha decides that for each rule set and date. The decision is stored in configuration with a start date, not as a code branch.
+> **Boundary check:** during the change-over, both models are allowed, and they can disagree for the same customer. Running them together shows you where. It does not tell you which one to apply. Rekha decides that for each rule set and date. The decision is stored in configuration with a start date, not as a code branch.
 
 #### Market orders become marketable limit orders
 
@@ -732,7 +732,7 @@ An Indian customer's US trade settles on the US calendar, while the rupees move 
 
 A broker's regulators do care, and so does every client in the block.
 
-Retail trades are booked to one account when the order is placed. Institutional trades usually are not. Smita's desk sends one **block** for many accounts, which is cheaper and fairer, and splits it afterwards.
+Retail trades are booked to one account when the order is placed. Institutional trades usually are not. Anita's desk sends one **block** for many accounts, which is cheaper and fairer, and splits it afterwards.
 
 - **Allocation:** the fund manager tells the broker how to split the block.
 - **Confirmation:** the broker sends the details of each allocated trade to the manager and the custodian.
@@ -771,7 +771,7 @@ Split in proportion to the planned 18,000 / 7,500 / 4,500: 13,200 to the fund, 5
 
 ```mermaid
 sequenceDiagram
-  participant PM as Smita's desk, investment manager
+  participant PM as Anita's desk, investment manager
   participant BD as ApexWealth broker-dealer
   participant M as Institutional matching service
   participant CU as Fund custodian
@@ -824,7 +824,7 @@ flowchart LR
 
 The CPMI-IOSCO **Principles for Financial Market Infrastructures** (world rules for clearing and settlement bodies) require enough money to cover the failure of the largest member (**Cover 1**). CCPs that matter to the system in several countries, or have more complex risk, need enough for the two largest (**Cover 2**).
 
-On 27 January 2021, during the GameStop price swings, NSCC made intraday margin calls of **$6.9 billion** to 36 clearing members. ApexWealth's $4.2 million call worked in the same way, at a smaller size. Padmini's lesson: holding a lot of one stock that moves a lot is a **liquidity** (available cash) problem, because margin cash is due today.
+On 27 January 2021, during the GameStop price swings, NSCC made intraday margin calls of **$6.9 billion** to 36 clearing members. ApexWealth's $4.2 million call worked in the same way, at a smaller size. Seema's lesson: holding a lot of one stock that moves a lot is a **liquidity** (available cash) problem, because margin cash is due today.
 
 > **Boundary check:** the CCP guarantees its **members**. ApexWealth's customers are protected by ApexWealth (or its clearing firm), not directly by the CCP. The guarantee is paid for with margin that can rise with only a few hours' notice. So a firm with plenty of capital can still be short of cash that day.
 
@@ -968,9 +968,9 @@ flowchart TB
   Close --> RCA
 ```
 
-*Venkatesh's process for fails: every fail gets a cause, an owner, an age and a cost. Every cause goes into a weekly list of fixes.*
+*Pankaj's process for fails: every fail gets a cause, an owner, an age and a cost. Every cause goes into a weekly list of fixes.*
 
-#### Reconciliation: Venkatesh's three-way match
+#### Reconciliation: Pankaj's three-way match
 
 **Everyday example:** three people saw the same event. If ApexWealth, the clearing firm and the depository all tell the same story, it happened. If one disagrees, you do not vote; you find out why.
 
@@ -981,7 +981,7 @@ The example is not exact in one way: all three people can remember wrongly in th
 - what the **clearing firm or CCP** says;
 - what the **depository, custodian and bank** say ApexWealth holds.
 
-It is Padmini's ledger reconciliation from [Chapter 2](#fin-ledger), extended to positions.
+It is Seema's ledger reconciliation from [Chapter 2](#fin-ledger), extended to positions.
 
 | Reconciliation | ApexWealth side | External side | Typical break |
 |---|---|---|---|
@@ -989,7 +989,7 @@ It is Padmini's ledger reconciliation from [Chapter 2](#fin-ledger), extended to
 | **Position** | Positions per account and security | Depository and custodian statements | Split not applied; error-account shares on a customer |
 | **Cash** | Cash ledger per account and settlement bank | Bank statement and CCP money report | Margin call funded but not booked |
 
-Every **break** (difference) gets a type, owner, age and value. Breaks older than a day go into Damodar's weekly risk report. Breaks over $100,000, or three days old, go to him the same day.
+Every **break** (difference) gets a type, owner, age and value. Breaks older than a day go into Prakash's weekly risk report. Breaks over $100,000, or three days old, go to him the same day.
 
 The LUMORA Thursday produced 412 trade breaks. Almost all were orphan fills (fills for orders the system thought were finished). The fix was not "reconcile harder".
 
@@ -1048,7 +1048,7 @@ These are the rules that protect money and keep you legal.
 - **Best execution:** FINRA Rule 5310 in the US, MiFID II Article 27 in the EU. Collars protect customers. They must never be used to give them a worse fill.
 - **India:** SEBI's rules on upfront margin and broker risk controls, plus exchange checks. Check the current circulars.
 
-This is a map, not legal advice. Sudha's team decides what the rules mean, and every limit in this chapter is illustrative.
+This is a map, not legal advice. Rekha's team decides what the rules mean, and every limit in this chapter is illustrative.
 
 > **Mini-challenge:** at 14:00 a salesperson asks to raise a client's credit limit from $25,000,000 to $250,000,000 "just for today". What does the platform need before it accepts the change?
 
@@ -1136,7 +1136,7 @@ CREATE TABLE settle.SettlementInstruction (
 
 The [concurrency chapter](#db-concurrency) of the Databases track explains this. The settlement state is built from the append-only events, so it can always be rebuilt.
 
-> **Mini-challenge:** at the end of a day, how would Venkatesh use these tables to prove that no reservation was released without a fill or a cancel?
+> **Mini-challenge:** at the end of a day, how would Pankaj use these tables to prove that no reservation was released without a fill or a cancel?
 
 <details><summary>Answer</summary>
 
@@ -1183,7 +1183,7 @@ ApexWealth uses **trade-date accounting** for positions (they are recorded on th
 
 Each row balances in its own unit, dollars or shares. The share rows follow the usual stock-record rule: one side says who owns the shares, the other says where they are. The **reservation shows in the ledger**.
 
-So Padmini can see promised but unsettled money at any moment. A reconciliation can also prove that no reservation was released without a matching fill or cancel.
+So Seema can see promised but unsettled money at any moment. A reconciliation can also prove that no reservation was released without a matching fill or cancel.
 
 ### The order state machine, with halts and unknowns
 
@@ -1602,13 +1602,13 @@ await sender.SendMessageAsync(new ServiceBusMessage(BinaryData.FromObjectAsJson(
 }, ct);
 ```
 
-Duplicate detection on `MessageId` works only on the sending side (a 10-minute window by default, up to 7 days). So the consumer must still be idempotent. On a rebalancing day, Smita's fund is a very large account that can overload one session.
+Duplicate detection on `MessageId` works only on the sending side (a 10-minute window by default, up to 7 days). So the consumer must still be idempotent. On a rebalancing day, Anita's fund is a very large account that can overload one session.
 
 Split its work by block, where order matters only inside a block. The Messaging track covers [sessions](#messaging-service-bus/h-sessions-a-personal-banker-per-customer) and [the whale customer problem](#messaging-delivery/h-the-whale-customer-problem). The System Design track covers [single writer per key](#sd-coordination/h-a-single-writer-per-key-with-service-bus-sessions).
 
 Service Bus is for work that takes milliseconds to days, never for the microsecond order path.
 
-> **Boundary check:** sessions keep order **within** an account and spread accounts across receivers. They do not make a slow handler fast. One account with a burst of 10,000 events (Smita's fund on a rebalance day) is processed one event at a time, whatever `MaxConcurrentSessions` says.
+> **Boundary check:** sessions keep order **within** an account and spread accounts across receivers. They do not make a slow handler fast. One account with a burst of 10,000 events (Anita's fund on a rebalance day) is processed one event at a time, whatever `MaxConcurrentSessions` says.
 
 ### 5. Azure Managed Redis for buying power, with care for consistency
 

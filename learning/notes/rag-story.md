@@ -77,9 +77,9 @@ This story shows how a demo went wrong in front of a customer. Each problem retu
 
 ### Thursday, 14:00: the demo
 
-It is your first week at DocuMind. Anand Deshmukh, the CTO, asks you to join a customer demo. "It's Nilesh's bot," he says. "It's good. Mostly."
+It is your first week at DocuMind. Vikram, the CTO, asks you to join a customer demo. "It's Nikhil's bot," he says. "It's good. Mostly."
 
-DocuMind AI is six weeks old. Nilesh Bapat built the bot in one weekend. It has four parts:
+DocuMind AI is six weeks old. Nikhil built the bot in one weekend. It has four parts:
 
 - a PDF loader (reads the text from PDF files);
 - a splitter that cuts every document into pieces of 1,000 characters;
@@ -92,7 +92,7 @@ The audience is the finance lead and the legal lead of a possible new customer. 
 
 The bot sounds sure. It answers: 21 line items, £48,317.50. The finance lead frowns. The invoice has 23 line items, and the real total is £48,371.50. The bot lost two rows and swapped two digits.
 
-There is a short silence. Then Jayashree Mokashi, the CEO and founder, smiles at the customer. She says, "That's exactly the kind of thing our new architect is here for."
+There is a short silence. Then Sunita, the CEO and founder, smiles at the customer. She says, "That's exactly the kind of thing our new architect is here for."
 
 > **Aha!** An LLM does not add numbers like a spreadsheet does. It predicts the next token (small piece of text). The PDF loader turned the table into one line of text. The model then had to count 23 rows from that line. This is the hardest kind of task for a model that predicts tokens. A better prompt does not fix it. The fix is to read the table properly and let code do the sum. See [Chapter 1](#rag-llm-internals) and [Chapter 4](#rag-ingestion).
 
@@ -108,13 +108,13 @@ Models use the start and end of a long context (input text) much better than the
 
 ### 14:15: same question, three answers
 
-Jayashree tries to save the moment and asks the same question again. This time the bot says "30 days". The third time, it says "90 days".
+Sunita tries to save the moment and asks the same question again. This time the bot says "30 days". The third time, it says "90 days".
 
-Nilesh had left the temperature (randomness setting) at 1.0. It was the default in the sample code he copied. With this setting, the model picks each answer at random from its likely options. That is good for a creative writing app. It is a serious risk for a contract or support bot.
+Nikhil had left the temperature (randomness setting) at 1.0. It was the default in the sample code he copied. With this setting, the model picks each answer at random from its likely options. That is good for a creative writing app. It is a serious risk for a contract or support bot.
 
 ### 14:20: the clause that wasn't there
 
-The legal lead tries another way: "Summarise the termination section of the MSA." (MSA means master services agreement.) The 40 chunks were more than the token limit in Nilesh's code. His code cut the end of the prompt to make it fit.
+The legal lead tries another way: "Summarise the termination section of the MSA." (MSA means master services agreement.) The 40 chunks were more than the token limit in Nikhil's code. His code cut the end of the prompt to make it fit.
 
 The termination section was near the end, and the cut fell in the middle of a clause.
 
@@ -126,9 +126,9 @@ The summary leaves out clause 14.4, termination for insolvency (ending the contr
 
 The last question asks for a one-page summary of the payment terms in all the invoices. The browser shows a loading symbol. Thirty seconds. Forty-five. At 62 seconds the whole answer appears at once. At that moment the legal lead says she has another meeting.
 
-Nilesh had turned on streaming (sending the answer word by word). But a reverse proxy (a server in front of the app) on the demo VM held the whole response until it ended. Its idle timeout (the longest quiet time it allows) was also about to stop the connection.
+Nikhil had turned on streaming (sending the answer word by word). But a reverse proxy (a server in front of the app) on the demo VM held the whole response until it ended. Its idle timeout (the longest quiet time it allows) was also about to stop the connection.
 
-"So the fix is a faster model?" asks Pradyumna Kale, the platform and SRE lead, when you discuss it later. SRE means keeping the service running well.
+"So the fix is a faster model?" asks Manoj, the platform and SRE lead, when you discuss it later. SRE means keeping the service running well.
 
 "Partly," you say. "Mostly we need to do four things:
 
@@ -141,7 +141,7 @@ See [Chapter 1](#rag-llm-internals) for how streaming works and [Chapter 11](#ra
 
 ### Friday morning: the support desk sees it too
 
-Satish Limaye runs customer support. His own team of about 60 agents has been trying the bot on real customer tickets. They check every answer before it goes out. On Friday morning he comes to you with a printed page.
+Pankaj runs customer support. His own team of about 60 agents has been trying the bot on real customer tickets. They check every answer before it goes out. On Friday morning he comes to you with a printed page.
 
 "Same question, asked three times in ten minutes," he says. "Three different answers. Two of them are fine. One tells the customer to delete a folder that is still syncing. My agents have stopped trusting it."
 
@@ -151,12 +151,12 @@ This is the same failure as at 14:15 in the demo. The temperature is 1.0, but th
 
 On Friday afternoon you bring all the key people into one room:
 
-- Jayashree, Anand and Nilesh;
-- Gitanjali Sathe, who owns search and indexing;
-- Sushma Karve, who runs the contract analysis product;
-- Mrunal and Satish;
-- Ketaki Bhave, who owns security and compliance (following the rules and laws);
-- Pradyumna.
+- Sunita, Vikram and Nikhil;
+- Anjali, who owns search and indexing;
+- Divya, who runs the contract analysis product;
+- Rekha and Pankaj;
+- Shweta, who owns security and compliance (following the rules and laws);
+- Manoj.
 
 You draw the prototype on the whiteboard. It fills one third of the board. Then you write three lines under it.
 
@@ -164,9 +164,9 @@ You draw the prototype on the whiteboard. It fills one third of the board. Then 
 > 2. **The model reads; code decides.** Code and data handle sums, access control, dates, versions and anything a lawyer will check. Do not trust a model that predicts tokens with these.
 > 3. **Every answer must be checkable.** Give a citation to a real passage. Refuse when the evidence is weak. Keep a log that shows what the model saw.
 
-Nilesh is quiet. You add a fourth line in the corner, in smaller writing: **The prototype worked. That's why it shipped.** It proved that there is a product. Now the job is to make it safe to depend on.
+Nikhil is quiet. You add a fourth line in the corner, in smaller writing: **The prototype worked. That's why it shipped.** It proved that there is a product. Now the job is to make it safe to depend on.
 
-Jayashree raises her hand. "Before we start: why don't we just fine-tune a model on all 50,000 PDFs? Then it would *know* everything." (To fine-tune means to train a model more on your own data.)
+Sunita raises her hand. "Before we start: why don't we just fine-tune a model on all 50,000 PDFs? Then it would *know* everything." (To fine-tune means to train a model more on your own data.)
 
 That is the question for month 1. You write it on the board and draw a box around it.
 
@@ -202,7 +202,7 @@ The company is in the UK and serves UK and EU customers. So it must follow UK GD
 |---|---|---|
 | **Knowledge search** | Ask a question about a tenant's (customer company's) policies, manuals and procedures. Get an answer with citations. | Six languages, scanned PDFs, tables, and many versions of the same policy |
 | **Contract analysis** | Find clauses. Compare them with a playbook (the company's standard rules). Mark risky terms. Summarise duties. | Clauses refer to other clauses. A lawyer checks every citation. Words like "except as provided in 12.3" matter. |
-| **Support bot** | Answers product questions from DocuMind's customers. Satish's own team of about 60 uses it. So do contact-centre agents at customers (1,400 at the biggest support customer by month 10). | Exact error codes, SKUs (product codes) and firmware (device software) versions. Answers must not change. Traffic is highest at 09:00. |
+| **Support bot** | Answers product questions from DocuMind's customers. Pankaj's own team of about 60 uses it. So do contact-centre agents at customers (1,400 at the biggest support customer by month 10). | Exact error codes, SKUs (product codes) and firmware (device software) versions. Answers must not change. Traffic is highest at 09:00. |
 | **Tenant admin** | Upload, permissions, how long to keep data, audit logs (records of who did what) | Documents carry access rights from SharePoint and file shares. There are GDPR requests to delete data. |
 
 DocuMind's numbers, all illustrative:
@@ -215,7 +215,7 @@ DocuMind's numbers, all illustrative:
 | Languages | 6: English, German, French, Spanish, Dutch and Polish |
 | Questions per working day | About 20,000 in month 1 (440,000 a month), about 120,000 by month 10 |
 | Monthly model and search bill | £18,000 at the start, £54,000 at its worst in month 10, about £16,000 after the fixes |
-| AI engineers | Nilesh, Gitanjali, and two more by month 4 |
+| AI engineers | Nikhil, Anjali, and two more by month 4 |
 
 The Azure resources you'll see in every chapter:
 
@@ -252,15 +252,15 @@ Each person has one fixed role on every page of this track.
 
 | Who | Role | Where they shine | What they care about |
 |---|---|---|---|
-| **Jayashree Mokashi** | CEO and founder | The fine-tuning question (Ch 2). The update to the board after the bill triples (Ch 11). | Large company deals that need answers lawyers can trust |
-| **Anand Deshmukh** | CTO | Paying for the rebuild. The "no answer without a citation" rule (Ch 3). | Releasing new products without a second week 1 |
-| **Nilesh Bapat** | AI engineer who built the weekend prototype | He built the "before" version in every chapter. Later he is the strongest supporter of the golden set. | Never again hearing from a customer first that the bot was wrong |
-| **Gitanjali Sathe** | Search engineer. Owns indexes, hybrid search and reranking. | Chunking (Ch 5), how indexes work inside (Ch 6), the `ERR-9042B` fix (Ch 7) | Recall (finding the right text) that she can measure, not arguments about what is relevant |
-| **Sushma Karve** | Head of product for contract analysis | The question about themes in 10,000 contracts (Ch 8). Comparing clauses. | Features that a legal team will pay for |
-| **Mrunal Ghate** | Legal expert inside the company | Finding the clause the model invented (Ch 3). The clause and exception problem (Ch 5). | Every citation points at a real clause, in the right version |
-| **Satish Limaye** | Head of customer support operations | Answers that change (Ch 1), missed error codes (Ch 7), the bot that forgets (Ch 10) | Answers that agents can repeat to a customer without checking. This means his own team of about 60, and the 1,400 contact-centre agents at DocuMind's biggest support customer. |
-| **Ketaki Bhave** | Security and compliance lead. Owns tenancy, ACLs (access lists) and GDPR. | The HR document leak (Ch 10), MCP authorisation (who may use a tool) (Ch 9), requests to delete data | Nobody ever sees a document that they could not open in SharePoint |
-| **Pradyumna Kale** | Platform and SRE lead. Owns latency, 429s ("too many requests" errors) and cost. | The 09:00 flood of 429 errors and the tripled bill (Ch 11). The frozen streams (Ch 1). | A p95 (95 of 100 answers) under 4 seconds, and a bill that does not surprise the CFO |
+| **Sunita** | CEO and founder | The fine-tuning question (Ch 2). The update to the board after the bill triples (Ch 11). | Large company deals that need answers lawyers can trust |
+| **Vikram** | CTO | Paying for the rebuild. The "no answer without a citation" rule (Ch 3). | Releasing new products without a second week 1 |
+| **Nikhil** | AI engineer who built the weekend prototype | He built the "before" version in every chapter. Later he is the strongest supporter of the golden set. | Never again hearing from a customer first that the bot was wrong |
+| **Anjali** | Search engineer. Owns indexes, hybrid search and reranking. | Chunking (Ch 5), how indexes work inside (Ch 6), the `ERR-9042B` fix (Ch 7) | Recall (finding the right text) that she can measure, not arguments about what is relevant |
+| **Divya** | Head of product for contract analysis | The question about themes in 10,000 contracts (Ch 8). Comparing clauses. | Features that a legal team will pay for |
+| **Rekha** | Legal expert inside the company | Finding the clause the model invented (Ch 3). The clause and exception problem (Ch 5). | Every citation points at a real clause, in the right version |
+| **Pankaj** | Head of customer support operations | Answers that change (Ch 1), missed error codes (Ch 7), the bot that forgets (Ch 10) | Answers that agents can repeat to a customer without checking. This means his own team of about 60, and the 1,400 contact-centre agents at DocuMind's biggest support customer. |
+| **Shweta** | Security and compliance lead. Owns tenancy, ACLs (access lists) and GDPR. | The HR document leak (Ch 10), MCP authorisation (who may use a tool) (Ch 9), requests to delete data | Nobody ever sees a document that they could not open in SharePoint |
+| **Manoj** | Platform and SRE lead. Owns latency, 429s ("too many requests" errors) and cost. | The 09:00 flood of 429 errors and the tripled bill (Ch 11). The frozen streams (Ch 1). | A p95 (95 of 100 answers) under 4 seconds, and a bill that does not surprise the CFO |
 | **You** | DocuMind's principal AI architect | Every chapter | Decisions that remove a whole group of failures, not one bad answer at a time |
 
 And these are the people outside DocuMind. They are known only by their role:
@@ -271,7 +271,7 @@ And these are the people outside DocuMind. They are known only by their role:
 | **A tenant's HR administrator** | Reports in month 9 that a restricted HR document appeared in another user's answer |
 | **The data protection officer at a tenant** | Asks in month 9 how DocuMind deletes a person's data from indexes, caches (temporary stores) and memory |
 
-> **Watch out!** Nilesh appears in the "before" part of almost every chapter, because the prototype was his. He is not the bad person in this story. The prototype did its job: it proved the idea in one weekend. The mistake was that it became the real product, and nobody asked what it needed for that. After a failure, a review should lead to a design change. If it only names a person, the same failure will happen again.
+> **Watch out!** Nikhil appears in the "before" part of almost every chapter, because the prototype was his. He is not the bad person in this story. The prototype did its job: it proved the idea in one weekend. The mistake was that it became the real product, and nobody asked what it needed for that. After a failure, a review should lead to a design change. If it only names a person, the same failure will happen again.
 
 ## The crisis map
 
@@ -282,7 +282,7 @@ Every chapter starts with a failure of the AI system in production. Here is the 
 | Ch | Stage | The production AI failure | What it forces |
 |---|---|---|---|
 | [1](#rag-llm-internals) | Week 1 | The bot counts invoice lines wrongly. It misses the answer in the middle of a 40-chunk prompt. Answers change at temperature 1.0. A contract's termination clause is cut off silently. Streams freeze behind a proxy. | Tokens, attention, context windows, sampling, KV cache, streaming, and why LLMs are bad at sums |
-| [2](#rag-vs-long-context) | Month 1 | Jayashree asks: should we fine-tune on all 50,000 PDFs, or put everything into a 1M-token prompt? | A comparison of RAG, long context (very large prompts) and fine-tuning: cost, latency, freshness, citations and access control |
+| [2](#rag-vs-long-context) | Month 1 | Sunita asks: should we fine-tune on all 50,000 PDFs, or put everything into a 1M-token prompt? | A comparison of RAG, long context (very large prompts) and fine-tuning: cost, latency, freshness, citations and access control |
 | [3](#rag-context-engineering) | Month 2 | A client receives a citation to a clause that does not exist. Broken JSON output stops the parser. A reasoning model answers simple FAQs slowly and at high cost. | Choosing what goes into the prompt, grounding (tying answers to sources), citation checks, structured outputs, reasoning effort, prompt caching |
 | [4](#rag-ingestion) | Month 3 | Price tables come out mixed up. Text from two columns gets mixed together. Scanned invoices give empty text. Charts disappear. | Parsing that understands page layout, with Document Intelligence and Content Understanding. OCR (reading text from images), tables, figures. |
 | [5](#rag-chunking) | Month 4 | A chunk boundary separates a clause from its exception. Old and new policy versions get mixed. | Chunking that follows document structure, parent-child and contextual chunking. Data for effective date and version. |
@@ -312,7 +312,7 @@ timeline
   Month 10 : 15-second p95, 09.00 429 storms, a tripled bill
 ```
 
-In week 1, you and Anand put every known failure on one chart. The two scales are your own estimates: how often users meet the problem, and how much harm a wrong answer does. You fix everything in the top right first.
+In week 1, you and Vikram put every known failure on one chart. The two scales are your own estimates: how often users meet the problem, and how much harm a wrong answer does. You fix everything in the top right first.
 
 ```mermaid
 quadrantChart
@@ -468,7 +468,7 @@ Every numbered step is a design decision, and a chapter explains it:
 
 ### The knowledge model as data
 
-Gitanjali's favourite diagram is not the system design. It is the data model. Most of DocuMind's wrong answers come from a missing field on one of these data objects.
+Anjali's favourite diagram is not the system design. It is the data model. Most of DocuMind's wrong answers come from a missing field on one of these data objects.
 
 ```mermaid
 erDiagram
@@ -503,7 +503,7 @@ When you know where to look, you can see three of the year's failures here:
 
 ### A document's life in the index
 
-A document is not simply "in the index" or "not in the index". It moves through several states. Every change of state must reach every chunk, every cache and every memory that holds a copy. Ketaki drew this in month 9, when a tenant's data protection officer asked how deleting data works.
+A document is not simply "in the index" or "not in the index". It moves through several states. Every change of state must reach every chunk, every cache and every memory that holds a copy. Shweta drew this in month 9, when a tenant's data protection officer asked how deleting data works.
 
 ```mermaid
 stateDiagram-v2
@@ -524,7 +524,7 @@ stateDiagram-v2
 
 ### Where the money went
 
-In month 10, the CFO sends Pradyumna the invoice: £54,000. This is three times the £18,000 of month 1. Use had grown about six times, but nobody could say where the money went. Here is Pradyumna's breakdown, with illustrative numbers:
+In month 10, the CFO sends Manoj the invoice: £54,000. This is three times the £18,000 of month 1. Use had grown about six times, but nobody could say where the money went. Here is Manoj's breakdown, with illustrative numbers:
 
 ```mermaid
 pie showData
@@ -558,7 +558,7 @@ Half the bill was input tokens (the text sent to the model). There were three re
 
 ### What it felt like from the support desk
 
-Satish recorded how much his agents trusted the bot during the year. This is the most honest chart in the story. It shows the drop in month 6, when the bot was faster but still missed error codes.
+Pankaj recorded how much his agents trusted the bot during the year. This is the most honest chart in the story. It shows the drop in month 6, when the bot was faster but still missed error codes.
 
 ```mermaid
 journey
@@ -760,7 +760,7 @@ This lists every page in the track with one line about it.
 | — | [RAG and LLM architecture cheat sheet](#rag-cheatsheet) | Token rules, decision tables, a worked RRF example, patterns, checklists, current facts and rules of thumb |
 | — | [RAG fundamentals primer](#rag-fundamentals) | The older short guide, kept as a reminder |
 | 1 | [How LLMs actually work](#rag-llm-internals) | Tokens, attention, context windows, sampling, KV cache, streaming, and the failures every application engineer must know |
-| 2 | [RAG vs long context vs fine-tuning](#rag-vs-long-context) | How an architect decides, used on Jayashree's question |
+| 2 | [RAG vs long context vs fine-tuning](#rag-vs-long-context) | How an architect decides, used on Sunita's question |
 | 3 | [Production prompt and context engineering](#rag-context-engineering) | Context budgets, grounding, citations that code checks, structured outputs, reasoning effort, caching |
 | 4 | [Data ingestion and layout-aware parsing](#rag-ingestion) | Tables, columns, scans and figures with Document Intelligence and Content Understanding |
 | 5 | [Chunking strategies and metadata enrichment](#rag-chunking) | Structure-aware, parent-child, contextual and late chunking. Versions and effective dates. |
@@ -840,7 +840,7 @@ flowchart TB
 | 7 | Chapters 8 and 9 | Say when GraphRAG is worth its indexing cost. Design a safe text-to-SQL tool. |
 | 8 | Tier 2 bank | Three minutes per answer. Say the trade-offs (what you gain and lose) first. |
 | 9 | Chapters 10 and 11 | Explain why filtering after retrieval leaks data. Cut a p95 from 15 seconds to under 4. |
-| 10 | Tier 3 bank | One full case: design DocuMind's platform for 120 tenants, as if you present it to Anand |
+| 10 | Tier 3 bank | One full case: design DocuMind's platform for 120 tenants, as if you present it to Vikram |
 
 > **Try this yourself:** Do this before you read Chapter 1. Write down DocuMind's 20 most common questions, and the passage that answers each one. That is a golden set. Run the prototype's pipeline on it. Count how often the right passage is in the top 5 (recall@5). Every later chapter changes that number. Keep the spreadsheet.
 

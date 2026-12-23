@@ -68,19 +68,19 @@ This story shows why setup took three days. The steps lived in a wiki and in peo
 
 ### Tuesday 1 December, 09:30: forty steps
 
-The coffee was still too hot to drink when Prachi turned her laptop towards you. On the screen was a wiki page with a very long scroll bar and a banner: "Last verified: unknown". "Most of it works," she said. "Steps 14 and 22 are a bit special. I'll sit with you."
+The coffee was still too hot to drink when Neha turned her laptop towards you. On the screen was a wiki page with a very long scroll bar and a banner: "Last verified: unknown". "Most of it works," she said. "Steps 14 and 22 are a bit special. I'll sit with you."
 
 You started at ParcelPath on Tuesday 1 December 2026, two weeks before peak. You wanted to learn the tracking API's code by running it. So you did what every new engineer does. You opened the wiki page **"Running ParcelPath locally"**. It had **40 steps**:
 
 - Install SQL Server Developer edition, "the 2019 one, the 2022 installer breaks step 14".
 - Install Redis through WSL (Linux inside Windows), "any 6.x".
-- Ask **Tushar Jadhav** for access to the shared dev Service Bus namespace.
+- Ask **Manoj** for access to the shared dev Service Bus namespace.
 - Copy `appsettings.Development.json` for seven services from a pinned Teams message.
 - Set 23 environment variables. Three of them held connection strings with shared keys.
 - Run seven services in seven terminals, in a fixed order, because `scan-ingest-worker` crashed if `tracking-api` was not up yet.
 - "If ports clash, edit `launchSettings.json`, but don't commit it."
 
-**Prachi Naik**, in her first year at ParcelPath, had written about half of the page. She had spent her own first week the same way, and she wrote down everything that had helped her. Nobody else had ever kept it up to date.
+**Neha**, in her first year at ParcelPath, had written about half of the page. She had spent her own first week the same way, and she wrote down everything that had helped her. Nobody else had ever kept it up to date.
 
 Without any plan, this made her the owner of onboarding (getting new people started). She sat with you for most of the morning and said sorry for steps she had not written.
 
@@ -88,13 +88,13 @@ The developer who joined in November had needed **three days** to get a working 
 
 ### Wednesday to Thursday: the drift
 
-By Wednesday evening you could build everything but run nothing. `tracking-api` started, then failed on its first query. The wiki's SQL script created a database schema two migrations behind `main`. On Thursday morning you got `label-print` running. It immediately started processing messages. That looked like progress until **Yatin Shirodkar** wrote in the team channel:
+By Wednesday evening you could build everything but run nothing. `tracking-api` started, then failed on its first query. The wiki's SQL script created a database schema two migrations behind `main`. On Thursday morning you got `label-print` running. It immediately started processing messages. That looked like progress until **Deepak** wrote in the team channel:
 
 > "Has anyone got label-print running against dev? My regression run just lost 300 label requests."
 
-Your laptop was a competing consumer (one of several readers that share the messages) on the **shared dev queue**. It took Yatin's test messages. It failed to print labels, because the laptop had no fake printer set up.
+Your laptop was a competing consumer (one of several readers that share the messages) on the **shared dev queue**. It took Deepak's test messages. It failed to print labels, because the laptop had no fake printer set up.
 
-So it moved them to the dead-letter queue (the place for failed messages). Yatin's test run failed for reasons unrelated to the code being tested. You had followed the wiki exactly. The wiki had told you to do it.
+So it moved them to the dead-letter queue (the place for failed messages). Deepak's test run failed for reasons unrelated to the code being tested. You had followed the wiki exactly. The wiki had told you to do it.
 
 ```mermaid
 flowchart LR
@@ -105,7 +105,7 @@ flowchart LR
   end
   subgraph Shared["Shared dev environment"]
     SB["Service Bus<br/>sb-parcelpath-dev"]
-    QA["Yatin's regression run"]
+    QA["Deepak's regression run"]
   end
   Wiki["40-step wiki page<br/>keys pasted in step 22"] --> L1
   Wiki --> L2
@@ -119,25 +119,25 @@ flowchart LR
 
 ### Friday 4 December: the review
 
-On Friday, **Shirish Kamble** asked you to look at onboarding "after peak". You asked for an hour now instead. The same problems were slowing the peak work too. Every engineer who changed `tracking-api` spent the first part of each day getting their laptop working again.
+On Friday, **Vikram** asked you to look at onboarding "after peak". You asked for an hour now instead. The same problems were slowing the peak work too. Every engineer who changed `tracking-api` spent the first part of each day getting their laptop working again.
 
-**Harshad Vyas** joined because of step 22. The shared access key for the dev Service Bus namespace had been on the wiki for 14 months. Every contractor with wiki access could read it.
+**Sanjay** joined because of step 22. The shared access key for the dev Service Bus namespace had been on the wiki for 14 months. Every contractor with wiki access could read it.
 
 ```mermaid
 timeline
   title Week one, the three-day laptop
   section Tuesday
-    09.30 : You open the 40-step wiki page with Prachi
+    09.30 : You open the 40-step wiki page with Neha
     16.00 : SQL Server and Redis installed, services build
   section Wednesday
     11.00 : tracking-api fails, schema two migrations behind
     17.30 : Seven terminals, two port clashes, still no lookup
   section Thursday
     10.15 : label-print joins the shared dev queue
-    10.40 : Yatin loses 300 test label requests
+    10.40 : Deepak loses 300 test label requests
     15.00 : First successful local tracking lookup
   section Friday
-    09.00 : Review with Shirish, Tushar, Harshad and Yatin
+    09.00 : Review with Vikram, Manoj, Sanjay and Deepak
     11.00 : Shared dev key rotated, wiki step 22 deleted
 ```
 
@@ -152,19 +152,19 @@ The findings, written up the same afternoon:
 3. **Shared dev infrastructure made laptops disturb each other.** Several readers sharing one queue is correct behaviour for a broker. It is wrong for 70 engineers and a test team.
 4. **Secrets were copied and pasted.** Connection strings with shared keys were in Teams messages and on the wiki.
 5. **No telemetry on laptops.** When `tracking-api` failed on Wednesday, the only clue was console output from one of seven terminals.
-6. **Integration tests needed the shared environment.** Yatin's team could not run a realistic test of the tracking part without the dev namespace. So their test runs and developers' laptops clashed.
+6. **Integration tests needed the shared environment.** Deepak's team could not run a realistic test of the tracking part without the dev namespace. So their test runs and developers' laptops clashed.
 
-**Sumedha Bhosle**, who owns the tracking API, said it clearly: "We don't have an onboarding problem. We have no executable description of our own system." (Executable means a machine can run it.)
+**Kavita**, who owns the tracking API, said it clearly: "We don't have an onboarding problem. We have no executable description of our own system." (Executable means a machine can run it.)
 
-**Tushar** raised the obvious worry: "Two weeks before peak, I don't want anyone touching how 40 services start in production." That shaped the plan more than anything else.
+**Manoj** raised the obvious worry: "Two weeks before peak, I don't want anyone touching how 40 services start in production." That shaped the plan more than anything else.
 
-The target you agreed with Shirish:
+The target you agreed with Vikram:
 
 - **One command** from clone to a working tracking lookup, in under 30 minutes on a standard laptop.
 - **No shared dev broker or cache** for local work. Every laptop gets its own SQL Server, Redis and Service Bus emulator.
 - **No secrets on the wiki.** Local resources get generated passwords. Anything real comes from user secrets or Entra ID.
 - **Telemetry on day one.** Every local run has traces, logs and measurements in one place.
-- **The same description of the system in tests.** Yatin's slice tests (tests of one part of the system) start the same AppHost in CI.
+- **The same description of the system in tests.** Deepak's slice tests (tests of one part of the system) start the same AppHost in CI.
 - **No production change before 15 December.** The AppHost is a project used only in development. Changes to service code wait until January.
 
 ## How it works under the hood
@@ -199,7 +199,7 @@ Here is what happened to the wiki's manual tasks after the recipe existed:
 | Wiki step | Who did it before | Who does it now |
 |---|---|---|
 | Install SQL Server, "the 2019 one" | You, by hand, most of a morning | The orchestrator downloads a fixed version of the container image |
-| Ask Tushar for Service Bus access | Tushar, by Teams message | Nobody: every laptop gets its own emulator |
+| Ask Manoj for Service Bus access | Manoj, by Teams message | Nobody: every laptop gets its own emulator |
 | Copy `appsettings.Development.json` from Teams | You | The AppHost supplies the settings |
 | Start seven terminals in a fixed order | You, from memory | The orchestrator, following `WaitFor` |
 | "If ports clash, edit `launchSettings.json`" | You, and then you forget to undo it | The orchestrator chooses the ports |
@@ -308,7 +308,7 @@ The example is the wiki itself. Each of the worst steps became one line, or noth
 | Old wiki step | In the AppHost |
 |---|---|
 | Install SQL Server 2019, not 2022 | `builder.AddAzureSqlServer("sql").RunAsContainer(...)`: one fixed image for everyone |
-| Ask Tushar for the dev Service Bus | `builder.AddAzureServiceBus("ServiceBus").RunAsEmulator(...)`: a private broker for each laptop |
+| Ask Manoj for the dev Service Bus | `builder.AddAzureServiceBus("ServiceBus").RunAsEmulator(...)`: a private broker for each laptop |
 | Step 22: paste the shared key | Nothing. The emulator's connection string is supplied |
 | Step 31: start `tracking-api` before `scan-ingest-worker` | `.WaitFor(trackingApi)` |
 | Run the SQL script from the wiki | `tracking-migrations`, with `.WaitForCompletion(migrations)` on the API |
@@ -496,7 +496,7 @@ A principal engineer (a very senior engineer) should notice three things:
 
 - **Health addresses exist only in Development.** The template's `MapDefaultEndpoints` checks `app.Environment.IsDevelopment()`. A comment there says that showing health addresses elsewhere "has security implications". That is a sensible default for a template and a trap for production. If your Container Apps probes point at `/health`, they get 404 in production. You must decide on purpose how probes work in each environment ([Health endpoints: three different questions](#arch-resilience/h-health-endpoints-three-different-questions) covers what each probe should check).
 - **Resilience is added to every `HttpClient`.** That is good for a new service. An existing service may already wrap calls in its own Polly (a .NET resilience library) pipeline. Then it can get two layers of retries, which can cause a retry storm (a flood of repeated calls). [Ch 5](#net-http-resilience) shows how to set one pipeline for each client.
-- **The code is copied, not referenced.** With 40 services, 40 copies of `Extensions.cs` become different within months. ParcelPath turns it into an internal package, `ParcelPath.ServiceDefaults`, with versions, owned by Tushar's platform team. It ships next to the shared `ParcelPath.Common` library, not inside it, so a service can use one without the other.
+- **The code is copied, not referenced.** With 40 services, 40 copies of `Extensions.cs` become different within months. ParcelPath turns it into an internal package, `ParcelPath.ServiceDefaults`, with versions, owned by Manoj's platform team. It ships next to the shared `ParcelPath.Common` library, not inside it, so a service can use one without the other.
 
 The OpenTelemetry side follows the same rules as the rest of the Learning Lab:
 
@@ -746,7 +746,7 @@ It creates the Container Apps environment, an Azure Container Registry (or uses 
 
 For new Azure deployments, use `aspire deploy`. azd reads Aspire's old deployment manifest (a description file), a format that the docs call deprecated (being phased out) and no longer changing. If you move an existing azd deployment to `aspire deploy`, `WithAzdResourceNaming()` keeps azd's names, so you do not create the same Azure resources twice.
 
-An example: what one review environment for the tracking slice would contain, when deployed into Tushar's existing Container Apps environment. The counts come from Template 1. The rest is what the deploy steps above describe.
+An example: what one review environment for the tracking slice would contain, when deployed into Manoj's existing Container Apps environment. The counts come from Template 1. The rest is what the deploy steps above describe.
 
 | What | How many | Why |
 |---|---|---|
@@ -797,7 +797,7 @@ flowchart TB
 
 #### ParcelPath's deployment decision
 
-ParcelPath already has a way to production that works: Bicep for the Container Apps environments, owned by Tushar's team, and multi-stage Azure DevOps pipelines with approvals ([Ch 9](#net-azure-devops)). Aspire's deployment tools are good. But they would create a second way to change production, owned by whoever runs the command. Two weeks before peak, that is the wrong choice.
+ParcelPath already has a way to production that works: Bicep for the Container Apps environments, owned by Manoj's team, and multi-stage Azure DevOps pipelines with approvals ([Ch 9](#net-azure-devops)). Aspire's deployment tools are good. But they would create a second way to change production, owned by whoever runs the command. Two weeks before peak, that is the wrong choice.
 
 The written decision says:
 
@@ -895,10 +895,10 @@ This section says when Aspire helps, when it doesn't, and what it costs to keep.
 
 > **Mini-challenge:** On Monday 7 December, eight days before the freeze (when changes stop), four requests reach you. Which do you approve now?
 >
-> 1. Sumedha: "Add `tracking-api` to the AppHost with `WithReplicas(2)`."
+> 1. Kavita: "Add `tracking-api` to the AppHost with `WithReplicas(2)`."
 > 2. A developer: "Change `tracking-api` to `ParcelPath.ServiceDefaults` so its probes match the AppHost."
-> 3. Yatin: "Run three slice tests on every pull request that touches tracking."
-> 4. A member of Tushar's team: "Use `aspire deploy` for urgent production fixes (hotfixes), because it is faster."
+> 3. Deepak: "Run three slice tests on every pull request that touches tracking."
+> 4. A member of Manoj's team: "Use `aspire deploy` for urgent production fixes (hotfixes), because it is faster."
 >
 > <details><summary>Answer</summary>
 >
@@ -1316,7 +1316,7 @@ If you want to test a file-based one, check the current docs. Method names such 
 
 ### 4. Slice tests in Azure DevOps
 
-Microsoft-hosted Ubuntu build machines have Docker, so the slice tests run on every pull request that changes the tracking slice. Tushar's template fixes the CLI version. It does not send an install script straight into a shell. This keeps the supply chain (everything that goes into your software) reviewable ([Secure SDLC and incident response](#sec-devsecops)).
+Microsoft-hosted Ubuntu build machines have Docker, so the slice tests run on every pull request that changes the tracking slice. Manoj's template fixes the CLI version. It does not send an install script straight into a shell. This keeps the supply chain (everything that goes into your software) reviewable ([Secure SDLC and incident response](#sec-devsecops)).
 
 ```yaml
 # templates/aspire-slice-tests.yml (shape only)
@@ -1352,7 +1352,7 @@ Aspire 17's release notes say C# AppHosts need the Aspire CLI bundle (diagnostic
 
 ### 5. Review environments with `aspire deploy` into an existing Container Apps environment
 
-For review environments for each pull request, the AppHost adds a Container Apps compute environment. It points at an environment that Tushar's Bicep already created in the non-production subscription:
+For review environments for each pull request, the AppHost adds a Container Apps compute environment. It points at an environment that Manoj's Bicep already created in the non-production subscription:
 
 ```csharp
 // Only in the review publish path; local runs are unaffected.
@@ -1405,7 +1405,7 @@ That works because both apps already use the OpenTelemetry SDK through the Azure
 
 These short stories show what goes wrong when the ideas in this chapter are missed. Each one ends with a lesson you can reuse.
 
-> **War story:** *The three-day laptop.* This was ParcelPath's own week one. There was a 40-step wiki page, seven terminals, a schema two migrations behind, and a shared dev queue. The new laptop became a competing consumer and lost 300 of Yatin's test messages. The developer did nothing wrong. The system had no runnable description of itself. **Lesson:** if the connections in your system are described only in words, every laptop is a different environment. Put them in an AppHost and give every developer their own broker.
+> **War story:** *The three-day laptop.* This was ParcelPath's own week one. There was a 40-step wiki page, seven terminals, a schema two migrations behind, and a shared dev queue. The new laptop became a competing consumer and lost 300 of Deepak's test messages. The developer did nothing wrong. The system had no runnable description of itself. **Lesson:** if the connections in your system are described only in words, every laptop is a different environment. Put them in an AppHost and give every developer their own broker.
 
 > **War story:** *The probes that worked only on laptops.* A team added the Aspire template's service defaults to about a dozen services. They pointed their Container Apps health probes at `/health`. It worked in every local run and every Development deployment. In Production, `MapDefaultEndpoints` added nothing, the probes got 404, and the new revision of the first rollout never became healthy. The old revision kept serving, so nobody noticed for a day, until an urgent fix could not ship. **Lesson:** read what the template does in each environment. Add probe addresses on purpose, on internal paths, in every environment.
 

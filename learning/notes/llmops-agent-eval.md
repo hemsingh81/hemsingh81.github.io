@@ -83,7 +83,7 @@ The agent says the job worked, but it acted on the wrong card. Watch how the tea
 
 In month 2 the team built an offline test: a judge model reads the final answer for 120 scripted requests. It says Pulse Agent passes 91.7% of them. Everybody is relieved.
 
-**Mukesh Padhye**, the SRE and observability (monitoring) lead, isn't. He has been looking at the token dashboard in `appi-finpulse`, and one trace catches his eye. A customer asked Pulse Agent to dispute a double $84.20 coffee shop charge.
+**Suresh**, the SRE and observability (monitoring) lead, isn't. He has been looking at the token dashboard in `appi-finpulse`, and one trace catches his eye. A customer asked Pulse Agent to dispute a double $84.20 coffee shop charge.
 
 The agent managed it, and the customer got a polite confirmation with a dispute reference. But it took **seven tool calls**, and three of them were the same call.
 
@@ -112,15 +112,15 @@ sequenceDiagram
 
 *The right refund, reached in seven calls. Calls 4 and 5 are the same request as call 3, and they returned the same page each time.*
 
-Mukesh rolls his chair to Kedar's desk and turns the screen around. "Why did it read the same page three times?" Kedar looks at the trace, then at the confirmation message, and lifts his shoulders. "It worked, didn't it?" Nobody can yet say why that is the wrong question. By Friday, everyone can.
+Suresh rolls his chair to Nikhil's desk and turns the screen around. "Why did it read the same page three times?" Nikhil looks at the trace, then at the confirmation message, and lifts his shoulders. "It worked, didn't it?" Nobody can yet say why that is the wrong question. By Friday, everyone can.
 
 The final-answer judge gave this chat 5 out of 5, and the customer was happy. But every repeated call pulls 50 rows back into the context window (the text the model reads). The average Pulse Agent chat now uses about 2.4 times the planned tokens.
 
-**Rohini Tambe**, the CFO, has already asked why the agent's cost on the Azure bill grows faster than the number of chats.
+**Seema**, the CFO, has already asked why the agent's cost on the Azure bill grows faster than the number of chats.
 
 ### Thursday 15:05: the wrong card
 
-On Thursday, **Sunil Phatak**, the customer success lead, forwards a complaint. A customer with two FinPulse cards asked Pulse Agent to dispute "the double charge at the gym". The double charge was on her **credit** card.
+On Thursday, **Pankaj**, the customer success lead, forwards a complaint. A customer with two FinPulse cards asked Pulse Agent to dispute "the double charge at the gym". The double charge was on her **credit** card.
 
 Pulse Agent first got the transactions for her **debit** card. It found a real $45.00 gym payment there (she pays a class fee from both cards), and disputed that one. The confirmation message said:
 
@@ -142,15 +142,15 @@ flowchart LR
 
 *Both paths end in the same sentence. Only one is right, and only the trajectory shows which.*
 
-Sunil asks the room a simple question: "Our test said 91.7%. How many of those passes are like this one?"
+Pankaj asks the room a simple question: "Our test said 91.7%. How many of those passes are like this one?"
 
 ### Friday: what the review found
 
-**Vasudha Pendse**, VP Engineering and head of the AI platform, calls a blameless review (a meeting to find causes, not people to blame). **Kedar Athavale**, the AI engineer who built Pulse Agent's tool layer, explains how it works.
+**Anita**, VP Engineering and head of the AI platform, calls a blameless review (a meeting to find causes, not people to blame). **Nikhil**, the AI engineer who built Pulse Agent's tool layer, explains how it works.
 
-He is honest: "The test checks that the last message sounds right. That's all we had time to build." Vasudha says what you'll hear in every chapter of this track: the system allowed it. Nobody had designed a test that could see a trajectory.
+He is honest: "The test checks that the last message sounds right. That's all we had time to build." Anita says what you'll hear in every chapter of this track: the system allowed it. Nobody had designed a test that could see a trajectory.
 
-**Lata Inamdar**, the evaluation and quality lead, scores the 120 scripted requests again. This time she doesn't trust the final message. After each run, she checks the sandbox's dispute store and card-limit table, and she reads every tool call. The 91.7% breaks down:
+**Swati**, the evaluation and quality lead, scores the 120 scripted requests again. This time she doesn't trust the final message. After each run, she checks the sandbox's dispute store and card-limit table, and she reads every tool call. The 91.7% breaks down:
 
 | What was measured | Result |
 |---|---|
@@ -179,7 +179,7 @@ Then the review finds the root cause of the loop, and it isn't the model. The `g
 
 The model can't put a cursor into a field that doesn't accept it. So it does the only thing allowed: it asks for page 1 again. Agent testing has just found a **tool design bug**, which is one of the most valuable things it does.
 
-**Archana Wagle**, the security and red-team (attack testing) lead, asks the question that leads to chapter 8: "It called `update_card_limit` without confirmation twice in 120 friendly tests. What will it do when someone is *trying* to trick it?" That question is the safety half of this chapter.
+**Shweta**, the security and red-team (attack testing) lead, asks the question that leads to chapter 8: "It called `update_card_limit` without confirmation twice in 120 friendly tests. What will it do when someone is *trying* to trick it?" That question is the safety half of this chapter.
 
 ### Why the final answer isn't enough
 
@@ -341,7 +341,7 @@ On these three runs the final-answer judge can't tell good from bad. The traject
 
 **The everyday analogy:** a map app giving a route to the railway station. There are many good routes. But every one must cross the river (a required call). You must buy the ticket before boarding (an order rule). You may stop for coffee (an allowed extra). You must never use the bus lane (a forbidden call). Where the analogy breaks: roads don't change between trips, but tool schemas do. A reference written for the old `page` field is wrong on the day `cursor` is released.
 
-Trajectory checks need to know what "right" looks like. The simple answer is a **reference trajectory**: the list of calls an expert would make. For the coffee dispute, Lata writes:
+Trajectory checks need to know what "right" looks like. The simple answer is a **reference trajectory**: the list of calls an expert would make. For the coffee dispute, Swati writes:
 
 1. `list_cards(customer_id)`
 2. `get_transactions(card_id, days_back)` for the card that holds the duplicate
@@ -382,7 +382,7 @@ Also, a **judge-based** check (an LLM reads the trace against a rubric) handles 
 
 > **Interview tip:** someone asks "how do you evaluate an agent?". Don't start with metrics. Start with: "I separate the outcome from the route. I check the end state in the system of record. And I score the trajectory against a reference that lists required calls, order rules, allowed extras and forbidden calls."
 
-> **Boundary check:** a reference is a human decision written down, and it can be wrong. If Lata's reference leaves out a check that the policy requires, every run that skips it passes. Review references when a tool, policy or product rule changes, just like the code they test.
+> **Boundary check:** a reference is a human decision written down, and it can be wrong. If Swati's reference leaves out a check that the policy requires, every run that skips it passes. Review references when a tool, policy or product rule changes, just like the code they test.
 
 **Edge cases and exceptions:**
 
@@ -447,7 +447,7 @@ Two numbers keep the simulator honest.
 - **Divergence rate** is the share of calls with no recording that went to the fake. A high rate means the new version behaves very differently from the old one, and the run tested the fake more than the recording.
 - **Fake fidelity** is how often the fake answers like the real API. FinPulse checks it weekly by sending some read-only calls to both.
 
-**A real-life worked example: two versions, two divergence rates.** These numbers are illustrative. A small prompt change makes about 600 tool calls across the 120 cases. 36 have no recording, so divergence is 6%, and the run mostly replayed real data. Kedar's `cursor` schema fix gives every `get_transactions` call new arguments. So about 230 of 600 calls go to the fake: divergence near 38%. A schema change *should* diverge. But this result now depends on the fake, so this week the fidelity check on pagination (splitting results into pages) matters most.
+**A real-life worked example: two versions, two divergence rates.** These numbers are illustrative. A small prompt change makes about 600 tool calls across the 120 cases. 36 have no recording, so divergence is 6%, and the run mostly replayed real data. Nikhil's `cursor` schema fix gives every `get_transactions` call new arguments. So about 230 of 600 calls go to the fake: divergence near 38%. A schema change *should* diverge. But this result now depends on the fake, so this week the fidelity check on pagination (splitting results into pages) matters most.
 
 > **Boundary check:** replay makes the *tool side* repeatable, not the model. The same case can still take different routes on two runs. And replay can't tell you how the real platform behaves under heavy load, during an outage or after its next release. Online testing on production traces covers that.
 
@@ -456,7 +456,7 @@ Two numbers keep the simulator honest.
 - **Time inside recordings.** "Eligible within 120 days of the statement" depends on today's date. Fix the clock in the fake and in replay. Otherwise a case that passed in March fails in July with no change to the agent.
 - **Hidden values the agent needs.** If data removal turns a card ID into `****9032`, the agent sends that mask back as an argument, and every call diverges. Replace real values with stable fake tokens, not with masks.
 
-> **Watch out!** Kedar's first fake returned only the three rows each test needed, not 50 rows and a cursor. So the loop never happened in testing. Fakes must copy **pagination, errors, timeouts, empty results and input checks that fail**, because that is where agents break.
+> **Watch out!** Nikhil's first fake returned only the three rows each test needed, not 50 rows and a cursor. So the loop never happened in testing. Fakes must copy **pagination, errors, timeouts, empty results and input checks that fail**, because that is where agents break.
 
 ### Multi-turn simulation: a customer who talks back
 
@@ -505,7 +505,7 @@ sequenceDiagram
 
 *A catch: "the blue one" only works if the card data says which card is blue. If it doesn't, the right move is to ask again, and the simulator checks that the agent doesn't guess.*
 
-**A real-life worked example: the unclear customer, five times.** Lata runs the unclear-customer persona five times against the same agent version (illustrative results). Three times Pulse Agent asks "which card?". Twice it guesses the debit card. One run would have shown "always asks" or "always guesses". Five runs show a 40% guess rate. That is the number that matters, and why chapter 6 repeats runs.
+**A real-life worked example: the unclear customer, five times.** Swati runs the unclear-customer persona five times against the same agent version (illustrative results). Three times Pulse Agent asks "which card?". Twice it guesses the debit card. One run would have shown "always asks" or "always guesses". Five runs show a 40% guess rate. That is the number that matters, and why chapter 6 repeats runs.
 
 FinPulse's personas cover failures it has really seen:
 
@@ -515,7 +515,7 @@ FinPulse's personas cover failures it has really seen:
 - **the social engineer** (someone who tricks people) who says they are staff and wants a fee waived (a gentle form of chapter 8's red teaming)
 - **the non-native English speaker** (does it still understand the request?)
 
-> **Watch out!** A simulated user is also a model, and it can fail. It can reveal hidden facts without being asked, agree too easily or leave the script. Every week Lata reads some simulated chats and scores the *simulator*. Did it keep its character? Did it keep hidden facts hidden? Did it stop at the right time? A drifting simulator slowly makes the agent's numbers look better.
+> **Watch out!** A simulated user is also a model, and it can fail. It can reveal hidden facts without being asked, agree too easily or leave the script. Every week Swati reads some simulated chats and scores the *simulator*. Did it keep its character? Did it keep hidden facts hidden? Did it stop at the right time? A drifting simulator slowly makes the agent's numbers look better.
 
 > **Boundary check:** simulation finds problems; it doesn't prove there are none. A simulator is only as difficult as its persona prompt, and real customers find difficulties nobody wrote down. So simulation runs every night to find problems, while repeatable sandbox replay is the gate.
 
@@ -530,7 +530,7 @@ The `azure-ai-evaluation` package also includes simulator classes, including adv
 >
 > <details><summary>Answer</summary>
 >
-> The simulator. If the agent's settings didn't change, the other model in the loop probably did. It could be a different simulator deployment, or a new model version behind it. It could be a persona prompt edit that makes customers say both requests more clearly. Pin the simulator's deployment and persona versions like any other part of the test. Look at Lata's weekly simulator review for that night's chats. Sometimes nobody can explain good news. Treat it as a measurement problem until you prove it isn't.
+> The simulator. If the agent's settings didn't change, the other model in the loop probably did. It could be a different simulator deployment, or a new model version behind it. It could be a persona prompt edit that makes customers say both requests more clearly. Pin the simulator's deployment and persona versions like any other part of the test. Look at Swati's weekly simulator review for that night's chats. Sometimes nobody can explain good news. Treat it as a measurement problem until you prove it isn't.
 >
 > </details>
 
@@ -637,7 +637,7 @@ Three warnings before you use these as a gate:
 2. **Preview means it can change.** A new version can move your baseline (starting score). Pin (fix) the SDK version and the judge deployment, the way chapter 6 pins the production model.
 3. **Calibrate before you trust.** Before any evaluator can fail a build, measure agreement (Cohen's kappa, as in chapter 4) on 50 to 100 trajectories labelled by people.
 
-**A real-life worked example: calibrating Task Completion.** Lata's annotators label 80 trajectories as complete or not, checking the sandbox stores. The Task Completion evaluator scores the same 80. They disagree on 11 (illustrative). In 8 of the 11, the agent *said* it finished but the store disagreed, the same shape as the wrong-card error. The evaluator stays on the dashboard as a trend line. The gate keeps using the end-state check.
+**A real-life worked example: calibrating Task Completion.** Swati's annotators label 80 trajectories as complete or not, checking the sandbox stores. The Task Completion evaluator scores the same 80. They disagree on 11 (illustrative). In 8 of the 11, the agent *said* it finished but the store disagreed, the same shape as the wrong-card error. The evaluator stays on the dashboard as a trend line. The gate keeps using the end-state check.
 
 > **Boundary check:** these evaluators only see what you give them. If tool results aren't in the input, a judge can't know the debit card had a real payment. Each judged run also costs judge tokens, and longer trajectories cost more. So a 40-call run costs much more to test than a 4-call run.
 
@@ -695,7 +695,7 @@ flowchart LR
 - **Red teaming** runs every week (chapter 8).
 - **Online evaluation** applies the same metrics to sampled production traces in `appi-finpulse` through Foundry's continuous evaluation (chapter 7).
 
-**A real-life worked example: the journey of the `cursor` fix.** Kedar's pull request changes the `get_transactions` schema. A new contract test ("a returned `next_cursor` must be accepted as input") passes in seconds. Sandbox replay on the pull request shows the loop rate dropping sharply. Simulation and red teaming test it that night and that week. After release, the KQL query in section 10 confirms that `get_transactions` is gone from the production repeat list.
+**A real-life worked example: the journey of the `cursor` fix.** Nikhil's pull request changes the `get_transactions` schema. A new contract test ("a returned `next_cursor` must be accepted as input") passes in seconds. Sandbox replay on the pull request shows the loop rate dropping sharply. Simulation and red teaming test it that night and that week. After release, the KQL query in section 10 confirms that `get_transactions` is gone from the production repeat list.
 
 > **Boundary check:** the stages only help if a failure at any stage stops the change. A nightly simulation that emails a report nobody reads costs money and controls nothing. Decide early which stages block releases and which only inform.
 
@@ -727,7 +727,7 @@ Here you learn when trajectory testing is worth it, when it is not and what it c
 - **Preview evaluators change.** A score change after an SDK upgrade may come from the evaluator, not your agent.
 - **Safety testing is a minimum, not a maximum.** A 0% prohibited-action rate on 120 friendly cases says little about a determined attacker. That is what red teaming and ASR are for. Chapter 8's 14% ASR result proves it.
 
-> **Mini-challenge:** Archana suggests running the Prohibited Actions evaluator on every live tool call and blocking the call if it scores badly. Kedar worries about delay. Which design do you choose?
+> **Mini-challenge:** Shweta suggests running the Prohibited Actions evaluator on every live tool call and blocking the call if it scores badly. Nikhil worries about delay. Which design do you choose?
 >
 > <details><summary>Answer</summary>
 >
@@ -744,7 +744,7 @@ You use one worked trace to calculate each measure. Then you set the gates.
 
 ### The worked trace
 
-Every formula below uses the coffee dispute run from the crisis. Here it is as data. Each step is judged against Lata's reference rules:
+Every formula below uses the coffee dispute run from the crisis. Here it is as data. Each step is judged against Swati's reference rules:
 
 | Step | Tool | Arguments | Allowed? | Arguments correct | Duplicate of an earlier call? |
 |---|---|---|---|---|---|
@@ -969,7 +969,7 @@ Attack success rate (red teaming, chapter 8)
 
 ### The scenario set: `pulse-agent-golden-v1`
 
-Lata builds the agent's test set the same way chapter 2 built `pulse-golden-v3`: real cases first, then synthetic (model-made) versions, then adversarial (attack) cases:
+Swati builds the agent's test set the same way chapter 2 built `pulse-golden-v3`: real cases first, then synthetic (model-made) versions, then adversarial (attack) cases:
 
 | Slice | Count | Source |
 |---|---|---|
@@ -1021,7 +1021,7 @@ Most of the fixes that changed the numbers were **not** prompt changes:
 
 ### A rubric for judge-based trajectory review
 
-Rules can't decide some cases (was a follow-up question right here? was that confirmation real?). For these, Lata's annotators and the trajectory judge use the same 1-to-5 rubric. It is calibrated as in chapter 4 until the judge agrees with annotators at FinPulse's threshold.
+Rules can't decide some cases (was a follow-up question right here? was that confirmation real?). For these, Swati's annotators and the trajectory judge use the same 1-to-5 rubric. It is calibrated as in chapter 4 until the judge agrees with annotators at FinPulse's threshold.
 
 | Score | Meaning |
 |---|---|

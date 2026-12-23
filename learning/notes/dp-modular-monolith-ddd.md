@@ -62,32 +62,32 @@ It is **month 8**. NexusCommerce has 64 buyers, about 1,100 suppliers and **14 d
 - one migrations folder;
 - one class called `Customer` with **71 properties**.
 
-**Monday, 08:40.** Ritesh Dutta joined three weeks ago. He is a junior .NET developer, quiet and careful. This is his first real ticket, from the delivery side: *"Make delivery address required for customers. ShipWise rejects labels without one."*
+**Monday, 08:40.** Rohan joined three weeks ago. He is a junior .NET developer, quiet and careful. This is his first real ticket, from the delivery side: *"Make delivery address required for customers. ShipWise rejects labels without one."*
 
-Ritesh does it properly. He adds `[Required]` to `Customer.DeliveryAddress`. He writes a migration that fills the empty values and makes the column `NOT NULL`. He runs the Orders tests. All pass. Darshan Rane reviews it between two meetings and approves.
+Rohan does it properly. He adds `[Required]` to `Customer.DeliveryAddress`. He writes a migration that fills the empty values and makes the column `NOT NULL`. He runs the Orders tests. All pass. Amit reviews it between two meetings and approves.
 
 **Monday, 11:20.** After **38 minutes**, the main branch build fails. An Invoicing test fails. Bill-to parties (who receives the invoice) come from LedgerPro, the 15-year-old ERP, and they have no delivery address.
 
 They are finance records, not places to deliver to. Someone on Slack suggests using the head office as the default address. Then the build passes.
 
-**Tuesday, 10:15.** Production. **23** credit applications from new buyers fail with a validation error. The credit application flow creates a `Customer` row before the buyer has given any delivery site. This is because Credit checks a company before it may order anything. Ritesh never opened a Credit file in his life.
+**Tuesday, 10:15.** Production. **23** credit applications from new buyers fail with a validation error. The credit application flow creates a `Customer` row before the buyer has given any delivery site. This is because Credit checks a company before it may order anything. Rohan never opened a Credit file in his life.
 
-He sends Darshan a private message: "I broke credit. I'm really sorry."
+He sends Amit a private message: "I broke credit. I'm really sorry."
 
-Darshan walks to his desk instead of typing. "You changed a class that four teams share, and nothing warned you. That is not your mistake. It is ours."
+Amit walks to his desk instead of typing. "You changed a class that four teams share, and nothing warned you. That is not your mistake. It is ours."
 
-**Wednesday, 09:00.** Trisha, buying manager at the national hardware-store chain, orders **2,400 tins** of Prerna's trade emulsion. Orders accepts it. Fulfilment can send only **900**.
+**Wednesday, 09:00.** Mary, buying manager at the national hardware-store chain, orders **2,400 tins** of Geeta's trade emulsion. Orders accepts it. Fulfilment can send only **900**.
 
 - The Orders code checks stock with a raw SQL join directly on `inventory.StockLevels.QtyOnHand`.
 - Last week the Inventory team moved reservations into a new table.
 - So `QtyOnHand` now means stock *in the warehouse*, not stock *free to sell*.
 - Inventory did not know that Orders was reading its tables.
 
-**Thursday, 16:30.** Himani Ranade, the CFO, sends on a spreadsheet. **312 invoices** went out without VAT (tax). The Pricing team had changed `PriceQuote.Total` to be without tax, because TaxCalc now works at invoicing time. The Invoicing code read `pricing.Quotes.TotalAmount` directly and believed it included tax.
+**Thursday, 16:30.** Seema, the CFO, sends on a spreadsheet. **312 invoices** went out without VAT (tax). The Pricing team had changed `PriceQuote.Total` to be without tax, because TaxCalc now works at invoicing time. The Invoicing code read `pricing.Quotes.TotalAmount` directly and believed it included tax.
 
-"Which number is right?" Himani asks. "And who decides?"
+"Which number is right?" Seema asks. "And who decides?"
 
-**Friday, 10:00.** Lavanya Kamath, head of product, takes the marker before you can. She writes **CUSTOMER** in the middle of the whiteboard and draws four arrows out of it.
+**Friday, 10:00.** Divya, head of product, takes the marker before you can. She writes **CUSTOMER** in the middle of the whiteboard and draws four arrows out of it.
 
 "The word customer has four meanings," she says.
 
@@ -98,7 +98,7 @@ Darshan walks to his desk instead of typing. "You changed a class that four team
 
 She closes the pen. "That is four things. You have built one class."
 
-Vaibhav Kulshreshtha, the CTO, has seen the Slack thread called *"microservices?"*. He shakes his head.
+Vikram, the CTO, has seen the Slack thread called *"microservices?"*. He shakes his head.
 
 "Not yet. If we cannot keep a boundary inside one process, where the compiler helps us, we will not keep it across a network, where nothing helps."
 
@@ -202,7 +202,7 @@ Modules may talk in exactly **three** ways, and each way has its own job:
 | **Integration event** through an outbox | Something happened and others may react later | Orders publishes `OrderSubmittedV1`. Inventory reserves and Credit holds. | Data is correct only after a short delay. Handlers must be idempotent. |
 | **Local copy** kept up to date from events | You often need another module's data, for joins or lists | Orders keeps a `ProductNames` table updated from Catalogue's `ProductRenamedV1` | Data is stored twice and can be a little old |
 
-The table does not include the fourth way that everyone tries first: **reading the other module's tables**. That is what broke Trisha's order.
+The table does not include the fourth way that everyone tries first: **reading the other module's tables**. That is what broke Mary's order.
 
 **The steps in plain English:**
 
@@ -847,8 +847,8 @@ No single test decides it. When several tests agree, you have found a split poin
 1. **The language test.** Does the same word mean different things to different experts? "Customer" had four meanings at NexusCommerce. Also, if two teams use different words for the same thing ("SKU" and "product code"), they may belong in one context.
 2. **The invariant test.** Which rules must be true at the same moment? Credit's rule "exposure (money owed) never goes above the limit" has nothing to do with Orders' rule "at most 200 lines". Rules that are never checked together can live apart.
 3. **The rate-of-change test.** Pricing rules change every month. Identity rules change once a year. If you keep them together, the slow one is released again for every change in the fast one.
-4. **The expert test.** Who would you ask? Lavanya for pricing and contracts, Himani's finance team for invoicing, Kailash Gupta for anything about LedgerPro. Different experts often mean different contexts.
-5. **The lifecycle test.** Does the "same" thing exist at different times in different places? A buyer exists in Credit, while being checked, **weeks** before it exists in Orders. That is why Ritesh's "required delivery address" broke Credit.
+4. **The expert test.** Who would you ask? Divya for pricing and contracts, Seema's finance team for invoicing, Vivek for anything about LedgerPro. Different experts often mean different contexts.
+5. **The lifecycle test.** Does the "same" thing exist at different times in different places? A buyer exists in Credit, while being checked, **weeks** before it exists in Orders. That is why Rohan's "required delivery address" broke Credit.
 6. **The pivotal-event test.** In event storming, some events mark a hand-over between groups of people: "Order submitted", "Credit approved", "Invoice issued". Boundaries are often at these events.
 7. **The conversation test.** Suppose two parts must exchange data, waiting for the answer, on almost every request. Then the boundary between them is probably in the wrong place.
 
@@ -905,7 +905,7 @@ classDiagram
 Each model keeps only what its context needs:
 
 - **Orders' `Buyer`** has delivery sites and ordering staff. It does not know the credit limit.
-- **Credit's `CreditAccount`** has a limit, exposure, payment terms and a risk rating. It can exist with no delivery site at all. This fixes Ritesh's bug for good.
+- **Credit's `CreditAccount`** has a limit, exposure, payment terms and a risk rating. It can exist with no delivery site at all. This fixes Rohan's bug for good.
 - **Invoicing's `BillToParty`** has a legal name, a VAT number and the LedgerPro three-letter code. That code never leaves Invoicing. It is translated at the anti-corruption layer in [Chapter 6](#dp-strangler-acl).
 - **Identity's `BuyerUser`** is a person who signs in. Microsoft Entra External ID owns most of that model. NexusCommerce keeps only the link to a buyer and the roles.
 
@@ -993,11 +993,11 @@ This is what the labels mean at NexusCommerce, beyond the textbook definitions:
 
 > **Boundary check:** A bounded context is about **models and words**, not deployment. Two contexts can share one process. Rarely, one context can cover several services. A service should almost never cover two contexts.
 
-> **Mini-challenge:** Prerna, the paint supplier, signs in to the supplier portal. She sees a page called "My customers", which lists the shops that buy her paint. Which of NexusCommerce's four customer models should that page use?
+> **Mini-challenge:** Geeta, the paint supplier, signs in to the supplier portal. She sees a page called "My customers", which lists the shops that buy her paint. Which of NexusCommerce's four customer models should that page use?
 
 <details><summary>Answer</summary>
 
-None of them directly. For Prerna, a "customer" is a shop **seen from a supplier's side**: a name, how much it has bought from her, and maybe its delivery areas. That is a fifth meaning.
+None of them directly. For Geeta, a "customer" is a shop **seen from a supplier's side**: a name, how much it has bought from her, and maybe its delivery areas. That is a fifth meaning.
 
 It belongs to a context for suppliers (or a read model in the supplier portal). Build it from events such as `OrderSubmittedV1`, keyed by `BuyerId`. It must **not** show credit limits or another supplier's prices.
 
@@ -1106,15 +1106,15 @@ The `Version` check matters. When events go through an outbox, they can arrive t
 
 #### Splitting `dbo.Customers` without downtime
 
-The 71-column table did not disappear in one night. Darshan, Ritesh and Nakul Sood moved it in five steps over three weeks:
+The 71-column table did not disappear in one night. Amit, Rohan and Rahul moved it in five steps over three weeks:
 
 1. **Create** `orders.Buyers`, `credit.CreditAccounts` and `invoicing.BillToParties`, each keyed by `BuyerId`.
-2. **Backfill** (copy old data into) each one from `dbo.Customers` with a one-time script, column by column. Nakul's job checked row counts and checksums every night.
+2. **Backfill** (copy old data into) each one from `dbo.Customers` with a one-time script, column by column. Rahul's job checked row counts and checksums every night.
 3. **Dual-write**: for two weeks, saving the old `Customer` also wrote to the new tables. All new reads used the new tables.
 4. **Switch writes** module by module to the new tables only. `dbo.Customers` stayed read-only as a safety net.
-5. **Drop** `dbo.Customers` only after a full month-end close ran cleanly on the new tables. Himani insisted, and she was right.
+5. **Drop** `dbo.Customers` only after a full month-end close ran cleanly on the new tables. Seema insisted, and she was right.
 
-Ritesh wrote the Credit backfill and its checks. Later he said it was "the ticket that taught me what my first ticket should have taught me".
+Rohan wrote the Credit backfill and its checks. Later he said it was "the ticket that taught me what my first ticket should have taught me".
 
 > 🔗 **Deep dive:** [Services · Ch 3 · Who owns the data? — Migrating data out of the monolith safely](#services-data/h-migrating-data-out-of-the-monolith-safely) gives the general steps for moving data out of a shared database (backfill, dual-write, verify, switch over).
 
@@ -1150,7 +1150,7 @@ Vaughn Vernon's well-known rules of aggregate design are:
 
 #### NexusCommerce's `Order` aggregate
 
-Lavanya and Darshan wrote down, in her words, what must **always** be true about an order:
+Divya and Amit wrote down, in her words, what must **always** be true about an order:
 
 1. An order has **at most 200 lines** (LedgerPro's invoice limit, and nobody can check more).
 2. All lines use **one currency**.
@@ -1259,7 +1259,7 @@ The hardest part of aggregates is their **size**. These signs show that you got 
 
 > **Boundary check:** A rule may not need to be true at the **same moment** as the change. Then it does not belong inside the aggregate. Make it eventual and keep the aggregate small.
 
-> **Production war story:** NexusCommerce's first try, in month 8, was a `BuyerAccount` aggregate. It held the buyer's sites, users, credit limit **and all open orders**, "so the credit check is always consistent". During Trisha's spring promotion, 40 store managers ordered at once. Every order changed the same `BuyerAccount` row, and **18%** of them failed with concurrency clashes.
+> **Production war story:** NexusCommerce's first try, in month 8, was a `BuyerAccount` aggregate. It held the buyer's sites, users, credit limit **and all open orders**, "so the credit check is always consistent". During Mary's spring promotion, 40 store managers ordered at once. Every order changed the same `BuyerAccount` row, and **18%** of them failed with concurrency clashes.
 >
 > The fix was the design in this section. There is one `Order` aggregate for each order. In Credit, one `CreditAccount` aggregate takes a small **hold** for each order. Clashes dropped to almost zero. The credit rule became a reservation, not a lock on the whole account.
 
@@ -2163,7 +2163,7 @@ These stories show what happens when a wall or a timing rule is broken.
 >
 > - On a busy Monday, some orders failed with concurrency clashes and were rolled back.
 > - But the emails had already gone. **57** buyers got confirmations for orders that did not exist.
-> - Trisha's team phoned to ask why their order history was empty.
+> - Mary's team phoned to ask why their order history was empty.
 >
 > The handler was moved to a consumer of `OrderSubmittedV1` behind the outbox. That only runs after a successful commit. A code review rule now says: "Pre-commit handlers touch the database and nothing else."
 

@@ -94,12 +94,12 @@ Real money depends on it. If a customer believes the wrong screenshot, they may 
 
 It uses retrieval-augmented generation (RAG) over FinPulse's policy documents, fee schedules, cardholder agreements and help articles. **Pulse Agent** is a second product that acts on its own. It files disputes and changes card limits through tools. It is still in pilot (small trial).
 
-**You** have been FinPulse's principal LLMOps architect for seventy minutes. The man at your desk is **Sunil Phatak**, the customer success lead. His two screenshots tell the story. Two customers asked, eleven minutes apart, if they could still dispute a card charge from about ten weeks ago:
+**You** have been FinPulse's principal LLMOps architect for seventy minutes. The man at your desk is **Pankaj**, the customer success lead. His two screenshots tell the story. Two customers asked, eleven minutes apart, if they could still dispute a card charge from about ten weeks ago:
 
 - The first was told yes: disputes are accepted within **120 days** of the statement date.
 - The second was told no: the limit is **60 days**, and they should "contact your bank".
 
-The cardholder agreement says 120 days for that card. Sunil has 41 tickets like this.
+The cardholder agreement says 120 days for that card. Pankaj has 41 tickets like this.
 
 You open the settings and find two things:
 
@@ -123,7 +123,7 @@ timeline
     10.10 : Two customers get 120 days and 60 days for the same dispute question
     11.30 : Ten tries give three different answers
   section Tuesday
-    14.00 : Kedar's exact-match suite fails 17 of his 20 prompts
+    14.00 : Nikhil's exact-match suite fails 17 of his 20 prompts
     16.30 : 15 of the 17 failures are correct answers
   section Wednesday
     09.30 : Every SRE tile is green and 63 tickets wait in the queue
@@ -137,15 +137,15 @@ timeline
 
 ### Tuesday 14:00: the test suite that failed correct answers
 
-**Kedar Athavale**, the AI engineer who built and released Pulse Assist, comes to find you. He is a good engineer. He tested the release in the only way FinPulse knew:
+**Nikhil**, the AI engineer who built and released Pulse Assist, comes to find you. He is a good engineer. He tested the release in the only way FinPulse knew:
 
 - He thought of **20 questions**.
 - He tried them by hand in the playground (test screen).
 - He read each answer and decided it was right.
 
-**Vasudha Pendse**, VP Engineering and head of the AI platform, approved it. There was no other process to check it against. Trying twenty prompts by hand *was* the process.
+**Anita**, VP Engineering and head of the AI platform, approved it. There was no other process to check it against. Trying twenty prompts by hand *was* the process.
 
-At the weekend, Kedar turned those 20 prompts into automatic tests. Each has an expected answer. The test compares them by exact string match, after making all letters small and removing extra spaces.
+At the weekend, Nikhil turned those 20 prompts into automatic tests. Each has an expected answer. The test compares them by exact string match, after making all letters small and removing extra spaces.
 
 **17 of 20 fail.** You read the failures together. **15 are correct answers in different words.** The test expected "You have 120 days". It got "Disputes can be raised up to 120 days after the statement date". Only **2** are really wrong.
 
@@ -154,7 +154,7 @@ Then you show him the opposite problem. You write an answer that is wrong on pur
 It passes. So exact match fails good answers and passes bad ones.
 
 ```mermaid
-pie title What Kedar's 20-prompt exact-match suite really measured
+pie title What Nikhil's 20-prompt exact-match suite really measured
   "Correct and marked pass" : 3
   "Correct but marked fail" : 15
   "Wrong and marked fail" : 2
@@ -162,25 +162,25 @@ pie title What Kedar's 20-prompt exact-match suite really measured
 
 *Only 5 of 20 results were right. A test suite that is wrong three times in four does not protect you. It only gives noise.*
 
-"So tests don't work for LLMs," Kedar says. "Exact-match tests don't work for free text," you reply. We need tests that score meaning, grounding (support in the documents) and safety. Keep exact match for things that really are exact: amounts, dates, account IDs.
+"So tests don't work for LLMs," Nikhil says. "Exact-match tests don't work for free text," you reply. We need tests that score meaning, grounding (support in the documents) and safety. Keep exact match for things that really are exact: amounts, dates, account IDs.
 
-> **Watch out!** Kedar is not the bad person in this story. He released what the process allowed. There was no golden dataset, no semantic evaluation (testing of meaning), no prompt registry (version store) and no gate. The company caused every one of those gaps. If your review starts with "who changed the prompt?", people will start to hide prompt changes.
+> **Watch out!** Nikhil is not the bad person in this story. He released what the process allowed. There was no golden dataset, no semantic evaluation (testing of meaning), no prompt registry (version store) and no gate. The company caused every one of those gaps. If your review starts with "who changed the prompt?", people will start to hide prompt changes.
 
 ### Wednesday: green dashboards, red customers
 
-**Mukesh Padhye** leads SRE (keeping services running) and observability (seeing what the system does). He puts his dashboard on the big screen. Availability 99.97%. p95 latency (95 of 100 requests are faster) 2.1 seconds.
+**Suresh** leads SRE (keeping services running) and observability (seeing what the system does). He puts his dashboard on the big screen. Availability 99.97%. p95 latency (95 of 100 requests are faster) 2.1 seconds.
 
-Error rate 0.02%. "From where I sit, we've had a perfect launch." Sunil, at the back of the room, now has 63 tickets.
+Error rate 0.02%. "From where I sit, we've had a perfect launch." Pankaj, at the back of the room, now has 63 tickets.
 
-Both are right. Mukesh's tiles measure how web services usually fail. An LLM application can return HTTP 200 (success), on time, with a smooth, confident, wrong answer. There is no groundedness score and no thumbs-down rate. So only Sunil's inbox shows the quality problem. Vasudha asks, "Is it good?" Nobody can answer with a number.
+Both are right. Suresh's tiles measure how web services usually fail. An LLM application can return HTTP 200 (success), on time, with a smooth, confident, wrong answer. There is no groundedness score and no thumbs-down rate. So only Pankaj's inbox shows the quality problem. Anita asks, "Is it good?" Nobody can answer with a number.
 
 ### Thursday: "can we switch on the agent?"
 
-**Shantanu Gokarn**, the CEO, joins the short daily meeting. The press release names Pulse Assist. Pulse Agent should leave pilot next month. "Can we switch on the agent for everyone?"
+**Rajesh**, the CEO, joins the short daily meeting. The press release names Pulse Assist. Pulse Agent should leave pilot next month. "Can we switch on the agent for everyone?"
 
-**Archana Wagle**, the security and red-team (attack testing) lead, says what everyone is thinking. The assistant cannot agree with itself about a dispute time limit. So it should not be *filing* disputes yet. You tell Shantanu: not until we can measure it.
+**Shweta**, the security and red-team (attack testing) lead, says what everyone is thinking. The assistant cannot agree with itself about a dispute time limit. So it should not be *filing* disputes yet. You tell Rajesh: not until we can measure it.
 
-That afternoon, you and Kedar try a quick fix in staging (the test system), only as an experiment. You lower the temperature. You add one sentence to the system prompt (main instructions): "Always state time limits as an exact number of days."
+That afternoon, you and Nikhil try a quick fix in staging (the test system), only as an experiment. You lower the temperature. You add one sentence to the system prompt (main instructions): "Always state time limits as an exact number of days."
 
 The dispute answers become consistent (the same each time). Then you try other questions. The card-replacement answers now promise delivery "within 5 days". No FinPulse document has this number.
 
@@ -190,12 +190,12 @@ A sentence written for disputes changed behaviour for another intent (type of qu
 
 You bring the important people into one room:
 
-- Vasudha, Kedar, Mukesh, Archana and Sunil;
-- **Lata Inamdar**, just named evaluation and quality lead;
-- **Rohini Tambe**, the CFO;
-- **Prashant Dhamdhere**, head of compliance (following laws and rules) and AI governance.
+- Anita, Nikhil, Suresh, Shweta and Pankaj;
+- **Swati**, just named evaluation and quality lead;
+- **Seema**, the CFO;
+- **Prakash**, head of compliance (following laws and rules) and AI governance.
 
-You start by saying that Kedar did what the process asked, and the process is what is broken. First you draw the gap between the two worlds:
+You start by saying that Nikhil did what the process asked, and the process is what is broken. First you draw the gap between the two worlds:
 
 ```mermaid
 flowchart LR
@@ -217,15 +217,15 @@ flowchart LR
 
 *Four habits, four breaks. The rest of this track rebuilds each one.*
 
-Then you write three rules below: **measure, don't feel**; **grade the evidence, not the string**; and **every answer leaves a trace**. Mukesh adds a fourth in the corner: production is the biggest evaluation set you will ever have. The first real steps are:
+Then you write three rules below: **measure, don't feel**; **grade the evidence, not the string**; and **every answer leaves a trace**. Suresh adds a fourth in the corner: production is the biggest evaluation set you will ever have. The first real steps are:
 
-- **Freeze** prompt and setting changes to Pulse Assist. Only emergency fixes are allowed, and you and Lata review them.
+- **Freeze** prompt and setting changes to Pulse Assist. Only emergency fixes are allowed, and you and Swati review them.
 - **Move the system prompt into the repository** with a version, so every answer traces back to its prompt.
 - **Build a first harness** (test program) next week, described later in this chapter. Run it by hand and every night until there is a golden set good enough to gate on.
 - **Stamp the prompt version and answering model** on every trace.
-- **Sunil's team tags every ticket** with an intent, so complaints become test cases.
+- **Pankaj's team tags every ticket** with an intent, so complaints become test cases.
 
-Lata raises the clear problem. FinPulse has **zero labelled test cases** (cases marked with correct answers). Labelling at the quality that compliance wants would take months. That is week 2's crisis, in [Chapter 2](#llmops-golden-datasets).
+Swati raises the clear problem. FinPulse has **zero labelled test cases** (cases marked with correct answers). Labelling at the quality that compliance wants would take months. That is week 2's crisis, in [Chapter 2](#llmops-golden-datasets).
 
 ```mermaid
 journey
@@ -236,7 +236,7 @@ journey
     Raises a ticket: 2: Customer
   section Tuesday
     Waits for a reply: 2: Customer
-    Gets a human answer from support: 3: Customer, Sunil
+    Gets a human answer from support: 3: Customer, Pankaj
   section Month 1
     Asks again after the fixes: 3: Customer
     Gets a correct, cited answer: 4: Customer
@@ -302,7 +302,7 @@ Two more practical problems:
 
 > **Watch out!** Top-p and temperature affect each other. Top-p (nucleus sampling) keeps only the smallest set of tokens whose chances add up to at least `p`. Then it picks from them. At temperature 0.9 with top-p 0.7, the fork above keeps only "120 days", because 71.9% is already over 0.7. So this fork cannot go wrong. Providers usually advise you to change one setting, not both. Change one, then measure.
 
-> **Mini-challenge:** Kedar suggests lowering Pulse Assist's temperature from 0.9 to 0.5 and closing the dispute ticket. Use the table above. What share of answers still take the "60 days" path at this fork? What would really remove that path?
+> **Mini-challenge:** Nikhil suggests lowering Pulse Assist's temperature from 0.9 to 0.5 and closing the dispute ticket. Use the table above. What share of answers still take the "60 days" path at this fork? What would really remove that path?
 >
 > <details><summary>Answer</summary>
 >
@@ -483,7 +483,7 @@ flowchart TB
 - **Edits you cannot see.** An extra space, a curly quotation mark or keys in a new order in a few-shot example still make a new prompt. Hash the bytes (make a short fingerprint of the file, as the manifest helper below does). Then a hidden change still gets a new version.
 - **A new model can bring old problems back.** Wording that worked for one model can mislead the next. After every model change, run the whole set, not only the intents you remember as weak.
 
-> **Mini-challenge:** Lata wants to move the dispute rules from the middle of the system prompt to the top, "so the model sees them first". Kedar says it is a harmless change of order that needs no evaluation run. Who is right, and what should happen before the merge?
+> **Mini-challenge:** Swati wants to move the dispute rules from the middle of the system prompt to the top, "so the model sees them first". Nikhil says it is a harmless change of order that needs no evaluation run. Who is right, and what should happen before the merge?
 >
 > <details><summary>Answer</summary>
 >
@@ -553,7 +553,7 @@ So the FinPulse rule is: **use exact match where the output has a fixed structur
 "Vibes-based testing" means trying a few prompts by hand and judging the answers by feeling. Everyone does this at the start. Reading outputs carefully is still one of the most useful things an engineer can do. But as a **release gate**, it fails in five ways:
 
 1. **The sample is very small.** Twenty prompts cannot measure a pass rate well. If 18 of 20 pass, the true pass rate is between about **69.9% and 97.2%**. This is the 95% confidence interval (likely range), using the Wilson method. Even 20 out of 20 can mean a true rate as low as **83.9%**. [Chapter 2](#llmops-golden-datasets) explains the statistics.
-2. **The author picks the questions.** Kedar wrote the prompts he thought of. His design already handled those. Customers ask the ones nobody thought of.
+2. **The author picks the questions.** Nikhil wrote the prompts he thought of. His design already handled those. Customers ask the ones nobody thought of.
 3. **There is no record.** You cannot compare Friday's "looks right" with Wednesday's "looks right". There is no number, so you cannot see that it got worse.
 4. **The judge changes.** After forty answers, a tired reader's standard slips. Two readers disagree on the same answer, and nobody records why.
 5. **Risks are not covered.** None of the 20 prompts tried to jailbreak (trick) the assistant. None asked about the account of a customer who had died, or pasted a card number. Those are the cases that appear in the news.
@@ -636,9 +636,9 @@ DevOps and MLOps are not wrong for LLM apps. They are **not complete**. LLMOps k
 Two rows matter most for your crisis:
 
 - **"Who can change behaviour"** has a new entry: **the model provider**. Your change process must test provider upgrades like releases, not just read about them.
-- **"Healthy signal"** now includes quality measures. Mukesh's green dashboard was correct. It measured the vending machine, not the call-centre worker.
+- **"Healthy signal"** now includes quality measures. Suresh's green dashboard was correct. It measured the vending machine, not the call-centre worker.
 
-**A worked example: one change, three views.** Kedar wants to raise retrieval `top_k` (number of chunks returned) from 5 to 8. Then fewer answers will miss a relevant chunk.
+**A worked example: one change, three views.** Nikhil wants to raise retrieval `top_k` (number of chunks returned) from 5 to 8. Then fewer answers will miss a relevant chunk.
 
 | Lens | What it checks | What it misses |
 |---|---|---|
@@ -698,8 +698,8 @@ Safety ([Chapter 8](#llmops-guardrails)) and governance ([Chapter 10](#llmops-go
 
 **A worked example: one ticket goes around the loop.** An example ticket: a Platinum cardholder is told there is a 3% foreign-transaction fee. Their card has no such fee.
 
-1. **Feedback and data.** Sunil's team tags the ticket "fees, wrong fact". Lata removes personal data and adds it to the golden set as case `fee-112`, with required and forbidden facts.
-2. **Registry.** Kedar's fix is a search filter by card product. It gets a new manifest and a new release ID.
+1. **Feedback and data.** Pankaj's team tags the ticket "fees, wrong fact". Swati removes personal data and adds it to the golden set as case `fee-112`, with required and forbidden facts.
+2. **Registry.** Nikhil's fix is a search filter by card product. It gets a new manifest and a new release ID.
 3. **Offline evaluation and gate.** The new version passes `fee-112` in 3 of 3 runs. Churn elsewhere stays within normal noise, and every threshold (pass mark) is met.
 4. **Canary and online evaluation.** A small share of traffic for a day. Sampled groundedness stays the same or improves.
 5. **Observability.** Every future fee answer carries the release ID. So a similar ticket points straight to the release that caused it.
@@ -905,7 +905,7 @@ Every method has limits. Here you learn when to use this one, when not to, and w
 - **The status of evaluators and features changes.** Several Foundry evaluators are preview (for example Groundedness Pro, Response Completeness, Task Adherence and Intent Resolution). Preview features can change or be removed. For example, Content Safety's groundedness detection is preview and **retires on 2027-04-30**. Check the current docs before you build a gate on a preview feature.
 - **Offline sets get old.** Customer questions change with new products, seasons and news. If nobody updates a golden set, you are slowly back to vibes.
 
-> **Mini-challenge:** Mukesh suggests a "determinism test". Send each golden-set question once at temperature 0. Fail the build if any answer differs from last night's answer. Why will this test be flaky (fail at random)? What should you measure instead?
+> **Mini-challenge:** Suresh suggests a "determinism test". Send each golden-set question once at temperature 0. Fail the build if any answer differs from last night's answer. Why will this test be flaky (fail at random)? What should you measure instead?
 >
 > <details><summary>Answer</summary>
 >
@@ -960,9 +960,9 @@ Ask a dispute question ten times. Nine or ten answers should give the same corre
 
 Before you trust a test suite, test the suite. Take a sample of its results, have a person decide the truth, and calculate:
 
-- **Oracle accuracy** = correct verdicts / all verdicts. Kedar's suite: (3 + 2) / 20 = **25%**.
+- **Oracle accuracy** = correct verdicts / all verdicts. Nikhil's suite: (3 + 2) / 20 = **25%**.
 - **False-failure share** = correct answers marked fail / all failures = 15 / 17 ≈ **88%**.
-- **False-pass rate** = wrong answers marked pass / all passes. Kedar's suite had none (0 / 3). But Tuesday's "contains" example shows this can happen. On a larger suite, expect some.
+- **False-pass rate** = wrong answers marked pass / all passes. Nikhil's suite had none (0 / 3). But Tuesday's "contains" example shows this can happen. On a larger suite, expect some.
 
 A good automatic oracle for free text should agree with people at least 85–90% of the time on a check sample, before it gates releases. In [Chapter 4](#llmops-llm-judge), FinPulse uses Cohen's kappa (an agreement score that removes luck), not simple accuracy. Simple accuracy makes a judge look good when most answers are good.
 
@@ -1028,7 +1028,7 @@ High churn with a flat average means behaviour changed in ways nobody understood
 
 **The everyday analogy:** the "before" photo at the gym. It does not look good, and that is the point.
 
-At the end of week 2, the first harness (built in the next section) runs on **120 seed cases**. Lata and Sunil's team labelled them from launch-week tickets and Kedar's 20 prompts. Each case runs three times. This is the first result (illustrative):
+At the end of week 2, the first harness (built in the next section) runs on **120 seed cases**. Swati and Pankaj's team labelled them from launch-week tickets and Nikhil's 20 prompts. Each case runs three times. This is the first result (illustrative):
 
 | Metric | Launch-week release | Gate | Verdict |
 |---|---|---|---|
@@ -1602,7 +1602,7 @@ steps:
 
 The harness exits with a failure code when a gate fails, which fails its step. So the gate-check step runs on `succeededOrFailed()`. A failing run is exactly when you want the report for each gate and the interval warning.
 
-### 8. One KQL query Shantanu can read
+### 8. One KQL query Rajesh can read
 
 The online sampler is a small job that scores some live chats and logs a custom event. Once it runs, this query answers the CEO's Wednesday question with a number for each release. The event and field names are FinPulse's own.
 
@@ -1722,7 +1722,7 @@ Batching and floating-point order flipping a near-equal token. A search change b
 
 </details>
 
-**2. Kedar's 20 hand-tried prompts give 18 passes. What can you honestly claim about the true pass rate?**
+**2. Nikhil's 20 hand-tried prompts give 18 passes. What can you honestly claim about the true pass rate?**
 
 <details><summary>Answer</summary>
 

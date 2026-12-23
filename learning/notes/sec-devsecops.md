@@ -113,15 +113,15 @@ It listed resource groups. It read the access keys of a storage account that hel
 
 ### Tuesday 09:00: "which images contain it?"
 
-**Revati Dixit** saw the npm security warning (advisory) for `fmt-currency-lite` on Tuesday morning and posted in the engineering channel:
+**Anjali** saw the npm security warning (advisory) for `fmt-currency-lite` on Tuesday morning and posted in the engineering channel:
 
-> **Revati:** "Do we use fmt-currency-lite anywhere? There's an advisory, malicious 3.4.2."
+> **Anjali:** "Do we use fmt-currency-lite anywhere? There's an advisory, malicious 3.4.2."
 >
-> **Shobha:** "Probably not, it's tiny."
+> **Meera:** "Probably not, it's tiny."
 >
-> **Keshav:** "Searched all our package.json files. Not there."
+> **Amit:** "Searched all our package.json files. Not there."
 >
-> **Revati:** "It wouldn't be in package.json. It's transitive. We'd need the lockfiles. Or the images."
+> **Anjali:** "It wouldn't be in package.json. It's transitive. We'd need the lockfiles. Or the images."
 
 Nobody could answer, for three reasons:
 
@@ -129,19 +129,19 @@ Nobody could answer, for three reasons:
 2. **Mutable tags** (tags that can move). Most deployments used `:latest` or `:main`. The image in production was "whatever `:main` pointed to when the pod last restarted". Two clusters ran different code under the same tag.
 3. **No signatures.** Azure Container Registry accepted a push from anyone with `AcrPush` rights or the registry's admin password. The admin user was turned on, and its password was pasted into three pipelines.
 
-**Mukund Saran** asked, "can the attacker push an image with that storage key and the npm token?" The honest answer was "we can't tell an image from our pipeline from an image from anywhere else".
+**Sanjay** asked, "can the attacker push an image with that storage key and the npm token?" The honest answer was "we can't tell an image from our pipeline from an image from anywhere else".
 
-> **Auditor's view:** Usha Raman's first SOC 2 Type II walkthrough (an audit of how controls work over time) was six weeks away. The auditor would ask two things. How does VaultPay make sure only approved, tested changes reach production (change management)? How does it find, respond to and recover from incidents? PCI DSS v4.0.1 (card data rules) also expects a list of your own and third-party software parts (requirement 6.3.2). That is one of the requirements that became mandatory on 31 March 2025. It also expects a tested incident response plan (requirement 12.10). Check the current standard for the exact wording. On Tuesday, VaultPay had neither.
+> **Auditor's view:** Rekha's first SOC 2 Type II walkthrough (an audit of how controls work over time) was six weeks away. The auditor would ask two things. How does VaultPay make sure only approved, tested changes reach production (change management)? How does it find, respond to and recover from incidents? PCI DSS v4.0.1 (card data rules) also expects a list of your own and third-party software parts (requirement 6.3.2). That is one of the requirements that became mandatory on 31 March 2025. It also expects a tested incident response plan (requirement 12.10). Check the current standard for the exact wording. On Tuesday, VaultPay had neither.
 
 ### Wednesday: the incident response that wasn't
 
-The CEO, **Brijesh Talwar**, later called Wednesday "the longest of my life". Here is what went wrong, in order.
+The CEO, **Rajesh**, later called Wednesday "the longest of my life". Here is what went wrong, in order.
 
 - **No one was in charge.** A Teams channel called `#fmt-thing` grew to 43 people. Six of them investigated the same VM. Nobody kept the list of decisions.
 - **Evidence was destroyed.** At 10:30, a platform engineer meant well. They deleted the build VM "to stop the bleeding" and built a new one from the template. The disk, the list of running processes, the npm cache with the harmful package file and the agent's local logs were gone.
 - **Containment warned the attacker before the team knew the scope.** Someone changed the tooling service principal's secret at 10:45. Good idea, wrong order. The team did not yet know what else the attacker had touched. The npm publish token stayed active for six more hours because nobody had listed it.
 - **The messages to customers were wrong.** A large merchant asked a customer success manager, "are you affected by the npm thing?" The manager replied "no, we don't use that package". That was false, it was sent in writing, and the legal team had not seen it.
-- **Nobody knew the notification rules.** Usha asked, "do we have to tell the regulator, the card schemes or our acquirer (our card payment bank), and by when?" Nobody answered.
+- **Nobody knew the notification rules.** Rekha asked, "do we have to tell the regulator, the card schemes or our acquirer (our card payment bank), and by when?" Nobody answered.
 
 > **Mini-challenge:** Four of Wednesday's five failures are costly but can be fixed. One destroyed something that can never come back. Which one, and what does it tell you about the order of a runbook (written response steps)?
 
@@ -161,9 +161,9 @@ VaultPay was lucky. No cardholder data was involved, and no customer data left t
 
 ### Friday: the review
 
-On Friday you meet with Mukund, Shobha, Usha and Revati. **Keshav Nanda** is there too. Since the secret leak in week 1, he has become the team's strongest supporter of safety rules, and he speaks first.
+On Friday you meet with Sanjay, Meera, Rekha and Anjali. **Amit** is there too. Since the secret leak in week 1, he has become the team's strongest supporter of safety rules, and he speaks first.
 
-> **Keshav:** "In week 1 I leaked a connection string because nothing stopped me. This week a stranger leaked our pipeline secrets because nothing stopped *them*. Same root cause, honestly."
+> **Amit:** "In week 1 I leaked a connection string because nothing stopped me. This week a stranger leaked our pipeline secrets because nothing stopped *them*. Same root cause, honestly."
 
 He is right. You write the findings on the whiteboard:
 
@@ -179,7 +179,7 @@ He is right. You write the findings on the whiteboard:
 | 8 | No incident commander, no roles, evidence destroyed, uncontrolled messages | Incident response |
 | 9 | Nobody knew notification duties or deadlines | Governance |
 
-Mukund adds every row to the risk register (the list of known risks). Brijesh asks the only question that matters to him: "How long until I can tell the big sales prospects this can't happen again?"
+Sanjay adds every row to the risk register (the list of known risks). Rajesh asks the only question that matters to him: "How long until I can tell the big sales prospects this can't happen again?"
 
 You answer honestly: "It *can* happen again. A package owner will be phished again. But we can promise four things for next time. The bad package will not run with our keys. We will know in minutes which images contain it. Nothing unsigned will reach production. And we will run the incident like a practised drill, not like a panic."
 
@@ -290,7 +290,7 @@ flowchart TB
   RESPOND --> PLAN
 ```
 
-VaultPay agreed its blocking rules with Shobha, so that the gates do not overload the teams:
+VaultPay agreed its blocking rules with Meera, so that the gates do not overload the teams:
 
 - **Always block:** a secret found on push (with a written way to bypass that raises an alert). Also block a critical or high CVE in a *direct* dependency with a fix available. Also block: an IaC change that makes a data store public, and an unsigned image at deploy.
 - **Block after a grace period:** high CVEs in transitive dependencies (14 days to fix), and new SAST "high" findings in changed code.
@@ -298,7 +298,7 @@ VaultPay agreed its blocking rules with Shobha, so that the gates do not overloa
 
 #### Worked example: one pull request through the gates
 
-Revati's team opens a pull request that adds a CSV export endpoint to the invoices API. Here is what each gate does with it (findings are illustrative):
+Anjali's team opens a pull request that adds a CSV export endpoint to the invoices API. Here is what each gate does with it (findings are illustrative):
 
 | Gate | What it reports | Blocks? |
 |---|---|---|
@@ -321,7 +321,7 @@ The most valuable finding was the cross-tenant export (one customer getting anot
 - **Generated and copied-in code.** Scanning it creates too much noise, so folders get excluded. Review the excluded list every quarter. Real code often ends up in a folder called `generated`.
 - **The 02:00 hotfix.** Gates still run on an emergency fix. Give it a fast path (same checks, one named approver), never a "skip CI" switch.
 
-> **Mini-challenge:** After month 7, Shobha suggests that DAST should block every pull request "to be safe". Guess what happens within a month.
+> **Mini-challenge:** After month 7, Meera suggests that DAST should block every pull request "to be safe". Guess what happens within a month.
 
 <details><summary>Answer</summary>
 
@@ -338,7 +338,7 @@ Run DAST every night and on release candidates, sort findings weekly, and block 
 Secret scanning looks for text that matches known secret formats: Azure Storage keys, Entra client secrets, GitHub tokens, npm tokens, private keys and many more. It has two modes, and the difference matters:
 
 - **Scanning after the fact.** It finds secrets already in the repository, including its history. By then, everyone with read access could see the secret, and possibly anyone who copied (cloned) the repo. You must **rotate** it (replace it with a new one), not just delete the commit.
-- **Push protection.** It checks the push *before* the server accepts it, and rejects it. The secret is never stored. This would have stopped Keshav's week-1 leak.
+- **Push protection.** It checks the push *before* the server accepts it, and rejects it. The secret is never stored. This would have stopped Amit's week-1 leak.
 
 **The everyday analogy:** scanning after the fact is a security camera. It shows who walked out with the laptop, after it has gone. Push protection is the guard at the door who checks bags on the way out. You want both, but only the guard keeps the laptop in the building.
 
@@ -347,7 +347,7 @@ Here is how push protection works over the network. The Git client sends the fil
 ```mermaid
 sequenceDiagram
   autonumber
-  participant Kes as Keshav laptop
+  participant Kes as Amit laptop
   participant Git as git client
   participant GH as GitHub server
   participant Scan as Secret scanning engine
@@ -372,7 +372,7 @@ The real fix for secrets is to have fewer of them: managed identities and worklo
 
 #### Worked example: week 1, replayed with push protection on
 
-Keshav's push is rejected within seconds, with the file, the line and the secret type. He moves the value to his local user secrets and a Key Vault reference, changes the commit and pushes again.
+Amit's push is rejected within seconds, with the file, the line and the secret type. He moves the value to his local user secrets and a Key Vault reference, changes the commit and pushes again.
 
 Total cost: about five minutes and a slightly embarrassing error message. The original cost was fourteen months of exposure, a rotation, a disclosure email and an incident review. The same person made the same action. The only difference is where the system caught it.
 
@@ -535,7 +535,7 @@ That last row matters. Whoever controls a third-party GitHub Action's repository
 
 A widely used "changed files" action was taken over in March 2025, and its tags were moved to harmful code. Pin actions to a full commit SHA. Then the code you reviewed is the code you run.
 
-> **Mini-challenge:** VaultPay's .NET services use central package management (`Directory.Packages.props`). Revati wants Dependabot to auto-merge every patch update "because patches are safe". Give her two reasons why that is not quite true, and one condition that would make it acceptable.
+> **Mini-challenge:** VaultPay's .NET services use central package management (`Directory.Packages.props`). Anjali wants Dependabot to auto-merge every patch update "because patches are safe". Give her two reasons why that is not quite true, and one condition that would make it acceptable.
 >
 > <details><summary>Answer</summary>
 >
@@ -620,7 +620,7 @@ Nothing. `package.json` lists only direct dependencies, and only as ranges, not 
 
 </details>
 
-> **Auditor's view:** Large customers ask suppliers for SBOMs more and more. Government buyers in several countries have started to require them. PCI DSS v4.0.1 requirement 6.3.2 asks for a list of your own and third-party software components. An SBOM for each release is the clearest proof you can give Usha. Check the current wording of any law or contract that applies to you.
+> **Auditor's view:** Large customers ask suppliers for SBOMs more and more. Government buyers in several countries have started to require them. PCI DSS v4.0.1 requirement 6.3.2 asks for a list of your own and third-party software components. An SBOM for each release is the clearest proof you can give Rekha. Check the current wording of any law or contract that applies to you.
 
 ### SLSA: how much can you trust the build?
 
@@ -670,7 +670,7 @@ Two signing systems matter on Azure. Both store signatures in the registry as **
 
 Microsoft's documentation has focused on Notary Project for ACR and AKS (Azure Kubernetes Service). ACR's older Docker Content Trust feature has been on its way to being removed. Check the current docs for the recommended way and for the status of AKS image integrity checking (it has been in preview).
 
-VaultPay chose **Notation with a certificate held in Key Vault**. Mukund wanted the signing keys inside VaultPay's own boundary, protected by an HSM (hardware security module). It also reused the Key Vault and RBAC patterns from [Chapter 4](#sec-managed-identity).
+VaultPay chose **Notation with a certificate held in Key Vault**. Sanjay wanted the signing keys inside VaultPay's own boundary, protected by an HSM (hardware security module). It also reused the Key Vault and RBAC patterns from [Chapter 4](#sec-managed-identity).
 
 Here is the full flow, from build to deploy check:
 
@@ -858,11 +858,11 @@ The most useful change VaultPay made was to name an **incident commander** (IC) 
 | Role | Does | Doesn't | VaultPay default |
 |---|---|---|---|
 | **Incident commander** | Owns decisions, priorities, time and the action list. Declares and closes the incident. | Debug things personally | A rota of six trained senior engineers and you |
-| **Technical lead** | Leads the investigation and containment, gives work to analysts | Talk to customers | The most relevant engineering lead, here Revati |
+| **Technical lead** | Leads the investigation and containment, gives work to analysts | Talk to customers | The most relevant engineering lead, here Anjali |
 | **Scribe** (note taker) | Keeps a timed log of facts, decisions and who did what | Explain or interpret | Rotating, anyone trained |
 | **Communications lead** | Writes internal, customer and public messages, owns the one true version | Send anything the legal team has not approved | Head of customer success |
-| **Legal and privacy** | Decides notification duties, protects legal privilege, brings in outside lawyers and forensics experts | Run the investigation | General counsel (company lawyer), with Usha Raman for compliance |
-| **Executive liaison** | Keeps the CEO and board informed, approves big trade-offs | Join the technical channel | Mukund Saran as CISO |
+| **Legal and privacy** | Decides notification duties, protects legal privilege, brings in outside lawyers and forensics experts | Run the investigation | General counsel (company lawyer), with Rekha for compliance |
+| **Executive liaison** | Keeps the CEO and board informed, approves big trade-offs | Join the technical channel | Sanjay as CISO |
 
 A security incident channel should be **private and invite-only**. If the attacker has access to your chat and work tools (taken-over accounts often do), an open channel shows them your response live. For a serious incident, VaultPay moves to a separate channel on separate accounts.
 
@@ -873,11 +873,11 @@ Here is Wednesday again, with roles in place. At 10:25 the platform engineer ask
 - **Three people at 03:00.** One person can hold two roles for the first hour. But do not give one person both IC and technical lead. Debugging takes over the person who should watch the time.
 - **The suspect is a responder.** If a taken-over account belongs to someone on the response team, keep them out of the channel until the account is cleared. Involve legal and HR quietly.
 
-> **Mini-challenge:** At 11:00 Brijesh joins the incident channel and starts asking engineers for updates directly. What does the IC do?
+> **Mini-challenge:** At 11:00 Rajesh joins the incident channel and starts asking engineers for updates directly. What does the IC do?
 
 <details><summary>Answer</summary>
 
-Thank him, and at once and politely send him to the executive liaison (Mukund) and the planned updates. Every direct question takes an engineer away from the investigation. Side conversations also miss the decision log. A senior job title does not change the roles.
+Thank him, and at once and politely send him to the executive liaison (Sanjay) and the planned updates. Every direct question takes an engineer away from the investigation. Side conversations also miss the decision log. A senior job title does not change the roles.
 
 </details>
 
@@ -993,7 +993,7 @@ Correct it quickly, through the communications lead with legal's approval. Leavi
 
 </details>
 
-> **Auditor's view:** "Show me the decision record." After this incident, Usha's favourite document is a one-page **notification decision log**. For each set of rules it records: was it considered, by whom, when, what was decided and why. Even when the answer is "no notification needed", the written reason is the evidence.
+> **Auditor's view:** "Show me the decision record." After this incident, Rekha's favourite document is a one-page **notification decision log**. For each set of rules it records: was it considered, by whom, when, what was decided and why. Even when the answer is "no notification needed", the written reason is the evidence.
 
 ### Forensics basics: don't wipe the crime scene
 
@@ -1129,7 +1129,7 @@ Here you learn what each scan or control can't see, and what it costs.
 
 > **Control the inputs, seal the outputs, practise the response.** Pin and age-gate what comes in. Build it where install scripts cannot reach your keys. Label and sign what comes out. Refuse anything unsigned at the door. Practise the incident before you need it. If you can only do one thing this month, take secrets out of your builds with workload identity federation. It turns the worst supply-chain day into a much smaller one.
 
-> **Mini-challenge:** Brijesh offers money for one control this month: SBOMs, image signing or workload identity federation for pipelines. Which do you choose, and what do you say about the other two?
+> **Mini-challenge:** Rajesh offers money for one control this month: SBOMs, image signing or workload identity federation for pipelines. Which do you choose, and what do you say about the other two?
 
 <details><summary>Answer</summary>
 

@@ -1,7 +1,7 @@
 /* The film of the video case: fifty-eight seconds of video, four hours of waiting */
 (() => {
   const T = window.LabFilm.people({
-    anushka: ["w7", "Anushka, a creator", { style: "long", bindi: true, hair: "#1f1b1a", cloth: "#c2558a", skin: "#bd8050" }],
+    anushka: ["w7", "Priya, a creator", { style: "long", bindi: true, hair: "#1f1b1a", cloth: "#c2558a", skin: "#bd8050" }],
   });
   T.nikhil.color = "#a8dfff";
   const room = (d, extra = "") => d.room("#e4e8f0", "#b6c0d2", { extra });
@@ -31,7 +31,7 @@
           ${d.num("hours", 320, 72, "4 hours", "of waiting")}
           ${d.g("ish", 560, 262, `<rect x="-58" y="-112" width="116" height="200" rx="18" fill="#23282f"/><rect x="-49" y="-98" width="98" height="172" rx="8" fill="#eef4fa"/>${d.who("ishaan", 0, 34, 0.62)}<path d="M-38 50L-28 -14M38 50L28 -14" stroke="#5c6f9e" stroke-width="9" stroke-linecap="round"/><circle cx="-27" cy="-18" r="10" fill="#b97a4b"/><circle cx="27" cy="-18" r="10" fill="#b97a4b"/>`, { c: "h" })}`,
         lines: [
-          { say: "It's the Friday before Diwali. Anushka has made a video for her biggest sale.", do: (s) => { s.show("time"); s.cam(240, 220, 1.1); } },
+          { say: "It's the Friday before Diwali. Priya has made a video for her biggest sale.", do: (s) => { s.show("time"); s.cam(240, 220, 1.1); } },
           { by: "anushka", say: "Forty million people are waiting. And my phone says: this may take a while.", cap: "40 million people are waiting. And my phone says: this may take a while.", gap: 0.8, do: (s) => { s.cam(300, 240, 1.12); s.move("card", -60, 0); } },
           { say: "It takes four hours.", cap: "It takes 4 hours.", gap: 0.9, do: (s) => { s.cam(); s.hide("time"); s.show("night", "hours"); s.move("lamps", 0, 14, 0.75); } },
           { by: "ishaan", say: "Our biggest creator, and we showed her a loading circle!", gap: 0.8, do: (s) => { s.hide("hours"); s.show("ish"); } },

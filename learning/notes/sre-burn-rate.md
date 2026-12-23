@@ -68,7 +68,7 @@ This story shows an alert system that everyone has stopped trusting. Hundreds of
 
 ### Month 3, Tuesday 01:40: the mute button
 
-**Anjali Wagh** has been on call since Monday morning. By 01:40 on Tuesday, the `#alerts-prod` Slack channel has posted 151 messages since midnight. She has read the first forty. They say what they always say:
+**Anjali** has been on call since Monday morning. By 01:40 on Tuesday, the `#alerts-prod` Slack channel has posted 151 messages since midnight. She has read the first forty. They say what they always say:
 
 - CPU above 80% on a `checkout-api` pod;
 - memory above 75% on a node;
@@ -101,11 +101,11 @@ Payments were damaged for 57 minutes. For 46 of those minutes, nobody had notice
 
 ### Thursday 10:30: the merchant email
 
-On Thursday morning **Ashwini Kher** forwards an email to the SRE channel. She runs customer messages and the status page. A medium-sized fashion shop writes, politely, that "about one in fifty" of their checkouts has been failing with a general error "since sometime on Monday".
+On Thursday morning **Kavya** forwards an email to the SRE channel. She runs customer messages and the status page. A medium-sized fashion shop writes, politely, that "about one in fifty" of their checkouts has been failing with a general error "since sometime on Monday".
 
 Most shoppers try again and succeed, so sales are only a little lower. But the shop's support inbox is filling up.
 
-**Sayali Jog**, the new SRE lead, runs a query on `AppRequests` for `checkout-api`. The merchant is right, and it is not only them. Since 09:20 on Monday, about **2% of all checkout requests** have failed with a 502.
+**Kiran**, the new SRE lead, runs a query on `AppRequests` for `checkout-api`. The merchant is right, and it is not only them. Since 09:20 on Monday, about **2% of all checkout requests** have failed with a 502.
 
 The cause: a library upgrade in `fraud-svc` changed a default HTTP timeout (waiting limit). Calls that took longer than the new limit were cut off. The shopper saw a gateway error.
 
@@ -124,8 +124,8 @@ timeline
     03.58 : Support pages the on-call phone directly
     04.09 : Pods restarted and checkouts recover
   section Thursday
-    10.30 : Ashwini forwards a merchant email about 1 in 50 failures
-    11.05 : Sayali confirms a 2 percent leak since Monday
+    10.30 : Kavya forwards a merchant email about 1 in 50 failures
+    11.05 : Kiran confirms a 2 percent leak since Monday
     11.40 : fraud-svc timeout reverted and errors return to baseline
 ```
 
@@ -133,7 +133,7 @@ timeline
 
 ### How much budget was gone
 
-Before the review, you ask Sayali one question: how much of the checkout error budget did those three days use?
+Before the review, you ask Kiran one question: how much of the checkout error budget did those three days use?
 
 The checkout SLO, agreed in month 2, is **99.9% availability over 30 days**. That gives an error budget of 0.1% of requests. It is the same as **43.2 minutes of total outage** over the month.
 
@@ -147,7 +147,7 @@ Nobody had to guess if this mattered. The SLO said it did. The alerts were just 
 
 ### The alert audit
 
-Before the review, **Ninad Sapre** exports one week of alert history from Azure Monitor and the old Prometheus Alertmanager. He is the platform engineer who owns AKS, the OpenTelemetry Collector and Grafana. He groups the alerts by rule. An average night (22:00 to 07:00) looks like this:
+Before the review, **Manoj** exports one week of alert history from Azure Monitor and the old Prometheus Alertmanager. He is the platform engineer who owns AKS, the OpenTelemetry Collector and Grafana. He groups the alerts by rule. An average night (22:00 to 07:00) looks like this:
 
 ```mermaid
 pie title The 400 alerts of an average night in month 3
@@ -164,7 +164,7 @@ pie title The 400 alerts of an average night in month 3
 
 *Only 10 of 400 alerts a night described something a user could feel. Every one of those 10 used a fixed threshold.*
 
-Ninad's notes on the check:
+Manoj's notes on the check:
 
 - **Nothing had an owner.** People created rules while debugging and never deleted them. The oldest one pointed to a service that was closed in year one.
 - **Nothing had a runbook.** Two rules linked to a wiki page that no longer existed.
@@ -174,7 +174,7 @@ Ninad's notes on the check:
 
 ### What the review found
 
-Sayali runs a blameless review (no person is blamed). She starts with what everyone needs to hear: "Anjali did what any of us would have done after 151 useless messages. Muting the channel was the system's failure, not hers." Anjali was afraid of this meeting. She relaxes for the first time that week.
+Kiran runs a blameless review (no person is blamed). She starts with what everyone needs to hear: "Anjali did what any of us would have done after 151 useless messages. Muting the channel was the system's failure, not hers." Anjali was afraid of this meeting. She relaxes for the first time that week.
 
 The review finds three things:
 
@@ -182,11 +182,11 @@ The review finds three things:
 2. **The alerts did not know "how bad, how fast".** A 2% leak for three days and a one-minute total outage need very different responses. A fixed threshold cannot tell them apart.
 3. **Nobody owned the alerts.** Nobody reviewed them, so noise only grew.
 
-**Vidya Panse**, Head of Product, asks: "Will fixing this slow releases down?" No, the opposite. Good SLO alerts tell you quickly when a release hurts users. This safety net lets you release more often.
+**Divya**, Head of Product, asks: "Will fixing this slow releases down?" No, the opposite. Good SLO alerts tell you quickly when a release hurts users. This safety net lets you release more often.
 
-**Chandrakant Mahale**, Head of Operations, asks: "Will we miss things if you delete 390 alerts?" You already miss things. There was a three-day leak and a 46-minute wait for a page. The new system will page less and miss less.
+**Pankaj**, Head of Operations, asks: "Will we miss things if you delete 390 alerts?" You already miss things. There was a three-day leak and a 46-minute wait for a page. The new system will page less and miss less.
 
-**Sharad Gharpure**, the CTO, gives you six weeks and one target: "Every page means a human must act now. Prove it."
+**Vikram**, the CTO, gives you six weeks and one target: "Every page means a human must act now. Prove it."
 
 ### The design goal for month 3
 
@@ -562,7 +562,7 @@ For the payouts SLO (99.5% within 15 minutes), the same burn rates give failure-
 - The 3-day ticket rule fires when the 3-day window passes burn rate 1. Starting from zero, that takes 72 h ÷ 4 = **18 hours**.
 - By then, 10% of the month's payouts budget is gone.
 
-The ticket arrives in the payments team's queue on Wednesday morning. **Mandar Bhagwat** takes it, and the fix is released that afternoon. Nobody was woken. The leak cost a tenth of the budget, not most of it.
+The ticket arrives in the payments team's queue on Wednesday morning. **Amit** takes it, and the fix is released that afternoon. Nobody was woken. The leak cost a tenth of the budget, not most of it.
 
 **In plain English:** match how urgent the response is to how fast the damage grows. Fast damage wakes someone now. Slower damage wakes someone with less hurry. A slow leak becomes a job for the team's working day.
 
@@ -786,7 +786,7 @@ In Prometheus the states are `inactive`, `pending` and `firing`. In Azure Monito
 
 ### The alert review ritual
 
-Alerts go bad over time. Services change, traffic grows, owners move to other teams. Without a fixed routine, the 400 alerts come back within a year. PulsePay's routine is the **weekly alert review**: 30 minutes, every Monday at 11:00, led by Sayali.
+Alerts go bad over time. Services change, traffic grows, owners move to other teams. Without a fixed routine, the 400 alerts come back within a year. PulsePay's routine is the **weekly alert review**: 30 minutes, every Monday at 11:00, led by Kiran.
 
 The on-call engineer who is finishing and the one who is starting both attend, plus an owner for every rule that fired. The agenda:
 
@@ -810,7 +810,7 @@ flowchart LR
 
 *The one strict rule: an alert that fires twice with no action needed is fixed or deleted that week. No exceptions for "it might be useful one day".*
 
-The number Sayali shows on the wall is **pages per on-call week**. The target is fewer than ten and the hope is fewer than five (PulsePay's own numbers).
+The number Kiran shows on the wall is **pages per on-call week**. The target is fewer than ten and the hope is fewer than five (PulsePay's own numbers).
 The Google SRE book says the same in general terms. On-call can only last when there are few incidents per shift. Then each one gets a proper investigation and follow-up.
 
 The second number is **percentage of pages that needed action**, with a target of over 90%.
@@ -989,7 +989,7 @@ Users are affected right now: shoppers see an error page at payment.
 
 ## Communicate
 - Declare an incident if the fast-burn alert is still firing after 15 minutes.
-- Tell the status page lead (Ashwini Kher's team) within 10 minutes of declaring.
+- Tell the status page lead (Kavya's team) within 10 minutes of declaring.
 
 ## Queries
 Q1, Q2, Q3: KQL with links that open in Log Analytics, pre-filtered.
@@ -1568,7 +1568,7 @@ There it posts a first summary (recent deployments, most failing routes, depende
 
 ### 9. The results: before and after
 
-Six weeks after Sharad's challenge, Sayali shows the numbers at the monthly operations review. All numbers are illustrative.
+Six weeks after Vikram's challenge, Kiran shows the numbers at the monthly operations review. All numbers are illustrative.
 
 | Measure | Month 3, before | Month 4, after |
 |---|---|---|
@@ -1600,7 +1600,7 @@ journey
 
 *The number of pages fell by about one hundred times. The number of real problems caught went up.*
 
-The bigger change is in how people work. In release reviews, Vidya now asks "how much budget did that release use?". Chandrakant stopped asking for a deploy freeze, because bad releases are caught within an hour.
+The bigger change is in how people work. In release reviews, Divya now asks "how much budget did that release use?". Pankaj stopped asking for a deploy freeze, because bad releases are caught within an hour.
 
 ### Production checklist
 

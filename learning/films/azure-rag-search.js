@@ -3,7 +3,7 @@ LabFilm.kit("azure-rag-search", `
 @title 📖 🎓
 - In this exam, you may open the book. Isn't that much better than guessing? {hop 1}
 @stall
-r: Priya asked if the warranty covers her noisy fan. {sign Does the warranty cover it?}
+r: Geeta asked if the warranty covers her noisy fan. {sign Does the warranty cover it?}
 r: The AI helper wrote: yes, for 5 years! The real warranty is 2 years. {sign It said 5. The truth is 2.}
 j: Then we must teach the model all our documents.
 p: My niece writes nice answers, even when she hasn't read the book. {table 👧📖}

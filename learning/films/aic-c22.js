@@ -28,7 +28,7 @@
           ${d.sign("r1", 320, 58, "Your shop is new", { size: 20, fill: "#fff6df" })}${d.sign("r2", 320, 114, "Papers are missing", { size: 20, fill: "#fff6df" })}${d.sign("r3", 320, 170, "Another bank account", { size: 20, fill: "#fff6df" })}
           ${d.g("blouse", 310, 226, blouse(d.g("mark", 0, 6, `<path d="M-30 0H30M-30 -8V8M30 -8V8" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="14 3"/>${d.text(0, 30, "2 cm", { size: 22, w: 800, fill: "#fff" })}`, { c: "h" })), { c: "h" })}`,
         lines: [
-          { say: "Sunaina is a tailor. She needs a loan for a second sewing machine.", do: (s) => { s.show("sew"); s.cam(230, 230, 1.3); } },
+          { say: "Geeta is a tailor. She needs a loan for a second sewing machine.", do: (s) => { s.show("sew"); s.cam(230, 230, 1.3); } },
           { by: "sunaina", say: "Your bank gave me a reason, so I repaired it. Then there was a new reason!", gap: 0.8, do: (s) => { s.hide("sew"); s.cam(); s.show("r1", "r2", "r3"); } },
           { by: "sunaina", say: "When a blouse doesn't fit, I make a chalk mark. Here, two centimetres.", cap: "When a blouse doesn't fit, I make a chalk mark. Here, 2 centimetres.", gap: 0.8, do: (s) => { s.hide("r1", "r2", "r3"); s.show("blouse", "mark"); s.cam(260, 220, 1.3); } },
           { by: "sunaina", say: "So where's the chalk mark in these letters?", gap: 0.8, do: (s) => { s.hide("blouse"); s.cam(320, 270, 1.25); } },
@@ -103,7 +103,7 @@
           ${machine(d, "sew", -90, 340, 0.8)}`),
         lines: [
           { by: "arundhati", say: "Say the true reason.", gap: 0.6, do: (s) => s.show("l1") },
-          { by: "padmavati", say: "And say what would change the answer. For Sunaina: eighteen months, not twelve.", cap: "And say what would change the answer. For Sunaina: 18 months, not 12.", gap: 0.6, do: (s) => s.show("l2", "mark") },
+          { by: "padmavati", say: "And say what would change the answer. For Geeta: eighteen months, not twelve.", cap: "And say what would change the answer. For Geeta: 18 months, not 12.", gap: 0.6, do: (s) => s.show("l2", "mark") },
           { by: "sunaina", say: "You see? Now there's a chalk mark!", gap: 0.8, do: (s) => { s.show("l3"); s.move("sew", 190, 0); } },
           { say: "That's the story in three minutes. The chapter shows you how to build it.", do: (s) => s.cam(320, 200, 1.02) },
         ] },

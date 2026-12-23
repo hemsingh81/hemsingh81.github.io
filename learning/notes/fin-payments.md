@@ -81,7 +81,7 @@ A support agent turns her chair, still wearing her headset. "They're all the sam
 
 ApexWealth & Trade launched its wallet on a Thursday. US customers add money by card or by ACH bank pull (ApexWealth takes it from their bank). Indian customers add money by UPI. By Monday morning, the support queue has 1,240 tickets with the same subject: *"Charged twice for one top-up."*
 
-**Venkatesh Gowda**, the operations and reconciliation lead, pulls three customers' card statements. Each shows two $100.00 charges a few seconds apart. Each wallet shows one $100.00 top-up.
+**Pankaj**, the operations and reconciliation lead, pulls three customers' card statements. Each shows two $100.00 charges a few seconds apart. Each wallet shows one $100.00 top-up.
 
 It takes an hour to find the cause:
 
@@ -102,7 +102,7 @@ The wallet design said: add the money to the wallet as **available** only after 
 
 The problem was this: "settled" was a flag set by a reconciliation job, and that job was planned for month 2. Nobody was reading the acquirer's daily settlement file. The money was in ApexWealth's bank account, but the wallets did not know.
 
-**Padmini Chitnis**, the CFO, asks a simple question: "How much customer money is in our bank account that isn't in any customer's wallet?" Nobody can answer it. When Venkatesh adds up the settlement files by hand, the answer is **4,300 top-ups worth $412,000**, stuck in "Processing" since Thursday.
+**Seema**, the CFO, asks a simple question: "How much customer money is in our bank account that isn't in any customer's wallet?" Nobody can answer it. When Pankaj adds up the settlement files by hand, the answer is **4,300 top-ups worth $412,000**, stuck in "Processing" since Thursday.
 
 ### Wednesday: the UPI requests nobody could answer
 
@@ -119,7 +119,7 @@ Customers saw money leave their bank and not arrive in the wallet.
 
 Some customers were charged twice. Others had top-ups that were stuck. They did the obvious thing: they called their card bank and disputed (complained about) the charge. In week 6, **640 chargebacks worth $61,800** arrive in one week. Each one has an acquirer fee (illustrative: $15.00, so another $9,600).
 
-The acquirer's risk team emails **Vishwanath Kamat**, the CEO. ApexWealth's dispute ratio (share of payments disputed) is now high enough to put it under special network monitoring. The acquirer asks for a plan to fix it.
+The acquirer's risk team emails **Rajesh**, the CEO. ApexWealth's dispute ratio (share of payments disputed) is now high enough to put it under special network monitoring. The acquirer asks for a plan to fix it.
 
 It is worse for top-ups that were already **spent**. A customer added $100, sent $100 to a friend, then disputed the $100 card charge. ApexWealth loses the $100 *and* the fee.
 
@@ -133,7 +133,7 @@ timeline
     Monday 08.10 : 1,240 double-charge tickets
     Tuesday : 4,300 top-ups worth 412,000 dollars stuck in Processing
     Wednesday : 1,870 UPI collect requests return no status
-    Thursday : Venkatesh reconciles three settlement files by hand
+    Thursday : Pankaj reconciles three settlement files by hand
   section Week 6
     Monday : 640 chargebacks worth 61,800 dollars arrive
     Friday : Acquirer warns about the dispute ratio
@@ -151,7 +151,7 @@ pie title Week 2 support tickets by cause
 
 ### What the review found
 
-You join in week 3 as the principal FinTech architect. Vishwanath asks you to lead the review. You start by saying: "Nobody here was careless. We built a payments system only for the normal case. The normal case is about 98% of traffic. This review is about the other 2%."
+You join in week 3 as the principal FinTech architect. Rajesh asks you to lead the review. You start by saying: "Nobody here was careless. We built a payments system only for the normal case. The normal case is about 98% of traffic. This review is about the other 2%."
 
 | # | Finding | What it caused |
 |---|---|---|
@@ -163,7 +163,7 @@ You join in week 3 as the principal FinTech architect. Vishwanath asks you to le
 | 6 | Money could be spent before the chargeback risk had passed | Money was disputed after it had been sent to others |
 | 7 | One "status" column with only `OK` and `FAILED` | No way to say "authorised but not captured" or "unknown" |
 
-Padmini adds the finance view: "Every morning, we must match our ledger to the settlement file and the bank statement. Until we can, we don't know what we owe customers. That is not a payments problem. It is a question about whether we can pay our debts."
+Seema adds the finance view: "Every morning, we must match our ledger to the settlement file and the bank statement. Until we can, we don't know what we owe customers. That is not a payments problem. It is a question about whether we can pay our debts."
 
 > **Mini-challenge:** someone in the review suggests a quick fix. The slow calls took 11 or 12 seconds, so change the capture timeout from 10 seconds to 30. Would that have stopped the double charges?
 
@@ -450,7 +450,7 @@ And in India:
 | UPI (the customer sends from their app) | ₹0.00 | ₹10,000.00 | UPI P2M (person to merchant) has zero MDR for most merchants under current government policy. Check the current rules and your PSP (payment service provider) contract |
 | Domestic credit card, 1.80% MDR | ₹180.00 + 18% GST (Indian sales tax) on the fee = ₹212.40 | ₹9,787.60 | The GST rate on MDR is only an example; check the current rules |
 
-> **Aha!** For a wallet, card top-ups are expensive *and* can be taken back. So most wallets push users to bank rails for large top-ups and limit card top-ups. Vishwanath's decision in week 4: card top-ups are limited to $500 per day, and the app promotes ACH and instant bank transfers.
+> **Aha!** For a wallet, card top-ups are expensive *and* can be taken back. So most wallets push users to bank rails for large top-ups and limit card top-ups. Rajesh's decision in week 4: card top-ups are limited to $500 per day, and the app promotes ACH and instant bank transfers.
 
 If ApexWealth adds the full $100 to the wallet, it pays the $2.70 itself as a processing cost. Charging it to the customer is a surcharge (extra fee), and network and local rules control it. [Chapter 2](#fin-ledger) shows the journal entries.
 
@@ -885,7 +885,7 @@ quadrantChart
 
 > **Mini-challenge:** pick a rail for each case:
 >
-> - (a) At 15:00 on a Tuesday, Padmini moves $250,000 from the safeguarding account to the operating account.
+> - (a) At 15:00 on a Tuesday, Seema moves $250,000 from the safeguarding account to the operating account.
 > - (b) At 23:30 on a Sunday, a US customer adds $40 and wants to spend it now.
 > - (c) A customer in Pune adds ₹2,000.
 
@@ -1053,7 +1053,7 @@ Reconciliation answers one question every day: **does what we think happened mat
 - the **settlement report** from the acquirer (or NPCI, or the ACH operator);
 - the **bank statement** (best as a `camt.053`).
 
-**Leg A** (check A) matches the ledger to the report **line by line**. **Leg B** matches the report's **net total** to the bank payment. Padmini can say the ledger is right only when both match.
+**Leg A** (check A) matches the ledger to the report **line by line**. **Leg B** matches the report's **net total** to the bank payment. Seema can say the ledger is right only when both match.
 
 ```mermaid
 flowchart LR
@@ -1070,7 +1070,7 @@ flowchart LR
   MA -->|"unmatched"| BR["Break queue<br/>typed and aged"]
   MB -->|"ties"| OK
   MB -->|"differs"| BR
-  BR --> OPS["Venkatesh's team<br/>investigate and resolve"]
+  BR --> OPS["Pankaj's team<br/>investigate and resolve"]
   OPS -->|"adjusting entry"| L
 ```
 
@@ -1089,7 +1089,7 @@ Match first on an **exact key** (the processor reference saved at capture). Then
 | **Status mismatch** | A refund failed without any error | Send again with its original key |
 | **Bank leg** | Reserve (money held back) kept, chargebacks subtracted | Match the acquirer's funding report |
 
-A worked example: Venkatesh's recon (reconciliation) for one day in week 5, after the fixes.
+A worked example: Pankaj's recon (reconciliation) for one day in week 5, after the fixes.
 
 | Source | Count | Gross | Fees | Net |
 |---|---|---|---|---|
@@ -1112,7 +1112,7 @@ Check the sum: $150 + $100 + $190 − $90 − $270 = **$80.00**. This is exactly
 
 > **Watch out!** A recon that compares only **totals** can say "matched" when a $270 repeat and a $270 missing capture cancel each other. Always match **line by line** first, then compare totals.
 
-Breaks that are not solved go into a **suspense account**, each with an owner and an age. Nobody removes them silently. Padmini sees, on the same day, any break older than 5 business days or over $10,000.
+Breaks that are not solved go into a **suspense account**, each with an owner and an age. Nobody removes them silently. Seema sees, on the same day, any break older than 5 business days or over $10,000.
 
 > **Boundary check:** reconciliation proves that two records **agree**, not that either one is right. If ApexWealth and the processor both record a capture that the customer never approved, recon matches perfectly. It also looks backwards: on Wednesday it tells you about Monday. Use it together with live checks, not instead of them.
 
@@ -1226,7 +1226,7 @@ These are the rules a payment system must not break. You also see which design f
 
 ### Regulatory and risk boundaries
 
-This is not legal advice. Payment rules differ by country and change often. Check the current rules with your compliance team (at ApexWealth, **Sudha Kelkar**).
+This is not legal advice. Payment rules differ by country and change often. Check the current rules with your compliance team (at ApexWealth, **Rekha**).
 
 - **PCI DSS v4.0.1** is the only active version. Its later-dated requirements (including 6.4.3 and 11.6.1 for payment page scripts) are required since 31 March 2025. The cheapest way to comply is never to touch card data.
 - **India:** several rules apply:

@@ -8,7 +8,7 @@ r: But the price belonged to another year. {sign ❌ Wrong year}
 j: So the model made it up?
 p: Or did somebody write the names under the wrong faces? {table 🐐📸}
 @map a 📄 PDF > b 👓 Reader > c 🗂️ Index > d 🤖 Model
-- Phoolchand is right. First, a reader program turns each file into text. {a>b page} {hot b}
+- Gopal is right. First, a reader program turns each file into text. {a>b page} {hot b}
 - But a PDF is like a drawing. It only says where each letter stands. {sign PDF = a drawing of letters}
 - So a table can lose its labels. The model gets numbers without years. {b>c numbers} {c>d which year?} {no b}
 @place 📰 Headings | +📊 Tables | +🖼️ Scans

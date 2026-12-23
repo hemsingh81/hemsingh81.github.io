@@ -79,9 +79,9 @@ It is 11:02 on a Tuesday, four weeks into the job. You have drunk half your coff
 
 The e-commerce team writes: "Is something running on the orders database? Baskets are timing out." Nobody has released anything since Friday. By 11:06 the loading circle is gone and the graphs look normal. You will see the same circle at noon.
 
-The 6:00 AM job is fixed. The bronze, silver and gold layers from Chapter 1 finish before 03:00. Shubhangi Nerurkar's dashboard has shown one revenue number for three weeks. So the business asks for more: **hourly** sales, for the store operations team.
+The 6:00 AM job is fixed. The bronze, silver and gold layers from Chapter 1 finish before 03:00. Anita's dashboard has shown one revenue number for three weeks. So the business asks for more: **hourly** sales, for the store operations team.
 
-Dinesh Lokhande already has an hourly script. It was written years ago for a stock report. It does what the first version of every extract does:
+Rahul already has an hourly script. It was written years ago for a stock report. It does what the first version of every extract does:
 
 ```sql
 SELECT * FROM dbo.Orders WHERE ModifiedAt > @last_run;
@@ -89,14 +89,14 @@ SELECT * FROM dbo.Orders WHERE ModifiedAt > @last_run;
 
 It used to run at night against a small table. Now it runs every hour against `sql-omni-orders`. This is the Azure SQL Database behind the website, the app and the stores' order service. The `Orders` table has around 600 million rows.
 
-On Tuesday at 11:00, checkout latency (waiting time) on the website jumps from 300 ms to 9 seconds for four minutes. At 12:00 it happens again. At 13:00 the e-commerce director phones Bharat Ketkar.
+On Tuesday at 11:00, checkout latency (waiting time) on the website jumps from 300 ms to 9 seconds for four minutes. At 12:00 it happens again. At 13:00 the e-commerce director phones Vikram.
 
 ```mermaid
 timeline
   title Month 1, the week the hourly extract met production
   section Tuesday
     11.00 : Hourly extract starts, checkout p95 jumps to 9 seconds
-    11.20 : Umesh finds the extract at the head of a blocking chain
+    11.20 : Suresh finds the extract at the head of a blocking chain
     12.00 : Same again, 1,400 abandoned baskets this hour
     13.10 : Extract disabled, hourly report goes dark
   section Wednesday
@@ -105,14 +105,14 @@ timeline
   section Thursday
     10.00 : Loyalty team asks for points changes, nobody has read access
   section Friday
-    16.00 : You present one pattern per source to Bharat
+    16.00 : You present one pattern per source to Vikram
 ```
 
 *The extract worked perfectly at 02:00 for years. At 11:00, it was a very different job.*
 
-### 11:20: Umesh finds the head blocker
+### 11:20: Suresh finds the head blocker
 
-**Umesh Bendre** is the DBA (database administrator) for Azure SQL and PostgreSQL. He has spent years protecting production from reporting queries, and he is not surprised. He runs a query that shows who is blocking whom.
+**Suresh** is the DBA (database administrator) for Azure SQL and PostgreSQL. He has spent years protecting production from reporting queries, and he is not surprised. He runs a query that shows who is blocking whom.
 
 At the top is the extract's session. It holds a shared (read) lock on `dbo.Orders` for the **whole table**. 212 sessions wait behind it to insert or update orders.
 
@@ -143,7 +143,7 @@ sequenceDiagram
 
 The Databases track explains lock escalation and isolation levels properly ([Lock escalation](#db-concurrency/h-lock-escalation)). The lesson for a data engineer is this: **the source pays the cost of your extract**, in locks, CPU, disk reads and memory, at the moment it runs.
 
-> **Mini-challenge:** Umesh first wants to add an index on `ModifiedAt` and turn the hourly job on again. Does the index alone fix Tuesday?
+> **Mini-challenge:** Suresh first wants to add an index on `ModifiedAt` and turn the hourly job on again. Does the index alone fix Tuesday?
 
 <details><summary>Answer</summary>
 
@@ -167,7 +167,7 @@ The order service does not mark cancelled orders. After 24 hours, an archive job
 
 It has nothing at all. The extract never sees it leave, so silver keeps it for ever.
 
-While he checks this, Dinesh finds two more blind spots:
+While he checks this, Rahul finds two more blind spots:
 
 - A nightly **price correction job** changes `UnitPrice` with one `UPDATE` on many rows. It does not set `ModifiedAt`, and there is no trigger (automatic database rule) to set it. These corrections never reach the lake.
 - A batch import of marketplace orders runs in **one long transaction**. It starts at 10:58 and commits (saves) at 11:07. Its rows have `ModifiedAt` values from 10:58 to 11:06. The 11:00 extract cannot see them, because they are not committed yet. Then it moves its watermark to 11:00. The 12:00 extract asks for rows after 11:00 and skips everything with a time from 10:58 to 11:00. About 2% of marketplace orders went missing every week.
@@ -176,13 +176,13 @@ While he checks this, Dinesh finds two more blind spots:
 
 At 15:00 the inventory team asks for stock levels from the **ERP** (the company's business system). It is a SQL Server 2019 in the distribution centre (warehouse) in Columbus, Ohio. Its server has never been on the internet. The firewall allows no incoming connections, and the network team (correctly) will not allow one.
 
-On Thursday the loyalty team asks for changes in points from `psql-omni-loyalty`, an Azure Database for PostgreSQL flexible server. Nobody on the data team has access, and Umesh is careful. The last time a reporting tool connected to it, the tool kept a transaction open for six hours, and autovacuum (PostgreSQL's clean-up) stopped working.
+On Thursday the loyalty team asks for changes in points from `psql-omni-loyalty`, an Azure Database for PostgreSQL flexible server. Nobody on the data team has access, and Suresh is careful. The last time a reporting tool connected to it, the tool kept a transaction open for six hours, and autovacuum (PostgreSQL's clean-up) stopped working.
 
 The Databases track tells a story like this in [The xmin horizon: who's holding it back](#db-postgres-mvcc/h-the-xmin-horizon-who-s-holding-it-back).
 
-### Why the hourly extract made sense when Dinesh wrote it
+### Why the hourly extract made sense when Rahul wrote it
 
-When Dinesh wrote the script:
+When Rahul wrote the script:
 
 - `Orders` had 20 million rows;
 - the extract ran at 02:00, when nobody was shopping;
@@ -199,7 +199,7 @@ None of these people were careless. Nothing in the platform made them check. The
 
 ### What you write on the whiteboard
 
-On Friday you show one table to Bharat, Umesh and **Vrushali Dandekar**:
+On Friday you show one table to Vikram, Suresh and **Nisha**:
 
 | Source | Today | Problem | Target pattern |
 |---|---|---|---|
@@ -209,7 +209,7 @@ On Friday you show one table to Bharat, Umesh and **Vrushali Dandekar**:
 | ERP (on-premises SQL Server 2019) | None | Behind a firewall | **ADF Copy with a self-hosted IR**; **CDC** on the ERP for change capture |
 | SaaS feeds | Files on SFTP | Fine | Keep; land in bronze as in Chapter 1 |
 
-There is also one rule. Umesh asks you to write it at the top. **No extract reads from a primary OLTP database without the DBA's approval, a named owner and a written cost.**
+There is also one rule. Suresh asks you to write it at the top. **No extract reads from a primary OLTP database without the DBA's approval, a named owner and a written cost.**
 
 ```mermaid
 pie title Month 1 target, 500 source tables by ingestion pattern
@@ -371,7 +371,7 @@ The deeper point: a watermark asks the **table** what changed. Only the database
 
 > **Boundary check:** these are not rare bugs. They come from the design. Any table that more than one piece of code updates or deletes will meet at least one of them in time. Comparing keys from time to time finds the damage afterwards. Only log-based capture stops it.
 
-> **Mini-challenge:** Dinesh suggests changing the `OrderLines` watermark from `ModifiedAt` to a new `rowversion` column. Which of the three problems does that fix?
+> **Mini-challenge:** Rahul suggests changing the `OrderLines` watermark from `ModifiedAt` to a new `rowversion` column. Which of the three problems does that fix?
 
 <details><summary>Answer</summary>
 
@@ -426,7 +426,7 @@ What you need to know about CT:
 - **Old changes are deleted after a time.** CT keeps changes for a retention period (2 days by default, set for each database). An automatic clean-up then deletes older ones. If your job is further behind than that, the versions it needs are gone. `CHANGE_TRACKING_MIN_VALID_VERSION` gives the oldest version still there. If your marker is older, you **must** copy the whole table again. Your job must check this on every run, not hope.
 - **Use snapshot isolation to read.** Microsoft advises reading the current version and the changes inside one `SNAPSHOT` transaction. Then the version number and the rows describe the same moment. It needs `ALLOW_SNAPSHOT_ISOLATION ON` on the database. It reads row versions instead of taking shared locks, so it does not block writers.
 
-For OmniRetail's `Orders` problem, CT is the fastest improvement: no new systems, deletes are captured, nothing depends on `ModifiedAt`, and the query is cheap. Umesh agrees on one condition: the extract must read from a **replica** (a read-only copy), explained below.
+For OmniRetail's `Orders` problem, CT is the fastest improvement: no new systems, deletes are captured, nothing depends on `ModifiedAt`, and the query is cheap. Suresh agrees on one condition: the extract must read from a **replica** (a read-only copy), explained below.
 
 #### A worked example: one hour of `OrderLines` changes
 
@@ -545,7 +545,7 @@ That is why the lag alert exists, and why "is SQL Server Agent running?" belongs
 
 **An everyday example:** a shop's security camera keeps seven days of video and then records over it. The manager is away for ten days, then wants to check something from day one. That video is already gone. Nobody did anything wrong. The video was kept for less time than the manager was away.
 
-Both CT and CDC add cost on the source. Umesh needs to see this before he approves:
+Both CT and CDC add cost on the source. Suresh needs to see this before he approves:
 
 | | Change Tracking | CDC |
 |---|---|---|
@@ -586,7 +586,7 @@ Four gigabytes on the ERP's data disk is the price of surviving a long weekend. 
 
 There are three choices:
 
-1. Raise CT retention to, say, 12 days before the stop. This is cheap and easy to undo, but plan the bigger side table with Umesh.
+1. Raise CT retention to, say, 12 days before the stop. This is cheap and easy to undo, but plan the bigger side table with Suresh.
 2. Keep a small extractor running that saves changes into bronze during the stop. This has more moving parts.
 3. Accept a full copy of every tracked table afterwards. This is heavy for the source.
 
@@ -644,7 +644,7 @@ Problems that surprise teams:
 
 ### The slot that filled the disk
 
-Here is the danger that Umesh fears most. A replication slot **guarantees** that WAL is kept until its reader confirms it. That makes it reliable. It also makes it dangerous: **if the reader stops, the WAL keeps growing.**
+Here is the danger that Suresh fears most. A replication slot **guarantees** that WAL is kept until its reader confirms it. That makes it reliable. It also makes it dangerous: **if the reader stops, the WAL keeps growing.**
 
 The reader can stop for simple reasons. Kafka Connect may be scaled to zero to save money. A password may expire or a connector may crash. Or someone removes a deployment but not its slot. The slot keeps every WAL file after its `restart_lsn` (restart position).
 
@@ -818,19 +818,19 @@ Mirroring also has costs and limits:
 - **It is a current copy, not history.** For SCD2 or audit you still need CDC, or Change Data Feed on mirrored tables through extended mirroring.
 - **It goes into OneLake.** A Databricks lakehouse reads it through OneLake. Unity Catalog can use OneLake as an external location (in Public Preview at the time of writing).
 
-At OmniRetail, Vrushali plans a trial in month 3. She will mirror `sql-omni-orders` into a Fabric workspace. Then she compares freshness, effect on the source and cost with the Change Tracking pipeline. If mirroring is better for orders, Change Tracking stops for those tables. Chapter 6 ([de-warehouse-showdown](#de-warehouse-showdown)) covers the bigger Databricks vs Fabric decision.
+At OmniRetail, Nisha plans a trial in month 3. She will mirror `sql-omni-orders` into a Fabric workspace. Then she compares freshness, effect on the source and cost with the Change Tracking pipeline. If mirroring is better for orders, Change Tracking stops for those tables. Chapter 6 ([de-warehouse-showdown](#de-warehouse-showdown)) covers the bigger Databricks vs Fabric decision.
 
 #### A worked example: what the month-3 pilot will measure
 
-Vrushali writes the trial's scorecard before it starts, so nobody can argue about the result afterwards:
+Nisha writes the trial's scorecard before it starts, so nobody can argue about the result afterwards:
 
 | Measure | Change Tracking pipeline | Mirroring | Who signs off |
 |---|---|---|---|
-| Freshness at the lake, p95 | Measured over two weeks | Measured over the same two weeks | Shubhangi |
-| Extra CPU and log on `sql-omni-orders` | Baseline | Same window, same load | Umesh |
-| Hours of engineering per month to run it | Counted from tickets | Counted from tickets | Vrushali |
-| Can it answer "as at last quarter end"? | With silver history | Only with extended mirroring | Kalpana |
-| Monthly cost | Pipeline compute | Capacity share and queries | Swati |
+| Freshness at the lake, p95 | Measured over two weeks | Measured over the same two weeks | Anita |
+| Extra CPU and log on `sql-omni-orders` | Baseline | Same window, same load | Suresh |
+| Hours of engineering per month to run it | Counted from tickets | Counted from tickets | Nisha |
+| Can it answer "as at last quarter end"? | With silver history | Only with extended mirroring | Rekha |
+| Monthly cost | Pipeline compute | Capacity share and queries | Seema |
 
 The rule is written down too. Mirroring wins if it is at least as fresh, no heavier on the source and cheaper to run, and history still has a place to live.
 
@@ -990,7 +990,7 @@ Costs to know:
 
 1. The Bicep in example 11 creates the managed private endpoint `mpe-sql-omni-orders`. On the SQL server it appears as a **pending** connection.
 2. The first test copy fails: the endpoint exists, but nobody has approved it.
-3. Umesh approves it in the Azure portal. Status: **Approved**.
+3. Suresh approves it in the Azure portal. Status: **Approved**.
 4. The next copy waits about three minutes (illustrative) for compute to start in the managed VNet, then runs.
 5. With `timeToLive: 10`, the next activity within ten minutes uses the ready compute and starts in seconds.
 
@@ -1082,13 +1082,13 @@ Here is the same 11:00 extract after the month-1 changes (numbers illustrative):
 - **Failover swaps the roles.** After a failover, `ApplicationIntent=ReadOnly` may take you to a different replica, or for a short time to none. Make the job retry. It must not switch to the primary by itself.
 - **Snapshot isolation and table changes.** A snapshot transaction fails if someone changes the structure of a table it reads. Plan source schema changes around copy times.
 
-> **Mini-challenge:** A colleague of Umesh asks, "Why not just turn RCSI on and finish with it?" What do you answer?
+> **Mini-challenge:** A colleague of Suresh asks, "Why not just turn RCSI on and finish with it?" What do you answer?
 
 <details><summary>Answer</summary>
 
 RCSI changes how **every** read-committed transaction behaves, including the vendor's order service, which needs it off. `ALLOW_SNAPSHOT_ISOLATION` only makes row versions **available**. A transaction uses them only if it asks with `SET TRANSACTION ISOLATION LEVEL SNAPSHOT`.
 
-So the extractor chooses to use them, and the vendor's code is not affected. The version store (where old row versions are kept) costs you either way, so Umesh watches it.
+So the extractor chooses to use them, and the vendor's code is not affected. The version store (where old row versions are kept) costs you either way, so Suresh watches it.
 
 </details>
 
@@ -1274,7 +1274,7 @@ erDiagram
 ### 1. T-SQL: enable snapshot isolation and Change Tracking on the orders database
 
 ```sql
--- Run by Umesh, in a change window. Snapshot isolation lets the extractor read a
+-- Run by Suresh, in a change window. Snapshot isolation lets the extractor read a
 -- consistent version without shared locks, even though RCSI stays off for the vendor app.
 ALTER DATABASE [omni-orders] SET ALLOW_SNAPSHOT_ISOLATION ON;
 

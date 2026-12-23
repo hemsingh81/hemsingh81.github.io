@@ -24,7 +24,7 @@
           ${walker(d, "w1", -70, "nachiket")}${walker(d, "w2", 710, "lopamudra")}`,
         lines: [
           { say: "In this office, there's a green door. It has no wall.", gap: 0.6 },
-          { say: "Sudama knocks, opens it, and comes through. Everybody else walks around it.", gap: 0.8, do: (s) => { s.hide("t"); s.show("su"); s.hide("door-leaf"); s.move("su", 0, 26, 1.12); s.move("w1", 210, 0); s.move("w2", -210, 0); } },
+          { say: "James knocks, opens it, and comes through. Everybody else walks around it.", gap: 0.8, do: (s) => { s.hide("t"); s.show("su"); s.hide("door-leaf"); s.move("su", 0, 26, 1.12); s.move("w1", 210, 0); s.move("w2", -210, 0); } },
         ] },
       { name: "Seven circles", draw: (d) => `${hall()}${door(d, "door", 214, 326, 1)}${d.who("sudama", 90, 262, 1.2)}${d.who("nachiket", 345, 262, 1.2)}${d.who("gargi", 540, 262, 1.2)}${d.table()}
           ${d.g("tin", 150, 306, `<rect x="-22" y="-12" width="44" height="34" rx="6" fill="#c98a5a"/><rect x="-24" y="-20" width="48" height="10" rx="4" fill="#8a5a35"/>`, { c: "slow2" })}
@@ -32,7 +32,7 @@
           ${d.sign("many", 320, 76, "6,200 small grocers", { size: 24 })}
           ${d.g("poster", 446, 86, `<rect x="-78" y="-66" width="156" height="132" rx="8" fill="#fffdf6" stroke="#8a5a35" stroke-width="5"/><path d="M-40 -34L40 30M-40 30L40 -34M0 -46V46M-52 0H52M-40 -34H40M-40 30H40" stroke="#8fa3b8" stroke-width="2.5"/>${[[-40, -34], [0, -46], [40, -34], [52, 6], [-52, 6], [-30, 34], [30, 34]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="15" fill="#8fc1ff"/>`).join("")}`, { c: "h" })}`,
         lines: [
-          { say: "Sudama makes one program for six thousand two hundred small grocers.", cap: "Sudama makes one program for 6,200 small grocers.", gap: 0.4, do: (s) => { s.show("many"); s.cam(210, 190, 1.25); } },
+          { say: "James makes one program for six thousand two hundred small grocers.", cap: "James makes one program for 6,200 small grocers.", gap: 0.4, do: (s) => { s.show("many"); s.cam(210, 190, 1.25); } },
           { by: "sudama", say: "When we change something in one corner, something falls down in another!", gap: 0.4, do: (s) => { s.hide("many"); s.cam(); s.move("tin", -40, 0); s.move("cup", 26, 14); s.on("cup", "shake"); } },
           { by: "sudama", say: "So we voted. We want microservices!", gap: 0.5, do: (s) => { s.off("cup", "shake"); s.hide("tin", "cup"); s.show("poster"); } },
           { by: "nachiket", say: "Seven circles! It's beautiful!", gap: 0.8, do: (s) => s.cam(400, 160, 1.4) },

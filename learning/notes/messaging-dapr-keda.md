@@ -56,11 +56,11 @@ This story shows a platform with many consumers and several brokers, and the tro
 
 By year 4, QuickCart runs **forty consumer services**. Checkout and payments use Azure Service Bus. Inventory, clickstream (page-click events) and recommendations use Kafka. Their move to Event Hubs is planned for after Black Friday. The NorthStar warehouses still use RabbitMQ.
 
-Each team wrote its consumers in its own way. Three teams copied Tarun's Service Bus handler from year 2, with its bugs. Two wrote their own Kafka retry loops, and one of them never ends. Every service has its own logging, its own retry settings and its own idea of a dead letter.
+Each team wrote its consumers in its own way. Three teams copied Amit's Service Bus handler from year 2, with its bugs. Two wrote their own Kafka retry loops, and one of them never ends. Every service has its own logging, its own retry settings and its own idea of a dead letter.
 
 And scaling is done with a spreadsheet.
 
-Chetan Mehta, the SRE lead, keeps it pinned in the war-room (incident) chat: **"Black Friday replica plan v7.xlsx"**. It has forty rows. For each service, it gives a replica count for "normal", "evening peak" and "Black Friday".
+Suresh, the SRE lead, keeps it pinned in the war-room (incident) chat: **"Black Friday replica plan v7.xlsx"**. It has forty rows. For each service, it gives a replica count for "normal", "evening peak" and "Black Friday".
 
 On the night, engineers raise the numbers by hand with `kubectl scale` and the Azure portal, row by row.
 
@@ -68,29 +68,29 @@ On Black Friday of year 3, this happened:
 
 - **17:58**: traffic starts rising two hours earlier than last year. A TV advert caused it, and nobody told engineering about the advert.
 - **18:20**: Service Bus `payment-commands` has 180,000 messages waiting. Kafka `clickstream` consumer lag is 40 minutes.
-- **18:24**: Chetan's team scales services by hand, row by row. When they reach row 31, rows 1 to 10 need scaling again. Someone reads the numbers aloud, someone types, and someone keeps asking, "Which row are we on?" It does not look like a cloud platform at all.
+- **18:24**: Suresh's team scales services by hand, row by row. When they reach row 31, rows 1 to 10 need scaling again. Someone reads the numbers aloud, someone types, and someone keeps asking, "Which row are we on?" It does not look like a cloud platform at all.
 - **19:05**: the backlog is finally cleared. Order confirmation emails arrived **47 minutes late**. Support got 6,000 "did my order go through?" tickets.
-- **The next Tuesday**: Pallavi, the payments lead, sees the bill. Eleven services were never scaled back down. They ran at Black Friday size for four days with no work.
+- **The next Tuesday**: Anjali, the payments lead, sees the bill. Eleven services were never scaled back down. They ran at Black Friday size for four days with no work.
 
-At the review meeting, Chetan says: "We run a cloud platform the way people ran mainframes (big old computers) in 1985. And every team builds retries, dead letters and outboxes again, badly, three times over."
+At the review meeting, Suresh says: "We run a cloud platform the way people ran mainframes (big old computers) in 1985. And every team builds retries, dead letters and outboxes again, badly, three times over."
 
 ### The platform team's answer
 
-Chetan suggests two things.
+Suresh suggests two things.
 
 **One:** consumers should scale themselves, based on how much work is really waiting. That is **KEDA**.
 
 **Two:** teams should not each build the messaging basics by hand. A platform should give them one way to publish and one way to subscribe. Dead letters, retries, circuit breakers and tracing should come free. That is **Dapr**.
 
-Naina approves a trial. Three months later, half the services use it. Then three things go wrong, one soon after another.
+Meera approves a trial. Three months later, half the services use it. Then three things go wrong, one soon after another.
 
 ### The CloudEvents surprise
 
 The Notifications team moves its publisher to Dapr. It is a two-line change, and it works well. Their own Dapr-based subscriber is fine.
 
-But Meghna Joshi's analytics pipeline also reads that topic. It is a **native** Kafka consumer (it uses the Kafka library directly, not Dapr). At 02:14, its DLQ-depth alert fires. Then it fires again. In ten minutes, 30,000 records are in the DLQ, all with reason `JsonException: missing required property 'orderId'`.
+But Nisha's analytics pipeline also reads that topic. It is a **native** Kafka consumer (it uses the Kafka library directly, not Dapr). At 02:14, its DLQ-depth alert fires. Then it fires again. In ten minutes, 30,000 records are in the DLQ, all with reason `JsonException: missing required property 'orderId'`.
 
-Meghna takes one record and looks at it. The payload (data) is not the `OrderConfirmed` event she expects. It is wrapped inside something else:
+Nisha takes one record and looks at it. The payload (data) is not the `OrderConfirmed` event she expects. It is wrapped inside something else:
 
 ```json
 {
@@ -110,7 +110,7 @@ Dapr had wrapped every message in a **CloudEvents envelope**. Nobody told the an
 
 There was a second, quieter bug. One team used the envelope's `id` as its **idempotency key**. Dapr makes a new `id` every time a message is published.
 
-The outbox relay (the job that sends saved messages) published a batch again after a restart. Every duplicate looked new. Ishita got the "your order has shipped" email for QC-20417 **three times**.
+The outbox relay (the job that sends saved messages) published a batch again after a restart. Every duplicate looked new. Geeta got the "your order has shipped" email for QC-20417 **three times**.
 
 ### The 1,000-pod database meltdown
 
@@ -120,9 +120,9 @@ Each replica had a database connection pool with a maximum of 100. Each replica 
 
 KEDA had scaled the consumers. Nothing had scaled the database.
 
-Naina says slowly, "So the autoscaler scaled us into an outage."
+Meera says slowly, "So the autoscaler scaled us into an outage."
 
-"It did exactly what we told it," Chetan says. "We told it the wrong thing."
+"It did exactly what we told it," Suresh says. "We told it the wrong thing."
 
 ## The core concept in plain English
 
@@ -236,7 +236,7 @@ sequenceDiagram
 
 > **Watch out!** That last row is a trap. An uncaught `NullReferenceException` becomes a 500. Dapr reads 500 as RETRY. The result is a retry loop that looks exactly like a broker problem. **Never let an error leave a Dapr handler.** Catch everything, classify it ([Chapter 8](#messaging-failures)), and return a clear status.
 
-**One message, three endings.** Ishita's `OrderConfirmed` for QC-20417 reaches the shipping worker on three different days:
+**One message, three endings.** Geeta's `OrderConfirmed` for QC-20417 reaches the shipping worker on three different days:
 
 | Day | What the handler hits | It returns | What happens next |
 |---|---|---|---|
@@ -302,7 +302,7 @@ Dapr **is** such a layer. Is the rule wrong? No. Three things change the answer:
 
 **The everyday example:** a universal TV remote. It has the buttons every TV shares: power, volume, channel. It does not have your TV's special button. When you need that button, you pick up the original remote.
 
-**A real request, with Dapr.** It is a Tuesday in year 4. A bug in the recommendations service has written bad scores since Friday. Meghna asks: "Can we process the clickstream again from Friday 09:00?"
+**A real request, with Dapr.** It is a Tuesday in year 4. A bug in the recommendations service has written bad scores since Friday. Nisha asks: "Can we process the clickstream again from Friday 09:00?"
 
 - With the native Kafka consumer, you reset the offset for one consumer group. It takes a few minutes ([Chapter 5](#messaging-kafka/h-replay-moving-the-bookmark)).
 - With the Dapr consumer, the sidecar controls the offsets. It has no "go back to Friday" call.
@@ -321,14 +321,14 @@ So you either reset offsets outside Dapr, or write a separate native replay job.
 
 ### The CloudEvents envelope
 
-By default, Dapr wraps your data in a **CloudEvents** envelope. This is a standard for describing events from the CNCF (a cloud open-source group). Meghna's outage taught QuickCart four results:
+By default, Dapr wraps your data in a **CloudEvents** envelope. This is a standard for describing events from the CNCF (a cloud open-source group). Nisha's outage taught QuickCart four results:
 
 1. **A consumer without Dapr on the same topic breaks.** It expects your data and receives an envelope. This is the biggest problem when some services use Dapr and some do not.
 2. **The envelope `id` is useless as an idempotency key.** It is new on every publish. Keep your **own fixed ID inside the data** (the same input always gives the same ID).
 3. **Messages get bigger** by a few hundred bytes. This does not matter for 10 KB orders. It matters for a 200-byte click event at 100,000 a second.
 4. **The trace ID travels in the envelope**, which is really useful.
 
-Here is Meghna's outage as one topic with two kinds of reader:
+Here is Nisha's outage as one topic with two kinds of reader:
 
 ```mermaid
 flowchart LR
@@ -353,7 +353,7 @@ You can turn the envelope off for a message with `rawPayload: "true"`. The price
 - **Two publishers, one topic.** A Dapr publisher and a native publisher on one topic make two different shapes. Every consumer must then handle both. This is how a "short-term" mixed state lasts for ever.
 - **Routing on envelope fields.** Declarative routing rules check envelope fields such as `event.type`. If you switch a topic to raw, those rules may stop matching. Test routing after any envelope change.
 
-> **Mini-challenge:** after Meghna's outage, one engineer suggests changing the analytics consumer to "just read `data` if the record has a `specversion` field". Good fix or bad fix?
+> **Mini-challenge:** after Nisha's outage, one engineer suggests changing the analytics consumer to "just read `data` if the record has a `specversion` field". Good fix or bad fix?
 >
 > <details><summary>Answer</summary>
 >
@@ -480,7 +480,7 @@ On Black Friday night, the whole system does reach about **a thousand replicas**
 - **Shared databases need a shared budget.** If payments, checkout and refunds use one database, their pools add up. Services must agree how to split the session limit. It must not go to whoever scales first.
 - **Averages hide the slow cases.** Use a high percentile for time per item. With a 0.2-second average and a 2-second p99, some handlers hold connections ten times longer than your quick sum assumes.
 
-> **Mini-challenge:** the notifications worker peaks at 2,500 emails a second, 0.15 seconds each, 32 handlers per replica, `maxReplicas: 20` (the sizing sheet in section 10). Then the email provider announces a new limit of 2,000 sends a second (illustrative). Chetan says, "We only need 375 handlers, so 20 replicas is fine." Is the provider safe?
+> **Mini-challenge:** the notifications worker peaks at 2,500 emails a second, 0.15 seconds each, 32 handlers per replica, `maxReplicas: 20` (the sizing sheet in section 10). Then the email provider announces a new limit of 2,000 sends a second (illustrative). Suresh says, "We only need 375 handlers, so 20 replicas is fine." Is the provider safe?
 >
 > <details><summary>Answer</summary>
 >
@@ -569,7 +569,7 @@ Dapr is not the only way to stop forty teams writing retries again and again. Fo
 | **Running cost** | A sidecar per pod plus a control plane (the managing services) | None | None | None | None |
 | **Best when** | Many languages, a real need for several brokers or clouds | A .NET team that wants ready patterns without a sidecar | A .NET team that wants paid support | A .NET team that wants a light open-source option | One broker, a strong platform team |
 
-QuickCart judged this honestly. **Most** services are .NET, but the recommendations team writes Python and the warehouse scanner gateway is in Go. The several languages, plus "free Kafka DLQs", made them choose Dapr for **event-style** topics. They kept the native SDK for the payment sagas and for Meghna's replayable analytics.
+QuickCart judged this honestly. **Most** services are .NET, but the recommendations team writes Python and the warehouse scanner gateway is in Go. The several languages, plus "free Kafka DLQs", made them choose Dapr for **event-style** topics. They kept the native SDK for the payment sagas and for Nisha's replayable analytics.
 
 > **Boundary check:** the table compares how you write consumers, not how you run brokers. None of these options sets the partition count or `maxReplicas`, or protects the database. Whatever you choose, KEDA's limits and Little's Law still apply.
 
@@ -1365,7 +1365,7 @@ QuickCart now checks `kubectl get components` and the sidecar metadata endpoint 
 
 ### The cron rule nobody removed
 
-Chetan's pre-warm rule for Black Friday kept payments at 40 replicas from 17:00 to 02:00. Someone should have removed it on Monday. Nobody did.
+Suresh's pre-warm rule for Black Friday kept payments at 40 replicas from 17:00 to 02:00. Someone should have removed it on Monday. Nobody did.
 
 It ran **every night for seven weeks** and cost more than the old spreadsheet method ever did. **The lesson:** short-term scale rules need an end date and an owner, like feature flags. Now a pipeline creates them and removes them automatically.
 

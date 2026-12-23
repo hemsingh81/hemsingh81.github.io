@@ -86,17 +86,17 @@ Keep these pages open while you practise:
 
 | Name | Role |
 |---|---|
-| Anirudh Bhalla | CEO |
-| Kamini Sarin | CFO |
-| Sushant Grover | CTO, your boss |
-| Nitin Ahluwalia | VP Engineering, Commerce |
-| Gayatri Khanna | VP Product |
-| Jagdish Naidu | CISO |
-| Ankita Bhosale | Head of Platform Engineering |
-| Tanuja Rege | Head of Data |
-| Mohit Chawla | Engineering manager |
-| Saurabh Kohli | Senior engineer you mentor |
-| Vandana Shetty | FinOps lead |
+| Rajesh | CEO |
+| Seema | CFO |
+| Vikram | CTO, your boss |
+| Sandeep | VP Engineering, Commerce |
+| Divya | VP Product |
+| Sanjay | CISO |
+| Ritu | Head of Platform Engineering |
+| Nisha | Head of Data |
+| Amit | Engineering manager |
+| Arjun | Senior engineer you mentor |
+| Anita | FinOps lead |
 
 > **Try this Monday:** cover the full answer. Read only the question. Answer out loud with a timer. Aim for 30 seconds for the short version and 3 minutes for the full one. Then answer the follow-ups without looking. That is how the real interview feels.
 
@@ -127,7 +127,7 @@ In your first week at NexaCorp, you could see all three at work. All three misun
 | **Main audience** | CEO, CFO, CTO, VPs | Product, programme and engineering leads | Engineers |
 | **Failure mode** | Ivory tower: nice maps that nobody uses | Designs that ignore the wider company | Local optimisation: the "best" technology for one team only |
 
-The NexaCorp story shows why the difference matters. Two teams, Nitin's and Mohit's, each built a payment service. Both had good technical architects. Each design made sense for its own team. The failure was at the **enterprise** level. Nobody looked across teams at the "take a payment" capability to ask if it already existed.
+The NexaCorp story shows why the difference matters. Two teams, Sandeep's and Amit's, each built a payment service. Both had good technical architects. Each design made sense for its own team. The failure was at the **enterprise** level. Nobody looked across teams at the "take a payment" capability to ask if it already existed.
 
 ```mermaid
 flowchart TB
@@ -158,7 +158,7 @@ The arrows go both ways on purpose. If an enterprise architect never hears back 
 
 The test is simple: can I still tell when a design is not realistic? If not, I have lost the right to influence it.
 
-**Interviewer / CTO follow-up:** *Sushant asks why he needs an EA at all when he has good solution architects.*
+**Interviewer / CTO follow-up:** *Vikram asks why he needs an EA at all when he has good solution architects.*
 
 **Answer:** Because nobody is paid to look *across* their solutions. The two payment services, 30 databases and five front-end frameworks each made sense locally. Together they became a mess.
 
@@ -174,7 +174,7 @@ An enterprise architect turns these shared costs (paying twice, harder hiring, m
 
 **Full answer:**
 
-The last EA team at NexaCorp thought EA was for writing a 40-page architecture document and running a 9-week review queue. The CEO, Anirudh, stopped reading after paragraph one. Teams went around the queue. This is the clearest proof that EA is not for producing documents.
+The last EA team at NexaCorp thought EA was for writing a 40-page architecture document and running a 9-week review queue. The CEO, Rajesh, stopped reading after paragraph one. Teams went around the queue. This is the clearest proof that EA is not for producing documents.
 
 I would answer with four jobs, each linked to a NexaCorp problem:
 
@@ -206,7 +206,7 @@ mindmap
       Paved roads
 ```
 
-To Anirudh, in one sentence: "Enterprise architecture makes sure that every pound we spend on technology changes a customer or risk number, without paying twice for the same thing."
+To Rajesh, in one sentence: "Enterprise architecture makes sure that every pound we spend on technology changes a customer or risk number, without paying twice for the same thing."
 
 **What great candidates add:**
 - EA is **a way to reach a goal, not the goal**. Measure it by business results (time to market, spend avoided, risks closed), never by the number of documents.
@@ -229,9 +229,9 @@ To Anirudh, in one sentence: "Enterprise architecture makes sure that every poun
 
 I would add one sign that is not a number: teams come to us by choice.
 
-**Interviewer / CTO follow-up:** *Kamini, the CFO, asks: "What does EA cost me, and what do I get back?"*
+**Interviewer / CTO follow-up:** *Seema, the CFO, asks: "What does EA cost me, and what do I get back?"*
 
-**Answer:** Be exact and modest. "The practice is me, two architects and part of Ankita's platform time. In the first year I'll show you three things. These are the merge of the payment services, a plan to reduce databases and frameworks, and a view of the Azure bill as cost per transaction. Each has an owner and a range of savings that I'll report every quarter." CFOs trust named results and ranges more than ROI (return on investment) percentages.
+**Answer:** Be exact and modest. "The practice is me, two architects and part of Ritu's platform time. In the first year I'll show you three things. These are the merge of the payment services, a plan to reduce databases and frameworks, and a view of the Azure bill as cost per transaction. Each has an owner and a range of savings that I'll report every quarter." CFOs trust named results and ranges more than ROI (return on investment) percentages.
 
 **Interviewer / CTO follow-up:** *Isn't "EA as a product" just a slogan?*
 
@@ -243,7 +243,7 @@ I would add one sign that is not a number: teams come to us by choice.
 - I remove documents that nobody uses;
 - I deliver small things, often.
 
-At NexaCorp, the first "release" was a one-page capability heatmap (a colour-coded map) for Anirudh, not a document store.
+At NexaCorp, the first "release" was a one-page capability heatmap (a colour-coded map) for Rajesh, not a document store.
 
 ---
 
@@ -440,7 +440,7 @@ Keep NexaCorp's list to **seven to ten** principles. With more, nobody remembers
 
 For example, at NexaCorp "security and compliance principles win over team autonomy (freedom) for anything inside PCI scope".
 
-**Interviewer / CTO follow-up:** *Gayatri says principles slow her teams down. How do you respond?*
+**Interviewer / CTO follow-up:** *Divya says principles slow her teams down. How do you respond?*
 
 **Answer:** I ask her which principle, and for which decision. Usually the problem is not the principle. It is how it is enforced (a meeting, a form, a wait).
 
@@ -511,7 +511,7 @@ quadrantChart
 
 **Interviewer / CTO follow-up:** *Would you send your architects on TOGAF certification?*
 
-**Answer:** Yes, for shared words, especially for people who move from engineering into architecture, like Saurabh. But I would combine it with real work, such as owning a capability map or running an ADR review. A certificate without practice gives people who can name Phase C but cannot run a decision meeting.
+**Answer:** Yes, for shared words, especially for people who move from engineering into architecture, like Arjun. But I would combine it with real work, such as owning a capability map or running an ADR review. A certificate without practice gives people who can name Phase C but cannot run a decision meeting.
 
 ---
 
@@ -555,7 +555,7 @@ flowchart TB
   P2 --> A3
 ```
 
-Look at the diagram as Anirudh would: one capability, served by **two** applications for the same process step. This picture answers "why do we have two payment services?" faster than any architecture document. A list of applications does not show this duplication.
+Look at the diagram as Rajesh would: one capability, served by **two** applications for the same process step. This picture answers "why do we have two payment services?" faster than any architecture document. A list of applications does not show this duplication.
 
 A process map does not show it either. You need the capability layer to connect them.
 
@@ -583,7 +583,7 @@ Why capabilities are the right base:
 
 "SME combined insurance" uses capabilities such as Underwriting (judging the risk), Premium collection and Claims handling. Products come and go. Capabilities stay.
 
-**Interviewer / CTO follow-up:** *Nitin asks why he should care, since his team "just builds services".*
+**Interviewer / CTO follow-up:** *Sandeep asks why he should care, since his team "just builds services".*
 
 **Answer:** Because the capability map makes his team's work visible, so it can get money. Suppose his payment service is the **strategic** (chosen long-term) way to do "Collect premium". Then it gets investment, and the other service is moved onto it.
 
@@ -605,7 +605,7 @@ This is how I would do it at NexaCorp in month 1.
 
 **Week 1: draft L1 from the business model.** Read the strategy, the annual report and the product list. Draft level 1 on one page. Borrow ideas from industry reference models (standard example maps; insurance and payments both have them), but do not copy them completely.
 
-**Week 2: workshops for L2.** Run two 90-minute workshops with Gayatri's product leads, operations and finance. Ask "what must we be able to do?", not "what do you do?".
+**Week 2: workshops for L2.** Run two 90-minute workshops with Divya's product leads, operations and finance. Ask "what must we be able to do?", not "what do you do?".
 
 **Week 3: L3 only where it matters.** Go to level 3 where there is a decision to make. These are payments (the duplication), customer identity (AuthPilot) and notifications (the build or buy argument).
 
@@ -649,10 +649,10 @@ Part of the L3 table for payments, filled in:
 
 | L1 | L2 | L3 | Applications today | Owning team |
 |---|---|---|---|---|
-| Payments | Premium collection | Mandate (permission to take money) set-up | Commerce payment service; second payment service | Nitin's team; Mohit's team |
-| Payments | Premium collection | Collection retries and dunning | Commerce payment service; LedgerOne | Nitin's team |
+| Payments | Premium collection | Mandate (permission to take money) set-up | Commerce payment service; second payment service | Sandeep's team; Amit's team |
+| Payments | Premium collection | Collection retries and dunning | Commerce payment service; LedgerOne | Sandeep's team |
 | Payments | Payouts and refunds | Claim settlement payout | ClaimFlow; LedgerOne | Claims team |
-| Payments | Merchant payments | Card acceptance for SMEs | Second payment service | Mohit's team |
+| Payments | Merchant payments | Card acceptance for SMEs | Second payment service | Amit's team |
 
 The first row is the duplication, now in a form that a CFO can read.
 
@@ -668,7 +668,7 @@ The first row is the duplication, now in a form that a CFO can read.
 
 **Interviewer / CTO follow-up:** *Your L1 has 25 boxes. Is that a problem?*
 
-**Answer:** Probably. With 25, I am mixing levels, or naming departments or products as capabilities. I combine them until there are 8–12. The test: can Anirudh read it in under a minute and recognise his business?
+**Answer:** Probably. With 25, I am mixing levels, or naming departments or products as capabilities. I combine them until there are 8–12. The test: can Rajesh read it in under a minute and recognise his business?
 
 **Interviewer / CTO follow-up:** *How do you keep it current?*
 
@@ -680,7 +680,7 @@ The first row is the duplication, now in a form that a CFO can read.
 
 If planning and the bill do not use the map, it goes out of date within a quarter.
 
-**Interviewer / CTO follow-up:** *Tanuja asks where data fits on a capability map.*
+**Interviewer / CTO follow-up:** *Nisha asks where data fits on a capability map.*
 
 **Answer:** In two ways. "Data and insight" is an L1 capability of its own. And every capability has **data objects** that it owns or uses: Premium collection owns mandates and payment records. Linking data ownership to capabilities is how I will later name data owners in Purview (Microsoft's data governance tool). See [Chapter 8](#ea-data-ai).
 
@@ -694,7 +694,7 @@ If planning and the bill do not use the map, it goes out of date within a quarte
 
 **Full answer:**
 
-At NexaCorp, I would score each L2 capability on four measures, from 1 to 5, in a workshop with Sushant, Gayatri and Kamini:
+At NexaCorp, I would score each L2 capability on four measures, from 1 to 5, in a workshop with Vikram, Divya and Seema:
 
 | L2 capability | Strategic importance | Current performance | Spend (illustrative, £K a month) | Risk | Signal |
 |---|---|---|---|---|---|
@@ -727,7 +727,7 @@ Read the chart in the order a senior leader would:
 
 1. **Top-left (invest):** Premium collection. It matters most and works worst, partly because two services share the work.
 2. **Bottom-right (spending too much):** Notifications. Average performance and low strategic value, and two teams want to build their own engine. The right talk is "buy NotifyHub or use a shared service", not build.
-3. **Risk layer:** Regulatory reporting scores 5 on risk. It goes on Jagdish's list, whatever the other scores are.
+3. **Risk layer:** Regulatory reporting scores 5 on risk. It goes on Sanjay's list, whatever the other scores are.
 
 **What great candidates add:**
 - Scores are **opinions written down**. The value is the talk they start, so record who scored and why.
@@ -739,13 +739,13 @@ Read the chart in the order a senior leader would:
 - Scoring alone, so nobody trusts the result.
 - Making a heatmap without an action for each problem area.
 
-**Interviewer / CTO follow-up:** *Kamini says your spend numbers are guesses. Are they?*
+**Interviewer / CTO follow-up:** *Seema says your spend numbers are guesses. Are they?*
 
 **Answer:** At first, partly. Be honest: "About 60% of spend comes from tags. The rest is divided by a written rule, and I have marked it." Then show the plan to tag more. A marked estimate that gets better every month is more useful than waiting a year for perfect data.
 
 **Interviewer / CTO follow-up:** *Two VPs score the same capability very differently. What do you do?*
 
-**Answer:** Be glad. I have found a real disagreement. I ask each one for the evidence behind the score (incidents, customer complaints, lead time, cost). Often they are scoring different L3s inside the same L2. Then I split the capability, or record both views and take it to Sushant with a recommendation.
+**Answer:** Be glad. I have found a real disagreement. I ask each one for the evidence behind the score (incidents, customer complaints, lead time, cost). Often they are scoring different L3s inside the same L2. Then I split the capability, or record both views and take it to Vikram with a recommendation.
 
 ---
 
@@ -785,7 +785,7 @@ Now add measures to each stage. In month 1, you would find:
 | **Pay** | **2 days** | **18%** | Premium collection | Mandate set-up goes through two services, depending on the partner channel |
 | Protected | 1 hour | 0% | Notifications | Fine |
 
-This one row turns a vague architecture problem into a business case. Two payment services are not only untidy. Because of them, NexaCorp loses customers between "yes" and "paid". Anirudh understands that sentence.
+This one row turns a vague architecture problem into a business case. Two payment services are not only untidy. Because of them, NexaCorp loses customers between "yes" and "paid". Rajesh understands that sentence.
 
 **What great candidates add:**
 - Name value streams from the **customer's point of view**, with a clear trigger (start) and a clear value at the end.
@@ -828,7 +828,7 @@ The Team Topologies words, used on NexaCorp's future design:
 | Team type | Job | NexaCorp example |
 |---|---|---|
 | **Stream-aligned** | Owns a stream of changes for a customer or value stream, from start to end | "SME onboarding", "Claims", "Partner channel" |
-| **Platform** | Gives internal services, so stream teams can move fast with less to keep in their heads | Ankita's platform team: landing zones, paved road, CI/CD (automatic build and release) |
+| **Platform** | Gives internal services, so stream teams can move fast with less to keep in their heads | Ritu's platform team: landing zones, paved road, CI/CD (automatic build and release) |
 | **Complicated-subsystem** | Owns a part that needs deep expert knowledge | Pricing and risk models. The payments core |
 | **Enabling** | Helps other teams learn a skill, then steps away | An architecture and FinOps enabling team, including you |
 
@@ -846,7 +846,7 @@ flowchart TB
   CS -->|"Collaboration, time-boxed"| PL
 ```
 
-The inverse Conway move at NexaCorp: I would suggest **one** payments team (complicated-subsystem, owning the single payment capability). It offers payments **as a service** to the stream teams. Move Nitin's and Mohit's payment work into it.
+The inverse Conway move at NexaCorp: I would suggest **one** payments team (complicated-subsystem, owning the single payment capability). It offers payments **as a service** to the stream teams. Move Sandeep's and Amit's payment work into it.
 
 The merge of the systems follows the change of teams. If you only merged the code, the two teams would slowly move apart again.
 
@@ -860,11 +860,11 @@ The merge of the systems follows the change of teams. If you only merged the cod
 - Redrawing services without changing teams, or changing teams without changing who owns the code.
 - Calling every central team a "platform team", including an operations team that works through tickets.
 
-**Interviewer / CTO follow-up:** *Mohit's team loses its payment service in your plan. How do you handle that?*
+**Interviewer / CTO follow-up:** *Amit's team loses its payment service in your plan. How do you handle that?*
 
 **Answer:** Carefully and early.
 
-- I talk to Mohit before any slide goes to Sushant.
+- I talk to Amit before any slide goes to Vikram.
 - I explain the capability reasons.
 - I involve his engineers in designing the merged service.
 - I give his team a clear new mission (merchant onboarding did not get enough attention).
@@ -1072,7 +1072,7 @@ sequenceDiagram
   A->>T: Close the RFC with links to the ADRs
 ```
 
-Why I would introduce RFCs at NexaCorp: the payment merge affected four teams, finance and the CISO. If we had started with an ADR, it would have looked like a secret decision. The RFC gave Nitin, Mohit and Jagdish a place to shape it. That is why the decision lasted.
+Why I would introduce RFCs at NexaCorp: the payment merge affected four teams, finance and the CISO. If we had started with an ADR, it would have looked like a secret decision. The RFC gave Sandeep, Amit and Sanjay a place to shape it. That is why the decision lasted.
 
 **What great candidates add:**
 - RFCs work best with a **clear owner, a deadline and a named decider**. Without these, the debate never ends.
@@ -1084,7 +1084,7 @@ Why I would introduce RFCs at NexaCorp: the payment merge affected four teams, f
 - RFCs with no decider, so the loudest person wins.
 - Asking for an RFC for every ADR. That is bureaucracy (too much process).
 
-**Interviewer / CTO follow-up:** *Gayatri says RFCs slow everything down. Is she right?*
+**Interviewer / CTO follow-up:** *Divya says RFCs slow everything down. Is she right?*
 
 **Answer:** She is right if RFCs are required for small things, or if they have no deadline. Fix both. Use RFCs only for changes that affect three or more teams or touch a shared capability, with 10 working days for comments and a named decider.
 
@@ -1108,7 +1108,7 @@ If it really causes no disagreement, it probably needed only an ADR.
 
 **Full answer:**
 
-The old NexaCorp ARB had a 9-week queue, reviewed everything and met once a month. Teams went around it. This is how shadow IT and the second payment service happened. This is the new design I would show Sushant:
+The old NexaCorp ARB had a 9-week queue, reviewed everything and met once a month. Teams went around it. This is how shadow IT and the second payment service happened. This is the new design I would show Vikram:
 
 | Old ARB | New review forum |
 |---|---|
@@ -1117,7 +1117,7 @@ The old NexaCorp ARB had a 9-week queue, reviewed everything and met once a mont
 | 40-page submission | The RFC or ADR that the team already wrote |
 | Approve or reject | Give advice. Decide only in the listed cases |
 | 9-week queue | Answer within 5 working days, or it is approved |
-| Architects only | Architects plus senior engineers like Saurabh, who take turns |
+| Architects only | Architects plus senior engineers like Arjun, who take turns |
 
 The triggers for the forum, published on one page:
 
@@ -1153,7 +1153,7 @@ How one team saw it, before and after:
 
 ```mermaid
 journey
-  title Mohit's team takes a new design to review
+  title Amit's team takes a new design to review
   section Old ARB
     Fill in 40-page template: 1: Team
     Wait in 9-week queue: 1: Team
@@ -1178,7 +1178,7 @@ journey
 - An ARB where all members are architects who no longer do hands-on work.
 - No promise about reply time.
 
-**Interviewer / CTO follow-up:** *Gayatri calls the ARB a bottleneck in an exec meeting. How do you respond in the room?*
+**Interviewer / CTO follow-up:** *Divya calls the ARB a bottleneck in an exec meeting. How do you respond in the room?*
 
 **Answer:** With data, and without defending myself. "Last quarter the forum reviewed 23 items. The median reply time was 4 days, and 19 were approved the first time. Which item slowed you down? Let's look at it together after this meeting." If there is a real problem, fix it in public.
 
@@ -1186,7 +1186,7 @@ If her teams are avoiding reviews that they should have, that is a separate, pri
 
 **Interviewer / CTO follow-up:** *Should the ARB have veto power?*
 
-**Answer:** (A veto is the power to say no and stop something.) Only for a very short list. It has PCI and personal data risk, and building a second copy of a shared capability. Even then, a veto should be rare and go up to Sushant within a week.
+**Answer:** (A veto is the power to say no and stop something.) Only for a very short list. It has PCI and personal data risk, and building a second copy of a shared capability. Even then, a veto should be rare and go up to Vikram within a week.
 
 For everything else, the forum advises and the team that owns the work decides. A forum that vetoes often has failed to shape decisions earlier.
 
@@ -1251,8 +1251,8 @@ flowchart TB
 The federated design I would suggest:
 
 - You and two enterprise architects own the principles, the radar, the capability map and the forum.
-- Three **domain architects** (senior engineers like Saurabh, part-time) sit inside the value streams.
-- Ankita's platform team turns guardrails into code.
+- Three **domain architects** (senior engineers like Arjun, part-time) sit inside the value streams.
+- Ritu's platform team turns guardrails into code.
 - Teams decide inside these limits and record ADRs.
 
 > 🔗 **Deep dive:** for federated governance of APIs and events across many teams, see [Services · Interview, principal · Q55 · governing APIs and events without becoming a bottleneck](#services-interview-principal/h-q55-how-do-you-govern-apis-and-events-across-40-teams-without-becoming-a-bottleneck).
@@ -1283,7 +1283,7 @@ The federated design I would suggest:
 
 **Interviewer / CTO follow-up:** *What if your domain architects are too junior?*
 
-**Answer:** Then the enterprise architects act as domain architects for a while, and I invest in growing them. We work on decisions together. They take turns in the review forum, and I mentor them openly. Saurabh's path from senior engineer to domain architect is exactly this.
+**Answer:** Then the enterprise architects act as domain architects for a while, and I invest in growing them. We work on decisions together. They take turns in the review forum, and I mentor them openly. Arjun's path from senior engineer to domain architect is exactly this.
 
 If I cannot yet staff a federated model, it is a goal, not how we work today.
 
@@ -1354,11 +1354,11 @@ flowchart TB
 
 Then I fix the process: announce policy changes early and run them in audit mode for at least two sprints.
 
-**Interviewer / CTO follow-up:** *Jagdish wants a human sign-off for every PCI-scope change. Gate or guardrail?*
+**Interviewer / CTO follow-up:** *Sanjay wants a human sign-off for every PCI-scope change. Gate or guardrail?*
 
 **Answer:** Both, in layers. Guardrails for the rules that can be automatic (network separation, encryption, logging, approved images). A light, fast human gate for changes that change the **scope** of the cardholder data environment (the systems that touch card data).
 
-Those are rare, high-risk and hard to automate. So Jagdish signs off a few decisions a quarter instead of every release.
+Those are rare, high-risk and hard to automate. So Sanjay signs off a few decisions a quarter instead of every release.
 
 ---
 
@@ -1385,7 +1385,7 @@ Fitness functions turn principles and ADRs into tests. A set for NexaCorp:
 
 > 🔗 **Deep dive:** for tests in the code that protect module boundaries, see [Services · Ch 2 · Step 2: enforce the boundaries with architecture tests](#services-breaking-monolith/h-step-2-enforce-the-boundaries-with-architecture-tests).
 
-This is the architecture health scorecard you would show Sushant every quarter:
+This is the architecture health scorecard you would show Vikram every quarter:
 
 ```mermaid
 flowchart TB
@@ -1426,7 +1426,7 @@ This gives you a believable way to connect architecture to results. Recent DORA 
 
 **Interviewer / CTO follow-up:** *Give me one fitness function you'd add in week 1.*
 
-**Answer:** The tag coverage check: "percentage of Azure spend carrying a valid capability and owner tag". It is cheap (a Cost Management query), Kamini can see it, and it makes every later talk about cost per capability possible. The target is 90% by month 3.
+**Answer:** The tag coverage check: "percentage of Azure spend carrying a valid capability and owner tag". It is cheap (a Cost Management query), Seema can see it, and it makes every later talk about cost per capability possible. The target is 90% by month 3.
 
 **Interviewer / CTO follow-up:** *A fitness function has been red for six weeks and nobody cares. What does that tell you?*
 

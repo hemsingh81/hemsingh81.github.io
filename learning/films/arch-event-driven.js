@@ -63,12 +63,12 @@
           { by: "ganesh", say: "That was me. Two small calls. They took no time at all.", do: (s) => { s.show("two"); s.cam(300, 200, 1.08); } },
           { by: "pournima", say: "Then we give the points a bigger machine?", do: (s) => { s.show("pbox"); s.move("pbox", 0, -12, 1.4); s.cam(340, 220, 1.1); } },
           { by: "milind", say: "And I'd like two more calls. Text messages, and news for the venue!", gap: 0.8, do: (s) => { s.hide("pbox"); s.show("fingers", "more"); s.cam(290, 200, 1.06); } },
-          { by: "ganesh", say: "Please, Milind. Not today.", gap: 0.8, do: (s) => { s.hide("fingers"); s.move("cup", 8, -274, 1.2); s.cam(300, 190, 1.15); } },
+          { by: "ganesh", say: "Please, Mohan. Not today.", gap: 0.8, do: (s) => { s.hide("fingers"); s.move("cup", 8, -274, 1.2); s.cam(300, 190, 1.15); } },
           { by: "sudhir", say: "Does the fan have to wait for any of this?", gap: 0.9, do: (s) => { s.hide("two", "more", "cup"); s.show("fan"); s.cam(340, 180, 1.1); } },
         ] },
       { name: "You decide", draw: (d) => d.stopwatch(10, 4, "It was slow at 10:04. The next sale comes soon"),
         lines: [
-          { say: "Now you. More fans will come, and more wishes from Milind. What do you do?", gap: 0.2, ask: [
+          { say: "Now you. More fans will come, and more wishes from Mohan. What do you do?", gap: 0.2, ask: [
             { l: "A", t: "Give the points service a bigger machine" },
             { l: "B", t: "Take the points out until the sale is over" },
             { l: "C", t: "Announce each order once, and let every helper read it" }] },

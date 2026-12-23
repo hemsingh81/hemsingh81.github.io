@@ -48,11 +48,11 @@ Three problems arrive before launch: an accessibility check, new languages and t
 
 ### Monday, six weeks before the EU launch
 
-Monday, 09:38. Riya has the video call open on the big screen. The coffee is still too hot to drink.
+Monday, 09:38. Pooja has the video call open on the big screen. The coffee is still too hot to drink.
 
-Naina is telling the room that this call is "just a formality before Europe". Nobody in the room has ever watched a blind person try to buy something from QuickCart. In forty minutes, everyone will have.
+Meera is telling the room that this call is "just a formality before Europe". Nobody in the room has ever watched a blind person try to buy something from QuickCart. In forty minutes, everyone will have.
 
-It is year 3. QuickCart's shop launches in Germany and France in six weeks, and in Japan two months later. The European Accessibility Act has applied to online shops in the EU since 28 June 2025. So Naina Oberoi books an outside accessibility audit (check) before a single euro changes hands.
+It is year 3. QuickCart's shop launches in Germany and France in six weeks, and in Japan two months later. The European Accessibility Act has applied to online shops in the EU since 28 June 2025. So Meera books an outside accessibility audit (check) before a single euro changes hands.
 
 **09:40.** The video call starts. The audit company's lead tester has used a screen reader every working day for twenty years. She shares her screen. The room hears NVDA, a free Windows screen reader, at a speed nobody else can follow. She opens the product page for QuickCart's best-selling noise-cancelling headphones and presses Tab.
 
@@ -60,7 +60,7 @@ It is year 3. QuickCart's shop launches in Germany and France in six weeks, and 
 
 The search, wishlist and account icons in the header have no names. To her they are three identical, unknown doors.
 
-**09:47.** At checkout she needs a delivery country. The country picker is a custom dropdown that Yash Saxena built in month 5: a `<div class="qc-select">` with a `(click)` handler and a hand-drawn arrow. Tab jumps straight over it. She finds the text "Germany" with NVDA's reading keys, but Enter does nothing.
+**09:47.** At checkout she needs a delivery country. The country picker is a custom dropdown that Rohan built in month 5: a `<div class="qc-select">` with a `(click)` handler and a hand-drawn arrow. Tab jumps straight over it. She finds the text "Germany" with NVDA's reading keys, but Enter does nothing.
 
 > "I can't choose a country, so I can't buy anything. For me, your shop is closed."
 
@@ -70,7 +70,7 @@ The search, wishlist and account icons in the header have no names. To her they 
 
 **10:06.** She opens a size guide. A modal (a box on top of the page) appears, but focus stays on the page behind it. Tab moves through links hidden under the cover. Escape does nothing.
 
-**10:15.** Riya Malhotra, who leads the Storefront team, tries the same steps with only a keyboard. She cannot see where she is. The global CSS reset, copied from a blog post in launch month, starts with `*:focus { outline: none; }`.
+**10:15.** Pooja, who leads the Storefront team, tries the same steps with only a keyboard. She cannot see where she is. The global CSS reset, copied from a blog post in launch month, starts with `*:focus { outline: none; }`.
 
 Wednesday's written report lists **112 issues, 23 of them blockers**, each linked to WCAG:
 
@@ -83,15 +83,15 @@ Wednesday's written report lists **112 issues, 23 of them blockers**, each linke
 | CarouselKit top slider plays by itself with no pause | 2.2.2 Pause, Stop, Hide (A) |
 | Fixed "Free delivery" banner covers links that have focus | 2.4.11 Focus Not Obscured (Minimum) (AA) |
 
-Yash reads the dropdown finding twice. "That one is mine," he says quietly. "The plain select looked different on Windows and Mac, and the design asked for this exact look."
+Rohan reads the dropdown finding twice. "That one is mine," he says quietly. "The plain select looked different on Windows and Mac, and the design asked for this exact look."
 
-Shreya Bhat, QuickCart's UX (user experience) designer, shakes her head. "The design said *make it look like this*. It never said *make it a div*. It never said how it should behave with a keyboard. That is my fault as much as yours. We will fix it together."
+Simran, QuickCart's UX (user experience) designer, shakes her head. "The design said *make it look like this*. It never said *make it a div*. It never said how it should behave with a keyboard. That is my fault as much as yours. We will fix it together."
 
 ### Tuesday: the other two fires
 
-Naina calls the launch meeting. Hema Wadhwa, the CFO (finance head), has a price from a translation company and one question: "How many strings (pieces of text)?"
+Meera calls the launch meeting. Seema, the CFO (finance head), has a price from a translation company and one question: "How many strings (pieces of text)?"
 
-Riya runs a search. She finds about **3,100 English strings written into the code** across 640 templates, and **212 places** that join pieces of text in code:
+Pooja runs a search. She finds about **3,100 English strings written into the code** across 640 templates, and **212 places** that join pieces of text in code:
 
 ```ts
 // Real lines from the storefront, year 3
@@ -102,7 +102,7 @@ const eta = 'Arrives ' + (date.getMonth() + 1) + '/' + date.getDate();
 
 None of these can be translated. German puts words in a different order. French writes `1 299,00 €`. `3/4` means 3 April in Berlin and March 4 in New York. The yen has no decimal places, so `¥129,900.00` looks broken to every shopper in Tokyo.
 
-Then Shreya puts three screenshots next to each other:
+Then Simran puts three screenshots next to each other:
 
 - The **Storefront** team's `<qc-btn>`: a `<div>` with a click handler. You cannot focus it, and it has no role.
 - The **Checkout** team's `.btn-primary`, copied from an old CSS framework, in a slightly different blue.
@@ -110,13 +110,13 @@ Then Shreya puts three screenshots next to each other:
 
 "I counted. There are **seventeen different blues** in our CSS and three button heights. We do not have a design system. We have a design rumour."
 
-Naina asks her usual questions: "What does it cost? And what happens at 3 a.m.?"
+Meera asks her usual questions: "What does it cost? And what happens at 3 a.m.?"
 
 You say, "At 3 a.m., a blind shopper in Lyon tries to buy a kettle and cannot. No alarm goes off, because nothing is *down*."
 
-Chetan Mehta, the SRE (keeping the site running) lead, looks pained. "That is worse than an outage. At least an outage is loud."
+Suresh, the SRE (keeping the site running) lead, looks pained. "That is worse than an outage. At least an outage is loud."
 
-The plan fits on one slide. Shreya leads a six-week team with three streams: **fix the blockers**, **build one shared UI library on design tokens**, and **make every string translatable**.
+The plan fits on one slide. Simran leads a six-week team with three streams: **fix the blockers**, **build one shared UI library on design tokens**, and **make every string translatable**.
 
 This is that slide, with the problems each stream solves:
 
@@ -162,7 +162,7 @@ Most teams aim for **WCAG 2.2 AA**. It keeps nearly all of 2.1 and adds rules su
 
 In the **US**, courts and the Department of Justice have treated shop websites as covered by the ADA (disability law) in many cases. Lawsuits are common, and settlements usually point at WCAG 2.1 or 2.2 AA. This is not legal advice: talk to a lawyer about your markets.
 
-**A worked example: what a closed shop costs.** Take an illustrative 10,000 checkout tries in launch week in Germany. Say just 2% of those shoppers depend on a keyboard or a screen reader. That is 200 people who meet Yash's country picker and leave. At an illustrative average basket of €120, that is €24,000 of orders lost in one week, because of one `<div>`. No error is logged and no alarm goes off. To the server, those shoppers simply never pressed **Pay**.
+**A worked example: what a closed shop costs.** Take an illustrative 10,000 checkout tries in launch week in Germany. Say just 2% of those shoppers depend on a keyboard or a screen reader. That is 200 people who meet Rohan's country picker and leave. At an illustrative average basket of €120, that is €24,000 of orders lost in one week, because of one `<div>`. No error is logged and no alarm goes off. To the server, those shoppers simply never pressed **Pay**.
 
 > **Boundary check:** meeting WCAG is the minimum, not a promise of a good experience. A page can pass every rule and still be tiring to use. The EAA (European Accessibility Act) is aimed at services for consumers, so QuickCart Admin is outside it. But job law usually expects fair changes for staff (check with a lawyer). And PayGate's card `iframe` is still your checkout: a shopper cannot tell whose code failed them.
 
@@ -261,7 +261,7 @@ The header fix removed three blockers in ten minutes:
 
 - **Label in Name (WCAG 2.5.3).** Voice control users say what they *see*: "click Add to cart". Suppose the visible text is "Add to cart" but `aria-label="Purchase item"`. Then the command fails. An `aria-label` must contain the visible label, best at the start.
 
-> **Mini-challenge:** Yash's first "fix" for the dropdown is `<div role="button" tabindex="0" (click)="toggle()">Germany</div>`. NVDA now says "Germany, button". Is it fixed?
+> **Mini-challenge:** Rohan's first "fix" for the dropdown is `<div role="button" tabindex="0" (click)="toggle()">Germany</div>`. NVDA now says "Germany, button". Is it fixed?
 
 <details><summary>Answer</summary>
 
@@ -289,9 +289,9 @@ tabindex:       -1          0           -1
 
 > **Aha!** The best roving tabindex is one you do not write. Plain radio buttons with the same `name` already give you one Tab stop and arrow key movement. QuickCart's shoe size picker became styled `<input type="radio">` elements and lost 80 lines of custom keyboard code.
 
-**A worked example: Gopal's order status filters.** Admin's order screen has a toolbar of six status chips (small buttons) and then the orders table. The chips are New, Picking, Packed, Shipped, Delayed and Returned. Before roving tabindex, every chip was a Tab stop:
+**A worked example: Pankaj's order status filters.** Admin's order screen has a toolbar of six status chips (small buttons) and then the orders table. The chips are New, Picking, Packed, Shipped, Delayed and Returned. Before roving tabindex, every chip was a Tab stop:
 
-| Gopal wants to reach | Tab presses before | Tab presses after |
+| Pankaj wants to reach | Tab presses before | Tab presses after |
 |---|---|---|
 | The **Delayed** chip | 5 | 1, then 4 ArrowRight |
 | The first row of the table | 7 | 2 |
@@ -335,7 +335,7 @@ sequenceDiagram
 
 > **Watch out!** Only *modal* things trap focus. A cookie banner or chat box that traps focus fails WCAG 2.1.2 No Keyboard Trap. And when the focused element disappears (a shopper removes a cart line), move focus somewhere sensible, such as the next line or the cart heading.
 
-**A worked example: removing cart lines.** Ishita's cart has three lines and she uses a keyboard. This is where focus goes each time she presses **Remove**:
+**A worked example: removing cart lines.** Geeta's cart has three lines and she uses a keyboard. This is where focus goes each time she presses **Remove**:
 
 | She removes | Focus moves to | What the screen reader says |
 |---|---|---|
@@ -602,7 +602,7 @@ The link stays `#1d4ed8` on the slate-900 background. That is about 2.7:1, far b
 
 </details>
 
-A **shared component library** puts one version of each control in one place. It is a `ui` library that Storefront, Checkout and Admin all import. [Chapter 15](#ng-micro-frontends) makes it a proper monorepo library. Shreya's rules for it:
+A **shared component library** puts one version of each control in one place. It is a `ui` library that Storefront, Checkout and Admin all import. [Chapter 15](#ng-micro-frontends) makes it a proper monorepo library. Simran's rules for it:
 
 - **Improve plain elements. Do not wrap them.** The Button's selector is `button[qcButton], a[qcButton]`. So `<button qcButton>` keeps focus, Enter and Space, `disabled` and form submit. A `<qc-button>` wrapper would hide the real button inside, break `type="submit"` and confuse every test.
 - **Variants (versions) are signal inputs. Styling uses host classes**, set through the `host` property.
@@ -655,7 +655,7 @@ Translations are built in, so there is **no lookup while running** and no flash 
 
 Front Door rule sets support conditions on cookies and request headers with a URL redirect action. Check Microsoft Learn for the exact setup. Direct links are never redirected: a German shopper who opens a shared `/fr/` link gets French, plus a visible language switcher.
 
-> **Boundary check:** `@angular/localize` translates what is in your **code and templates**. Product names, descriptions and delivery messages come from the API. So they need translated data from the product list, chosen by the shopper's locale. Hema's 3,100 strings were the easy half.
+> **Boundary check:** `@angular/localize` translates what is in your **code and templates**. Product names, descriptions and delivery messages come from the API. So they need translated data from the product list, chosen by the shopper's locale. Seema's 3,100 strings were the easy half.
 
 > **Watch out!** Never choose the language from the IP address location alone. A French speaker in Germany, a tourist in Japan and a VPN user would all get the wrong language, with no easy way out.
 
@@ -750,7 +750,7 @@ QuickCart uses `@angular/localize` for the shop, where search matters. It is tes
 
 **Text gets longer.** Roughly, German and French screen text is often a fifth to a third longer than English. Short labels can double ("Cart" becomes "Warenkorb"). Use `min-inline-size` and not fixed widths. Let text wrap, and use `hyphens: auto`, which only works when the `lang` attribute is right.
 
-**A worked example: pseudo-localisation** (a fake test language). Before any German arrived, Riya added a fake locale. It puts brackets around every message, uses accented look-alike letters and makes it a third longer: "Add to cart" becomes "[Àđđ ţö çåŕţ ·····]".
+**A worked example: pseudo-localisation** (a fake test language). Before any German arrived, Pooja added a fake locale. It puts brackets around every message, uses accented look-alike letters and makes it a third longer: "Add to cart" becomes "[Àđđ ţö çåŕţ ·····]".
 
 One afternoon with it found 31 cut-off buttons and 9 unmarked strings, which stayed in plain English.
 

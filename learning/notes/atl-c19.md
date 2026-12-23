@@ -2,7 +2,7 @@
 title: Naksha House · Ch 19 · The morning of six clients
 track: The Architecture Atlas
 date: 2026-12-23
-summary: Six clients, one morning, and Nachiket is alone with the pencil. Everything goes wonderfully, and he even finishes early. Then, on Saturday evening, two bridegrooms are waiting for the same white horse.
+summary: Six clients, one morning, and Rohan is alone with the pencil. Everything goes wonderfully, and he even finishes early. Then, on Saturday evening, two bridegrooms are waiting for the same white horse.
 guess: B
 decide: C
 ---
@@ -24,7 +24,7 @@ After reading this page, you'll be able to:
 > [!TIP]
 > **Want to solve it yourself?** The ending is closed below. Jump to section 1 and come back later.
 
-Nachiket meets six small clients in one morning. Each goes home with a drawing. On Saturday, a stable has promised its only white mare to two weddings. Then the team sees that all six drawings are the same.
+Rohan meets six small clients in one morning. Each goes home with a drawing. On Saturday, a stable has promised its only white mare to two weddings. Then the team sees that all six drawings are the same.
 
 **He had chosen the shape first, and looked for reasons afterwards.** The facts that he needed were all in his notebook.
 
@@ -64,17 +64,17 @@ We begin with an empty office and one very clean table.
 
 **Monday, 09:40. Naksha House, Bhopal.**
 
-The other five are at Nagar Metro, a city railway that wants a new ticket system. They'll be there all week. On the table lie the flat carpenter's pencil, six envelopes, and six forms from Maitreyi, who looks after quality. Nachiket Pathak, the junior architect, is a little afraid of the pencil.
+The other five are at Nagar Metro, a city railway that wants a new ticket system. They'll be there all week. On the table lie the flat carpenter's pencil, six envelopes, and six forms from Shweta, who looks after quality. Rohan, the junior architect, is a little afraid of the pencil.
 
 At ten, the first client comes from **Nadi Suchak**, the river office. "We measure how high the river is," she says. "The schools and the bus company must know it. Now the radio wants it too, and each month there's somebody new."
 
-Nachiket asks questions for almost a quarter of an hour. Then he draws. "That's exactly it," she says, and shakes his hand with both of hers.
+Rohan asks questions for almost a quarter of an hour. Then he draws. "That's exactly it," she says, and shakes his hand with both of hers.
 
 After that, the clients come every half hour.
 
 **10:30.** The owner of **Baraat Ghodi** rents horses for weddings. A bridegroom rides to his wedding on a decorated mare, and everybody wants the white one, Chandni. The owner carries a saddle with silver flowers. He puts it on the sixth chair, the one that isn't safe.
 
-"It's beautiful!" says Nachiket. "Which horse wears it?"
+"It's beautiful!" says Rohan. "Which horse wears it?"
 
 "That," says the owner, "is a sad story." Then he explains his problem. "We've got three stables. When one of them books a horse, the others must know."
 
@@ -86,7 +86,7 @@ After that, the clients come every half hour.
 
 **12:30.** The head of **Pani Mistri** sends mechanics to repair hand pumps in villages. "Half of the paper forms get wet," he says. "The office must know what was repaired."
 
-At 12:50, Nachiket closes the sixth envelope. He's ten minutes early. And he's a careful student: his notebook has all the facts.
+At 12:50, Rohan closes the sixth envelope. He's ten minutes early. And he's a careful student: his notebook has all the facts.
 
 | Client | What the notebook says |
 |---|---|
@@ -97,7 +97,7 @@ At 12:50, Nachiket closes the sixth envelope. He's ten minutes early. And he's a
 | Purana Kagaz, maps | 48,000 maps, about 6 computer minutes for each. Once, within 10 weeks |
 | Pani Mistri, hand pumps | 140 mechanics, 5,200 pumps. "No signal at every third pump, we think" |
 
-He has filled in Maitreyi's forms, too. These are three of the lines.
+He has filled in Shweta's forms, too. These are three of the lines.
 
 | When... | The system must... | Measured by... |
 |---|---|---|
@@ -105,7 +105,7 @@ He has filled in Maitreyi's forms, too. These are three of the lines.
 | two stables book Chandni for the same evening | promise her to one family only | 0 double promises in 1,000 tries |
 | a mechanic stands at a pump without signal | keep the form | 0 forms lost in a month |
 
-Nachiket carries the six envelopes down past the bicycles, like a waiter with six soups. "The best Monday of all," he tells the bicycle mechanic.
+Rohan carries the six envelopes down past the bicycles, like a waiter with six soups. "The best Monday of all," he tells the bicycle mechanic.
 
 **Your guess.** On Saturday, two bridegrooms will wait for one horse, and it won't be the only trouble. What's the real cause?
 
@@ -115,7 +115,7 @@ Nachiket carries the six envelopes down past the bicycles, like a waiter with si
 
 ## 2 · The shape, drawn slowly
 
-When Gargi Vishwakarma, the founder, chooses, it looks like a feeling. It's a method with seven steps.
+When Sunita, the founder, chooses, it looks like a feeling. It's a method with seven steps.
 
 ```mermaid
 flowchart TD
@@ -185,7 +185,7 @@ For two days, nothing happened at all.
 
 ### Why it looked right
 
-This is the morning through Nachiket's eyes.
+This is the morning through Rohan's eyes.
 
 - The first client was a real success. He'd asked, he'd listened, and his drawing fitted. **Events**, which means parts that announce what happened, are right for a river with 11 listeners.
 - Then each new client said the same words: "...must know".
@@ -217,24 +217,24 @@ lake-road     18:53  in front of our groom. she looks lovely
 old-town      18:53  OUR groom. I've got a green tick for Chandni
 lake-road     18:54  so have I
 nephew        18:55  both ticks are real. each stable saved its own promise
-nachiket.p    18:57  in the end, all stables will know
+rohan         18:57  in the end, all stables will know
 old-town      18:58  in the end of what? the wedding is at eight
 nephew        19:04  I've sent a correction event
 old-town      19:05  thank you. the horse hasn't read it
-tukaram.s     19:06  how many other evenings have two promises?
+suresh        19:06  how many other evenings have two promises?
 nephew        19:11  nine with this one, out of 74 bookings. all for Chandni
 owner         19:12  I've got eight more mares. all brown. nobody wants brown
-nachiket.p    19:14  I think I have to phone five more people
+rohan         19:14  I think I have to phone five more people
 ```
 
 Both weddings were on the same road. So the two families did something that no system had planned. They walked together, and each groom rode half of the way. On some photos, the wrong man is on the horse.
 
 ### You decide
 
-It's 19:14. Five more envelopes are out there. What does Nachiket do?
+It's 19:14. Five more envelopes are out there. What does Rohan do?
 
 - **A.** Repair the stable first. Then correct each of the other drawings when its owner complains.
-- **B.** Ask Gargi to choose all six shapes tonight, because she's seen many more systems.
+- **B.** Ask Sunita to choose all six shapes tonight, because she's seen many more systems.
 - **C.** Call back all six drawings now. Then collect the forces, and compare three candidates for each.
 
 Choose first, then open the box.
@@ -251,7 +251,7 @@ Choose first, then open the box.
 
 ## 4 · Finding the cause
 
-On Monday, everybody is back. Nobody is angry. Lopamudra Basu, the data architect, has brought sweets. Tukaram Shinde, from operations, has hay on his jacket.
+On Monday, everybody is back. Nobody is angry. Nisha, the data architect, has brought sweets. Suresh, from operations, has hay on his jacket.
 
 ### Step 1 · Follow the mare
 
@@ -269,7 +269,7 @@ Old Town    Thu 19:13  received  Chandni, Sat evening, family A   too late, set 
 
 Events tell what has *already* happened. They can't ask, "May I?"
 
-"For one mare, one place must decide," says Nachiket slowly. "I said that myself, in the forest. About a seat in a theatre."
+"For one mare, one place must decide," says Rohan slowly. "I said that myself, in the forest. About a seat in a theatre."
 
 So he knew the shapes. What was missing?
 
@@ -279,13 +279,13 @@ The bicycle mechanic has come up with the tea. He puts one sheet on another and 
 
 "That's nice," he says. "You only need one."
 
-It's the same drawing, six times: 8 boxes in the same places. Only the names differ. Maitreyi Joshi goes through all 48 boxes with one question: "Which line on the form is this box for?"
+It's the same drawing, six times: 8 boxes in the same places. Only the names differ. Shweta goes through all 48 boxes with one question: "Which line on the form is this box for?"
 
 The river has a reason for all 8. The maps have 4, the horses and the pumps 3 each, the choir and the hotels 1 each. That's 20. The other 28 of 48 boxes, or 58%, answer a question that nobody had asked.
 
 ### Step 3 · Read the notebook with a clock
 
-Nachiket writes the time beside each note. So they can compare two moments: the first box, and the fact that should've decided the shape.
+Rohan writes the time beside each note. So they can compare two moments: the first box, and the fact that should've decided the shape.
 
 ```mermaid
 xychart-beta
@@ -316,13 +316,13 @@ Four things followed.
 1. **The same words hid different needs.** "Must know" meant *tell many* for the river, *decide once* for the horses, and *count to 45* for the choir.
 2. **Facts arrived too late.** A fact that comes after the drawing rarely changes it.
 3. **There was nothing beside it.** One candidate alone always looks good.
-4. **Nobody else looked.** Six envelopes left the house, and no second person had looked at them. That's a fault of the house, not of Nachiket.
+4. **Nobody else looked.** Six envelopes left the house, and no second person had looked at them. That's a fault of the house, not of Rohan.
 
-The horse owner has come to collect his saddle. Gargi looks at it for a while. "Which horse wears it?" she asks.
+The horse owner has come to collect his saddle. Sunita looks at it for a while. "Which horse wears it?" she asks.
 
 "None of the nine," he says. "My grandfather saw it at a fair, and he bought it at once. *Then* he looked for a horse that it fits." He lifts it from the chair. "We've been looking for 41 years."
 
-Nobody says anything. Nachiket turns his notebook to a new page.
+Nobody says anything. Rohan turns his notebook to a new page.
 
 ## 5 · The better shape
 
@@ -336,7 +336,7 @@ These things happen between Saturday night and Tuesday.
 |---|---|
 | The stables go back to one paper book in Old Town, with one phone number | Two people answer calls until ten at night |
 | For the other 8 evenings, one family gets Chandni. The other gets a brown mare and half of the money back | It costs ₹38,000, illustrative. One bride likes the brown one more, "because she has kind eyes" |
-| Nachiket calls all six clients himself and takes the drawings back | Six difficult calls. The choir leader laughs for a long time |
+| Rohan calls all six clients himself and takes the drawings back | Six difficult calls. The choir leader laughs for a long time |
 | No drawing leaves the house without its forces and a second person's name | Two other clients must wait a week |
 
 ### Phase B · Change the shape
@@ -345,7 +345,7 @@ First comes the whole method for the horses. The other five clients follow in sh
 
 **1. Collect the forces.**
 
-Nachiket sits next to the stable's phone for two hours and says nearly nothing. Then the owner and he write down five forces, and the owner sets the weights. They're in the program below.
+Rohan sits next to the stable's phone for two hours and says nearly nothing. Then the owner and he write down five forces, and the owner sets the weights. They're in the program below.
 
 Six questions help in any first talk. What went wrong last time? What must never happen? What changes most often? How much comes in the busiest hour? Who runs it? What do you have already?
 
@@ -428,11 +428,11 @@ One trap is left: the promise is saved, but the answer gets lost on the way. The
 
 **And the other five.** Each gets the same steps, in short. Each also phones somebody who already lives with the shape.
 
-*The river.* The loudest force is the growing list of listeners. The boring one needs a program change for each. **Events** win, so this drawing stays. The test: Tukaram pulls out a plug. The alarm comes after 21 minutes, and 30 were allowed. The exit sign: a listener must *answer*, not only hear.
+*The river.* The loudest force is the growing list of listeners. The boring one needs a program change for each. **Events** win, so this drawing stays. The test: Suresh pulls out a plug. The alarm comes after 21 minutes, and 30 were allowed. The exit sign: a listener must *answer*, not only hear.
 
 *The choir.* 45 people, one question a week. They **build nothing**. Each Tuesday, the leader puts a poll into the phone group that exists already. The exit sign: they begin to sell tickets.
 
-*The hotels.* The law writes the salary rules, so nothing here is special. The boring one is to go on by hand. They **buy** a payroll product. The test: 22 payslips, old and new side by side. Three differ, and each is explained. Kadambari Kulkarni of Vetan has a tip: before you sign, try to take all your data *out*. The exit sign: more than two rules of their own that the product can't handle.
+*The hotels.* The law writes the salary rules, so nothing here is special. The boring one is to go on by hand. They **buy** a payroll product. The test: 22 payslips, old and new side by side. Three differ, and each is explained. Jennifer of Vetan has a tip: before you sign, try to take all your data *out*. The exit sign: more than two rules of their own that the product can't handle.
 
 *The maps.* The work comes only once. 48,000 maps at 6 minutes are 4,800 computer hours. The boring one, the office computer, needs 200 days, and there are only 70. They choose a **pipeline** of steps that can each be repeated alone, on 20 rented machines for 10 days. The test takes the 500 *ugliest* maps. The software reads only 71% of the old place names, and the pass line was 80%. So archivists check each name that it isn't sure about. The exit sign is a date: then all machines are deleted.
 
@@ -440,7 +440,7 @@ One trap is left: the promise is saved, but the answer gets lost on the way. The
 
 > **Wait, why this?** The hotel manager asks: *"You're the expert. Can't you just tell me the answer?"*
 >
-> **Reasons and costs** (Nachiket, this time):
+> **Reasons and costs** (Rohan, this time):
 > - **I did.** My answer was quick and wrong, and neither of us could see it.
 > - **You need the reasons.** When the law or your hotels change, the paper tells you what to check.
 > - *When the other option is better:* the choice can be undone in a few days. Then take the boring one, start, and look at it in a month.
@@ -479,13 +479,13 @@ Three months later, the horse app has 214 bookings and **0 double promises**. Th
 | Maps | Pipeline | All 48,000 done, 6 days early |
 | Hand pumps | Local-first | 0 forms lost in a month |
 
-**What got worse.** Nachiket needs two visits for each client now, so he meets two on a Monday, not six. And once, on a Sunday, the horse app was away for 40 minutes, and all three stables lived on paper slips.
+**What got worse.** Rohan needs two visits for each client now, so he meets two on a Monday, not six. And once, on a Sunday, the horse app was away for 40 minutes, and all three stables lived on paper slips.
 
 ### Seven shapes in one metro
 
-"Do real systems have just one shape?" asks Nachiket. "Come and see," says Gargi.
+"Do real systems have just one shape?" asks Rohan. "Come and see," says Sunita.
 
-Nagar Metro has 3 lines, 31 stations, 372 gates and 620,000 trips a day. Dhananjay Rao, who looks after speed and cost, does the sum. Two taps for each trip are 1,240,000 taps a day. The busiest hour has 12% of them, or 148,800. That's **41 taps a second** for the whole city.
+Nagar Metro has 3 lines, 31 stations, 372 gates and 620,000 trips a day. Manoj, who looks after speed and cost, does the sum. Two taps for each trip are 1,240,000 taps a day. The busiest hour has 12% of them, or 148,800. That's **41 taps a second** for the whole city.
 
 "One tidy program can do that," he says. "Look for other forces."
 
@@ -532,7 +532,7 @@ Each part got its shape from one loud force.
 
 ### What the seams cost
 
-"The boxes are cheap," says Dhananjay. "Look at the arrows." At each **seam**, one side knows something a little later than the other.
+"The boxes are cheap," says Manoj. "Look at the arrows." At each **seam**, one side knows something a little later than the other.
 
 | Seam | What can go wrong | What they pay for it |
 |---|---|---|
@@ -545,7 +545,7 @@ So a seam needs a contract, an owner, a test, and the longest silence that's sti
 
 ### A review in 75 minutes
 
-On Wednesday, the metro's plan gets its review, and Nachiket leads it. Everybody has had the two-page paper for two days.
+On Wednesday, the metro's plan gets its review, and Rohan leads it. Everybody has had the two-page paper for two days.
 
 | Minutes | What happens |
 |---|---|
@@ -564,7 +564,7 @@ Four rules help.
 - **The most senior person speaks last.**
 - **Give roles:** author, leader, writer, and one person who doubts.
 
-For each box, Nachiket asks, "Which force is this one for?" At the eighth shape, the room is quiet. It's an AI agent that plans your journey. The metro has three lines, and they meet at one station. The box goes onto a list for next year.
+For each box, Rohan asks, "Which force is this one for?" At the eighth shape, the room is quiet. It's an AI agent that plans your journey. The metro has three lines, and they meet at one station. The box goes onto a list for next year.
 
 After 74 minutes, the decision is "go, with two conditions". Run one gate for a whole day without a network. And practise closing one line server while the other two run.
 
@@ -626,45 +626,45 @@ The method comes back the next morning. First stop the pain, then choose the sha
 
 **A Monday, some months later, 17:00. Naksha House.**
 
-Yashoda Nair from the libraries, the very first client, sits at the long table. Her cardboard clock is still on the shelf. The plastic rooster stands on the jar. The parrot wishes everybody a happy Diwali, in the wrong month. The horse owner has brought the saddle again, as a present. He can't look at it any more.
+Mary from the libraries, the very first client, sits at the long table. Her cardboard clock is still on the shelf. The plastic rooster stands on the jar. The parrot wishes everybody a happy Diwali, in the wrong month. The horse owner has brought the saddle again, as a present. He can't look at it any more.
 
-"What do we do with a saddle that fits nobody?" asks Lopamudra.
+"What do we do with a saddle that fits nobody?" asks Nisha.
 
-Tukaram measures it with his hands. Then he measures the sixth chair, the one that has never been safe. Ten minutes and two screws later, he sits down, very carefully. It holds. It's the best seat in the house.
+Suresh measures it with his hands. Then he measures the sixth chair, the one that has never been safe. Ten minutes and two screws later, he sits down, very carefully. It holds. It's the best seat in the house.
 
-"He measured first," says Nachiket.
+"He measured first," says Rohan.
 
 Then there's a voice behind them, a little rough. *"...and now the river. At the old bridge it's 3.2 metres, and calm."*
 
-It's the old radio. After all this time, it works. And its news comes from 38 gauges, through a drawing that Nachiket made.
+It's the old radio. After all this time, it works. And its news comes from 38 gauges, through a drawing that Rohan made.
 
-Tukaram looks for his handkerchief.
+Suresh looks for his handkerchief.
 
-"I've got a question," says Yashoda after a while. "How many of your shapes does a library need?"
+"I've got a question," says Mary after a while. "How many of your shapes does a library need?"
 
-Nachiket opens his mouth. "It depends," he says.
+Rohan opens his mouth. "It depends," he says.
 
 He reaches for his pocket, and then he sees the jar. There are 318 rupees in it, one key, and a receipt in three copies. There's no room for another coin.
 
-"Then you'll have to finish your sentences now," says Gargi. "For ever."
+"Then you'll have to finish your sentences now," says Sunita. "For ever."
 
 He thinks for a moment. "It depends on what hurts," he says. "If nothing hurts, none. If one thing hurts, one shape, and a small one. And if you can't tell me what hurts, I shouldn't draw yet."
 
-Maitreyi takes the paper label off the jar. *IT DEPENDS. ₹1.* She crosses out the price, and adds one word. Now it says: ***IT DEPENDS ON...***
+Shweta takes the paper label off the jar. *IT DEPENDS. ₹1.* She crosses out the price, and adds one word. Now it says: ***IT DEPENDS ON...***
 
-Gargi opens the Atlas at the last full page, and Nachiket writes.
+Sunita opens the Atlas at the last full page, and Rohan writes.
 
 > *Measure the horse before you buy the saddle. Write the forces before the boxes. Put the boring one on the table, and let it win if it can. Test what you're least sure of. Then write down what would change your mind.*
 >
 > *Costs: half a day, one favourite idea, and sometimes six phone calls.*
 
-He gives the flat pencil back. Gargi takes a small saw from the drawer, cuts the pencil in two, and gives him one half.
+He gives the flat pencil back. Sunita takes a small saw from the drawer, cuts the pencil in two, and gives him one half.
 
-"May I borrow the book?" asks Yashoda. "I'd like to put it into the main library, for everybody."
+"May I borrow the book?" asks Mary. "I'd like to put it into the main library, for everybody."
 
-"It isn't finished," says Gargi. She turns the page. The next one is empty, and so are all the ones behind it. "New shapes will come. And some of ours will turn out to be wrong."
+"It isn't finished," says Sunita. She turns the page. The next one is empty, and so are all the ones behind it. "New shapes will come. And some of ours will turn out to be wrong."
 
-"Then I'll put a chair beside it," says Yashoda. "And something to write with."
+"Then I'll put a chair beside it," says Mary. "And something to write with."
 
 So that's where it is. You go up the wide stairs, past the opening hours, and they're right. The book lies open at an empty page. Next to it lies the other half of a carpenter's pencil. Someone has already written the first three words, very lightly, so that you can begin:
 

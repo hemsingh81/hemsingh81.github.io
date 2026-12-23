@@ -80,17 +80,17 @@ This story shows what happens when a data lake is only a shared folder. Two jobs
 
 ### Month 4, Tuesday 05:52: two writers, one folder
 
-The 5 TB daily orders job from month 3 is fixed. It finishes at 04:10 most nights. Shubhangi Nerurkar's 7:00 AM dashboard for senior managers has been on time for three weeks.
+The 5 TB daily orders job from month 3 is fixed. It finishes at 04:10 most nights. Anita's 7:00 AM dashboard for senior managers has been on time for three weeks.
 
 On Tuesday it is not on time.
 
 - At 05:52 the job that builds `gold.fact_sales` fails with `FileNotFoundException` on a file in the silver store sales folder, `abfss://silver@stomnilakeprod.dfs.core.windows.net/store_sales/`.
 - The on-call engineer runs it again at 06:20 and it succeeds.
 - At 07:00 the dashboard shows Monday's UK store revenue at **1.7 times** its usual level.
-- At 07:08 the UK managing director emails congratulations to Bharat Ketkar.
-- At 07:15 Shubhangi takes the dashboard down.
+- At 07:08 the UK managing director emails congratulations to Vikram.
+- At 07:15 Anita takes the dashboard down.
 
-At 07:20 she is at your desk. "The UK had its best Monday ever, apparently. Bharat has already forwarded the congratulations. Tell me it's real." You open the store sales folder and count the files for Monday: 632.
+At 07:20 she is at your desk. "The UK had its best Monday ever, apparently. Vikram has already forwarded the congratulations. Tell me it's real." You open the store sales folder and count the files for Monday: 632.
 
 A normal Monday has about 410. "It isn't real," you say. "And nothing in the platform could have known."
 
@@ -99,7 +99,7 @@ By 09:00 the cause is clear, and nobody did anything wrong. `silver.orders` has 
 That store sales "table" is a folder of plain Parquet files, split by `order_date`, with two writers:
 
 1. The main nightly store sales job. It rewrites yesterday's partition (part of the table) with dynamic partition overwrite.
-2. A script that corrects returns, which Dinesh Lokhande wrote two years ago. It rewrites the same partition when late refunds arrive. It used to run at 01:00, long after the old nightly job finished. Last week the refunds feed changed to every hour. So on Monday night it ran at 04:00, while the main job was still writing.
+2. A script that corrects returns, which Rahul wrote two years ago. It rewrites the same partition when late refunds arrive. It used to run at 01:00, long after the old nightly job finished. Last week the refunds feed changed to every hour. So on Monday night it ran at 04:00, while the main job was still writing.
 
 Plain Parquet does not know that two writers exist:
 
@@ -128,7 +128,7 @@ sequenceDiagram
 
 ### 10:30: the decision to move to Delta
 
-Silver orders and gold moved to Delta in week 1. But a few dozen older folders, written by scripts like Dinesh's, were still plain Parquet. Vrushali Dandekar, the data platform lead, has wanted to finish the work ever since. By lunchtime Bharat approves her plan:
+Silver orders and gold moved to Delta in week 1. But a few dozen older folders, written by scripts like Rahul's, were still plain Parquet. Nisha, the data platform lead, has wanted to finish the work ever since. By lunchtime Vikram approves her plan:
 
 - convert every shared folder that is left to Delta, starting with tables that have many writers;
 - register them in Unity Catalog, under the `omni` catalog, as managed tables;
@@ -138,17 +138,17 @@ The conversion takes two weeks. Then the month's other problems arrive, one each
 
 ### Week 2: the ZORDER job that never finishes
 
-The silver orders table, Delta since week 1, is about 140 TB, split by `order_date`. After the conversions, Vrushali's team adds a nightly `OPTIMIZE … ZORDER BY (store_id, customer_id)` to speed up the filters used by reports and the chatbot.
+The silver orders table, Delta since week 1, is about 140 TB, split by `order_date`. After the conversions, Nisha's team adds a nightly `OPTIMIZE … ZORDER BY (store_id, customer_id)` to speed up the filters used by reports and the chatbot.
 
 It runs for six hours. ZORDER rewrites every file in each partition it touches. So one late refund in an old partition rewrites that whole partition.
 
 And when analysts start to filter by `channel`, changing the ZORDER columns means rewriting the whole table.
 
-Vrushali writes one line on the board: "ZORDER is a sort we pay for again every night. **Liquid clustering** is a sort we pay for once, a bit at a time."
+Nisha writes one line on the board: "ZORDER is a sort we pay for again every night. **Liquid clustering** is a sort we pay for once, a bit at a time."
 
 ### Week 3: the audit and the vanished history
 
-Kalpana Bhonsle, the governance and privacy lead, passes on a request from the external auditor. They want the orders table **exactly as it was at quarter close**, 24 days ago, to check it against the general ledger (the main accounts book).
+Rekha, the governance and privacy lead, passes on a request from the external auditor. They want the orders table **exactly as it was at quarter close**, 24 days ago, to check it against the general ledger (the main accounts book).
 
 "That's easy," someone says. "Delta has time travel."
 
@@ -178,7 +178,7 @@ The events are not lost, because the bronze stream adds everything without a wat
 
 ### Week 5: "Who owns this table?"
 
-The old Hive metastore (the old list of tables) holds about 1,400 tables. Kalpana asks three questions for the privacy register:
+The old Hive metastore (the old list of tables) holds about 1,400 tables. Rekha asks three questions for the privacy register:
 
 - which tables contain customer email addresses;
 - who can read them;
@@ -188,7 +188,7 @@ Nobody can answer within a week. The recorded owner of a table is whichever serv
 
 ### The review: why the system allowed it
 
-You run the month 4 review with Vrushali, Kalpana and Dinesh. Dinesh starts by saying sorry for the returns script. You stop him. The script did what it was built to do for two years. The real causes:
+You run the month 4 review with Nisha, Rekha and Rahul. Rahul starts by saying sorry for the returns script. You stop him. The script did what it was built to do for two years. The real causes:
 
 - the folder let two writers in;
 - the defaults kept files for only seven days;
@@ -513,13 +513,13 @@ So what do you do about audits? Three rules:
 
 **VACUUM LITE** (Public Preview, DBR 16.4 LTS and above) finds expired files from the log instead of listing storage. This is much faster on very large tables. It needs a successful full VACUUM within the log retention period. If there is none, it asks for `VACUUM FULL`, the default mode.
 
-**A worked example: what 35 days of history would cost.** Kalpana asks whether `silver.orders` could simply keep 35 days of time travel.
+**A worked example: what 35 days of history would cost.** Rekha asks whether `silver.orders` could simply keep 35 days of time travel.
 
 - You would set both clocks: `delta.deletedFileRetentionDuration` to 35 days and `delta.logRetentionDuration` to at least 35 days, because the shorter one limits you.
 - The cost is the files you keep. Say (illustrative) the nightly MERGE rewrites 2% of the 140 TB table. That is about 2.8 TB of replaced files a night, or close to 100 TB extra for 35 days.
 - A deep clone at quarter close costs one copy of the table, once, and keeps it as long as you like.
 
-Kalpana picks the clone for audit, and 14 days of undo for silver.
+Rekha picks the clone for audit, and 14 days of undo for silver.
 
 > **Limit check:** time travel answers "what did the table say at version 418?". It does not answer "who changed row 17, and why?". `DESCRIBE HISTORY` records actions, not the old and new values of each row. You may need an audit record for each row. Then keep one on purpose. Use a change data feed (a list of row changes), or SCD Type 2 history (old versions of rows) in the table itself.
 
@@ -583,7 +583,7 @@ The facts that matter:
 
 - On Databricks, turn them on with the table property `delta.enableDeletionVectors` or the workspace setting "Auto-Enable Deletion Vectors". The default of that setting **differs by region** while it is being released. So set it yourself and do not guess.
 - **Liquid clustering turns deletion vectors and row tracking on** by default.
-- Deleted rows are **still stored** in the old files. When privacy law says the data must be removed, run `REORG TABLE … APPLY (PURGE)` (or OPTIMIZE) to rewrite those files. Then run VACUUM after the retention period. Kalpana's written steps for the right to be erased are exactly these three, with a date on the last one.
+- Deleted rows are **still stored** in the old files. When privacy law says the data must be removed, run `REORG TABLE … APPLY (PURGE)` (or OPTIMIZE) to rewrite those files. Then run VACUUM after the retention period. Rekha's written steps for the right to be erased are exactly these three, with a date on the last one.
 - Iceberg readers using **IcebergCompatV2** (a compatibility setting) cannot handle deletion vectors. **IcebergCompatV3** readers can. More on this under UniForm.
 
 **A worked example: the nightly refunds MERGE.** Use the page's own numbers: 50,000 refunded lines spread over 8,000 files of about 256 MB.
@@ -696,9 +696,9 @@ Where the library example is wrong: a librarian can tidy one shelf while people 
 - It does not run on external tables or tables received through OpenSharing, and it does not run ZORDER.
 - Its VACUUM follows `delta.deletedFileRetentionDuration`. So for longer time travel, set the property. Do not turn predictive optimization off.
 
-Its history is in `system.storage.predictive_optimization_operations_history`. Swati Mhatre uses it to see upkeep cost for each catalog. It replaced eleven OPTIMIZE and VACUUM jobs that OmniRetail had written by hand.
+Its history is in `system.storage.predictive_optimization_operations_history`. Seema uses it to see upkeep cost for each catalog. It replaced eleven OPTIMIZE and VACUUM jobs that OmniRetail had written by hand.
 
-> **Limit check:** predictive optimization runs on serverless compute that you pay for, and it covers only managed tables. External tables, the shared supplier tables and anything still outside Unity Catalog keep the upkeep you schedule. Swati's monthly review of the history table is how you notice when its cost is bigger than its benefit.
+> **Limit check:** predictive optimization runs on serverless compute that you pay for, and it covers only managed tables. External tables, the shared supplier tables and anything still outside Unity Catalog keep the upkeep you schedule. Seema's monthly review of the history table is how you notice when its cost is bigger than its benefit.
 
 ### UniForm and Iceberg interoperability
 
@@ -1058,7 +1058,7 @@ Back to week 5. Access control on storage answers "who can read this folder?". I
 - It records every door that is opened.
 Where the example is wrong: a hotel has one front door. Anyone who still holds an old storage key walks past the desk. This is why OmniRetail removed people's storage permissions once the tables were registered.
 
-**A worked example: Kalpana's three questions, a month later.**
+**A worked example: Rekha's three questions, a month later.**
 
 - *Which tables hold customer email?* A query over the governed tags (controlled labels) returns 23 columns in 17 tables (illustrative). Data Classification suggested them and owners confirmed them.
 - *Who can read them?* Without masking (hiding the value): `grp-privacy-officers`, through one ABAC (rules based on tags) policy. Everyone else with `SELECT` sees `***@domain`.
@@ -1147,7 +1147,7 @@ Unity Catalog records lineage **automatically, down to each column**. It covers 
 - nothing survives **renames** or covers **RDD** code;
 - impact analysis (what a change would affect) is Beta (2026-11-23).
 
-Kalpana's third question became one SQL query over `column_lineage`, shown in the code section.
+Rekha's third question became one SQL query over `column_lineage`, shown in the code section.
 
 > **Watch out!** Do not build long-term lineage on the data governance features of Microsoft Purview. Microsoft announced on **2026-11-12** that Purview Unified Catalog, Data Map and classic governance are retiring. Support ends on **2027-11-12**, and no new governance accounts are allowed. Governance moves to the Fabric **OneLake catalog**. Purview's security and compliance features (labels, DLP or data loss prevention, audit) stay.
 >
@@ -1542,7 +1542,7 @@ CREATE POLICY mask_pii_email ON SCHEMA omni.silver
   MATCH COLUMNS has_tag_value('pii', 'email') AS e
   ON COLUMN e;
 
--- Kalpana's question: what is fed by customer email?
+-- Rekha's question: what is fed by customer email?
 SELECT DISTINCT target_table_full_name, target_column_name, entity_type, entity_id
 FROM system.access.column_lineage
 WHERE source_table_full_name = 'omni.silver.dim_customer'

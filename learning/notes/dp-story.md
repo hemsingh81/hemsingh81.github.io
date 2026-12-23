@@ -59,7 +59,7 @@ The story starts with one simple pricing rule that is very hard to release. Watc
 > [!IMPORTANT]
 > Remember the three whiteboard rules: no big-bang rewrites, no pattern without a crisis, and a written boundary for every pattern.
 
-It is month 2, a Thursday, 4:10 p.m. Lavanya Kamath is drawing the same table on the whiteboard. This is the third week in a row.
+It is month 2, a Thursday, 4:10 p.m. Divya is drawing the same table on the whiteboard. This is the third week in a row.
 
 | Units of one SKU ordered in a quarter | Price the buyer pays |
 |---|---|
@@ -69,7 +69,7 @@ It is month 2, a Thursday, 4:10 p.m. Lavanya Kamath is drawing the same table on
 
 "It's one rule," she says, and taps the last row with her marker. "A shop buys more, so it pays less. Every wholesaler in the world does this. Why is it still not live?"
 
-Darshan Rane is the lead .NET engineer. He keeps looking at his laptop. "Because it isn't one rule. It's one rule in four places."
+Amit is the lead .NET engineer. He keeps looking at his laptop. "Because it isn't one rule. It's one rule in four places."
 
 He turns the screen round. The rule is spread like this:
 
@@ -78,11 +78,11 @@ He turns the screen round. The rule is spread like this:
 - The cart preview has its own copy in JavaScript.
 - A nightly SQL job calculates every price again for invoicing. This is because LedgerPro, the 15-year-old ERP, wants prices in its own format.
 
-This is where Lavanya's "one rule" has to live today:
+This is where Divya's "one rule" has to live today:
 
 ```mermaid
 flowchart LR
-  rule["Volume-tier rule<br/>Lavanya's table"]
+  rule["Volume-tier rule<br/>Divya's table"]
   sp["Stored procedure<br/>order pricing"]
   ef["EF Core entity<br/>property getters"]
   js["Cart preview<br/>JavaScript copy"]
@@ -93,31 +93,31 @@ flowchart LR
   rule --> job
 ```
 
-"And to test it," Darshan says, "I need a database. It needs contract prices, promotions, three months of order history and a buyer. You can't unit-test (test one small piece alone) a discount here. You can only test the whole system together."
+"And to test it," Amit says, "I need a database. It needs contract prices, promotions, three months of order history and a buyer. You can't unit-test (test one small piece alone) a discount here. You can only test the whole system together."
 
-Kailash Gupta looks after the connection to LedgerPro. He adds the bad news. "If the tier changes the line price, the nightly job has to match it to the cent. If not, LedgerPro rejects the invoice with status 7Z. Nobody knows what 7Z means."
+Vivek looks after the connection to LedgerPro. He adds the bad news. "If the tier changes the line price, the nightly job has to match it to the cent. If not, LedgerPro rejects the invoice with status 7Z. Nobody knows what 7Z means."
 
 On Monday of that week, a small upgrade of the PayRail payments SDK had changed 40 files. This happened because the code used PayRail's types everywhere, from controllers to reports.
 
-Vaibhav Kulshreshtha is co-founder and CTO. He has been standing at the door and has heard all of it. "Let me guess. Someone is about to say the word 'rewrite'."
+Vikram is co-founder and CTO. He has been standing at the door and has heard all of it. "Let me guess. Someone is about to say the word 'rewrite'."
 
-"I was going to," Darshan admits.
+"I was going to," Amit admits.
 
-"I have lived through two rewrites," Vaibhav says. "The first took eighteen months and released nothing. The second was released. It had all the old bugs and a few hundred new ones. We are not doing a third."
+"I have lived through two rewrites," Vikram says. "The first took eighteen months and released nothing. The second was released. It had all the old bugs and a few hundred new ones. We are not doing a third."
 
-You have been the principal architect for three weeks. You have the stored procedure open on your laptop. You agree with both of them. The code is a trap, and a rewrite is a bigger trap. You take a marker and write three lines under Lavanya's table.
+You have been the principal architect for three weeks. You have the stored procedure open on your laptop. You agree with both of them. The code is a trap, and a rewrite is a bigger trap. You take a marker and write three lines under Divya's table.
 
 > 1. **No big-bang rewrites.** We change the system one seam at a time, and we release every week.
 > 2. **No pattern without a crisis.** Every pattern we add names the incident or the number it fixes.
 > 3. **Every pattern has a written boundary.** Before we add it, we write down where it stops.
 
-"We move the pricing rules out one at a time," you say. "We put them in code that knows nothing about a database. Lavanya's tier rule goes first. The next rule goes in the same place. Then it takes days, not weeks."
+"We move the pricing rules out one at a time," you say. "We put them in code that knows nothing about a database. Divya's tier rule goes first. The next rule goes in the same place. Then it takes days, not weeks."
 
-Lavanya looks doubtful. "And what is that place called?"
+Divya looks doubtful. "And what is that place called?"
 
 "It has a few names," you say. "Ports and adapters. Hexagonal. Clean. They are similar, and each one stops helping at some point. Knowing patterns is not the hard part of this job. The hard part is knowing where each one ends."
 
-Vaibhav reads the three lines twice. Then he takes a photo of the whiteboard. "Those are our architecture principles (basic design rules)," he says. "Make sure I follow the first one."
+Vikram reads the three lines twice. Then he takes a photo of the whiteboard. "Those are our architecture principles (basic design rules)," he says. "Make sure I follow the first one."
 
 The whole track follows from that whiteboard photo. Over the next four years, NexusCommerce grows. It starts with a few engineers.
 
@@ -227,22 +227,22 @@ These people build NexusCommerce. Each one has the same role on every page of th
 
 | Who | Role | Where they shine | What they care about |
 |---|---|---|---|
-| **Vaibhav Kulshreshtha** | Co-founder and CTO | The "no big-bang rewrite" agreement in month 2. The architecture review board in year 4. | Releasing every week without putting the company at risk. He hates big-bang rewrites, and says so. |
-| **Lavanya Kamath** | Head of product. The expert on wholesale pricing, credit and contracts. | Every chapter where a word has an exact meaning | The **ubiquitous language** (one shared set of words). When she says "contract price" or "credit hold", the code should use the same words. |
-| **Darshan Rane** | Lead .NET engineer. Later leads the Orders domain team. | The hexagonal core (Ch 1), the checkout saga (Ch 3) | Fast tests, clear boundaries, and an Orders domain that his team can release on its own |
-| **Nakul Sood** | Data engineer | The 9 a.m. analytics lock (Ch 4), the new partition-key design (Ch 5) | Read models, partition keys, and reports that never touch checkout tables |
-| **Charu Bedi** | SRE (keeps systems running) and platform lead | Sidecars and consolidation (Ch 8), the retry storm (Ch 9), the stamps (Ch 11) | Container Apps, Dapr, deployment stamps, and fewer alert calls at 3 a.m. |
-| **Kailash Gupta** | Integration engineer who looks after the LedgerPro connection | The stopped rewrite and the anti-corruption layer (Ch 6), the proxy for an old protocol (Ch 8) | Keeping LedgerPro's status "7Z" and three-letter customer codes out of everyone else's code |
-| **Ritesh Dutta** | Junior .NET developer. Joins in month 8. | Chapter 2 onwards. He often asks the question others were too proud to ask. | Learning patterns, sometimes the hard way. The team should give him good boundaries, not blame. |
-| **Himani Ranade** | CFO (head of finance) | The record of credit-limit changes (Ch 4), cost of idle containers (Ch 8), stamps (Ch 11) | What it costs, who changed what, and whether an auditor can prove it |
+| **Vikram** | Co-founder and CTO | The "no big-bang rewrite" agreement in month 2. The architecture review board in year 4. | Releasing every week without putting the company at risk. He hates big-bang rewrites, and says so. |
+| **Divya** | Head of product. The expert on wholesale pricing, credit and contracts. | Every chapter where a word has an exact meaning | The **ubiquitous language** (one shared set of words). When she says "contract price" or "credit hold", the code should use the same words. |
+| **Amit** | Lead .NET engineer. Later leads the Orders domain team. | The hexagonal core (Ch 1), the checkout saga (Ch 3) | Fast tests, clear boundaries, and an Orders domain that his team can release on its own |
+| **Rahul** | Data engineer | The 9 a.m. analytics lock (Ch 4), the new partition-key design (Ch 5) | Read models, partition keys, and reports that never touch checkout tables |
+| **Kiran** | SRE (keeps systems running) and platform lead | Sidecars and consolidation (Ch 8), the retry storm (Ch 9), the stamps (Ch 11) | Container Apps, Dapr, deployment stamps, and fewer alert calls at 3 a.m. |
+| **Vivek** | Integration engineer who looks after the LedgerPro connection | The stopped rewrite and the anti-corruption layer (Ch 6), the proxy for an old protocol (Ch 8) | Keeping LedgerPro's status "7Z" and three-letter customer codes out of everyone else's code |
+| **Rohan** | Junior .NET developer. Joins in month 8. | Chapter 2 onwards. He often asks the question others were too proud to ask. | Learning patterns, sometimes the hard way. The team should give him good boundaries, not blame. |
+| **Seema** | CFO (head of finance) | The record of credit-limit changes (Ch 4), cost of idle containers (Ch 8), stamps (Ch 11) | What it costs, who changed what, and whether an auditor can prove it |
 | **You** | NexusCommerce's principal architect | Every chapter | Decisions that are right for now and can still be changed later |
 
 NexusCommerce exists to serve these people:
 
 | Who | Role in the story |
 |---|---|
-| **Trisha** | Buying manager at a national hardware-store chain, NexusCommerce's biggest buyer. Her orders appear in incidents. A checkout half-fails (Ch 3). A promotion slows every other buyer (Ch 11). |
-| **Prerna** | Runs a small paint supplier that sells on the platform. When she asks to see "all my orders", the database has to visit every partition (Ch 5). |
+| **Mary** | Buying manager at a national hardware-store chain, NexusCommerce's biggest buyer. Her orders appear in incidents. A checkout half-fails (Ch 3). A promotion slows every other buyer (Ch 11). |
+| **Geeta** | Runs a small paint supplier that sells on the platform. When she asks to see "all my orders", the database has to visit every partition (Ch 5). |
 
 These are the outside systems. All of them are invented.
 
@@ -261,17 +261,17 @@ Every chapter starts with a crisis. This is the full list, in story order:
 
 | Ch | Stage | The crisis | Patterns it forces |
 |---|---|---|---|
-| [1](#dp-layered-hexagonal-clean) | Month 2 | Pricing rules are inside stored procedures and EF entities. A PayRail SDK upgrade breaks 40 files. To unit-test a discount you need a database. Lavanya's volume-tier rule takes three weeks. | Layered, hexagonal (ports and adapters), clean and onion architecture |
-| [2](#dp-modular-monolith-ddd) | Month 8 | 14 developers share one codebase. Orders code reads Inventory tables directly. "Customer" means four different things. A pricing change breaks invoicing. Ritesh's change fails in two modules that he never touched. | Modular monolith, bounded contexts, aggregates, value objects, domain events |
-| [3](#dp-saga) | Year 1 | Checkout uses Orders, Credit, Payments and Inventory, and fails half-way. Trisha's card is charged, her stock is not reserved, and her credit stays held for three days. A choreographed chain of seven event handlers becomes a mess that nobody can follow. | Saga by choreography and by orchestration, compensating transactions |
-| [4](#dp-cqrs-event-sourcing) | Year 1–2 | Supplier reports lock the checkout tables at 9 a.m. Himani needs a record of every credit-limit change. Someone suggests "event-source everything", even the catalogue admin screens. | CQRS, materialized views, event sourcing (and where it stops) |
-| [5](#dp-sharding-index-static) | Year 2 | Cosmos DB is partitioned (split) by buyer. So "all orders for supplier Prerna" must search every partition, and the request-unit bill jumps. The app servers also serve product images and price-list PDFs. | Sharding, index table, static content hosting |
+| [1](#dp-layered-hexagonal-clean) | Month 2 | Pricing rules are inside stored procedures and EF entities. A PayRail SDK upgrade breaks 40 files. To unit-test a discount you need a database. Divya's volume-tier rule takes three weeks. | Layered, hexagonal (ports and adapters), clean and onion architecture |
+| [2](#dp-modular-monolith-ddd) | Month 8 | 14 developers share one codebase. Orders code reads Inventory tables directly. "Customer" means four different things. A pricing change breaks invoicing. Rohan's change fails in two modules that he never touched. | Modular monolith, bounded contexts, aggregates, value objects, domain events |
+| [3](#dp-saga) | Year 1 | Checkout uses Orders, Credit, Payments and Inventory, and fails half-way. Mary's card is charged, her stock is not reserved, and her credit stays held for three days. A choreographed chain of seven event handlers becomes a mess that nobody can follow. | Saga by choreography and by orchestration, compensating transactions |
+| [4](#dp-cqrs-event-sourcing) | Year 1–2 | Supplier reports lock the checkout tables at 9 a.m. Seema needs a record of every credit-limit change. Someone suggests "event-source everything", even the catalogue admin screens. | CQRS, materialized views, event sourcing (and where it stops) |
+| [5](#dp-sharding-index-static) | Year 2 | Cosmos DB is partitioned (split) by buyer. So "all orders for supplier Geeta" must search every partition, and the request-unit bill jumps. The app servers also serve product images and price-list PDFs. | Sharding, index table, static content hosting |
 | [6](#dp-strangler-acl) | Year 2 | Invoicing depends on LedgerPro. The team stopped a rewrite after nine months. LedgerPro's model (status "7Z", three-letter customer codes) spreads into new code. | Strangler fig, branch by abstraction, anti-corruption layer |
 | [7](#dp-gateway-bff) | Year 2 | The buyer mobile app makes 11 calls per screen over 4G. Each service checks JWTs (login tokens) differently. TLS certificates expire in two places. The supplier portal needs data in a different shape. | API gateway, BFF, gateway aggregation, gateway offloading |
 | [8](#dp-sidecar-ambassador) | Year 2–3 | Nine services in C#, Node and Python handle retries, mTLS and secret loading in different ways. Forty tiny containers do nothing but still cost money. LedgerPro needs a proxy for its old protocol. | Sidecar, ambassador, compute resource consolidation |
 | [9](#dp-resilience) | Year 3 | ShipWise slows to 30 seconds. Checkout runs out of free threads and stops. Simple retries make the load three times bigger during the outage. This is a retry storm. | Circuit breaker, bulkhead, timeout, retry with jitter |
 | [10](#dp-claim-check-async) | Year 3 | A 200 MB supplier catalogue CSV file fails through Service Bus. Making a price list takes four minutes, and HTTP requests time out. Uploads go through the API servers. | Claim check, asynchronous request-reply, valet key |
-| [11](#dp-geode-stamps) | Year 4 | The business grows into the EU and APAC. A promotion by Trisha's chain slows every other buyer. A regional outage takes everyone down. Writes in two active regions clash. | Geode, deployment stamps, multi-region active-active |
+| [11](#dp-geode-stamps) | Year 4 | The business grows into the EU and APAC. A promotion by Mary's chain slows every other buyer. A regional outage takes everyone down. Writes in two active regions clash. | Geode, deployment stamps, multi-region active-active |
 | [12](#dp-ops-security) | Year 3 | A large retailer checks security before signing. The public API is open to the internet directly. Buyers' staff want to sign in with their company accounts. The load balancer has no health endpoint. Settings and secrets are spread around. Uploads are not scanned for malware (harmful software). | Gatekeeper, federated identity, health endpoint monitoring, external configuration store, throttling, quarantine |
 | [13](#dp-selection-matrix) | Year 4 | The architecture review board. The team chooses and combines patterns on purpose. It also removes the anti-patterns (common bad designs) that crept in: a distributed monolith, event spaghetti, CQRS everywhere. | The selection matrix and the anti-pattern guide |
 
@@ -285,30 +285,30 @@ timeline
   Month 2 : Pricing rules trapped in stored procedures
   Month 8 : Fourteen developers and four meanings of Customer
   Year 1 : Checkout fails halfway across four domains
-  Year 1 to 2 : Analytics locks checkout at 9 a.m. : Himani asks for a credit-limit audit trail
+  Year 1 to 2 : Analytics locks checkout at 9 a.m. : Seema asks for a credit-limit audit trail
   Year 2 : Supplier queries fan out across every partition : LedgerPro leaks into new code : Eleven calls per mobile screen
   Year 2 to 3 : Nine services and nine retry policies : Forty idle containers
   Year 3 : ShipWise slows to 30 seconds : A 200 MB CSV meets Service Bus : A security audit before signing
   Year 4 : EU and APAC expansion and a noisy neighbour : The architecture review board
 ```
 
-This is how those years feel to Trisha. The scores are illustrative. 5 is a good day. 1 means she phones her account manager.
+This is how those years feel to Mary. The scores are illustrative. 5 is a good day. 1 means she phones her account manager.
 
 ```mermaid
 journey
-  title Trisha's view of the crises, illustrative scores
+  title Mary's view of the crises, illustrative scores
   section Year 1
-    Card captured but no stock reserved: 1: Trisha
-    Credit held for three days: 1: Trisha, Himani
+    Card captured but no stock reserved: 1: Mary
+    Credit held for three days: 1: Mary, Seema
   section Year 2
-    Mobile app makes eleven calls per screen: 2: Trisha
-    Invoices wait on LedgerPro: 2: Trisha, Kailash
+    Mobile app makes eleven calls per screen: 2: Mary
+    Invoices wait on LedgerPro: 2: Mary, Vivek
   section Year 3
-    Checkout stalls while ShipWise crawls: 1: Trisha, Charu
-    Price list times out after four minutes: 2: Trisha
+    Checkout stalls while ShipWise crawls: 1: Mary, Kiran
+    Price list times out after four minutes: 2: Mary
   section Year 4
-    Her promotion slows other buyers: 3: Trisha, Prerna
-    Regional outage takes everyone down: 1: Trisha, Charu
+    Her promotion slows other buyers: 3: Mary, Geeta
+    Regional outage takes everyone down: 1: Mary, Kiran
 ```
 
 ## How the architecture evolves
@@ -428,7 +428,7 @@ flowchart LR
   svc --> redis
 ```
 
-**What breaks it:** distance and tenants. The first EU and APAC buyers are far from the single region. Trisha's chain is big enough to slow everyone else. One regional outage stops the whole business ([Chapter 11](#dp-geode-stamps)).
+**What breaks it:** distance and tenants. The first EU and APAC buyers are far from the single region. Mary's chain is big enough to slow everyone else. One regional outage stops the whole business ([Chapter 11](#dp-geode-stamps)).
 
 ### Stage 4 · A multi-region platform of stamps (year 4)
 
@@ -461,7 +461,7 @@ flowchart TB
   ctl4 -.->|"tenant placement"| fd4
 ```
 
-> **Aha!** Look at what stayed through all four stages. It is the hexagonal pricing core that Darshan built in month 2. It moved from a module to a service, and then into three stamps. Its code hardly changed. What changed each time were the **adapters** around it. This is the reward for getting the inside right first.
+> **Aha!** Look at what stayed through all four stages. It is the hexagonal pricing core that Amit built in month 2. It moved from a module to a service, and then into three stamps. Its code hardly changed. What changed each time were the **adapters** around it. This is the reward for getting the inside right first.
 
 ### The whole journey as a timeline
 
@@ -604,7 +604,7 @@ The tables below list every topic that this track links to. They show the exact 
 | **Retries, backoff and jitter basics** (Ch 8, 9) | [System Design Ch 8 · Retries done right: backoff, jitter and budgets](#sd-resilience/h-retries-done-right-backoff-jitter-and-budgets); [Services Ch 5 · Retries done right](#services-resilience/h-retries-done-right); [Messaging Ch 8 · Retry budgets: the multiplication nobody does](#messaging-failures/h-retry-budgets-the-multiplication-nobody-does); [Services Ch 5 · Polly v8 resilience](#services-resilience/h-step-5-polly-v8-resilience-with-microsoft-extensions-http-resilience) | Where retries belong when calls are chained in layers. Why a sidecar and a library must not both retry. How retries work with the circuit breaker and bulkhead in one pipeline. |
 | **Circuit breaker basics** (Ch 9) | [Services Ch 5 · Circuit breakers: the fuse box](#services-resilience/h-circuit-breakers-the-fuse-box); [System Design Ch 8 · Circuit breakers](#sd-resilience/h-circuit-breakers); [Messaging Ch 8 · Circuit breakers for consumers](#messaging-failures/h-circuit-breakers-for-consumers-pause-don-t-burn); [Services interview · Q30 tuning a circuit breaker](#services-interview-senior/h-q30-how-do-you-tune-a-circuit-breaker) | The line between circuit breaker, bulkhead and timeout. A breaker per dependency or per tenant. What a B2B checkout should do when the breaker is open (the fallback). |
 | **Timeouts, bulkheads, load shedding** (Ch 9) | [System Design Ch 8 · Timeouts and deadline propagation](#sd-resilience/h-timeouts-and-deadline-propagation); [System Design Ch 8 · Bulkheads: isolate the blast radius](#sd-resilience/h-bulkheads-isolate-the-blast-radius); [System Design Ch 8 · Load shedding and admission control](#sd-resilience/h-load-shedding-and-admission-control); [Services Ch 11 · Graceful degradation](#services-scale/h-9-graceful-degradation-bend-don-t-break) | Running out of threads as a design mistake. Bulkheads as separate pools, queues, Container Apps and whole stamps. |
-| **Rate limiting and token buckets** (Ch 7, 12) | [System Design Ch 8 · Algorithm 1: Token bucket](#sd-resilience/h-algorithm-1-token-bucket); [System Design Ch 8 · Where to limit: three layers](#sd-resilience/h-where-to-limit-three-layers); [System Design Ch 8 · API Management policies](#sd-resilience/h-gateway-api-management-policies); [Services Ch 7 · Rate limiting: the nightclub bouncer](#services-gateways/h-rate-limiting-the-nightclub-bouncer) | Throttling (slowing callers) to be fair between tenants, so Trisha does not crowd out others. Why it belongs at the gatekeeper, not in every service. |
+| **Rate limiting and token buckets** (Ch 7, 12) | [System Design Ch 8 · Algorithm 1: Token bucket](#sd-resilience/h-algorithm-1-token-bucket); [System Design Ch 8 · Where to limit: three layers](#sd-resilience/h-where-to-limit-three-layers); [System Design Ch 8 · API Management policies](#sd-resilience/h-gateway-api-management-policies); [Services Ch 7 · Rate limiting: the nightclub bouncer](#services-gateways/h-rate-limiting-the-nightclub-bouncer) | Throttling (slowing callers) to be fair between tenants, so Mary does not crowd out others. Why it belongs at the gatekeeper, not in every service. |
 | **Queue-based load levelling and competing consumers** (Ch 3, 10) | [Services Ch 11 · Queue-based load levelling](#services-scale/h-queue-based-load-levelling-the-restaurant-ticket-rail); [Messaging Ch 1 · Load levelling: the queue as a shock absorber](#messaging-why/h-load-levelling-the-queue-as-a-shock-absorber) | How async request-reply puts a queue behind a 202 response. When load levelling (a queue smoothing spikes) is really a bulkhead. |
 | **Health checks, liveness and readiness** (Ch 12) | [Services Ch 4 · Health checks, liveness vs readiness](#services-observability/h-step-9-health-checks-liveness-vs-readiness); [System Design Ch 2 · Health checks, draining and slow start](#sd-load-balancing/h-health-checks-draining-and-slow-start); [System Design Ch 2 · Readiness that doesn't take everyone down](#sd-load-balancing/h-code-readiness-that-doesn-t-take-everyone-down) | Health endpoint monitoring as a pattern with a boundary. What a stamp-level health signal means to Front Door. Why deep checks can cause chains of failures. |
 | **Leader election** (Ch 3, 8) | [System Design Ch 9 · Leader election and split brain](#sd-coordination/h-part-c-leader-election-and-split-brain); [System Design Ch 9 · Leader election with a Blob lease](#sd-coordination/h-leader-election-with-a-blob-lease-plus-an-epoch-for-fencing) | Why a single outbox relay or saga timer needs a leader (one chosen instance), and when a managed orchestrator means you do not need one. |
@@ -615,12 +615,12 @@ The tables below list every topic that this track links to. They show the exact 
 |---|---|---|
 | **Saga basics** (Ch 3) | [Services Ch 5 · The Saga pattern](#services-resilience/h-the-saga-pattern); [Messaging Ch 8 · Sagas: when one business action spans many services](#messaging-failures/h-sagas-when-one-business-action-spans-many-services); [Messaging Ch 8 · Choreography vs orchestration](#messaging-failures/h-choreography-vs-orchestration); [Services Ch 5 · The checkout saga with Durable Functions](#services-resilience/h-step-7-the-checkout-saga-with-durable-functions); [System Design Case 2 · The reserve, pay, confirm saga](#sd-case-flash-sale/h-deep-dive-4-payment-expiry-and-the-reserve-pay-confirm-saga) | Hard boundaries: pivot transactions (the point of no return), steps that cannot be undone, semantic locks because steps are not isolated, and exactly when choreography should become orchestration. |
 | **CQRS basics and read models** (Ch 4) | [Services Ch 3 · CQRS, explained simply](#services-data/h-cqrs-explained-simply); [Services Ch 3 · CQRS on Azure, end to end](#services-data/h-code-cqrs-on-azure-end-to-end); [Services Ch 3 · Querying across services: three patterns](#services-data/h-querying-across-services-three-patterns); [Services interview · Q24 when CQRS is worth it](#services-interview-senior/h-q24-what-is-cqrs-and-when-is-it-worth-it) | CQRS for each bounded context, not for the whole system. CQRS without event sourcing. The "CQRS everywhere" anti-pattern. |
-| **Event sourcing basics** (Ch 4) | [Services Ch 3 · Event sourcing: storing the story, not just the ending](#services-data/h-event-sourcing-storing-the-story-not-just-the-ending) | Exactly where it is worth it (Himani's credit-limit records) and where it is not (catalogue admin screens). Also snapshots, upcasting (converting old events) and erasing data. |
+| **Event sourcing basics** (Ch 4) | [Services Ch 3 · Event sourcing: storing the story, not just the ending](#services-data/h-event-sourcing-storing-the-story-not-just-the-ending) | Exactly where it is worth it (Seema's credit-limit records) and where it is not (catalogue admin screens). Also snapshots, upcasting (converting old events) and erasing data. |
 | **Reporting without hurting checkout** (Ch 4) | [Services Ch 3 · Reporting and analytics without hurting checkout](#services-data/h-reporting-and-analytics-without-hurting-checkout); [Services interview · Q46 separating analytics from operational data](#services-interview-principal/h-q46-how-do-you-separate-analytics-from-operational-data-would-you-use-a-data-mesh) | Materialized views as a pattern with an agreed limit on how old data can be. When a read copy of the database is enough. |
 | **Caching** (Ch 4, 5, 7) | [System Design Ch 6 · The five caching patterns](#sd-caching/h-3-the-five-caching-patterns); [System Design Ch 6 · Invalidation: the hard part](#sd-caching/h-5-invalidation-the-hard-part); [Services Ch 3 · Caching](#services-data/h-caching-the-cheapest-speed-up-and-the-easiest-way-to-show-wrong-data); [System Design Ch 6 · Front Door caching](#sd-caching/h-front-door-caching-for-media-and-public-pages) | Cache-aside vs a materialized view vs static content hosting. Which one keeps data fresh, and where each one stops. |
-| **Sharding and consistent hashing** (Ch 5) | [System Design Ch 4 · Choosing a shard key](#sd-replication-sharding/h-choosing-a-shard-key); [System Design Ch 4 · Consistent hashing, step by step](#sd-replication-sharding/h-consistent-hashing-step-by-step); [System Design Ch 4 · Hotspots and the celebrity problem](#sd-replication-sharding/h-hotspots-and-the-celebrity-problem); [System Design Ch 4 · Cross-shard queries and transactions](#sd-replication-sharding/h-cross-shard-queries-and-transactions); [Services Ch 3 · Designing the Cosmos DB partition key](#services-data/h-designing-the-cosmos-db-partition-key-the-decision-you-can-t-easily-undo) | The line between sharding, partitioning and an index table. Hierarchical partition keys for a whale tenant (a very large one). The index table as the answer to Prerna's search across all partitions. |
+| **Sharding and consistent hashing** (Ch 5) | [System Design Ch 4 · Choosing a shard key](#sd-replication-sharding/h-choosing-a-shard-key); [System Design Ch 4 · Consistent hashing, step by step](#sd-replication-sharding/h-consistent-hashing-step-by-step); [System Design Ch 4 · Hotspots and the celebrity problem](#sd-replication-sharding/h-hotspots-and-the-celebrity-problem); [System Design Ch 4 · Cross-shard queries and transactions](#sd-replication-sharding/h-cross-shard-queries-and-transactions); [Services Ch 3 · Designing the Cosmos DB partition key](#services-data/h-designing-the-cosmos-db-partition-key-the-decision-you-can-t-easily-undo) | The line between sharding, partitioning and an index table. Hierarchical partition keys for a whale tenant (a very large one). The index table as the answer to Geeta's search across all partitions. |
 | **Database per service and the shared-database trap** (Ch 2, 3) | [Services Ch 3 · The shared-database trap](#services-data/h-the-shared-database-trap); [Services Ch 3 · Database per service vs schema per service vs shared database](#services-data/h-database-per-service-vs-schema-per-service-vs-shared-database) | A schema for each module inside a modular monolith, as a cheap first step. Architecture tests enforce it. |
-| **Consistency models and Cosmos DB levels** (Ch 4, 11) | [System Design Ch 7 · PACELC](#sd-consistency/h-pacelc-the-trade-off-you-pay-every-single-day); [System Design Ch 7 · Cosmos DB's five consistency levels](#sd-consistency/h-cosmos-db-s-five-consistency-levels); [Services Ch 3 · Consistency: strong vs eventual](#services-data/h-consistency-strong-vs-eventual) | What each pattern costs in consistency (how up to date data is), written as a promise Lavanya can read |
+| **Consistency models and Cosmos DB levels** (Ch 4, 11) | [System Design Ch 7 · PACELC](#sd-consistency/h-pacelc-the-trade-off-you-pay-every-single-day); [System Design Ch 7 · Cosmos DB's five consistency levels](#sd-consistency/h-cosmos-db-s-five-consistency-levels); [Services Ch 3 · Consistency: strong vs eventual](#services-data/h-consistency-strong-vs-eventual) | What each pattern costs in consistency (how up to date data is), written as a promise Divya can read |
 
 ### Decomposition and legacy
 
@@ -713,8 +713,8 @@ flowchart TB
 |---|---|---|
 | 1 | This page and the cheat sheet's one-line table | Explain "a pattern without a boundary is a fashion" with one example |
 | 2 | Chapters 1 and 2 | Draw ports and adapters for PayRail from memory. Name four meanings of "Customer". |
-| 3 | Chapter 3 | Explain Trisha's half-failed checkout as an orchestrated saga, with undo steps |
-| 4 | Chapters 4 and 5 | Explain why CQRS works without event sourcing. Design an index table for Prerna. |
+| 3 | Chapter 3 | Explain Mary's half-failed checkout as an orchestrated saga, with undo steps |
+| 4 | Chapters 4 and 5 | Explain why CQRS works without event sourcing. Design an index table for Geeta. |
 | 5 | Junior and mid-level bank | Answer every question in under two minutes |
 | 6 | Chapters 6 and 7 | Explain strangler vs branch by abstraction vs ACL, and gateway vs BFF vs mesh |
 | 7 | Chapters 8, 9 and 10 | Draw the order of the resilience pipeline. Compare claim check and valet key. |

@@ -67,9 +67,9 @@ This section tells what you found in your first week: a high bill, a subnet with
 
 ### Monday, 09:10: the first full invoice
 
-You join HorizonCloud at the start of its second month. Your badge works, but your laptop does not. Jeevan Pawaskar, the FinOps analyst (he looks after cloud costs), is already at your desk. He has the first full month's Azure bill.
+You join HorizonCloud at the start of its second month. Your badge works, but your laptop does not. Ashok, the FinOps analyst (he looks after cloud costs), is already at your desk. He has the first full month's Azure bill.
 
-It is £6,100. About £2,400 of that is one GPU virtual machine (a computer with a graphics processor). Manasi Gore, the data and AI lead, borrowed it for a Horizon Insights demo three weeks ago.
+It is £6,100. About £2,400 of that is one GPU virtual machine (a computer with a graphics processor). Nisha, the data and AI lead, borrowed it for a Horizon Insights demo three weeks ago.
 
 It has been running ever since, doing nothing. Every number in this story is illustrative (an example), but the pattern is real.
 
@@ -84,13 +84,13 @@ pie showData
   "Everything else" : 200
 ```
 
-The GPU is the biggest item. But Jeevan's real point is the rest of the list. Nobody can say who owns half of it, or why it is on that tier.
+The GPU is the biggest item. But Ashok's real point is the rest of the list. Nobody can say who owns half of it, or why it is on that tier.
 
-Mangesh Ingle built most of what is running. He is HorizonCloud's most productive developer. When someone needed something live, he opened the portal, picked the first service that worked and released it. There were no standards, so nobody told him to do it differently. Most of it works.
+Amit built most of what is running. He is HorizonCloud's most productive developer. When someone needed something live, he opened the portal, picked the first service that worked and released it. There were no standards, so nobody told him to do it differently. Most of it works.
 
 This is the estate at the start of month 2:
 
-| Part | What Mangesh chose | Why it seemed fine |
+| Part | What Amit chose | Why it seemed fine |
 |---|---|---|
 | Shop storefront | One Windows VM with a public IP and RDP open | The tutorial did it that way |
 | Shop catalogue API | App Service on a Basic plan | Basic was the cheapest |
@@ -101,13 +101,13 @@ This is the estate at the start of month 2:
 | Insights assistant prototype | The borrowed GPU VM | It was there |
 | Nightly report | A second VM that exists to run one cron job | Cron is familiar |
 | Partner webhook receiver | Azure Container Instances, with no VNet | The fastest way to run a container |
-| Container images | A public Docker Hub repository under Mangesh's personal account | He already had an account |
+| Container images | A public Docker Hub repository under Amit's personal account | He already had an account |
 
-Mangesh is at your desk by 10:00. He says sorry for the GPU. You stop him. "You released seven prototypes (early versions) in a month. Nobody gave you a list of what is allowed in production. A standard was missing. You did not make a mistake."
+Amit is at your desk by 10:00. He says sorry for the GPU. You stop him. "You released seven prototypes (early versions) in a month. Nobody gave you a list of what is allowed in production. A standard was missing. You did not make a mistake."
 
 ### Tuesday, 11:30: the subnet that couldn't reach anything
 
-On Tuesday, Mangesh creates a new subnet for the Shop's payment workers and a second storefront VM. Nothing in it can reach the internet. Package installs time out. The payment partner's API times out. The old subnet next to it still works.
+On Tuesday, Amit creates a new subnet for the Shop's payment workers and a second storefront VM. Nothing in it can reach the internet. Package installs time out. The payment partner's API times out. The old subnet next to it still works.
 
 Nobody changed anything. Since **31 March 2026**, new subnets are **private by default**. Azure has retired default outbound access (automatic internet access) for new networks. So a VM or app now needs a way out that you set up yourself.
 
@@ -126,17 +126,17 @@ sequenceDiagram
   Note over NEW,NET: Fix with an explicit egress path, not a public IP on the VM
 ```
 
-Rasika Patwardhan, the cloud platform lead, sees the cause within minutes. "It's not broken. It's the new default, and it's the right one. We just haven't decided how traffic leaves the network." She will decide properly in [Chapter 2](#azs-networking). Every subnet that needs egress gets a NAT Gateway (a managed way out to the internet).
+Ritu, the cloud platform lead, sees the cause within minutes. "It's not broken. It's the new default, and it's the right one. We just haven't decided how traffic leaves the network." She will decide properly in [Chapter 2](#azs-networking). Every subnet that needs egress gets a NAT Gateway (a managed way out to the internet).
 
 ### Wednesday, 15:00: the peering that failed
 
-On Wednesday, Rasika tries to peer (connect) the Shop VNet with the Learn VNet. Then Learn can call the Shop's catalogue API. Azure refuses. Both VNets use `10.0.0.0/16`, the portal's default address space (range of network addresses). The Insights VNet uses it too.
+On Wednesday, Ritu tries to peer (connect) the Shop VNet with the Learn VNet. Then Learn can call the Shop's catalogue API. Azure refuses. Both VNets use `10.0.0.0/16`, the portal's default address space (range of network addresses). The Insights VNet uses it too.
 
 This was the easiest mistake of the week to make and the most expensive to undo. To change an address plan, you must rebuild everything that uses it. No other network decision is like that.
 
-### Thursday, 16:15: Sanika's scan
+### Thursday, 16:15: Shweta's scan
 
-On Thursday, Sanika Barve, the security engineer, runs her first scan from outside. She sends this list, with no greeting:
+On Thursday, Shweta, the security engineer, runs her first scan from outside. She sends this list, with no greeting:
 
 1. RDP (remote desktop) is open to the internet on the storefront VM. SSH (remote command line) is open on four more VMs.
 2. The nightly report VM has no backup.
@@ -145,15 +145,15 @@ On Thursday, Sanika Barve, the security engineer, runs her first scan from outsi
 5. The Learn admin portal is reachable by anyone who guesses its URL.
 6. The one Key Vault (a safe for secrets) was created from an old Bicep sample. It uses access policies, and purge protection is off. The template also fixes a control-plane API version that retires in February 2027.
 
-"None of these is unusual," Sanika says. "They are the default settings. That is the problem."
+"None of these is unusual," Shweta says. "They are the default settings. That is the problem."
 
 ### Friday: what you write on the whiteboard
 
 On Friday you bring the key people into one room:
 
-- Pushpa Hardikar, the founder and CEO;
-- Kaustubh Dhavale, the CTO;
-- Rasika, Mangesh, Sanika, Manasi and Jeevan.
+- Sunita, the founder and CEO;
+- Vikram, the CTO;
+- Ritu, Amit, Shweta, Nisha and Ashok.
 
 You draw HorizonCloud's estate as you understand it after four days. Then you write three lines under it.
 
@@ -161,11 +161,11 @@ You draw HorizonCloud's estate as you understand it after four days. Then you wr
 > 2. **Every production service has a standard.** Before production, the team writes down tier, network, identity, scaling, backup and cost. It uses the same six-point blueprint every time.
 > 3. **Private by default, identities not keys, an owner and a budget on everything.** No anonymous access. No secrets that people can read. No resource without a tag (label) that says who owns it.
 
-Rasika adds a fourth line in the corner: **and a retirement date column.** Several of Mangesh's choices were reasonable defaults two years ago. Today they are on a retirement list.
+Ritu adds a fourth line in the corner: **and a retirement date column.** Several of Amit's choices were reasonable defaults two years ago. Today they are on a retirement list.
 
-Pushpa asks only one question. "I promised investors three products by month 6. Does this slow us down?"
+Sunita asks only one question. "I promised investors three products by month 6. Does this slow us down?"
 
-"It makes month 6 faster," you say. "Today every team learns the same lessons alone. Kaustubh wants a compute standard by the end of this month. The other standards come when the business needs them."
+"It makes month 6 faster," you say. "Today every team learns the same lessons alone. Vikram wants a compute standard by the end of this month. The other standards come when the business needs them."
 
 This is how people will remember the week:
 
@@ -187,7 +187,7 @@ This section explains who HorizonCloud is and why a list of services helps. It a
 
 ### What HorizonCloud is
 
-HorizonCloud is a start-up with an office in Manchester and customers across the UK and the EU. Pushpa has promised investors three products by month 6, all on one shared platform:
+HorizonCloud is a start-up with an office in Manchester and customers across the UK and the EU. Sunita has promised investors three products by month 6, all on one shared platform:
 
 | Product | What it does | What it asks of Azure |
 |---|---|---|
@@ -220,7 +220,7 @@ At HorizonCloud, that freedom caused what you would expect. There are seven prot
 - the settings every production deployment must have;
 - the runner-up, and when to pick it instead.
 
-Rasika will own the catalogue and run it like a product. This track is its text.
+Ritu will own the catalogue and run it like a product. This track is its text.
 
 ### What this track is not
 
@@ -237,13 +237,13 @@ Each person has one fixed role on every page of this track.
 
 | Who | Role | Where they help most | What they care about |
 |---|---|---|---|
-| **Pushpa Hardikar** | Founder and CEO | The month-6 promise to investors; "Will the next sale lose orders?" (Ch 5) | Three products that stay up on sale days, and a bill that grows slower than revenue |
-| **Kaustubh Dhavale** | CTO | Asking for a compute standard by the end of month 2 (Ch 1); the Black Friday rehearsal (Ch 7) | Teams release features instead of struggling with infrastructure |
-| **Rasika Patwardhan** | Cloud platform lead; owns the landing zone and the service standards | The hub-and-spoke network and egress (Ch 2), the catalogue itself (every chapter) | One way to do each thing, written down, enforced by policy |
-| **Mangesh Ingle** | Developer who picked the first service that worked in the portal | The "before" picture in most chapters. Later he is the best reviewer of new standards | Never again being the person whose default setting failed |
-| **Sanika Barve** | Security engineer | Thursday's scan; the insurer's security questionnaire (Ch 6) | No secrets a human can read, no public endpoints without a reason |
-| **Manasi Gore** | Data and AI lead | The Insights assistant, Foundry and the data platform choice (Ch 8) | Models and data platforms that will not be retired while she still needs them |
-| **Jeevan Pawaskar** | FinOps analyst | The first invoice (week 1), the storage bill (Ch 3), the log bill (Ch 7) | Every resource tagged, every steady workload committed, every log on the right plan |
+| **Sunita** | Founder and CEO | The month-6 promise to investors; "Will the next sale lose orders?" (Ch 5) | Three products that stay up on sale days, and a bill that grows slower than revenue |
+| **Vikram** | CTO | Asking for a compute standard by the end of month 2 (Ch 1); the Black Friday rehearsal (Ch 7) | Teams release features instead of struggling with infrastructure |
+| **Ritu** | Cloud platform lead; owns the landing zone and the service standards | The hub-and-spoke network and egress (Ch 2), the catalogue itself (every chapter) | One way to do each thing, written down, enforced by policy |
+| **Amit** | Developer who picked the first service that worked in the portal | The "before" picture in most chapters. Later he is the best reviewer of new standards | Never again being the person whose default setting failed |
+| **Shweta** | Security engineer | Thursday's scan; the insurer's security questionnaire (Ch 6) | No secrets a human can read, no public endpoints without a reason |
+| **Nisha** | Data and AI lead | The Insights assistant, Foundry and the data platform choice (Ch 8) | Models and data platforms that will not be retired while she still needs them |
+| **Ashok** | FinOps analyst | The first invoice (week 1), the storage bill (Ch 3), the log bill (Ch 7) | Every resource tagged, every steady workload committed, every log on the right plan |
 | **You** | HorizonCloud's new principal Azure architect | Every chapter | Decisions that still work on the busiest day of the year |
 
 And the people outside HorizonCloud, all described by role:
@@ -257,7 +257,7 @@ And the people outside HorizonCloud, all described by role:
 | **A large UK insurer's security team** | Sends 140 questions before an enterprise pilot (Ch 6) |
 | **The auditors** | Want Shop invoices kept, unaltered, for years (Ch 3) |
 
-> **Watch out!** Mangesh appears at the start of most chapters, because his first choices are the "before" picture. He is never the bad person in the story. A design review should produce a standard, not a name to blame. If it produces a name, the same failure happens again with a different name.
+> **Watch out!** Amit appears at the start of most chapters, because his first choices are the "before" picture. He is never the bad person in the story. A design review should produce a standard, not a name to blame. If it produces a name, the same failure happens again with a different name.
 
 ## The crisis map
 
@@ -290,7 +290,7 @@ timeline
   Month 11 : The assistant rebuilt on Foundry : Fabric for Insights BI, Databricks for Learn ML
 ```
 
-In week 1, Rasika puts every service Mangesh chose on a simple grid. The two directions are her estimates: how risky the choice is in production, and how hard it is to change. The team fixes the top-left group this month. Each item in the top-right group gets its own project.
+In week 1, Ritu puts every service Amit chose on a simple grid. The two directions are her estimates: how risky the choice is in production, and how hard it is to change. The team fixes the top-left group this month. Each item in the top-right group gets its own project.
 
 ```mermaid
 quadrantChart
@@ -443,34 +443,34 @@ sequenceDiagram
 
 This track makes each decision for every arrow on that diagram once. They are the edge, the compute plan, the database tier and the message broker. They are also the way out to the internet and the identity.
 
-### Mangesh's experience, as he'd score it
+### Amit's experience, as he'd score it
 
-Mangesh kept notes when he released his first prototypes. He did it again in month 10, when he released Learn's certificate service using the new standards. His scores go from 1 (very bad) to 5 (very good):
+Amit kept notes when he released his first prototypes. He did it again in month 10, when he released Learn's certificate service using the new standards. His scores go from 1 (very bad) to 5 (very good):
 
 ```mermaid
 journey
   title Shipping a new service, month 1 vs month 10
   section Month 1, no standards
-    Pick a service in the portal: 5: Mangesh
-    Guess the tier: 3: Mangesh
-    Paste the connection string: 4: Mangesh
-    First busy day on the new service: 1: Mangesh
-    Security scan afterwards: 1: Mangesh, Sanika
+    Pick a service in the portal: 5: Amit
+    Guess the tier: 3: Amit
+    Paste the connection string: 4: Amit
+    First busy day on the new service: 1: Amit
+    Security scan afterwards: 1: Amit, Shweta
   section Month 10, with the catalogue
-    Find the scenario in the chooser: 4: Mangesh
-    Copy the Bicep from the chapter: 4: Mangesh, Rasika
-    Managed identity, no secrets: 5: Mangesh, Sanika
-    Cost tag and budget by default: 4: Mangesh, Jeevan
-    First busy day on the new service: 5: Mangesh
+    Find the scenario in the chooser: 4: Amit
+    Copy the Bicep from the chapter: 4: Amit, Ritu
+    Managed identity, no secrets: 5: Amit, Shweta
+    Cost tag and budget by default: 4: Amit, Ashok
+    First busy day on the new service: 5: Amit
 ```
 
-> **Aha!** With the catalogue, Mangesh's first five minutes were a little slower. His first busy day was much calmer. Every platform standard makes this trade. If a standard makes the first five minutes *much* slower, people avoid it. So keep the Bicep code easy to copy and paste.
+> **Aha!** With the catalogue, Amit's first five minutes were a little slower. His first busy day was much calmer. Every platform standard makes this trade. If a standard makes the first five minutes *much* slower, people avoid it. So keep the Bicep code easy to copy and paste.
 
 ## The Master Azure Services Quick-Lookup Matrix
 
 This is the one-row-per-service catalogue. Use it to check what a service is for and what catches people out.
 
-This is the catalogue that Rasika keeps on the platform team's wiki. It has every service in the eight chapters, one row each. One row tells you:
+This is the catalogue that Ritu keeps on the platform team's wiki. It has every service in the eight chapters, one row each. One row tells you:
 
 - what the service is for;
 - where to start;
@@ -670,7 +670,7 @@ Some services and tiers have end dates. Check this list before you choose one.
 > [!IMPORTANT]
 > A retirement date can change which service or tier you should pick today.
 
-Rasika's fourth whiteboard line became its own page. It lists retirements and end dates that change which service or tier you should pick in December 2026. The dates are from Microsoft Learn and Azure Updates, checked in early December 2026.
+Ritu's fourth whiteboard line became its own page. It lists retirements and end dates that change which service or tier you should pick in December 2026. The dates are from Microsoft Learn and Azure Updates, checked in early December 2026.
 
 | Date | What changes | What to do instead | Ch |
 |---|---|---|---|
@@ -734,7 +734,7 @@ Not every service on the old list is retiring. People often think these two are:
 
 Every service section in this track has the same six parts. Once you know them, you can jump to the one you need.
 
-Rasika's second rule was "every production service has a standard". This is the shape of that standard. Every service section in every chapter uses the same six headings, in the same order. So you can go straight to the part you need.
+Ritu's second rule was "every production service has a standard". This is the shape of that standard. Every service section in every chapter uses the same six headings, in the same order. So you can go straight to the part you need.
 
 ```mermaid
 flowchart LR
@@ -759,7 +759,7 @@ flowchart LR
 
 Each chapter ends with a decision table for its services, a short production checklist, key points and sources from Microsoft Learn.
 
-Step 3 changes HorizonCloud the most. Most of Mangesh's services were not wrong. They only missed step 3. Every production checklist must have these five rows. Each row has an example from HorizonCloud's first year that shows why it matters:
+Step 3 changes HorizonCloud the most. Most of Amit's services were not wrong. They only missed step 3. Every production checklist must have these five rows. Each row has an example from HorizonCloud's first year that shows why it matters:
 
 | Checklist row | The question | HorizonCloud example |
 |---|---|---|
@@ -771,7 +771,7 @@ Step 3 changes HorizonCloud the most. Most of Mangesh's services were not wrong.
 
 ### How a service earns a standard
 
-A service does not become "standard" because someone used it once. Rasika moves every service through the same life cycle. The catalogue shows the state of each service:
+A service does not become "standard" because someone used it once. Ritu moves every service through the same life cycle. The catalogue shows the state of each service:
 
 ```mermaid
 stateDiagram-v2
@@ -787,7 +787,7 @@ stateDiagram-v2
   Retired --> [*]
 ```
 
-The **Watch** state puts Rasika's fourth line into practice. Microsoft announced that Azure Cache for Redis will retire. On the same day, every Redis instance at HorizonCloud moved to Watch. The catalogue linked to the Azure Managed Redis standard as the replacement.
+The **Watch** state puts Ritu's fourth line into practice. Microsoft announced that Azure Cache for Redis will retire. On the same day, every Redis instance at HorizonCloud moved to Watch. The catalogue linked to the Azure Managed Redis standard as the replacement.
 
 > **Try this yourself:** Open Azure Advisor for one subscription you own. Look for its service retirement recommendations (the exact page name changes, so check the current portal). Count the resources that are on a retirement list. Most teams find at least one they did not know about.
 
@@ -810,7 +810,7 @@ A catalogue only works if you can find what is running. HorizonCloud's naming st
 
 > **Watch out!** Some resource types have stricter naming rules than the pattern. Storage account names allow only lowercase letters and numbers, so the `st-horizon` prefix loses its hyphen. Key Vault names have a short maximum length (24 characters at the time of writing), so a long product or environment name needs an agreed abbreviation. Check the current naming rules for each resource type before you publish a pattern.
 
-Every resource also has four tags: `product`, `env`, `owner` and `costCentre`. A policy at the management group (a level above subscriptions) refuses resource groups without them. It also copies the tags onto resources. So Jeevan gets a report and does not have to search for owners.
+Every resource also has four tags: `product`, `env`, `owner` and `costCentre`. A policy at the management group (a level above subscriptions) refuses resource groups without them. It also copies the tags onto resources. So Ashok gets a report and does not have to search for owners.
 
 This is how the parts relate:
 
@@ -998,7 +998,7 @@ flowchart TB
 | 7 | Chapters 5 and 6 | Service Bus vs Event Grid vs Event Hubs; managed identity end to end |
 | 8 | Tier 2 bank | Three minutes per answer, trade-offs first |
 | 9 | Chapters 7 and 8 | Log Analytics table plans; Content Understanding vs Document Intelligence |
-| 10 | Tier 3 bank | One full scenario: HorizonCloud's Black Friday architecture, as if presenting to Pushpa |
+| 10 | Tier 3 bank | One full scenario: HorizonCloud's Black Friday architecture, as if presenting to Sunita |
 
 ## Vocabulary
 
@@ -1047,7 +1047,7 @@ You do not need to know every service. You need to know which question decides b
 
 HorizonCloud also does not get everything right after week 1:
 
-- Mangesh tries to put a VM's OS disk on Premium SSD v2, and the portal refuses.
+- Amit tries to put a VM's OS disk on Premium SSD v2, and the portal refuses.
 - Fulfilment (packing and sending orders) goes through an Event Grid topic. After a long weekend, orders are lost.
 - A careful clean-up turns on every diagnostic setting at once. The log bill grows many times over.
 
@@ -1062,7 +1062,7 @@ You do not need to memorise sixty services. The goal is to look at any design an
 - What happens at ten times the load?
 - Is it on a retirement list?
 
-Back to week 1. There is an idle GPU, a storefront on a VM and seven prototypes in seven places. Let's start where Kaustubh asked: a compute standard by the end of the month.
+Back to week 1. There is an idle GPU, a storefront on a VM and seven prototypes in seven places. Let's start where Vikram asked: a compute standard by the end of the month.
 
 **Next:** [Chapter 1 · Choosing and configuring Azure compute](#azs-compute), or jump to [the chooser](#azs-chooser) if you have a decision to make today.
 

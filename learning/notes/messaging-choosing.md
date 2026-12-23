@@ -57,22 +57,22 @@ QuickCart now runs more brokers than it wants. Someone has to decide what stays.
 
 ### Monday, 07:30 — the slide nobody wanted
 
-It is nine weeks before Black Friday in year 3. QuickCart's board meeting reaches slide 14. The coffee is still hot, the projector fan is the loudest sound, and three product logos stand side by side on the screen. **Hema Wadhwa**, the CFO, gave the slide the title "Messaging: why three?"
+It is nine weeks before Black Friday in year 3. QuickCart's board meeting reaches slide 14. The coffee is still hot, the projector fan is the loudest sound, and three product logos stand side by side on the screen. **Seema**, the CFO, gave the slide the title "Messaging: why three?"
 
 | Line item | Monthly | Owner |
 |---|---|---|
 | Azure Service Bus Premium, two regions | rising | Checkout and Payments |
-| Azure Event Hubs, Meghna's clickstream and order-event stream | rising | Data |
-| RabbitMQ on AKS, inherited with NorthStar | rising | Jayant (alone) |
+| Azure Event Hubs, Nisha's clickstream and order-event stream | rising | Data |
+| RabbitMQ on AKS, inherited with NorthStar | rising | Arjun (alone) |
 | On-call rotations that page for messaging | **three** | three teams |
 
-"Three brokers," Hema said. "Three bills, three sets of skills, three pagers (on-call alerts). We are a shop, not a messaging company."
+"Three brokers," Seema said. "Three bills, three sets of skills, three pagers (on-call alerts). We are a shop, not a messaging company."
 
-**Vinod Lal**, the newest board member, had an answer ready. "Netflix runs on Kafka. LinkedIn invented it. Why not use Kafka for everything and switch off the other two?"
+**Ashok**, the newest board member, had an answer ready. "Netflix runs on Kafka. LinkedIn invented it. Why not use Kafka for everything and switch off the other two?"
 
-"Or only Azure," Hema said. "We are on Azure. Use the Azure one."
+"Or only Azure," Seema said. "We are on Azure. Use the Azure one."
 
-Everyone looked at Naina. She looked at you.
+Everyone looked at Meera. She looked at you.
 
 "You have three weeks," she said. "Black Friday this year is **100,000 events a second for four hours**, about twelve times a normal Tuesday. I want one recommendation. I want to know what it costs, including people. And I want to know **what we give up**, in writing, because every choice gives something up."
 
@@ -82,12 +82,12 @@ You did not start from zero. Every chapter until now had taught a painful lesson
 
 | What happened | What it says about choosing |
 |---|---|
-| Meghna's team needed to **replay seven days** of order events to build recommendations again, but Service Bus had deleted them when they were completed ([Chapter 5](#messaging-kafka)) | Anything that may be **read again** cannot live only in a queue |
+| Nisha's team needed to **replay seven days** of order events to build recommendations again, but Service Bus had deleted them when they were completed ([Chapter 5](#messaging-kafka)) | Anything that may be **read again** cannot live only in a queue |
 | Expired locks made Service Bus process invoices three or four times ([Chapter 4](#messaging-service-bus)) | Every broker has its own typical failure, and the team must know it |
 | NorthStar's RabbitMQ blocked every publisher because a telemetry queue grew to 12 million messages ([Chapter 6](#messaging-rabbitmq)) | A **queue is not an archive**, and shared systems spread one team's mistake to everyone |
 | An early test version created PDFs through Kafka and hit rebalance loops | A **log is a bad job queue** |
 
-"So Vinod is right that three is too many," Tarun said, "and wrong that one is the answer?"
+"So Ashok is right that three is too many," Amit said, "and wrong that one is the answer?"
 
 "Maybe," you said. "Let us not guess. Let us do it properly."
 
@@ -275,7 +275,7 @@ Three habits keep leaving affordable. All are cheap at the start and expensive t
 
 **Special cases:**
 
-- **The one-person setup.** Jayant knows NorthStar's RabbitMQ better than anyone, and he is the only one. A broker that only one person can run counts as "nobody can run it" in the week of his holiday.
+- **The one-person setup.** Arjun knows NorthStar's RabbitMQ better than anyone, and he is the only one. A broker that only one person can run counts as "nobody can run it" in the week of his holiday.
 - **Skills that you can hire.** In some job markets, Kafka engineers are easy to find and RabbitMQ experts are rare, or the opposite. Hiring is part of "your team".
 
 ### Reasons that are not reasons
@@ -441,7 +441,7 @@ Find the row that matches what you are building, and **read the "why" column**. 
 
 ### One problem, three ways
 
-**The requirement.** Ishita places order `QC-20417`. Five things must happen: capture payment, reserve stock, allocate (assign) a shipment, tell her, and record the event for analytics. Payment steps of one order must run in sequence.
+**The requirement.** Geeta places order `QC-20417`. Five things must happen: capture payment, reserve stock, allocate (assign) a shipment, tell her, and record the event for analytics. Payment steps of one order must run in sequence.
 
 Failed payments retry three times with waits, then go to a person. Analytics must survive a bug and must be able to be processed again.
 
@@ -508,7 +508,7 @@ You used the first week for requirements, because **choosing priorities is the w
 | 9 | Disaster recovery | P1 | **RTO** (time to recover) 15 min, **RPO** (data you may lose) 60 s for order data |
 | 10 | Stock consistency | P1 | Selling more than we have < 0.1% of units, always able to check and correct |
 | 11 | Delay for less urgent work | P2 | Shipping and notifications within 5 minutes |
-| 12 | Cost | P2 | Inside the budget that Hema sets, people included |
+| 12 | Cost | P2 | Inside the budget that Seema sets, people included |
 
 **Three requirements decide most of it:**
 - **#1 and #2 together** rule out any "send and forget" design. They force the **transactional outbox** ([Chapter 3](#messaging-outbox)) plus **idempotent consumers** ([Chapter 2](#messaging-delivery)). No broker setting does this alone, and that is the most important finding of the whole review.
@@ -652,7 +652,7 @@ Each option gets 1–5 points for each requirement. **A good score in one place 
 
 > **Boundary check:** A difference of one point between A and B means nothing. Change one judgement, for example Kafka's multi-region from 4 to 3, and the "winner" changes. A scorecard makes the reasons visible so people can argue about them. It does not give a number that you must obey. When the totals are this close, the decision depends on things the table cannot measure: the team, the cost of leaving and what you give up.
 
-> **Mini-challenge:** Vinod reads the scorecard and says, "A wins, 64 to 63. Done." What do you say?
+> **Mini-challenge:** Ashok reads the scorecard and says, "A wins, 64 to 63. Done." What do you say?
 >
 > <details><summary>Answer</summary>
 >
@@ -690,7 +690,7 @@ flowchart TB
 ```
 
 **For QuickCart:**
-- **The log is Event Hubs**, with its Kafka address where teams want Kafka clients. Meghna's team already runs it, it scores 5 on operations, and Capture keeps the 7-year history without a Connect cluster. If QuickCart ever needs full Kafka (Streams, Connect, CDC that uses compaction a lot), the managed next step is Confluent Cloud on Azure, not a self-hosted cluster.
+- **The log is Event Hubs**, with its Kafka address where teams want Kafka clients. Nisha's team already runs it, it scores 5 on operations, and Capture keeps the 7-year history without a Connect cluster. If QuickCart ever needs full Kafka (Streams, Connect, CDC that uses compaction a lot), the managed next step is Confluent Cloud on Azure, not a self-hosted cluster.
 - **The queue is Service Bus Premium** for every command that has an owner, retries or a time limit.
 - **RabbitMQ stays only until NorthStar's command traffic moves** to Service Bus after Black Friday ([Chapter 10](#messaging-schemas) tells that story). Nothing new goes onto it. So the answer to the board is **from three to two, on purpose**.
 
@@ -728,7 +728,7 @@ Tested with real QuickCart messages:
 
 | Good hybrid | Bad hybrid |
 |---|---|
-| One written rule that anyone can use | "Ask Jayant, he knows which one" |
+| One written rule that anyone can use | "Ask Arjun, he knows which one" |
 | The bridge has an owner and tests | The bridge is a script written by a contractor |
 | Both brokers monitored to the same level | One has dashboards, the other has only hope |
 | A new message type has a clear home | Every new message type needs a meeting |
@@ -759,7 +759,7 @@ The two SLOs (service level objectives, targets) with zero budget are **business
 
 ### The honest cost method
 
-Hema's real question was about money, so you gave her a **method**, not only a number:
+Seema's real question was about money, so you gave her a **method**, not only a number:
 
 > **Monthly cost = infrastructure + (people × loaded annual cost ÷ 12) + data transfer + storage growth**
 
@@ -1037,7 +1037,7 @@ If your answers give **both** a log and a queue for different messages, you need
 
 ### The decision record
 
-You ended the review with one page. It went into the code repo and into Hema's board papers:
+You ended the review with one page. It went into the code repo and into Seema's board papers:
 
 | Question | QuickCart's answer |
 |---|---|
@@ -1057,11 +1057,11 @@ You ended the review with one page. It went into the code repo and into Hema's b
 
 > **Aha!** If the **"we gave up"** row is empty, the analysis is not finished. Every option costs something. A record that says otherwise has not been thought through.
 
-Hema read it twice. "So we go from three to two, and we do not have to run either of the two."
+Seema read it twice. "So we go from three to two, and we do not have to run either of the two."
 
-"And we can tell you exactly what we gave up," Naina said.
+"And we can tell you exactly what we gave up," Meera said.
 
-Vinod had one more question. "And if we need Kafka later?"
+Ashok had one more question. "And if we need Kafka later?"
 
 "The log side already speaks Kafka's protocol," you said, "and the boundary rule tells us which messages move. It is in the record, under 'revisit if'."
 
@@ -1138,7 +1138,7 @@ They moved it to a Service Bus queue in two days, with retries and dead-letterin
 
 Before the review, QuickCart already had a "mixed design": three brokers, no written boundary, and a bridge from RabbitMQ to Service Bus. A contractor wrote the bridge as a small console app on one VM.
 
-When the VM was patched and restarted, the bridge did not start again, and shipment confirmations stopped for four hours. Nobody owned it, nobody monitored it, and only Jayant knew which messages went where. **On an architecture diagram, a good mixed design and a bad one look the same.** The difference is a written rule, an owner and tests.
+When the VM was patched and restarted, the bridge did not start again, and shipment confirmations stopped for four hours. Nobody owned it, nobody monitored it, and only Arjun knew which messages went where. **On an architecture diagram, a good mixed design and a bad one look the same.** The difference is a written rule, an owner and tests.
 
 ---
 

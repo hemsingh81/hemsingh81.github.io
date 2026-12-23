@@ -75,38 +75,38 @@ We begin on a staircase that smells of rubber and chain oil.
 
 On the wall hangs **the Atlas**, a paper book as tall as a child. After each client, the team adds one page: the shape, who it fits, and what it costs. Today it's new, and every page is empty. Beside it stands a large glass jar with a paper label: *IT DEPENDS. ₹1.*
 
-A woman comes in with a cloth bag full of folders. Yashoda Nair is the chief librarian of Pustak Setu, 62 city libraries with one website. She has come on a Monday because on Mondays the libraries are closed.
+A woman comes in with a cloth bag full of folders. Mary is the chief librarian of Pustak Setu, 62 city libraries with one website. She has come on a Monday because on Mondays the libraries are closed.
 
 "We need a new system," she says. "It must be fast, secure and scalable."
 
 Six people look at her in six different ways.
 
-- **Gargi Vishwakarma**, the founder, takes a flat carpenter's pencil from behind her ear. "What happened last week that made you climb our stairs?"
-- **Nachiket Pathak**, the junior architect, has already drawn nine boxes. Each Monday he falls in love with a new architecture. "Scalable! Then it's microservices!"
-- **Dhananjay Rao**, who looks after speed and cost, writes a price on each of the nine boxes.
-- **Tukaram Shinde**, who runs deliveries and operations, looks up from an old radio. "Who wakes up when this box breaks? And this one?"
-- **Lopamudra Basu**, the data architect, opens a packet of name tags. "Who owns the list of holidays?"
-- **Maitreyi Joshi**, who looks after quality and security, asks the shortest question. "Fast. How will we know?"
+- **Sunita**, the founder, takes a flat carpenter's pencil from behind her ear. "What happened last week that made you climb our stairs?"
+- **Rohan**, the junior architect, has already drawn nine boxes. Each Monday he falls in love with a new architecture. "Scalable! Then it's microservices!"
+- **Manoj**, who looks after speed and cost, writes a price on each of the nine boxes.
+- **Suresh**, who runs deliveries and operations, looks up from an old radio. "Who wakes up when this box breaks? And this one?"
+- **Nisha**, the data architect, opens a packet of name tags. "Who owns the list of holidays?"
+- **Shweta**, who looks after quality and security, asks the shortest question. "Fast. How will we know?"
 
-Yashoda looks from one to the other. "The last supplier only asked where to send the bill."
+Mary looks from one to the other. "The last supplier only asked where to send the bill."
 
 "How big should it be?" she asks then.
 
-"Well," says Nachiket, "it depends."
+"Well," says Rohan, "it depends."
 
-The room goes quiet. Tukaram pushes the jar across the table. *Clink.*
+The room goes quiet. Suresh pushes the jar across the table. *Clink.*
 
-"That's our only house rule," Gargi explains. "You may say 'it depends'. But if you stop there, it costs one rupee. Finish the sentence and it's free."
+"That's our only house rule," Sunita explains. "You may say 'it depends'. But if you stop there, it costs one rupee. Finish the sentence and it's free."
 
-"It depends on how many people come at the same time," says Nachiket quickly. "If it's thousands, we need many servers. If it's a few, one is enough."
+"It depends on how many people come at the same time," says Rohan quickly. "If it's thousands, we need many servers. If it's a few, one is enough."
 
 "Good. That would've been free."
 
-Yashoda laughs for the first time. Then she takes something out of the bag: a clock made of cardboard, with two paper hands and the words *We open again at...*
+Mary laughs for the first time. Then she takes something out of the bag: a clock made of cardboard, with two paper hands and the words *We open again at...*
 
 "Each library has one of these on the door," she says. "It's from 1987. When our hours change, somebody turns the hands. That takes five seconds. On the website, the same change takes three weeks."
 
-"Three weeks," repeats Tukaram slowly.
+"Three weeks," repeats Suresh slowly.
 
 "The city has moved this week's holiday from Thursday to Friday. They told us on 4 March. I asked for the change on the same day." She looks at the calendar on the wall. "It'll be ready on the 25th."
 
@@ -124,7 +124,7 @@ These are the numbers from her folders.
 | Running cost | ₹4,60,000 a month, illustrative |
 | The library's own developers | 2 |
 
-Maitreyi has listened for ten minutes. Now she turns four wishes into first drafts. The last column is a guess until Yashoda agrees.
+Shweta has listened for ten minutes. Now she turns four wishes into first drafts. The last column is a guess until Mary agrees.
 
 | When... | The system must... | Measured by... |
 |---|---|---|
@@ -185,10 +185,10 @@ Here the "request" is one wish. Let's follow the word "scalable" from the door t
 
 ```mermaid
 sequenceDiagram
-  participant Y as Yashoda
-  participant M as Maitreyi
-  participant D as Dhananjay
-  participant G as Gargi
+  participant Y as Mary
+  participant M as Shweta
+  participant D as Manoj
+  participant G as Sunita
   Y->>M: It must be scalable
   M->>Y: What grows, and how much?
   Y->>M: Exam month, maybe five times more people
@@ -253,11 +253,11 @@ It answered the question on the paper.
 
 ### What happened
 
-Yashoda sent an email to all 62 libraries. She couldn't put a note on the website, because a note is also a release.
+Mary sent an email to all 62 libraries. She couldn't put a note on the website, because a note is also a release.
 
 | Time | What happened |
 |---|---|
-| Wed 4 March | The city moves the holiday. Yashoda opens a ticket |
+| Wed 4 March | The city moves the holiday. Mary opens a ticket |
 | Mon 16 March | Day 12. The ticket says: *waiting for the test environment* |
 | Thu 19 March, 10:00 | All 62 libraries are open. The website says that they're closed |
 | Thu 19 March, 20:00 | 41 visitors in the whole city. A normal Thursday has about 5,000 |
@@ -266,7 +266,7 @@ Yashoda sent an email to all 62 libraries. She couldn't put a note on the websit
 | Fri 20 March, 18:00 | 412 people have stood in front of a closed library |
 | Wed 25 March | The change is live. It's perfect. It's five days late |
 
-At the main library, a boy and his grandfather had taken two buses to return three books. Yashoda sat down on the steps with them, and wrote the return on the back of a bus ticket.
+At the main library, a boy and his grandfather had taken two buses to return three books. Mary sat down on the steps with them, and wrote the return on the back of a bus ticket.
 
 On the door behind her hung the cardboard clock. It was right.
 
@@ -277,22 +277,22 @@ There's no war room at a library that's closed. So they used a chat, and the ste
 ```plaintext
 #hours-problem                                            Friday
 
-yashoda.nair   10:22  door 1: 14 people. door 2: 9. it has started
-tukaram.s      10:23  is the website broken?
+mary           10:22  door 1: 14 people. door 2: 9. it has started
+suresh         10:23  is the website broken?
 support-desk   10:24  no. all 14 services are green
-yashoda.nair   10:25  green. there is a line of people at my locked door
-maitreyi.j     10:26  what does green measure?
+mary           10:25  green. there is a line of people at my locked door
+shweta         10:26  what does green measure?
 support-desk   10:26  that the servers answer
-maitreyi.j     10:27  they do. they answer wrongly, very quickly
-nachiket.p     10:29  can we just change it in the database?
-lopamudra.b    10:30  which one? I count four places that know the hours
-nachiket.p     10:31  four?
-lopamudra.b    10:31  site, booking, reminders, search. no name tag on any
-dhananjay.r    10:33  2,100 pages in the last hour. it was built for 2.4 million
-yashoda.nair   10:36  a man asks if we moved the holiday to annoy him
-gargi.v        10:38  what did we ask this system to be good at?
-yashoda.nair   10:39  fast, secure and scalable
-gargi.v        10:40  and it is
+shweta         10:27  they do. they answer wrongly, very quickly
+rohan          10:29  can we just change it in the database?
+nisha          10:30  which one? I count four places that know the hours
+rohan          10:31  four?
+nisha          10:31  site, booking, reminders, search. no name tag on any
+manoj          10:33  2,100 pages in the last hour. it was built for 2.4 million
+mary           10:36  a man asks if we moved the holiday to annoy him
+sunita         10:38  what did we ask this system to be good at?
+mary           10:39  fast, secure and scalable
+sunita         10:40  and it is
 ```
 
 ### You decide
@@ -317,11 +317,11 @@ Choose first, then open the box.
 
 ## 4 · Finding the cause
 
-On Saturday the team reads everything: the ticket, the contract, a year of requests. Dhananjay brings a calculator. Nachiket brings samosas and an apology to the jar.
+On Saturday the team reads everything: the ticket, the contract, a year of requests. Manoj brings a calculator. Rohan brings samosas and an apology to the jar.
 
 ### Step 1 · Follow one small change
 
-Tukaram takes the holiday ticket and asks one question again and again: "And then what did it wait for?"
+Suresh takes the holiday ticket and asks one question again and again: "And then what did it wait for?"
 
 | Part of the journey | Days | Hands-on work |
 |---|---|---|
@@ -337,7 +337,7 @@ So 21 days contain 11 hours of work. The rest is waiting. And somebody really di
 
 ### Step 2 · Count what people ask for
 
-Next, Lopamudra counts all change requests of the last year.
+Next, Nisha counts all change requests of the last year.
 
 ```sql
 SELECT kind, count(*) AS requests
@@ -362,7 +362,7 @@ xychart-beta
 
 ### Step 3 · Do the sum that nobody did
 
-Dhananjay needs four lines.
+Manoj needs four lines.
 
 ```plaintext
 Today:     900 people x 12 pages            =     10,800 pages a day
@@ -373,11 +373,11 @@ Contract:  1,000,000 people x 12 pages      = 12,000,000 pages a day
 
 The system is built for about 1,100 times its real traffic. Exam month brings five times more people. That's 3 pages a second.
 
-"My radio could do that," says Tukaram. The radio doesn't work yet.
+"My radio could do that," says Suresh. The radio doesn't work yet.
 
 ### Step 4 · Read the contract with a coloured pen
 
-Maitreyi marks words in the old contract. "Scalable" appears 14 times, "secure" 11 times and "fast" 9 times. "Easy to change" appears zero times.
+Shweta marks words in the old contract. "Scalable" appears 14 times, "secure" 11 times and "fast" 9 times. "Easy to change" appears zero times.
 
 Then she looks for numbers that belong to a wish. She finds one: a million users. Beside it, somebody has written in small letters, *population of city, to be checked.*
 
@@ -385,7 +385,7 @@ Then she looks for numbers that belong to a wish. She finds one: a million users
 
 Nearly everyone believes this one. The bill was high, the change was late, and the supplier isn't in the room.
 
-So Maitreyi looks at the work itself. There are 2,300 automatic tests, and all of them pass. The site was down for 31 minutes in the whole year, which keeps the 99.99% promise. The code is tidy. The load test really reaches one million.
+So Shweta looks at the work itself. There are 2,300 automatic tests, and all of them pass. The site was down for 31 minutes in the whole year, which keeps the 99.99% promise. The code is tidy. The load test really reaches one million.
 
 Then she checks the last 40 changes. Only one caused a fault. **Ruled out.** Careful people built exactly what the paper asked for. That's the uncomfortable part.
 
@@ -425,7 +425,7 @@ The first four parts change how the library decides. The last three change the s
 
 **1. Turn wishes into scenarios.**
 
-Eight people meet for half a day: Yashoda, two librarians, a student, the two developers, Tukaram and Maitreyi. They write 23 wishes on cards. Maitreyi asks "how will we know?" 23 times. Some cards say the same thing in other words, so nine scenarios remain.
+Eight people meet for half a day: Mary, two librarians, a student, the two developers, Suresh and Shweta. They write 23 wishes on cards. Shweta asks "how will we know?" 23 times. Some cards say the same thing in other words, so nine scenarios remain.
 
 **2. Rank them in a utility tree.**
 
@@ -470,7 +470,7 @@ Each step down the table cuts the allowed time by half or much more. The cost us
 
 There's also a trap. If a page needs 14 services in a row, and each one fails on its own 0.1% of the time, the page works 0.999^14 = 98.6% of the time. More parts can mean *less* uptime.
 
-Yashoda chooses 99.5%, counted only while the libraries are open. That's 60 × 52 = 3,120 hours, so about 16 hours a year may fail. "At three in the morning, nobody may enter our reading room anyway," she says.
+Mary chooses 99.5%, counted only while the libraries are open. That's 60 × 52 = 3,120 hours, so about 16 hours a year may fail. "At three in the morning, nobody may enter our reading room anyway," she says.
 
 **4. Compare three designs, and look for trouble.**
 
@@ -550,9 +550,9 @@ print(hours_for("main", date(2026, 3, 20), moved))    # None
 
 An **ADR** is one or two pages about one decision: the situation, the choice, and what follows, good and bad. You'll find this one in [the project section](#h-use-it-in-your-own-project).
 
-> **Wait, why this?** Nachiket asks: *"What if they really get a million users one day? Then we must build it all again."*
+> **Wait, why this?** Rohan asks: *"What if they really get a million users one day? Then we must build it all again."*
 >
-> **Reasons and costs** (Dhananjay, pencil on paper):
+> **Reasons and costs** (Manoj, pencil on paper):
 > - **We'd see it coming.** From 3 to 667 pages a second is a long road. An alarm at 30 should warn us in time.
 > - **Waiting is free, building isn't.** The unused size cost about ₹4 lakh each month, and 21 days for each change.
 > - **One tidy application can be copied.** Several copies behind a load balancer go a long way before you need a new shape.
@@ -621,7 +621,7 @@ Here, nobody can give one number. So write the scenario with a range: "When play
 
 So waiting is allowed, and losing isn't. The team keeps saved games in a store that grows easily, and puts a simple waiting page in front of the rest.
 
-Most other choices are two-way doors, so they take them in minutes. What to watch: the cost at the top of the range. Dhananjay would ask for one more scenario, "When half a million people come, we spend no more than X a day."
+Most other choices are two-way doors, so they take them in minutes. What to watch: the cost at the top of the range. Manoj would ask for one more scenario, "When half a million people come, we spend no more than X a day."
 
 ### Scenario 3 · Factory: labels on a biscuit line
 
@@ -655,15 +655,15 @@ What to watch: the cheapest answer may not be technical. If the city moves the d
 
 ## 7 · A new page in the Atlas
 
-It's the last Monday of September. The libraries are closed, and Yashoda is on the stairs again.
+It's the last Monday of September. The libraries are closed, and Mary is on the stairs again.
 
 This time she has brought no folders. She has a paper bag of sweets, and the cardboard clock.
 
 "The city moved another holiday," she says. "On Saturday evening. I was at a wedding." She takes out her phone and shows how she did it, between the soup and the rice. "Nine minutes. Six of them were for finding my glasses."
 
-Gargi opens the Atlas at the first page. Everybody expects her to draw boxes. Instead, she draws a clock with two paper hands.
+Sunita opens the Atlas at the first page. Everybody expects her to draw boxes. Instead, she draws a clock with two paper hands.
 
-"No shape?" asks Nachiket.
+"No shape?" asks Rohan.
 
 "This page comes before the shapes. What do we write?"
 
@@ -673,7 +673,7 @@ They write it together:
 >
 > *Costs: half a day, and the courage to say which wish is last.*
 
-"One thing I still don't understand," says Nachiket. "What if the client asks how big it should be?"
+"One thing I still don't understand," says Rohan. "What if the client asks how big it should be?"
 
 Six heads turn. He looks at the jar. You can see him thinking.
 
@@ -681,7 +681,7 @@ Six heads turn. He looks at the jar. You can see him thinking.
 
 Nobody pushes the jar. It holds four rupees, and all four are his. He's prouder of the rupee that he kept.
 
-Yashoda leaves the cardboard clock on the shelf beside the jar. *We open again at...* The hands point to ten.
+Mary leaves the cardboard clock on the shelf beside the jar. *We open again at...* The hands point to ten.
 
 Then there's a strange noise on the stairs. A long paper tube is trying to come round the corner. Behind it, somewhere, there's a man.
 
@@ -727,7 +727,7 @@ Here's the ADR of the library, ready to copy.
 ```markdown
 # ADR-0001: One application with one database for the library site
 
-Status: accepted, 14 April 2026. Decided by: Yashoda Nair, with the two developers
+Status: accepted, 14 April 2026. Decided by: Mary, with the two developers
 
 ## Context
 62 libraries, 900 people a day, 3 pages a second in exam month.
@@ -901,7 +901,7 @@ The button is a two-way door. One person decides today, and you look at the resu
 - **Go deeper on this site:**
   - [ADRs and RFCs](#ea-adr-rfc), with full examples and the life of a decision.
   - [Service levels and error budgets](#sre-slos), for measuring a promise in a running system.
-  - [Numbers every architect needs](#sd-numbers), for sums like Dhananjay's.
+  - [Numbers every architect needs](#sd-numbers), for sums like Manoj's.
   - [The architecture review checklist](#ea-templates/h-21-architecture-review-checklist), ready to copy.
 - **Talk about it with your team:**
   - Which change do our users ask for most often, and how long does it take?

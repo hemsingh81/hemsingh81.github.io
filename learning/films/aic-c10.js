@@ -30,7 +30,7 @@
           ${d.g("open", 392, 112, `<rect x="-130" y="-92" width="260" height="176" rx="8" fill="#fffdf6" stroke="#3b6ea5" stroke-width="6"/><path d="M-104 -62h208M-104 -38h208M-104 -14h208M-104 10h196" stroke="#7b8a9c" stroke-width="5" stroke-linecap="round"/><path d="M-104 34h208" stroke="#7b8a9c" stroke-width="5" stroke-linecap="round"/>${d.g("easy", 0, 64, d.text(0, 0, "Shall I explain it easier?", { size: 19, w: 700, fill: "#1f55a8" }), { c: "h" })}`, { c: "h" })}
           ${tablet(d, "saarthi", 564, 268, 0.85, "h")}${d.bubble("only", 510, 142, "Only hints!", { fill: "#e1ecfb" })}`,
         lines: [
-          { say: "Shivani is a principal. Her students have a homework tutor, and it should only give hints.", gap: 0.4, do: (s) => { s.cam(330, 230, 1.12); s.show("saarthi", "only"); } },
+          { say: "Jennifer is a principal. Her students have a homework tutor, and it should only give hints.", gap: 0.4, do: (s) => { s.cam(330, 230, 1.12); s.show("saarthi", "only"); } },
           { by: "shivani", say: "Thirty-eight of forty-two students wrote the same perfect answer. Look at the last line!", cap: "38 of 42 students wrote the same perfect answer. Look at the last line!", gap: 0.5, do: (s) => { s.hide("only"); s.show("open"); s.cam(348, 190, 1.1); } },
           { by: "saarthi", say: "Would you like me to explain this in an easier way?", gap: 0.8, do: (s) => { s.show("easy"); s.cam(360, 190, 1.2); } },
           { by: "shivani", say: "They even copied its good manners.", gap: 0.8, do: (s) => { s.hide("open"); s.show("more"); s.cam(260, 230, 1.35); } },
@@ -84,7 +84,7 @@
           ${d.g("soft", 0, 0, `<rect width="640" height="400" fill="#eadfc9" opacity=".94"/>`, { c: "h" })}${scaleSet(d, "tilt", 40)}
           ${d.rule("A sentence is a request.", "A guard stands outside the model.")}`,
         lines: [
-          { say: "Madhavan draws every place where trouble can come in. He finds seven doors.", gap: 0.5, do: (s) => s.show("n1", "n2", "n3", "n4", "n5", "n6", "n7") },
+          { say: "Vikram draws every place where trouble can come in. He finds seven doors.", gap: 0.5, do: (s) => s.show("n1", "n2", "n3", "n4", "n5", "n6", "n7") },
           { say: "And one polite sentence should guard them all.", gap: 0.8, do: (s) => { s.cam(362, 120, 1.5); s.move("paper", 6, 4); } },
           { say: "When a hungry child asks again, \"be friendly\" wins against \"give hints\".", gap: 0.8, do: (s) => { s.cam(); s.show("soft", "tilt"); } },
           { say: "A sentence is a request. A guard stands outside the model.", gap: 1.1, do: (s) => s.show("rule") },

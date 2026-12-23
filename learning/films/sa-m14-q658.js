@@ -24,13 +24,13 @@
         ] },
       { name: "The interview", draw: (d) => interview(d, `${held(d)}${d.g("paper", 0, 0, paper(d, 324, 362, "Votes"), { c: "h" })}${d.sign("many", 320, 58, "3,000 votes a second", { size: 25, fill: "#ffd54a" })}`),
         lines: [
-          { say: "Tanay comes from his old school. He forgot to give back the duster.", gap: 0.8, do: (s) => { s.cam(200, 260, 1.35); } },
+          { say: "Rohan comes from his old school. He forgot to give back the duster.", gap: 0.8, do: (s) => { s.cam(200, 260, 1.35); } },
           { by: "madhavi", say: "A live quiz counts all votes for a question in one document.", do: (s) => { s.cam(390, 220, 1.12); s.show("paper"); } },
           { by: "madhavi", say: "Three thousand votes come each second. Why doesn't more power help?", cap: "3,000 votes come each second. Why doesn't more power help?", gap: 0.8, do: (s) => { s.cam(); s.show("many"); } },
         ] },
       { name: "The quiz evening", draw: (d) => `${d.room("#cfc6de", "#9e8fb4", { sky: "", extra: `<path d="M120 0L40 260H240Z" fill="#fff4c92e"/><path d="M420 0L330 260H520Z" fill="#fff4c92e"/><circle cx="120" cy="10" r="20" fill="#46586a"/><circle cx="420" cy="10" r="20" fill="#46586a"/>` })}<rect x="436" y="92" width="178" height="112" rx="10" fill="#20303f" stroke="#46586a" stroke-width="6"/>${d.text(525, 156, "Question 42", { size: 25, w: 800, fill: "#ffd54a" })}${d.who("chitralekha", 140, 262, 1.3)}${d.table()}${d.laptop("lap", 332, 300, d.g("msg", 0, 0, `${d.text(0, -14, "Too many requests", { size: 17, fill: "#ffc4b8", w: 700 })}${d.text(0, 24, "Somebody was faster", { size: 17, fill: "#ffd54a", w: 700 })}`, { c: "h" }))}${d.sign("same", 290, 92, "More power: no change", { size: 22, fill: "#ffd54a" })}`,
         lines: [
-          { say: "It's quiz time. Chitralekha sits behind the stage and watches the numbers.", do: (s) => { s.cam(330, 230, 1.0); } },
+          { say: "It's quiz time. Kiran sits behind the stage and watches the numbers.", do: (s) => { s.cam(330, 230, 1.0); } },
           { by: "chitralekha", say: "Many votes come back: \"too many requests\", or \"somebody was faster\".", do: (s) => { s.show("msg"); } },
           { by: "chitralekha", say: "We bought more power for the database. The numbers look exactly the same!", gap: 0.8, do: (s) => { s.cam(); s.show("same"); } },
         ] },

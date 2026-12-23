@@ -41,13 +41,13 @@ The staircase smells of oil and brass. On the ground floor, a locksmith cuts key
 
 The founder is the locksmith's daughter. She grew up between ten thousand keys, and she learned one thing early. People choose a lock with great care. Then they put the spare key under the flowerpot, and tell the milkman.
 
-There's a long table, a whiteboard, and a drawer that always sticks. Digambar, who sells tea downstairs, has just put four glasses on the table. And on the wall hangs the most important thing in the room.
+There's a long table, a whiteboard, and a drawer that always sticks. Gopal, who sells tea downstairs, has just put four glasses on the table. And on the wall hangs the most important thing in the room.
 
 ### The key board
 
 When a case is closed, the team hangs an old key on this board. On its paper label stands one sentence: the thing that everybody trusted and nobody checked.
 
-In January, only old house keys hang there, from the time of Damayanti's father. By December, there are twelve new ones. You can read each label at the end of its case.
+In January, only old house keys hang there, from the time of Sunita's father. By December, there are twelve new ones. You can read each label at the end of its case.
 
 ### The big question
 
@@ -68,12 +68,12 @@ The same six people work on every case. Each one has a field, and a habit that y
 
 | Name | Job | How you'll recognise them |
 |---|---|---|
-| **Damayanti Saxena** | Founder of the practice | Asks "What did we trust?" and then waits. Opens stuck drawers with a hairpin |
-| **Trivikram Nair** | Identity and access | Carries 40 keys, and every one has a label |
-| **Kalindi Sharma** | Application security tester | Very polite, even to a web page: "May I change this number, please?" |
-| **Ratnakar Jena** | Detection and incident lead | Writes the time on everything. His watch is four minutes fast, and he subtracts it aloud |
-| **Padmaja Reddy** | Cloud and platform engineer | Deletes things with joy, and keeps a list of all she has switched off |
-| **Somnath Bose** | Junior analyst | Suspects a genius in a hoodie, every time. Writes his wrong guesses in a red notebook, and learns most of all |
+| **Sunita** | Founder of the practice | Asks "What did we trust?" and then waits. Opens stuck drawers with a hairpin |
+| **Sanjay** | Identity and access | Carries 40 keys, and every one has a label |
+| **Shweta** | Application security tester | Very polite, even to a web page: "May I change this number, please?" |
+| **Suresh** | Detection and incident lead | Writes the time on everything. His watch is four minutes fast, and he subtracts it aloud |
+| **Ritu** | Cloud and platform engineer | Deletes things with joy, and keeps a list of all she has switched off |
+| **Rohan** | Junior analyst | Suspects a genius in a hoodie, every time. Writes his wrong guesses in a red notebook, and learns most of all |
 
 The clients are just as different. You'll meet the head of operations at a travel agency, the founder of a shop for used books, a woman who fills theatres, and a man who looks after 85 grain stores.
 
@@ -121,7 +121,7 @@ Four things on the page react to you:
 - **Story only.** This button at the top of a case shows the call, the bad day, your decision, the cause, the first repair and the lesson. That takes about ten minutes. The rest stays one click away.
 
 > [!TIP]
-> Don't skip the guess. Somnath is wrong in nearly every case, and he learns more than anybody else in the room. A wrong guess makes the real cause easy to remember.
+> Don't skip the guess. Rohan is wrong in nearly every case, and he learns more than anybody else in the room. A wrong guess makes the real cause easy to remember.
 
 ### Stop, notice, limit
 

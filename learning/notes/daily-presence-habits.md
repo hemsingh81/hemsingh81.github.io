@@ -149,7 +149,7 @@ The facts are the same. The second gives a date, not a fight.
 Trust comes from many small, kept promises:
 - If you say "I'll send it by 5", send it by 5. If you cannot, tell them at 3.
 - Admit mistakes quickly: "I got that wrong. Here's the fix."
-- **Give credit publicly** (in front of others): "Ravi found the root cause."
+- **Give credit publicly** (in front of others): "Amit found the root cause."
 - **Take responsibility publicly** when the team fails. Discuss the details in private.
 
 **A worked example: change the time at 3 pm, not at 5:01.**
@@ -221,15 +221,15 @@ Then send it by Wednesday, or earlier.
 
 ### Scenario 3: Active listening that changes the outcome
 
-**The situation:** A team lead from another department, Mohan, comes to you. He is angry: "Your API changes keep breaking our app!"
+**The situation:** A team lead from another department, Sandeep, comes to you. He is angry: "Your API changes keep breaking our app!"
 
 **You do not defend yourself. You listen:**
 > You: "That sounds frustrating. Tell me what's been happening."
-> Mohan: "Three times this month, a field changed and our app crashed in production. We find out from our users."
+> Sandeep: "Three times this month, a field changed and our app crashed in production. We find out from our users."
 > You: "So the real problem is that you find out from users, with no warning. Is that right?"
-> Mohan: "Yes! If we knew in advance, we could adapt."
+> Sandeep: "Yes! If we knew in advance, we could adapt."
 > You: "That's fair. What if we announce API changes two weeks ahead, and keep the old version working for a month?"
-> Mohan: "That would solve it."
+> Sandeep: "That would solve it."
 
 **Why it works:** **listening and repeating back** found the real need: a warning, not "no changes ever". That solved it in five minutes.
 
@@ -247,7 +247,7 @@ Then send it by Wednesday, or earlier.
 
 **Calm leadership:**
 1. **Manage the communication:**
-   > (team chat) "I'm coordinating. Ravi and Divya: investigate the database. Anita: check the last deployment. Everyone else: please keep this channel clear. I'll update the client every 30 minutes."
+   > (team chat) "I'm coordinating. Amit and Anjali: investigate the database. Pooja: check the last deployment. Everyone else: please keep this channel clear. I'll update the client every 30 minutes."
 2. **Update the client at fixed times**, even if there is no news:
    > "We're investigating. The likely cause is last night's deployment. Next update at 6:30."
 3. **Make decisions even when you do not know everything:**
@@ -261,8 +261,8 @@ flowchart TB
   down["Friday 6 pm<br/>Production is down"]
   lead["You coordinate<br/>Team channel kept clear"]
   subgraph inv["Investigation in parallel"]
-    db["Ravi and Divya<br/>investigate the database"]
-    dep["Anita<br/>checks the last deployment"]
+    db["Amit and Anjali<br/>investigate the database"]
+    dep["Pooja<br/>checks the last deployment"]
   end
   upd["Client update every 30 minutes<br/>even with no news"]
   q{"Cause found by 6:45?"}

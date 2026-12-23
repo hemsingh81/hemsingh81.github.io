@@ -4,7 +4,7 @@ LabFilm.kit("fin-story", `
 - The milkman makes a mark for every litre. So does his customer. Why do both of them count? {hop 2}
 @stall
 r: ApexWealth is a young company. People keep their money in its app. {sign 📱 A wallet in the app}
-r: In month 2, Padmini added up all the wallets. Then she looked at the bank. {sign 14,000 are missing}
+r: In month 2, Seema added up all the wallets. Then she looked at the bank. {sign 14,000 are missing}
 j: Somebody took it!
 r: Nobody did. Tiny parts of a cent were lost, again and again. {sign Tiny parts, lost every time}
 p: Didn't anybody compare? My milkman and I do it every month! {table 📅🥛}

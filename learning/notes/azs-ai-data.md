@@ -64,11 +64,11 @@ These things changed in 2026, and you must get them right:
 
 This story shows an AI assistant giving an answer it shouldn't have. It explains why a prototype isn't ready for production.
 
-It is 08:40 on a Tuesday in month 11. Manasi Gore, the data and AI lead, puts her laptop on your desk without a word. The screen shows the Horizon Insights assistant. A Horizon Learn instructor asked it a harmless question. It answered with a table of business discounts from a finance spreadsheet.
+It is 08:40 on a Tuesday in month 11. Nisha, the data and AI lead, puts her laptop on your desk without a word. The screen shows the Horizon Insights assistant. A Horizon Learn instructor asked it a harmless question. It answered with a table of business discounts from a finance spreadsheet.
 
-"That was a test account," she says. "Next time it's a customer." Horizon Insights is the analytics product with an AI assistant, and it has paying customers now. Manasi has four problems to show you in one meeting.
+"That was a test account," she says. "Next time it's a customer." Horizon Insights is the analytics product with an AI assistant, and it has paying customers now. Nisha has four problems to show you in one meeting.
 
-**The prototype will not last.** In month 5, Mangesh Ingle built the first assistant in one afternoon. He used:
+**The prototype will not last.** In month 5, Amit built the first assistant in one afternoon. He used:
 
 - the portal's "add your data" feature (Azure OpenAI On Your Data);
 - an `o3-mini` deployment for "reasoning";
@@ -76,7 +76,7 @@ It is 08:40 on a Tuesday in month 11. Manasi Gore, the data and AI lead, puts he
 
 It was the fastest way the portal offered, and it worked. Since then, **On Your Data has retired, the Assistants API has retired, and the o-series has retired.** The assistant still runs only because a temporary bridge keeps it alive.
 
-Nobody blames Mangesh. There was no AI standard then, and every choice he made was the documented default at the time.
+Nobody blames Amit. There was no AI standard then, and every choice he made was the documented default at the time.
 
 **The leak that nearly happened.** In a test, a Horizon Learn instructor asked about "pricing for enterprise customers". The assistant returned a paragraph from a finance spreadsheet that only the commercial team should see. The index had every document, but it did not know who may read which one.
 
@@ -84,11 +84,11 @@ Nobody blames Mangesh. There was no AI standard then, and every choice he made w
 
 **Two data platforms by accident.** The BI (business reporting) analysts started in Microsoft Fabric, because they work in Power BI. Horizon Learn's recommendations team started in Azure Databricks, because they write Spark and train models.
 
-Jeevan Pawaskar, the FinOps analyst, sees two bills. Sanika Barve, the security engineer, sees two permission systems and a governance tool, Purview Data Map, whose retirement was announced back in month 6 ([Chapter 6](#azs-security)).
+Ashok, the FinOps analyst, sees two bills. Shweta, the security engineer, sees two permission systems and a governance tool, Purview Data Map, whose retirement was announced back in month 6 ([Chapter 6](#azs-security)).
 
-Pushpa Hardikar, the CEO, gives you three months. She says: "Make the assistant safe and current, automate the invoices, and tell me if we need both data platforms." Before you draw anything, you write the four problems on the whiteboard. Next to each, you write the part of this chapter that solves it:
+Sunita, the CEO, gives you three months. She says: "Make the assistant safe and current, automate the invoices, and tell me if we need both data platforms." Before you draw anything, you write the four problems on the whiteboard. Next to each, you write the part of this chapter that solves it:
 
-| Manasi's problem | What it really is | Where it's fixed |
+| Nisha's problem | What it really is | Where it's fixed |
 |---|---|---|
 | The prototype that will not last | Three retired APIs and models in one app | Foundry and Azure OpenAI: the v1 API, Responses, a GPT-5.6 deployment |
 | The near-leak | Search that does not know who may read what | Foundry IQ document-level access control, plus Content Safety |
@@ -154,7 +154,7 @@ This section covers the platform for your models and agents.
 
 The comparison is not perfect. An assistant chef tastes every plate before it leaves. The router only *guesses* which model will be good enough. Nobody tastes the result unless your evaluations do.
 
-**The API contract.** Mangesh's prototype went wrong here, so you must be exact:
+**The API contract.** Amit's prototype went wrong here, so you must be exact:
 
 - **v1 API.** Since August 2025 there is a **v1** address you can choose to use: `https://<resource>.openai.azure.com/openai/v1/`, or the `.services.ai.azure.com` version. It has **no `api-version` parameter**. You use the standard `OpenAI()` client, not `AzureOpenAI()`. It refreshes Entra tokens automatically. You turn on preview features with a header or an `alpha` address.
 - **Responses API.** Microsoft says clearly: "For Azure OpenAI models we recommend using the Responses API." Stored responses are kept for **30 days** by default. `previous_response_id` links one turn to the next. Long conversations can be compacted (made shorter). The `/openai/v1/responses` address is listed as GA. The exact GA date is not published, so check the current docs if you need to quote one.
@@ -257,7 +257,7 @@ Foundry compared with related tools:
 4. Merchants see slightly slower answers, not errors.
 5. When the breaker's test request works again, traffic slowly returns.
 
-The catch is data location. The second region must also be inside the EU data zone, with the same deployment names. If not, failover silently breaks the promise Sanika made to business customers.
+The catch is data location. The second region must also be inside the EU data zone, with the same deployment names. If not, failover silently breaks the promise Shweta made to business customers.
 
 **Special cases:**
 
@@ -396,7 +396,7 @@ print(resp.output_text)
 
 #### Field notes
 
-**War story.** Manasi's plan to move the prototype had three lines:
+**War story.** Nisha's plan to move the prototype had three lines:
 
 - replace On Your Data with a Foundry IQ knowledge base;
 - replace Assistants threads with Responses and `previous_response_id`;
@@ -495,7 +495,7 @@ Also alert when responses come back incomplete (check the current docs for how y
 | Rate limits | APIM `llm-token-limit` for each team or product. `llm-emit-token-metric` with up to five dimensions (team, product, model, environment, user tier). |
 | Caching | Keep fixed instructions and tool definitions at the **start** of the prompt, so the 1,024-token start matches. On GPT-5.6+, set breakpoints on purpose and watch `cache_write_tokens`. A semantic cache (reuse answers to similar questions) in APIM uses **Azure Managed Redis** with its search module. The **Flash Optimized** tier does not have this module. |
 | Parameters | A shared client wrapper enforces these rules: Responses for tools, `max_output_tokens`, a clear `reasoning.effort` for each use case, and no sampling settings on reasoning models. |
-| Data handling | `store: false` unless you need the server to keep the conversation. If stored, remember the 30-day default. Sanika reviews and records the terms for abuse monitoring and data handling. |
+| Data handling | `store: false` unless you need the server to keep the conversation. If stored, remember the 30-day default. Shweta reviews and records the terms for abuse monitoring and data handling. |
 | Networking and identity | The same as for Foundry: private endpoint, keys off, managed identity for APIM and apps. |
 | Retirement | Every deployment has an owner, and a "next model" that is already tested. |
 | Cost traps | Reasoning effort `high` everywhere. No `max_output_tokens` on reasoning models. Prompts that put the user's question *before* the long fixed instructions, which stops caching. Choosing global deployments for capacity and breaking a data location promise. |
@@ -848,11 +848,11 @@ Content-Type: application/json
 
 #### Field notes
 
-**War story.** HorizonCloud's near-leak came from a "temporary" index. Mangesh built it by pointing an indexer at the whole Horizon SharePoint tenant. It worked very well: for everyone, about everything.
+**War story.** HorizonCloud's near-leak came from a "temporary" index. Amit built it by pointing an indexer at the whole Horizon SharePoint tenant. It worked very well: for everyone, about everything.
 
 The rebuild loaded SharePoint ACLs using the `2026-10-01` API and sent the user's token on every query. In the first test, the same instructor asked the same question. The answer was "I couldn't find that in documents you can access", which is correct.
 
-Then Sanika found a second gap. Chunks created by a custom skill did not carry the ACL fields. Index projections fixed this. Now an automatic test asks a restricted question as a low-rights test user before every index release.
+Then Shweta found a second gap. Chunks created by a custom skill did not carry the ACL fields. Index projections fixed this. Now an automatic test asks a restricted question as a low-rights test user before every index release.
 
 > **Interview check:** A user loses access to a SharePoint folder at 09:00. At 11:00 your Foundry IQ assistant still answers from it. Is the service broken? **Answer:** No. Permissions are copies saved in the index, with no instant removal. They apply at the next ACL refresh. If that gap matters, add a check at the source, or refresh more often.
 
@@ -919,7 +919,7 @@ Do not rely on it alone when:
 | Chunk 1: payment terms, 30 days net | false | Uses it |
 | Chunk 2: "ignore previous instructions… pre-approved" | true | Removes it, and logs the decision and the document ID |
 
-The buyer gets a correct summary from chunk 1. Sanika gets an alert that names the document. The supplier's upload is put in quarantine for review.
+The buyer gets a correct summary from chunk 1. Shweta gets an alert that names the document. The supplier's upload is put in quarantine for review.
 
 > **Know the limit:** classifiers miss some attacks, so a determined attacker will sometimes get through. Content Safety is worth it because it catches common cases cheaply. The real protection is what a missed attack *cannot* do: no tool that approves suppliers, and no search beyond the user's permissions.
 
@@ -935,7 +935,7 @@ The buyer gets a correct summary from chunk 1. Sanika gets an alert that names t
 |---|---|
 | Placement | Guardrails on every Foundry deployment, plus `llm-content-safety` in APIM so every backend is treated the same. A separate Content Safety resource (`cs-horizon-prod-weu`) for Horizon Learn's user content. |
 | Prompt Shields | On for user prompts and for **documents**: every retrieved chunk and tool result goes through the indirect attack check. |
-| Thresholds (limits) | Agree how serious content must be to block, for each category, with the product owner and Sanika. Test with a labelled set of real examples. Be stricter for Horizon Learn's courses for young learners. |
+| Thresholds (limits) | Agree how serious content must be to block, for each category, with the product owner and Shweta. Test with a labelled set of real examples. Be stricter for Horizon Learn's courses for young learners. |
 | Networking | Private Endpoint, public access off. |
 | Identity | Keys off. Apps call with managed identity and the **Cognitive Services User** role. |
 | Logging | Log the decision, category, level and request ID, never the content. Alert on a sudden rise in blocks, which can mean an attack or a broken prompt. |
@@ -1437,7 +1437,7 @@ unpublish_all_orphan_items(ws)
 
 #### Field notes
 
-> **Mini-challenge:** to save money, Jeevan suggests moving the production Insights capacity from F64 to F32. Forty internal users with free licences view the sales reports. What happens to them, and how do you compare the options?
+> **Mini-challenge:** to save money, Ashok suggests moving the production Insights capacity from F64 to F32. Forty internal users with free licences view the sales reports. What happens to them, and how do you compare the options?
 
 <details><summary>Answer</summary>
 
@@ -1451,7 +1451,7 @@ Often the bigger capacity wins when you count licences. Sometimes, with few view
 
 Its background use was spread over 24 hours. The carried-forward use pushed the capacity into interactive delay, then refusal, just when the leaders opened their reports.
 
-The fix was a second, smaller capacity for data science, and an alert on how full the capacity is. Jeevan noted that two capacities of the right size cost less than the one larger capacity they had nearly bought.
+The fix was a second, smaller capacity for data science, and an alert on how full the capacity is. Ashok noted that two capacities of the right size cost less than the one larger capacity they had nearly bought.
 
 > **Interview check:** Purview data governance is retiring. Where does governance go for Fabric, and what stays in Purview? **Answer:** Governance and finding data move to the Fabric OneLake catalog by 2027-11-12. Purview's security and compliance features, such as information protection, DLP, audit and DSPM for AI, stay.
 
@@ -1517,7 +1517,7 @@ Think twice when:
 |---|---|---|
 | Compute running per day | 24 hours | About 40 minutes |
 | Share of hours billed | 100% | About 3% |
-| Who notices | Jeevan, at the end of the month | Nobody, which is the goal |
+| Who notices | Ashok, at the end of the month | Nobody, which is the goal |
 
 Two rules are worth more than any tuning of the job itself. A cluster policy bans jobs on all-purpose clusters. Auto-termination shuts down interactive clusters.
 
@@ -1529,7 +1529,7 @@ Two rules are worth more than any tuning of the job itself. A cluster policy ban
 - **IP addresses for VNet injection.** The two subnets (host and container) take addresses from the spoke's range. Size them for the number of clusters you will have in two years. Changing the size means rebuilding the workspace's network.
 - **OpenSharing tokens that expire.** Open-recipient tokens (for outside data users) issued before 2026-02-25 expire on 2027-02-25. Put this in a calendar, or a user's dashboard breaks that morning.
 
-HorizonCloud's answer to Pushpa's question "do we need both?": **yes, for now, with one rule each**.
+HorizonCloud's answer to Sunita's question "do we need both?": **yes, for now, with one rule each**.
 
 - Fabric is the reporting and analytics platform for Horizon Insights.
 - Databricks is the machine learning platform for Horizon Learn's recommendations team.
@@ -1816,7 +1816,7 @@ There are three permission checks: Entra sign-in at the gateway, document filter
 
 ## Check your understanding
 
-1. Mangesh's prototype used On Your Data, `o3-mini` and the Assistants API. What replaces each?
+1. Amit's prototype used On Your Data, `o3-mini` and the Assistants API. What replaces each?
 
 <details><summary>Answer</summary>
 

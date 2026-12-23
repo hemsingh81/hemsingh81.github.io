@@ -58,11 +58,11 @@ This incident shows what one change to a message can do to readers.
 
 The Checkout team has a clean-up ticket that has waited for months: *"`OrderPlaced.totalAmount` is a confusing name. Rename to `orderTotal`. Also store money as integer minor units (cents), like PayGate does."* It is a good idea.
 
-Tarun's team does it properly in their own code. They write tests, get two approvals and release with the nightly deploy.
+Amit's team does it properly in their own code. They write tests, get two approvals and release with the nightly deploy.
 
 Nobody asks who else reads `OrderPlaced`.
 
-At 02:04 the pipeline posts a green tick in a team chat that nobody is watching. Tarun is asleep. Fourteen services are not.
+At 02:04 the pipeline posts a green tick in a team chat that nobody is watching. Amit is asleep. Fourteen services are not.
 
 Before the deploy, the event looked like this:
 
@@ -86,20 +86,20 @@ One deploy made two changes: a **rename** and a **change of meaning** (euros bec
 | 02:06 | **Fraud scoring** treats every order as €0 and scores them all "low risk". No error. |
 | 02:07 | **Analytics** writes €0 revenue rows. The live revenue dashboard drops sharply. Nobody is awake to see it. |
 | 02:09 | **Shipping** does not read the total. It is fine. |
-| 02:11 | The **DLQ depth > 0** alert fires on the `payments` subscription. Chetan is paged. |
+| 02:11 | The **DLQ depth > 0** alert fires on the `payments` subscription. Suresh is paged. |
 | 02:14 | **The NorthStar warehouse bridge** (still on RabbitMQ) forwards the events. Its consumer had a strict schema check and **rejects** them to its dead-letter exchange. |
-| 02:30 | Chetan, Tarun and you are on a call. Tarun: "We only renamed a field." Chetan: "You also changed what the number *means*." |
+| 02:30 | Suresh, Amit and you are on a call. Amit: "We only renamed a field." Suresh: "You also changed what the number *means*." |
 | 02:41 | The Checkout deploy is rolled back. New events use the old shape again. |
 | 03:15 | Payments' DLQ (6,300 messages) is replayed after a quick fix that understands both shapes. |
 | 09:20 | Finance finds that Fraud approved 6,300 orders it never really scored. Loyalty gave zero points to 6,300 customers. Both need manual clean-up. |
-| Week 2 | Meghna finds the worst part: **41,000 broken events now stay in the Kafka topic**, which keeps data for 30 days. Any consumer that **replays** that period will hit them again. |
+| Week 2 | Nisha finds the worst part: **41,000 broken events now stay in the Kafka topic**, which keeps data for 30 days. Any consumer that **replays** that period will hit them again. |
 
 The post-mortem (review after an incident) is short and uncomfortable.
 
-> **Naina:** "Which of the fourteen consumers told us something was wrong?"
-> **Chetan:** "One. Payments. Because it threw an error. The other thirteen ignored it or did the wrong thing without any sign."
+> **Meera:** "Which of the fourteen consumers told us something was wrong?"
+> **Suresh:** "One. Payments. Because it threw an error. The other thirteen ignored it or did the wrong thing without any sign."
 > **You:** "The loud failure was the *good* result. The quiet ones cost us money."
-> **Tarun:** "How was I supposed to know who reads it?"
+> **Amit:** "How was I supposed to know who reads it?"
 > **You:** "You weren't. That is exactly the problem we must fix. Today the contract exists only in fourteen people's heads."
 
 Here are the consumers from the timeline, grouped by how they failed:
@@ -108,7 +108,7 @@ Here are the consumers from the timeline, grouped by how they failed:
 flowchart LR
   ev["OrderPlaced after the deploy<br/>totalAmount gone, orderTotal in cents"]
   subgraph LOUD["Rejected, so recoverable"]
-    pay["Payments<br/>threw, dead-lettered, paged Chetan"]
+    pay["Payments<br/>threw, dead-lettered, paged Suresh"]
     ns["NorthStar warehouse bridge<br/>strict check, rejected to its DLX"]
   end
   subgraph SILENT["Accepted, and silently wrong"]
@@ -127,9 +127,9 @@ flowchart LR
   ev --> sh
 ```
 
-Two weeks later, Naina gives you a second task:
+Two weeks later, Meera gives you a second task:
 
-> **Naina:** "Also, before next Black Friday, I want NorthStar off RabbitMQ and onto Service Bus. One platform to run, one set of alerts. And we must not lose a single shipment."
+> **Meera:** "Also, before next Black Friday, I want NorthStar off RabbitMQ and onto Service Bus. One platform to run, one set of alerts. And we must not lose a single shipment."
 
 So this chapter has two halves. They need the same skill: **changing a running system without breaking the strangers who depend on it.**
 
@@ -221,9 +221,9 @@ It means **every message still inside the retention window**. If you keep 30 day
 - Backward compatible: the new cook can still follow the old edition's recipes.
 - Forward compatible: the old cook can follow the new edition, and skip the parts about an air fryer they do not have.
 
-Tarun's change was a new edition that renamed "flour" and changed from cups to grams without saying so.
+Amit's change was a new edition that renamed "flour" and changed from cups to grams without saying so.
 
-**Tarun's change, checked in each mode:**
+**Amit's change, checked in each mode:**
 
 | Mode | Removing `totalAmount`, adding `orderTotal` | The safe change: add optional `orderTotalMinor` |
 |---|---|---|
@@ -241,7 +241,7 @@ Tarun's change was a new edition that renamed "flour" and changed from cups to g
 - **Compacted topics keep the oldest shapes forever.** A compacted Kafka topic keeps the latest record for each key. A key that was never updated keeps its v1 record, whatever the retention setting. So the compatibility window is "since the topic was created".
 - **Service Bus has old messages too.** It has no replay, but scheduled messages, deferred (set aside) messages and the DLQ can hold shapes that are weeks old. A DLQ replay after a schema change tests backward compatibility when you did not plan to.
 
-> **Mini-challenge:** Meghna's `inventory.changed` topic keeps 90 days of history. Checkout wants to make `warehouseId` required in v4. The registry is set to `BACKWARD`, and v4 passes against v3. Is it safe?
+> **Mini-challenge:** Nisha's `inventory.changed` topic keeps 90 days of history. Checkout wants to make `warehouseId` required in v4. The registry is set to `BACKWARD`, and v4 passes against v3. Is it safe?
 >
 > <details><summary>Answer</summary>
 >
@@ -277,7 +277,7 @@ In QuickCart's crisis, the right change was:
 - Publish both for a while.
 - Remove `totalAmount` once usage data shows that nobody reads it.
 
-**The safe version of Tarun's ticket, as a calendar** (times are illustrative):
+**The safe version of Amit's ticket, as a calendar** (times are illustrative):
 
 | When | What changes | Who acts |
 |---|---|---|
@@ -322,7 +322,7 @@ Shipping never reads the amount and carries on. The bad deploy is the same, but 
 - **Unknown enum values.** A tolerant reader maps `"Paid (pending review)"` to `Unknown`, which is good. But then it must decide what `Unknown` means for its work. For Shipping, "don't ship yet" is right. "Treat as paid" is not.
 - **Ignoring upper and lower case.** With `PropertyNameCaseInsensitive`, data with both `orderId` and `OrderID` (one added by mistake) silently uses one of them. Test with real samples.
 
-> **Mini-challenge:** Fraud scoring is now tolerant. It treats a missing amount as "unknown" and still scores the order using only the customer's history. Pallavi says that is fine for Fraud. Is she right?
+> **Mini-challenge:** Fraud scoring is now tolerant. It treats a missing amount as "unknown" and still scores the order using only the customer's history. Anjali says that is fine for Fraud. Is she right?
 >
 > <details><summary>Answer</summary>
 >
@@ -379,7 +379,7 @@ At 300,000 orders a day the difference does not matter. At clickstream volumes, 
 
 A schema registry is like a guard at a club door. It is a small service that stores every version of every schema. It checks new ones against a **compatibility rule** before letting them in.
 
-With a registry, Tarun's deploy would have failed **at publish time** (really, at build time in CI, the automated build and test system). The message would say something like *"field `totalAmount` removed: not backward compatible"*. It would not fail at 02:05 in fourteen consumers.
+With a registry, Amit's deploy would have failed **at publish time** (really, at build time in CI, the automated build and test system). The message would say something like *"field `totalAmount` removed: not backward compatible"*. It would not fail at 02:05 in fourteen consumers.
 
 How it works:
 
@@ -481,7 +481,7 @@ Message-based systems fail in the gaps **between** services: duplicates, wrong o
 - **"Eventually" checks that wait too long.** A 20-second wait hides a consumer that takes 18 seconds. Check the time taken too, or the test passes while the system slows down.
 - **Emulators leave things out.** A feature that the emulator does not support (sessions, transactions) may pass quietly or fail differently. Run those tests against a real namespace.
 
-> **Mini-challenge:** Pallavi wants one test that would have caught the crisis before release, and she can afford only one this sprint. Which do you choose?
+> **Mini-challenge:** Anjali wants one test that would have caught the crisis before release, and she can afford only one this sprint. Which do you choose?
 >
 > <details><summary>Answer</summary>
 >
@@ -491,7 +491,7 @@ Message-based systems fail in the gaps **between** services: duplicates, wrong o
 
 ### Migrating between brokers: never migrate messages
 
-Now the second half of Naina's request. The first idea is to "copy the queue over". Don't. Brokers use different message formats, IDs do not survive, order breaks, and you cannot undo a copy.
+Now the second half of Meera's request. The first idea is to "copy the queue over". Don't. Brokers use different message formats, IDs do not survive, order breaks, and you cannot undo a copy.
 
 The rule for every case:
 
@@ -1066,7 +1066,7 @@ await pact.ExpectsToReceive("an OrderPlaced event")
           .VerifyAsync<OrderPlaced>(async message => await loyaltyHandler.HandleAsync(message));
 
 // Producer side (Checkout) verifies every consumer's pact in CI.
-// Tarun's rename would have failed HERE, with "loyalty-service expects totalAmount".
+// Amit's rename would have failed HERE, with "loyalty-service expects totalAmount".
 ```
 
 **Chaos test.** Kill a consumer in the middle of a message. Prove that the message is delivered again and the duplicate is handled:
@@ -1088,7 +1088,7 @@ The same fake order runs **every 5 minutes in production** as a canary (early wa
 
 ### 8. The NorthStar migration: RabbitMQ to Service Bus
 
-Now the second half of Naina's request, told the way it really happened.
+Now the second half of Meera's request, told the way it really happened.
 
 #### Phase 0: prepare (weeks 1–2)
 
@@ -1289,7 +1289,7 @@ Between steps, someone reads the **verification report** (checks that both sides
 - **Business checks.** Labels printed against shipments packed, per warehouse per day.
 - **Delay and DLQ.** End-to-end p99 and DLQ depth must be no worse than the Phase 0 baseline.
 
-> **Mini-challenge:** label requests are 50% on Service Bus. The carrier's sandbox and production APIs then behave differently, and 3% of new labels fail. Chetan sets the flag back to 0%. What happens to label requests already waiting in the Service Bus subscription?
+> **Mini-challenge:** label requests are 50% on Service Bus. The carrier's sandbox and production APIs then behave differently, and 3% of new labels fail. Suresh sets the flag back to 0%. What happens to label requests already waiting in the Service Bus subscription?
 >
 > <details><summary>Answer</summary>
 >
@@ -1366,7 +1366,7 @@ This is your chance to try the ideas yourself. Run the steps and watch what happ
 
 **Lab 3: a small bridge (45 minutes).** Connect a second queue to a Rabbit exchange. Forward to a Service Bus dev namespace (or the emulator) with the same `MessageId`. Kill the bridge in the middle and restart it. Check with the Service Bus Explorer in the portal that duplicate detection removed the resends.
 
-> **Mini-challenge:** design the change that Tarun *should* have shipped. Write the v2 contract, the upcaster, the consumer change for Payments, and the order in which the fourteen teams deploy. Then decide: does Analytics need a parallel topic, or is adding a field enough?
+> **Mini-challenge:** design the change that Amit *should* have shipped. Write the v2 contract, the upcaster, the consumer change for Payments, and the order in which the fourteen teams deploy. Then decide: does Analytics need a parallel topic, or is adding a field enough?
 
 ## Production war stories
 
@@ -1376,7 +1376,7 @@ These short incidents show what happens when this chapter's ideas are missed, an
 
 > **Production war story: the reader nobody mentioned.** During NorthStar's Phase 3, the old RabbitMQ cluster was switched off a week early "because everything is on Service Bus now". A finance month-end job had been reading a `stats` queue with a shovel into a spreadsheet macro. The month-end reports came out blank. **Lesson:** find every reader before you retire anything. There is always one nobody mentioned. The 30-day read-only period exists for this.
 
-> **Production war story: the upcaster that was deleted too soon.** Meghna's team removed an upcaster for `InventoryChanged` v1 because "nothing publishes v1 any more". Three weeks later, a new forecasting service created a consumer group and read the topic from the start of its 90-day retention. It crashed on the first v1 record. **Lesson:** "nothing publishes v1" is the wrong test. "No v1 record exists inside retention" is the right one. Remove upcasters by **date**, after the retention time has passed.
+> **Production war story: the upcaster that was deleted too soon.** Nisha's team removed an upcaster for `InventoryChanged` v1 because "nothing publishes v1 any more". Three weeks later, a new forecasting service created a consumer group and read the topic from the start of its 90-day retention. It crashed on the first v1 record. **Lesson:** "nothing publishes v1" is the wrong test. "No v1 record exists inside retention" is the right one. Remove upcasters by **date**, after the retention time has passed.
 
 ## Interview corner
 
@@ -1406,11 +1406,11 @@ In an integration test against a real broker, deliver the same message twice. Ch
 
 ## Check your understanding
 
-1. Why is a rename two changes, and why was Tarun's deploy really three?
+1. Why is a rename two changes, and why was Amit's deploy really three?
 
 <details><summary>Answer</summary>
 
-A rename removes the old field and adds a new one. Tarun also changed the unit from major to minor units. That is a change of meaning, which no schema check can see.
+A rename removes the old field and adds a new one. Amit also changed the unit from major to minor units. That is a change of meaning, which no schema check can see.
 
 </details>
 

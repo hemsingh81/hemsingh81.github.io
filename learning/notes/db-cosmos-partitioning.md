@@ -71,7 +71,7 @@ It is month 6. ShopScale's marketplace has grown faster than anyone planned. Its
 
 For nine minutes, everything works very well. The orders chart on the office TV goes up fast, and someone orders pizza for the team. At 19:39, the orders line stops rising. The traffic line keeps going up.
 
-At 19:40, **Rukmini Oak**, the on-call SRE lead (she keeps the site running), gets an urgent alert. The cart service's error rate has jumped from 0.1% to 23%. All the errors are HTTP **429 Too Many Requests** from Cosmos DB.
+At 19:40, **Kiran**, the on-call SRE lead (she keeps the site running), gets an urgent alert. The cart service's error rate has jumped from 0.1% to 23%. All the errors are HTTP **429 Too Many Requests** from Cosmos DB.
 
 She opens the overview page of the Cosmos DB account and frowns. The `carts` container has **60,000 RU/s** provisioned (bought in advance). The "Total Request Units" chart shows it is using about **11,000 RU/s**. That is only about **18%** of what ShopScale pays for.
 
@@ -81,7 +81,7 @@ The portal is not broken. The data model is.
 
 ### 19:55: the cart page that makes forty calls
 
-**Jyoti Mahajan**, lead of the catalogue and cart team, joins the call. Jyoti built the catalogue and cart model eight months earlier. ShopScale's architecture review had said "use Cosmos DB for the catalogue and carts, it scales".
+**Vivek**, lead of the catalogue and cart team, joins the call. Vivek built the catalogue and cart model eight months earlier. ShopScale's architecture review had said "use Cosmos DB for the catalogue and carts, it scales".
 
 She had used SQL Server for years. So she did what a good relational designer does. She normalised (split data into many tables with no copies).
 
@@ -142,11 +142,11 @@ flowchart LR
 
 ### 20:10: the hot partition
 
-**Gangadhar Shenoy** is the senior DBA (database administrator). He is not a Cosmos DB specialist, but he knows what uneven load looks like. He opens **Insights → Throughput**. He splits **Normalized RU Consumption** (percent of the RU/s budget used) by `PartitionKeyRangeId` (which physical partition).
+**Rahul** is the senior DBA (database administrator). He is not a Cosmos DB specialist, but he knows what uneven load looks like. He opens **Insights → Throughput**. He splits **Normalized RU Consumption** (percent of the RU/s budget used) by `PartitionKeyRangeId` (which physical partition).
 
 He sees six lines. Five of them are between 8% and 15%. One stays flat at **100%**.
 
-"The container is not busy," Gangadhar says. "One partition is busy. Everything for merchant 40017 is under one partition key value. Every flash-sale cart uses it."
+"The container is not busy," Rahul says. "One partition is busy. Everything for merchant 40017 is under one partition key value. Every flash-sale cart uses it."
 
 He is right. When a shopper buys from merchant 40017, each cart, cart line and session has `merchantId = 40017`. They all hash to the **same logical partition**.
 
@@ -158,9 +158,9 @@ A second problem is coming. The diagnostic logs show that merchant 40017's logic
 
 ### 20:30: the bill nobody linked to the design
 
-The sale ends at 21:30. About a third of the merchant's carts failed at least once. Two days later, **Prakash Bhandari**, the CTO (technology head), calls a review meeting. He brings **Narendra Bhide**, the head of finance, who has one slide.
+The sale ends at 21:30. About a third of the merchant's carts failed at least once. Two days later, **Vikram**, the CTO (technology head), calls a review meeting. He brings **Ashok**, the head of finance, who has one slide.
 
-"Cosmos DB costs us **$25,000 a month**," Narendra says. "That is more than the Azure SQL checkout database and the PostgreSQL ledger together. At every incident, someone increases the RU/s and the number goes up. It never comes back down."
+"Cosmos DB costs us **$25,000 a month**," Ashok says. "That is more than the Azure SQL checkout database and the PostgreSQL ledger together. At every incident, someone increases the RU/s and the number goes up. It never comes back down."
 
 His slide shows where the money went, by the type of work that used the RUs. All the figures are illustrative (examples only), rebuilt from the account's diagnostic logs:
 
@@ -176,11 +176,11 @@ pie showData
 
 Only **7%** of the RUs were used by point reads, the cheapest operation in Cosmos DB. **63%** were used by queries that visited every partition of their container. Those queries looked for items whose `id` the service already knew.
 
-Prakash turns to you. You are ShopScale's new principal (most senior) database architect. This is your first big Cosmos DB review.
+Vikram turns to you. You are ShopScale's new principal (most senior) database architect. This is your first big Cosmos DB review.
 
-"Jyoti's model is not wrong for SQL Server," he says. "Tell me why it is wrong for Cosmos DB, and what it should look like. I want the 429s gone before the next sale, and the bill cut in half. And please, no more calls at 3 a.m."
+"Vivek's model is not wrong for SQL Server," he says. "Tell me why it is wrong for Cosmos DB, and what it should look like. I want the 429s gone before the next sale, and the bill cut in half. And please, no more calls at 3 a.m."
 
-> **Watch out!** Jyoti did not make a careless mistake. She used good relational methods on a database where costs work the opposite way. The review said "use Cosmos DB", and nobody said "and design the data differently". The process allowed it. There was no design review for partition keys and no RU budget per page. The default indexing and throughput settings hid the cost until it was large.
+> **Watch out!** Vivek did not make a careless mistake. She used good relational methods on a database where costs work the opposite way. The review said "use Cosmos DB", and nobody said "and design the data differently". The process allowed it. There was no design review for partition keys and no RU budget per page. The default indexing and throughput settings hid the cost until it was large.
 
 ### The timeline of the crisis
 
@@ -198,7 +198,7 @@ timeline
 
 ### What the review found
 
-You spend a week with Jyoti's team, Gangadhar and Rukmini. Your findings fit on one page:
+You spend a week with Vivek's team, Rahul and Kiran. Your findings fit on one page:
 
 1. **The model was relational, but the database is not.** Twelve containers and client-side joins turned one page view into about forty requests. Data that is read together was not stored together.
 2. **The partition key followed ownership, not access.** `/merchantId` is how the business thinks about catalogue data. It is not how shoppers find carts or sessions. It also puts the biggest merchant's traffic on one logical partition.
@@ -288,7 +288,7 @@ One multiplication turns RUs per request into RU/s on the bill. Here we use the 
 | RU/s needed for the cart page alone | 40,000 | 1,500 |
 | Where those RUs go | Spread over seven containers, mostly fan-out | Two containers, mostly point reads |
 
-The shoppers did exactly the same things in both columns. Only the design changed. So you must answer Narendra's question "what does it cost?" for each request, not for each month.
+The shoppers did exactly the same things in both columns. Only the design changed. So you must answer Ashok's question "what does it cost?" for each request, not for each month.
 
 > **Boundary check:** (where this stops being true) an RU charge is predictable only for the same operation, on the same item, with the same indexing and consistency. Change any of these and the price changes. Also, RUs measure work, not delay. A 3 RU read from another region can still be slow.
 
@@ -312,7 +312,7 @@ These numbers are **illustrative and approximate**, for small items with a sensi
 | **Patch** (change part of an item) | `PatchItemAsync` | similar to a replace of the whole item | Saves network traffic and conflicts, not RUs. The whole item is written again. |
 | **Delete** | `DeleteItemAsync` | about the same range as a write | Index entries must be removed too |
 
-Now look at Jyoti's cart page again with this price list. Eight "lookups by id" in each of four containers make 32 cross-partition queries. With six physical partitions each, every lookup costs perhaps 10 to 15 RUs instead of 1.
+Now look at Vivek's cart page again with this price list. Eight "lookups by id" in each of four containers make 32 cross-partition queries. With six physical partitions each, every lookup costs perhaps 10 to 15 RUs instead of 1.
 
 The cart page cost **about 400 RUs per view**. This is illustrative, but close to what ShopScale's diagnostic logs showed. The new design later in this chapter costs **about 15**.
 
@@ -328,7 +328,7 @@ The cart page cost **about 400 RUs per view**. This is illustrative, but close t
 - **Large items remove the advantage.** A point read of a 100 KB item costs many RUs. Keep busy items small. Move large, rarely read data (long descriptions, history) to another item.
 - **Patch is not cheaper.** As the table says, a patch costs about the same as a replace. It gives you fewer conflicts and less network traffic, not fewer RUs.
 
-> **Mini-challenge:** Vasant's checkout service looks up a cart by `id` alone, "because the cart id is unique anyway". In a test container with one physical partition, it costs about 3 RU. The container then grows to 40 physical partitions. What happens to the cost, and is the result still correct?
+> **Mini-challenge:** Amit's checkout service looks up a cart by `id` alone, "because the cart id is unique anyway". In a test container with one physical partition, it costs about 3 RU. The container then grows to 40 physical partitions. What happens to the cost, and is the result still correct?
 >
 > <details><summary>Answer</summary>
 >
@@ -354,7 +354,7 @@ Logical partitions matter because Cosmos DB keeps their data together and runs t
 
 #### Worked example: how long until merchant 40017's sessions are full?
 
-At 20:25, merchant 40017's `sessions` partition holds 17 GB. Rukmini gets the daily growth from `PartitionKeyStatistics` (illustrative figures). It is about 0.4 GB a day normally, and about 1.5 GB a day in sale weeks.
+At 20:25, merchant 40017's `sessions` partition holds 17 GB. Kiran gets the daily growth from `PartitionKeyStatistics` (illustrative figures). It is about 0.4 GB a day normally, and about 1.5 GB a day in sale weeks.
 
 | Scenario | Free space | Growth | Days to 20 GB |
 |---|---|---|---|
@@ -513,7 +513,7 @@ The picture is not perfect. In an office, a very busy person gets a shelf as big
 
 #### Worked example: scoring two keys with one day of writes
 
-Before choosing, Jyoti's team ran the "Try this yourself" query below on a normal day and on the sale evening. These are illustrative shares of the writes to `carts`:
+Before choosing, Vivek's team ran the "Try this yourself" query below on a normal day and on the sale evening. These are illustrative shares of the writes to `carts`:
 
 | Possible key | Different values | Top value's share, normal day | Top value's share, sale hour | Do busy requests include it? |
 |---|---|---|---|---|
@@ -615,7 +615,7 @@ Fan-out is fine for:
 - **Small containers**: one or two physical partitions, where fan-out costs almost nothing extra. (They will grow, so check again later.)
 - **Analytics** (large reports): even better, do not run these on the live database at all. Copy the data to a separate analytics store through the change feed or a mirror. The [Data Engineering track](#de-story) covers this.
 
-It is not fine for anything on a page view, any request at checkout, or anything that runs once per item inside a loop. The loop is how Jyoti's page turned 8 lookups into 32 fan-outs.
+It is not fine for anything on a page view, any request at checkout, or anything that runs once per item inside a loop. The loop is how Vivek's page turned 8 lookups into 32 fan-outs.
 
 > **Boundary check:** fan-out cost grows with the number of physical partitions, not the size of the result. A query that is cheap today with 6 partitions can cost ten times more with 60, with no code change. So a fan-out in your busiest requests is a bill that grows as you succeed.
 
@@ -955,7 +955,7 @@ So the right alert is not "any 429". It is "Normalized RU Consumption above 90% 
 - **Retries multiply.** The SDK's 9 retries inside an application loop of 3 can give up to 30 attempts per page under pressure. Keep one layer of retries, as the [double-retry audit](#dp-resilience/h-double-retries-the-multiplication-audit) explains.
 - **Writes after a timeout.** A write that timed out may have succeeded. Then retrying `CreateItemAsync` can fail with 409 Conflict. For writes you retry, use upserts (create or replace) or idempotency keys (ids that make a repeat safe).
 
-> **Mini-challenge:** after the redesign, the cart page shows a steady 0.5% of requests rejected at peak. The SDK retries all of them successfully. p99 is 140 ms, and the target is 300 ms. Rukmini asks whether to raise the autoscale maximum. What do you tell her?
+> **Mini-challenge:** after the redesign, the cart page shows a steady 0.5% of requests rejected at peak. The SDK retries all of them successfully. p99 is 140 ms, and the target is 300 ms. Kiran asks whether to raise the autoscale maximum. What do you tell her?
 >
 > <details><summary>Answer</summary>
 >
@@ -965,7 +965,7 @@ So the right alert is not "any 429". It is "Normalized RU Consumption above 90% 
 
 ### The redesign: from twelve containers to three
 
-Now you know how it works. Here is what you and Jyoti's team designed. Chapter 8 goes deep on data modelling and consistency. This section looks at partitioning.
+Now you know how it works. Here is what you and Vivek's team designed. Chapter 8 goes deep on data modelling and consistency. This section looks at partitioning.
 
 | Container | Partition key | What lives in it | Busiest request |
 |---|---|---|---|
@@ -1001,7 +1001,7 @@ The cart page after the redesign:
 
 That is **about 15 RU per cart page instead of about 400**, two network trips instead of forty, and no fan-out at all.
 
-The new bill estimate is illustrative. There are three containers on **autoscale** with dynamic scaling, sized for measured peaks, and background jobs marked low priority. Narendra's forecast drops from **$25,000** to about **$7,000 to $9,000 a month**, before reserved capacity.
+The new bill estimate is illustrative. There are three containers on **autoscale** with dynamic scaling, sized for measured peaks, and background jobs marked low priority. Ashok's forecast drops from **$25,000** to about **$7,000 to $9,000 a month**, before reserved capacity.
 
 The exact saving depends on the regions and the price list. The size of the saving came from fewer RUs per page, not from discounts.
 
@@ -1078,7 +1078,7 @@ These are the bad practices that cost ShopScale the most, and their fixes:
 6. **Logical partitions that grow without limit.** Fix: split by time or add a level, before the biggest value gets near 20 GB.
 7. **Application retries on top of SDK retries.** Fix: let the SDK retry 429s. Add a circuit breaker (stops calls for a while after many failures) above it. Do not retry the whole page.
 
-> **Mini-challenge:** Kamala asks whether the payments ledger should move from PostgreSQL to Cosmos DB "for scale". Each payment takes money from one account and adds it to another. Finance runs free-form reports every day. Use the lists above to answer.
+> **Mini-challenge:** Nisha asks whether the payments ledger should move from PostgreSQL to Cosmos DB "for scale". Each payment takes money from one account and adds it to another. Finance runs free-form reports every day. Use the lists above to answer.
 >
 > <details><summary>Answer</summary>
 >
@@ -1404,7 +1404,7 @@ az monitor diagnostic-settings create \
 
 Column names below only show the **shape. Check the current docs** for the tables in your workspace.
 
-**Top partition keys by RU in the last hour.** Gangadhar wished he had had this query at 20:10:
+**Top partition keys by RU in the last hour.** Rahul wished he had had this query at 20:10:
 
 ```kusto
 CDBPartitionKeyRUConsumption

@@ -32,7 +32,7 @@
           ${d.g("stage", 0, 0, `${bg("#3a2f55", "#7a4b2a")}<rect x="150" y="30" width="340" height="120" rx="14" fill="#14243a" stroke="#ffd54a" stroke-width="6"/>${d.text(320, 102, "Comments: 48,210", { size: 32, w: 800, fill: "#fff" })}
             ${d.person("com", 320, 272, { style: "old", hair: "#cfcfcf", cloth: "#e8dcc0", trim: "#8a7a55", moustache: "#cfcfcf", skin: "#a96b3d", s: 1.05 })}<rect x="268" y="318" width="104" height="82" rx="8" fill="#a8743f"/>`, { c: "h" })}`,
         lines: [
-          { say: "Murali is at a wedding. In one hand, he has his dinner.", gap: 0.4, do: (s) => s.cam(200, 255, 1.42) },
+          { say: "Suresh is at a wedding. In one hand, he has his dinner.", gap: 0.4, do: (s) => s.cam(200, 255, 1.42) },
           { say: "In the other, he has a problem. Comments fail on the raid clip.", gap: 0.5, do: (s) => s.cam(300, 250, 1.48) },
           { by: "gokul", say: "Amma typed \"super raid\" four times. Nothing happened!", gap: 0.8, do: (s) => { s.cam(); s.hide("wed"); s.show("home"); } },
           { by: "damini", say: "And the commissioner is watching the number live, on stage.", gap: 0.5, do: (s) => { s.hide("home"); s.show("stage"); } },
@@ -72,7 +72,7 @@
           { best: "C", say: "", gap: 0.7, answers: {
             A: "The clip still lives in one part, and that part has a limit. You'd pay for more empty space. C is better.",
             B: "All other videos work again at once. But the fans lose their voice, and the number stands still on stage. C is better.",
-            C: { say: "Good choice! The load falls to a small part. And Damini has a sentence for the stage. Once in thirty seconds.", cap: "Good choice! The load falls to a small part. And Damini has a sentence for the stage. Once in 30 seconds." } } },
+            C: { say: "Good choice! The load falls to a small part. And Divya has a sentence for the stage. Once in thirty seconds.", cap: "Good choice! The load falls to a small part. And Divya has a sentence for the stage. Once in 30 seconds." } } },
         ] },
       { name: "The cause", draw: (d) => `${bg("#f1e5cf", "#c9b08e")}<path d="M0 46Q320 -6 640 46" stroke="#8a5a35" stroke-width="10" fill="none"/>
           ${[0, 1, 2, 3, 4, 5].map((k) => clerkWin(d, "w" + k, 48 + k * 76, k)).join("")}

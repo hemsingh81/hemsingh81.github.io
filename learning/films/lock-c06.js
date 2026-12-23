@@ -30,7 +30,7 @@
           ${d.g("seat", 0, 0, `<rect x="40" y="130" width="400" height="260" rx="16" fill="#2a1c30ee"/>${d.person("lady", 170, 278, { ...LADY, s: 1.15 })}<path d="M222 200V330M192 208Q222 168 252 208Z" stroke="#3d4a7a" stroke-width="6" fill="#4a5a94"/><path d="M96 292h50l-6 56h-38Z" fill="#e8c98a"/><g fill="#a9713f">${[[110, 292], [122, 286], [134, 293]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="9" ry="6"/>`).join("")}</g><path d="M90 348H250V372H90Z" fill="#8a3f4f"/><rect x="140" y="345" width="62" height="32" rx="6" fill="#ffd54a"/>${d.text(171, 368, "K12", { size: 21, w: 800 })}${d.who("ratnakar", 350, 278, 1.15)}`, { c: "h" })}`,
         lines: [
           { say: "A summer evening, and an open-air theatre. At the gates, every light is green.", gap: 0.5, do: (s) => { s.move("p1", 90, 0); s.move("p2", 80, 0); } },
-          { say: "Ratnakar finds his seat. A lady with peanuts is already in it.", gap: 0.9, do: (s) => { s.hide("tt", "p1", "p2"); s.show("seat"); s.cam(260, 270, 1.35); } },
+          { say: "Suresh finds his seat. A lady with peanuts is already in it.", gap: 0.9, do: (s) => { s.hide("tt", "p1", "p2"); s.show("seat"); s.cam(260, 270, 1.35); } },
         ] },
       { name: "The entrance hall", draw: (d) => `${hall(d)}${keeper(d, "keeper", 400, 196, 0.75)}${d.who("ratnakar", 130, 262, 1.2)}${d.who("urvashi", 320, 262, 1.2)}${d.who("damayanti", 520, 262, 1.2)}${d.table()}
           ${ticket(d, "t1", 205, 342)}${ticket(d, "t2", 435, 342)}

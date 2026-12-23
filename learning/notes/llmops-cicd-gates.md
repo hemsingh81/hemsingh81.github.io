@@ -69,15 +69,15 @@ Nobody deployed anything, yet behaviour changed. Then an edit with no gate break
 
 ### Month 4, Monday 09:30: nobody deployed anything
 
-On Monday morning, **Sunil Phatak**, the customer success lead, opens a thread called "Did something change?" Pulse Assist's thumbs-down rate has about doubled overnight. Customers are pasting screenshots:
+On Monday morning, **Pankaj**, the customer success lead, opens a thread called "Did something change?" Pulse Assist's thumbs-down rate has about doubled overnight. Customers are pasting screenshots:
 
 - fee answers without the required notice line
 - citations showing as raw codes like `[doc:fee-schedule-2#p3]` instead of links
 - a few flat refusals to explain the overdraft (spending more than you have) policy, a question the assistant answered thousands of times last month
 
-**Mukesh Padhye**, the SRE lead, checks the deployment history. Nothing was deployed. No pull request was merged over the weekend. The app containers are the same images as on Friday.
+**Suresh**, the SRE lead, checks the deployment history. Nothing was deployed. No pull request was merged over the weekend. The app containers are the same images as on Friday.
 
-At 09:41 he writes in Sunil's thread: "Nothing deployed since Friday 16:20. Same images, same config." Sunil replies with another screenshot, a fee answer with no notice line, and one line: "Then who is writing these?"
+At 09:41 he writes in Pankaj's thread: "Nothing deployed since Friday 16:20. Same images, same config." Pankaj replies with another screenshot, a fee answer with no notice line, and one line: "Then who is writing these?"
 
 The model had changed. Pulse Assist's chat deployment was created months earlier with the default **version upgrade setting**. This setting moves a deployment to a newer model version when the provider makes that version the default.
 
@@ -85,19 +85,19 @@ At about 02:00 on Monday, it did exactly that. Same deployment name, same endpoi
 
 ### Wednesday 10:15: the prompt edit with no gate
 
-On Wednesday, still working on Monday's complaints, Sunil asks for a quick fix: "Answers are getting long and confusing. Can we tell it to be concise?" **Kedar Athavale**, the AI engineer, makes the change. Pulse Assist's system prompt is a text constant in the app's Python code.
+On Wednesday, still working on Monday's complaints, Pankaj asks for a quick fix: "Answers are getting long and confusing. Can we tell it to be concise?" **Nikhil**, the AI engineer, makes the change. Pulse Assist's system prompt is a text constant in the app's Python code.
 
 He adds one line, "Answer in at most two sentences unless the customer asks for detail". He opens a pull request. A colleague reads the sentence, agrees it makes sense and approves.
 
 CI runs the unit tests. They pass, because no unit test reads the prompt. It is merged and deployed by 11:00.
 
-Kedar did what the process asked. The process didn't ask for an evaluation, because there was none to ask for.
+Nikhil did what the process asked. The process didn't ask for an evaluation, because there was none to ask for.
 
 The two-sentence rule removes exactly what a fee answer needs: the notice line and the citation. Groundedness falls too, because a two-sentence summary of a fee policy with three conditions must leave some out.
 
 ### Thursday: 30% broken, and nobody can say why
 
-**Lata Inamdar**, the evaluation lead, does the one thing that gives a clear number. She takes the last 1,000 production questions. She runs them through last Friday's setup and through today's live setup. Her annotators read both answers side by side. **300 of the 1,000 answers (30%) that were acceptable on Friday are broken now.**
+**Swati**, the evaluation lead, does the one thing that gives a clear number. She takes the last 1,000 production questions. She runs them through last Friday's setup and through today's live setup. Her annotators read both answers side by side. **300 of the 1,000 answers (30%) that were acceptable on Friday are broken now.**
 
 ```mermaid
 pie title The 300 broken answers out of 1,000 replayed, month 4
@@ -113,22 +113,22 @@ pie title The 300 broken answers out of 1,000 replayed, month 4
 Then come the questions, and none has an answer:
 
 - **Which change caused which failure?** The model upgrade and the prompt edit came two days apart, and both affect notice lines. The team can't separate them without running each change alone. And the deployment no longer serves the old model version.
-- **What exactly was live on Tuesday at 14:00?** The prompt is in three places. One is the app's text constant. One is a copy someone pasted into the Foundry playground "for testing". The third is a notebook Lata used for the month-2 evaluation. All are a little different. Traces record the deployment name but not the prompt version, because the prompt has no version.
-- **How do we roll back?** Undoing Kedar's commit is easy. Rolling back the model isn't: the deployment now serves the new version, and nobody wrote down the old one.
+- **What exactly was live on Tuesday at 14:00?** The prompt is in three places. One is the app's text constant. One is a copy someone pasted into the Foundry playground "for testing". The third is a notebook Swati used for the month-2 evaluation. All are a little different. Traces record the deployment name but not the prompt version, because the prompt has no version.
+- **How do we roll back?** Undoing Nikhil's commit is easy. Rolling back the model isn't: the deployment now serves the new version, and nobody wrote down the old one.
 
 ```mermaid
 timeline
   title Month 4, the week of the silent upgrade
   section Monday
     02.00 : Chat deployment auto-upgrades to the new default model version
-    09.30 : Thumbs-down rate doubles, Sunil asks if something changed
+    09.30 : Thumbs-down rate doubles, Pankaj asks if something changed
   section Tuesday
     11.00 : Complaints about missing fee disclosures reach compliance
   section Wednesday
     10.15 : Concise-answers prompt edit merged with no evaluation gate
     16.00 : Citation parse errors spike in appi-finpulse
   section Thursday
-    09.00 : Lata replays 1,000 questions and finds 300 broken
+    09.00 : Swati replays 1,000 questions and finds 300 broken
     14.00 : Rollback stalls because nobody knows the previous model version
   section Friday
     11.00 : Deployment pinned, prompt reverted from Git history, disclosures restored
@@ -136,9 +136,9 @@ timeline
 
 *Friday's fix was done by hand and only partly. The real fix is to answer each of Thursday's questions in under a minute.*
 
-**Prashant Dhamdhere**, head of compliance and AI governance, adds the legal side. Missing fee notices are a consumer protection problem. He needs the list of every customer who got a fee answer without the notice, and the exact prompt and model that produced it. Without versions on the traces, that list is a guess.
+**Prakash**, head of compliance and AI governance, adds the legal side. Missing fee notices are a consumer protection problem. He needs the list of every customer who got a fee answer without the notice, and the exact prompt and model that produced it. Without versions on the traces, that list is a guess.
 
-At the blameless review (causes, not blame), **Vasudha Pendse** writes three findings on the whiteboard:
+At the blameless review (causes, not blame), **Anita** writes three findings on the whiteboard:
 
 1. **No registry.** Prompts and settings aren't versioned items. So nothing can say what was live, compare two versions or go back to one.
 2. **No pinning.** The model can change under you, on someone else's schedule.
@@ -222,7 +222,7 @@ Two things are deliberately **outside** the bundle, but the bundle **points to**
 - **The knowledge base content.** Documents change daily and have their own pipeline. The bundle fixes the *index alias* and search settings, not the documents. The RAG track's [ingestion](#rag-ingestion) and [indexing](#rag-embeddings-indexes) chapters cover index versions.
 - **The test set and judge.** The bundle records *which* test set version and judge setup produced its results (`pulse-golden-v3`, a fixed judge deployment). If the test set or judge changes, old and new scores can't be compared. Then you set a new baseline on purpose.
 
-**A real-life worked example: in the bundle or not?** Kedar sorts five of month 4's changes:
+**A real-life worked example: in the bundle or not?** Nikhil sorts five of month 4's changes:
 
 | Change | In the bundle? | Why |
 |---|---|---|
@@ -263,7 +263,7 @@ FinPulse enforces this in three ways:
 | **MINOR** | Behaviour is expected to change | New instruction; new model or model version; search top-k changed; new tool | Full tests, baseline comparison, repeats; canary for model changes |
 | **PATCH** | Behaviour is expected **not** to change | Spelling fix; reordering instructions without changing meaning; clearer tool description | Full tests with an **equivalence** (same behaviour) check against the previous version |
 
-The PATCH rule is the tricky one. "It's only a wording fix" is exactly how Kedar's change looked. A PATCH must **prove** that behaviour didn't change.
+The PATCH rule is the tricky one. "It's only a wording fix" is exactly how Nikhil's change looked. A PATCH must **prove** that behaviour didn't change.
 
 The gate checks that it is non-inferior (not worse) than the previous version within a small margin. If it isn't, it wasn't a patch, and the version number is wrong.
 
@@ -274,7 +274,7 @@ The gate checks that it is non-inferior (not worse) than the previous version wi
 | Proposed change | Author's claim | What the gate finds | Correct version |
 |---|---|---|---|
 | Fix "recieve" to "receive" in the refusal prompt | PATCH | Non-inferior within the tight margin | PATCH holds: `3.4.2` |
-| Kedar's two-sentence rule | PATCH ("only wording") | Pass rate drops; notices disappear | Not a patch. MINOR at least, and it fails the gate anyway |
+| Nikhil's two-sentence rule | PATCH ("only wording") | Pass rate drops; notices disappear | Not a patch. MINOR at least, and it fails the gate anyway |
 | Citations change from `[doc:...]` markers to `[[cite:...]]` | MINOR | Parser contract tests fail | MAJOR: downstream code must change |
 
 > **Boundary check:** never changing a version protects history, not judgement. A frozen bad version is still bad; you just *know* it is bad. Write-once storage also makes clean-up a deliberate act. A version with leaked personal data in an example can't be quietly edited. So plan a written, approved removal process for that rare case.
@@ -334,7 +334,7 @@ erDiagram
   }
 ```
 
-*The alias history is the record Prashant needed on Thursday: who pointed production at what, when and why.*
+*The alias history is the record Prakash needed on Thursday: who pointed production at what, when and why.*
 
 Where is it kept? FinPulse keeps it simple on purpose:
 
@@ -344,7 +344,7 @@ Where is it kept? FinPulse keeps it simple on purpose:
 
 You could use a ready-made prompt registry instead (several open-source MLOps tools now include one; check the current docs for what each offers). The product matters less than four properties: **versions that never change, content hashes, aliases as the only thing that moves, and a recorded alias history.**
 
-**A real-life worked example: Prashant's question, answered in a minute.** "Which prompt and model answered fee questions on Tuesday at 14:00?" With the registry:
+**A real-life worked example: Prakash's question, answered in a minute.** "Which prompt and model answered fee questions on Tuesday at 14:00?" With the registry:
 
 1. Read the `ALIAS_EVENT` rows for `prod` before that time. The latest says `3.4.1`.
 2. Read the `MODEL_PIN` of `3.4.1`: deployment, model and version.
@@ -439,7 +439,7 @@ Now use rule 2. Suppose a team promotes a new bundle on 2027-02-01, and its roll
 
 > **Watch out!** The deprecation calendar covers more than chat models. Content Safety's **groundedness detection** is preview and **retires on 2027-04-30**, and so do rapid custom categories. If your run-time guardrails or tests call them, they are dependencies with end dates too.
 
-> **Mini-challenge:** Pulse Assist `3.4.1` (on a GPT-5.6 model) is in production. `3.5.0` moves to a GPT-6.2 model and changes nothing else. Kedar says it is a PATCH "because the prompt didn't change". What is the right version change, and what must the gate run?
+> **Mini-challenge:** Pulse Assist `3.4.1` (on a GPT-5.6 model) is in production. `3.5.0` moves to a GPT-6.2 model and changes nothing else. Nikhil says it is a PATCH "because the prompt didn't change". What is the right version change, and what must the gate run?
 >
 > <details><summary>Answer</summary>
 >
@@ -478,7 +478,7 @@ flowchart LR
 
 The nightly run on the **production alias** is easy to forget and very valuable. Production can get worse with no change on your side: a change at the provider, a search index update or new kinds of questions. A nightly score on the unchanged production version warns you early that things have moved.
 
-**A real-life worked example: Kedar's edit, run through the tiers.** His pull request changes `ai-config/pulse-assist/prompts/system.md`, so the path filter starts the tests. Contract tests pass: the citation format is unchanged. The smoke tier runs 150 cases, including fee questions whose code check requires the notice line. Dozens of answers now lack it. So the smoke gate fails within minutes, and a comment on the pull request names the failing check and cases. The merge never happens, and the four-day investigation never starts.
+**A real-life worked example: Nikhil's edit, run through the tiers.** His pull request changes `ai-config/pulse-assist/prompts/system.md`, so the path filter starts the tests. Contract tests pass: the citation format is unchanged. The smoke tier runs 150 cases, including fee questions whose code check requires the notice line. Dozens of answers now lack it. So the smoke gate fails within minutes, and a comment on the pull request names the failing check and cases. The merge never happens, and the four-day investigation never starts.
 
 > **Boundary check:** a gate only sees changes that start it. A path filter on `ai-config/**` misses a prompt piece stored in a shared library, and no CI gate sees a change at the provider. Keep path filters wide, and let the nightly production run find what CI can't.
 
@@ -634,7 +634,7 @@ sequenceDiagram
 
 *The customer only ever sees production's answer. The candidate's answer goes straight to the evaluators.*
 
-**A real-life worked example: what 54% to 46% means.** The `3.5.0` test record shows three days of shadow at 10% and a pairwise preference of 54% to 46%. If shadow saw about 600 chats (an illustrative number), the candidate won about 324 comparisons and production about 276. That is a small lead, not a big win. Its job is smaller: show that no intent or product exists where the candidate loses badly. Lata checks this group by group before the canary starts.
+**A real-life worked example: what 54% to 46% means.** The `3.5.0` test record shows three days of shadow at 10% and a pairwise preference of 54% to 46%. If shadow saw about 600 chats (an illustrative number), the candidate won about 324 comparisons and production about 276. That is a small lead, not a big win. Its job is smaller: show that no intent or product exists where the candidate loses badly. Swati checks this group by group before the canary starts.
 
 > **Boundary check:** shadow can't measure anything that needs the customer to react: thumbs-down, follow-up questions, escalations. It also only tests the first turn fairly. Later turns in the real chat replied to production's answer, not the candidate's.
 
@@ -733,7 +733,7 @@ That only works if the previous version can still run. FinPulse's rules for bein
   - A bad **code** release is a normal deployment rollback.
 
   The traces tell you which: every span carries `pulse.config.version`, the index alias and the build version.
-- **Fix the harm, don't only undo.** Rollback stops new harm. It doesn't fix the 4,100 fee answers sent without a notice in month 4. Prashant's team uses the versioned traces to find exactly those chats and contact each customer.
+- **Fix the harm, don't only undo.** Rollback stops new harm. It doesn't fix the 4,100 fee answers sent without a notice in month 4. Prakash's team uses the versioned traces to find exactly those chats and contact each customer.
 - **Practise it.** FinPulse runs a rollback practice every month: move `prod` back one version in a test environment and time it. The target is under five minutes from decision to all servers on the old version.
 
 > **Boundary check:** an alias move changes *new* turns, not chats already running. A customer in the middle of a dispute chat may get turn 3 from `3.5.0` and turn 4 from `3.4.1`, with different citation formats. If that matters, keep each chat on the version it started with, and let only new chats follow the alias.
@@ -786,7 +786,7 @@ Gates and rollouts have limits. Here you learn when to use them and what they ca
 - **Provider changes can still happen.** Even pinned versions can change slightly with server changes. The nightly run on the unchanged production alias shows you.
 - **Aliases are a security boundary.** Whoever can move `prod` can change what every customer sees. Protect alias changes with environment approvals, the same as a production deployment.
 
-> **Mini-challenge:** compliance wants a new sentence in every fee answer by Friday. It is a prompt change. Kedar suggests skipping shadow and canary "because it's urgent". What is the fastest *safe* route?
+> **Mini-challenge:** compliance wants a new sentence in every fee answer by Friday. It is a prompt change. Nikhil suggests skipping shadow and canary "because it's urgent". What is the fastest *safe* route?
 >
 > <details><summary>Answer</summary>
 >
@@ -878,7 +878,7 @@ Gate    : Lower95 > -0.10
 
 **Worked (illustrative):** for the candidate in example 2, the mean of d (the score difference) for Groundedness is −0.04. The 5th percentile of the bootstrap means is −0.09. That is above −0.10, so the Groundedness mean comparison **passes**, while the pass-rate comparison fails.
 
-The candidate's answers are about as grounded on average, but more of them have slipped from 4 to 3. Lata's annotators find that most slipped cases are fee policies with several conditions, where the candidate now drops one.
+The candidate's answers are about as grounded on average, but more of them have slipped from 4 to 3. Swati's annotators find that most slipped cases are fee policies with several conditions, where the candidate now drops one.
 
 That is something you can act on, and the gate's job is to make someone find it.
 
@@ -985,7 +985,7 @@ The tolerances (allowed gaps) are those in the canary table above. The "two cons
 
 **In plain English:** one page for each promotion. It says what was released, what results approved it, who approved it and how to undo it.
 
-Every promotion writes one record to the registry. This is what Prashant gives to an auditor:
+Every promotion writes one record to the registry. This is what Prakash gives to an auditor:
 
 | Field | Example |
 |---|---|
@@ -998,7 +998,7 @@ Every promotion writes one record to the registry. This is what Prashant gives t
 | Nightly ASR | 1.1% |
 | Shadow | 3 days, 10% of traffic, pairwise preference 54% to 46% |
 | Canary | Stages 1 to 100%, no breaches, 9 days |
-| Approvals | Vasudha Pendse (engineering), Prashant Dhamdhere (compliance) |
+| Approvals | Anita (engineering), Prakash (compliance) |
 | Rollback target | `3.4.1`, model deployment kept warm until 90 days after promotion |
 
 > **Boundary check:** the record proves what was approved, not that the approval was wise. An auditor will read it next to the alias history. If the two disagree (a version in production with no record), people stop trusting the record first.

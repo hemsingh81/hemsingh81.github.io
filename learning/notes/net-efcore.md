@@ -70,11 +70,11 @@ This story shows one request that made 120 round trips. It explains why that hur
 
 ### Tuesday 1 December: the data layer nobody owned
 
-You join ParcelPath on Tuesday 1 December 2026. Peak week starts two weeks later, on Tuesday 15 December. **Shirish Kamble**, the CTO, gives you the [story page](#net-story) version of the job.
+You join ParcelPath on Tuesday 1 December 2026. Peak week starts two weeks later, on Tuesday 15 December. **Vikram**, the CTO, gives you the [story page](#net-story) version of the job.
 
 There are 40 services and 9 million tracking lookups an hour at the top of peak (illustrative). The tracking API has to answer at a p99 of **300 ms**.
 
-**Sumedha Bhosle** owns the tracking API and its speed. On your first afternoon she shows you `tracking-api`. **Devika Menon**'s retailer integrations team builds on its retailer endpoints for about 1,200 retailers. Around it are other services: `scan-ingest-worker`, which turns depot and van scans into status changes, `booking-api` and `retailer-config-api`.
+**Kavita** owns the tracking API and its speed. On your first afternoon she shows you `tracking-api`. **Divya**'s retailer integrations team builds on its retailer endpoints for about 1,200 retailers. Around it are other services: `scan-ingest-worker`, which turns depot and van scans into status changes, `booking-api` and `retailer-config-api`.
 
 All of them get their data access from the shared library `ParcelPath.Common`. It holds one `DbContext` registration and about 30 entity types: shipments, parcels, scan events, depots, reason codes, retailers, delivery attempts, notifications and documents.
 
@@ -90,7 +90,7 @@ None of these looks wrong on a whiteboard. Together, at peak, they will create a
 
 Tuesday went on the thread-pool stall ([Ch 2](#net-async-memory)). Wednesday morning went on a lifetime bug in `retailer-config-api` ([Ch 3](#net-aspnetcore)). At 11:30 on Wednesday, lunchtime traffic is growing.
 
-Sumedha opens one slow `GET /track/{trackingNumber}` in Application Insights and opens the list of dependencies (outside calls). She has to scroll. She counts **120 SQL calls** for one lookup of a normal parcel, one after another. "That's not a request," she says. "That's a conversation."
+Kavita opens one slow `GET /track/{trackingNumber}` in Application Insights and opens the list of dependencies (outside calls). She has to scroll. She counts **120 SQL calls** for one lookup of a normal parcel, one after another. "That's not a request," she says. "That's a conversation."
 
 ```mermaid
 timeline
@@ -104,7 +104,7 @@ timeline
     15.20 : Retailer detail call returns 40 thousand rows
     15.40 : Replay stopped at 6.8 seconds p99
   section Friday 4 December
-    09.00 : Shirish's list and the data-access plan
+    09.00 : Vikram's list and the data-access plan
   section Wednesday 9 December
     All day : Twice-peak load test with the fixes in
 ```
@@ -143,7 +143,7 @@ The breakdown for that parcel:
 | `shipment.Notifications`, then `Template` on 22 notifications | 1 + 22 |
 | **Total** | **120** |
 
-Nobody wrote 120 queries. The month before, a developer on the tracking team built a new "delivery timeline" response for Devika's retailers. The mapping code walked from object to object to build the JSON.
+Nobody wrote 120 queries. The month before, a developer on the tracking team built a new "delivery timeline" response for Divya's retailers. The mapping code walked from object to object to build the JSON.
 
 Each read of a `virtual` navigation property became a hidden `SELECT`. In tests, with a local database and one user, it took 40 ms. The code review saw a clean mapping function. The system allowed it, and nothing measured it.
 
@@ -154,7 +154,7 @@ Two details make it worse than "many small queries":
 
 ### 14:10: what 120 queries do at peak
 
-You want proof, not a guess. **Tushar Jadhav**, the platform lead, points a load generator at a full-size copy of the tracking system. It replays tracking lookups at **40% of peak rate**: about **1,000 lookups a second** (9 million an hour is 2,500 a second).
+You want proof, not a guess. **Manoj**, the platform lead, points a load generator at a full-size copy of the tracking system. It replays tracking lookups at **40% of peak rate**: about **1,000 lookups a second** (9 million an hour is 2,500 a second).
 
 By 14:22 the p99 is over 2 seconds. The Azure SQL Database behind it shows CPU at 92% and more and more worker threads, although each query is tiny. By 14:30 the API logs fill with SqlClient's pool timeout:
 
@@ -163,7 +163,7 @@ Timeout expired. The timeout period elapsed prior
 to obtaining a connection from the pool.
 ```
 
-At 15:40 Tushar stops the replay with the p99 at **6.8 seconds** (all numbers in this story are illustrative). The maths explains it:
+At 15:40 Manoj stops the replay with the p99 at **6.8 seconds** (all numbers in this story are illustrative). The maths explains it:
 
 ```text
 Load:   1,000 lookups/s x 120 queries
@@ -176,7 +176,7 @@ Result: queueing, pool timeouts, p99 6.8 s
 
 ### 15:20: the endpoint that returned 40,000 rows
 
-While Sumedha watches the replay, Devika passes on a complaint from two large retailers. Their customer-service tools call `tracking-api`'s retailer shipment-detail endpoint about 30 times a second, and the calls are timing out. The screen they show has about 30 lines. The endpoint looks harmless:
+While Kavita watches the replay, Divya passes on a complaint from two large retailers. Their customer-service tools call `tracking-api`'s retailer shipment-detail endpoint about 30 times a second, and the calls are timing out. The screen they show has about 30 lines. The endpoint looks harmless:
 
 ```csharp
 var shipment = await db.Shipments
@@ -206,7 +206,7 @@ Azure SQL spends its time sorting and sending. Its wait statistics fill with `AS
 
 ### Friday 4 December: the data-access plan
 
-At 09:00 on Friday, **Shirish Kamble** goes through his list of the week's incidents ([the story page](#net-story) has all of them). The data-access review is blameless (it looks for system causes, not guilty people) and short. You write the findings on one page:
+At 09:00 on Friday, **Vikram** goes through his list of the week's incidents ([the story page](#net-story) has all of them). The data-access review is blameless (it looks for system causes, not guilty people) and short. You write the findings on one page:
 
 1. **Lazy loading turned property reads into queries.** There were 120 round trips in a row per lookup, each holding a thread and a connection.
 2. **Sibling `Include`s turned 82 rows into 40,000.**
@@ -219,16 +219,16 @@ And one plan, with an owner for each line:
 
 | # | Fix | Owner | By |
 |---|---|---|---|
-| 1 | Remove lazy-loading proxies from the shared registration in `ParcelPath.Common`. Rewrite the tracking read as one compiled projection that runs as three statements. | Sumedha | Mon 7 Dec |
-| 2 | Retailer detail: a projection for the summary, separate calls for tabs. Use a split query where an object graph is really needed. | Devika's team | Tue 8 Dec |
-| 3 | No-tracking by default in read services; query-count budget tests in CI | Yatin Shirodkar | Tue 8 Dec |
-| 4 | `scan-ingest-worker` status updates via `ExecuteUpdate` with a forward-only time guard and a `rowversion` | Sumedha | Thu 10 Dec |
-| 5 | `UseAzureSql` everywhere; every explicit transaction wrapped in the execution strategy | Sumedha and you | Thu 10 Dec |
-| 6 | Migrations out of start-up: bundle plus reviewed script in Azure Pipelines, separate identity | Tushar | Fri 11 Dec |
+| 1 | Remove lazy-loading proxies from the shared registration in `ParcelPath.Common`. Rewrite the tracking read as one compiled projection that runs as three statements. | Kavita | Mon 7 Dec |
+| 2 | Retailer detail: a projection for the summary, separate calls for tabs. Use a split query where an object graph is really needed. | Divya's team | Tue 8 Dec |
+| 3 | No-tracking by default in read services; query-count budget tests in CI | Deepak | Tue 8 Dec |
+| 4 | `scan-ingest-worker` status updates via `ExecuteUpdate` with a forward-only time guard and a `rowversion` | Kavita | Thu 10 Dec |
+| 5 | `UseAzureSql` everywhere; every explicit transaction wrapped in the execution strategy | Kavita and you | Thu 10 Dec |
+| 6 | Migrations out of start-up: bundle plus reviewed script in Azure Pipelines, separate identity | Manoj | Fri 11 Dec |
 
 ### Why "rewrite it in Dapper" was the wrong first move
 
-Shirish asks the question every CTO asks after an ORM incident: "Should we rip out EF and use Dapper before peak?"
+Vikram asks the question every CTO asks after an ORM incident: "Should we rip out EF and use Dapper before peak?"
 
 You say no, for three reasons.
 
@@ -616,7 +616,7 @@ The `...Raw` versions (`FromSqlRaw`, `ExecuteSqlRawAsync`) take a plain string. 
 
 Parameters cannot carry names (column names, sort direction, table names). When a user picks the sort column, match their choice against an **allow-list** (a fixed list of accepted names). Never put their text into SQL ([Q459. Injected ORDER BY in a grants portal](#sa-m10/h-q459-injected-order-by-in-a-grants-portal)).
 
-**Harshad Vyas**, ParcelPath's security engineer, adds both rules to the secure-coding checklist. The wider OWASP background is in [Ch 7 · OWASP Top 10 for web and APIs](#sec-owasp-web-api).
+**Sanjay**, ParcelPath's security engineer, adds both rules to the secure-coding checklist. The wider OWASP background is in [Ch 7 · OWASP Top 10 for web and APIs](#sec-owasp-web-api).
 
 Logs are the other leak. EF does not log parameter values unless you call `EnableSensitiveDataLogging`. **EF Core 10 also hides constants written into the SQL** in its logs by default (they appear as `?`). Turning sensitive data logging on in production removes both protections ([Q475. Sensitive data logging leaks patient data](#sa-m10/h-q475-sensitive-data-logging-leaks-patient-data)).
 
@@ -790,7 +790,7 @@ Three more data-access details:
 
 > **Boundary check:** Entra-only authentication stops passwords, not too many rights. An app identity in `db_owner` can still drop tables. Keep data rights and DDL rights on separate identities, as above.
 
-During the review, **Harshad** finds that the two older App Service services still use SQL passwords. They move to managed identity in the same week. Entra-only authentication is turned on after peak.
+During the review, **Sanjay** finds that the two older App Service services still use SQL passwords. They move to managed identity in the same week. Entra-only authentication is turned on after peak.
 
 ### Migrations: bundles and scripts, not Migrate() at start-up
 
@@ -809,7 +809,7 @@ Learn now gives a clear choice: **for automated deployment, use a migration bund
 | `dotnet ef database update` | No | Yes | Yes | Local development |
 | `Migrate()` at runtime | No | No | Yes | Small apps that accept the trade-offs |
 
-What ParcelPath changes, led by Tushar:
+What ParcelPath changes, led by Manoj:
 
 - **Build both outputs in CI** from the same commit. One is the idempotent script, attached to the pull request for review. The other is a self-contained `linux-x64` bundle, which is what runs.
 - **Fail the build on drift** (model and migrations do not match) with `dotnet ef migrations has-pending-model-changes`. Since EF Core 9, `Migrate()` itself throws if the model has changes with no migration.
@@ -966,7 +966,7 @@ EF Core is not the best tool for every query. This section gives the fit, the li
 - **The EF Core 10 upgrade changes SQL text** (parameter names, list translation). Expect plans to be compiled again, and some may change. Query Store is your safety net ([Parameter sniffing fixes, ranked](#db-execution-plans/h-parameter-sniffing-fixes-ranked)).
 - **Each access token value, each per-tenant connection string and each `Application Name` gets its own SqlClient pool.**
 
-> **Mini-challenge:** Devika's team needs a nightly export of every shipment delivered yesterday for one large retailer, about 200,000 rows, written to a CSV file in Storage. Tracking or no-tracking? `Include` or projection? Buffered or streamed? Does the execution strategy help?
+> **Mini-challenge:** Divya's team needs a nightly export of every shipment delivered yesterday for one large retailer, about 200,000 rows, written to a CSV file in Storage. Tracking or no-tracking? `Include` or projection? Buffered or streamed? Does the execution strategy help?
 >
 > <details><summary>Answer</summary>
 >
@@ -982,7 +982,7 @@ These cards and tests help you review a query before it reaches production.
 
 ### Template 1: the query-shape review card
 
-Yatin Shirodkar, the test and quality lead, adds this card to the pull request template for any change under a `Data` or `Endpoints` folder.
+Deepak, the test and quality lead, adds this card to the pull request template for any change under a `Data` or `Endpoints` folder.
 
 | Question | Answer required |
 |---|---|
@@ -1276,7 +1276,7 @@ var full = await db.Shipments
     .SingleOrDefaultAsync(ct);
 ```
 
-Devika's team publishes the summary-plus-tabs shape as the version 2 (v2) detail contract for retailers. The split-query version stays for one internal tool, labelled "display only".
+Divya's team publishes the summary-plus-tabs shape as the version 2 (v2) detail contract for retailers. The split-query version stays for one internal tool, labelled "display only".
 
 **Edge cases and exceptions:**
 
@@ -1424,7 +1424,7 @@ var scans = await conn.QueryAsync<ScanView>(new CommandDefinition(
 
 ### 8. Migrations in Azure Pipelines: script for review, bundle to run
 
-This is Tushar's template for every service with a database. Shape only: check task versions and inputs against the current Azure Pipelines docs. See [Ch 9](#net-azure-devops) for environments, approvals and the workload identity federation service connection.
+This is Manoj's template for every service with a database. Shape only: check task versions and inputs against the current Azure Pipelines docs. See [Ch 9](#net-azure-devops) for environments, approvals and the workload identity federation service connection.
 
 ```yaml
 stages:
@@ -1489,7 +1489,7 @@ stages:
 
 `Active Directory Default` uses the Azure CLI sign-in that the `AzureCLI@2` task creates through the service connection. So no password or secret appears anywhere. Some services have network rules that do not allow pipeline agents.
 
-For those, Tushar puts the bundle in a small image and starts it as a **Container Apps job** with the migration identity attached. The pipeline waits for it to succeed before the app stage.
+For those, Manoj puts the bundle in a small image and starts it as a **Container Apps job** with the migration identity attached. The pipeline waits for it to succeed before the app stage.
 
 **Edge cases and exceptions:**
 

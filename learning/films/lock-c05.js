@@ -28,7 +28,7 @@
           ${d.g("gift", 320, 250, `<rect x="-52" y="-70" width="104" height="132" rx="6" fill="#7a4b2a"/><path d="M-40 -58V50" stroke="#d9b45a" stroke-width="4"/><path d="M-52 4H52M10 -70V62" stroke="#e5484d" stroke-width="10"/><path d="M10 -70q-34 -28 -28 -4q6 12 28 4q34 -28 28 -4q-6 12 -28 4" fill="#e5484d"/><rect x="-48" y="70" width="96" height="32" rx="8" fill="#ffd54a"/>${d.text(0, 93, "1 rupee", { size: 20, w: 800 })}`, { c: "h" })}
           ${d.laptop("lap", 320, 250, `<g transform="translate(-4 4) scale(.95)">${horse(d)}</g>`, { c: "h", glass: "#dbeed8", s: 1.15 })}`,
         lines: [
-          { say: "On Monday, the founder calls. Gopinath looks as if he's read all night.", gap: 0.5, do: (s) => s.look("gopinath", 1.5) },
+          { say: "On Monday, the founder calls. Robert looks as if he's read all night.", gap: 0.5, do: (s) => s.look("gopinath", 1.5) },
           { by: "gopinath", say: "I sold a signed first edition, for one rupee! My packer asked: is this a present?", gap: 0.7, do: (s) => { s.cam(); s.show("gift"); } },
           { by: "gopinath", say: "And in a review, a horse blinks at my readers.", gap: 0.8, do: (s) => { s.hide("gift", "open"); s.show("lap", "shut"); s.cam(320, 250, 1.35); } },
           { by: "somnath", say: "A genius has your password!", gap: 0.7, do: (s) => { s.hide("lap"); s.look("somnath", 1.5); } },
@@ -79,7 +79,7 @@
           ${d.g("strip", 320, 130, `<rect x="-290" y="-34" width="290" height="68" fill="#cfe2ff"/><rect x="0" y="-34" width="290" height="68" fill="#eceae4"/>${d.text(-145, 9, "Order from the shop", { size: 26, w: 800 })}<g font-style="italic">${d.text(145, 9, "Text from outside", { size: 26, w: 600, fill: "#59616d" })}</g>`, { c: "h slow" })}
           ${d.rule("Text from outside must stay text.", "Never let it become an order.")}`,
         lines: [
-          { say: "Lunch! Somnath has cooked. Trivikram's ears turn red.", gap: 0.7, do: (s) => { s.show("ears", "milk"); s.cam(200, 230, 1.3); } },
+          { say: "Lunch! Rohan has cooked. Sanjay's ears turn red.", gap: 0.7, do: (s) => { s.show("ears", "milk"); s.cam(200, 230, 1.3); } },
           { by: "somnath", say: "Twelve chillies. The book says so!", gap: 0.8, do: (s) => { s.cam(); s.show("book"); } },
           { by: "damayanti", say: "The cook wrote: one chilli. Who wrote the pencil line?", gap: 0.8, do: (s) => { s.show("pen"); s.cam(330, 260, 1.6); } },
           { say: "The shop did the same. It mixed strangers' text into its own orders, and the machine obeyed both.", gap: 0.8, do: (s) => { s.cam(); s.hide("team", "book"); s.show("flow", "strip"); s.move("strip", 0, 90, 0.75); } },
@@ -96,7 +96,7 @@
         lines: [
           { by: "damayanti", say: "Read what's on the page. Then ask who wrote it.", gap: 0.7, do: (s) => s.show("l1") },
           { say: "Keep orders and values apart, and give each account few rights.", gap: 0.7, do: (s) => s.show("l2") },
-          { say: "Mr D'Souza is found at last. And Somnath cooks with one chilli.", gap: 0.8, do: (s) => { s.show("l3"); s.move("red", 0, 112, 0.8); } },
+          { say: "Mr D'Souza is found at last. And Rohan cooks with one chilli.", gap: 0.8, do: (s) => { s.show("l3"); s.move("red", 0, 112, 0.8); } },
           { say: "That's the story in three minutes. The chapter shows you how to build it.", gap: 0.4, do: (s) => s.cam(320, 200, 1.05) },
         ] },
     ],

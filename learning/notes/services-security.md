@@ -63,7 +63,7 @@ Two serious security mistakes appear in one week.
 
 ### Tuesday, 09:14: "Is this our password?"
 
-It is a quiet Tuesday. SwiftBite has just passed 8 million users. Varun, a summer intern (a student doing short-term work) on the Delivery team, wants to share a load-testing script with a friend at university.
+It is a quiet Tuesday. SwiftBite has just passed 8 million users. Rohan, a summer intern (a student doing short-term work) on the Delivery team, wants to share a load-testing script with a friend at university.
 
 He creates a new repository (a project folder on GitHub) on his personal GitHub account, `swiftbite-load-scripts`. He pushes (uploads) his working folder and makes it public. Inside the folder is `appsettings.Development.json`. Inside that file is this:
 
@@ -73,23 +73,23 @@ He creates a new repository (a project folder on GitHub) on his personal GitHub 
 
 It is not a development password. Months ago, someone was fixing a problem in production (the live system). They pointed their local settings at production "just for an hour". The line was never changed back.
 
-Varun types `git push` and watches the progress bar reach 100%. He goes to make chai and feels happy. The script really is clever. He does not know that the first stranger to read it will not be his friend.
+Rohan types `git push` and watches the progress bar reach 100%. He goes to make chai and feels happy. The script really is clever. He does not know that the first stranger to read it will not be his friend.
 
 **09:20.** Six minutes after the push, the first failed login attempts appear against `swiftbite-sql-prod`. They come from an IP address nobody knows. Automatic programs (bots) search public GitHub for passwords all day and night. They usually find them within minutes.
 
-**09:31.** Varun's university friend sends him a message: "Bro, GitHub says your repo has a secret in it?" Varun panics and deletes the repository. He tells nobody for an hour.
+**09:31.** Rohan's university friend sends him a message: "Bro, GitHub says your repo has a secret in it?" Rohan panics and deletes the repository. He tells nobody for an hour.
 
-**10:42.** Sanjana Kulkarni, the platform lead, sees an alert from Azure SQL auditing (the database's activity log). There are many successful logins as `sbadmin` from an unknown address. She calls Maya Rao.
+**10:42.** Ritu, the platform lead, sees an alert from Azure SQL auditing (the database's activity log). There are many successful logins as `sbadmin` from an unknown address. She calls Meera.
 
-> **Maya:** "Which app uses `sbadmin`?"
+> **Meera:** "Which app uses `sbadmin`?"
 >
-> **Sanjana:** "That's the problem. Ordering does. And Payments' reporting job. And Partner Portal. And probably three laptops."
+> **Ritu:** "That's the problem. Ordering does. And Payments' reporting job. And Partner Portal. And probably three laptops."
 >
-> **Maya:** "Rotate it. Now."
+> **Meera:** "Rotate it. Now."
 >
-> **Sanjana:** "If I rotate it, three services stop working until we deploy them again with the new password. During lunch."
+> **Ritu:** "If I rotate it, three services stop working until we deploy them again with the new password. During lunch."
 >
-> **Maya:** "Then they stop. Do it."
+> **Meera:** "Then they stop. Do it."
 
 **10:58.** The password is rotated (changed). Ordering, the Payments reporting job and Partner Portal start to fail. Checkout is down for 22 minutes while three teams quickly send out new settings.
 
@@ -97,11 +97,11 @@ Here is Tuesday morning in order. Notice that deleting the repo changed nothing:
 
 ```mermaid
 sequenceDiagram
-  participant V as Varun
+  participant V as Rohan
   participant GH as Public GitHub repo
   participant Att as Unknown address
   participant SQL as swiftbite-sql-prod
-  participant S as Sanjana
+  participant S as Ritu
   participant Apps as Three apps sharing sbadmin
   V->>GH: 09:14 pushes appsettings.Development.json with the prod password
   Att->>GH: Bots scan public repos for credentials
@@ -122,13 +122,13 @@ Two days later, the team is still writing the postmortem (the written review of 
 
 Someone had set the container's access level to "Blob" a year earlier. They wanted the old Partner Portal to show rider photos without "dealing with auth" (the sign-in checks). The feature was removed later, but the setting stayed on.
 
-**16:20.** The container is made private. **16:45.** Storage logs show that the researcher was not the only visitor. **18:00.** The legal team, the data protection officer and Maya sit in a room and write a notice to the riders.
+**16:20.** The container is made private. **16:45.** Storage logs show that the researcher was not the only visitor. **18:00.** The legal team, the data protection officer and Meera sit in a room and write a notice to the riders.
 
-### Friday: Omkar arrives
+### Friday: Sanjay arrives
 
-Omkar Hegde starts the next Monday. He is SwiftBite's first full-time security engineer. Maya had tried to hire him for months. He spends his first day reading two incident reports. At the end of the day he draws one picture on the whiteboard:
+Sanjay starts the next Monday. He is SwiftBite's first full-time security engineer. Meera had tried to hire him for months. He spends his first day reading two incident reports. At the end of the day he draws one picture on the whiteboard:
 
-> **Omkar:** "You have three problems: passwords, network and guardrails. The password got out because passwords exist. The storage was exposed because it was on the internet. And both mistakes were released because nothing stops a mistake from being released. We fix all three. In that order."
+> **Sanjay:** "You have three problems: passwords, network and guardrails. The password got out because passwords exist. The storage was exposed because it was on the internet. And both mistakes were released because nothing stops a mistake from being released. We fix all three. In that order."
 
 This chapter is about that plan.
 
@@ -159,7 +159,7 @@ Before we build anything new, here is what SwiftBite should have done in the fir
 - **Logs are part of the leak.** The error-handling code had written the connection string to the log. So the log store now holds a copy. Restrict or delete it, and include it in the assessment.
 - **Notification deadlines start when you find out.** Many data protection laws count time from when you learned of a breach, not from when you fixed it. (Check with legal for where you operate.) Thursday 16:05 was day zero for the rider documents.
 
-> **Mini-challenge:** At 10:58 Sanjana rotates the `sbadmin` password. At 11:30 the unknown address logs in again, with success. What did the team miss?
+> **Mini-challenge:** At 10:58 Ritu rotates the `sbadmin` password. At 11:30 the unknown address logs in again, with success. What did the team miss?
 >
 > <details><summary>Answer</summary>
 >
@@ -205,7 +205,7 @@ Microsoft describes zero trust with three principles. Here they are in plain Eng
 
 - *Verify explicitly:* with Entra-only authentication there is no password to try. The attacker would need a token, and only SwiftBite's own servers can ask for managed identity tokens.
 - *Least privilege:* `sbadmin` could do anything. Ordering's identity can only read and write Ordering's tables.
-- *Assume breach:* an alert on logins from unknown addresses calls Sanjana at 09:20, not 10:42.
+- *Assume breach:* an alert on logins from unknown addresses calls Ritu at 09:20, not 10:42.
 
 > **Boundary check:** zero trust does not make a stolen identity harmless. If an attacker runs code inside Ordering, they **are** Ordering until someone notices. Checking identity decides who gets in. Least privilege and detection decide how much damage happens when the wrong one gets in.
 
@@ -276,7 +276,7 @@ sequenceDiagram
   Note over Code,Ep: The SDK caches the token and refreshes it before it expires
 ```
 
-> **Aha!** With managed identities, there is **no secret anywhere in your code, settings, pipeline or laptop**. Varun could not have leaked the production database password, because there would be no password.
+> **Aha!** With managed identities, there is **no secret anywhere in your code, settings, pipeline or laptop**. Rohan could not have leaked the production database password, because there would be no password.
 
 The badge analogy is not perfect. A badge is checked once at the door. A token is checked by every service that receives it. And a stolen token works until it expires, usually after about an hour.
 
@@ -287,13 +287,13 @@ The badge analogy is not perfect. A badge is checked once at the door. A token i
 - **Role changes do not work at once.** The SDK and Azure keep copies of tokens (they cache them). So a removed role may still work until the cached tokens expire. That can take hours (check the current docs; see [tokens are cached](#sec-managed-identity/h-tokens-are-cached-what-that-means-for-role-changes)).
 - **SSRF can steal tokens.** SSRF means an attacker makes your app open web addresses for them. Then the local identity endpoint is a target. On VMs, IMDS requires a `Metadata: true` header and rejects requests that carry `X-Forwarded-For`. This stops the simplest tricks. App Service and Container Apps use a secret header for the same reason. Still block internal addresses in any "fetch this URL" feature (Step 7).
 
-> **Mini-challenge:** Varun asks: "If there is no password, how do I run Ordering on my laptop?"
+> **Mini-challenge:** Rohan asks: "If there is no password, how do I run Ordering on my laptop?"
 >
 > <details><summary>Answer</summary>
 >
 > `DefaultAzureCredential` then uses his own developer sign-in (`az login` or Visual Studio). Put developers in an Entra group that has data-plane roles (rights to the data itself) on **development** resources. Give that group no rights in production.
 >
-> The laptop now proves who **Varun** is, not who Ordering is. That is exactly what you want in the audit log.
+> The laptop now proves who **Rohan** is, not who Ordering is. That is exactly what you want in the audit log.
 >
 > </details>
 
@@ -384,7 +384,7 @@ The plan has nine steps. Each one closes a door that was left open.
 > [!WARNING]
 > If a secret reaches a public place, rotate or cancel it at once. Deleting the file is not enough.
 
-Omkar's plan has nine steps. Each step closes a door that was open during the bad week.
+Sanjay's plan has nine steps. Each step closes a door that was open during the bad week.
 
 ```mermaid
 flowchart TB
@@ -940,7 +940,7 @@ flowchart TB
 - **Your laptop is now outside.** Turning off public access also blocks data views in the portal and data-plane CLI commands from your desk. Set up admin access through Bastion or the VPN first.
 - **The office needs a resolver (a service that answers DNS questions).** VPN users ask the office DNS servers, which cannot see Azure private zones. Send the `privatelink` zone requests to the DNS Private Resolver in the hub ([centralise resolution](#az-private-endpoints-dns/h-fix-2-centralise-resolution-in-the-hub)).
 
-> **Mini-challenge:** Sanjana checks `nslookup` for the Catalog Cosmos DB account from her laptop on the office VPN. It returns a `10.x` address. At 14:00 she turns off public access. At 14:02 the menus fail. How can both be true?
+> **Mini-challenge:** Ritu checks `nslookup` for the Catalog Cosmos DB account from her laptop on the office VPN. It returns a `10.x` address. At 14:00 she turns off public access. At 14:02 the menus fail. How can both be true?
 >
 > <details><summary>Answer</summary>
 >
@@ -1029,7 +1029,7 @@ sequenceDiagram
 
 #### What about the user?
 
-The **user's** identity matters too: Ananya should only see Ananya's orders. There are two common patterns:
+The **user's** identity matters too: Geeta should only see Geeta's orders. There are two common patterns:
 - The gateway checks the user's token (Chapter 7) and passes trusted facts (claims, such as the customer ID) to services. Services still check who owns the data.
 - Sometimes a call must act *as the user* across services. Then use the **on-behalf-of** flow. It exchanges the user's token for one that works only for the next API.
 
@@ -1074,15 +1074,15 @@ SwiftBite never stores card numbers. The mobile app sends card details directly 
 
 #### PII across services
 
-Personal data (PII) spreads across microservices very easily. Ananya's phone number might be in Customer Accounts, Ordering, Delivery and Notifications. Two rules:
-1. **Each service keeps only the personal data it needs**, and only for as long as it needs it. Delivery needs a drop-off address for a current order, not Ananya's history.
-2. **Erasure (deleting a person's data) is an event.** Ananya asks to delete her account. Customer Accounts publishes a `CustomerErasureRequested` event. Every service that holds her data receives it, then deletes the data or removes her name from it. Track that each service finished.
+Personal data (PII) spreads across microservices very easily. Geeta's phone number might be in Customer Accounts, Ordering, Delivery and Notifications. Two rules:
+1. **Each service keeps only the personal data it needs**, and only for as long as it needs it. Delivery needs a drop-off address for a current order, not Geeta's history.
+2. **Erasure (deleting a person's data) is an event.** Geeta asks to delete her account. Customer Accounts publishes a `CustomerErasureRequested` event. Every service that holds her data receives it, then deletes the data or removes her name from it. Track that each service finished.
 
 Here is that erasure sent out to many services at once:
 
 ```mermaid
 flowchart LR
-  req["Ananya asks to delete her account"] --> ca["Customer Accounts"]
+  req["Geeta asks to delete her account"] --> ca["Customer Accounts"]
   ca -->|"publishes"| ev["CustomerErasureRequested event"]
   ev --> ord["Ordering<br/>deletes or anonymises"]
   ev --> del["Delivery<br/>deletes or anonymises"]
@@ -1102,17 +1102,17 @@ And never log personal data (Chapter 4). Logs are copied to more places than dat
 
 **Edge cases and exceptions:**
 
-- **Erasure meets backups.** Backups keep Ananya's data until they are old enough to be deleted. Write down that period honestly. After any restore, do the erasures again.
+- **Erasure meets backups.** Backups keep Geeta's data until they are old enough to be deleted. Write down that period honestly. After any restore, do the erasures again.
 - **Erasure meets replay.** If Delivery rebuilds a read model (a copy made for reading) by replaying old events, her address comes back. Keep personal data out of long-lived events, or apply erasures during replay.
 - **Masking is not access control.** Someone who can run their own queries can often guess hidden values by filtering on them. Use masking for display, and limit who can run queries at all.
 
 ### Step 7: secure the application code
 
-Identity, network and data controls do not help if the API itself lets Ananya read Rohit's order. The **OWASP API Security Top 10 (2023)** lists the most common API weaknesses. Here they are, in SwiftBite's terms:
+Identity, network and data controls do not help if the API itself lets Geeta read Raju's order. The **OWASP API Security Top 10 (2023)** lists the most common API weaknesses. Here they are, in SwiftBite's terms:
 
 | OWASP API risk | What it looks like at SwiftBite | Defence |
 |---|---|---|
-| **API1: Broken object level authorisation** | Ananya changes `/orders/ORD-7781` to `/orders/ORD-7782` and sees a stranger's order and address | Check who owns the object, in **every** service, on every object |
+| **API1: Broken object level authorisation** | Geeta changes `/orders/ORD-7781` to `/orders/ORD-7782` and sees a stranger's order and address | Check who owns the object, in **every** service, on every object |
 | **API2: Broken authentication** | A service accepts tokens without checking audience or expiry | Check issuer (who made it), audience, expiry and signature everywhere |
 | **API3: Broken object property level authorisation** | The order API returns the rider's phone number and home zone to the customer | Return DTOs (data shapes) built for each caller, never the raw database objects |
 | **API4: Unrestricted resource consumption** | `/menus?pageSize=100000` overloads Catalog | Limits on page size and request size, rate limits at the gateway |
@@ -1333,7 +1333,7 @@ But remember the lesson of this chapter: scanning is the safety net. **Having no
 
 ### The new-service security checklist
 
-Every new SwiftBite service must pass all of these before its first production deploy. Lakshmi Iyer made it part of the "production readiness review".
+Every new SwiftBite service must pass all of these before its first production deploy. Anita made it part of the "production readiness review".
 
 **Identity**
 - [ ] Has its own user-assigned managed identity per environment
@@ -1387,7 +1387,7 @@ Every new SwiftBite service must pass all of these before its first production d
 
 These stories show how security changes can break things too.
 
-> **Production war story: the DNS that lied.** This was three weeks after private endpoints started to roll out. At 14:00 Sanjana's team moved the Catalog Cosmos DB account to a private endpoint and turned off public access. At 14:02 every menu page failed. The private endpoint existed. But the `privatelink.documents.azure.com` zone had been created in the staging subscription and linked only to the staging VNet. Production's DNS still returned the public IP, which now refused connections.
+> **Production war story: the DNS that lied.** This was three weeks after private endpoints started to roll out. At 14:00 Ritu's team moved the Catalog Cosmos DB account to a private endpoint and turned off public access. At 14:02 every menu page failed. The private endpoint existed. But the `privatelink.documents.azure.com` zone had been created in the staging subscription and linked only to the staging VNet. Production's DNS still returned the public IP, which now refused connections.
 >
 > **Lesson:** create private DNS zones once, centrally in the hub. Link them to every spoke, and let Azure Policy create the records. Test `nslookup` from inside the target VNet *before* you turn off public access.
 
@@ -1405,7 +1405,7 @@ flowchart TB
 >
 > **Lesson:** load secrets at start-up, keep them in memory, reload on a timer. Key Vault is a safe, not a cache.
 
-> **Production war story: the pipeline with the keys to everything.** During the identity review, Omkar found a problem with the old deployment service principal. It had **Owner on the whole subscription**. Its client secret had not been changed for two years. A harmful npm or NuGet package running during a build could have deleted every resource SwiftBite had.
+> **Production war story: the pipeline with the keys to everything.** During the identity review, Sanjay found a problem with the old deployment service principal. It had **Owner on the whole subscription**. Its client secret had not been changed for two years. A harmful npm or NuGet package running during a build could have deleted every resource SwiftBite had.
 >
 > **Lesson:** pipelines are production. Use OIDC federation and one identity for each service pipeline. Limit it to that service's resource group, with Contributor (not Owner).
 

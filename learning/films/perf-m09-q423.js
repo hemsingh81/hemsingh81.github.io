@@ -29,7 +29,7 @@
           ${d.g("toy", 408, 318, `<g>${hand(22, -2)}</g>`)}${toy(d, "phone", 408, 312, 1, "")}
           ${paper(d, "p1", "Checkout:", "3 x faster", "h", 66)}${paper(d, "p2", "Orders:", "-6%", "h", 160)}`,
         lines: [
-          { say: "Tanay has an interview today. He brought his lucky toy phone.", do: (s) => { s.cam(430, 270, 1.5); } },
+          { say: "Rohan has an interview today. He brought his lucky toy phone.", do: (s) => { s.cam(430, 270, 1.5); } },
           { by: "madhavi", say: "After a release, a shop's checkout looks three times faster. But orders fall by six percent. What happened?", cap: "After a release, a shop's checkout looks 3 times faster. But orders fall by 6%. What happened?", gap: 0.8, do: (s) => { s.cam(); s.show("p1", "p2"); } },
         ] },
       { name: "The beautiful line", draw: (d) => `${office(d, `
@@ -58,7 +58,7 @@
           { say: "The new release waits only three hundred milliseconds for the answer.", cap: "The new release waits only 300 milliseconds for the answer.", gap: 0.4, do: (s) => { s.show("wait"); s.cam(320, 130, 1.08); } },
           { say: "And the dashboard notes the time of every reply. Everything looks fine. So why do orders disappear?", gap: 0.9, do: (s) => { s.cam(); s.show("ticks"); s.on("ord", "dead"); } },
         ] },
-      { name: "Tanay thinks aloud", draw: (d) => `${room(d)}${d.g("toy", 408, 318, hand(22, -2))}${toy(d, "phone", 408, 312)}
+      { name: "Rohan thinks aloud", draw: (d) => `${room(d)}${d.g("toy", 408, 318, hand(22, -2))}${toy(d, "phone", 408, 312)}
           ${d.g("moon", 420, 70, `<ellipse rx="54" ry="40" fill="#fffdf6"/><circle cx="-16" cy="34" r="8" fill="#fffdf6"/><circle r="22" fill="#f1c84b"/><circle cx="11" cy="-7" r="18" fill="#fffdf6"/>`, { c: "h" })}
           ${d.g("pot", 262, 302, `<path d="M-22 -16H18C24 14 -26 14 -22 -16Z" fill="#8a6fb0"/><path d="M16 -10L40 -18L20 4ZM-24 -10q-16 4 -2 16" fill="none" stroke="#8a6fb0" stroke-width="6"/><path d="M40 -16Q54 -4 62 26" stroke="#a85f2c" stroke-width="4" fill="none" stroke-dasharray="6 6"/>`, { c: "h" })}
           ${d.bubble("sorry", 340, 120, "Sorry!", { fill: "#ffd8cf" })}`,

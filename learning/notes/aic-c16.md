@@ -86,9 +86,9 @@ Part 5 ended with a safe women's health line and a very hard deadline.
 - On Sakhi Line, the team learned to set each guard by the cost of each kind of mistake.
 - They learned to measure every language group, not only the average.
 - They now release guards like software, with versions, shadow mode (a silent trial beside the real one) and expiry dates.
-- Then Jahnavi Shukla, head of the fair's control room, walked in. The fair opens in 11 weeks.
+- Then Mary, head of the fair's control room, walked in. The fair opens in 11 weeks.
 - She expects ten million visitors on the biggest night. "At three in the morning," she said, "nobody will be free to repair anything."
-- So Vaidehi promised an assistant that repairs itself. Then she called the team.
+- So Sunita promised an assistant that repairs itself. Then she called the team.
 
 ## 1 · The scene and the scale numbers
 
@@ -98,23 +98,23 @@ The fair ground is still half sand and half tents. The first visitors are alread
 
 Forty screens cover one wall. Between them hangs an old round clock with a brass frame.
 
-"I like that clock," says Madhavan. "It's older than me, and it's always right."
+"I like that clock," says Vikram. "It's older than me, and it's always right."
 
-A young volunteer called Ganpat is pouring tea. He smiles at the clock, a little shyly. He says nothing.
+A young volunteer called Raju is pouring tea. He smiles at the clock, a little shyly. He says nothing.
 
-Jahnavi Shukla wears a steel whistle on a red string. In nineteen fairs she has never blown it. "If I must blow it, I planned badly," she says.
+Mary wears a steel whistle on a red string. In nineteen fairs she has never blown it. "If I must blow it, I planned badly," she says.
 
 "Show me the self-repair," she says now.
 
-Balram plugs in his phone (3%) and opens a dashboard. "This is my favourite screen in the world. Five healers. If an answer is broken, one repairs it. If a feed is broken, another uses the last good copy. Look."
+Suresh plugs in his phone (3%) and opens a dashboard. "This is my favourite screen in the world. Five healers. If an answer is broken, one repairs it. If a feed is broken, another uses the last good copy. Look."
 
 The screen says: **Heals today: 5,644. Successful: 100%.**
 
-"Five thousand repairs a day," says Jahnavi slowly. "At my home, if the plumber came five thousand times, I'd ask about the pipes."
+"Five thousand repairs a day," says Mary slowly. "At my home, if the plumber came five thousand times, I'd ask about the pipes."
 
-Balram laughs. Abhimanyu doesn't. He opens his notebook and writes: *But why so many?*
+Suresh laughs. Rohan doesn't. He opens his notebook and writes: *But why so many?*
 
-Vaidehi arrives with two journalists. "This," she tells them, "is an assistant that never gets sick!"
+Sunita arrives with two journalists. "This," she tells them, "is an assistant that never gets sick!"
 
 These are the numbers on that Tuesday evening.
 
@@ -132,7 +132,7 @@ These are the numbers on that Tuesday evening.
 | Data age on the dashboard | "Timetable: 2 minutes old", green |
 | Languages | 8 |
 
-**The business goal.** Jahnavi has 1,100 volunteers for a fair of many millions. Each question that Saarthi answers well keeps a volunteer free for someone who needs a human hand.
+**The business goal.** Mary has 1,100 volunteers for a fair of many millions. Each question that Saarthi answers well keeps a volunteer free for someone who needs a human hand.
 
 Trains matter most. A visitor who misses the evening train waits all night with children and bags.
 
@@ -216,7 +216,7 @@ Every healer works as designed. That's what makes this one so hard to see.
 
 ### The mistake
 
-Balram and Abhimanyu wrote the healers in week 3. Their choices were sensible.
+Suresh and Rohan wrote the healers in week 3. Their choices were sensible.
 
 - **Using the last good copy is a normal, good idea.** A timetable that's five minutes old is far better than an error page.
 - **The railway feed often had small faults.** About once a day, one file was cut in the middle. The next one was fine.
@@ -236,12 +236,12 @@ The first rows happen long before anyone feels the trouble.
 | Mon 02:00, 21 days before opening | The railway starts its fair timetable, in format v2. 38 trains get a new time or platform. 46 special trains are added. |
 | Mon 02:00 | The shape check rejects the file: `dep_time` is missing. The healer stores the old copy. First silent heal. |
 | Mon to next Tue | One heal every 5 minutes. All screens stay green. |
-| Tue 20:40 | Shanti-ji, a grandmother, asks Saarthi about the morning train to Banaras. Saarthi: "06:50, platform 1." |
+| Tue 20:40 | Asha-ji, a grandmother, asks Saarthi about the morning train to Banaras. Saarthi: "06:50, platform 1." |
 | Wed 06:25, 12 days before opening | The train leaves from platform 5. She's on platform 1 with her grandson and eleven jars of lemon pickle. |
-| Wed 07:05 | Ganpat, on station duty today, finds them. He asks Saarthi himself: "06:50, platform 1." |
-| Wed 07:12 | Ganpat calls the control room. |
-| Wed 07:18 | Balram joins. Every check is green. |
-| Wed 07:26 | Ganpat reads 20 trains from the station board. Saarthi is wrong on 4. |
+| Wed 07:05 | Raju, on station duty today, finds them. He asks Saarthi himself: "06:50, platform 1." |
+| Wed 07:12 | Raju calls the control room. |
+| Wed 07:18 | Suresh joins. Every check is green. |
+| Wed 07:26 | Raju reads 20 trains from the station board. Saarthi is wrong on 4. |
 | Wed 07:31 | The team must choose a first action. |
 | Wed 07:35 | The healer runs one last time. That's heal number 2,660. |
 | Wed 07:40 | The feed healer is switched off for the timetable. Answers now say how old the data is. |
@@ -259,28 +259,28 @@ This is the chat from that Wednesday morning, a little shortened.
 ```plaintext
 #mela-warroom                                          Wednesday
 
-jahnavi.shukla    07:14  Ganpat is at the station. A grandmother missed the Banaras train.
+mary              07:14  Raju is at the station. A grandmother missed the Banaras train.
                          Saarthi told her 06:50, platform 1. It left at 06:25 from platform 5.
-jahnavi.shukla    07:15  My wall clock says 06:50 now. So has it left or not?
-ganpat            07:16  Madam, please don't trust that clock today. I'm not there.
-jahnavi.shukla    07:16  What do you mean, you're not there?
-balram.chauhan    07:18  I'm in. phone 3%. all feeds green. timetable 2 minutes old
-abhimanyu.tiwari  07:19  maybe the model made up the platform?
-sulochana.d       07:20  One wrong answer tells us little. How many? Give me twenty.
-ganpat            07:26  I read 20 trains from the board. Saarthi is wrong on 4.
-sulochana.d       07:27  Sixteen out of twenty. In my school that's not a train service.
-madhavan.kurup    07:28  green everywhere and wrong everywhere. I don't like that pair
-arundhati.sen     07:28  who says it's 2 minutes old?
-balram.chauhan    07:29  our own save time
-arundhati.sen     07:29  so we ask the witness if the witness is honest
-balram.chauhan    07:30  heal log, feed_fallback... oh
-balram.chauhan    07:30  2,658 heals since last Monday. all "successful"
-kamlesh.agrawal   07:31  "2,658 times it fell / and 2,658 times it told nobody"
-madhavan.kurup    07:31  Kamlesh, please. options, quickly
-vaidehi.rathore   07:32  I told two journalists last night that it never gets sick
-sulochana.d       07:32  It was sick. It just had good manners.
-jahnavi.shukla    07:33  Where's the grandmother now?
-ganpat            07:33  With me. Next train is 09:10, platform 3. I looked with my own eyes.
+mary              07:15  My wall clock says 06:50 now. So has it left or not?
+raju              07:16  Madam, please don't trust that clock today. I'm not there.
+mary              07:16  What do you mean, you're not there?
+suresh            07:18  I'm in. phone 3%. all feeds green. timetable 2 minutes old
+rohan             07:19  maybe the model made up the platform?
+swati             07:20  One wrong answer tells us little. How many? Give me twenty.
+raju              07:26  I read 20 trains from the board. Saarthi is wrong on 4.
+swati             07:27  Sixteen out of twenty. In my school that's not a train service.
+vikram            07:28  green everywhere and wrong everywhere. I don't like that pair
+shweta            07:28  who says it's 2 minutes old?
+suresh            07:29  our own save time
+shweta            07:29  so we ask the witness if the witness is honest
+suresh            07:30  heal log, feed_fallback... oh
+suresh            07:30  2,658 heals since last Monday. all "successful"
+ashok             07:31  "2,658 times it fell / and 2,658 times it told nobody"
+vikram            07:31  Ashok, please. options, quickly
+sunita            07:32  I told two journalists last night that it never gets sick
+swati             07:32  It was sick. It just had good manners.
+mary              07:33  Where's the grandmother now?
+raju              07:33  With me. Next train is 09:10, platform 3. I looked with my own eyes.
                          She gave me a jar of pickle.
 ```
 
@@ -312,7 +312,7 @@ The team now needs proof, not a feeling. They follow one wrong answer back to it
 
 ### Step 1 · Follow one answer
 
-Balram opens the trace (the saved steps) of Shanti-ji's chat from Tuesday evening.
+Suresh opens the trace (the saved steps) of Asha-ji's chat from Tuesday evening.
 
 ```plaintext
 trace 7f31  Tue 20:40:12  lang=hi  channel=kiosk-22
@@ -327,7 +327,7 @@ Saarthi said exactly what the tool gave it. The self-check agreed, very sure of 
 
 ### Step 2 · Compare with the real world
 
-Ganpat stands under the station board and reads 20 trains aloud. Sulochana marks them like an exam.
+Raju stands under the station board and reads 20 trains aloud. Swati marks them like an exam.
 
 | Compared with the station board | Trains |
 |---|---|
@@ -339,7 +339,7 @@ Four wrong out of 20 is 20%. That's a small sample, so the true share may be hig
 
 ### Step 3 · Ask how old the data really is
 
-Every file has a line inside it that says when the railway made it. Our store threw that line away. Abhimanyu reads the saved copies instead.
+Every file has a line inside it that says when the railway made it. Our store threw that line away. Rohan reads the saved copies instead.
 
 ```sql
 SELECT content_hash,
@@ -360,7 +360,7 @@ LIMIT  2;
 
 A content hash is a short code made from the whole file. The same hash means the same file. In nine days, the timetable never changed once.
 
-"A real timetable changes a little every day," says Madhavan. "Trains run late. Nothing in life is this still."
+"A real timetable changes a little every day," says Vikram. "Trains run late. Nothing in life is this still."
 
 - Before Monday, the hash changed 60 to 90 times a day.
 - After Monday, it changed zero times.
@@ -370,7 +370,7 @@ A content hash is a short code made from the whole file. The same hash means the
 
 ### Step 4 · Look at heals, one healer at a time
 
-The dashboard shows one total. Balram splits it.
+The dashboard shows one total. Suresh splits it.
 
 | Healer | Heals a day before | Heals a day now | Change |
 |---|---|---|---|
@@ -417,9 +417,9 @@ The file is healthy and full of good data. Only its shape is new: `dep_time` bec
 
 ### Step 6 · Prove it with a switch
 
-In the test copy of the system, Abhimanyu changes one thing at a time.
+In the test copy of the system, Rohan changes one thing at a time.
 
-| Test | Freshness check | Shanti-ji's train |
+| Test | Freshness check | Asha-ji's train |
 |---|---|---|
 | Healer on, old reader | green | 06:50, platform 1 (wrong) |
 | Healer off, old reader | **red after 15 min** | "I can't read the timetable" |
@@ -431,13 +431,13 @@ With the healer off, the old alarm works and shouts within 15 minutes. The heale
 
 This was the first idea, and a fair one. Models do invent details.
 
-The proof against it: Abhimanyu took 200 wrong train answers. In **200 of 200**, the time and platform were exactly what the tool had returned. The model repeated bad data perfectly. **Ruled out.**
+The proof against it: Rohan took 200 wrong train answers. In **200 of 200**, the time and platform were exactly what the tool had returned. The model repeated bad data perfectly. **Ruled out.**
 
 ### Red herring: "The answer cache is serving old replies"
 
 A cache keeps ready answers to save time. After the wedding cache trouble in Part 1, everyone looked at it.
 
-The proof against it: cached train answers live for 60 seconds. Balram switched the cache off for ten minutes. The same wrong times came back, freshly made. **Ruled out.**
+The proof against it: cached train answers live for 60 seconds. Suresh switched the cache off for ten minutes. The same wrong times came back, freshly made. **Ruled out.**
 
 ### The root cause
 
@@ -452,7 +452,7 @@ Four things worked together:
 
 Point 4 matches research. One study found that models can't reliably correct their own reasoning [without feedback from outside](https://arxiv.org/abs/2310.01798). If two readers share one wrong page, they'll agree.
 
-At noon Ganpat came back to the control room. Jahnavi was standing under the brass clock.
+At noon Raju came back to the control room. Mary was standing under the brass clock.
 
 "It loses 20 minutes a day, madam," he said. "Every morning at five I push it forward. I've done it for 26 days."
 
@@ -460,7 +460,7 @@ At noon Ganpat came back to the control room. Jahnavi was standing under the bra
 
 "You were busy. It looked right after I pushed it."
 
-Jahnavi looked at the clock, then at Balram, then at the clock again. "So you were its healer," she said. "And I never knew that my clock was ill."
+Mary looked at the clock, then at Suresh, then at the clock again. "So you were its healer," she said. "And I never knew that my clock was ill."
 
 ## 5 · The two-phase fix
 
@@ -479,7 +479,7 @@ Each quick action helps, and each one creates a new small problem.
 | 10:30 | The program can read format v2, and the typed table is removed | The new reader was tested for only one hour |
 | 11:00 | Every heal is now posted in the team chat | 235 messages an hour. Nobody can read them |
 
-At 11:09 Balram's phone dies. It has received 35 heal messages in nine minutes.
+At 11:09 Suresh's phone dies. It has received 35 heal messages in nine minutes.
 
 "First we heard nothing," he says, borrowing a charger. "Now we hear everything. It's the same thing."
 
@@ -565,10 +565,10 @@ These are the budgets for the first week of the fair.
 
 With this rule, a person would have known by 02:15 on that first Monday. That's 15 minutes instead of 13,300.
 
-> **Wait, why this?** *"Why not call a person for every heal? Then nothing can hide."* asks Jahnavi.
+> **Wait, why this?** *"Why not call a person for every heal? Then nothing can hide."* asks Mary.
 >
 > **Reasons:**
-> - There are 5,644 heals a day. That's about four a minute. People stop reading after the first hour, as Balram's phone showed.
+> - There are 5,644 heals a day. That's about four a minute. People stop reading after the first hour, as Suresh's phone showed.
 > - Most heals really are small. One cut file, then a good one, needs nobody's sleep.
 > - What matters is the pattern: the same wound again, or more wounds than usual.
 > - The cost of a budget is a short delay. Here a visitor could get a copy that's 15 minutes old before anyone looks.
@@ -640,11 +640,11 @@ LIMIT  10;
 
 Each Friday the team spends 20 minutes on the top row and removes its **cause**. In the first review the top row was `json_repair`: 3,072 a day.
 
-The cause was simple. The prompt asked for JSON (a strict text format) in words only. Abhimanyu switched on the model's strict output mode, where the shape is enforced. Broken outputs fell from 2% of calls to 0.3%, or about 460 a day.
+The cause was simple. The prompt asked for JSON (a strict text format) in words only. Rohan switched on the model's strict output mode, where the shape is enforced. Broken outputs fell from 2% of calls to 0.3%, or about 460 a day.
 
 They also removed the old self-check. It cost 19,200 model calls a day and had agreed with every wrong train. Now a small piece of code compares the time and platform in the answer with the tool result. It needs no model.
 
-"Twelve and a half per cent fewer calls," says Kamlesh. He looks almost happy. "I'll have to write a different kind of poem."
+"Twelve and a half per cent fewer calls," says Ashok. He looks almost happy. "I'll have to write a different kind of poem."
 
 ### The design after the fix
 
@@ -687,9 +687,9 @@ flowchart LR
 
 In the replay of the format change, 150 people asked about trains in the first hour. All got a copy with its true age. After 60 minutes, Saarthi gave no times at all and sent people to the board.
 
-Sulochana reads the table twice. "Nine out of ten."
+Swati reads the table twice. "Nine out of ten."
 
-"Zero hidden faults, and not ten?" asks Balram.
+"Zero hidden faults, and not ten?" asks Suresh.
 
 "Zero hidden out of forty that *you* thought of. The forty-first is still smiling at us."
 
@@ -699,7 +699,7 @@ Each question comes from someone who wasn't sure.
 
 ### Q1. Is self-healing a bad idea, then?
 
-*Vaidehi asks. She has already told two journalists.*
+*Sunita asks. She has already told two journalists.*
 
 **Short answer:** no. Silent self-healing is a bad idea.
 
@@ -711,7 +711,7 @@ Skip self-healing when the system is small, faults are rare and a person is watc
 
 ### Q2. Why can't a stronger model check the first model's answer?
 
-*Abhimanyu asks. He has already found one in the model list.*
+*Rohan asks. He has already found one in the model list.*
 
 **Short answer:** a stronger model can judge writing and logic. It can't know the platform if nobody gives it the platform.
 
@@ -723,7 +723,7 @@ A second model *is* useful when the evidence is already in the text. Examples ar
 
 ### Q3. Why say "I don't know" after 60 minutes? Isn't an old timetable better than nothing?
 
-*Jahnavi asks. Her enquiry desk pays for this rule.*
+*Mary asks. Her enquiry desk pays for this rule.*
 
 **Short answer:** it depends on what an error costs. For trains, a wrong time costs a night on a platform.
 
@@ -735,7 +735,7 @@ Using older data is better when nothing changes fast and there's no other source
 
 ### Q4. Can a healer change the prompt or the code by itself?
 
-*Arundhati asks. She has a new padlock in her hand.*
+*Shweta asks. She has a new padlock in her hand.*
 
 **Short answer:** not here. These healers may only choose from actions that people wrote before.
 
@@ -755,9 +755,9 @@ I told a grandmother "platform 1" with great confidence. I had even checked my o
 
 Now, when my timetable is old, I say so. It felt strange the first time. The visitor said, "Thank you for telling me," and walked to the board. Nobody was angry!
 
-Balram has put a paper note on my dashboard: *If you fix it three times, call me.*
+Suresh has put a paper note on my dashboard: *If you fix it three times, call me.*
 
-Ganpat has put a new battery in the brass clock. It was never a clever clock. It only had a kind friend.
+Raju has put a new battery in the brass clock. It was never a clever clock. It only had a kind friend.
 
 **What I learned:** a repair that nobody hears about is not a repair. It's a secret.
 
@@ -767,17 +767,17 @@ Ganpat has put a new battery in the brass clock. It was never a clever clock. It
 
 Lamps burn along the river. The first big groups are arriving with bundles on their heads. All forty screens are calm, and today three heals called for a person.
 
-The brass clock is right. A small paper label hangs under it, in Ganpat's writing: *Battery changed. Pushed 26 times before. Please tell somebody.*
+The brass clock is right. A small paper label hangs under it, in Raju's writing: *Battery changed. Pushed 26 times before. Please tell somebody.*
 
-Shanti-ji's grandson has sent a photo from Banaras. The other ten jars arrived safely.
+Asha-ji's grandson has sent a photo from Banaras. The other ten jars arrived safely.
 
-Jahnavi is reading visitor chats on a tablet. "Look at this one," she says. "A man tells Saarthi that the water tap in sector 6 has moved behind the blue tent. He's right. I sent someone to look."
+Mary is reading visitor chats on a tablet. "Look at this one," she says. "A man tells Saarthi that the water tap in sector 6 has moved behind the blue tent. He's right. I sent someone to look."
 
-"Good!" says Vaidehi.
+"Good!" says Sunita.
 
 "And Saarthi thanked him. Ten minutes later it sent another man to the old tap."
 
-Abhimanyu searches the database. Saarthi does write such tips down. It was a small idea that somebody added 23 days ago.
+Rohan searches the database. Saarthi does write such tips down. It was a small idea that somebody added 23 days ago.
 
 ```plaintext
 visitor_tips
@@ -786,13 +786,13 @@ visitor_tips
   read by       nobody
 ```
 
-"Three hundred and eighty people a day try to teach it," says Jahnavi. "And it says thank you and forgets. Millions of eyes are coming tomorrow. Can it learn from them?"
+"Three hundred and eighty people a day try to teach it," says Mary. "And it says thank you and forgets. Millions of eyes are coming tomorrow. Can it learn from them?"
 
-Vaidehi's phone is already at her ear. "Yes," she tells someone. "From every single pilgrim!"
+Sunita's phone is already at her ear. "Yes," she tells someone. "From every single pilgrim!"
 
-Madhavan looks for the red marker. He can't find it. He was the one who hid it.
+Vikram looks for the red marker. He can't find it. He was the one who hid it.
 
-Arundhati closes her new padlock with a click. "And what," she asks quietly, "if someone lies?"
+Shweta closes her new padlock with a click. "And what," she asks quietly, "if someone lies?"
 
 **→ Next: [Chapter 17 · The rumour that became a fact](#aic-c17)**
 
@@ -853,7 +853,7 @@ Every number in the story comes from these small sums.
 - From Tuesday 05:00 to Wednesday 07:12 is 26.2 hours.
 - 26.2 ÷ 24 × 20 = about 22 minutes. So at 07:12 it shows **06:50**.
 
-**9. What "0 of 40" really promises.** With zero failures in 40 tries, the true rate can still be up to about 3 ÷ 40 = **7.5%**. That's called the rule of three. Sulochana is right to keep one mark.
+**9. What "0 of 40" really promises.** With zero failures in 40 tries, the true rate can still be up to about 3 ÷ 40 = **7.5%**. That's called the rule of three. Swati is right to keep one mark.
 
 ## Use it in your own project
 

@@ -74,31 +74,31 @@ This section shows where the question comes from. The team also writes down the 
 
 ### Month 1, Monday 10:00: the question
 
-Three weeks have passed since the demo in [Chapter 1](#rag-llm-internals). Jayashree Mokashi walks into the architecture review with a printout. A model company's newsletter says the latest models can read a million tokens at once. At the weekend, a consultant also told her that "serious AI companies fine-tune on their own data".
+Three weeks have passed since the demo in [Chapter 1](#rag-llm-internals). Sunita walks into the architecture review with a printout. A model company's newsletter says the latest models can read a million tokens at once. At the weekend, a consultant also told her that "serious AI companies fine-tune on their own data".
 
-Last week's whiteboard is still in the meeting room on the second floor. Pradyumna's square capital letters say "lost in the middle", "TTFT" and "429". Jayashree puts the printout on the table with the headline facing up, and taps it twice.
+Last week's whiteboard is still in the meeting room on the second floor. Manoj's square capital letters say "lost in the middle", "TTFT" and "429". Sunita puts the printout on the table with the headline facing up, and taps it twice.
 
 The wall screen behind her shows the sales pipeline (possible new deals). A large insurer's buying team wants a written answer by the end of the month. Their question is "Explain your approach to model customisation and data isolation." The deal is worth more than all of DocuMind's billing last quarter.
 
 She says to you, "I've read your Monday note. Tokens, the middle of the prompt, the proxy. Fine. But it sounds like we're building a lot of extra parts. **Why don't we just fine-tune a model on all 50,000 PDFs?** Or a model can now read a million tokens. So **why don't we put everything into the prompt** and not search at all?"
 
-It is a good question. Every customer's CTO will ask DocuMind's sales team the same thing. So the answer must be strong under hard questions, not just a personal choice. Anand Deshmukh gives you until Friday. He wants a comparison of cost, latency (delay), freshness, citations, access control and compliance (following the law and rules).
+It is a good question. Every customer's CTO will ask DocuMind's sales team the same thing. So the answer must be strong under hard questions, not just a personal choice. Vikram gives you until Friday. He wants a comparison of cost, latency (delay), freshness, citations, access control and compliance (following the law and rules).
 
-As Anand leaves, he adds, "And not a slide that says 'it depends'. Tell me what it depends *on*, with numbers."
+As Vikram leaves, he adds, "And not a slide that says 'it depends'. Tell me what it depends *on*, with numbers."
 
 ### The constraints on the whiteboard
 
 By Tuesday, each person who owns a limit has written it on the whiteboard:
 
-- **Nilesh Bapat** (AI engineer): the sample corpus is **50,000 PDFs**, in 6 languages. These are contracts, policies, product manuals and support articles.
+- **Nikhil** (AI engineer): the sample corpus is **50,000 PDFs**, in 6 languages. These are contracts, policies, product manuals and support articles.
   - A quick sample shows about 30 pages each, and about 500 tokens a page.
   - That is roughly **750 million tokens** in total.
   - Later, DocuMind will hold 40 million chunks (small pieces of documents) at peak, with more tenants and versions. [Chapter 6](#rag-embeddings-indexes) deals with that size.
-- **Satish Limaye** (support operations): support articles change **every week**. A wrong answer about a recalled product setting is a safety problem, not only an embarrassing one.
-- **Mrunal Ghate** (legal): every answer about a contract must **cite the clause and page**. "If I can't check it, I can't sign it off."
-- **Ketaki Bhave** (security and compliance): each customer is a separate tenant. Inside a tenant, users see different folders. HR documents are restricted. Under UK and EU GDPR (data protection law), DocuMind must **erase a person's data on request**, generally within a month.
-- **Pradyumna Kale** (platform and SRE): for chat, the target is a **p95 time to first token under 2 seconds**. The monthly token bill must be predictable. The example budget today is **£18,000 a month**.
-- **Sushma Karve** (contract analysis product): her users sometimes spend an hour inside **one 300-page agreement**. They ask dozens of questions about it.
+- **Pankaj** (support operations): support articles change **every week**. A wrong answer about a recalled product setting is a safety problem, not only an embarrassing one.
+- **Rekha** (legal): every answer about a contract must **cite the clause and page**. "If I can't check it, I can't sign it off."
+- **Shweta** (security and compliance): each customer is a separate tenant. Inside a tenant, users see different folders. HR documents are restricted. Under UK and EU GDPR (data protection law), DocuMind must **erase a person's data on request**, generally within a month.
+- **Manoj** (platform and SRE): for chat, the target is a **p95 time to first token under 2 seconds**. The monthly token bill must be predictable. The example budget today is **£18,000 a month**.
+- **Divya** (contract analysis product): her users sometimes spend an hour inside **one 300-page agreement**. They ask dozens of questions about it.
 
 ```mermaid
 flowchart TB
@@ -123,7 +123,7 @@ flowchart TB
 
 ### Why it's the right question to ask
 
-Nobody in the room thinks Jayashree's question is silly, and you should not think so either.
+Nobody in the room thinks Sunita's question is silly, and you should not think so either.
 
 - Fine-tuning *does* change model behaviour strongly.
 - Long context *is* real. GPT-6.x models accept about 922,000 input tokens.
@@ -214,10 +214,10 @@ This shows reason 3 with **illustrative** (example only) numbers. The corpus hol
 | 90 days | 399 |
 | 45 days | 1, contract C-1180, a negotiated exception |
 
-Mrunal asks: "What's the notice period in C-1180?"
+Rekha asks: "What's the notice period in C-1180?"
 
 1. **Fine-tuned model:** it saw "60 days" 1,700 times. It saw "45 days" once, next to an ID that looks like thousands of others. It answers **"60 days"**, smoothly and with no source. That is the most common value, not the correct one.
-2. **RAG:** the contract ID finds the clause from C-1180. You can use a `doc_id` filter, or plain BM25 (keyword search) on the ID. The model answers **"45 days [C-1180, page 12]"**. Mrunal checks it in ten seconds.
+2. **RAG:** the contract ID finds the clause from C-1180. You can use a `doc_id` filter, or plain BM25 (keyword search) on the ID. The model answers **"45 days [C-1180, page 12]"**. Rekha checks it in ten seconds.
 3. **Long context:** correct if C-1180 is the only document in the prompt. It is risky if 40 similar contracts are there (section 7).
 
 A special exception like this one is what a legal customer pays DocuMind to find. It is also what fine-tuning is worst at keeping.
@@ -345,7 +345,7 @@ sequenceDiagram
 Users judge speed by the **first** word.
 
 - Streaming (showing words as they arrive) hides the time to write the answer. Nothing hides prefill.
-- So Pradyumna's 2-second p95 target is really a limit on *reading* time. RAG uses very little of it.
+- So Manoj's 2-second p95 target is really a limit on *reading* time. RAG uses very little of it.
 
 There are two exceptions:
 
@@ -398,7 +398,7 @@ If one section is for managers only, different employees need different text. Th
 
 ### 3. Freshness: how fast can a change reach an answer?
 
-Satish's support articles change weekly. A product recall notice must be answerable **the same day**.
+Pankaj's support articles change weekly. A product recall notice must be answerable **the same day**.
 
 **In plain English:** freshness is the delay between "the truth changed" and "the answers changed". Every design has this delay. You must know how long it is. You must also count *every* place where an old answer can stay.
 
@@ -465,7 +465,7 @@ DocuMind's fix has three parts:
 
 ### 4. Citations and provenance
 
-Mrunal's rule for contract analysis cannot change. **Every claim must point to a clause and a page** in a specific version of a specific document.
+Rekha's rule for contract analysis cannot change. **Every claim must point to a clause and a page** in a specific version of a specific document.
 
 **In plain English:** a citation is a promise that a person can check the answer in seconds. Provenance (document, version, page, passage) is what lets you keep that promise.
 
@@ -486,13 +486,13 @@ flowchart LR
 
 *RAG keeps a complete chain from claim to chunk to page. Weights have no such chain. A fine-tuned model can give a clause number, but it cannot show where it came from.*
 
-- **RAG** gives you provenance automatically. Every chunk carries the document ID, version, page and section. Code can check that each citation points to a chunk that was really retrieved. Invented citations still happen (Mrunal finds one in [Chapter 3](#rag-context-engineering)), but you can **detect** them.
+- **RAG** gives you provenance automatically. Every chunk carries the document ID, version, page and section. Code can check that each citation points to a chunk that was really retrieved. Invented citations still happen (Rekha finds one in [Chapter 3](#rag-context-engineering)), but you can **detect** them.
 - **Long context** can cite, if you mark each document and page in the prompt and ask for references. It is weaker in practice. Models give wrong page numbers in very long prompts, and "lost in the middle" affects citations too.
 - **Fine-tuning** cannot give provenance. Ask a fine-tuned model "where does it say that?" and it gives a believable reference that may not exist. For a legal product, this alone rules it out.
 
 #### Worked example: three citations, three verdicts
 
-Mrunal asks, "Can the supplier terminate for convenience in MSA v3?" (end the master services agreement without giving a reason). The draft answer makes three claims. The citation checker runs before anything appears on screen:
+Rekha asks, "Can the supplier terminate for convenience in MSA v3?" (end the master services agreement without giving a reason). The draft answer makes three claims. The citation checker runs before anything appears on screen:
 
 | Claim in the draft | Cited id | Was the id retrieved? | Does the chunk support the claim? | Verdict |
 |---|---|---|---|---|
@@ -512,7 +512,7 @@ Checking that the id was retrieved is cheap and exact. Checking that the chunk *
 
 ### 5. Access control: why you can't fine-tune ACLs
 
-Ketaki's rule ends the fine-tuning discussion for DocuMind's corpus.
+Shweta's rule ends the fine-tuning discussion for DocuMind's corpus.
 
 **In plain English:** the model only ever sees text that the person asking may read. Telling the model not to repeat it is not enough. Checking the answer afterwards is not enough. The forbidden text must never reach the model, for that person, on that question.
 
@@ -624,7 +624,7 @@ DocuMind is based in the UK and has EU and UK customers, so UK GDPR and EU GDPR 
 
 Contracts, HR policies and support tickets contain personal data: names, signatures, email addresses, sometimes health or salary details.
 
-This is not legal advice. Ketaki and DocuMind's lawyers own the legal analysis. The engineering question is simple: **when Ketaki gets an erasure request, can we really remove the data, and prove it?**
+This is not legal advice. Shweta and DocuMind's lawyers own the legal analysis. The engineering question is simple: **when Shweta gets an erasure request, can we really remove the data, and prove it?**
 
 **In plain English:** if data is stored in a place you can point at, you can delete it and prove it. If data is mixed into something you cannot take apart, you must rebuild that thing without it.
 
@@ -817,7 +817,7 @@ Rules that keep this mixed design safe:
 
 #### Hybrid 2: long context plus caching for a single big document
 
-Sushma's users open one large agreement and ask dozens of questions. Fetching small chunks is the wrong tool here. Questions cover the whole document ("which obligations survive termination?"), and links between sections matter. So put the **whole document** first in the prompt, exactly the same every turn, and the question last.
+Divya's users open one large agreement and ask dozens of questions. Fetching small chunks is the wrong tool here. Questions cover the whole document ("which obligations survive termination?"), and links between sections matter. So put the **whole document** first in the prompt, exactly the same every turn, and the question last.
 
 ```mermaid
 sequenceDiagram
@@ -842,9 +842,9 @@ On models before GPT-5.6, caching is automatic (for an identical start of 1,024+
 
 Measure `cached_tokens` and `cache_write_tokens` for each session. If most sessions have one question, caching costs more than it saves.
 
-#### Worked example: Sushma's Tuesday afternoon
+#### Worked example: Divya's Tuesday afternoon
 
-Sushma watches a test user work through a 150,000-token master services agreement. The session log (illustrative):
+Divya watches a test user work through a 150,000-token master services agreement. The session log (illustrative):
 
 | Time | Question | Prompt shape | `cached_tokens` | Felt like |
 |---|---|---|---|---|
@@ -883,7 +883,7 @@ flowchart LR
 
 ### 10. Evaluation: decide with a golden set, not a debate
 
-You cannot answer Jayashree's question by arguing. Before Friday, you and Gitanjali Sathe build a small **golden set** and test each option with it. The full method (an LLM as judge, checks in the release pipeline, live monitoring) is in the [LLMOps and AI Evaluation track](#llmops-story).
+You cannot answer Sunita's question by arguing. Before Friday, you and Anjali build a small **golden set** and test each option with it. The full method (an LLM as judge, checks in the release pipeline, live monitoring) is in the [LLMOps and AI Evaluation track](#llmops-story).
 
 For a design decision, a small, honest set is enough.
 
@@ -893,7 +893,7 @@ For a design decision, a small, honest set is enough.
 
 A design that answers them with confidence has failed. The example is not perfect. A golden set must grow every time production finds a new failure. Otherwise it only tests last year's problems.
 
-**The golden set** has 150 questions, written with Mrunal, Satish and Sushma:
+**The golden set** has 150 questions, written with Rekha, Pankaj and Divya:
 
 - 50 contract questions (including 15 that need two clauses);
 - 50 support questions (including 10 about articles changed in the last week);
@@ -946,11 +946,11 @@ The Friday results, **illustrative**:
 
 Two things are clear. The fine-tune trial is fast and cheap per question, and usually wrong, with confidence. Long context finds the right **documents** but still does worse than chunk-level RAG on correctness and abstention.
 
-This is because the model must find the passage inside 10 whole documents. Jayashree reads the table and says, "So the plumbing is the product." (The extra parts are what give the value.) That sentence goes on the wall.
+This is because the model must find the passage inside 10 whole documents. Sunita reads the table and says, "So the plumbing is the product." (The extra parts are what give the value.) That sentence goes on the wall.
 
 #### How sure can you be with 150 questions?
 
-Gitanjali asks a hard question: is 84% against 71% a real difference, or luck?
+Anjali asks a hard question: is 84% against 71% a real difference, or luck?
 
 - The standard error (the usual size of random noise) of the difference is about √(0.84 × 0.16 ÷ 150 + 0.71 × 0.29 ÷ 150) ≈ 0.048.
 - The 13-point gap is about **2.7 standard errors**. So it is very unlikely to be chance.
@@ -1007,7 +1007,7 @@ This section says when to use each option and when not to. Read the "do not" lin
 - **Do not use long context instead of search** across a large corpus. The corpus does not fit. When you choose what goes in, you are searching anyway, just with bigger pieces.
 - **Do not build RAG for one small fixed document** that every user may read. Put it in the prompt and cache it.
 - **Do not decide from a model company's test scores or newsletter.** Their context lengths and ranking scores are not your task. Run your golden set.
-- **Do not treat "RAG" as only one design.** Simple RAG (Nilesh's first version) loses to long context on some questions. The fair comparison is *good* RAG (hybrid search, reranking, metadata, chunking that keeps clauses whole) against the other options. [Chapters 4](#rag-ingestion) to [8](#rag-agentic-graphrag) build that.
+- **Do not treat "RAG" as only one design.** Simple RAG (Nikhil's first version) loses to long context on some questions. The fair comparison is *good* RAG (hybrid search, reranking, metadata, chunking that keeps clauses whole) against the other options. [Chapters 4](#rag-ingestion) to [8](#rag-agentic-graphrag) build that.
 
 > **Mini-challenge:** find the bad pattern in each idea. (1) "Send each tenant's 30 newest documents with every question. It's simpler than search." (2) "Fine-tune on last year's support tickets so the bot knows the common fixes." (3) "We have a 12-page starter guide, the same for every customer. Build a loading pipeline and an index for it."
 
@@ -1072,12 +1072,12 @@ Read the two tables together. If an option has "No" for something the feature ne
 
 | Risk | Owner | Signal |
 |---|---|---|
-| Wrong or invented clause | Mrunal Ghate | Citation precision; results of legal review |
-| Old support answer | Satish Limaye | Golden set questions about recently changed articles |
-| Leak between users or tenants | Ketaki Bhave | Permission-trimming tests; access logs |
-| Cannot prove erasure | Ketaki Bhave | Erasure procedure records; no personal data in training sets |
-| Cost and TTFT | Pradyumna Kale | Cost per question; `cached_tokens`; p95 TTFT |
-| Search quality | Gitanjali Sathe | Recall@k and MRR on the golden set |
+| Wrong or invented clause | Rekha | Citation precision; results of legal review |
+| Old support answer | Pankaj | Golden set questions about recently changed articles |
+| Leak between users or tenants | Shweta | Permission-trimming tests; access logs |
+| Cannot prove erasure | Shweta | Erasure procedure records; no personal data in training sets |
+| Cost and TTFT | Manoj | Cost per question; `cached_tokens`; p95 TTFT |
+| Search quality | Anjali | Recall@k and MRR on the golden set |
 
 ## Python, C# and Azure implementation
 

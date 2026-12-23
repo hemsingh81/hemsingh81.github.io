@@ -57,24 +57,24 @@ This section shows PulseStream with one server just before a big live sale. It i
 
 PulseStream now sits behind Front Door ([Chapter 1](#sd-networking)). But behind Front Door there is still **one** VM in Central India.
 
-**Saturday, 19:58 IST.** Anushka Rathore is two minutes from her biggest live stream yet. It is a live "Drop" of 300 limited-edition hoodies. 2,600 viewers are waiting. Her phone leans against a paint tin, and the countdown on screen shows 00:02:00.
+**Saturday, 19:58 IST.** Priya is two minutes from her biggest live stream yet. It is a live "Drop" of 300 limited-edition hoodies. 2,600 viewers are waiting. Her phone leans against a paint tin, and the countdown on screen shows 00:02:00.
 
-In Pune, Sid has the dashboard open on his laptop and a samosa in his other hand. "Two thousand six hundred," he says. "Biggest crowd we have ever had." Nobody in the room is looking at the disk graph.
+In Pune, Amit has the dashboard open on his laptop and a samosa in his other hand. "Two thousand six hundred," he says. "Biggest crowd we have ever had." Nobody in the room is looking at the disk graph.
 
 **19:59:40.** The VM's disk becomes full.
 
-- The video-processing job that Sid wrote creates temporary files and never deletes them.
+- The video-processing job that Amit wrote creates temporary files and never deletes them.
 - PostgreSQL cannot write its log.
 - The app returns errors.
 - Then Azure restarts the machine for planned maintenance. It was planned for that night, and nobody noticed the email.
 
-**20:00 to 20:41.** PulseStream is **completely down**. Anushka moves her Drop to another app and tells her followers why. Kunal had his card ready to buy a hoodie. He gets an error page.
+**20:00 to 20:41.** PulseStream is **completely down**. Priya moves her Drop to another app and tells her followers why. Raju had his card ready to buy a hoodie. He gets an error page.
 
-On Monday, Ira says one sentence: "We will never again have **one** of anything that the user is waiting on."
+On Monday, Meera says one sentence: "We will never again have **one** of anything that the user is waiting on."
 
-**Month 7.** Sid moves the database to a managed service (Azure runs it). He puts **three** app VMs behind a load balancer with the default setting, **round robin** (servers take turns). For a week everything works very well.
+**Month 7.** Amit moves the database to a managed service (Azure runs it). He puts **three** app VMs behind a load balancer with the default setting, **round robin** (servers take turns). For a week everything works very well.
 
-**Month 8, Sunday, 20:05.** Another live stream: 5,500 viewers, with live comments over WebSockets. At 20:00, Sid releases a small fix. He restarts the VMs one at a time: first app-1, then app-2, then app-3.
+**Month 8, Sunday, 20:05.** Another live stream: 5,500 viewers, with live comments over WebSockets. At 20:00, Amit releases a small fix. He restarts the VMs one at a time: first app-1, then app-2, then app-3.
 
 This is what happened to the WebSockets:
 
@@ -84,7 +84,7 @@ This is what happened to the WebSockets:
 
 At 20:05: **app-1 holds 3,900 sockets, app-2 holds 1,500, app-3 holds 100.** Round robin shares **new connections** evenly. But WebSockets stay open for hours, so the gap never fixes itself. App-1's CPU stays at 95%. Comments arrive 8 seconds late. App-3 has nothing to do.
 
-**Month 9.** Gauri finds that each VM does its own TLS termination with its own certificate, installed by hand. App-2's certificate **expired at midnight**. One in three API calls fails with a TLS error. Nobody notices until 9 a.m.
+**Month 9.** Ritu finds that each VM does its own TLS termination with its own certificate, installed by hand. App-2's certificate **expired at midnight**. One in three API calls fails with a TLS error. Nobody notices until 9 a.m.
 
 You write three problems on the board:
 
@@ -120,7 +120,7 @@ flowchart TB
   HC -.-> S3
 ```
 
-> **Aha!** A load balancer does not make your servers faster. It helps your **system keep working** when one server is slow, sick or gone. Anushka's Drop needed exactly that.
+> **Aha!** A load balancer does not make your servers faster. It helps your **system keep working** when one server is slow, sick or gone. Priya's Drop needed exactly that.
 
 #### Saturday 19:59, replayed with three servers
 
@@ -133,7 +133,7 @@ The same night and the same full disk, but with a balancer in front of app-1, ap
 | 19:59:50 | Second failed probe: app-1 is marked unhealthy and gets no new requests |
 | 19:59:50 onwards | app-2 and app-3 do all the work. The Drop starts on time |
 
-A third of the requests see errors for about ten seconds. Before, everyone had errors for 41 minutes. Kunal gets his hoodie.
+A third of the requests see errors for about ten seconds. Before, everyone had errors for 41 minutes. Raju gets his hoodie.
 
 > **Boundary check:** (where this idea stops being true) a load balancer only hides failures that are **different on each server**. Suppose all three run the same bad code, share the same full disk or call the same dead database. Then it shares requests across three broken servers. It also adds no capacity: if one of three fails, the other two each take 50% more.
 
@@ -289,7 +289,7 @@ After seven choices every score is zero again, so the pattern repeats exactly: f
 - **Many balancers, many counts.** Front Door and Application Gateway run as many copies, and each counts only its own connections. "Least connections" means least **as this copy sees it**, so it is only approximate.
 - **Mobile network NAT.** Thousands of phones can share one public IP. IP hash sends all of them to one server. On mobile networks, one IP is not one user.
 
-> **Mini-challenge:** PulseStream's internal ranking service has only **two** servers. Ten YARP copies call it, all using power of two choices. Ishaan asks why one ranking server is sometimes at 90% CPU while the other does nothing. What has the algorithm become, and what would you change?
+> **Mini-challenge:** PulseStream's internal ranking service has only **two** servers. Ten YARP copies call it, all using power of two choices. Rajesh asks why one ranking server is sometimes at 90% CPU while the other does nothing. What has the algorithm become, and what would you change?
 
 <details><summary>Answer</summary>
 
@@ -356,7 +356,7 @@ sequenceDiagram
 - **Adding servers does not help sockets.** A new server gets only **new** connections. So autoscaling the socket servers under load hardly helps the busy ones. Scale early based on connection count, or let the managed service scale.
 - **Silent sockets die.** Mobile networks and L4 balancers drop quiet connections. Send a ping every 20 to 30 seconds (less than any idle timeout on the way). If no pong (reply) comes, treat it as disconnected.
 
-> **Mini-challenge:** after the month-8 release, app-1 holds 3,900 sockets, app-2 1,500 and app-3 100. Sid sets a maximum connection age of 45 minutes, with up to 15 minutes of random jitter. He also moves new connections to least connections. About how long until the three are close to even, and why does the jitter matter?
+> **Mini-challenge:** after the month-8 release, app-1 holds 3,900 sockets, app-2 1,500 and app-3 100. Amit sets a maximum connection age of 45 minutes, with up to 15 minutes of random jitter. He also moves new connections to least connections. About how long until the three are close to even, and why does the jitter matter?
 
 <details><summary>Answer</summary>
 
@@ -549,7 +549,7 @@ These tables compare L4 with L7, the algorithms, the TLS modes and sticky sessio
 | **Disadvantages** | Cannot see requests; uneven load with HTTP/2 | More CPU, more cost, TLS work |
 | **Hidden costs** | Hard to find "why is server 3 busy?" because you cannot see requests | Managing certificates; price per request at high volume |
 
-> **Mini-challenge:** the feed service calls the ranking service over gRPC, about 3,000 calls a second. The calls go through an internal Azure Load Balancer in front of four ranking servers. Gauri sees one server at 85% CPU and three at 10%. Nothing is broken. What is happening, and which two fixes would you consider?
+> **Mini-challenge:** the feed service calls the ranking service over gRPC, about 3,000 calls a second. The calls go through an internal Azure Load Balancer in front of four ranking servers. Ritu sees one server at 85% CPU and three at 10%. Nothing is broken. What is happening, and which two fixes would you consider?
 
 <details><summary>Answer</summary>
 
@@ -903,7 +903,7 @@ These stories show how balancing and health checks can go wrong in real use.
 - releases drain over 60 seconds;
 - clients reconnect with jitter.
 
-**2. The health check that took down all the servers (PulseStream, month 11).** Sid made the readiness check also run `SELECT 1` on the database "to be safe". Then the managed database switched to its backup (failover), which took 12 seconds.
+**2. The health check that took down all the servers (PulseStream, month 11).** Amit made the readiness check also run `SELECT 1` on the database "to be safe". Then the managed database switched to its backup (failover), which took 12 seconds.
 
 - **Every** API server failed its readiness check.
 - Application Gateway marked **all** servers unhealthy and returned 502 to everyone.

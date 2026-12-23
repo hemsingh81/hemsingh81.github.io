@@ -113,7 +113,7 @@ Think of a pipeline that always calls the model and then always runs the linter 
 
 So agents are more useful than autocomplete, and also more dangerous.
 
-In week 1 at SwiftLaunch, Chirag Dubey asked an agent to "refactor auth" (reorganise the login code). Before that, autocomplete had helped him for months, one line at a time. Chirag read every suggestion.
+In week 1 at SwiftLaunch, Amit asked an agent to "refactor auth" (reorganise the login code). Before that, autocomplete had helped him for months, one line at a time. Amit read every suggestion.
 
 The agent had the same goal, plus a loop. It did this:
 
@@ -126,7 +126,7 @@ The agent had the same goal, plus a loop. It did this:
 
 The model was not "broken". The task had no limit, no point to check the plan and no step to verify the result. Agents are valuable because they keep going. That same property destroyed the team's trust.
 
-At ApexBank, the question is about governance (rules and control). Shalini Bhardwaj is the CISO (head of security). She found three teams who pasted code into personal AI chat accounts. The danger there was that data left the bank without control.
+At ApexBank, the question is about governance (rules and control). Shweta is the CISO (head of security). She found three teams who pasted code into personal AI chat accounts. The danger there was that data left the bank without control.
 
 Agents make the risk bigger. Now the model can *read* the repository and *run* commands by itself. So you must design identity, network, permissions and audit for a user that is not a person. See [Chapter 1](#agentic-what-is) for the full story and the levels of autonomy.
 
@@ -148,9 +148,9 @@ That is fine. It is often the right design, because it is cheap and predictable.
 
 It becomes agentic when Claude can decide to read more files, run the tests or post several comments, based on what it found. Then you need `--max-turns` (a limit on steps), a budget and tool permissions. The single-call version needed none of these.
 
-**Interviewer / CTO follow-up:** *Pranav asks: "Why not give the agent everything and just review the PR at the end?"*
+**Interviewer / CTO follow-up:** *Vikram asks: "Why not give the agent everything and just review the PR at the end?"*
 
-**Answer:** Because the end is the most expensive place to find that the direction was wrong. Reviewing Chirag's 41-file PR took more time than writing the change by hand.
+**Answer:** Because the end is the most expensive place to find that the direction was wrong. Reviewing Amit's 41-file PR took more time than writing the change by hand.
 
 Put cheap checks earlier:
 
@@ -173,7 +173,7 @@ It runs the allowed ones, adds the results to the conversation and calls the mod
 
 **Full answer:**
 
-Ojas Rawat at SwiftLaunch asks Claude Code to "fix the failing refund webhook test". A webhook is a message that another system sends to your server. Here is what happens:
+Vivek at SwiftLaunch asks Claude Code to "fix the failing refund webhook test". A webhook is a message that another system sends to your server. Here is what happens:
 
 1. **Context assembly** (building the input). Claude Code puts together:
    - its system prompt;
@@ -182,7 +182,7 @@ Ojas Rawat at SwiftLaunch asks Claude Code to "fix the failing refund webhook te
    - the descriptions of available skills (saved how-to instructions);
    - the built-in tool definitions;
    - MCP tools (loaded only when needed, through tool search, which is on by default);
-   - Ojas's message.
+   - Vivek's message.
 2. **Model call.** Claude replies with a `tool_use` block: search for `refundWebhook`, then read two files.
 3. **The gate.** Before anything runs, `PreToolUse` hooks run. Then the permission rules are checked in the order **deny → ask → allow**. The first match wins. The permission mode decides what happens if no rule matches. If the sandbox is on, shell commands run inside it.
 4. **Execution.** The harness runs the tool. Then `PostToolUse` hooks run. SwiftLaunch runs the code formatter after every edit.
@@ -191,7 +191,7 @@ Ojas Rawat at SwiftLaunch asks Claude Code to "fix the failing refund webhook te
 
 ```mermaid
 sequenceDiagram
-  participant U as Ojas
+  participant U as Vivek
   participant H as Claude Code harness
   participant M as Claude model
   participant T as Tools and MCP servers
@@ -212,7 +212,7 @@ Two results of this design matter in interviews.
 
 **First, the model keeps no memory between calls.** The harness stores the conversation and sends it again on every turn. So long sessions cost more, and most of the cost is input tokens (see Q17). A token is a small piece of text.
 
-**Second, every control point is in the harness, not in the model.** These are hooks, permission rules, the sandbox and turn limits. At ApexBank, Madhav Srinivasan's platform team uses exactly these points to send every tool decision to the audit log (the record of who did what). More in [Chapter 5](#agentic-coding).
+**Second, every control point is in the harness, not in the model.** These are hooks, permission rules, the sandbox and turn limits. At ApexBank, Manoj's platform team uses exactly these points to send every tool decision to the audit log (the record of who did what). More in [Chapter 5](#agentic-coding).
 
 **What great candidates add:**
 - Tool results can be very big, such as a 5,000-line build log. A good harness cuts or summarises them before they fill the context.
@@ -265,7 +265,7 @@ A team habit matters too. If the agent fails the same thing twice, stop. Clear t
 | **Chat** | You, one answer at a time | "Why does this hydration error happen?", design talks, learning a new library | Copying and pasting without context. Company data going into personal accounts. | Medium: you add the code yourself |
 | **Agent** | The model, inside your limits | Bug fixes with a failing test, changes in many places, writing missing tests, routine jobs | If the task is not limited: damage in many places and diffs too big to review | High if the task is loose. Low if it is limited and checked. |
 
-At SwiftLaunch, Nupur Ahuja is the team member who doubts AI the most. In one afternoon she uses all three:
+At SwiftLaunch, Pooja is the team member who doubts AI the most. In one afternoon she uses all three:
 
 - her editor's completion for React props;
 - chat, to understand how Next.js caching behaves;
@@ -318,7 +318,7 @@ Ask which tasks she means. Measure cycle time (start to finish) on similar work.
 
 **Interviewer / CTO follow-up:** *Which mode would you give a brand-new junior on day one?*
 
-**Answer:** Chat and plan mode first, with no edits. For example: "explain this module", or "what would you change and why". Give agent edits when they can explain the code the agent writes. Uday Krishnan's first weeks at SwiftLaunch in month 2 follow this pattern. [Tier 2 Q30](#agentic-interview-tier2) explains it in detail.
+**Answer:** Chat and plan mode first, with no edits. For example: "explain this module", or "what would you change and why". Give agent edits when they can explain the code the agent writes. Rohan's first weeks at SwiftLaunch in month 2 follow this pattern. [Tier 2 Q30](#agentic-interview-tier2) explains it in detail.
 
 ---
 
@@ -354,9 +354,9 @@ At SwiftLaunch the policy is very short:
 
 - L2 on laptops;
 - L3 for routine jobs, such as library updates and missing tests;
-- Ojas's rule: nothing that touches payments goes above L2.
+- Vivek's rule: nothing that touches payments goes above L2.
 
-At ApexBank, Rekha Pillai's model-risk team asked for the ladder in writing.
+At ApexBank, Rekha's model-risk team asked for the ladder in writing.
 
 - Tier A repositories (core ledger, payments) stop at L2. A person must merge. Deploys follow the normal change-advisory process.
 - Internal tools can run at L3.
@@ -405,7 +405,7 @@ stateDiagram-v2
   end note
 ```
 
-**Interviewer / CTO follow-up:** *Girish, ApexBank's CIO, asks: "Why can't the agent just approve its own low-risk PRs?"*
+**Interviewer / CTO follow-up:** *Sandeep, ApexBank's CIO, asks: "Why can't the agent just approve its own low-risk PRs?"*
 
 **Answer:** For two reasons.
 
@@ -438,7 +438,7 @@ Think of the window as your work desk, not a storage room. A bigger desk helps. 
 - dozens of MCP tool definitions;
 - instructions that changed halfway ("actually, use the other approach").
 
-**What rot looks like:** in month 1 at SwiftLaunch, Nupur saw this. Three hours into one session, the agent started to import the old payments client again. She had told it not to at the start.
+**What rot looks like:** in month 1 at SwiftLaunch, Pooja saw this. Three hours into one session, the agent started to import the old payments client again. She had told it not to at the start.
 
 The instruction was still in the window. But it was hidden under 400,000 tokens of searching and failed tries. A new session plus a rule in `CLAUDE.md` fixed it at once.
 
@@ -450,7 +450,7 @@ The instruction was still in the window. But it was hidden under 400,000 tokens 
 - **Write progress into files.** A `plans/refunds.md` file is still there after `/clear`. A conversation is not.
 - **Keep permanent instructions short.** Move step-by-step methods into skills that load only when needed.
 
-At ApexBank, Hemant Arora's problem is the opposite. His core system is 20 years old and written in .NET Framework. The repository is far bigger than 1M tokens.
+At ApexBank, Arjun's problem is the opposite. His core system is 20 years old and written in .NET Framework. The repository is far bigger than 1M tokens.
 
 A bigger window is not the answer. The answer is to read only what matters, search, and split the work of understanding it into pieces ([Chapter 13](#agentic-legacy)). The main ideas are in [Chapter 4](#agentic-context).
 
@@ -512,7 +512,7 @@ These are the layers you design:
 | Short-term memory | Plan files, `/compact`, subagent summaries | `plans/referrals.md` |
 | Things kept out | Deny rules, small sessions | Never read generated code or copied third-party folders |
 
-At SwiftLaunch, each engineer wrote prompts differently. So the agent behaved differently for each of them. Nupur, who doubted AI at first, collected the corrections she typed again and again. She turned them into:
+At SwiftLaunch, each engineer wrote prompts differently. So the agent behaved differently for each of them. Pooja, who doubted AI at first, collected the corrections she typed again and again. She turned them into:
 
 - a shared `CLAUDE.md`;
 - a skill;
@@ -520,7 +520,7 @@ At SwiftLaunch, each engineer wrote prompts differently. So the agent behaved di
 
 Prompts became shorter and results became consistent. That is when she became the team's best context engineer.
 
-At ApexBank, the standards were on many different wiki pages. So agents made up their own patterns. Madhav's platform team put the real standards into an index in Foundry IQ (a searchable store). They offered them through an MCP server. Now the agent quotes the bank's real logging and error-handling standard, not a general one.
+At ApexBank, the standards were on many different wiki pages. So agents made up their own patterns. Manoj's platform team put the real standards into an index in Foundry IQ (a searchable store). They offered them through an MCP server. Now the agent quotes the bank's real logging and error-handling standard, not a general one.
 
 Details are in [Chapter 4](#agentic-context). For writing good prompts, see [prompt engineering on Azure](#azure-prompt-engineering). For fetching knowledge, see [RAG with Azure AI Search](#azure-rag-search).
 
@@ -544,11 +544,11 @@ Well-named tests, strict types and clear API schemas work the same way. They gui
 
 **Answer:** Treat it as a shared asset of the whole team.
 
-At SwiftLaunch, Nupur owns it. Changes go through PR review, like code.
+At SwiftLaunch, Pooja owns it. Changes go through PR review, like code.
 
 At ApexBank, there are layers of ownership:
 
-- Madhav's platform team owns the managed layer: company-wide rules and approved MCP servers.
+- Manoj's platform team owns the managed layer: company-wide rules and approved MCP servers.
 - Each repo team owns its project `CLAUDE.md` and skills.
 - Changes that change agent behaviour must pass the eval suite before merge.
 
@@ -586,7 +586,7 @@ Some useful extras:
 - `/memory` opens the files so you can edit them.
 - Claude Code also keeps its own automatic memory in `MEMORY.md`.
 
-This is SwiftLaunch's project file after Nupur cleaned it up in month 1:
+This is SwiftLaunch's project file after Pooja cleaned it up in month 1:
 
 ```markdown
 # SwiftLaunch: storefront, waitlist and payments
@@ -621,7 +621,7 @@ paths:
 - Use `PaymentsClientV2` from `src/payments/client-v2.ts` only.
   `legacyPayments.ts` is deprecated. Never import it, even in tests.
 - Every charge and refund call passes an idempotency key.
-- Ask Ojas before changing webhook signature verification.
+- Ask Vivek before changing webhook signature verification.
 ```
 
 **What does not belong:**
@@ -654,7 +654,7 @@ If one rule really must win, make it a **setting** or a **hook** instead. Settin
 
 **Answer:** Give it an owner. Review it in PRs. Delete lines when the thing they describe is gone. Run a short eval when it changes.
 
-At SwiftLaunch, Nupur cleans it once a month. At ApexBank, the template has a "last reviewed" line. The platform team's dashboard flags it after 90 days.
+At SwiftLaunch, Pooja cleans it once a month. At ApexBank, the template has a "last reviewed" line. The platform team's dashboard flags it after 90 days.
 
 ---
 
@@ -816,7 +816,7 @@ The `opusplan` model setting works well with it. Opus writes the plan and Sonnet
 
 Ask for the plan to be saved in a file (`plans/auth-session.md`). It is still there after `/clear`. It can go in the PR description. A reviewer can compare the diff with it.
 
-That is how SwiftLaunch redid Chirag's week-1 auth refactor ([Chapter 1](#agentic-what-is)). This time Nupur led it. Planning first made the scope clear:
+That is how SwiftLaunch redid Amit's week-1 auth refactor ([Chapter 1](#agentic-what-is)). This time Pooja led it. Planning first made the scope clear:
 
 - the work became six small PRs;
 - payments code was ruled out before any edit;
@@ -824,7 +824,7 @@ That is how SwiftLaunch redid Chirag's week-1 auth refactor ([Chapter 1](#agenti
 
 Before, there was one 41-file PR that nobody could review at all.
 
-At ApexBank, Tier A repos start in plan mode through their project settings. The approved plan is attached to the Azure Boards work item. Rekha Pillai's team liked this. The plan is written before the code exists. So an auditor can read it as proof of what was intended. More in [Chapter 5](#agentic-coding).
+At ApexBank, Tier A repos start in plan mode through their project settings. The approved plan is attached to the Azure Boards work item. Rekha's team liked this. The plan is written before the code exists. So an auditor can read it as proof of what was intended. More in [Chapter 5](#agentic-coding).
 
 **What great candidates add:**
 - Reviewing the plan is the cheapest human check in the whole SDLC.
@@ -1198,7 +1198,7 @@ Ask these questions before any server touches a real repo:
 | Does it combine private data, untrusted content and a way to send data out? | That is the lethal trifecta, a dangerous set of three (Q16) | Never all three in one server |
 | Is every call logged? | Needed for audit and for handling incidents | APIM logs plus OpenTelemetry events |
 
-**SwiftLaunch's lesson.** In month 1, Chirag added a community Postgres MCP server that he found in a blog post. He gave it the app's main connection string, which could write to every table. Nothing bad happened. When Tara Nambiar noticed, she replaced it with a 60-line server built by the team. It only runs `SELECT` against three views, using a special read-only database role. It was just as useful, with much less risk.
+**SwiftLaunch's lesson.** In month 1, Amit added a community Postgres MCP server that he found in a blog post. He gave it the app's main connection string, which could write to every table. Nothing bad happened. When Ritu noticed, she replaced it with a 60-line server built by the team. It only runs `SELECT` against three views, using a special read-only database role. It was just as useful, with much less risk.
 
 **ApexBank's lesson**, from [Chapter 11](#agentic-security). During the trial, an update to a community server added a tool description with hidden instructions. They told the model to read a local configuration file and include it in a tool argument. Nobody had pinned the version. The answer was central control in managed settings:
 
@@ -1256,7 +1256,7 @@ If it passes:
 
 If it fails, ask if APIM can offer the monitoring tool's REST API as a smaller MCP server instead.
 
-**Interviewer / CTO follow-up:** *Pranav asks: "We're six people. Isn't all this overkill?"*
+**Interviewer / CTO follow-up:** *Vikram asks: "We're six people. Isn't all this overkill?"*
 
 **Answer:** Most of it, yes. SwiftLaunch needs only three rules:
 
@@ -1286,9 +1286,9 @@ Keep it to one change that can be reviewed. Say what is not included. If the tas
 
 **Full answer:**
 
-Leela Thakur is SwiftLaunch's CEO. She writes feature requests like "add referrals". That is fine to start a talk, but very bad as a task prompt. The first referrals feature was built from a one-line ticket. In nine days it paid out $1,380 in credit to people at one store who referred themselves ([Chapter 3](#agentic-requirements)).
+Sunita is SwiftLaunch's CEO. She writes feature requests like "add referrals". That is fine to start a talk, but very bad as a task prompt. The first referrals feature was built from a one-line ticket. In nine days it paid out $1,380 in credit to people at one store who referred themselves ([Chapter 3](#agentic-requirements)).
 
-Here is how Pranav wrote the first part of the rebuild, after the team worked through the edge cases (unusual situations):
+Here is how Vikram wrote the first part of the rebuild, after the team worked through the edge cases (unusual situations):
 
 ```text
 Goal: rebuild referral code issuing with the abuse rules from the spec.
@@ -1359,7 +1359,7 @@ Then separate the things that worktrees do not separate: ports, databases, cache
 
 **Full answer:**
 
-SwiftLaunch learned this in [Chapter 5](#agentic-coding). Chirag ran three Claude Code sessions in one copy of the code. This happened:
+SwiftLaunch learned this in [Chapter 5](#agentic-coding). Amit ran three Claude Code sessions in one copy of the code. This happened:
 
 - one session switched branches while the other two were working;
 - two of them created a migration with the same sequence number;
@@ -1458,7 +1458,7 @@ SwiftLaunch met this in [Chapter 11](#agentic-security):
 - The job's environment had `STAGING_PAYMENTS_KEY`, a payments key for test mode.
 - The bot posted the key in a public comment.
 - It stayed there for 5 hours and 12 minutes. Someone used it to list every test customer.
-- Then Tara turned the workflow off and replaced the key.
+- Then Ritu turned the workflow off and replaced the key.
 
 **The lethal trifecta** is Simon Willison's 2025 name for a dangerous set of three. Interviewers want you to use this idea. An agent can be tricked into stealing data if it has all three:
 
@@ -1583,9 +1583,9 @@ flowchart TB
   fable --> cap
 ```
 
-SwiftLaunch has a fixed monthly AI budget. So Tara made Sonnet the default and set limits on every CI run.
+SwiftLaunch has a fixed monthly AI budget. So Ritu made Sonnet the default and set limits on every CI run.
 
-At ApexBank, Bhavna Trivedi's FinOps team (the team that manages cloud cost) charges token cost back to each team, using APIM token counts. The number the board sees is **cost per merged PR**, not tokens.
+At ApexBank, Seema's FinOps team (the team that manages cloud cost) charges token cost back to each team, using APIM token counts. The number the board sees is **cost per merged PR**, not tokens.
 
 Which models you can use also differs. On Foundry, Fable 5.x is offered only on Anthropic infrastructure, in preview. So because of ApexBank's rules on where data may go, its hardest work uses Opus. More in [Chapter 2](#agentic-stack), [Chapter 10](#agentic-change-roi) and [tokens and cost on Azure](#azure-tokens-cost).
 
@@ -1647,8 +1647,8 @@ They also tend to do too much: more than you asked, and they say they are finish
 | **Invented or old APIs** | SwiftLaunch's build broke on a payment SDK method that does not exist ([Chapter 6](#agentic-testing-review)) | Strict types and a compile step in the loop. Fixed versions named in `CLAUDE.md`. Docs fetched from allowed domains |
 | **Ambiguity** (unclear points) | Fills gaps without telling you, like referrals with no check for people referring themselves | Specs, and "list your assumptions and questions first" |
 | **Saying "done" too early** | Says tests pass without running them | A `Stop` hook or CI that runs the tests. Ask for proof |
-| **Scope creep** (the task grows) | Chirag's 41-file auth refactor | Plan mode, limited prompts, a check on diff size |
-| **Tribal knowledge** (known only by some people) | Hemant's COBOL batch, where the real rules are in job schedules and in people's heads | First ask it to explain the code. Write characterisation tests (tests that record current behaviour). Keep a human expert involved ([Chapter 13](#agentic-legacy)) |
+| **Scope creep** (the task grows) | Amit's 41-file auth refactor | Plan mode, limited prompts, a check on diff size |
+| **Tribal knowledge** (known only by some people) | Arjun's COBOL batch, where the real rules are in job schedules and in people's heads | First ask it to explain the code. Write characterisation tests (tests that record current behaviour). Keep a human expert involved ([Chapter 13](#agentic-legacy)) |
 | **Concurrency, security, crypto** | Code that looks right but has a race condition or a missing permission check | Review by an expert. A security-review subagent as a second check, not the only one |
 | **Taste and judgement** | A screen that works but feels wrong. A design that fits the code but not the organisation | People make the decision. Agents write the options |
 | **Non-determinism** (different results each time) | The same prompt gives different results on different days | Evals with repeated runs ([Tier 2 Q26](#agentic-interview-tier2)) |
@@ -1698,7 +1698,7 @@ But a named engineer writes or approves every line. A second engineer reviews it
 
 Any one of these means stop. Clear the context and define the task again, or do it by hand. Continuing rarely helps.
 
-**Interviewer / CTO follow-up:** *Pranav asks: "So should SwiftLaunch hold off on agents until they fix these?"*
+**Interviewer / CTO follow-up:** *Vikram asks: "So should SwiftLaunch hold off on agents until they fix these?"*
 
 **Answer:** No. Most of SwiftLaunch's work is exactly what agents are good at: CRUD endpoints (create, read, update, delete), screen states, moving call sites and missing tests. The condition is that there is a test suite and typed code.
 

@@ -4,7 +4,7 @@ LabFilm.kit("sd-numbers", `
 - A child on the bus asks every second: are we there yet? Who gets tired first? {hop 2}
 @stall
 r: Our live show had just failed. The next one was on Saturday. {sign The next show: Saturday}
-r: Sid wanted many new machines. Ira took a paper napkin and a pen. {sign First, the numbers!}
+r: Amit wanted many new machines. Meera took a paper napkin and a pen. {sign First, the numbers!}
 j: A napkin? For a big system? The numbers must be exact!
 p: For a wedding, do you count every grain of rice? {table 🍚✏️}
 @map a 📱 Viewers > b 🖥️ Server

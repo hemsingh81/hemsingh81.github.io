@@ -81,11 +81,11 @@ By month 3, VaultPay has fixed a lot.
 - Chapter 3 moved merchants into their own Entra External ID tenant.
 - Chapter 4 replaced 140 pipeline secrets with managed identities and workload identity federation.
 
-Mukund Saran, the CISO, decides it is time for a practice penetration test before the SOC 2 Type II audit period opens.
+Sanjay, the CISO, decides it is time for a practice penetration test before the SOC 2 Type II audit period opens.
 
 He hires an outside penetration tester and gives them one week. The first email arrives on Monday morning, after four hours of work. It has four findings. The subject line is "Interim findings, day 1: please read before your 09:00".
 
-The first attachment is a screenshot of a SQL login screen for VaultPay's payments database, taken from a laptop in a café. Mukund reads it on the train. He is at your desk at 08:50 with his coat still on.
+The first attachment is a screenshot of a SQL login screen for VaultPay's payments database, taken from a laptop in a café. Sanjay reads it on the train. He is at your desk at 08:50 with his coat still on.
 
 **Finding 1: the payments database is on the internet.** The Azure SQL logical server `vaultpay-sql.database.windows.net` answers on port 1433 from anywhere. Its firewall has two rules: the office IP, and the checkbox **"Allow Azure services and resources to access this server"**.
 
@@ -93,7 +93,7 @@ SQL authentication (password login) is still on, with a login called `payouts_sv
 
 > **Attacker's view:** "Allow Azure services" does not mean "allow *your* Azure services". It adds a rule that accepts connections from Azure's IP addresses. That includes every VM that anyone can rent with a credit card. I start a VM in my own subscription, and now I am on your allow list.
 
-**Finding 2: the "internal" admin API trusts the network.** VaultPay's `payouts-admin` service lets operations staff raise a merchant's payout limit. Revati Dixit's team built it as "internal only". Its App Service access restrictions allow the office IP and the **`AzureCloud` service tag** (a named list of Azure's IP addresses), so other VaultPay services can call it.
+**Finding 2: the "internal" admin API trusts the network.** VaultPay's `payouts-admin` service lets operations staff raise a merchant's payout limit. Anjali's team built it as "internal only". Its App Service access restrictions allow the office IP and the **`AzureCloud` service tag** (a named list of Azure's IP addresses), so other VaultPay services can call it.
 
 Inside, the code checks one thing: a header called `X-Internal-Caller: true`.
 
@@ -122,11 +122,11 @@ flowchart LR
 
 ### Tuesday: "but nothing happened"
 
-Shobha Venkat, the CTO, asks the fair question first: has anyone really used these holes? The honest answer is "we cannot tell". SQL server diagnostic logs went to a storage account that kept them for 30 days.
+Meera, the CTO, asks the fair question first: has anyone really used these holes? The honest answer is "we cannot tell". SQL server diagnostic logs went to a storage account that kept them for 30 days.
 
 App Service HTTP logs were not on for `payouts-admin` at all. The jump box has Windows Security events, but nobody has looked at them since it was built.
 
-Brijesh Talwar, the CEO, asks the second question: does this stop the large company deals? Usha Raman, the compliance and audit manager, answers as an auditor would.
+Rajesh, the CEO, asks the second question: does this stop the large company deals? Rekha, the compliance and audit manager, answers as an auditor would.
 
 > **Auditor's view:** A QSA (card industry assessor) decides the scope of PCI DSS. The QSA asks one early question. "Which systems store, process or send cardholder data, or can affect their security? Show me how they are separated from everything else."
 > If the answer is "it is one flat network", everything on it is in scope.
@@ -139,13 +139,13 @@ The admin API can change payout limits. These are the most valuable things. They
 
 ### Wednesday: what you write on the whiteboard
 
-You get the room: Mukund, Shobha, Revati, Aniket Pawar from identity, and Keshav Nanda, who has offered to own the network task list. You write three lines on the whiteboard and leave them there for the rest of the quarter:
+You get the room: Sanjay, Meera, Anjali, Vivek from identity, and Amit, who has offered to own the network task list. You write three lines on the whiteboard and leave them there for the rest of the quarter:
 
 1. **No network location is trusted.** An IP address, a VNet or a service tag is a *filter*, never an *identity*.
 2. **Every call carries an identity we verify.** Users carry Entra tokens. Services carry managed identity tokens. Partners carry certificates or tokens, and preferably both.
 3. **Nothing that holds data has a public endpoint.** Data stores are reached only through Private Endpoints, and outgoing traffic is allowed only to a fixed list.
 
-Then you say the sentence that helps Revati relax: "This is not about blame. The platform let us build it this way. We are changing the platform so that the safe way is the easy way."
+Then you say the sentence that helps Anjali relax: "This is not about blame. The platform let us build it this way. We are changing the platform so that the safe way is the easy way."
 
 ## The protocol and mechanism, step by step
 
@@ -372,7 +372,7 @@ Add **custom rules** for things the managed set cannot know:
 - Straight to `vaultpay-api.azurewebsites.net`: the origin now has no public endpoint, so the connection fails.
 - Through Front Door: the test matches several SQL injection rules. The anomaly score passes the limit, and the WAF, now in Prevention mode, returns 403.
 
-The WAF log records the rule IDs, which become evidence for Usha.
+The WAF log records the rule IDs, which become evidence for Rekha.
 
 **Edge cases and exceptions:**
 
@@ -486,7 +486,7 @@ VaultPay's services use both:
 3. Watch one day of SQL audit logs. Every login should now come from the private range.
 4. Only then set public network access to Disabled.
 
-Keshav skipped steps 2 and 3 for Key Vault on a Friday afternoon. That is [the war story below](#h-the-private-endpoint-that-resolved-publicly).
+Amit skipped steps 2 and 3 for Key Vault on a Friday afternoon. That is [the war story below](#h-the-private-endpoint-that-resolved-publicly).
 
 **Edge cases and exceptions:**
 
@@ -731,7 +731,7 @@ Think of a safe key at a hotel desk. You sign for it, keep it only as long as yo
 - **Azure Bastion**, so nobody needs a public IP or an open RDP or SSH port to reach a VM;
 - **JIT (just-in-time) VM access** in Defender for Cloud (a Defender for Servers feature; check which plan includes it). It opens a management port for one source IP for a few hours, if you cannot remove the port completely.
 
-**A worked example: Keshav's Friday fix, with PIM.** At 16:40 Keshav needs to change the hub's DNS forwarding. He opens PIM and activates Network Contributor on the connectivity subscription for two hours. He writes "Private DNS forwarding for the Key Vault zone" and completes phishing-resistant MFA on his compliant laptop.
+**A worked example: Amit's Friday fix, with PIM.** At 16:40 Amit needs to change the hub's DNS forwarding. He opens PIM and activates Network Contributor on the connectivity subscription for two hours. He writes "Private DNS forwarding for the Key Vault zone" and completes phishing-resistant MFA on his compliant laptop.
 
 The activation is logged with his reason. At 18:40 the role ends by itself. Later, an auditor who samples the change finds a named person, a reason, a time window and the change itself.
 
@@ -840,7 +840,7 @@ quadrantChart
 
 **Put an identity check at every trust boundary and a network control behind it. If you can afford only one, choose the identity check.** Network controls limit where an attacker can go. Identity checks decide what they can do when they get there. You need both. But a perfect network with no identity is a castle, and a perfect identity layer with a flat network can still be defended.
 
-> **Mini-challenge:** Brijesh asks for the one thing to do this week, with two days of engineering time. The options: (a) DDoS Network Protection, (b) disabling public access on the payments SQL server, (c) mTLS between the 20 internal services. Which one, and why not the others?
+> **Mini-challenge:** Rajesh asks for the one thing to do this week, with two days of engineering time. The options: (a) DDoS Network Protection, (b) disabling public access on the payments SQL server, (c) mTLS between the 20 internal services. Which one, and why not the others?
 >
 > <details><summary>Answer</summary>
 >
@@ -877,14 +877,14 @@ Fill in one row per allowed flow. If a flow is not in this table, it is denied.
 |---|---|---|---|---|---|
 | Internet | Azure Front Door | 443 | Public | None at edge; token at APIM | Platform |
 | Azure Front Door | Azure API Management | 443 | Front Door backend, FDID checked | Entra token (merchant or staff) | Platform |
-| APIM subnet | Payouts API Private Endpoint | 443 | Edge spoke to payments spoke via firewall | Merchant token, aud payouts | Revati Dixit |
-| Payouts API integration subnet | Ledger API Private Endpoint | 443 | Same spoke | Managed identity, role `Ledger.Reserve` | Revati Dixit |
-| Payouts API integration subnet | Azure SQL Private Endpoint | 1433 | Same spoke | Managed identity, Entra-only auth | Revati Dixit |
-| Payouts API integration subnet | Key Vault Private Endpoint | 443 | Same spoke | Managed identity, Key Vault Secrets User | Aniket Pawar |
-| Payout adapter | Payout partner API | 443 | Via Azure Firewall, FQDN rule | mTLS plus bound token | Revati Dixit |
-| Payout partner | Webhook receiver via Application Gateway | 443 | Public, mutual authentication at the gateway | mTLS plus HMAC signature | Revati Dixit |
-| Azure Bastion | Admin subnet VMs | 22, 3389 | Hub to spoke | PIM-activated role, Conditional Access | Mukund Saran |
-| Merchant spoke | Payments spoke | Any | Any | **Denied** | Mukund Saran |
+| APIM subnet | Payouts API Private Endpoint | 443 | Edge spoke to payments spoke via firewall | Merchant token, aud payouts | Anjali |
+| Payouts API integration subnet | Ledger API Private Endpoint | 443 | Same spoke | Managed identity, role `Ledger.Reserve` | Anjali |
+| Payouts API integration subnet | Azure SQL Private Endpoint | 1433 | Same spoke | Managed identity, Entra-only auth | Anjali |
+| Payouts API integration subnet | Key Vault Private Endpoint | 443 | Same spoke | Managed identity, Key Vault Secrets User | Vivek |
+| Payout adapter | Payout partner API | 443 | Via Azure Firewall, FQDN rule | mTLS plus bound token | Anjali |
+| Payout partner | Webhook receiver via Application Gateway | 443 | Public, mutual authentication at the gateway | mTLS plus HMAC signature | Anjali |
+| Azure Bastion | Admin subnet VMs | 22, 3389 | Hub to spoke | PIM-activated role, Conditional Access | Sanjay |
+| Merchant spoke | Payments spoke | Any | Any | **Denied** | Sanjay |
 
 ### Template 3: STRIDE at the edge, filled in
 
@@ -1144,7 +1144,7 @@ resource peSqlDns 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-
 output sqlFqdn string = sql.properties.fullyQualifiedDomainName
 ```
 
-> **Watch out!** If you set `publicNetworkAccess: 'Disabled'` before the Private Endpoint and DNS work, every app breaks at once. Deploy the Private Endpoint first. Prove that the app's subnet resolves the name to the private IP. *Only then* turn public access off. Keshav learned this in month 3, week 2, at 16:55 on a Friday. That is why the rollout timeline says "week 2" for Private Endpoints and "week 1" only for the servers nobody used.
+> **Watch out!** If you set `publicNetworkAccess: 'Disabled'` before the Private Endpoint and DNS work, every app breaks at once. Deploy the Private Endpoint first. Prove that the app's subnet resolves the name to the private IP. *Only then* turn public access off. Amit learned this in month 3, week 2, at 16:55 on a Friday. That is why the rollout timeline says "week 2" for Private Endpoints and "week 1" only for the servers nobody used.
 
 ### Bicep: Front Door WAF policy on DRS 2.2 with a payouts rate rule
 
@@ -1491,21 +1491,21 @@ These stories cover private DNS, a firewall that blocked real payouts and a tool
 
 ### The Private Endpoint that resolved publicly
 
-In month 3, week 2, Keshav adds a Private Endpoint for the Key Vault and turns off its public access. Ten minutes later, every service in the payments spoke fails to start. The error says: "Public network access is disabled and request is not from a trusted service nor via an approved private link."
+In month 3, week 2, Amit adds a Private Endpoint for the Key Vault and turns off its public access. Ten minutes later, every service in the payments spoke fails to start. The error says: "Public network access is disabled and request is not from a trusted service nor via an approved private link."
 
 The Private Endpoint was fine. The **private DNS zone** `privatelink.vaultcore.azure.net` had been created in the payments subscription and linked to the payments VNet. But the payments VNet used custom DNS servers in the hub (to look up on-premises names).
 
 Those servers sent Azure names to a public resolver, not to Azure DNS through the DNS Private Resolver. So the name resolved to the public address. The connection went to the public endpoint, and the vault refused it, exactly as set up.
 
-Keshav turned public access back on to stop the outage. That was the right choice at 16:55 on a Friday. On Monday, the zone moved to the connectivity subscription and was linked to the hub.
+Amit turned public access back on to stop the outage. That was the right choice at 16:55 on a Friday. On Monday, the zone moved to the connectivity subscription and was linked to the hub.
 
 The hub's DNS sent `privatelink.*` zones through the DNS Private Resolver. VaultPay wrote the lesson into its runbook. **Prove the name resolves from the calling subnet before you turn off public access.** The full story of why this happens is in [Azure Infrastructure Chapter 4](#az-private-endpoints-dns).
 
 ### The WAF that blocked the payouts it was meant to protect
 
-In month 3, week 3, the Front Door WAF moves from Detection to Prevention on DRS 2.2. Within an hour, Sonal Gokhale's mobile team reports that payout requests from Android fail with 403. The WAF log shows an SQL injection rule matching the `reference` field in the JSON body. Merchants were typing payment references like `INV-0042 OR 0043`.
+In month 3, week 3, the Front Door WAF moves from Detection to Prevention on DRS 2.2. Within an hour, Pooja's mobile team reports that payout requests from Android fail with 403. The WAF log shows an SQL injection rule matching the `reference` field in the JSON body. Merchants were typing payment references like `INV-0042 OR 0043`.
 
-The easy fix is to turn the rule off. The right fix is a **narrow exclusion**. Exclude the JSON body field `reference` from that one rule, on that one path, with a ticket that names Revati as owner. (An exclusion belongs to a rule, not to a path. So this path gets its own WAF policy. Check the current docs.)
+The easy fix is to turn the rule off. The right fix is a **narrow exclusion**. Exclude the JSON body field `reference` from that one rule, on that one path, with a ticket that names Anjali as owner. (An exclusion belongs to a rule, not to a path. So this path gets its own WAF policy. Check the current docs.)
 
 The Payouts API already uses parameterised queries (input is kept apart from the SQL), so the field was never open to injection. The WAF was the second line of defence, not the first. VaultPay also changed how it rolls out rules.
 

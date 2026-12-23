@@ -56,7 +56,7 @@ Nine teams share one app, and a tiny fix has to wait. The story shows why.
 
 **Year 4, week 11. Monday, 09:12.**
 
-QuickCart now has **nine frontend teams**, about 60 engineers, one Git repository and one Angular workspace that still has the structure of Tarun's launch-month prototype (first trial version). Manav Sethi, the platform engineer on Chetan's team who owns frontend builds and releases, opens the CI screen.
+QuickCart now has **nine frontend teams**, about 60 engineers, one Git repository and one Angular workspace that still has the structure of Amit's launch-month prototype (first trial version). Manoj, the platform engineer on Suresh's team who owns frontend builds and releases, opens the CI screen.
 
 His coffee has gone cold next to a progress bar that has stayed at 71% for six minutes. In the build channel, a developer from the Catalog team posts one emoji: a skeleton. Nobody laughs, because everyone has been that skeleton this week.
 
@@ -68,29 +68,29 @@ His coffee has gone cold next to a progress bar that has stayed at 71% for six m
 
 **09:20.** `app.routes.ts` is 640 lines long. 23 PRs (pull requests) changed it last week, and 9 had a merge conflict. On Friday at 18:05, someone fixed one by keeping "their" side and, without noticing, deleted the `returns` route.
 
-For **3 hours and 10 minutes**, customers who clicked "Return an item" in their order emails got "Page not found". Ishita tried to return the headphones from order **QC-20417**, gave up and emailed support.
+For **3 hours and 10 minutes**, customers who clicked "Return an item" in their order emails got "Page not found". Geeta tried to return the headphones from order **QC-20417**, gave up and emailed support.
 
 **09:41.** In the release channel:
 
-> **Tarun:** PayGate changed their 3-D Secure redirect (the extra card check). About 4% of card payments now fail at that step. The fix is four lines and tested. When can we release it?
+> **Amit:** PayGate changed their 3-D Secure redirect (the extra card check). About 4% of card payments now fail at that step. The fix is four lines and tested. When can we release it?
 >
-> **Manav:** On Thursday's release train (the fixed release time). Main has Catalog's half-finished filter panel, and QA has not approved it. If I release main today, that goes too.
+> **Manoj:** On Thursday's release train (the fixed release time). Main has Catalog's half-finished filter panel, and QA has not approved it. If I release main today, that goes too.
 >
-> **Pallavi:** Please, not another hand-built hotfix (urgent fix) branch at midnight. Last time it missed a commit, and the order summary showed the wrong total for an hour.
+> **Anjali:** Please, not another hand-built hotfix (urgent fix) branch at midnight. Last time it missed a commit, and the order summary showed the wrong total for an hour.
 
-**10:05.** Admin's export of seller commission breaks. Yash had fixed a rounding bug for the shop in `shared/utils/price.ts`. His editor updated every place that used it, and all 2,600 tests passed.
+**10:05.** Admin's export of seller commission breaks. Rohan had fixed a rounding bug for the shop in `shared/utils/price.ts`. His editor updated every place that used it, and all 2,600 tests passed.
 
-Nobody told him that Admin's export needed the old output with four decimals, because nobody *knew*. The `shared/` folder has 412 files and no owner. Yash broke no rules. There were no rules.
+Nobody told him that Admin's export needed the old output with four decimals, because nobody *knew*. The `shared/` folder has 412 files and no owner. Rohan broke no rules. There were no rules.
 
-**11:00.** Crisis meeting: Naina, Riya, Tarun, Manav, Chetan, the Catalog team lead and you.
+**11:00.** Crisis meeting: Meera, Pooja, Amit, Manoj, Suresh, the Catalog team lead and you.
 
 > **Catalog lead:** Everyone does micro-frontends now. Give each team its own app and its own release.
 >
-> **Riya:** Nine apps, nine copies of Angular, nine almost identical headers. Asha downloads all of it on weak mobile data. I have seen that film.
+> **Pooja:** Nine apps, nine copies of Angular, nine almost identical headers. Radha downloads all of it on weak mobile data. I have seen that film.
 >
-> **Naina:** What does it cost? And what happens at 3 a.m. when one of those apps doesn't load?
+> **Meera:** What does it cost? And what happens at 3 a.m. when one of those apps doesn't load?
 >
-> **Chetan:** And who gets paged?
+> **Suresh:** And who gets paged?
 
 You draw three boxes on the whiteboard:
 1. **Builds are slow.** This is a build problem.
@@ -112,13 +112,13 @@ flowchart LR
 
 > **Aha!** "Micro-frontends" is often the answer to a question that nobody asked clearly. Write each problem down separately. Most have a much cheaper fix than turning your frontend into a distributed system (many parts that talk over a network).
 
-> **Mini-challenge:** The Catalog lead says micro-frontends would have stopped both Friday's missing `returns` route and Yash's rounding bug. Would they?
+> **Mini-challenge:** The Catalog lead says micro-frontends would have stopped both Friday's missing `returns` route and Rohan's rounding bug. Would they?
 
 <details><summary>Answer</summary>
 
 Only one of them, and not in the way he means. The route was deleted because nine teams edit one busy file. One routes file for each domain (business area) fixes that, with or without separate releases.
 
-Yash's bug came from a shared helper with no owner and two users who did not know about each other. If you split into remotes, each would still use `price.ts`. Or worse, each would have its own copy and they would quietly disagree.
+Rohan's bug came from a shared helper with no owner and two users who did not know about each other. If you split into remotes, each would still use `price.ts`. Or worse, each would have its own copy and they would quietly disagree.
 
 Boundaries and ownership fix this, not joining apps at run time.
 
@@ -229,7 +229,7 @@ flowchart TB
   ADMIN --> MONEY
 ```
 
-Now you can see Yash's bug **before** it happens. `util-money` is used in two scopes, so a change to it affects both Storefront and Admin.
+Now you can see Rohan's bug **before** it happens. `util-money` is used in two scopes, so a change to it affects both Storefront and Admin.
 
 > **Boundary check:** the graph is built from what Nx can *see*: static imports, project settings and declared dependencies. A dynamic `import()` built from a variable, a JSON file read while running or a URL fetched over HTTP does not appear in it.
 
@@ -292,7 +292,7 @@ The short path name `@quickcart/checkout/data-access` points at that one file. S
 
 Tags are just labels until the ESLint rule **`@nx/enforce-module-boundaries`** (from `@nx/eslint-plugin`) enforces them. On every import, it finds the source and target projects in the graph, reads their tags and checks your `depConstraints`.
 
-Say Yash, working in an Admin feature, imports from `@quickcart/checkout/ui`. Lint fails with a message like *"A project tagged with scope:admin can only depend on libs tagged with scope:admin, scope:shared"*. The PR fails before a reviewer opens it. The rule also flags:
+Say Rohan, working in an Admin feature, imports from `@quickcart/checkout/ui`. Lint fails with a message like *"A project tagged with scope:admin can only depend on libs tagged with scope:admin, scope:shared"*. The PR fails before a reviewer opens it. The rule also flags:
 
 - **circular dependencies** between projects;
 - **relative imports** that cross a project boundary;
@@ -360,7 +360,7 @@ Before it runs a task, Nx **hashes** (makes a fingerprint of) everything that co
 
 If it has seen that fingerprint before, it **brings back the outputs** and **shows the old logs** and does not run anything. It is like a teacher who sees exactly the same homework again and returns the marked copy.
 
-**A worked example: the rerun that mostly did not run.** A Checkout pull request fails one flaky test (a test that fails at random). Tarun's team fixes the test and pushes again. Test files are not build inputs.
+**A worked example: the rerun that mostly did not run.** A Checkout pull request fails one flaky test (a test that fails at random). Amit's team fixes the test and pushes again. Test files are not build inputs.
 
 So all four builds have fingerprints that are already in the remote cache, and come back in seconds. Only lint and tests for the one changed project really run. The six-minute pipeline drops to about two (illustrative), and most of that is installing dependencies.
 
@@ -411,7 +411,7 @@ The `app.routes.ts` conflicts disappeared for a different reason. The shell's ro
 
 ### What a micro-frontend really is
 
-Six weeks later, builds are fast and boundaries are enforced. But Tarun's 4-line fix would *still* wait for Thursday, because the shop is still **one deployable** (one unit that is released).
+Six weeks later, builds are fast and boundaries are enforced. But Amit's 4-line fix would *still* wait for Thursday, because the shop is still **one deployable** (one unit that is released).
 
 A **micro-frontend** is a part of the screen that is **built, tested and released on its own** by the team that owns it. It is then **joined** with other parts into what feels like one app. The key word is *released*: if two parts are always released together, they are not micro-frontends.
 
@@ -421,7 +421,7 @@ Words used here:
 - **Exposed module:** what a remote offers, usually its route list.
 - **Shared dependencies:** packages loaded **once** and used by everyone (Angular, RxJS, the design system).
 
-This is Tarun's PayGate fix from 09:41, before and after Checkout became a remote:
+This is Amit's PayGate fix from 09:41, before and after Checkout became a remote:
 
 | Step | One deployable | Checkout as a remote |
 |---|---|---|
@@ -442,7 +442,7 @@ This is Tarun's PayGate fix from 09:41, before and after Checkout became a remot
 - "builds are slow" (use affected and caching);
 - "the code is a mess" (use boundaries; a spread-out mess is worse);
 - "teams break each other" (use boundaries, CODEOWNERS and contract tests);
-- "we want three frameworks on one page" (Asha downloads all three).
+- "we want three frameworks on one page" (Radha downloads all three).
 
 > **Mini-challenge:** QuickCart might have two remotes, Reviews and Product Details. They have been released together in every release for six months, because Product Details reads Reviews' internal store. What are they, really?
 
@@ -457,14 +457,14 @@ One micro-frontend split across two pipelines: a small distributed monolith. Eit
 | Cost | What it looks like |
 |---|---|
 | **Version skew** (different versions) | Shell on Angular 22.2, Checkout on 22.3, Catalog still on 21. Shared single copies cannot satisfy everyone. |
-| **Framework downloaded twice** | A wrongly set remote ships its own Angular. Asha downloads it twice. |
+| **Framework downloaded twice** | A wrongly set remote ships its own Angular. Radha downloads it twice. |
 | **Look and feel drifts** | Three slightly different buttons, two date formats, focus styles that change between routes. |
 | **Failures while running** | Everything built and tested fine. But in production a remote's metadata returns 404 and the page is blank. |
 | **Harder debugging** | One error trace, two builds, two source maps, two pipelines. "Which Checkout was this user on?" |
 | **Shared work done twice** | Login, analytics, translation, error handling and feature flags must behave the same everywhere. |
 | **Testing the joined app** | Each remote's tests pass. Nobody tests shell plus remotes together until production does. |
 
-**A worked example: the cost that hides in the network tab.** Say a remote's federation config forgets to share `@angular/core`. Everything works. But Asha's phone now downloads, reads and runs a second copy of the framework before Checkout appears, on mobile data.
+**A worked example: the cost that hides in the network tab.** Say a remote's federation config forgets to share `@angular/core`. Everything works. But Radha's phone now downloads, reads and runs a second copy of the framework before Checkout appears, on mobile data.
 
 The joined app also has two separate dependency injection worlds. No test fails. The only sign is a slower checkout in real user measures.
 
@@ -511,7 +511,7 @@ Three settings matter:
 - **`singleton: true`**: exactly one copy while running. It is essential for `@angular/*`, `rxjs` and your shared contracts library. Two copies of Angular mean two dependency injection worlds and confusing `inject()` errors.
 - **`strictVersion: true`**: if versions do not match, fail **loudly**. Do not quietly load a second copy.
 
-The **manifest** is plain JSON, so each environment gets its own without a new build. Releasing Checkout means uploading new files under `/remotes/checkout/`, with `remoteEntry.json` served **without caching**. The shell does not change: that is Tarun's independent release. ([Chapter 16](#ng-azure-deploy) covers hosting and caching on Azure.)
+The **manifest** is plain JSON, so each environment gets its own without a new build. Releasing Checkout means uploading new files under `/remotes/checkout/`, with `remoteEntry.json` served **without caching**. The shell does not change: that is Amit's independent release. ([Chapter 16](#ng-azure-deploy) covers hosting and caching on Azure.)
 
 > **Try this yourself:** Point one manifest entry at a URL that returns 404 and reload the shell. Depending on the version and settings, that remote is either skipped with a console error or stops the start-up. Find out **which** in staging, before 3 a.m. finds out for you.
 
@@ -632,15 +632,15 @@ So the rule says the shell releases **last** and everyone upgrades in one window
 
 The shop is rendered on the server ([Chapter 12](#ng-ssr)). SSR plus run-time federation is one of the hardest areas here: the server must load remote code too, and hydration must find the same HTML. Native Federation documents SSR and hydration support, but the details have changed between versions.
 
-So trust the README for your version and **do a short trial (spike)**. QuickCart tried one Catalog route for two weeks and measured LCP on a phone like Asha's. It kept a backup plan: Catalog only releases weekly, so it can be built back into the shell if needed.
+So trust the README for your version and **do a short trial (spike)**. QuickCart tried one Catalog route for two weeks and measured LCP on a phone like Radha's. It kept a backup plan: Catalog only releases weekly, so it can be built back into the shell if needed.
 
 > **Boundary check:** a successful trial proves one route on one version. Measure again after every Angular or Native Federation upgrade, because SSR plus federation is exactly where versions change behaviour.
 
 ### QuickCart's final shape
 
 - **One Nx monorepo**, with nine teams as tagged libraries.
-- **A shop shell** owned by Riya's Storefront Core team: layout, header, login, home, search and accounts, all built in.
-- **Two remotes** with Native Federation. **Checkout** (Tarun's team) releases **daily** with its own pipeline and on-call person. **Catalog** releases **weekly** with approval from the product team (merchandising), and no longer blocks anyone.
+- **A shop shell** owned by Pooja's Storefront Core team: layout, header, login, home, search and accounts, all built in.
+- **Two remotes** with Native Federation. **Checkout** (Amit's team) releases **daily** with its own pipeline and on-call person. **Catalog** releases **weekly** with approval from the product team (merchandising), and no longer blocks anyone.
 - **Seven teams stay as libraries.** No remote, no extra pipeline, no risk while running.
 - **One Angular element**, `qc-mini-cart`, for marketing's CMS pages.
 
@@ -671,7 +671,7 @@ flowchart TB
 | Tested Checkout fix to customers | up to 4 days | under 2 hours |
 | Copies of Angular per page | 1 | still 1 |
 
-Naina's 3 a.m. question now has a written answer. If Checkout's remote fails, the shell shows "Checkout is temporarily unavailable, your cart is saved". It records the remote's version and pages **Checkout's** on-call person, not the shell team's.
+Meera's 3 a.m. question now has a written answer. If Checkout's remote fails, the shell shows "Checkout is temporarily unavailable, your cart is saved". It records the remote's version and pages **Checkout's** on-call person, not the shell team's.
 
 > **Mini-challenge:** Catalog wants a "recently viewed" strip inside Checkout's confirmation page. It suggests that Checkout imports Catalog's remote module while running. What is wrong with that, and what would you do instead?
 
@@ -932,7 +932,7 @@ Notice that no rule lets `scope:storefront` import `scope:checkout`. The shell r
 /nx.json                                @quickcart/platform
 ```
 
-`util-money` now has two owning teams, one for each scope that uses it. Yash's rounding fix would have added an Admin reviewer automatically.
+`util-money` now has two owning teams, one for each scope that uses it. Rohan's rounding fix would have added an Admin reviewer automatically.
 
 ### 5. CI: affected tasks with caching
 
@@ -1451,11 +1451,11 @@ The CLI creates file names with a hash. So publish the element in a **versioned 
 
 This incident shows how two copies of one library can break injection.
 
-> **Production war story:** **One token, two identities.** In week 19, Aditi's E2E run on staging failed on the first checkout page. The error was `NullInjectorError: No provider for InjectionToken SESSION_CONTEXT`, although the shell clearly provided it. The Checkout remote had an older hand-written `share({...})` list that left out `@quickcart/shared/contracts`. So it loaded its **own** copy of the library, and with it a second token object. Injection tokens match by **identity**, not by name ([Chapter 4](#ng-di)'s lesson in a new form).
+> **Production war story:** **One token, two identities.** In week 19, Swati's E2E run on staging failed on the first checkout page. The error was `NullInjectorError: No provider for InjectionToken SESSION_CONTEXT`, although the shell clearly provided it. The Checkout remote had an older hand-written `share({...})` list that left out `@quickcart/shared/contracts`. So it loaded its **own** copy of the library, and with it a second token object. Injection tokens match by **identity**, not by name ([Chapter 4](#ng-di)'s lesson in a new form).
 >
 > Fix: `shareAll` in both configs, plus a start-up check in the shell that logs an error if the contracts library is run twice. In federation, "shared" is a fact **while running**: check the network tab, not only the config.
 
-> **Production war story:** **The 3 a.m. blank page.** Two weeks after going live, a change to storage permissions made Checkout's `remoteEntry.json` return 403 at 02:50. The shell's route still used a plain `loadRemoteModule(...)` with no `catch`. So every click on "Checkout" left the main area blank. Chetan's dashboards were green, because no server was failing.
+> **Production war story:** **The 3 a.m. blank page.** Two weeks after going live, a change to storage permissions made Checkout's `remoteEntry.json` return 403 at 02:50. The shell's route still used a plain `loadRemoteModule(...)` with no `catch`. So every click on "Checkout" left the main area blank. Suresh's dashboards were green, because no server was failing.
 >
 > The backup route and the `qc:remote-failed` event above came from that review meeting. So did an automatic check that fetches every remote's metadata each minute and pages the owning team.
 
@@ -1490,7 +1490,7 @@ A monorepo is where code lives (one repository). A monolith is how it is release
 
 </details>
 
-2. Yash imports `@quickcart/checkout/ui` from an Admin feature. What stops him, and when?
+2. Rohan imports `@quickcart/checkout/ui` from an Admin feature. What stops him, and when?
 
 <details><summary>Answer</summary>
 

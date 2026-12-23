@@ -56,37 +56,37 @@ This incident shows a need that a normal queue can't meet: going back to read pa
 
 **Year 3. A Thursday in October. 10:42.**
 
-Meghna Joshi had worked at QuickCart for exactly eleven working days when the recommendations became strange.
+Nisha had worked at QuickCart for exactly eleven working days when the recommendations became strange.
 
-Naina Oberoi read the support ticket aloud in the war room (the incident meeting room). "Customers who bought this 4K monitor also bought… a garden hose, a baby monitor and forty-seven HDMI cables?" Then she turned her laptop, so everyone could see the product page. "That is on the homepage. In the EU. Right now."
+Meera read the support ticket aloud in the war room (the incident meeting room). "Customers who bought this 4K monitor also bought… a garden hose, a baby monitor and forty-seven HDMI cables?" Then she turned her laptop, so everyone could see the product page. "That is on the homepage. In the EU. Right now."
 
 The **Recommendations** service looked simple. It listened to `OrderPlaced`, `ProductViewed` and `InventoryChanged` events on Service Bus topics. A small projector (code that builds a view from events) turned them into a read model.
 
 This was a Cosmos DB container of "people who bought X also bought Y" scores. Four days earlier, a code cleanup had swapped two inputs of the score function. So quantity and price were multiplied in the wrong place. Every order since Monday had damaged the scores.
 
-Tarun Bhatia found the bug in nine minutes. The fix was one line.
+Amit found the bug in nine minutes. The fix was one line.
 
-"Great," said Naina. "Release it, then build the scores again from Monday."
+"Great," said Meera. "Release it, then build the scores again from Monday."
 
 It was very quiet for a long time. Somebody's phone made a Slack sound, and nobody looked at it.
 
-"Build them again from *what*?" Tarun said quietly. "Those events came through Service Bus subscriptions. The projector completed each message. **Complete means delete.** That is the whole point of a queue. The events from Monday are gone."
+"Build them again from *what*?" Amit said quietly. "Those events came through Service Bus subscriptions. The projector completed each message. **Complete means delete.** That is the whole point of a queue. The events from Monday are gone."
 
 "We have the orders in SQL," someone offered.
 
-"We have the *orders*," Meghna said. "We do not have the 31 million `ProductViewed` events. Those existed only as messages. We sent only 10% of the clickstream (records of user clicks) to the queue, because sending all of it cost too much. And now even that 10% is gone."
+"We have the *orders*," Nisha said. "We do not have the 31 million `ProductViewed` events. Those existed only as messages. We sent only 10% of the clickstream (records of user clicks) to the queue, because sending all of it cost too much. And now even that 10% is gone."
 
 Two engineers needed two days to build a rough model again from SQL order history. The view data was lost for ever. The board really watched only one number: the recommendations conversion rate (how many views become sales). It stayed 18% below normal for a week.
 
-At the retro (the review meeting), Meghna drew two pictures on the whiteboard. On the left was a queue: messages go in one side and disappear out the other. On the right was a long row of numbered boxes, with three small arrows pointing at different positions.
+At the retro (the review meeting), Nisha drew two pictures on the whiteboard. On the left was a queue: messages go in one side and disappear out the other. On the right was a long row of numbered boxes, with three small arrows pointing at different positions.
 
 "This," she said, pointing at the row, "is a **log**. Nothing disappears when you read it. Each reader just keeps a bookmark. When the projector had a bug, we could fix the code, move its bookmark back to Monday morning, and replay four days of events into a new container. Twenty minutes, not two days."
 
-"And clickstream?" asked Naina.
+"And clickstream?" asked Meera.
 
 "Clickstream is about 8,000 events a second on a normal Tuesday and about 100,000 on Black Friday. A queue charges you for each operation and tracks every message one by one. A log is a file that you add to. It is built for exactly this."
 
-Naina looked at the two pictures for a long moment. "Fine. We add a log. But I want to understand what we are buying. I also want to know what will wake Chetan at 3 AM because of it."
+Meera looked at the two pictures for a long moment. "Fine. We add a log. But I want to understand what we are buying. I also want to know what will wake Suresh at 3 AM because of it."
 
 Three weeks later, the new projector caused the first 3 AM alert. Under load, its batches of recommendation updates took longer than five minutes. The log then decided the worker was dead and took its partitions away in the middle of work.
 
@@ -98,15 +98,15 @@ Here is the whole incident and what came after it:
 timeline
   title The recommendations incident
   Monday : A refactor swaps two arguments in the scoring function : Every order from now on poisons the scores
-  Thursday morning : A 4K monitor is paired with a garden hose on the EU homepage : Tarun finds the bug in nine minutes, a one-line fix
+  Thursday morning : A 4K monitor is paired with a garden hose on the EU homepage : Amit finds the bug in nine minutes, a one-line fix
   Thursday, the war room : Rebuild from what? Complete means delete : 31 million ProductViewed events are gone
   The next two days : Two engineers rebuild an approximate model from SQL order history
   That week : Recommendations conversion sits 18 percent below normal
-  The retro : Meghna draws a queue and a log : Naina agrees to add a log
+  The retro : Nisha draws a queue and a log : Meera agrees to add a log
   Three weeks later : The new projector pages at 3 AM in a rebalance loop
 ```
 
-This chapter is about what Naina asked for: what you are really buying.
+This chapter is about what Meera asked for: what you are really buying.
 
 ## The core concept in plain English
 
@@ -227,7 +227,7 @@ The three events of QC-20417 are in order in partition 7. It means nothing to as
 - **A `null` key.** Records without a key are spread over partitions in batches. This is fine for independent events and useless for anything that needs order.
 - **Offsets are not counts.** Transaction marks and compaction (removing old values) leave gaps. So "end offset minus start offset" gives too many records. Use it for lag, not for checking totals.
 
-> **Mini-challenge:** Meghna must choose a key for `clickstream.v1`. The choices are `sessionId`, `productId` or no key. Recommendations need the views of each session in order. Which one, and what is the risk?
+> **Mini-challenge:** Nisha must choose a key for `clickstream.v1`. The choices are `sessionId`, `productId` or no key. Recommendations need the views of each session in order. Which one, and what is the risk?
 >
 > <details><summary>Answer</summary>
 >
@@ -604,7 +604,7 @@ Two production rules make replay safe:
 - **Times that you did not set.** "Reset to Monday 06:00" uses the record times, which normally come from the producer's clock. If a producer's clock is wrong, the start point is not exact. Start a little earlier and trust idempotency.
 - **History older than retention.** Those offsets no longer exist. Replay from Capture or tiered storage. That is different code, so test it before you need it.
 
-> **Mini-challenge:** After fixing the projector bug, Tarun suggests resetting **every** group on `orders.v1` to Monday 06:00 "to be safe". Which groups would you not touch?
+> **Mini-challenge:** After fixing the projector bug, Amit suggests resetting **every** group on `orders.v1` to Monday 06:00 "to be safe". Which groups would you not touch?
 >
 > <details><summary>Answer</summary>
 >
@@ -765,13 +765,13 @@ Do not choose HDInsight for new Kafka work. Investment goes into the managed opt
 
 > **Aha!** The cost that nobody writes in the spreadsheet is **engineers' time**. A serious cluster that you host needs about half to one full-time engineer: upgrades, rebalancing, certificate changes, 3 AM alerts. Self-hosting usually becomes cheaper than managed only above about that one engineer's cost. Calculate honestly, and include on-call work.
 
-**Example: QuickCart's choice.** Meghna's short list and the key question for each:
+**Example: QuickCart's choice.** Nisha's short list and the key question for each:
 
 | Option | The key question | QuickCart's answer |
 |---|---|---|
 | Event Hubs | Does it have the features we need? | Yes: producers, consumers, Capture, compaction. No Connect or Streams needed yet |
 | Confluent Cloud | Do we need its extra tools? | Not yet |
-| Strimzi on AKS | Do we have a Kafka team? | No: Chetan has one SRE for everything |
+| Strimzi on AKS | Do we have a Kafka team? | No: Suresh has one SRE for everything |
 
 Event Hubs Premium won, with a written condition to decide again: "the day we need managed Connect or Flink".
 

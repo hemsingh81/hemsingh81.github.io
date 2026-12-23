@@ -3,7 +3,7 @@ LabFilm.kit("sd-caching", `
 @title 🥖 ❓
 - One tray of bread is empty. Why is the whole kitchen in trouble? {hop 1}
 @stall
-r: Our creator Anushka had just posted. 180,000 requests came every second. {sign 180,000 requests a second}
+r: Our creator Priya had just posted. 180,000 requests came every second. {sign 180,000 requests a second}
 r: For one minute all was calm. Then the database couldn't keep up.
 j: So many new visitors, all at once?
 r: No. The same visitors. Only one small copy was gone. {sign Same visitors, no copy}

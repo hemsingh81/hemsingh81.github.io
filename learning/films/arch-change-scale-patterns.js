@@ -32,8 +32,8 @@
           ${d.g("ph", 556, 290, `<rect x="-26" y="-46" width="52" height="92" rx="10" fill="#23282f"/><rect x="-21" y="-38" width="42" height="74" rx="4" fill="#eef4fa"/>${d.g("ring", 0, 0, `<rect x="-21" y="-38" width="42" height="74" rx="4" fill="#ffd54a"/>`, { c: "h" })}`, { c: "slow" })}`,
         lines: [
           { by: "ujwala", say: "Off. This year, we switch off our very first app.", gap: 0.7, do: (s) => { s.cam(260, 200, 1.06); s.show("line"); } },
-          { say: "Ganesh wrote it. It carried the whole company through the first year.", do: (s) => { s.cam(380, 200, 1.06); s.show("frame"); } },
-          { say: "Now it's old. Some parts of it, only Ganesh still understands.", do: (s) => { s.cam(420, 220, 1.05); s.show("ring"); } },
+          { say: "Amit wrote it. It carried the whole company through the first year.", do: (s) => { s.cam(380, 200, 1.06); s.show("frame"); } },
+          { say: "Now it's old. Some parts of it, only Amit still understands.", do: (s) => { s.cam(420, 220, 1.05); s.show("ring"); } },
           { by: "ujwala", say: "He built what brought us here. Now I'd like to give him back his evenings.", gap: 0.9, do: (s) => { s.cam(); s.hide("ring"); s.move("ph", -236, 82, 0.5); s.hide("ph"); } },
         ] },
       { name: "The puzzle", draw: (d) => `<rect width="640" height="400" fill="#e9dcd6"/><path d="M0 344H640V400H0Z" fill="#cfae9f"/>

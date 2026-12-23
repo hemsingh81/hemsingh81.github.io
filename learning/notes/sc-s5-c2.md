@@ -86,7 +86,7 @@ In [Chapter 1](#sc-s5-c1), two `UPDATE`s saved separately and a slow SMS gateway
 
 One thing was left undone. 212 accounts were still below zero after the rebuild, so the balance CHECK constraint could not be added. Ticket **KOSH-212** went into the to-do list. The check for enough money lived only inside `post_journal()`.
 
-Then Arvind added a read replica "for statements". It was 6.8 seconds behind during a report batch. Nobody minded. And Padma signed **client P-0042**: 180,000 riders are paid into Kosh from the 1st, with "Instant withdraw to any bank" on day one.
+Then Vikram added a read replica "for statements". It was 6.8 seconds behind during a report batch. Nobody minded. And Sunita signed **client P-0042**: 180,000 riders are paid into Kosh from the 1st, with "Instant withdraw to any bank" on day one.
 
 ## 1 · The scene and the scale numbers
 
@@ -94,11 +94,11 @@ It's salary day, just before nine. Note how quickly Kosh has grown.
 
 **The 1st, 08:55. A small rented floor in Andheri.**
 
-Kosh has moved office twice in three months. The new floor has a real meeting room, a wall screen and a coffee machine. Jaya, now full-time, has already labelled it "reconciled daily".
+Kosh has moved office twice in three months. The new floor has a real meeting room, a wall screen and a coffee machine. Seema, now full-time, has already labelled it "reconciled daily".
 
-Ketan Sinha, Head of Fraud and Risk, joined two weeks ago from a bank's fraud team. Out of habit, he sits facing the door.
+Prakash, Head of Fraud and Risk, joined two weeks ago from a bank's fraud team. Out of habit, he sits facing the door.
 
-The wall screen shows a counter: **P-0042 SALARY FILE · 0 / 180,000 credited**. On the speakerphone is P-0042's HR head. She has told 180,000 riders that their pay will be in Kosh at 09:00 and can be withdrawn "in seconds". Padma promised her this herself.
+The wall screen shows a counter: **P-0042 SALARY FILE · 0 / 180,000 credited**. On the speakerphone is P-0042's HR head. She has told 180,000 riders that their pay will be in Kosh at 09:00 and can be withdrawn "in seconds". Sunita promised her this herself.
 
 At 08:55 the file is accepted. Credits start being written at 250 a second. At 09:00 the riders' phones start buzzing, and 58,000 of them open the app at the same time.
 
@@ -134,7 +134,7 @@ That small part is the hard part. It is 6% of the traffic and 100% of today's ri
 
 This shows the changes made to save the main database some work.
 
-In month 5 the primary reached 70% CPU on a Monday morning. Arvind did two sensible things. He made it bigger, from 8 to 32 vCPU.
+In month 5 the primary reached 70% CPU on a Monday morning. Vikram did two sensible things. He made it bigger, from 8 to 32 vCPU.
 
 And he added a Django database router (code that picks which database to use) that sends **every** read to the replica. CPU fell to 40%. It was a good week.
 
@@ -151,7 +151,7 @@ flowchart LR
   celery -- "instant payout" --> rail["Sponsor bank<br/>instant rail"]
 ```
 
-**The main payout path**, built by Subhash last month:
+**The main payout path**, built by Rohan last month:
 
 1. The rider taps **Withdraw ₹15,000**. The app sends an idempotency key, as Chapter 1 taught.
 2. `kosh-api` calls `get_available_balance()`. The router sends it to **the replica**.
@@ -193,7 +193,7 @@ Riders start to withdraw. See how three sensible decisions meet.
 Three sensible decisions met on salary morning, and the system allowed the result.
 
 - **"All reads go to the replica"** was the right way to save CPU in month 5. Nobody had written down that some reads *decide money*, so the router could not know.
-- **The shortcut trusted a check done somewhere else.** Subhash copied a pattern from the transfers code and deleted the money check because it was "duplicated". The reviewer agreed. In Chapter 1, the check and the write were in one transaction. Here the check was in one process on one database. The write was in another process on another database, seconds later.
+- **The shortcut trusted a check done somewhere else.** Rohan copied a pattern from the transfers code and deleted the money check because it was "duplicated". The reviewer agreed. In Chapter 1, the check and the write were in one transaction. Here the check was in one process on one database. The write was in another process on another database, seconds later.
 - **Nothing in the database protected against this.** KOSH-212, the CHECK constraint on balances, was still on the to-do list.
 
 The replica was also slower than anyone expected, for a documented reason:
@@ -204,7 +204,7 @@ The replica was also slower than anyone expected, for a documented reason:
 - At the same time, 40 payslip queries a second ran long scans on the replica.
 - Replay kept pausing. The lag went up and down like the teeth of a saw, up to 29.6 seconds.
 
-Mallika's runbook (written steps for an alert) for replica lag said: *"Impact: statements may be delayed. Low urgency."* That was true when the runbook was written.
+Kiran's runbook (written steps for an alert) for replica lag said: *"Impact: statements may be delayed. Low urgency."* That was true when the runbook was written.
 
 ### Live incident timeline
 
@@ -213,14 +213,14 @@ Mallika's runbook (written steps for an alert) for replica lag said: *"Impact: s
 | 08:55:00 | P-0042 salary file accepted: 180,000 credits, written at 250 a second |
 | 09:00:30 | Payslip creation starts 40 statement jobs a second on the replica |
 | 09:02:00 | `replay_lag` 4.1 s |
-| 09:06:02 | Alert: `PG replica lag > 10s (kosh-db-replica-1) = 18.2s`. Mallika accepts it. The runbook says "statements only" |
+| 09:06:02 | Alert: `PG replica lag > 10s (kosh-db-replica-1) = 18.2s`. Kiran accepts it. The runbook says "statements only" |
 | 09:09:00 | Lag 29.6 s; payouts at 140 a second |
-| 09:14:00 | Jaya's check during the day: `customer balances below zero: 214` (9 old + 205 new) |
-| 09:18:00 | Ketan: "Same accounts, two withdrawals in seconds. This is a ring." (a fraud group) |
-| 09:23:00 | Mallika opens the incident and starts her timer |
+| 09:14:00 | Seema's check during the day: `customer balances below zero: 214` (9 old + 205 new) |
+| 09:18:00 | Prakash: "Same accounts, two withdrawals in seconds. This is a ring." (a fraud group) |
+| 09:23:00 | Kiran opens the incident and starts her timer |
 | 09:31:00 | Overdrawn accounts: 640, ₹19.8 lakh |
 | 09:41:00 | A Telegram post: "Kosh glitch: tap withdraw twice". People start double tapping on purpose |
-| 09:44:00 | Padma: "Are we paying out money we don't hold? Yes or no." Vimala: "Yes." Padma: "Then stop paying." |
+| 09:44:00 | Sunita: "Are we paying out money we don't hold? Yes or no." Kavita: "Yes." Sunita: "Then stop paying." |
 | 09:52:00 | Kill switch (emergency off switch): instant payouts paused |
 | 10:20:00 | Urgent fix: the worker calls `post_journal()`, which checks the money on the primary with the row locked (`FOR UPDATE`) |
 | 10:40:00 | Payouts start again at a 50% rate limit; balance checks use the primary |
@@ -229,53 +229,53 @@ Mallika's runbook (written steps for an alert) for replica lag said: *"Impact: s
 ### The war room
 
 ```plaintext
-#inc-0011-salary-overdrafts   (created 09:23 by mallika.deshpande)
+#inc-0011-salary-overdrafts   (created 09:23 by kiran)
 
 [PagerDuty] TRIGGERED  INC-0011  PG replica lag > 10s (kosh-db-replica-1) = 18.2s
   service: kosh-db   urgency: low   runbook: "Impact: statements may be delayed"
-  09:06:02 triggered · 09:06:40 acked by mallika.deshpande
+  09:06:02 triggered · 09:06:40 acked by kiran
 
-jaya.pandit        09:14  Check during the day: 214 customer balances below zero. 9 are the old
+seema              09:14  Check during the day: 214 customer balances below zero. 9 are the old
                           KOSH-212 accounts. 205 are new since 09:00. All riders, all payouts.
-ketan.sinha        09:18  Same accounts, two withdrawals in seconds. Same amounts. This is a
+prakash            09:18  Same accounts, two withdrawals in seconds. Same amounts. This is a
                           fraud ring. Freeze the accounts.
-mallika.deshpande  09:23  Clock's running: 00:00. What we know: 205+ new overdrafts, all on
-                          payouts, replica lag 29 s. What we think: two ideas, Ketan's ring
-                          and old data reads. What we do: Jaya keeps counting, Vimala and
-                          Subhash follow one payout from start to end, Ketan gets device data.
-arvind.kamath      09:24  router sends reads to the replica. if it's lag I can add an exception
+kiran              09:23  Clock's running: 00:00. What we know: 205+ new overdrafts, all on
+                          payouts, replica lag 29 s. What we think: two ideas, Prakash's ring
+                          and old data reads. What we do: Seema keeps counting, Kavita and
+                          Rohan follow one payout from start to end, Prakash gets device data.
+vikram             09:24  router sends reads to the replica. if it's lag I can add an exception
                           for balance reads. it's one UPDATE to the settings file.
-vimala.ranganathan 09:25  Before anyone changes anything: which database did the money check
+kavita             09:25              Before anyone changes anything: which database did the money check
                           for those 205 run on?
-subhash.mishra     09:27  …the replica. and the worker doesn't check again. I wrote that bit.
+rohan              09:27  …the replica. and the worker doesn't check again. I wrote that bit.
                           the API already checked, so I thought
-vimala.ranganathan 09:27  You thought what the code told you. Keep tracing.
-mallika.deshpande  09:29  For the record, the lag alert fired at 09:06. The runbook said
+kavita             09:27              You thought what the code told you. Keep tracing.
+kiran              09:29  For the record, the lag alert fired at 09:06. The runbook said
                           "statements only". I accepted it. The runbook is now wrong.
-mallika.deshpande  09:30  The replica isn't lying. It's just telling us old news.
-jaya.pandit        09:31  640 accounts, ₹19.8 lakh. Every one is a rider. All the money went to
+kiran              09:30  The replica isn't lying. It's just telling us old news.
+seema              09:31  640 accounts, ₹19.8 lakh. Every one is a rider. All the money went to
                           the rider's own bank account.
-ketan.sinha        09:42  Telegram: "Kosh glitch: tap withdraw twice". 1,400 views. Now it is
+prakash            09:42  Telegram: "Kosh glitch: tap withdraw twice". 1,400 views. Now it is
                           a ring, even if it was not one at 09:18.
-padma.chatterjee   09:44  Are we paying out money we don't hold? Yes or no.
-vimala.ranganathan 09:44  Yes.
-padma.chatterjee   09:44  Then stop paying.
-mallika.deshpande  09:45  The kill switch needs a deploy. The flag is not connected to payouts.
+sunita             09:44  Are we paying out money we don't hold? Yes or no.
+kavita             09:44              Yes.
+sunita             09:44  Then stop paying.
+kiran              09:45  The kill switch needs a deploy. The flag is not connected to payouts.
                           7 min.
-padma.chatterjee   09:46  Do it. I'll call P-0042's HR head myself.
+sunita             09:46  Do it. I'll call P-0042's HR head myself.
 ```
 
-Padma puts her phone down and taps the brass *tijori* paperweight twice. Then she picks the phone up again to make the hardest call of her year.
+Sunita puts her phone down and taps the brass *tijori* paperweight twice. Then she picks the phone up again to make the hardest call of her year.
 
 ## 4 · Live debugging
 
 The team measures the damage first. Then they trace one payment from start to end.
 
-**09:25 to 10:15, the meeting room.** Mallika's timer is on the wall screen next to Jaya's overdraft counter.
+**09:25 to 10:15, the meeting room.** Kiran's timer is on the wall screen next to Seema's overdraft counter.
 
 ### Step 1 · The invariant query
 
-First, measure the size of the problem. An invariant is a rule that must always be true. Jaya runs the query that should always return zero rows:
+First, measure the size of the problem. An invariant is a rule that must always be true. Seema runs the query that should always return zero rows:
 
 ```sql
 SELECT count(*), sum(posted_paise) / 100 AS rupees
@@ -317,7 +317,7 @@ The number of snapshot conflicts keeps going up. Replay keeps needing to remove 
 
 ### Step 3 · Trace one payout end to end
 
-Subhash gets the trace (step-by-step record) for one overdrawn rider:
+Rohan gets the trace (step-by-step record) for one overdrawn rider:
 
 ```plaintext
 trace 7d2f…  POST /payouts  account=10582417  amount=15000.00
@@ -339,9 +339,9 @@ The rider's screen also read from the replica and still showed ₹18,000. So the
 
 So nothing removed it as a duplicate, and that was correct.
 
-> **Wait, why this?** *"Why not just make the replica synchronous, so it is never behind?"* — Subhash Mishra
+> **Wait, why this?** *"Why not just make the replica synchronous, so it is never behind?"* — Rohan
 >
-> **Reasoning and trade-offs** (Vimala):
+> **Reasoning and trade-offs** (Kavita):
 > - PostgreSQL can do it. With `synchronous_commit = remote_apply`, every commit waits until the replica has applied it and queries can see it. Then a read on the replica after a commit sees that commit.
 > - But you pay on **every write**. Each of the 465 money journals a second waits for a network round trip plus the replica's replay. The payslip conflicts also stay. Now they stop the *primary's* commits, because the primary is waiting for replay.
 > - If that replica stops or dies, commits on the primary wait. The docs say clearly they "may never be completed" until it returns or the settings change. The ledger would then depend on the health of a reporting server.
@@ -350,7 +350,7 @@ So nothing removed it as a duplicate, and that was correct.
 
 ### Step 4 · Correlation
 
-Mallika puts two graphs on top of each other: overdrafts per minute (from Jaya's query, run again every minute) and `replay_lag`.
+Kiran puts two graphs on top of each other: overdrafts per minute (from Seema's query, run again every minute) and `replay_lag`.
 
 ```plaintext
 minute   replay_lag(max)  overdrafts/min   second-tap gap (median, max)
@@ -384,11 +384,11 @@ SELECT j.kind, count(DISTINCT p.account_id) AS overdrawn
  billpay  |         0
 ```
 
-Zero. It was the same database, the same customers, the same morning and the same router from Arvind. The only difference is where the check ran.
+Zero. It was the same database, the same customers, the same morning and the same router from Vikram. The only difference is where the check ran.
 
 ### Red herring: "A fraud ring"
 
-Ketan reacts as a fraud expert, and his evidence is not bad: the same accounts, two withdrawals in seconds, the same amounts. He asks for device data, and Vimala asks for it too:
+Prakash reacts as a fraud expert, and his evidence is not bad: the same accounts, two withdrawals in seconds, the same amounts. He asks for device data, and Kavita asks for it too:
 
 ```plaintext
 overdrawn accounts (1,140)
@@ -404,11 +404,11 @@ For 1,103 accounts, there is no fraud ring. There are no new devices, no mule ac
 
 But the last line matters. After 09:41, 37 accounts tapped three to six times, from new devices, after a public post. Those were on purpose, ₹4.1 lakh in total.
 
-Ketan was wrong about the cause and right about what happened next. Once a bug like this is public, people use it for fraud within minutes. He will say this in every chapter from now on, and he will be right.
+Prakash was wrong about the cause and right about what happened next. Once a bug like this is public, people use it for fraud within minutes. He will say this in every chapter from now on, and he will be right.
 
 ### Red herring: "Celery ran the payout twice"
 
-Subhash has his own idea. Celery uses Redis to hand out tasks. If a worker does not confirm a task in time, the task is sent again. So maybe each payout ran twice.
+Rohan has his own idea. Celery uses Redis to hand out tasks. If a worker does not confirm a task in time, the task is sent again. So maybe each payout ran twice.
 
 ```sql
 SELECT count(*) AS payouts, count(DISTINCT idem_key) AS keys,
@@ -420,7 +420,7 @@ SELECT count(*) AS payouts, count(DISTINCT idem_key) AS keys,
     2380 | 2380 |  2380
 ```
 
-Every payout request has its own idempotency key from the phone and its own task. No task ran twice. There were two requests, and each ran once. **Ruled out.** (Subhash still adds a note to his Why Book about removing duplicate tasks: "redelivery is real, just not today".)
+Every payout request has its own idempotency key from the phone and its own task. No task ran twice. There were two requests, and each ran once. **Ruled out.** (Rohan still adds a note to his Why Book about removing duplicate tasks: "redelivery is real, just not today".)
 
 ### The root cause
 
@@ -448,7 +448,7 @@ Phase A stops instant payouts. Phase B moves every money decision to the true da
 | 10:12 | Pause payslip creation and queue it | Payslips are 3 hours late |
 | 10:20 | The worker calls `post_journal()`, with the money check under a lock. The shortcut is deleted. | All debits use one code path again |
 | 10:40 | Payouts start again at a 50% rate limit | The waiting withdrawals are cleared by 11:25 |
-| Day 2 | Collections (getting money back): holds on future credits for 1,140 accounts; 37 sent to Ketan's team | Estimated loss ₹6.2 lakh (illustrative) |
+| Day 2 | Collections (getting money back): holds on future credits for 1,140 accounts; 37 sent to Prakash's team | Estimated loss ₹6.2 lakh (illustrative) |
 
 The urgent fixes made at 10:05 and 10:20:
 
@@ -480,7 +480,7 @@ This is safe but ugly. Phase B makes it fail at the moment of the tap.
 
 ### Phase B · The permanent fix
 
-**Design goals** (Vimala, writing on the meeting-room glass):
+**Design goals** (Kavita, writing on the meeting-room glass):
 
 1. **Money is decided only on the true, current data.** No replica, no cache, no "the API already checked".
 2. **The database refuses an overdraft**, whatever code asks.
@@ -585,9 +585,9 @@ stateDiagram-v2
   reversed --> [*]
 ```
 
-> **Wait, why this?** *"Why a hold at all? The worker now checks on the primary under `FOR UPDATE`. Isn't that enough?"* — Arvind Kamath
+> **Wait, why this?** *"Why a hold at all? The worker now checks on the primary under `FOR UPDATE`. Isn't that enough?"* — Vikram
 >
-> **Reasoning and trade-offs** (Vimala):
+> **Reasoning and trade-offs** (Kavita):
 > - **Timing.** The 10:20 fix decides in the worker, a second or more after the tap. Until then, the rider's screen says "Processing" and the available balance still shows the full ₹18,000. A hold lowers `available` in the same transaction that answers the tap. So the second tap fails in 40 ms with a clear message.
 > - **Locks and networks.** The payout itself is slow and uses an outside system. With a hold, no row is ever locked while calling the rail. `hold()` and `post_hold()` each take only a few milliseconds.
 > - **Honest balances.** Statements and the balance screen can show "₹15,000 on hold" instead of acting as if nothing happened.
@@ -667,7 +667,7 @@ SELECT event_id, type, payload FROM outbox_event
 
 Messages and payslips now run as queued jobs with rate limits, so salary-morning payslips cannot flood anything. An outbox delivers each event at least once, so the receivers remove repeats using `event_id` ([the Messaging track explains why](#messaging-outbox/h-the-insight-make-it-one-write)).
 
-**6. Redis: sessions and rate limits. Never balances.** Arvind suggests "cache balances in Redis". Section 6 answers this.
+**6. Redis: sessions and rate limits. Never balances.** Vikram suggests "cache balances in Redis". Section 6 answers this.
 
 ### The architecture after the fix
 
@@ -721,7 +721,7 @@ The team asks about caches, fraud rules and why to keep replicas.
 
 ### Q1. Why not cache balances in Redis and take the load off Postgres?
 
-*Asked by Padma Chatterjee.*
+*Asked by Sunita.*
 
 **Reasoning and trade-offs:** A cache is just another copy, with weaker promises than the replica that just cost ₹38.6 lakh.
 
@@ -736,7 +736,7 @@ The 2,900 polls a second are better served by `replica-app` with an LSN check. I
 
 ### Q2. Why not just add a fraud rule that blocks two withdrawals within 30 seconds?
 
-*Asked by Ketan Sinha.*
+*Asked by Prakash.*
 
 **Reasoning and trade-offs:** This treats the sign of the problem, not the cause.
 
@@ -750,7 +750,7 @@ First enforce the rule in the database. Then keep velocity rules (limits on how 
 
 ### Q3. If every money decision goes to the primary, why keep replicas at all?
 
-*Asked by Subhash Mishra.*
+*Asked by Rohan.*
 
 **Reasoning and trade-offs:** Because only about 6% of reads decide money.
 
@@ -763,7 +763,7 @@ First enforce the rule in the database. Then keep velocity rules (limits on how 
 
 ### Q4. Why lower `max_standby_streaming_delay` instead of just turning on `hot_standby_feedback` everywhere?
 
-*Asked by Mallika Deshpande.*
+*Asked by Kiran.*
 
 **Reasoning and trade-offs:** They solve the conflict from opposite sides.
 
@@ -783,11 +783,11 @@ The next salary day goes well. Something else is already on the way.
 
 **Five weeks later. A Thursday, 16:10.**
 
-The second salary day went well: 0 overdrafts, 0 payslip delays, and a thank-you voice note from P-0042's HR head. Padma played it twice in the all-hands (whole company meeting).
+The second salary day went well: 0 overdrafts, 0 payslip delays, and a thank-you voice note from P-0042's HR head. Sunita played it twice in the all-hands (whole company meeting).
 
-Mallika has rewritten the replica-lag runbook. She has removed a mystery alert called `replica_ok_v0`, which turned out to check only that the replica *existed*. Subhash's Why Book has 40 pages. Jaya has added a tab for daytime checks to `RECON_FINAL_v7_REALFINAL.xlsx` and refuses to rename the file.
+Kiran has rewritten the replica-lag runbook. She has removed a mystery alert called `replica_ok_v0`, which turned out to check only that the replica *existed*. Rohan's Why Book has 40 pages. Seema has added a tab for daytime checks to `RECON_FINAL_v7_REALFINAL.xlsx` and refuses to rename the file.
 
-Product has two launches for next quarter: a **₹2 fee per instant payout**, and twelve more payroll clients. On Thursday afternoon, Subhash runs a load test (a test with heavy traffic) of the new fee. There are 300 payouts a second, and each now has a third posting: ₹2 to the fees account.
+Product has two launches for next quarter: a **₹2 fee per instant payout**, and twelve more payroll clients. On Thursday afternoon, Rohan runs a load test (a test with heavy traffic) of the new fee. There are 300 payouts a second, and each now has a third posting: ₹2 to the fees account.
 
 ```plaintext
 load test: payouts 300/s + fee ₹2 per payout (from the 1st)
@@ -795,15 +795,15 @@ row 900001 H-FEES-INCOME   lock wait p99 177 ms   waiters 41
 row 700042 P-0042 employer  lock wait p99 95 ms during salary batch (250/s)
 ```
 
-Subhash frowns at the first line. Forty-one transactions are waiting for a single row. "That's just the test causing it, right? Three hundred a second is a lot."
+Rohan frowns at the first line. Forty-one transactions are waiting for a single row. "That's just the test causing it, right? Three hundred a second is a lot."
 
-"It's a lot today," Vimala says, and keeps looking at the screen.
+"It's a lot today," Kavita says, and keeps looking at the screen.
 
-Padma walks in with a printed list and puts it on the table. "Twelve payroll clients. Signed. The 1st of next quarter. That's **1.14 million accounts** on one salary morning. And the ₹2 fee starts the same day."
+Sunita walks in with a printed list and puts it on the table. "Twelve payroll clients. Signed. The 1st of next quarter. That's **1.14 million accounts** on one salary morning. And the ₹2 fee starts the same day."
 
-Arvind looks at the list, then at the load test. "Postgres can do that," he says. "It's one more INSERT."
+Vikram looks at the list, then at the load test. "Postgres can do that," he says. "It's one more INSERT."
 
-Vimala takes a marker and starts drawing a T-account on the meeting-room glass. It has one row on the credit side, and forty-one arrows pointing at it.
+Kavita takes a marker and starts drawing a T-account on the meeting-room glass. It has one row on the credit side, and forty-one arrows pointing at it.
 
 **→ Next: [Chapter 3 · Payday gridlock](#sc-s5-c3)**
 
@@ -1050,7 +1050,7 @@ New: ₹39,01,300 − ₹41,300 = ₹38,60,000, which is ₹38.6 lakh, across 1,
 - **Put the lower limit in the database.** A CHECK constraint protects all code, including code written next year.
 - **Hold, then post.** Set money aside in the transaction that answers the tap. Finish with the slow outside system later.
 - **Idempotency keys stop repeats of one request, not bad decisions.** Two taps are two requests. Only a check on the true data can refuse the second.
-- **A bug that becomes public becomes fraud.** Ketan was wrong about the cause and right about what came next.
+- **A bug that becomes public becomes fraud.** Prakash was wrong about the cause and right about what came next.
 
 ## What next?
 

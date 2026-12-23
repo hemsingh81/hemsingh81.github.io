@@ -55,7 +55,7 @@ This is a real-style incident. A slow email service stops customers from checkin
 
 ### Lunchtime, year one
 
-**11:52.** A tech blogger links to QuickCart's headphones deal. Orders rise to forty a minute, a company record. Tarun Bhatia refreshes the dashboard every ten seconds and smiles every time. Naina Oberoi orders pizza for the team. It is the best Wednesday the company has ever had, for seventeen more minutes.
+**11:52.** A tech blogger links to QuickCart's headphones deal. Orders rise to forty a minute, a company record. Amit refreshes the dashboard every ten seconds and smiles every time. Meera orders pizza for the team. It is the best Wednesday the company has ever had, for seventeen more minutes.
 
 **12:05.** A large deals newsletter picks up the same link. Orders jump to **150 a minute**.
 
@@ -81,20 +81,20 @@ The App Service health check runs a tiny database query, and it starts failing. 
 
 **12:14 to 13:00.** QuickCart is down.
 
-On the big screen, the order counter has stopped at 2,114. Naina reads the email provider's status page aloud ("all systems operational"). Nobody laughs.
+On the big screen, the order counter has stopped at 2,114. Meera reads the email provider's status page aloud ("all systems operational"). Nobody laughs.
 
-Tarun finds the cause at 12:31. He comments out one line, the call to the email provider, and releases an urgent fix. The site recovers at **13:00**.
+Amit finds the cause at 12:31. He comments out one line, the call to the email provider, and releases an urgent fix. The site recovers at **13:00**.
 
 ### The damage
 
 - About **46 minutes** of complete outage, in the middle of the biggest sales day the company had ever had.
 - Roughly **2,900 abandoned checkouts** (the numbers are not exact, because analytics was also down).
-- Around **300 customers whose cards were charged** but who saw an error page, because PayGate answered before the email call got stuck. Pallavi Shah, the payments lead, spends the afternoon on refund calls.
+- Around **300 customers whose cards were charged** but who saw an error page, because PayGate answered before the email call got stuck. Anjali, the payments lead, spends the afternoon on refund calls.
 - Zero failed card payments. Zero stock problems. **One slow confirmation email.**
 
 ### The post-mortem
 
-Naina Oberoi puts one question on the whiteboard:
+Meera puts one question on the whiteboard:
 
 > "The email provider had an outage. So we had an outage. **Why are we sharing their outages?**"
 
@@ -127,7 +127,7 @@ Four things went wrong at the same time. All of them are common:
 3. **Nobody had set a timeout.** By default, `HttpClient` waits **100 seconds**. The email call never failed quickly. It just hung.
 4. **Retries multiplied the load.** Customers tapped Buy again, and the app retried three times by itself. So one customer could create up to eight requests, all waiting for the same empty pool.
 
-Tarun sighs. "So the fix is a timeout?"
+Amit sighs. "So the fix is a timeout?"
 
 "A timeout makes it fail *faster*," you say. "But think what we would tell the customer: *sorry, we could not take your money. We could not send you an email about taking it.* The email does not belong in checkout at all. Right now the customer needs to know three things: is the order placed, is the card charged, and is the item reserved. Everything else can happen a few seconds or minutes later, and nobody will notice."
 
@@ -192,7 +192,7 @@ flowchart TB
 - **The health check uses the same pool.** QuickCart's App Service health check ran a SQL query. So a full pool made healthy copies look dead. The platform replaced them and sent their traffic to the others. Make the check that causes restarts look only at the app process itself. Report the health of dependencies separately (on Kubernetes, that is the liveness versus readiness split).
 - **A different pool runs out first.** Sync-over-async uses up threads before connections. A new client for every request uses up outgoing network ports. The same law applies to every pool. Find the smallest one.
 
-> **Mini-challenge:** Suppose Tarun had fixed only item 3 on the post-mortem list: a 2-second timeout on the email call, still inside the transaction. Using Little's Law, does the site stay up at 7.5 requests a second? And what still goes wrong for customers?
+> **Mini-challenge:** Suppose Amit had fixed only item 3 on the post-mortem list: a 2-second timeout on the email call, still inside the transaction. Using Little's Law, does the site stay up at 7.5 requests a second? And what still goes wrong for customers?
 >
 > <details><summary>Answer</summary>
 >
@@ -264,14 +264,14 @@ The waiter and the kitchen are now **decoupled** (they do not depend on each oth
 
 Where the example does not fit: a waiter can see the rail. A producer cannot see inside the broker. So it needs a clear "got it" before it moves on. And you need a dashboard to see tickets piling up.
 
-**Ishita's order QC-20417, before and after.** Same lunchtime, same slow email provider:
+**Geeta's order QC-20417, before and after.** Same lunchtime, same slow email provider:
 
 | Step | Before: call and wait | After: tell, don't wait |
 |---|---|---|
 | Save, charge, reserve | 0.4 s | 0.4 s |
 | Confirmation email | 30 s, while holding a SQL connection | A 10 ms publish. The email worker does the waiting instead |
-| Ishita sees "Order confirmed" | After 31 s, if at all | After about 0.5 s |
-| Ishita's email arrives | Never: the request timed out | Within ten minutes, when the waiting work is done |
+| Geeta sees "Order confirmed" | After 31 s, if at all | After about 0.5 s |
+| Geeta's email arrives | Never: the request timed out | Within ten minutes, when the waiting work is done |
 
 > **Boundary check:** decoupling in time only works for work that nobody is waiting for. If checkout needs an answer now ("is it in stock?"), a message cannot give it. Decoupling in space is also never complete. Producer and consumer still share the **message contract** (the agreed shape of the message). Rename a field and you will break a consumer you have never met ([Chapter 10](#messaging-schemas)).
 
@@ -353,7 +353,7 @@ flowchart TB
 
 | Flow | Shape | Why |
 |---|---|---|
-| "Send Ishita's confirmation email" | Queue (in practice, a subscription) | One job, done once by whichever worker is free |
+| "Send Geeta's confirmation email" | Queue (in practice, a subscription) | One job, done once by whichever worker is free |
 | `OrderPlaced` to email, analytics and loyalty | Topic | Three teams each want their own copy |
 | Product-page clicks for recommendations | Event stream | Analytics wants to replay last week after a bug ([Chapter 5](#messaging-kafka)) |
 | Warehouse pick lists sent by region | Queue behind a router | One warehouse must handle each pick ([Chapter 6](#messaging-rabbitmq)) |
@@ -873,7 +873,7 @@ flowchart TB
 - **A crash between sending and recording.** The worker may stop after `SendOrderConfirmationAsync` but before `MarkSentAsync`. Then the message is delivered again and a second email is sent. Only the email provider's own idempotency key can close that last gap ([Chapter 2](#messaging-delivery)).
 - **A body of `null`.** For the JSON text `null`, `ToObjectFromJson` returns `null` and does not raise an error. The message would then loop until `MaxDeliveryCount`. That is why the reading step turns a `null` into a `JsonException` and dead-letters it.
 
-> **Mini-challenge:** The email provider rejects one address as invalid for ever (`ishita@exmaple.com`, a typing mistake). The worker treats every provider error as "unavailable" and abandons. What happens to that message, and what should the handler do instead?
+> **Mini-challenge:** The email provider rejects one address as invalid for ever (`geeta@exmaple.com`, a typing mistake). The worker treats every provider error as "unavailable" and abandons. What happens to that message, and what should the handler do instead?
 >
 > <details><summary>Answer</summary>
 >
@@ -885,7 +885,7 @@ flowchart TB
 
 This is what really happened at QuickCart. It happens at many companies.
 
-The first version used a **queue** called `order-placed` with one consumer, the email worker. Two weeks later, the analytics team wanted the same events. Tarun was in a hurry. He connected a second worker to **the same queue**.
+The first version used a **queue** called `order-placed` with one consumer, the email worker. Two weeks later, the analytics team wanted the same events. Amit was in a hurry. He connected a second worker to **the same queue**.
 
 The next morning, customer support had many tickets: "I never got my confirmation email." Exactly **half** of the emails were missing.
 
@@ -1223,7 +1223,7 @@ A table with `READPAST` (or `SKIP LOCKED` on PostgreSQL). It is in the same tran
 8. **Never put two different services on one queue.** Use a topic with one subscription per service.
 9. **Publishing just after a database save is a dual write.** It is a known gap here. [Chapter 3](#messaging-outbox) closes it.
 
-Next: QuickCart's queue works very well for a year. Then a short network failure loses 1,100 orders and charges Ishita twice. Go to [Chapter 2: Delivery, ordering and idempotency](#messaging-delivery).
+Next: QuickCart's queue works very well for a year. Then a short network failure loses 1,100 orders and charges Geeta twice. Go to [Chapter 2: Delivery, ordering and idempotency](#messaging-delivery).
 
 ## Next steps
 

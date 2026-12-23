@@ -59,33 +59,33 @@ This story shows answers that are correct but arrive far too slowly. It also sho
 
 ### Month 7, week 1: the 15-second answers
 
-Thursday, 16:40. Sushma Karve is sharing her screen with a customer's head of purchasing. She asks the contract bot a question, and the loading circle turns.
+Thursday, 16:40. Divya is sharing her screen with a customer's head of purchasing. She asks the contract bot a question, and the loading circle turns.
 
 Eleven seconds. Fifteen. "Is it thinking, or has it crashed?" the customer asks, half joking.
 
-At 38 seconds the answer appears, and it is correct. Nobody on the call remembers that part. At the next desk, Pradyumna Kale watches the p95 line (95 of 100 requests are faster than this) on his latency screen.
+At 38 seconds the answer appears, and it is correct. Nobody on the call remembers that part. At the next desk, Manoj watches the p95 line (95 of 100 requests are faster than this) on his latency screen.
 
 It goes above 15 seconds for the third day in a row.
 
-After month 6, search is good. Recall@5 on the golden set (test questions with known answers) is 0.88. **Sushma Karve**'s contract-analysis customers start to ask harder questions, and the one-search pipeline cannot answer them.
+After month 6, search is good. Recall@5 on the golden set (test questions with known answers) is 0.88. **Divya**'s contract-analysis customers start to ask harder questions, and the one-search pipeline cannot answer them.
 
 A customer's legal team asks a question. "For every supplier on our 2024 master agreement, is the liability cap in their 2026 amendment lower than the cap in the original?" For each supplier, that needs the original cap, the amendment, and a comparison.
 
-To handle questions like this, **Nilesh Bapat** puts the search inside a tool-calling loop. The model can call `search_contracts` as many times as it likes. It works. But it takes **15 seconds at p95**, sometimes 40. The model searches one supplier at a time, reads every result again, and sometimes runs the same search twice.
+To handle questions like this, **Nikhil** puts the search inside a tool-calling loop. The model can call `search_contracts` as many times as it likes. It works. But it takes **15 seconds at p95**, sometimes 40. The model searches one supplier at a time, reads every result again, and sometimes runs the same search twice.
 
-Nilesh built exactly what the quick-start guides show. Nobody gave the loop a budget, because the system had no idea of a budget.
+Nikhil built exactly what the quick-start guides show. Nobody gave the loop a budget, because the system had no idea of a budget.
 
 ### Week 2: "top five themes"
 
-**Jayashree Mokashi** is preparing a board presentation. She asks the contract bot: "What are the top five recurring themes across all 10,000 customer contracts?"
+**Sunita** is preparing a board presentation. She asks the contract bot: "What are the top five recurring themes across all 10,000 customer contracts?"
 
-The bot finds the five chunks most similar to the word "themes". These come from contracts that mention "key themes" in a section about project scope. It answers with five confident points from five random contracts. **Mrunal Ghate** reads it and says: "This is a summary of five documents. You asked about ten thousand."
+The bot finds the five chunks most similar to the word "themes". These come from contracts that mention "key themes" in a section about project scope. It answers with five confident points from five random contracts. **Rekha** reads it and says: "This is a summary of five documents. You asked about ten thousand."
 
 The problem is not search quality. **No set of five chunks holds the answer**, because the answer comes from all the documents together. The GraphRAG paper calls this a **global sensemaking** question (understanding the whole set). Top-k search cannot answer it, by its design.
 
 ### Week 3: the answer with no evidence behind it
 
-Mrunal reviews some contract answers and finds a worse problem. A user asked: "Does the Norrvik Logistics agreement allow assignment without consent?" The tenant's (customer's) index has no Norrvik Logistics agreement. It was never uploaded.
+Rekha reviews some contract answers and finds a worse problem. A user asked: "Does the Norrvik Logistics agreement allow assignment without consent?" The tenant's (customer's) index has no Norrvik Logistics agreement. It was never uploaded.
 
 The search returned the five closest chunks: assignment clauses from **other** suppliers' contracts. The top reranker score was 0.8 out of 4. The model answered "Yes, under clause 18.2, either party may assign…" and cited a real clause, from the wrong contract.
 
@@ -113,7 +113,7 @@ timeline
 
 ### The room
 
-**Anand Deshmukh** runs the review. **Pradyumna Kale** brings the latency and cost data. **Gitanjali Sathe** brings the retrieval logs. **You** frame the decision.
+**Vikram** runs the review. **Manoj** brings the latency and cost data. **Anjali** brings the retrieval logs. **You** frame the decision.
 
 The tempting answer is "make it agentic": give one powerful model every tool and let it work things out. You disagree, with three facts from the logs:
 
@@ -345,7 +345,7 @@ Three more details matter for DocuMind:
 1. The planner reads "For every supplier on our 2024 MSA, is the 2026 amendment's cap lower than the original?" and writes the three subqueries in the diagram above.
 2. They run at the same time, in about 1.5 seconds, and each is reranked.
 3. The joined result lists 15 suppliers, not 17. Two MSAs never use the word "supplier". They say "Contractor", so the hybrid search for the list missed them.
-4. The activity log shows exactly that subquery and its results. That is how Gitanjali found the gap in ten minutes, not a day.
+4. The activity log shows exactly that subquery and its results. That is how Anjali found the gap in ten minutes, not a day.
 
 The lesson went straight into the design. A list of contracts is an exact set, so it now comes from SQL over the contract data. Only the clause searches go to the knowledge base.
 
@@ -522,7 +522,7 @@ stateDiagram-v2
 
 Two exits matter as much as the normal path:
 
-- **Abstain** (say it was not found) is a normal result, with its own answer template, its own measure and its own dashboard. Mrunal asked for a weekly sample of these, so she can see if the bot is too careful.
+- **Abstain** (say it was not found) is a normal result, with its own answer template, its own measure and its own dashboard. Rekha asked for a weekly sample of these, so she can see if the bot is too careful.
 - **Clarify** is cheaper than guessing. One short question back to the user ("Which agreement do you mean: the 2024 MSA or the 2026 amendment?") saves a wasted search and a wrong answer.
 
 **In plain English:** you do not tell a model "keep going until you're done". You draw the agent as a flowchart with named boxes, fixed arrows and a counter on every loop. Then you write code that can only move along those arrows.
@@ -543,7 +543,7 @@ Your graph has no person at the switch, so the emergency exits (Abstain, Clarify
 | 6 | Grade | attempts 1 | Top 0.9, incorrect, no retries left |
 | 7 | Abstain | — | Specific "not found" |
 
-Seven steps, two searches, no answer writing, and every step is in the trace (step log) with its counter. When Mrunal asks "why did it say not found?", the answer is a table, not a guess.
+Seven steps, two searches, no answer writing, and every step is in the trace (step log) with its counter. When Rekha asks "why did it say not found?", the answer is a table, not a guess.
 
 > **Where this stops:** a state machine makes failures visible and limited. It does not make the graders correct. Every new arrow is also a new path to test. Each one needs a golden-set question that uses it, or it will run for the first time in production.
 
@@ -564,7 +564,7 @@ The smallest fix is to send that arrow to Rewrite, which raises the shared `atte
 
 ### Iterative retrieval budgets
 
-Nilesh's 15-second loop had no budget. The model kept calling `search_contracts` until it was satisfied, and on a hard question it never really was. Now every agent search path at DocuMind has four budgets, forced by code (not by the prompt, because a prompt is only a suggestion):
+Nikhil's 15-second loop had no budget. The model kept calling `search_contracts` until it was satisfied, and on a hard question it never really was. Now every agent search path at DocuMind has four budgets, forced by code (not by the prompt, because a prompt is only a suggestion):
 
 | Budget | Single-hop route | Multi-hop route | Why |
 |---|---|---|---|
@@ -640,7 +640,7 @@ Four. Four searches use exactly 16,000 tokens, which is not over the limit. The 
 
 ### GraphRAG: answering questions about the whole corpus
 
-Jayashree's "top five themes" question needs a different kind of index. **GraphRAG** comes from "From Local to Global: A Graph RAG Approach to Query-Focused Summarization". Its authors are Darren Edge, Ha Trinh, Newman Cheng, Joshua Bradley, Alex Chao and colleagues at Microsoft (arXiv 2404.16130).
+Sunita's "top five themes" question needs a different kind of index. **GraphRAG** comes from "From Local to Global: A Graph RAG Approach to Query-Focused Summarization". Its authors are Darren Edge, Ha Trinh, Newman Cheng, Joshua Bradley, Alex Chao and colleagues at Microsoft (arXiv 2404.16130).
 
 The open-source library is `graphrag`, at **version 3.3.0** (released 2026-10-08) as of December 2026.
 
@@ -710,7 +710,7 @@ The library offers four search methods: **Global**, **Local**, **DRIFT** and **B
 | "How do suppliers' liability terms differ, and which are outliers?" | DRIFT |
 | "What's the notice period in clause 13.1 of the Acme MSA?" | None of them: one-shot hybrid RAG |
 
-> **Mini-challenge:** Sushma asks: "Which counterparties appear both in sub-processor disputes and in liability-cap carve-outs?" Which search mode fits, and do you need GraphRAG at all?
+> **Mini-challenge:** Divya asks: "Which counterparties appear both in sub-processor disputes and in liability-cap carve-outs?" Which search mode fits, and do you need GraphRAG at all?
 
 <details><summary>Answer</summary>
 
@@ -722,7 +722,7 @@ That is exact, instant and uses no tokens. Check the cheap way first.
 
 ```mermaid
 sequenceDiagram
-  participant U as Jayashree via the portfolio insights page
+  participant U as Sunita via the portfolio insights page
   participant API as Insights API
   participant GR as GraphRAG global search
   participant LLM as Azure OpenAI
@@ -748,13 +748,13 @@ sequenceDiagram
 
 *Global search reads summaries, not documents. That is why it can answer a question about everything, and why its answer is only as good as the summaries.*
 
-For Jayashree's question, global search returns themes. Examples are "data-protection obligations tightened in 2025–26 amendments" and "liability caps tied to annual fees". Others are "service credits replacing termination rights" and "sub-processor approval rules". Each has the community reports behind it.
+For Sunita's question, global search returns themes. Examples are "data-protection obligations tightened in 2025–26 amendments" and "liability caps tied to annual fees". Others are "service credits replacing termination rights" and "sub-processor approval rules". Each has the community reports behind it.
 
-Mrunal checks the themes against some contracts and agrees with four of the five. The fifth mixes two different ideas, a known weakness of making summaries of summaries.
+Rekha checks the themes against some contracts and agrees with four of the five. The fifth mixes two different ideas, a known weakness of making summaries of summaries.
 
 #### The indexing cost, with illustrative maths
 
-This is where the argument in week 2 became strong. Here is the maths Pradyumna wrote on the whiteboard. Every number is an **example**: token counts depend on your prompts, chunk size, entity types and model, and this site does not quote prices.
+This is where the argument in week 2 became strong. Here is the maths Manoj wrote on the whiteboard. Every number is an **example**: token counts depend on your prompts, chunk size, entity types and model, and this site does not quote prices.
 
 **Document set:** 10,000 contracts × 25 pages × 500 tokens per page = **125 million tokens**.
 
@@ -807,7 +807,7 @@ Global search results are calculated in advance for a fixed set of questions ("t
 
 One more trap: the 13-hour figure assumes no 429 errors (too many requests). If the job shares its quota with live chat, the job and your users slow each other down. So give the job its own deployment or a quiet time window.
 
-> **Mini-challenge:** Pradyumna suggests removing the gleaning pass. Using the table and the example rates, about how many tokens, how much money and how much time does one build save, and what do you lose?
+> **Mini-challenge:** Manoj suggests removing the gleaning pass. Using the table and the example rates, about how many tokens, how much money and how much time does one build save, and what do you lose?
 
 <details><summary>Answer</summary>
 
@@ -885,7 +885,7 @@ This section says when these extra steps pay off. Most simple questions don't ne
 - **Do not build one GraphRAG index across tenants or permission levels.** You cannot filter summaries by permission.
 - **Do not add an LLM grader where a score is enough.** Use the reranker score first and the LLM grader only for the middle band.
 
-> **Mini-challenge:** Satish wants the support bot to "become agentic", because some questions need two searches: first the error code, then the fix for that firmware version. Most support questions are single-step, and the p95 target is under 4 seconds. What do you build?
+> **Mini-challenge:** Pankaj wants the support bot to "become agentic", because some questions need two searches: first the error code, then the fix for that firmware version. Most support questions are single-step, and the p95 target is under 4 seconds. What do you build?
 
 <details><summary>Answer</summary>
 

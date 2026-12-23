@@ -111,7 +111,7 @@
           { say: "Before, a mother noticed it after forty-eight days. Now their own robot tries the door every hour.", cap: "Before, a mother noticed it after 48 days. Now their own robot tries the door every hour.", gap: 0.8, do: (s) => { s.off("app", "hot"); s.show("robot", "before", "after"); s.on("robot", "hop"); } },
         ] },
       { name: "The lesson", draw: (d) => d.lesson("A new key on the board", ["One link, one file,", "a few minutes."], "Know what you keep, and whose it is.", "What's deleted can't leak.",
-          `${shoe(d, "shoe", 104, 338, 1.55)}${d.g("string", 104, 244, `<path d="M0 -18V18" stroke="#8a5a35" stroke-width="4"/>`, { c: "h" })}${d.sign("tag", 104, 192, ["Owner: Somnath", "Delete: in 1 year"], { size: 17 })}`),
+          `${shoe(d, "shoe", 104, 338, 1.55)}${d.g("string", 104, 244, `<path d="M0 -18V18" stroke="#8a5a35" stroke-width="4"/>`, { c: "h" })}${d.sign("tag", 104, 192, ["Owner: Rohan", "Delete: in 1 year"], { size: 17 })}`),
         lines: [
           { by: "trivikram", say: "One small key for one small drawer.", gap: 0.4, do: (s) => s.show("l1") },
           { say: "Know what you keep, and whose it is. What's deleted can't leak.", gap: 0.5, do: (s) => s.show("l2", "l3") },

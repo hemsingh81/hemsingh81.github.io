@@ -42,7 +42,7 @@ The questions are in four parts:
 
 At senior level, the interviewer asks "how would you build it?" At principal level, the question is "should we build it, and how would we know?" At executive (top leader) level, it becomes a bigger one. **"What will you do, who will you need to convince, what will it cost, and what will you tell the board?"**
 
-Sushant Grover, NexaCorp's CTO, explains the difference like this: *"A principal architect brings me the right answer. An executive brings me the right answer, the three people who'll resist it, the budget line it comes from, and the one sentence I can say to Anirudh."*
+Vikram, NexaCorp's CTO, explains the difference like this: *"A principal architect brings me the right answer. An executive brings me the right answer, the three people who'll resist it, the budget line it comes from, and the one sentence I can say to Rajesh."*
 
 | Lens | Principal answer | Executive answer |
 |---|---|---|
@@ -120,23 +120,23 @@ timeline
 
 **Days 1–30: listen and count.** I would hold about 30 one-to-one talks. I would start with:
 
-- Sushant (my boss);
-- Kamini (who is responsible for the shock of the bill);
-- Gayatri (who hates bottlenecks);
+- Vikram (my boss);
+- Seema (who is responsible for the shock of the bill);
+- Divya (who hates bottlenecks);
 - the engineering managers who have been going around architecture.
 
 I would ask three questions: what slows you down, what scares you, and what would you never let architecture touch? At the same time, I would count applications, databases, spend by subscription, and where decisions are written down. The result is a **one-page diagnosis**, not a 40-page one.
 
 **Days 31–60: two visible successes.** Choose problems that hurt, that people can see, and that can be fixed in weeks:
 
-- **Replace the review queue** with light ADRs and a two-day reply for anything that can be undone. Gayatri gets a success on day 35.
-- **Showback of cost by team**, with the FinOps lead, so every VP sees their own part of the £400K. Kamini gets a success.
+- **Replace the review queue** with light ADRs and a two-day reply for anything that can be undone. Divya gets a success on day 35.
+- **Showback of cost by team**, with the FinOps lead, so every VP sees their own part of the £400K. Seema gets a success.
 
 **Days 61–90: make it last.** Deliver:
 
 - a first version of the capability map with named owners;
 - a tech radar;
-- a paved-road roadmap with Ankita's platform team;
+- a paved-road roadmap with Ritu's platform team;
 - a review every quarter with the senior leaders. I report three numbers: cloud cost per customer, lead time for change, and architecture decisions made against decisions overdue.
 
 **What I would not do:** announce a target architecture, freeze technology choices or start to reorganise teams. All three use trust that I have not earned yet.
@@ -195,7 +195,7 @@ pie title Where the £250K monthly growth went, illustrative
 
 3. **What is already done.** "In the last six weeks we've started showing every team its own costs. Teams have already switched off X."
 4. **The target, in business words.** "We'll bring cloud cost per active customer back to last year's level within two quarters. That means the bill should stay steady at around £300K even as we grow." (Illustrative.)
-5. **Who is responsible.** "Kamini and Sushant co-own this. Vandana Shetty, our FinOps lead, reports it monthly."
+5. **Who is responsible.** "Seema and Vikram co-own this. Anita, our FinOps lead, reports it monthly."
 
 Notice what I do not say: Kubernetes node pools, how much is covered by reserved instances, how long logs are kept. If the board member asks, I will talk about them. If not, those words would cost me trust.
 
@@ -237,7 +237,7 @@ Notice what I do not say: Kubernetes node pools, how much is covered by reserved
 
 **Full answer:**
 
-At NexaCorp, Nitin Ahluwalia's commerce team built one payment service. Mohit Chawla's team built the other. Both are proud of their work, both have customers on it, and both leaders will hear any decision as a judgement about them.
+At NexaCorp, Sandeep's commerce team built one payment service. Amit's team built the other. Both are proud of their work, both have customers on it, and both leaders will hear any decision as a judgement about them.
 
 **Step 1: take the personal side out.** I talk with each leader alone first, and say the same thing. "This happened because we had no way to see it happening. That's an architecture failure, which is now my job. Neither team did anything wrong by building what they were asked to build."
 
@@ -251,7 +251,7 @@ At NexaCorp, Nitin Ahluwalia's commerce team built one payment service. Mohit Ch
 | Operational maturity: incidents, on-call, observability | 20% | Running cost and reliability |
 | Cost to run | 15% | Cost per unit |
 
-**Step 3: score openly and let the owner decide.** Both teams give data. An EA analyst scores. Sushant, as CTO, owns the decision, and both leaders know this from the start. The result goes into an ADR with the scores visible.
+**Step 3: score openly and let the owner decide.** Both teams give data. An EA analyst scores. Vikram, as CTO, owns the decision, and both leaders know this from the start. The result goes into an ADR with the scores visible.
 
 **Step 4: design the merge, not only the winner.** Often the answer is not "A wins". It is "A's ledger and B's merchant onboarding flow". Move to it step by step (the strangler approach) behind one API.
 
@@ -264,7 +264,7 @@ flowchart LR
   A --> L["One ledger"]
 ```
 
-**Step 5: give the other team a future.** Mohit's team knows payments very well. If their service is retired, they should lead the move, then take a new mission, such as the fraud capability. If you retire a team's work and give them nothing better, you lose your best engineers.
+**Step 5: give the other team a future.** Amit's team knows payments very well. If their service is retired, they should lead the move, then take a new mission, such as the fraud capability. If you retire a team's work and give them nothing better, you lose your best engineers.
 
 **Step 6: fix the cause.** The real failure was that nobody could see two teams building the same capability. The fix is a capability map with owners, ADRs for new services, and a light "does this exist already?" check in the paved road's service template.
 
@@ -280,11 +280,11 @@ flowchart LR
 - Making the decision in a big meeting where people must defend their work in front of others.
 - No plan for the people on the losing side.
 
-**Interviewer / CTO follow-up:** *Nitin, a VP, says, "My team's service is better and I'll escalate to the CEO if you pick Mohit's." What do you do?*
+**Interviewer / CTO follow-up:** *Sandeep, a VP, says, "My team's service is better and I'll escalate to the CEO if you pick Amit's." What do you do?*
 
 **Answer:** I tell him he is free to escalate, and that I will help him do it well: the criteria, scores and ADR will go with it. Then I ask what he thinks the criteria missed.
 
-Often a threat to escalate really means "I wasn't heard". If he has a fair point, I add it before the decision. If he still escalates, Sushant and Anirudh get one clear page with both views.
+Often a threat to escalate really means "I wasn't heard". If he has a fair point, I add it before the decision. If he still escalates, Vikram and Rajesh get one clear page with both views.
 
 Escalation is a healthy part of governance, not a betrayal.
 
@@ -296,7 +296,7 @@ I also ask which team has the people to lead the merge. An almost equal score te
 
 ---
 
-### Q44. Anirudh, the CEO, comes back from a conference and says: "I want AI everywhere in this company by next quarter." How do you respond?
+### Q44. Rajesh, the CEO, comes back from a conference and says: "I want AI everywhere in this company by next quarter." How do you respond?
 
 > **The idea:** Keep the leader's energy and narrow the plan. A few useful uses with results beat many trials.
 
@@ -308,7 +308,7 @@ I would put a fast intake (entry check) that sorts by risk in front of customer 
 
 Never answer an excited CEO with "no" or "it's complicated". Answer with **"yes, and here's the shape"**. The CEO is really saying: *"I'm worried we are falling behind, and I want to see progress."* Give him progress that he can measure.
 
-**1. Turn "everywhere" into a portfolio (a set of uses).** In one week, with Tanuja and Gayatri, I would list possible uses. We would score them on value, how possible they are and risk:
+**1. Turn "everywhere" into a portfolio (a set of uses).** In one week, with Nisha and Divya, I would list possible uses. We would score them on value, how possible they are and risk:
 
 ```mermaid
 quadrantChart
@@ -352,7 +352,7 @@ quadrantChart
 - Starting 40 pilots with no measures of value.
 - No mention of customer data, privacy or law.
 
-**Interviewer / CTO follow-up:** *Anirudh says, "Three is too few. Our competitor announced twelve." What do you say?*
+**Interviewer / CTO follow-up:** *Rajesh says, "Three is too few. Our competitor announced twelve." What do you say?*
 
 **Answer:** "We can announce twelve, but I would rather show you three that work. Announcements do not change our numbers. Working products do. Meanwhile every team will have the platform to build their own. So by the end of the quarter we will probably have more than twelve experiments running. We will also have three proven ones that we can support in public." Then I offer him a demonstration every month, because CEOs want to see progress, not read about it.
 
@@ -366,7 +366,7 @@ I would rather delay a flagship by a month than launch it on data we cannot trus
 
 ## Part B · Governance, risk and trust
 
-### Q45. Gayatri, the VP Product, tells the exec team that "architecture has become the bottleneck". She has data: releases needing architecture sign-off take 11 days longer. How do you respond?
+### Q45. Divya, the VP Product, tells the exec team that "architecture has become the bottleneck". She has data: releases needing architecture sign-off take 11 days longer. How do you respond?
 
 > **The idea:** If the data shows a delay, accept it. Then change how decisions are checked, not how you explain it.
 
@@ -414,7 +414,7 @@ flowchart TB
 
 **Let teams help themselves with the rules.** Put the standards into Azure Policy, pipeline checks and service templates. Then teams follow them by default, with no reviewer. When the forum sees the same kind of question twice, the answer goes into the paved road.
 
-**Publish the numbers.** Every week: number of decisions, median time to decide, and the share decided by teams compared with the forum. Give Gayatri the dashboard. Trust comes back fastest when the person who complained can watch the bottleneck number improve.
+**Publish the numbers.** Every week: number of decisions, median time to decide, and the share decided by teams compared with the forum. Give Divya the dashboard. Trust comes back fastest when the person who complained can watch the bottleneck number improve.
 
 > 🔗 **Deep dive:** ADRs and the advice process are in [Chapter 3](#ea-adr-rfc). Governance as code is in [Chapter 7](#ea-governance). The story of the ARB as a bottleneck is in [Chapter 10](#ea-leading-influence).
 
@@ -440,11 +440,11 @@ flowchart TB
    - the ARB, now called an *architecture forum*, handles only one-way doors: new vendors, regulated data flows, new regions, new core technologies.
 3. **Change the ARB's job.** It meets twice a week for 30 minutes instead of once a month, with a five-day SLA. Its second job is to turn questions that repeat into paved-road defaults, so the next team does not need to ask.
 4. **Put architects inside teams.** Each domain gets a named architect who joins the team's planning. Then one-way-door decisions are shaped early, not judged late.
-5. **Measure and share.** A dashboard every week shows decision lead time and how many decisions teams made themselves. I send it to Gayatri, Nitin and Sushant. In four weeks, I review it with them and adjust.
+5. **Measure and share.** A dashboard every week shows decision lead time and how many decisions teams made themselves. I send it to Divya, Sandeep and Vikram. In four weeks, I review it with them and adjust.
 
 The idea behind all five: governance should make the right thing **easy**, not make every thing **slow**.
 
-**Interviewer / CTO follow-up:** *Jagdish, the CISO, objects: "If teams decide on their own, we'll lose control of security." How do you answer him?*
+**Interviewer / CTO follow-up:** *Sanjay, the CISO, objects: "If teams decide on their own, we'll lose control of security." How do you answer him?*
 
 **Answer:** "You will gain control, because the controls move from a meeting into the platform." Security standards become Azure Policy assignments and pipeline gates. These apply to every release, not only to the ones that reach the board.
 
@@ -483,7 +483,7 @@ In the UK this is the operational resilience (ability to recover) rules. In the 
 The finding means that the regulator does not believe NexaCorp's evidence. Usually, the regulator is right.
 
 **Week 1: take ownership and organise.**
-- Brief Sushant, Jagdish and the COO (chief operating officer) the same day, with a one-page summary. It says what was found, what is at risk, and what we will propose.
+- Brief Vikram, Sanjay and the COO (chief operating officer) the same day, with a one-page summary. It says what was found, what is at risk, and what we will propose.
 - Agree the **accountable executive** (responsible leader, often the COO or CTO) and a programme lead. The lead is often the EA, because this is a mapping problem that crosses many areas.
 - Write the reply with the legal and compliance teams. The tone: we agree, here is our plan, here is how you will see progress.
 
@@ -524,7 +524,7 @@ Each fix gets an ADR, a cost and a test.
 - A plan that is all technology, with no test evidence.
 - Hiding the finding from the board until it is fixed.
 
-**Interviewer / CTO follow-up:** *Kamini says the second region costs too much. How do you decide?*
+**Interviewer / CTO follow-up:** *Seema says the second region costs too much. How do you decide?*
 
 **Answer:** Start from the tolerance, not from the technology. Say the tolerance is four hours. A well-tested warm standby (a backup that is already partly running) in a second region may meet it. Then we do not need active-active (both regions serving at once).
 
@@ -554,13 +554,13 @@ Senior leaders do not need details during an incident. They need **confidence th
 
 **The first hour.**
 - The incident commander (from security operations) stops the exposure: public access off, keys (secret passwords for the storage) changed, logs kept safe.
-- Jagdish, as CISO, briefs Sushant and Anirudh by phone within the hour. It is a quick message, not a polished one: "Customer documents were publicly readable for up to six days. Access is now closed. We're working out whether anyone downloaded them. Next update at 07:00."
+- Sanjay, as CISO, briefs Vikram and Rajesh by phone within the hour. It is a quick message, not a polished one: "Customer documents were publicly readable for up to six days. Access is now closed. We're working out whether anyone downloaded them. Next update at 07:00."
 - Legal and the DPO (data protection officer) are told. The GDPR limit of 72 hours to tell the data regulator starts when we become **aware** of a personal data breach.
 
 ```mermaid
 sequenceDiagram
   participant IC as Incident commander
-  participant CISO as Jagdish, CISO
+  participant CISO as Sanjay, CISO
   participant EX as CEO and CTO
   participant DPO as DPO and legal
   participant REG as Regulator
@@ -601,7 +601,7 @@ At NexaCorp, the fix for the whole system is an Azure Policy assignment. It bloc
 - Saying "no data was accessed" before anyone has checked the logs.
 - Naming the engineer who made the mistake in the briefing to senior leaders.
 
-**Interviewer / CTO follow-up:** *Anirudh asks, "Can we just not tell anyone? It was probably nobody." What do you say?*
+**Interviewer / CTO follow-up:** *Rajesh asks, "Can we just not tell anyone? It was probably nobody." What do you say?*
 
 **Answer:** "We cannot decide that on a guess about probability. If personal data was exposed and people are at risk, the law requires us to tell the regulator, and maybe the customers. Failing to tell when we should is far worse for us than the breach itself. What we *can* do is make sure the notice is correct and calm, and gives customers clear help." Then I make sure that the DPO's assessment decides this, not my opinion or his.
 
@@ -627,7 +627,7 @@ If he still decides to go ahead, and it is legal and safe, I support it fully an
 
 **Full answer:**
 
-At NexaCorp, Anirudh comes back from a meeting with a large partner bank. He has promised them a white-label version (sold under the partner's brand) of NexaCorp's payments product **in eight weeks**. It would run in its own environment with their branding and some custom features.
+At NexaCorp, Rajesh comes back from a meeting with a large partner bank. He has promised them a white-label version (sold under the partner's brand) of NexaCorp's payments product **in eight weeks**. It would run in its own environment with their branding and some custom features.
 
 The only way to meet eight weeks is to fork the codebase (copy the code and change the copy).
 
@@ -673,7 +673,7 @@ flowchart TB
 - "I'd refuse and let him find someone else to do it."
 - Saying no in public, in front of his team.
 
-**Interviewer / CTO follow-up:** *Anirudh says, "I hear you, but we're doing the fork." What do you do the next morning?*
+**Interviewer / CTO follow-up:** *Rajesh says, "I hear you, but we're doing the fork." What do you do the next morning?*
 
 **Answer:** Make the fork as safe as possible. Limit it with a separate code repository that has a clear owner. Write a plan to merge it back by a set date. Add a budget line for the extra maintenance, so the cost is visible.
 
@@ -759,7 +759,7 @@ Every system that calls claims talks to NexaCorp's own claims API. Behind it, ca
 
 **Answer:** In private, with respect for the first decision. I show them the data before anyone else and ask for their help, because they know the supplier and contract better than anyone. Often the person who supported it is glad to find a way out that does not make them look bad.
 
-If they still resist, I take the comparison to Sushant with their objections stated fairly, not cut out.
+If they still resist, I take the comparison to Vikram with their objections stated fairly, not cut out.
 
 **Interviewer / CTO follow-up:** *ClaimFlow offers a 30% discount to stay. Does that change your answer?*
 
@@ -832,7 +832,7 @@ NexaCorp's case: faster quoting raises conversion (quotes that become sales) by 
 - "Always build; vendors lock you in."
 - No mention of who owns the data, or of evidence for regulators.
 
-**Interviewer / CTO follow-up:** *A vendor offers a configurable pricing engine with "AI built in" for a fraction of the cost. Kamini likes it. What do you say?*
+**Interviewer / CTO follow-up:** *A vendor offers a configurable pricing engine with "AI built in" for a fraction of the cost. Seema likes it. What do you say?*
 
 **Answer:** I would take it seriously and run a proof of value (a short trial) with our own data and our hardest pricing cases. If it can express our rules and use our payment signals as well as we can, it may be right for running the rules. But I would check three things:
 
@@ -855,7 +855,7 @@ Say that after a year, we do not change pricing faster than we could with a supp
 
 ---
 
-### Q51. Sushant, the CTO, wants a three-year plan to modernise onto Azure PaaS with a second region. Kamini, the CFO, wants cloud costs cut by 25% this year and asks whether cloud is worth it at all. You're asked to recommend a cloud strategy. What do you do?
+### Q51. Vikram, the CTO, wants a three-year plan to modernise onto Azure PaaS with a second region. Seema, the CFO, wants cloud costs cut by 25% this year and asks whether cloud is worth it at all. You're asked to recommend a cloud strategy. What do you do?
 
 > **The idea:** The two goals can help each other. Remove waste first, and use the savings to pay for change.
 
@@ -873,7 +873,7 @@ This is a conflict between two of your most important stakeholders, and one of t
 
 The way through is to **change the question** from "spend more or spend less?" to "what does each pound buy?"
 
-**1. Talk to each one alone first.** Ask Sushant what result he needs: resilience for the regulator, faster delivery, fewer outages? Ask Kamini what she needs: a lower total number this year, or confidence that spend is controlled and linked to value?
+**1. Talk to each one alone first.** Ask Vikram what result he needs: resilience for the regulator, faster delivery, fewer outages? Ask Seema what she needs: a lower total number this year, or confidence that spend is controlled and linked to value?
 
 Usually the CFO's real need is **being able to predict costs and knowing who is responsible**. The CTO's real need is **resilience and speed**. These do not conflict.
 
@@ -890,9 +890,9 @@ Usually the CFO's real need is **being able to predict costs and knowing who is 
 
 ```mermaid
 sequenceDiagram
-  participant CFO as Kamini, CFO
+  participant CFO as Seema, CFO
   participant EA as You
-  participant CTO as Sushant, CTO
+  participant CTO as Vikram, CTO
   participant FO as FinOps lead
   EA->>FO: Size waste and commitment savings
   FO-->>EA: About 25 to 30 percent, illustrative
@@ -922,13 +922,13 @@ A believable strategy says where each is true. It does not say "cloud for everyt
 - Treating the CFO's worry as "not understanding technology".
 - A strategy that promises both a 25% cut and a big new investment in the same year, without showing how.
 
-**Interviewer / CTO follow-up:** *Kamini insists on a 25% absolute cut this year, no matter what. What do you tell Sushant?*
+**Interviewer / CTO follow-up:** *Seema insists on a 25% absolute cut this year, no matter what. What do you tell Vikram?*
 
 **Answer:** A 25% cut is probably possible from waste and commitments alone, if the teams act. So modernisation can still start, more slowly. I would show him which waves fit inside the smaller budget and which move to next year.
 
 I would ask him which matters most, so that he makes the trade-off, not me. Then both of them get the same report every quarter.
 
-**Interviewer / CTO follow-up:** *Savings plans lock in three years of spend. Kamini worries that's the opposite of flexibility. How do you size the commitment?*
+**Interviewer / CTO follow-up:** *Savings plans lock in three years of spend. Seema worries that's the opposite of flexibility. How do you size the commitment?*
 
 **Answer:** Commit only to the lowest level of use that we are sure we will keep. Usually this is part of the steady base, not the peak or the planned growth. Start with a one-year term where the difference in discount is small, and add commitments in steps over time.
 
@@ -987,7 +987,7 @@ The dates are only there so the chart can be drawn. Read them as waves over thre
 - **Scope creep** (the work slowly grows): a modernisation is not a rewrite with new features. New features go through the product's normal priority process.
 - **Progress nobody sees:** a one-page report every quarter with the money and risk measures, not story points.
 
-> 🔗 **Deep dive:** for writing the business case for senior leaders, see [Chapter 9](#ea-exec-communication). It includes why Kamini refused a £500K refactor (code redesign) that was explained in terms of coupling. For replacing the old system safely with the strangler method, see [Services · Ch 2 · Step 4: the Strangler Fig pattern](#services-breaking-monolith/h-step-4-the-strangler-fig-pattern).
+> 🔗 **Deep dive:** for writing the business case for senior leaders, see [Chapter 9](#ea-exec-communication). It includes why Seema refused a £500K refactor (code redesign) that was explained in terms of coupling. For replacing the old system safely with the strangler method, see [Services · Ch 2 · Step 4: the Strangler Fig pattern](#services-breaking-monolith/h-step-4-the-strangler-fig-pattern).
 
 **What great candidates add:**
 - They choose a wave 1 that is **fast and visible**, even if it is not the most important technically.
@@ -1079,7 +1079,7 @@ flowchart LR
 - Counting documents: the number of diagrams, models or reviews.
 - Claiming all the cloud savings as EA's own.
 
-**Interviewer / CTO follow-up:** *Kamini says, "Those numbers would have improved anyway as we matured." How do you respond?*
+**Interviewer / CTO follow-up:** *Seema says, "Those numbers would have improved anyway as we matured." How do you respond?*
 
 **Answer:** "Some of them probably would. That is why I point to the exact decisions that EA helped to make, and their measured effect: the merge of the payment services, the databases we retired, the fall in decision time." I would also invite her to choose one area where we test it. If EA stopped working on it for two quarters, would it still improve?
 
@@ -1177,7 +1177,7 @@ I would also point out the risk of forcing savings in year 1: losing the enginee
 
 **Answer:** Treat them as a partner, not as a problem. Give them a real role in the joint architecture forum and ownership of the integration roadmap for their product. Ask what they are protecting.
 
-Often it is their team's freedom and their product's quality, and both are fair. If we agree on the reason for the deal and the "no forced migration" rule, most resistance goes away. If it does not, it becomes a talk between leaders, with Sushant.
+Often it is their team's freedom and their product's quality, and both are fair. If we agree on the reason for the deal and the "no forced migration" rule, most resistance goes away. If it does not, it becomes a talk between leaders, with Vikram.
 
 ---
 
@@ -1257,13 +1257,13 @@ Everything else moves to **Hold**: no new use.
 
 The radar is not a ban. It is a default, with a fair way in for new needs. What I will not accept is a new engine with nobody responsible for running it.
 
-**Interviewer / CTO follow-up:** *How do you show Kamini the value of this work?*
+**Interviewer / CTO follow-up:** *How do you show Seema the value of this work?*
 
 **Answer:** In running cost and risk: licences and hosting saved from retired databases, hours of updates and on-call removed, and the number of unsupported versions down to zero. The last one matters to her too, because an unsupported database will probably become a finding at the next audit.
 
 ---
 
-### Q56. Sushant asks you to help restructure 22 engineering teams around value streams instead of technology layers. How do you do it without breaking delivery?
+### Q56. Vikram asks you to help restructure 22 engineering teams around value streams instead of technology layers. How do you do it without breaking delivery?
 
 > **The idea:** Team changes reshape the system too. Move in steps and design it with the engineers.
 
@@ -1302,7 +1302,7 @@ flowchart TB
 ```
 
 - **Stream-aligned** teams own a part of a value stream from start to end.
-- A **platform** team (Ankita's) offers the paved road as a service.
+- A **platform** team (Ritu's) offers the paved road as a service.
 - An **enabling** team, with architects and data experts, helps stream teams learn new ways of working, then steps back.
 - A **complicated-subsystem** team owns the pricing models, which need expert skills.
 
@@ -1346,7 +1346,7 @@ Are stream teams waiting for another team for every change? If yes, a platform c
 
 **Short answer:** Make things stable, write down the knowledge, share it out, then fix the system that let one person hold so much. Use the notice period (the weeks before he leaves) to record decisions as ADRs and walk-throughs, not to finish more features.
 
-Share ownership between two or three people. Give a promising engineer like Saurabh a bigger challenge with real support. Slow the programme if needed, instead of going on with lost knowledge.
+Share ownership between two or three people. Give a promising engineer like Arjun a bigger challenge with real support. Slow the programme if needed, instead of going on with lost knowledge.
 
 **Full answer:**
 
@@ -1368,16 +1368,16 @@ When a key person leaves, you learn if your architecture practice is a system or
 
 ```mermaid
 flowchart LR
-  L["Departing lead architect"] --> S["Saurabh<br/>payments target design"]
-  L --> M["Mohit's tech lead<br/>migration execution"]
+  L["Departing lead architect"] --> S["Arjun<br/>payments target design"]
+  L --> M["Amit's tech lead<br/>migration execution"]
   L --> Y["You<br/>stakeholders and decisions"]
   S --> F["Architecture forum<br/>review of one-way doors"]
   M --> F
 ```
 
-**4. Give Saurabh a bigger challenge, with support.** He is brilliant but very direct. This is his chance to grow into an architect. Give him the target design, join him in talks with stakeholders, and agree clearly what he decides alone and what comes to you.
+**4. Give Arjun a bigger challenge, with support.** He is brilliant but very direct. This is his chance to grow into an architect. Give him the target design, join him in talks with stakeholders, and agree clearly what he decides alone and what comes to you.
 
-**5. Make a new, honest plan.** Tell Sushant and Nitin that the programme may be a few weeks slower, and why. A small, honest delay is better than rushing on and making a one-way-door decision without the knowledge to make it well.
+**5. Make a new, honest plan.** Tell Vikram and Sandeep that the programme may be a few weeks slower, and why. A small, honest delay is better than rushing on and making a one-way-door decision without the knowledge to make it well.
 
 **6. Fix the system.** The real failure was that the design lived in one person's head. From now on: ADRs for every important decision, architecture walk-throughs recorded every quarter, and at least two people who can explain each critical system.
 
@@ -1393,11 +1393,11 @@ flowchart LR
 - Hiring a replacement from outside and expecting them to learn two years of background in a month.
 - Hiding the effect on the timeline from the sponsor.
 
-**Interviewer / CTO follow-up:** *Saurabh makes a strong design call, but delivers it so bluntly that Nitin's team is upset. How do you handle it?*
+**Interviewer / CTO follow-up:** *Arjun makes a strong design call, but delivers it so bluntly that Sandeep's team is upset. How do you handle it?*
 
-**Answer:** Privately, and as a separate matter. I would tell Saurabh that the decision was right, and that the way he said it lost him support that he will need later. I would give an exact example of what he said, and another way to say it.
+**Answer:** Privately, and as a separate matter. I would tell Arjun that the decision was right, and that the way he said it lost him support that he will need later. I would give an exact example of what he said, and another way to say it.
 
-Then I would help him repair things with Nitin's team, ideally by asking them for ideas on how to build it. Being right is half of an architect's job. Having people follow you is the other half.
+Then I would help him repair things with Sandeep's team, ideally by asking them for ideas on how to build it. Being right is half of an architect's job. Having people follow you is the other half.
 
 **Interviewer / CTO follow-up:** *Should you counter-offer to keep him?*
 
@@ -1480,7 +1480,7 @@ NexaCorp may build its own credit model. Then it becomes a **provider**, with mu
 
 That is a strategic decision, and it may change the build or buy answer for premium finance.
 
-**5. Use standards as a frame.** ISO/IEC 42001 gives the structure of the management system. The NIST AI RMF (Govern, Map, Measure, Manage) shapes the risk assessment. Jagdish's ISO 27001 (information security) processes are reused.
+**5. Use standards as a frame.** ISO/IEC 42001 gives the structure of the management system. The NIST AI RMF (Govern, Map, Measure, Manage) shapes the risk assessment. Sanjay's ISO 27001 (information security) processes are reused.
 
 **6. Put the controls into the platform.** The AI paved road includes Microsoft Foundry, content safety and evaluations (tests of model quality). It also includes the AI gateway, Purview labels and DLP, and Azure Policy. With it, most duties happen by default: logging, approved models, using as little data as possible and tracking cost.
 
@@ -1496,7 +1496,7 @@ That is a strategic decision, and it may change the build or buy answer for prem
 - Engineers deciding by themselves which category a system is in, without a legal review.
 - A separate AI compliance office that repeats the work of security, privacy and model governance.
 
-**Interviewer / CTO follow-up:** *The Omnibus gives us until December 2027 for the high-risk systems. Gayatri asks why we're not just switching premium-finance scoring back on until then. What do you say?*
+**Interviewer / CTO follow-up:** *The Omnibus gives us until December 2027 for the high-risk systems. Divya asks why we're not just switching premium-finance scoring back on until then. What do you say?*
 
 **Answer:** "Because the obligations are only part of the risk." The GDPR rules on automated decisions and fairness already apply. A biased (unfair) credit decision harms a real person today, and the FCA expects fair treatment now.
 

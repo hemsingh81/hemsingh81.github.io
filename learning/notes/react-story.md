@@ -22,7 +22,7 @@ This section teaches **modern React**. That means React 19.3, written the way a 
 
 **PulseStream** is the social-commerce (social media plus shopping) app from the [System Design track](#sd-story). It has just survived launch week. That track followed the servers. This one follows the browser.
 
-You join as PulseStream's **principal frontend architect**. Ira has a prototype (first rough version) of 1,800 lines. You grow it into two apps:
+You join as PulseStream's **principal frontend architect**. Meera has a prototype (first rough version) of 1,800 lines. You grow it into two apps:
 
 - **PulseStream Web**, the public app for viewers.
 - **PulseBoard**, the dashboard for creators.
@@ -63,31 +63,31 @@ This section tells the story of the first live sale, when the comments panel sho
 
 It is 11:46 p.m. on a Thursday in a small rented office in Pune. PulseStream is about to run its first live Drop.
 
-You and **Tejas Iyengar** start work on Monday.
+You and **Karan** start work on Monday.
 
 - You are the principal frontend architect.
-- Tejas is frontend hire #1. He is a senior React developer. He measures in the Performance panel before he gives an opinion.
+- Karan is frontend hire #1. He is a senior React developer. He measures in the Performance panel before he gives an opinion.
 
-But **Ira Deshpande**, co-founder and CTO (chief technology officer), invited you both to watch "the first Drop, just for fun".
+But **Meera**, co-founder and CTO (chief technology officer), invited you both to watch "the first Drop, just for fun".
 
-Ira has two windows open:
+Meera has two windows open:
 
 - One shows the server's CPU graph. What happens to it tonight is part of the [System Design track's](#sd-story) story.
-- The other shows the Drop page as viewers see it. It has **Anushka Rathore**'s live video, a **Buy** button and, on the right, the **live comments panel**.
+- The other shows the Drop page as viewers see it. It has **Priya**'s live video, a **Buy** button and, on the right, the **live comments panel**.
 
-Ira built the whole web app herself in four months. It is one file, `App.tsx`, and it is 1,800 lines long.
+Meera built the whole web app herself in four months. It is one file, `App.tsx`, and it is 1,800 lines long.
 
-At 11:52, Anushka starts painting a pair of sneakers. Many comments arrive quickly.
+At 11:52, Priya starts painting a pair of sneakers. Many comments arrive quickly.
 
-At 11:55, Tejas looks at his phone and frowns. "The header says 212 comments. I can count more than that."
+At 11:55, Karan looks at his phone and frowns. "The header says 212 comments. I can count more than that."
 
 You scroll your copy on a second laptop. "I see the same comment twice. 'Those colours!!' from a viewer in Nagpur."
 
-At 11:56, a spam account posts a link to a fake sneaker shop. Ira deletes it. It disappears on her laptop. It stays on Tejas's phone and on yours.
+At 11:56, a spam account posts a link to a fake sneaker shop. Meera deletes it. It disappears on her laptop. It stays on Karan's phone and on yours.
 
-At 11:57, a comment arrives from **Kunal**, a viewer in Pune: "my reply keeps disappearing??"
+At 11:57, a comment arrives from **Raju**, a viewer in Pune: "my reply keeps disappearing??"
 
-- He was answering Anushka's question about shoe sizes.
+- He was answering Priya's question about shoe sizes.
 - Every second, the panel rebuilt itself.
 - Every second, his half-typed reply and cursor were deleted.
 
@@ -95,9 +95,9 @@ His complaint appears twice too.
 
 At 11:59, the link reaches a group of sneaker collectors. The CPU hits 100%, and the comments stop. The header stays at 212. No two screens in the room show the same thing.
 
-"Can I see the code for that panel?" Tejas asks.
+"Can I see the code for that panel?" Karan asks.
 
-Ira scrolls to line 1,412. Almost every developer has written code like this once:
+Meera scrolls to line 1,412. Almost every developer has written code like this once:
 
 ```tsx
 // App.tsx, lines 1,412–1,428 (launch week)
@@ -118,13 +118,13 @@ useEffect(() => {
 }, [dropId]);
 ```
 
-Tejas reads it twice. He does not act superior. "Nobody did anything wrong. You shipped a live-shopping app in four months. But this panel is not really React. React is on the page, but this code changes the page by hand."
+Karan reads it twice. He does not act superior. "Nobody did anything wrong. You shipped a live-shopping app in four months. But this panel is not really React. React is on the page, but this code changes the page by hand."
 
 He counts the problems on his fingers:
 
 1. **Two copies of the truth.** One copy of the comments is on the server. Another is the HTML in the panel. A deleted comment leaves the server, but this code only ever **adds** HTML.
 2. **Polls that overlap.** When the server became slow, one request took more than a second. The next one started with the same `lastId`. Both added the same comments.
-3. **`innerHTML +=` rebuilds everything.** The browser turns the list back into a string. It adds the new text. Then it reads the string again and makes brand-new elements. So Kunal's reply box, text and cursor are lost every second.
+3. **`innerHTML +=` rebuilds everything.** The browser turns the list back into a string. It adds the new text. Then it reads the string again and makes brand-new elements. So Raju's reply box, text and cursor are lost every second.
 4. **A counter that adds instead of counts.** One poll counted twice, or one missed deletion, and the number is wrong for ever.
 5. He taps `${c.text}`. "And that goes straight into `innerHTML`. If someone types a script tag as a comment, every viewer runs it."
 
@@ -139,29 +139,29 @@ sequenceDiagram
   Note over API: the server is slow, poll A takes over a second
   T->>API: poll B, still after the same lastId
   API-->>P: poll A returns the new comments
-  P->>P: innerHTML += rebuilds every row, and Kunal's reply box is wiped
+  P->>P: innerHTML += rebuilds every row, and Raju's reply box is wiped
   P->>P: the counter adds the number of new comments
   API-->>P: poll B returns the same comments
   P->>P: appends them again and adds them to the counter again
   Note over P: the panel only ever adds, so a deleted comment never leaves
 ```
 
-Ira's face turns pale. "Can they really?"
+Meera's face turns pale. "Can they really?"
 
-"Only once," Tejas says. "After that, you must write an incident report." (Years later, a creator's profile text teaches this lesson for real in [Chapter 15](#react-security).)
+"Only once," Karan says. "After that, you must write an incident report." (Years later, a creator's profile text teaches this lesson for real in [Chapter 15](#react-security).)
 
-It is 1:10 a.m. and the server is quiet. **Ishaan Kapoor**, the CEO, sits on a desk. The Drop sold exactly one pair of sneakers. "So. Do we rewrite everything? Should we even use React?"
+It is 1:10 a.m. and the server is quiet. **Rajesh**, the CEO, sits on a desk. The Drop sold exactly one pair of sneakers. "So. Do we rewrite everything? Should we even use React?"
 
-"No rewrite," you and Tejas say, almost together. "We change one thing at a time, and only when something hurts. Tonight the comments panel hurts, so we fix it first."
+"No rewrite," you and Karan say, almost together. "We change one thing at a time, and only when something hurts. Tonight the comments panel hurts, so we fix it first."
 
 This whole section follows that rule. You meet each React idea at the moment PulseStream needs it. You see what it costs and what it fixes.
 
-> **Aha!** Ira's panel did not fail because of a typing mistake. It described **how** to change the screen ("append this, add 3 to that number"). It did not describe **what** the screen should show for the current data. Every bug tonight was a step that ran twice, ran late or never ran. React's big idea is this: you describe the screen for a given state, and React works out the steps. [Chapter 1](#react-how-it-works) explains this idea. It also shows what happens when you then give React the wrong `key`.
+> **Aha!** Meera's panel did not fail because of a typing mistake. It described **how** to change the screen ("append this, add 3 to that number"). It did not describe **what** the screen should show for the current data. Every bug tonight was a step that ran twice, ran late or never ran. React's big idea is this: you describe the screen for a given state, and React works out the steps. [Chapter 1](#react-how-it-works) explains this idea. It also shows what happens when you then give React the wrong `key`.
 
 Over four years, that panel grows into two products:
 
 - **PulseStream Web**, a server-rendered app that loads on a cheap phone in a small town.
-- **PulseBoard**, the dashboard that Anushka keeps open through every Drop. Seven teams build it in one monorepo. It deploys to Azure many times a day.
+- **PulseBoard**, the dashboard that Priya keeps open through every Drop. Seven teams build it in one monorepo. It deploys to Azure many times a day.
 
 ## The premise
 
@@ -172,14 +172,14 @@ This section describes the product and its two apps. Keep the table in mind, bec
 - **Creators** post short videos and run live shopping **Drops**: limited releases sold during a live stream.
 - **Viewers** follow creators, watch, comment, chat and buy.
 
-The backend is ASP.NET Core on Azure. Sid's team owns it. It grows to 100 million daily users in the [System Design track](#sd-story).
+The backend is ASP.NET Core on Azure. Amit's team owns it. It grows to 100 million daily users in the [System Design track](#sd-story).
 
 The frontend is two apps. They put very different pressure on React.
 
 **PulseStream Web** is the public app for viewers. It has the feed, short videos, live Drop pages with chat, checkout and creator profiles.
 
 - It is **SEO-critical**. SEO (search engine optimisation) means that search engines and link-preview bots can read the pages.
-- It is **mobile-heavy**. Many viewers, like Savita, use cheap phones and weak mobile data.
+- It is **mobile-heavy**. Many viewers, like Geeta, use cheap phones and weak mobile data.
 - It is **spiky**. An afternoon is quiet, and then millions arrive in the same minute.
 
 It starts as a **Vite + React SPA**. An SPA (single-page app) is one HTML page, and JavaScript changes its content as you move around. In [Chapter 12](#react-server-components) it moves to **Next.js App Router with React Server Components**.
@@ -188,11 +188,11 @@ It starts as a **Vite + React SPA**. An SPA (single-page app) is one HTML page, 
 
 - Users must log in, so Google never reads it.
 - It stays a **Vite + React SPA** with TanStack Query and React Router.
-- Anushka keeps it open through every Drop, and she notices everything.
+- Priya keeps it open through every Drop, and she notices everything.
 
 | | PulseStream Web | PulseBoard |
 |---|---|---|
-| **Users** | Anyone: Kunal, Savita, millions of viewers | Creators like Anushka, and their teams |
+| **Users** | Anyone: Raju, Geeta, millions of viewers | Creators like Priya, and their teams |
 | **Devices** | Phones, often cheap, often on mobile data | Laptops and big monitors |
 | **Must Google read it?** | Yes: profiles, videos, Drop pages | No, it's behind sign-in |
 | **Render mode** | Server Components and streaming on Next.js | Client-rendered SPA |
@@ -211,7 +211,7 @@ Every feature hides a frontend problem, and every problem has a chapter:
 | Cart, checkout and the ClipKit player | State snapshots and impossible states; refs and libraries you command directly | [3](#react-state), [4](#react-refs) |
 | Creator search | Races (replies arriving in the wrong order), cleanup, effects that loop | [5](#react-effects), [6](#react-custom-hooks) |
 | User, theme, cart, live counters | Where state lives: Context or a store | [7](#react-context-state) |
-| Anushka's dashboard and shared links | Server-state caching; the URL as state | [8](#react-server-state), [9](#react-routing) |
+| Priya's dashboard and shared links | Server-state caching; the URL as state | [8](#react-server-state), [9](#react-routing) |
 | Creating a Drop | A 40-field form, one schema for client and server | [10](#react-forms) |
 | Creator profiles in search | SSR, Server Components, Server Actions | [12](#react-server-components) |
 | Global launch; rich-text bios | Accessibility and i18n; XSS and CSP | [13](#react-a11y-design-system), [15](#react-security) |
@@ -223,16 +223,16 @@ Every feature hides a frontend problem, and every problem has a chapter:
 
 This section weighs the reasons for React against what you must choose yourself. It also says when another tool is better.
 
-On Monday, Ira repeats Ishaan's question: "Are we right to stay on React?" You promise an honest answer by Friday.
+On Monday, Meera repeats Rajesh's question: "Are we right to stay on React?" You promise an honest answer by Friday.
 
 ### The case for React
 
 1. **The largest set of tools in frontend.** TanStack Query, React Hook Form, Zod, React Aria, Radix, Testing Library. For almost every PulseStream problem there is a mature library, and usually two.
 2. **Hiring.** React has the largest number of frontend developers. PulseStream must grow from three people to seven teams.
-3. **Server Components.** React Server Components (RSC) work through Next.js App Router. They let a creator profile render on the server. The parts that do not need JavaScript send **no JavaScript**. That is exactly what SEO and Savita's phone need.
+3. **Server Components.** React Server Components (RSC) work through Next.js App Router. They let a creator profile render on the server. The parts that do not need JavaScript send **no JavaScript**. That is exactly what SEO and Geeta's phone need.
 4. **One language from end to end.** You use TypeScript in the browser and in Next.js server code. Both share the same Zod schemas (rules for the shape of data).
 5. **Neutral ownership.** Since 24 February 2026, React belongs to the **React Foundation** under the Linux Foundation. No single company controls it.
-6. **Ira already built it in React.** A prototype that runs is better than a rewrite that does not.
+6. **Meera already built it in React.** A prototype that runs is better than a rewrite that does not.
 
 ### What React leaves to you
 
@@ -248,7 +248,7 @@ React is a **UI library**. It turns state into UI and keeps them matching. You c
 | Accessible primitives | CDK and Angular Aria | React Aria, Radix UI, shadcn/ui | Headless primitives under one design system |
 | Upgrades | `ng update` | Codemods, each library on its own schedule | A written upgrade playbook |
 
-> **Watch out!** React does not force choices on you. That is how seven teams can end up with seven different sets of tools. Every row above needs **one written decision per company**. Tejas keeps them as ADRs (architecture decision records: short notes that record a decision and why). [Chapter 17](#react-architecture) shows what happens when teams skip them.
+> **Watch out!** React does not force choices on you. That is how seven teams can end up with seven different sets of tools. Every row above needs **one written decision per company**. Karan keeps them as ADRs (architecture decision records: short notes that record a decision and why). [Chapter 17](#react-architecture) shows what happens when teams skip them.
 
 ### When React is the wrong choice
 
@@ -280,32 +280,32 @@ flowchart TB
   q4 -->|"no"| fit
 ```
 
-Ira reads it twice. "And if we are wrong?" "Then something specific will hurt," you say, "and we will write down what."
+Meera reads it twice. "And if we are wrong?" "Then something specific will hurt," you say, "and we will write down what."
 
 ## Meet the cast
 
 These are the people you'll meet in the chapters. Each one cares about something different.
 
-Ira, Ishaan, Sid, Tanvi, Nikhil, Gauri, Anushka and Kunal are **the same people as in the [System Design track](#sd-story)**. They have the same roles. While you fix the frontend, they live the backend story in the same building.
+Meera, Rajesh, Amit, Nisha, Suresh, Ritu, Priya and Raju are **the same people as in the [System Design track](#sd-story)**. They have the same roles. While you fix the frontend, they live the backend story in the same building.
 
 | Character | Role | When they join | What they care about |
 |---|---|---|---|
-| **Ira Deshpande** | Co-founder and CTO; wrote the 1,800-line `App.tsx` | Before the story | "What breaks first?" The toughest reviewer you'll have |
-| **Ishaan Kapoor** | Co-founder and CEO | Before the story | Growth. His Drops and campaigns cause many crises |
-| **Siddharth Nair** ("Sid") | Backend engineer #1, later Core Platform lead; owns the APIs that the web app calls | Before the story; [Ch 5](#react-effects), [Ch 8](#react-server-state) | Frontend bugs must not flood the APIs with requests |
-| **Tanvi Reddy** | Database and data engineer; owns PulseBoard's analytics data | On the team; central from [Ch 8](#react-server-state) | Correct numbers, queries that don't run six times |
-| **Nikhil Bose** | SRE lead | On the team; [Ch 16](#react-azure-deploy) | Alerts, rollbacks, real-user data |
-| **Gauri Patil** | Network and edge engineer (Front Door, CDN) | On the team; [Ch 12](#react-server-components), [Ch 16](#react-azure-deploy) | Cache rules and headers at the edge |
-| **Anushka Rathore** | Celebrity creator, eventually 40 million followers; PulseBoard's most demanding user | Launch week | A dashboard that's fast and right mid-Drop |
-| **Kunal** | A regular viewer in Pune | Launch week | Chat that works, replies that don't vanish |
-| **Tejas Iyengar** | Senior React developer, frontend hire #1; later leads Web Platform | Launch week, with you | Measuring before optimising |
-| **Avni Chaturvedi** | Product designer, design-system lead, champion of accessibility (usable by everyone) | Month 2 ([Ch 2](#react-components)); [Ch 13](#react-a11y-design-system) | One Button, not fourteen; every viewer, including people who use screen readers |
-| **Mihir Agarwal** | Junior React developer | Month 3 ([Ch 3](#react-state)) | Shipping fast. Writes the normal bugs that every React developer writes, and learns the most |
-| **Aarav Ghosh** | Product manager for PulseBoard | Year 2 ([Ch 7](#react-context-state)–[Ch 10](#react-forms)) | What creators need from a dashboard |
-| **Parth Desai** | Full-stack TypeScript developer; owns the Next.js server side, Server Actions and the BFF | Year 3 ([Ch 12](#react-server-components)); [Ch 15](#react-security) | Server code that never trusts the client |
-| **Kriti Bansal** | QA (quality) and test-automation engineer | Year 3–4 ([Ch 14](#react-testing)) | Tests that catch real bugs and do not fail at random |
-| **Dhruv Sinha** | Platform engineer on Nikhil's team; frontend CI/CD and Azure deploys | Year 4 ([Ch 16](#react-azure-deploy), [Ch 17](#react-architecture)) | Deploys nobody does by hand |
-| **Savita** | A viewer in a small town with a cheap Android phone and weak mobile data | Year 3 ([Ch 11](#react-performance), [Ch 12](#react-server-components)) | A page that works before she gives up |
+| **Meera** | Co-founder and CTO; wrote the 1,800-line `App.tsx` | Before the story | "What breaks first?" The toughest reviewer you'll have |
+| **Rajesh** | Co-founder and CEO | Before the story | Growth. His Drops and campaigns cause many crises |
+| **Amit** | Backend engineer #1, later Core Platform lead; owns the APIs that the web app calls | Before the story; [Ch 5](#react-effects), [Ch 8](#react-server-state) | Frontend bugs must not flood the APIs with requests |
+| **Nisha** | Database and data engineer; owns PulseBoard's analytics data | On the team; central from [Ch 8](#react-server-state) | Correct numbers, queries that don't run six times |
+| **Suresh** | SRE lead | On the team; [Ch 16](#react-azure-deploy) | Alerts, rollbacks, real-user data |
+| **Ritu** | Network and edge engineer (Front Door, CDN) | On the team; [Ch 12](#react-server-components), [Ch 16](#react-azure-deploy) | Cache rules and headers at the edge |
+| **Priya** | Celebrity creator, eventually 40 million followers; PulseBoard's most demanding user | Launch week | A dashboard that's fast and right mid-Drop |
+| **Raju** | A regular viewer in Pune | Launch week | Chat that works, replies that don't vanish |
+| **Karan** | Senior React developer, frontend hire #1; later leads Web Platform | Launch week, with you | Measuring before optimising |
+| **Simran** | Product designer, design-system lead, champion of accessibility (usable by everyone) | Month 2 ([Ch 2](#react-components)); [Ch 13](#react-a11y-design-system) | One Button, not fourteen; every viewer, including people who use screen readers |
+| **Rohan** | Junior React developer | Month 3 ([Ch 3](#react-state)) | Shipping fast. Writes the normal bugs that every React developer writes, and learns the most |
+| **Mohan** | Product manager for PulseBoard | Year 2 ([Ch 7](#react-context-state)–[Ch 10](#react-forms)) | What creators need from a dashboard |
+| **Vivek** | Full-stack TypeScript developer; owns the Next.js server side, Server Actions and the BFF | Year 3 ([Ch 12](#react-server-components)); [Ch 15](#react-security) | Server code that never trusts the client |
+| **Swati** | QA (quality) and test-automation engineer | Year 3–4 ([Ch 14](#react-testing)) | Tests that catch real bugs and do not fail at random |
+| **Manoj** | Platform engineer on Suresh's team; frontend CI/CD and Azure deploys | Year 4 ([Ch 16](#react-azure-deploy), [Ch 17](#react-architecture)) | Deploys nobody does by hand |
+| **Geeta** | A viewer in a small town with a cheap Android phone and weak mobile data | Year 3 ([Ch 11](#react-performance), [Ch 12](#react-server-components)) | A page that works before she gives up |
 | **You** | Principal frontend architect | Launch week | Every frontend decision, and its consequences |
 
 Three names are not people:
@@ -322,20 +322,20 @@ This table links each stage of growth to a problem and a chapter. Use it to jump
 
 | Stage | Scale | The crisis | Chapter |
 |---|---|---|---|
-| Launch week | \~2,000 viewers; 3 people on the frontend | Comments stop matching the server. After a rewrite with `key={index}`, deleting one comment moves Kunal's reply and a "liked" heart. Typing freezes for 300 ms | [Ch 1 · Thinking in React and how React really works](#react-how-it-works) |
-| Month 2 | A few thousand users; Avni joins | 14 copies of "Card", a `ProductCard` with 23 true/false props, global CSS that turns every timer red | [Ch 2 · Components, props, composition and styling](#react-components) |
-| Month 3 | \~10K users; Mihir joins | Three taps on "+" add one item. Pushing into the cart array does not update the screen. Checkout shows "loading and error at once" | [Ch 3 · State as a snapshot](#react-state) |
+| Launch week | \~2,000 viewers; 3 people on the frontend | Comments stop matching the server. After a rewrite with `key={index}`, deleting one comment moves Raju's reply and a "liked" heart. Typing freezes for 300 ms | [Ch 1 · Thinking in React and how React really works](#react-how-it-works) |
+| Month 2 | A few thousand users; Simran joins | 14 copies of "Card", a `ProductCard` with 23 true/false props, global CSS that turns every timer red | [Ch 2 · Components, props, composition and styling](#react-components) |
+| Month 3 | \~10K users; Rohan joins | Three taps on "+" add one item. Pushing into the cart array does not update the screen. Checkout shows "loading and error at once" | [Ch 3 · State as a snapshot](#react-state) |
 | Month 5 | Video everywhere | ClipKit autoplay on scroll, chat focus, measuring a panel, `forwardRef` everywhere | [Ch 4 · Escaping React: refs and imperative interop](#react-refs) |
-| Month 6 | \~100K users | Search shows old results. Chat reconnects on every key press. An effect loop sends 40,000 requests a second to Sid's API | [Ch 5 · Mastering useEffect, and when you don't need it](#react-effects) |
+| Month 6 | \~100K users | Search shows old results. Chat reconnects on every key press. An effect loop sends 40,000 requests a second to Amit's API | [Ch 5 · Mastering useEffect, and when you don't need it](#react-effects) |
 | Month 8 | Hundreds of thousands | The same debounce (wait until typing stops), localStorage and observer code is copied into 11 components. Each copy has its own bug | [Ch 6 · Building reusable custom hooks](#react-custom-hooks) |
 | Year 2 | Millions; PulseBoard in build | One `AppContext` re-renders 1,400 components each time the viewer count changes. Props are passed down 10 layers | [Ch 7 · Prop drilling, Context and client state](#react-context-state) |
 | Year 2 | PulseBoard launches | 23 requests that wait for each other in a chain, one endpoint fetched 6 times, old numbers, slow likes | [Ch 8 · Server state with TanStack Query](#react-server-state) |
 | Year 2 | Dashboard links shared daily | The Back button deletes filters. Protected pages show private data for a moment | [Ch 9 · Routing and the URL as state](#react-routing) |
 | Year 2–3 | Drops every hour | A 40-field form re-renders on every key press. Client and server validation do not agree | [Ch 10 · Forms and validation](#react-forms) |
-| Mega Drop, year 3 | Millions in one Drop | Chat INP is around 700 ms because 5,000 messages re-render. Filters freeze Savita's phone | [Ch 11 · Performance and concurrent rendering](#react-performance) |
-| Year 3 | 20M+ users; Parth joins | Profiles must rank in search and show link previews, but the SPA sends 2.1 MB and an empty page | [Ch 12 · SSR, Server Components and React 19](#react-server-components) |
+| Mega Drop, year 3 | Millions in one Drop | Chat INP is around 700 ms because 5,000 messages re-render. Filters freeze Geeta's phone | [Ch 11 · Performance and concurrent rendering](#react-performance) |
+| Year 3 | 20M+ users; Vivek joins | Profiles must rank in search and show link previews, but the SPA sends 2.1 MB and an empty page | [Ch 12 · SSR, Server Components and React 19](#react-server-components) |
 | Year 3 | Spanish, Japanese, Hindi | A dropdown that does not work with the keyboard, prices that change with no announcement, three Button styles | [Ch 13 · Accessibility, design systems and i18n](#react-a11y-design-system) |
-| Year 3–4 | Kriti joins | Checkout breaks while 1,900 tests pass. End-to-end (E2E) tests fail at random | [Ch 14 · Testing strategy](#react-testing) |
+| Year 3–4 | Swati joins | Checkout breaks while 1,900 tests pass. End-to-end (E2E) tests fail at random | [Ch 14 · Testing strategy](#react-testing) |
 | Year 3–4 | December 2025 (real) | A script in a creator's profile text. An npm package that steals tokens (login keys) from localStorage. The React2Shell emergency patch | [Ch 15 · Frontend security](#react-security) |
 | Year 4 | Daily deploys | Next.js on Static Web Apps (preview) hits limits. Errors when the browser loads old code pieces. Environment variables are fixed inside the bundle. No RUM (data from real users) | [Ch 16 · Deploying React and Next.js to Azure](#react-azure-deploy) |
 | Year 4 | Seven teams | A CRA admin area with class components; a React 18 to 19 upgrade to plan | [Ch 17 · Architecture at scale and migrations](#react-architecture) |
@@ -368,7 +368,7 @@ flowchart TB
 
 ### Year 3: two apps, two homes on Azure
 
-PulseStream Web renders on the server. So search crawlers, link previews and Savita's phone get real HTML first. PulseBoard stays a static SPA, because nobody needs Google to index a revenue chart.
+PulseStream Web renders on the server. So search crawlers, link previews and Geeta's phone get real HTML first. PulseBoard stays a static SPA, because nobody needs Google to index a revenue chart.
 
 ```mermaid
 flowchart LR
@@ -426,17 +426,17 @@ flowchart TB
 
 The seven teams look roughly like this:
 
-- **Web Platform** (Tejas)
-- **Design System** (Avni)
+- **Web Platform** (Karan)
+- **Design System** (Simran)
 - **Live and Chat**
 - **Drops and Checkout**
 - **Discovery** (feed, search, profiles)
-- **PulseBoard Insights** (with Aarav)
+- **PulseBoard Insights** (with Mohan)
 - **PulseBoard Studio** (Drop creation and the old admin area)
 
-Dhruv's pipelines serve all seven.
+Manoj's pipelines serve all seven.
 
-> **Watch out!** This is where you **end**, not where you start. If you draw it for three people in launch week, you will spend a year building a platform instead of a product. Tejas's rule: a real crisis that you have had must justify every box.
+> **Watch out!** This is where you **end**, not where you start. If you draw it for three people in launch week, you will spend a year building a platform instead of a product. Karan's rule: a real crisis that you have had must justify every box.
 
 ## What "modern React" means in December 2026
 
@@ -478,7 +478,7 @@ timeline
 
 > **Production war story:** On 3 December 2025, React2Shell (CVE-2025-55182, CVSS 10.0) became public. It allowed attackers to run their own code on the server without logging in. The hole was in Server Function endpoints in React's server packages. It also reached frameworks that include them, such as Next.js 15 and 16. The lesson in one line: **your framework ships React's server code, so patch and redeploy in hours, not sprints** ([Chapter 15](#react-security)).
 
-> **Mini-challenge:** Ira's prototype calls `ReactDOM.render`, sets `defaultProps` on a function component and wraps an input in `forwardRef`. You upgrade React from 18 to 19.3. What breaks?
+> **Mini-challenge:** Meera's prototype calls `ReactDOM.render`, sets `defaultProps` on a function component and wraps an input in `forwardRef`. You upgrade React from 18 to 19.3. What breaks?
 
 <details><summary>Answer</summary>
 
@@ -615,7 +615,7 @@ export default [...tseslint.configs.recommended, reactHooks.configs.flat.recomme
 
 **The React Compiler** is `reactCompiler: true` in `next.config.ts`. In Vite 8, `@vitejs/plugin-react` v6 removed Babel (a code converter). So the compiler runs through a Babel preset with `@rolldown/plugin-babel`. Follow the React Compiler installation page. You will do it properly in [Chapter 11](#react-performance).
 
-**A mock (fake) API with MSW.** Mock Service Worker catches `fetch` calls in the browser and in tests. So you can build before Sid's endpoints exist:
+**A mock (fake) API with MSW.** Mock Service Worker catches `fetch` calls in the browser and in tests. So you can build before Amit's endpoints exist:
 
 ```bash
 npm install -D msw
@@ -629,7 +629,7 @@ import { http, HttpResponse, delay } from "msw";
 type Comment = { id: number; author: string; text: string };
 
 const comments: Comment[] = [
-  { id: 1, author: "Kunal", text: "Is the left shoe a size 9?" },
+  { id: 1, author: "Raju", text: "Is the left shoe a size 9?" },
   { id: 2, author: "A viewer in Nagpur", text: "Those colours!!" },
 ];
 
@@ -667,7 +667,7 @@ sequenceDiagram
   end
 ```
 
-> **Try this yourself:** Open React DevTools' settings and turn on **Highlight updates when components render**. Type into any input and watch what flashes. Now imagine Ira's comments panel doing that for 2,000 viewers. That is your first performance investigation.
+> **Try this yourself:** Open React DevTools' settings and turn on **Highlight updates when components render**. Type into any input and watch what flashes. Now imagine Meera's comments panel doing that for 2,000 viewers. That is your first performance investigation.
 
 ## The master table of contents
 
@@ -678,7 +678,7 @@ This table lists every page, the crisis that starts it and what you'll learn the
 | [The PulseStream frontend story](#react-story) | The comments that lied | The cast, the map, the lab (you are here) |
 | [Modern React cheat sheet](#react-cheatsheet) | — | Legacy to modern, every API in a line, decision trees, checklists |
 | **Part 1 · The React mental model** | | |
-| [Ch 1 · Thinking in React and how React really works](#react-how-it-works) | `key={index}` moves Kunal's reply | JSX, virtual DOM, Fiber, render vs commit, reconciliation, keys |
+| [Ch 1 · Thinking in React and how React really works](#react-how-it-works) | `key={index}` moves Raju's reply | JSX, virtual DOM, Fiber, render vs commit, reconciliation, keys |
 | [Ch 2 · Components, props, composition and styling](#react-components) | 23 boolean props | Composition, compound components, typed props, Tailwind v4 |
 | [Ch 3 · State as a snapshot](#react-state) | Three taps add one item | Snapshots, batching, immutability, reducer state machines |
 | **Part 2 · Effects, refs and hooks** | | |
@@ -756,11 +756,11 @@ The core of React is small:
 Almost everything else here is those four ideas under real traffic, with real teams and real deadlines. So there are four promises:
 
 1. **No hook without a reason.** Every API arrives with the problem it solves.
-2. **No speed-up without a measurement.** Tejas's rule: if the Profiler did not show it, do not fix it.
+2. **No speed-up without a measurement.** Karan's rule: if the Profiler did not show it, do not fix it.
 3. **No answer without a trade-off.** Bundle size, complexity, consistency or people's time: you will always say what it costs.
 4. **No code that you cannot run.** Every production block is complete, typed and written for React 19.3.
 
-Ready? It is Monday morning in launch week. Ira has opened `App.tsx`. Kunal's reply has disappeared for the fortieth time, and the counter still says 212. Let's go to [Chapter 1](#react-how-it-works).
+Ready? It is Monday morning in launch week. Meera has opened `App.tsx`. Raju's reply has disappeared for the fortieth time, and the counter still says 212. Let's go to [Chapter 1](#react-how-it-works).
 
 ## Check your knowledge
 

@@ -66,7 +66,7 @@ It is month 8. CloudCart has moved every service onto `aks-cloudcart-prod-uks`. 
 
 Marketing has planned the **Big Basket Weekend**: a flash sale (a short, sudden sale) that opens at 19:00. A push notification goes to 1.4 million app users. Last year's sale ran on VMs and failed within ten minutes. This year everyone has heard: "It's Kubernetes now. It autoscales."
 
-**Sarita Paranjape**, the platform team lead, is not so sure. Last week she asked what "autoscales" means in numbers, and nobody could say. At 18:55 she stands behind Indira's desk with a cold coffee. She watches a countdown to 19:00 on the marketing team's shared screen.
+**Ritu**, the platform team lead, is not so sure. Last week she asked what "autoscales" means in numbers, and nobody could say. At 18:55 she stands behind Kiran's desk with a cold coffee. She watches a countdown to 19:00 on the marketing team's shared screen.
 
 "Everyone keeps saying it autoscales," she says, to nobody in particular. "Nobody's told me how fast." Nobody answers, because nobody knows. Here is what is really set up:
 
@@ -83,7 +83,7 @@ The `apps` node pool has the cluster autoscaler on, with a minimum of 6 and a ma
 
 At 19:00:00 the push goes out. Within 90 seconds, requests to `catalog-api` go from about 300 a second to about 4,000 a second. (All numbers in this story are illustrative.)
 
-**Indira Bhagat**, the SRE and on-call lead, watches the dashboards with you. This is what you see, minute by minute:
+**Kiran**, the SRE and on-call lead, watches the dashboards with you. This is what you see, minute by minute:
 
 - **19:00:30.** CPU on the four `catalog-api` pods reaches 100%. The HPA has not moved yet. It reads metrics from metrics-server, which collects them from the kubelets (the agent on each node) every so often. So the HPA sees a picture that is already tens of seconds old.
 - **19:01:00.** The HPA calculates a new replica count and raises `catalog-api` from 4 to 6. CPU is stuck at 100% of the request, so this is the most the formula can ask for: ceil(4 × 100 ÷ 70) = 6. Two new pods are created.
@@ -119,11 +119,11 @@ timeline
 
 ### Monday: the review
 
-On Monday, **Mahesh Ranganathan**, the CTO, asks for a blameless review (the aim is to learn, not to blame). The numbers are bad. In the first ten minutes, far fewer visitors bought something than on a normal evening.
+On Monday, **Vikram**, the CTO, asks for a blameless review (the aim is to learn, not to blame). The numbers are bad. In the first ten minutes, far fewer visitors bought something than on a normal evening.
 
 The support team answered hundreds of "where's my order?" messages. Finance's illustrative estimate of lost gross margin (profit before other costs) is around **£120,000**.
 
-Indira shows the timeline. Then you ask the question that changes the review: **"Which of these delays could any setting have removed?"**
+Kiran shows the timeline. Then you ask the question that changes the review: **"Which of these delays could any setting have removed?"**
 
 The team splits the nine minutes into parts:
 
@@ -148,7 +148,7 @@ The findings, in plain words:
 
 Nobody did anything wrong. The default settings did what default settings do. And nobody had ever turned "it autoscales" into numbers.
 
-Sarita takes the actions. By the next sale, in month 9, the platform will have:
+Ritu takes the actions. By the next sale, in month 9, the platform will have:
 
 - **requests of the right size**, using VPA advice, plus in-place resize for the few services that need bigger pods;
 - **tuned HPA behaviour**, where one scale-up step can multiply pods by four;

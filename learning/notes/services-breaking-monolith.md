@@ -51,9 +51,9 @@ Microservices let teams work alone and let you scale only the busy parts. You pa
 
 Six teams now share one codebase, and they keep getting in each other's way.
 
-It is the end of **year 1**. SwiftBite has **500,000 users**, three cities and **40 engineers** in six teams. Maya's monolith, `SwiftBite.Web`, saved the company in [Chapter 1](#services-monolith). Now everybody complains about it at lunch.
+It is the end of **year 1**. SwiftBite has **500,000 users**, three cities and **40 engineers** in six teams. Meera's monolith, `SwiftBite.Web`, saved the company in [Chapter 1](#services-monolith). Now everybody complains about it at lunch.
 
-**Monday, 09:12.** Dev Sharma now leads the Ordering team. He opens his pull request (his code changes for review). GitHub says: **"This branch has 47 conflicts."** Three teams changed `OrderService.cs` over the weekend. Promotions added discount code. Delivery added an ETA (arrival time) field. Payments added a refund flag.
+**Monday, 09:12.** Amit now leads the Ordering team. He opens his pull request (his code changes for review). GitHub says: **"This branch has 47 conflicts."** Three teams changed `OrderService.cs` over the weekend. Promotions added discount code. Delivery added an ETA (arrival time) field. Payments added a refund flag.
 
 **Monday, 11:40.** The CI build (the automatic build and test) finishes. It took **52 minutes**. There are 9,000 tests, and 300 of them are flaky (they sometimes fail for no real reason). Somebody clicks "re-run" for the third time.
 
@@ -61,11 +61,11 @@ It is the end of **year 1**. SwiftBite has **500,000 users**, three cities and *
 
 A free item has a price of zero, so the code throws `DivideByZeroException`. The bug is in the **checkout path**, because `CheckoutController` calculates the offers.
 
-For **38 minutes**, nobody in Lakeview can place an order. Ananya tries to order biryani from Spice Route Kitchen. She sees a loading symbol that never stops, and she gives up. The Delivery team gets an alert call, although they did nothing with promotions. The Payments team gets one too. Everybody does.
+For **38 minutes**, nobody in Lakeview can place an order. Geeta tries to order biryani from Spice Route Kitchen. She sees a loading symbol that never stops, and she gives up. The Delivery team gets an alert call, although they did nothing with promotions. The Payments team gets one too. Everybody does.
 
-At 19:04 Dev is waiting in a food queue when his phone shows the third alert: "Checkout error rate, 100%." He has not changed checkout for a week. In the incident chat, the Promotions engineer writes a very honest message: "I think it's me. I only changed the coupon loop." One loop affected every customer in the city, because the codebase allowed it. That is the real bug, not the loop.
+At 19:04 Amit is waiting in a food queue when his phone shows the third alert: "Checkout error rate, 100%." He has not changed checkout for a week. In the incident chat, the Promotions engineer writes a very honest message: "I think it's me. I only changed the coupon loop." One loop affected every customer in the city, because the codebase allowed it. That is the real bug, not the loop.
 
-**Wednesday, 10:00.** The post-mortem (the review after a failure). Lakshmi Iyer joined last month as Head of Engineering. She writes three sentences on the whiteboard:
+**Wednesday, 10:00.** The post-mortem (the review after a failure). Anita joined last month as Head of Engineering. She writes three sentences on the whiteboard:
 
 > 1. One team's bug broke everybody's feature.
 > 2. Six teams wait for one 52-minute build and one shared release.
@@ -169,7 +169,7 @@ At SwiftBite, the word **"order"** meant different things to different people:
 - For **Spice Route Kitchen**, an order is a paper slip from the kitchen printer.
 - For **Finance**, an order is one line in the daily payment report.
 
-One `Order` class that tries to be all four grows to 87 properties, and every team changes it. **That is why Dev had 47 merge conflicts.**
+One `Order` class that tries to be all four grows to 87 properties, and every team changes it. **That is why Amit had 47 merge conflicts.**
 
 DDD says: **each part of the business gets its own model and its own words**. Inside that part, the words are exact, and developers and business people use them in the same way.
 
@@ -208,7 +208,7 @@ Inside a context, an **aggregate** is a group of objects that you always change 
 
 The rule: **one transaction changes one aggregate.** If you need to change an Order and a Rider in one transaction, they are probably in different contexts. Then they must talk through events (see [Chapter 5](#services-resilience)).
 
-**A worked example:** Ananya places ORD-7781 with a coupon that can be used one more time. The use count is in the `Coupon` aggregate in Promotions, not in Ordering's `Order`. In the monolith, one transaction could save the order and reduce the count. When Promotions has its own database, this is not possible. So:
+**A worked example:** Geeta places ORD-7781 with a coupon that can be used one more time. The use count is in the `Coupon` aggregate in Promotions, not in Ordering's `Order`. In the monolith, one transaction could save the order and reduce the count. When Promotions has its own database, this is not possible. So:
 
 1. Promotions **reserves** the use.
 2. Ordering saves the order.
@@ -278,7 +278,7 @@ Or Ordering sends "fee waived: gold member" in the delivery request (customer–
 
 ### Event storming: how SwiftBite found its seams
 
-Lakshmi books a big room for a whole day. There is a 6-metre roll of paper on the wall and piles of sticky notes on the table. In the room are developers, a product manager, a support lead, someone from Finance, and Raghav. Raghav is a rider who agreed to come for free pizza.
+Anita books a big room for a whole day. There is a 6-metre roll of paper on the wall and piles of sticky notes on the table. In the room are developers, a product manager, a support lead, someone from Finance, and Sonu. Sonu is a rider who agreed to come for free pizza.
 
 This is **event storming**, a type of workshop created by Alberto Brandolini. The rules are simple.
 
@@ -321,7 +321,7 @@ flowchart TB
 
 > **Try this yourself:** Choose one feature of a system you work on. Write every business event you can think of, in the past tense, on sticky notes (or a whiteboard app). Put them in time order. Draw lines where the words change. You have done a small event storm.
 
-> **Aha!** Raghav the rider told them something that no engineer knew: "When I arrive and the food is not ready, I wait. You do not pay me for waiting."
+> **Aha!** Sonu the rider told them something that no engineer knew: "When I arrive and the food is not ready, I wait. You do not pay me for waiting."
 > This became a new event, **"Rider waiting at restaurant"**, and later a whole feature. Event storming finds **business** facts, not only service boundaries.
 
 > **Boundary check:** event storming finds **possible** boundaries and the problems worth discussing. It does not give you data models or APIs. The people who do the real work must be in the room. If only developers write on the wall, they mostly draw the database tables again.
@@ -350,7 +350,7 @@ The book *Team Topologies* (Matthew Skelton and Manuel Pais) gives useful names:
 | Team type | Job | SwiftBite example |
 |---|---|---|
 | **Stream-aligned** | Owns one part of business value from start to end | Ordering team, Delivery team, Catalog team |
-| **Platform** | Builds the ready-made tools and path that other teams use | Sanjana's platform team (from [Chapter 4](#services-observability)): CI/CD templates, observability, Container Apps environments |
+| **Platform** | Builds the ready-made tools and path that other teams use | Ritu's platform team (from [Chapter 4](#services-observability)): CI/CD templates, observability, Container Apps environments |
 | **Enabling** | Teaches teams new skills, for a limited time | An "event-driven group" that helps teams start using Service Bus |
 | **Complicated subsystem** | Owns something that needs deep expert knowledge | The team for the algorithm (calculation method) that assigns riders |
 
@@ -455,7 +455,7 @@ flowchart TB
 
 ### Step 1: build the modular monolith in .NET
 
-This is the solution structure that you and Maya agreed on:
+This is the solution structure that you and Meera agreed on:
 
 ```text
 src/
@@ -553,13 +553,13 @@ internal sealed class CheckoutHandler(IDiscountCalculator discounts, ILogger<Che
 
 **Tuesday's basket again:** one biryani, plus a free "buy one, get one" biryani. `CalculateAsync` throws an error. The code writes a warning to the log and continues with no discount.
 
-Ananya can order, but she pays for both biryanis. The offer promised something else. So a fallback is a product decision, not only a code pattern.
+Geeta can order, but she pays for both biryanis. The offer promised something else. So a fallback is a product decision, not only a code pattern.
 
 **Edge cases and exceptions:**
 
 - **A fallback that charges too much.** "No discount" is acceptable for a coupon that nobody noticed. It is not acceptable for a free item that the customer added on purpose. It is better to remove the free item and say so, or to turn the offer off.
 - **Slow, not broken.** A 20-second query does not throw an error. It only keeps checkout waiting. Give even calls inside one process a time limit, with a linked `CancellationTokenSource`.
-- **Cancelling is not failing.** If Ananya closes the app, the `when (!ct.IsCancellationRequested)` filter lets the cancel continue. The code does not price an order that nobody is waiting for.
+- **Cancelling is not failing.** If Geeta closes the app, the `when (!ct.IsCancellationRequested)` filter lets the cancel continue. The code does not price an order that nobody is waiting for.
 
 ### Step 2: enforce the boundaries with architecture tests
 
@@ -701,7 +701,7 @@ There are two ways to do this, and SwiftBite used both:
 | **Route interception** (catch requests by URL) | A facade (Front Door, APIM or YARP) sends some URL paths to the new service | Delivery tracking: `/api/tracking/*` moves to the new service |
 | **Event interception** (take over through events) | The monolith publishes events; the new service listens and takes over one job | Notifications: the monolith stops sending SMS itself and publishes `OrderPlaced` |
 
-**One request during the move:** Raghav's app calls `GET /api/tracking/ORD-7781`.
+**One request during the move:** Sonu's app calls `GET /api/tracking/ORD-7781`.
 
 | Moment | Who answers | Way back |
 |---|---|---|
@@ -857,7 +857,7 @@ stateDiagram-v2
 
 ### Step 5: count the hidden costs before going further
 
-After the first two services moved out, Lakshmi asked a fair question: "Should we move everything out?" You showed this table. The numbers are **illustrative** for a company of SwiftBite's size, but the types of cost are real.
+After the first two services moved out, Anita asked a fair question: "Should we move everything out?" You showed this table. The numbers are **illustrative** for a company of SwiftBite's size, but the types of cost are real.
 
 | Hidden cost | What it means | SwiftBite reality after 2 services |
 |---|---|---|
@@ -1010,7 +1010,7 @@ These stories show how services can stay tied together after a split.
 > The Ordering team added a required field to `OrderDto`. Five other services broke on their next build. For two weeks, all six teams had to deploy together.
 > **Lesson:** each service owns its own contracts. Each user of a contract keeps its own copy of the shape it needs. Changes only add things, and have versions.
 
-> **Production war story: the rewrite that was never released (illustrative).** Before SwiftBite, Maya worked at a company that tried to rewrite its whole monolith "properly" as microservices. After eighteen months, the new system had 70% of the old features. The old system had grown by 30% in that time. The project was cancelled. **Lesson:** the Strangler Fig works because the business never waits for you. Each step gives value by itself.
+> **Production war story: the rewrite that was never released (illustrative).** Before SwiftBite, Meera worked at a company that tried to rewrite its whole monolith "properly" as microservices. After eighteen months, the new system had 70% of the old features. The old system had grown by 30% in that time. The project was cancelled. **Lesson:** the Strangler Fig works because the business never waits for you. Each step gives value by itself.
 
 > **Production war story: the forgotten delete.** A year after Notifications moved out, an engineer found the old SMS code still in the monolith. It still ran on one rare path (password reset). Customers got **two** SMS messages for every reset. **Lesson:** "delete the old path" is a real task with a ticket, an owner and a date.
 
@@ -1034,7 +1034,7 @@ No. A context is a language boundary and the best first guess for a service. Sev
 
 </details>
 
-2. Checkout catches every error from Promotions, including cancellation. Ananya closes the app in the middle of checkout. What happens?
+2. Checkout catches every error from Promotions, including cancellation. Geeta closes the app in the middle of checkout. What happens?
 
 <details><summary>Answer</summary>
 

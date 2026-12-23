@@ -32,7 +32,7 @@
         ] },
       { name: "The question", draw: (d) => inter(d, `${paper(d)}${d.sign("q", 320, 66, ["300 deleted,", "still quoted"], { fill: "#fff3c4", size: 24 })}`),
         lines: [
-          { say: "Tanay has an interview today. He brought a newspaper, because it keeps him calm.", gap: 0.6, do: (s) => s.cam(470, 250, 1.5) },
+          { say: "Rohan has an interview today. He brought a newspaper, because it keeps him calm.", gap: 0.6, do: (s) => s.cam(470, 250, 1.5) },
           { by: "madhavi", say: "Three hundred old documents were deleted. Why does the assistant still quote them, weeks later?", cap: "300 old documents were deleted. Why does the assistant still quote them, weeks later?", gap: 0.8, do: (s) => { s.cam(); s.show("q"); } },
         ] },
       { name: "The briefing", draw: (d) => `${d.room("#e6e0d2", "#c9bba0", { extra: shelves })}${d.who("chitralekha", 290, 262, 1.2)}${d.table()}${tray(d)}
@@ -57,7 +57,7 @@
           { by: "tanay", say: "In the index. Oh. The same old paper!", gap: 0.8, do: (s) => { s.cam(490, 250, 1.6); s.move("news", -8, -22, 1.2); } },
           { by: "madhavi", say: "So who tells the index that a guide is gone?", gap: 0.8, do: (s) => { s.cam(); s.show("who"); } },
         ] },
-      { name: "You decide", draw: (d) => d.stopwatch(10, 20, "10:20, and Madhavi waits for your answer"),
+      { name: "You decide", draw: (d) => d.stopwatch(10, 20, "10:20, and Kavita waits for your answer"),
         lines: [
           { say: "Now you. The old guides must leave, today and also next time. What do you do?", gap: 0.2, ask: [
             { l: "A", t: "Delete the 300 old guides from the index by hand" },

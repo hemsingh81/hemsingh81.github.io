@@ -78,21 +78,21 @@ These words come back on each page about plug-ins.
 
 **Tuesday, 9 March, 11:30. Naksha House, Bhopal.**
 
-It has taken Mrinalini Iyer seven weeks to find a free day. She's the product owner of Ganak, in Pune. A *ganak* is somebody who counts. The software prints bills in 9,000 small shops.
+It has taken Emma seven weeks to find a free day. She's the product owner of Ganak, in Pune. A *ganak* is somebody who counts. The software prints bills in 9,000 small shops.
 
 She puts a small computer on the table, and next to it a cloth bag. Out of the bag comes a lemon on a string, with seven green chillies.
 
 Many shops in India hang this at the door against bad luck. "The first customer gave it to us," she says. "It hangs over our server. Nobody dares to take it down."
 
-"Has it worked?" asks Tukaram Shinde.
+"Has it worked?" asks Suresh.
 
 "So far."
 
 She shows a bill. Milk, soap, rice, tax, total. And at the very bottom, a small drawing of a lemon with seven chillies.
 
-"That's a plug-in?" asks Nachiket Pathak. His eyes are shining. "I read about this on Monday! A small core, and everything else is a plug-in! We could make *everything* a plug-in. Even the total!"
+"That's a plug-in?" asks Rohan. His eyes are shining. "I read about this on Monday! A small core, and everything else is a plug-in! We could make *everything* a plug-in. Even the total!"
 
-"The nephew of a shopkeeper wrote the lemon," says Mrinalini. "In his school holidays. 2,100 shops use it."
+"The nephew of a shopkeeper wrote the lemon," says Emma. "In his school holidays. 2,100 shops use it."
 
 She explains the idea. The core scans, adds up and prints. The rest differs from shop to shop: state rules, printers, loyalty points. Ganak has eight developers, and they can't write all of that. So eight years ago they opened the program for others.
 
@@ -108,13 +108,13 @@ She explains the idea. The core scans, adds up and prints. The rest differs from
 
 A note before we go on: the tax rules in this story are invented, and much simpler than real ones.
 
-"Let me see one bill," says Dhananjay Rao. The little computer is set up like a shop in Jaipur. Mrinalini scans a soap and presses *Total*. The screen stands still. One second. Two. Then the total appears.
+"Let me see one bill," says Manoj. The little computer is set up like a shop in Jaipur. Emma scans a soap and presses *Total*. The screen stands still. One second. Two. Then the total appears.
 
 "What was that?"
 
 "It does that sometimes," she says. "It's thinking."
 
-Dhananjay writes something on a small price tag and sticks it on the lemon. It says: *2 seconds. Who?*
+Manoj writes something on a small price tag and sticks it on the lemon. It says: *2 seconds. Who?*
 
 These are the wishes, with numbers.
 
@@ -125,9 +125,9 @@ These are the wishes, with numbers.
 | a maker sends a bad update | keep it away from most shops | at most 1% of shops ever run it |
 | a new plug-in is added | tell the owner what it may touch | a list in plain words before the first start |
 
-"And when's your busiest week?" asks Gargi Vishwakarma.
+"And when's your busiest week?" asks Sunita.
 
-"The week before Holi. Colours, sweets, water guns. It starts on Monday." Mrinalini packs the lemon carefully. "What could go wrong?"
+"The week before Holi. Colours, sweets, water guns. It starts on Monday." Emma packs the lemon carefully. "What could go wrong?"
 
 **Your guess.** On Friday of next week, billing will freeze in the shops of just one state. Why?
 
@@ -254,21 +254,21 @@ Naksha House joins by phone. In Pune, everybody stands under the server.
 ```plaintext
 #bills-stand-still                                       Friday 19 March
 
-mrinalini.i    18:26  one state. only one. the rest of india is buying water guns
-nachiket.p     18:27  what's the last line in the log before it stops?
-mrinalini.i    18:28  "lucky-lemon: done"
-nachiket.p     18:28  the lemon!
-mrinalini.i    18:29  40 shops took it out. still slow
-tukaram.s      18:30  you removed the LEMON? in this week?
-dhananjay.r    18:31  how slow exactly?
-mrinalini.i    18:32  84 seconds. every bill. not 83, not 85
-dhananjay.r    18:33  a busy computer isn't that exact. 84 is somebody's timeout
-lopamudra.b    18:34  what comes after the lemon?
-mrinalini.i    18:35  rajasthan-rules. it asks a server if the tax list is new
-maitreyi.j     18:36  and if the server doesn't answer?
-mrinalini.i    18:37  I don't know. it isn't our code
-gargi.v        18:38  but it's your till. what does the core do while it waits?
-mrinalini.i    18:39  ...it waits
+emma           18:26  one state. only one. the rest of india is buying water guns
+rohan          18:27  what's the last line in the log before it stops?
+emma           18:28  "lucky-lemon: done"
+rohan          18:28  the lemon!
+emma           18:29  40 shops took it out. still slow
+suresh         18:30  you removed the LEMON? in this week?
+manoj          18:31  how slow exactly?
+emma           18:32  84 seconds. every bill. not 83, not 85
+manoj          18:33  a busy computer isn't that exact. 84 is somebody's timeout
+nisha          18:34  what comes after the lemon?
+emma           18:35  rajasthan-rules. it asks a server if the tax list is new
+shweta         18:36  and if the server doesn't answer?
+emma           18:37  I don't know. it isn't our code
+sunita         18:38  but it's your till. what does the core do while it waits?
+emma           18:39  ...it waits
 ```
 
 ### You decide
@@ -297,7 +297,7 @@ The switch works. On Monday India plays with colours. On Tuesday the team opens 
 
 ### Step 1 · Compare the states
 
-Dhananjay first checks that it's really only one state.
+Manoj first checks that it's really only one state.
 
 | Friday | Rajasthan | All other states |
 |---|---|---|
@@ -364,7 +364,7 @@ foreach (var plugin in _plugins)      // sorted by name
     plugin.OnBillTotal(bill);         // same process, same thread, no limit
 ```
 
-Maitreyi Joshi asks how many others could do the same.
+Shweta asks how many others could do the same.
 
 | Question about the 64 plug-ins | Count |
 |---|---|
@@ -433,7 +433,7 @@ background_jobs:
 
 **2. Give a copy, take a proposal.** A plug-in no longer changes the bill. It gets a copy with only the data it needs, and proposes: "tax is 10". The core checks if the answer makes sense, and then decides.
 
-**3. Give each point a budget and a fallback.** Here Mrinalini has to work, not the developers. What does the *shop* want when nobody answers?
+**3. Give each point a budget and a fallback.** Here Emma has to work, not the developers. What does the *shop* want when nobody answers?
 
 | Extension point | Budget | If there's no good answer |
 |---|---|---|
@@ -615,21 +615,21 @@ Four people build software for small hotels. "One day we'll support every paymen
 
 **Saturday, 19 June, 16:00. Pune.**
 
-The market place opens in autumn, but Mrinalini has invited everybody to see it now. There are 55 plug-ins in it. In the first row, in the first place, is the lemon.
+The market place opens in autumn, but Emma has invited everybody to see it now. There are 55 plug-ins in it. In the first row, in the first place, is the lemon.
 
 "It was the first to pass," she says. "The nephew sent it on the second day. Look at his manifest."
 
-Maitreyi reads it aloud. "Network: none. Files: none. Customer data: none. Time needed: 3 milliseconds." She takes off her glasses. "That's the best manifest I've ever read."
+Shweta reads it aloud. "Network: none. Files: none. Customer data: none. Time needed: 3 milliseconds." She takes off her glasses. "That's the best manifest I've ever read."
 
-"He's fifteen now," says Mrinalini. "He's asked for a job."
+"He's fifteen now," says Emma. "He's asked for a job."
 
-Nachiket looks around the office. "So, should a plug-in run inside the core or outside? It dep..."
+Rohan looks around the office. "So, should a plug-in run inside the core or outside? It dep..."
 
-Tukaram hasn't brought the jar. He holds out his tea cup.
+Suresh hasn't brought the jar. He holds out his tea cup.
 
-"It depends on *who wrote it, and what it can break*," says Nachiket. "If I wrote it and it needs every microsecond, inside. If a stranger wrote it, outside, with a time limit. And if it only calculates, in a closed box, where it can't touch anything."
+"It depends on *who wrote it, and what it can break*," says Rohan. "If I wrote it and it needs every microsecond, inside. If a stranger wrote it, outside, with a time limit. And if it only calculates, in a closed box, where it can't touch anything."
 
-Tukaram drinks his tea.
+Suresh drinks his tea.
 
 The page goes into the Atlas that evening.
 
@@ -640,11 +640,11 @@ The page goes into the Atlas that evening.
 
 Under the server, the real lemon still hangs on its string. It's quite dry by now. Next to it, somebody has put a new sign with the time limits for all extension points.
 
-"Which of the two protects you?" asks Gargi.
+"Which of the two protects you?" asks Sunita.
 
-Mrinalini thinks about it for a moment. "The sign," she says. "But I'm not taking down the lemon."
+Emma thinks about it for a moment. "The sign," she says. "But I'm not taking down the lemon."
 
-On the way to the station, Gargi's phone rings. The line is bad. A man says that he has 900 films, and a deadline, and that he's coming on Monday. "One question," he says. "How wide is your door?"
+On the way to the station, Sunita's phone rings. The line is bad. A man says that he has 900 films, and a deadline, and that he's coming on Monday. "One question," he says. "How wide is your door?"
 
 **→ Next: [Chapter 6 · Nine hundred films before Friday](#atl-c06)**
 

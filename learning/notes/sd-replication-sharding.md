@@ -58,7 +58,7 @@ This section shows one database reaching its limit. Read copies fix one problem 
 
 **Month 12. 180,000 users.** The web servers are stateless (they keep no user data) and scale very well ([Chapter 3](#sd-scaling)). There is one problem. Every web server talks to **one Azure SQL database**.
 
-This week, **Tanvi Reddy** joins PulseStream. She is its database and data engineer. On her first evening, she watches the database dashboard with Sid (Siddharth Nair).
+This week, **Nisha** joins PulseStream. She is its database and data engineer. On her first evening, she watches the database dashboard with Amit.
 
 **20:00.** This is the busiest time every evening. Database CPU is 78%.
 
@@ -66,11 +66,11 @@ This week, **Tanvi Reddy** joins PulseStream. She is its database and data engin
 
 **20:09.** CPU is 100%. The connection pool (the set of open database connections) is full. Requests start to time out. Last month they moved to a bigger database. That gave them only six more weeks.
 
-Sid refreshes the query store (the record of past queries). The same feed query is at the top. It ran 9,000 times in the last minute.
+Amit refreshes the query store (the record of past queries). The same feed query is at the top. It ran 9,000 times in the last minute.
 
-Tanvi points at it. "Every one of those asks a question we answered thirty seconds ago."
+Nisha points at it. "Every one of those asks a question we answered thirty seconds ago."
 
-"We can't keep buying a bigger database," Tanvi says. "Ninety percent of these queries are **reads**. Let's give the reads their own copies."
+"We can't keep buying a bigger database," Nisha says. "Ninety percent of these queries are **reads**. Let's give the reads their own copies."
 
 ### Fix 1: read replicas, and a new kind of bug
 
@@ -80,15 +80,15 @@ Then users start to complain.
 
 > "I posted a comment and it disappeared!!"
 > "I deleted my video but it's still on my profile."
-> "I followed Anushka and the button switched back to Follow."
+> "I followed Priya and the button switched back to Follow."
 
-**Kunal** in Pune posts a comment, then refreshes. The comment is gone. He posts it again. Now there are two.
+**Raju** in Pune posts a comment, then refreshes. The comment is gone. He posts it again. Now there are two.
 
-Tanvi checks the replica lag graph. Lag is normally **under a second**. In the busy evening time, it rises to **6–8 seconds**.
+Nisha checks the replica lag graph. Lag is normally **under a second**. In the busy evening time, it rises to **6–8 seconds**.
 
-Kunal's write went to the primary. His refresh read from a replica that did not have the new data yet.
+Raju's write went to the primary. His refresh read from a replica that did not have the new data yet.
 
-"The data isn't lost," Tanvi says. "It's **late**. But to Kunal, late looks exactly like lost."
+"The data isn't lost," Nisha says. "It's **late**. But to Raju, late looks exactly like lost."
 
 ### Fix 2: sharding, and a celebrity
 
@@ -100,21 +100,21 @@ Kunal's write went to the primary. His refresh read from a replica that did not 
 
 PulseStream **shards** (splits) its engagement data (likes, comments, follows, views) across 8 databases. A hash of the creator's ID chooses the shard. Writes spread evenly across all eight.
 
-**Year 2, summer. 5 million users.** **Anushka Rathore** now has 6 million followers. She goes live for a sneaker Drop (a timed limited sale).
+**Year 2, summer. 5 million users.** **Priya** now has 6 million followers. She goes live for a sneaker Drop (a timed limited sale).
 
-**18:30.** Anushka's ID hashes to shard 6. Shard 6 reaches 100% CPU.
+**18:30.** Priya's ID hashes to shard 6. Shard 6 reaches 100% CPU.
 
 **18:31.** The other seven shards stay at 20%.
 
-**18:34.** Comments on Anushka's stream time out. So do comments for 600,000 *other* creators. They share shard 6 with her.
+**18:34.** Comments on Priya's stream time out. So do comments for 600,000 *other* creators. They share shard 6 with her.
 
-Nikhil? Not yet. The SRE team (the people who keep the site running) does not exist yet. Sid writes to the founders' group:
+Suresh? Not yet. The SRE team (the people who keep the site running) does not exist yet. Amit writes to the founders' group:
 
-> **Sid:** shard 6 is overloaded, the other shards are doing very little
-> **Ira:** how much of our traffic is Anushka right now?
-> **Tanvi:** about **40%**. One creator. One shard.
+> **Amit:** shard 6 is overloaded, the other shards are doing very little
+> **Meera:** how much of our traffic is Priya right now?
+> **Nisha:** about **40%**. One creator. One shard.
 
-Ira Deshpande is the CTO. In the review after the incident, she says it simply: "Spreading data evenly isn't the same as spreading **load** evenly. Our users aren't even. Our design has to cope with that."
+Meera is the CTO. In the review after the incident, she says it simply: "Spreading data evenly isn't the same as spreading **load** evenly. Our users aren't even. Our design has to cope with that."
 
 This chapter is about that.
 
@@ -175,9 +175,9 @@ flowchart TB
 
 This is the default almost everywhere. Azure SQL, PostgreSQL, MySQL and most managed databases work this way. It is simple. There are never write conflicts, because only one place accepts writes.
 
-**Worked example: Kunal's comment through the log.**
+**Worked example: Raju's comment through the log.**
 
-- At 20:03:11.000, the leader commits (saves) Kunal's comment at log position 9001.
+- At 20:03:11.000, the leader commits (saves) Raju's comment at log position 9001.
 - The replica in another zone applies it at 20:03:11.004.
 - The feed replica is busy with a heavy query. It applies it at 20:03:18.
 
@@ -242,13 +242,13 @@ flowchart TB
 - Each region keeps working if the link between regions breaks.
 - It also fits **offline clients**. A phone that edits a draft without signal is a "leader" of its own data.
 
-**The price is conflicts.** Kunal edits his bio in India. At the same time, the same account edits it in Europe. Both writes succeed locally.
+**The price is conflicts.** Raju edits his bio in India. At the same time, the same account edits it in Europe. Both writes succeed locally.
 
 When the copies sync, which one wins? You need a rule: last-write-wins (keep the newest time), merge, or ask the user. [Chapter 11](#sd-multi-region) explains conflict resolution and CRDTs (data types that merge by themselves) in detail.
 
 **Worked example: last-write-wins loses a bio.**
 
-- Kunal changes his bio in India at 10:00:00.200 (by India's clock).
+- Raju changes his bio in India at 10:00:00.200 (by India's clock).
 - Someone using the same account in Europe changes it at 10:00:00.100 (by Europe's clock).
 - Europe's clock runs 300 ms fast.
 
@@ -295,7 +295,7 @@ flowchart TB
 **Worked example: when the numbers do not add up.**
 
 - N = 3, W = 1 and R = 1. This is fast and tempting.
-- Kunal's like is saved on replica A only.
+- Raju's like is saved on replica A only.
 - His next read asks replica C, which does not have it.
 - R + W = 2, which is not more than 3. So the read and the write can miss each other completely.
 
@@ -311,18 +311,18 @@ With asynchronous replicas, followers are always **a little behind**. Usually by
 
 #### 1. Read-your-writes: "I posted but can't see my post"
 
-This is Kunal's bug. He writes to the leader. Then he reads from a follower that does not have the change yet.
+This is Raju's bug. He writes to the leader. Then he reads from a follower that does not have the change yet.
 
 **Fix options**, from the simplest to the most exact:
 
 1. **Read your own data from the leader.** Your profile, your posts, your settings: always read them from the leader. Other people's data can come from replicas.
-2. **Read from the leader for a short time after a write.** After Kunal writes, save a marker ("wrote at 20:03:11"). For the next N seconds (a bit more than your normal lag), his reads go to the leader.
+2. **Read from the leader for a short time after a write.** After Raju writes, save a marker ("wrote at 20:03:11"). For the next N seconds (a bit more than your normal lag), his reads go to the leader.
 3. **Version tokens.** After a write, the leader returns its **position** in the log. This is an LSN (log sequence number), or in Cosmos DB a **session token**. The client sends it with later reads. A replica answers only if it has reached that position. If not, the read waits a little or goes to the leader.
-4. **Show the write on screen at once.** The app adds Kunal's comment to the screen from its own memory ("optimistic UI") while the server catches up. This fixes only how it **looks**. You must also use one of the fixes above to be correct.
+4. **Show the write on screen at once.** The app adds Raju's comment to the screen from its own memory ("optimistic UI") while the server catches up. This fixes only how it **looks**. You must also use one of the fixes above to be correct.
 
 ```mermaid
 sequenceDiagram
-  participant K as Kunal app
+  participant K as Raju app
   participant API as API
   participant L as Leader
   participant F as Follower
@@ -334,19 +334,19 @@ sequenceDiagram
   API->>F: Have you applied position 9001?
   F-->>API: Only up to 8990
   API->>L: Read from the leader instead
-  L-->>API: Comments including Kunal's
+  L-->>API: Comments including Raju's
   API-->>K: Comment is there
 ```
 
 #### 2. Monotonic reads: time going backwards
 
-Kunal refreshes and sees 120 likes. He refreshes again and sees 117. The first read used an up-to-date replica. The second used an older one. The data seems to go **back in time**.
+Raju refreshes and sees 120 likes. He refreshes again and sees 117. The first read used an up-to-date replica. The second used an older one. The data seems to go **back in time**.
 
 **Fix:** each user always reads from the **same replica**. For example, choose the replica with a hash of the user ID. If that replica fails, switch to another. Accept that the number may jump once.
 
 #### 3. Consistent prefix reads: answers before questions
 
-This happens on a split (partitioned) system. Kunal sees a reply ("Yes, restocking Friday!") **before** the question ("Will these come back?"). The two writes went through different partitions with different lag.
+This happens on a split (partitioned) system. Raju sees a reply ("Yes, restocking Friday!") **before** the question ("Will these come back?"). The two writes went through different partitions with different lag.
 
 **Fix:** keep **related writes in the same partition**. For example, all comments of one thread use the same partition key. Or attach the ID of the earlier message, and hide the reply until that message is visible.
 
@@ -356,11 +356,11 @@ This happens on a split (partitioned) system. Kunal sees a reply ("Yes, restocki
 
 **Edge cases and exceptions:**
 
-- **Two devices.** Kunal posts from his phone and refreshes on his laptop. A token stored per session will not follow him. A marker per user in a shared cache (as in the code below) will.
+- **Two devices.** Raju posts from his phone and refreshes on his laptop. A token stored per session will not follow him. A marker per user in a shared cache (as in the code below) will.
 - **A cache brings lag back.** Say the API caches comments for 30 seconds. Then reading from the leader does not help, because the old cache answers first. For the writer, clear or skip the cache.
 - **Lag can be longer than your window.** A fix sends reads to the leader for 5 seconds. It fails when evening lag reaches 8 seconds.
 
-> **Mini-challenge:** Sid releases read-your-writes with a 5-second window, because "lag is under a second". At 20:05, the evening lag is 7 seconds. Kunal posts a comment at 20:05:00. He refreshes at 20:05:03 and again at 20:05:06. What does he see each time?
+> **Mini-challenge:** Amit releases read-your-writes with a 5-second window, because "lag is under a second". At 20:05, the evening lag is 7 seconds. Raju posts a comment at 20:05:00. He refreshes at 20:05:03 and again at 20:05:06. What does he see each time?
 
 <details><summary>Answer</summary>
 
@@ -437,7 +437,7 @@ The **shard key** decides which shard each row goes to. It is the most important
 3. **Most queries include it,** so a query goes to **one** shard, not all of them.
 4. **Stable:** a row should never need to change its shard key.
 
-**Worked example: Tanvi compares the choices for engagement data.**
+**Worked example: Nisha compares the choices for engagement data.**
 
 | Candidate | Cardinality | Load spread | In most queries? | Stable? | Verdict |
 |---|---|---|---|---|---|
@@ -450,7 +450,7 @@ The **shard key** decides which shard each row goes to. It is the most important
 
 > **Boundary check:** no key is good for every query. A key that helps the hot path (the busiest requests) makes some other query (admin search, analytics) go to every shard. Choose for the hot path. Send the other queries to a copy made for them: an index, a search service or an analytics database.
 
-> **Mini-challenge:** an intern suggests sharding direct messages by `senderId`, "because senders are high-cardinality and stable". Kunal opens a chat with a friend. Which rule does the key break, and what would you use?
+> **Mini-challenge:** an intern suggests sharding direct messages by `senderId`, "because senders are high-cardinality and stable". Raju opens a chat with a friend. Which rule does the key break, and what would you use?
 
 <details><summary>Answer</summary>
 
@@ -462,24 +462,24 @@ Shard by **conversation ID** instead. All messages in a chat stay together, a re
 
 ### Hotspots and the celebrity problem
 
-Hashing spreads **keys** evenly. It does nothing about **heavy keys**. Anushka is one key with 40% of the load. No hash function can split one key across shards.
+Hashing spreads **keys** evenly. It does nothing about **heavy keys**. Priya is one key with 40% of the load. No hash function can split one key across shards.
 
 **The everyday analogy:** a book signing with one queue per author. Sharing authors evenly between tables does not help when one author is a film star. Her queue goes out of the door while the others wait with nothing to do. Moving tables does not fix it. You give her a different system: wristbands, time slots and more signing desks.
 
 Ways to fix it, from the simplest to the most work:
 
 1. **Cache the hot reads.** Most celebrity load is **reads** (viewers loading her posts and comments). Put them in Redis or at the CDN edge (servers close to users) ([Chapter 6](#sd-caching)). Reads stop reaching the shard.
-2. **Split (salt) the hot key.** Replace the one key `anushka` with `anushka#0` to `anushka#15`. Each write goes to a random sub-key, so writes spread across up to 16 shards. A read collects from all 16 and joins the results. Salt only the keys you **know** are hot, because reads cost more.
+2. **Split (salt) the hot key.** Replace the one key `priya` with `priya#0` to `priya#15`. Each write goes to a random sub-key, so writes spread across up to 16 shards. A read collects from all 16 and joins the results. Salt only the keys you **know** are hot, because reads cost more.
 3. **Split the counter writes and add them up later.** The like counter is the worst case: millions of `+1` on one row. Keep **N sub-counters** (`likes:post123:0` to `:31`). Each like adds to a random one. A reader (or a background job every few seconds) adds them together.
-4. **Give the hot key its own shard.** A directory can send `anushka` to a **separate, bigger shard**. Then she no longer affects the 600,000 creators who shared shard 6.
+4. **Give the hot key its own shard.** A directory can send `priya` to a **separate, bigger shard**. Then she no longer affects the 600,000 creators who shared shard 6.
 5. **Detect it early.** Measure load **per partition key**, not only per shard. Alert when one key takes too large a share of all traffic.
 
 ```text
 Before                         After salting the hot key
-shard 6: anushka  ========     shard 1: anushka#0  =
-         others   =            shard 2: anushka#1  =
+shard 6: priya    ========     shard 1: priya#0    =
+         others   =            shard 2: priya#1    =
 shard 1..5,7,8:   =            ...
-                               shard 8: anushka#15 =
+                               shard 8: priya#15 =
                                reads: fan out to 16
                                sub-keys, then merge
 ```
@@ -571,7 +571,7 @@ With only one point per node, the gaps on the ring are random. One node might ow
 - Each of the 8 databases holds 128 of the 1,024 logical shards.
 - To reach 16, move 64 from each one to a new database.
 - That is 512 moves. Each move is: copy, catch up, and change one row in the directory.
-- Tanvi moves 20 a night, at quiet times. She finishes in less than a month, and no key is hashed again.
+- Nisha moves 20 a night, at quiet times. She finishes in less than a month, and no key is hashed again.
 
 > **Boundary check:** you cannot split smaller than one logical shard. With 1,024 logical shards, the maximum is 1,024 machines. One hot logical shard cannot be split without changing the key. Choose a number much higher than any machine count you can imagine.
 
@@ -633,11 +633,11 @@ flowchart TB
 
 The **directory** (shard map) makes this possible. Routing is a lookup. So moving data is just "copy, catch up, change one entry".
 
-**Worked example: moving Anushka to her own shard.**
+**Worked example: moving Priya to her own shard.**
 
 - Her comments and likes (about 300 GB, illustrative) are copied to the new shard overnight.
 - Change capture sends the new writes. By 10:00, lag is only a few seconds.
-- At 10:02, writes for `creatorId = anushka` pause.
+- At 10:02, writes for `creatorId = priya` pause.
 - The remaining changes arrive in 4 seconds. Counts and checksums match.
 - The directory changes and writes start again.
 
@@ -650,7 +650,7 @@ Her viewers see a 4-second delay on new comments. The 600,000 other creators on 
 - **Some writers skip the directory.** A batch job with a fixed connection string keeps writing to the old shard after the change. List every writer before you move anything.
 - **Cached routes.** A client that caches the shard map writes to the old place until its cache expires. Check ownership when the connection opens (the `ConnectionOptions.Validate` option below does this).
 
-> **Mini-challenge:** Sid suggests resharding engagement data with double writes, because "it's simpler". In the first busy evening, the new database times out on 0.1% of writes. What has happened to the data, and why does Tanvi prefer change capture?
+> **Mini-challenge:** Amit suggests resharding engagement data with double writes, because "it's simpler". In the first busy evening, the new database times out on 0.1% of writes. What has happened to the data, and why does Nisha prefer change capture?
 
 <details><summary>Answer</summary>
 
@@ -717,7 +717,7 @@ Each way of copying or splitting data has a cost. These tables compare the main 
 - For picking **a few replicas from a small set**, rendezvous hashing is a neat choice.
 - Never use `% N` for anything that will grow.
 
-> **Mini-challenge:** PulseStream Local stores pop-up events. Most reads are "events near me this weekend". Most writes come from a few hundred organisers. Ishaan wants it live in every region, with writes allowed everywhere. Using the tables above, which replication topology and which shard key would you start with?
+> **Mini-challenge:** PulseStream Local stores pop-up events. Most reads are "events near me this weekend". Most writes come from a few hundred organisers. Rajesh wants it live in every region, with writes allowed everywhere. Using the tables above, which replication topology and which shard key would you start with?
 
 <details><summary>Answer</summary>
 
@@ -841,7 +841,7 @@ This is the simplest fix that works. After a user writes, send **that user's** r
 ```csharp
 public sealed class ReadRouting(IDistributedCache cache, IOptions<DbOptions> options)
 {
-    // A bit more than the replica lag you see at peak (Kunal saw 6–8 seconds).
+    // A bit more than the replica lag you see at peak (Raju saw 6–8 seconds).
     private static readonly TimeSpan Window = TimeSpan.FromSeconds(15);
 
     public Task MarkWriteAsync(string userId, CancellationToken ct) =>
@@ -883,7 +883,7 @@ ListShardMap<long> creators = smm.GetListShardMap<long>("CreatorShardMap");
 using SqlConnection conn = creators.OpenConnectionForKey(
     creatorId, shardUserConnectionString, ConnectionOptions.Validate);
 
-// Moving Anushka to her own shard = a directory change after copying her data:
+// Moving Priya to her own shard = a directory change after copying her data:
 // creators.MarkMappingOffline(...); copy and verify; creators.UpdateMapping(...); bring it online.
 ```
 
@@ -906,25 +906,25 @@ SELECT create_reference_table('countries');   -- small lookup table copied to ev
 
 Cosmos DB does the sharding for you. But **you choose the partition key**, and that choice decides everything.
 
-- A **logical partition** is all the items with the **same partition key value**. For example, every comment with `creatorId = "anushka"`.
+- A **logical partition** is all the items with the **same partition key value**. For example, every comment with `creatorId = "priya"`.
 - A **physical partition** is a machine-level part that holds **many logical partitions**. Cosmos DB creates, splits and rebalances physical partitions automatically.
 - **Your throughput (RU/s) is divided across physical partitions.** One logical partition always lives on **one** physical partition. So it can never use more than that one partition's throughput.
 
 At the time of writing, a physical partition supports up to **10,000 RU/s**. A logical partition can hold up to **20 GB**. Check the current limits on Microsoft Learn before you design around them.
 
-This is exactly the celebrity problem. Say the partition key is `creatorId`. Then **all** of Anushka's comments are one logical partition. It is limited to one physical partition's throughput and 20 GB.
+This is exactly the celebrity problem. Say the partition key is `creatorId`. Then **all** of Priya's comments are one logical partition. It is limited to one physical partition's throughput and 20 GB.
 
 This picture shows what a second key level changes for her:
 
 ```mermaid
 flowchart TB
   subgraph ONE["Partition key: creatorId"]
-    A1["Logical partition: anushka<br/>every comment on every post"] --> PP1["One physical partition<br/>its RU/s ceiling and the 20 GB cap"]
+    A1["Logical partition: priya<br/>every comment on every post"] --> PP1["One physical partition<br/>its RU/s ceiling and the 20 GB cap"]
   end
   subgraph HIER["Hierarchical key: creatorId, then postId"]
-    A2["anushka, post 1"] --> PPA["Physical partition A"]
-    A3["anushka, post 2"] --> PPB["Physical partition B"]
-    A4["anushka, post N"] --> PPC["Physical partition C"]
+    A2["priya, post 1"] --> PPA["Physical partition A"]
+    A3["priya, post 2"] --> PPB["Physical partition B"]
+    A4["priya, post N"] --> PPC["Physical partition C"]
   end
 ```
 
@@ -932,8 +932,8 @@ flowchart TB
 
 | Partition key | What happens |
 |---|---|
-| `/creatorId` | Anushka is one logical partition. It is hot, and it will reach the 20 GB limit. |
-| `/postId` | Spreads better. But a very popular post is still one hot partition. "All comments on Anushka's posts" must query many partitions. |
+| `/creatorId` | Priya is one logical partition. It is hot, and it will reach the 20 GB limit. |
+| `/postId` | Spreads better. But a very popular post is still one hot partition. "All comments on Priya's posts" must query many partitions. |
 | `/id` | Perfect spread. But every read by post must query many partitions. |
 | **Hierarchical: `/creatorId`, then `/postId`** | A query by creator goes only where needed. A big creator's data **can use many physical partitions**, because the second level splits it. |
 | **Synthetic: `postId + "-" + bucket(0..15)`** for counters | Salting built into the key, for the busiest writes |
@@ -976,7 +976,7 @@ var query = new QueryDefinition("SELECT * FROM c WHERE c.creatorId = @c AND c.po
     .WithParameter("@c", comment.CreatorId).WithParameter("@p", comment.PostId);
 ```
 
-> **Aha!** Cosmos DB's default **session consistency** gives read-your-writes for free **inside one client session**. The bug appears when **another service** (or another client instance) reads for the user without the session token. Pass the token in a header between services. Then Kunal's comment never "disappears".
+> **Aha!** Cosmos DB's default **session consistency** gives read-your-writes for free **inside one client session**. The bug appears when **another service** (or another client instance) reads for the user without the session token. Pass the token in a header between services. Then Raju's comment never "disappears".
 
 **Finding hot partitions:**
 
@@ -986,7 +986,7 @@ var query = new QueryDefinition("SELECT * FROM c WHERE c.creatorId = @c AND c.po
 
 > **Boundary check:** hierarchical keys let a very large **creator** use many partitions. But a very large **post** (all comments on one very popular video) is still one value at the last level. If one post can grow past the limit of a logical partition, add a bucket as a third level, or salt that post's key.
 
-> **Mini-challenge:** the comments container uses only `/creatorId`. Anushka's comments reach 19 GB. Her stream tonight should add 2 GB. What happens, and what is the safest fix before tonight?
+> **Mini-challenge:** the comments container uses only `/creatorId`. Priya's comments reach 19 GB. Her stream tonight should add 2 GB. What happens, and what is the safest fix before tonight?
 
 <details><summary>Answer</summary>
 
@@ -1000,7 +1000,7 @@ Before tonight, send her new comments to a **new container** with the hierarchic
 
 ### C#: a sharded like counter
 
-Do not keep one hot row for Anushka's post. Keep 32 sub-counters. This shows the shape only.
+Do not keep one hot row for Priya's post. Keep 32 sub-counters. This shows the shape only.
 
 ```csharp
 public sealed class ShardedCounter(IDatabase redis, int shards = 32)
@@ -1133,7 +1133,7 @@ public static TNode PickRendezvous<TNode>(string key, IReadOnlyList<TNode> nodes
 
 This section estimates how many shards you need. It checks write rate, storage, one very busy post and replica lag.
 
-**Tanvi's sizing question at 5 million users:** how many shards does engagement data need, for writes **and** storage, for the next three years?
+**Nisha's sizing question at 5 million users:** how many shards does engagement data need, for writes **and** storage, for the next three years?
 
 **Step 1: write rate.**
 
@@ -1172,7 +1172,7 @@ shards; grow to 16 by moving partitions.
 
 The result is 16 physical shards, because storage needs more shards than writes do.
 
-**Step 4: the celebrity.** Anushka's post gets **2 million likes in an hour**:
+**Step 4: the celebrity.** Priya's post gets **2 million likes in an hour**:
 
 ```text
 2,000,000 / 3,600 s ~ 555 likes/s on ONE counter
@@ -1231,7 +1231,7 @@ A: With `% N`, changing N moves almost every key. That causes large data moves a
 A: Hashing cannot split one key, so I treat the hot key in a special way.
 
 - Cache her **reads** in Redis and at the edge. This is most of the load.
-- **Salt** her write keys (`anushka#0..#15`), so writes spread over several shards.
+- **Salt** her write keys (`priya#0..#15`), so writes spread over several shards.
 - Use **sharded counters** for likes and views.
 - If needed, move her to a **dedicated shard** with a directory rule.
 
@@ -1252,7 +1252,7 @@ Every replica must apply every write. So copies share reads, but they never shar
 
 </details>
 
-**2. Kunal's like count goes from 120 to 117 on refresh. Which anomaly, and the simplest fix?**
+**2. Raju's like count goes from 120 to 117 on refresh. Which anomaly, and the simplest fix?**
 
 <details><summary>Answer</summary>
 

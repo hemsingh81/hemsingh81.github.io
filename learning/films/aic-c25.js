@@ -1,7 +1,7 @@
 /* The film of Chapter 25 of the AI Chronicles: six helpers and sixty-four stairs */
 (() => {
   const T = window.LabFilm.people({
-    malati: ["w67", "Malati, who plans a family trip", { style: "long", hair: "#1f1b1a", cloth: "#2f7f5c", shawl: "#7ab893", bindi: true, tired: true, skin: "#b97a4b" }] });
+    malati: ["w67", "Geeta, who plans a family trip", { style: "long", hair: "#1f1b1a", cloth: "#2f7f5c", shawl: "#7ab893", bindi: true, tired: true, skin: "#b97a4b" }] });
   const room = (d) => d.room("#e3ebe6", "#b9c9bf");
   const house = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-60" y="-84" width="120" height="84" fill="#f3d9a4"/><path d="M-72 -82L0 -128L72 -82Z" fill="#a8433a"/><rect x="-14" y="-48" width="28" height="48" rx="12" fill="#c23b32"/><g fill="#7a4b2a"><rect x="-46" y="-66" width="20" height="24" rx="8"/><rect x="26" y="-66" width="20" height="24" rx="8"/></g></g>`;
   const stairs = (x0, y0, n, w, h) => `<path d="M${x0} ${y0}${`h${w}v${h}`.repeat(n)}V${y0 + n * h + 20}H${x0}Z" fill="#c9ab82"/><path d="M${x0} ${y0}${`h${w}v${h}`.repeat(n)}" stroke="#8a6a48" stroke-width="3" fill="none"/>`;

@@ -9,7 +9,7 @@
   const gopal = (d, x, y, s = 1.2, id = "gopal") => d.person(id, x, y, { style: "side", hair: "#8d8681", moustache: "#8d8681", cloth: "#7a5a3c", skin: "#a96b3d", glasses: true, s });
   const form = (d, id, full, c = "h") => d.g(id, 320, 150, `<rect x="-70" y="-124" width="140" height="248" rx="8" fill="#fff" stroke="#b9a888" stroke-width="3"/>${[0, 1, 2, 3, 4, 5, 6, 7].map((k) => `<rect x="-58" y="${-108 + k * 28}" width="116" height="20" rx="4" fill="#eef1f4" stroke="#c3ced4"/>${full && k < 7 ? `<path d="M-50 ${-98 + k * 28}h${60 + (k * 23) % 40}" stroke="#3b6ea5" stroke-width="6" stroke-linecap="round"/>` : ""}`).join("")}`, { c });
   const dish = (d, id, x, y, tag, c = "h") => d.g(id, x, y, `<path d="M-34 6Q-34 -32 0 -32Q34 -32 34 6Z" fill="#cfd8df" stroke="#8fa0ad" stroke-width="2"/><circle cy="-34" r="5" fill="#8fa0ad"/><rect x="-42" y="5" width="84" height="8" rx="4" fill="#8fa0ad"/><rect x="-46" y="18" width="92" height="28" rx="6" fill="#fffdf6"/>${d.text(0, 38, tag, { size: 16, w: 800 })}`, { c });
-  const tabCard = (d, id, x, y, c = "h") => d.g(id, x, y, `<rect x="-62" y="-74" width="124" height="148" rx="8" fill="#f0d27a" stroke="#8a5a35" stroke-width="4"/>${d.text(0, -46, "Gopal's tab", { size: 17, w: 800, fill: "#7a4b2a" })}<path d="M-46 -34h92" stroke="#8a5a35" stroke-width="3"/>${["Orders", "Stock", "Returns"].map((t, k) => d.text(0, -6 + k * 30, t, { size: 19, w: 700 })).join("")}`, { c });
+  const tabCard = (d, id, x, y, c = "h") => d.g(id, x, y, `<rect x="-62" y="-74" width="124" height="148" rx="8" fill="#f0d27a" stroke="#8a5a35" stroke-width="4"/>${d.text(0, -46, "Pankaj's tab", { size: 17, w: 800, fill: "#7a4b2a" })}<path d="M-46 -34h92" stroke="#8a5a35" stroke-width="3"/>${["Orders", "Stock", "Returns"].map((t, k) => d.text(0, -6 + k * 30, t, { size: 19, w: 700 })).join("")}`, { c });
   const version = (d, id, x, y, t, fill = "#fffdf6", c = "h") => d.g(id, x, y, `<rect x="-58" y="-18" width="116" height="36" rx="6" fill="${fill}" stroke="#8a6a4a" stroke-width="2"/>${d.text(0, 6, t, { size: 17, w: 800 })}`, { c });
 
   window.LabFilm.films["ng-interview-tier3-q55"] = { title: "The old menu card and the lost soup", cast: { ...T },
@@ -27,7 +27,7 @@
           { by: "madhavi", say: "After every release, people with old tabs get errors. How do you repair that for good?", gap: 0.8, do: (s) => { s.cam(300, 200, 1.12); s.show("q"); } },
           { by: "tanay", say: "I know this! My favourite restaurant has a new menu, and I have the old card.", gap: 0.8, do: (s) => { s.hide("q"); s.cam(440, 240, 1.3); s.move("card", -4, -24, 1.15); } },
         ] },
-      { name: "Gopal's long day", draw: (d) => `${d.room("#e4e8ec", "#b8bec4", { sky: "#bfe0f2" })}
+      { name: "Pankaj's long day", draw: (d) => `${d.room("#e4e8ec", "#b8bec4", { sky: "#bfe0f2" })}
           ${[64, 128].map((y) => `<path d="M20 ${y}H230" stroke="#8a5a35" stroke-width="7"/>${[0, 1, 2, 3].map((k) => `<rect x="${30 + k * 50}" y="${y - 36 + (k % 2) * 6}" width="38" height="${32 - (k % 2) * 6}" fill="#c48d4c"/><path d="M${49 + k * 50} ${y - 36 + (k % 2) * 6}v12" stroke="#f1d9a8" stroke-width="7"/>`).join("")}`).join("")}
           ${d.g("c9", 310, 62, d.wallClock(0, 0, 9, 0) + d.text(0, 52, "09:00", { size: 20, w: 800 }), { c: "h" })}${d.g("c14", 310, 62, d.wallClock(0, 0, 14, 0) + d.text(0, 52, "14:00", { size: 20, w: 800 }), { c: "h" })}${d.g("c1420", 310, 62, d.wallClock(0, 0, 14, 20) + d.text(0, 52, "14:20", { size: 20, w: 800 }), { c: "h" })}
           ${d.g("flag", 420, 150, `<path d="M-64 -28V50" stroke="#8a5a35" stroke-width="6"/><path d="M-64 -28H64L48 -6L64 16H-64Z" fill="#bfe3c4"/>${d.text(-6, 1, "Version 42", { size: 18, w: 800 })}`, { c: "h" })}
@@ -37,9 +37,9 @@
           ${d.bubble("click", 150, 112, "But I only clicked!")}
           ${d.g("mine", 0, 0, d.laptop("lap2", 462, 340, d.text(0, -6, "Returns", { size: 30, w: 800, fill: "#fff" }) + d.text(0, 32, "✓", { size: 34, fill: "#7df0a8" }), { s: 0.62 }), { c: "h" })}`,
         lines: [
-          { say: "Gopal works at an online shop. At nine, he opens his page, and it stays open.", cap: "Gopal works at an online shop. At 09:00, he opens his page, and it stays open.", do: (s) => { s.show("c9", "v41"); } },
+          { say: "Pankaj works at an online shop. At nine, he opens his page, and it stays open.", cap: "Pankaj works at an online shop. At 09:00, he opens his page, and it stays open.", do: (s) => { s.show("c9", "v41"); } },
           { say: "At two, a new version comes out. Everybody is happy.", cap: "At 14:00, a new version comes out. Everybody is happy.", gap: 0.4, do: (s) => { s.hide("c9"); s.show("c14", "flag"); } },
-          { say: "Then Gopal clicks on \"Returns\". And he gets an error.", gap: 0.8, do: (s) => { s.hide("c14", "v41"); s.show("c1420", "nf", "click"); s.cam(260, 210, 1.2); } },
+          { say: "Then Pankaj clicks on \"Returns\". And he gets an error.", gap: 0.8, do: (s) => { s.hide("c14", "v41"); s.show("c1420", "nf", "click"); s.cam(260, 210, 1.2); } },
           { by: "chitralekha", say: "Funny. On my computer, it works perfectly. So what's different here?", gap: 0.8, do: (s) => { s.hide("click"); s.cam(); s.show("cl", "mine"); s.cam(380, 240, 1.15); } },
         ] },
       { name: "How a page works", draw: (d) => `${d.grid()}${tabCard(d, "tab", 100, 150)}
@@ -54,7 +54,7 @@
           { say: "When a file changes, it gets a new name.", gap: 0.4, do: (s) => { s.hide("cover"); s.show("d1", "d2", "d3"); } },
           { say: "And an open tab keeps its card, for hours.", gap: 0.4, do: (s) => { s.hide("d1", "d2", "d3"); s.show("clock"); } },
         ] },
-      { name: "Tanay's idea", draw: (d) => interview(d, `${menu(d, "card", 522, 312, "#f0d27a")}${menu(d, "white", 522, 312, "#fff", "h")}
+      { name: "Rohan's idea", draw: (d) => interview(d, `${menu(d, "card", 522, 312, "#f0d27a")}${menu(d, "white", 522, 312, "#fff", "h")}
           ${d.sign("load", 320, 62, "Please load again!", { size: 26, fill: "#fff3c9" })}
           ${[[180, 32], [460, 32], [180, 80], [460, 80]].map(([x, y], k) => d.sign("l" + k, x, y, "Please load again!", { size: 19, fill: "#fff3c9" })).join("")}
           ${form(d, "full", true)}${form(d, "empty", false)}${d.g("n30", 320, 302, `<rect x="-64" y="-18" width="128" height="36" rx="8" fill="#ffd54a"/>${d.text(0, 7, "30 fields", { size: 21, w: 800 })}`, { c: "h" })}`),
@@ -62,18 +62,18 @@
           { by: "tanay", say: "Easy! We tell everybody: please load the page again.", gap: 0.4, do: (s) => { s.show("load"); s.cam(370, 190, 1.1); } },
           { by: "madhavi", say: "Every guest, after every release?", gap: 0.8, do: (s) => { s.hide("load"); s.cam(); s.show("l0", "l1", "l2", "l3"); } },
           { by: "tanay", say: "Then the page does it by itself. Suddenly, a new card!", gap: 0.4, do: (s) => { s.hide("l0", "l1", "l2", "l3", "card"); s.show("white"); s.move("white", -6, -30, 1.3); s.cam(440, 230, 1.3); } },
-          { by: "madhavi", say: "Gopal has a form with thirty fields. He's almost finished.", cap: "Gopal has a form with 30 fields. He's almost finished.", gap: 0.4, do: (s) => { s.cam(); s.show("full", "n30"); } },
+          { by: "madhavi", say: "Pankaj has a form with thirty fields. He's almost finished.", cap: "Pankaj has a form with 30 fields. He's almost finished.", gap: 0.4, do: (s) => { s.cam(); s.show("full", "n30"); } },
           { by: "tanay", say: "And now it's empty. He won't invite me for tea.", gap: 0.8, do: (s) => { s.hide("full", "n30"); s.show("empty"); s.cam(380, 240, 1.12); } },
         ] },
-      { name: "You decide", draw: (d) => d.stopwatch(14, 20, "14:20, and Gopal clicks on Returns"),
+      { name: "You decide", draw: (d) => d.stopwatch(14, 20, "14:20, and Pankaj clicks on Returns"),
         lines: [
           { say: "Now you. Old tabs ask for old files. What do you do?", gap: 0.8, ask: [
             { l: "A", t: "Keep the old files for 30 days, next to the new ones" },
             { l: "B", t: "Load every open tab again, at once" },
             { l: "C", t: "Write to all users: please load the page again" }] },
           { best: "A", say: "", gap: 0.7, answers: {
-            A: "Good choice! The old tab finds its file, and Gopal can work. The new version can wait for a good moment.",
-            B: "Then everybody has the new card. But Gopal's form is gone. A is better: keep the old files next to the new ones.",
+            A: "Good choice! The old tab finds its file, and Pankaj can work. The new version can wait for a good moment.",
+            B: "Then everybody has the new card. But Pankaj's form is gone. A is better: keep the old files next to the new ones.",
             C: "Some will read it, and many won't. And after the next release, you write again. A is better: keep the old files next to the new ones." } },
         ] },
       { name: "The cause", draw: (d) => `${d.room("#eee4d2", "#c4a67e", { sky: "" })}
@@ -88,7 +88,7 @@
           ${d.rule("Old tabs live for hours.", "Add files, keep old ones.")}`,
         lines: [
           { by: "chitralekha", say: "At two, the new files came in. And the old ones went into the bin!", cap: "At 14:00, the new files came in. And the old ones went into the bin!", gap: 0.8, do: (s) => { s.show("a1", "a2", "new1", "new2", "old1", "old2"); s.move("old1", 466, 38, 0.9); s.move("old2", 342, 80, 0.9); } },
-          { say: "Gopal's tab asked for an old name. The kitchen didn't know it.", gap: 0.6, do: (s) => { s.send([[560, 376], [154, 282]], { t: "returns-a1", wait: 200 }); s.show("gap"); } },
+          { say: "Pankaj's tab asked for an old name. The kitchen didn't know it.", gap: 0.6, do: (s) => { s.send([[560, 376], [154, 282]], { t: "returns-a1", wait: 200 }); s.show("gap"); } },
           { say: "Sometimes the server sends the start page instead. You order soup, and get a menu card on a plate!", gap: 0.8, do: (s) => { s.hide("gap", "ct"); s.show("serve"); } },
           { say: "Old tabs live for hours. So add new files, and keep the old ones.", gap: 1.1, do: (s) => { s.show("rule"); } },
         ] },
@@ -115,7 +115,7 @@
           { by: "tanay", say: "Keep the old files for a while.", do: (s) => s.show("l1") },
           { by: "tanay", say: "If something is missing, say it honestly.", do: (s) => s.show("l2") },
           { by: "chitralekha", say: "And never load again in the middle of somebody's work.", gap: 0.8, do: (s) => s.show("l3") },
-          { say: "Tanay still has his old card. And he gets his soup, for thirty days.", cap: "Tanay still has his old card. And he gets his soup, for 30 days.", gap: 0.8, do: (s) => { s.show("bowl"); s.move("bowl", -8, -6, 1.15); } },
+          { say: "Rohan still has his old card. And he gets his soup, for thirty days.", cap: "Rohan still has his old card. And he gets his soup, for 30 days.", gap: 0.8, do: (s) => { s.show("bowl"); s.move("bowl", -8, -6, 1.15); } },
           { say: "That's the story in three minutes. The full answer is on the page.", do: (s) => s.move("bowl", 0, 0) },
         ] },
     ] };

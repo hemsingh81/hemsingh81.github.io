@@ -44,9 +44,9 @@ For this page, PulsePay has grown. UK merchants are served from **UK South** (wi
 
 A senior SRE knows how to build the dashboard, write the alert and run the query. A principal knows **which signals matter for this business, what they cost, how they fail, and who has to change their behaviour for any of it to work**.
 
-Sharad Gharpure, PulsePay's CTO, interviews every principal candidate himself, and says it like this:
+Vikram, PulsePay's CTO, interviews every principal candidate himself, and says it like this:
 
-> **Sharad:** "I don't need someone who can recite the burn-rate table. I need someone who can tell me where to look, in the first five minutes of a bad night. The same person must tell the board next morning why it won't happen again."
+> **Vikram:** "I don't need someone who can recite the burn-rate table. I need someone who can tell me where to look, in the first five minutes of a bad night. The same person must tell the board next morning why it won't happen again."
 
 | Lens | Senior answer | Principal answer |
 |---|---|---|
@@ -393,7 +393,7 @@ An **independent** service (a different company, or at least a different region 
 
 Collector self-monitoring: the Collector offers its own metrics (accepted, refused and dropped items for each receiver and processor, send failures and queue size of each exporter). Metric names have changed between Collector versions, so check the names your version creates before you write alerts.
 
-Ninad scrapes them into `amw-pulsepay` and alerts on (a) any lasting refused or dropped items, and (b) an exporter queue more than 80% full for 5 minutes.
+Manoj scrapes them into `amw-pulsepay` and alerts on (a) any lasting refused or dropped items, and (b) an exporter queue more than 80% full for 5 minutes.
 
 **What great candidates add:**
 - They state the pipeline's SLOs: for example, 99% of spans can be queried within 3 minutes, and 99.9% of spans that pass sampling arrive.
@@ -595,11 +595,11 @@ timeline
 
 | Role | Responsibility |
 |---|---|
-| **SRE team** (Sayali) | Owns the programme, the platform, the safety controls and facilitation; trains teams |
-| **Platform team** (Ninad) | Chaos Mesh, Chaos Studio targets (classic) and Workspace scopes, experiment identities, abort automation |
+| **SRE team** (Kiran) | Owns the programme, the platform, the safety controls and facilitation; trains teams |
+| **Platform team** (Manoj) | Chaos Mesh, Chaos Studio targets (classic) and Workspace scopes, experiment identities, abort automation |
 | **Service teams** | Own their experiments, hypotheses and fixes; sign off target onboarding for their services |
 | **Incident commander on duty** | Can veto or abort any experiment, any time |
-| **Head of Product** (Vidya) | Agrees how much error budget chaos may use, as part of the error budget policy: at most 10% of a service's monthly budget |
+| **Head of Product** (Divya) | Agrees how much error budget chaos may use, as part of the error budget policy: at most 10% of a service's monthly budget |
 
 **Safety built into the platform**, not a checklist for each experiment:
 
@@ -629,7 +629,7 @@ There, faults are added at dependencies and inside the app behind feature flags.
 - They link chaos to the **error budget policy**: chaos uses budget on purpose, and stops when the budget is low.
 - They treat a failed hypothesis exactly like an incident: postmortem, actions, a time limit to close them.
 - They also plan chaos for **people**: a GameDay where the on-call engineer's runbook link is broken, or the incident commander is not available.
-- They mention that customer support and Ashwini's status page team must know the GameDay schedule, so nobody panics.
+- They mention that customer support and Kavya's status page team must know the GameDay schedule, so nobody panics.
 
 **Red flags:**
 - Starting with random chaos in production ("Chaos Monkey from day one") with no SLOs or way to stop.
@@ -679,7 +679,7 @@ The SRE questions are: is it safe to run, can you see it, and did it meet the ta
 - SQL failover group replication lag and Cosmos DB replication lag inside the RPO target.
 - UK West capacity: AKS node pools large enough for all UK traffic, or proof that the autoscaler has enough room to grow.
 - UK West Collector gateway, alert rules and dashboards working (Q39).
-- Status page message drafted by Ashwini; customer support briefed; card network partners notified if the drill could change source IPs.
+- Status page message drafted by Kavya; customer support briefed; card network partners notified if the drill could change source IPs.
 
 **The drill timeline** (illustrative):
 
@@ -948,7 +948,7 @@ quadrantChart
   reporting-svc: [0.8, 0.15]
 ```
 
-The four-box chart (quadrant) is the real result of the scorecard. It tells Sharad where the next quarter's reliability work goes. That is `payout-worker` and `merchant-api` in the top left. Maybe less work goes on `reporting-svc`, which is better protected than it needs to be.
+The four-box chart (quadrant) is the real result of the scorecard. It tells Vikram where the next quarter's reliability work goes. That is `payout-worker` and `merchant-api` in the top left. Maybe less work goes on `reporting-svc`, which is better protected than it needs to be.
 
 **Cheating, and how to stop it.** Goodhart's law applies: when a measure becomes a target, it stops being a good measure.
 Common tricks: a runbook that is only one empty line. A chaos experiment that kills one pod of a service with 40 replicas and is called "dependency tested". An SLO so easy that it is always met. The answers:
@@ -1680,7 +1680,7 @@ I would measure whether it reduces pages per incident without hiding real ones (
 
 ## Part D · Organisation and practice
 
-### Q52. Sharad asks you to build PulsePay's SRE function from two people (you and Sayali). What do you build in the first year, and what do you refuse to become?
+### Q52. Vikram asks you to build PulsePay's SRE function from two people (you and Kiran). What do you build in the first year, and what do you refuse to become?
 
 > **The idea:** An SRE team should raise the standard for other teams, not take over running their services.
 
@@ -1718,7 +1718,7 @@ flowchart TB
 **Year 1, in order:**
 
 1. **Months 1 to 3: stop the worst problems.** Set SLOs for the main user journeys (checkout, payouts). Add burn-rate alerts to replace the noise of 400 a night. Set up incident command roles and the postmortem process. These are the chapters of this track, and PulsePay's story spent its first months on them.
-2. **Months 3 to 6: the platform.** OpenTelemetry standards and the Collector tier with Ninad's platform team, Log Analytics cost controls with Aparna, dashboards as code, deployment annotations.
+2. **Months 3 to 6: the platform.** OpenTelemetry standards and the Collector tier with Manoj's platform team, Log Analytics cost controls with Seema, dashboards as code, deployment annotations.
 3. **Months 6 to 9: raise the lowest standard.** Production readiness reviews for tier-1 services, the resilience scorecard (Q46), time limits for postmortem actions, the first GameDays.
 4. **Months 9 to 12: grow through others.** A champions network, SREs spending periods inside teams, chaos experiments run by service teams, SLOs for all tier-1 and tier-2 services.
 
@@ -1748,13 +1748,13 @@ That last rule is what stops SRE becoming the operations team again.
 - A plan that starts with tools ("first we buy an observability platform").
 - No answer for how SRE can grow its effect beyond its number of people.
 
-**Interviewer follow-up:** *Chandrakant's operations team has eight people. What happens to them?*
+**Interviewer follow-up:** *Pankaj's operations team has eight people. What happens to them?*
 
 **Answer:** Most of their work is real and needed, and many of them know production better than anyone. Some move into the SRE team if they want to build software engineering skills, with training and working in pairs.
 
 Some become the incident management and network operations centre (NOC) function, which still exists. Some join platform engineering. What changes is that repeated manual work is measured as toil and removed by engineering, instead of given more people.
 
-I would design this with Chandrakant, not without him: he became a strong owner of the postmortem process in month 8.
+I would design this with Pankaj, not without him: he became a strong owner of the postmortem process in month 8.
 
 **Interviewer follow-up:** *When does SRE take a service's pager?*
 
@@ -1839,7 +1839,7 @@ The burn-rate pairs are the values the Google SRE Workbook advises for a 99.9% S
 **Order of rollout:** checkout and payouts first (already done by month 3), then the other journeys, then dependency SLOs for tier 1, then tier 2 when asked. A team starts using an SLO by merging a file, not by building dashboards.
 
 **What great candidates add:**
-- They know SLOs are a **product decision**: Vidya and the teams that deal with merchants agree the targets, and SRE advises on what is possible (Q45).
+- They know SLOs are a **product decision**: Divya and the teams that deal with merchants agree the targets, and SRE advises on what is possible (Q45).
 - They review SLOs quarterly and expect to change them.
 - They keep the number of SLOs that page small enough that each page matters.
 - They write SLIs from the caller's or user's point of view, never from inside the service alone.
@@ -1965,7 +1965,7 @@ What AI help can do well in operations today:
 - **Gathering information:** put the alert, the recent releases, the related dashboards and the last similar postmortem into one summary.
 - **Query writing:** draft KQL for a question ("which dependency slowed down in slow checkout traces?") and run it read-only.
 - **Linking:** group alerts by time and place in the system, and point out a change that came before the symptoms.
-- **Communication drafts:** a status page update or an incident summary for Ashwini to edit.
+- **Communication drafts:** a status page update or an incident summary for Kavya to edit.
 - **Toil:** routine diagnostics that follow a runbook.
 
 What it can get wrong: causes that sound right but are wrong (especially when telemetry is incomplete, as in Q50). Also confident summaries that miss the second failure (Q51). And actions whose range of damage the model does not understand.
@@ -2017,7 +2017,7 @@ Safety rules:
 1. **Read-only by default.** The agent's identity has Log Analytics Reader and similar roles. Write actions need a separate, scoped identity and explicit human approval per action.
 2. **Evidence, not only conclusions.** Every suggestion links to the queries and traces it is based on, so a person can check it quickly.
 3. **Testing before trust.** Replay 20 past PulsePay incidents (the blackout, the month-6 SEV1, the month-9 lock) and score them. Did it find the right cause, how fast, and how often was it confidently wrong?
-4. **Cost and data.** Agent units cost money for each use; watch it like any other bill with Aparna. Also check where the agent processes data, against the residency design (Q42).
+4. **Cost and data.** Agent units cost money for each use; watch it like any other bill with Seema. Also check where the agent processes data, against the residency design (Q42).
 5. **Skills.** Keep people practised. Some GameDays still run without the agent, so the team can find faults when it is unavailable or wrong.
 
 **What great candidates add:**
@@ -2037,7 +2037,7 @@ Safety rules:
 
 Did the incident commander's process include "check the idea before you act"? Actions might be: require evidence links in every suggestion, and add the incident to the agent's test set. Also train responders to treat what the agent says as an idea to test.
 
-It is the same principle as Mandar's config change: the question is what made the wrong action seem reasonable at the time.
+It is the same principle as Amit's config change: the question is what made the wrong action seem reasonable at the time.
 
 **Interviewer follow-up:** *Would you let it auto-remediate anything?*
 
@@ -2047,7 +2047,7 @@ Each with a rate limit, an audit log and an off switch. Not rollbacks of shared 
 
 ---
 
-### Q56. Vidya wants daily releases. Chandrakant wants a deploy freeze. You're in the room. How do you negotiate reliability against velocity?
+### Q56. Divya wants daily releases. Pankaj wants a deploy freeze. You're in the room. How do you negotiate reliability against velocity?
 
 > **The idea:** Agree the rule before the next incident, so that data decides instead of the loudest voice.
 
@@ -2059,11 +2059,11 @@ Then show both of them that the real conflict is smaller than it looks. The habi
 
 **Full answer:**
 
-The month-2 war, which the story covers: Vidya ("ship faster, competitors release daily") against Chandrakant ("freeze deploys, every release breaks something"). Both are partly right. Vidya is right that slow, big releases are risky and expensive.
+The month-2 war, which the story covers: Divya ("ship faster, competitors release daily") against Pankaj ("freeze deploys, every release breaks something"). Both are partly right. Divya is right that slow, big releases are risky and expensive.
 
-Chandrakant is right that PulsePay's releases in week 1 were unsafe. Neither of their solutions fixes the real cause: changes were released without gradual rollout, and were measured by the wrong signals.
+Pankaj is right that PulsePay's releases in week 1 were unsafe. Neither of their solutions fixes the real cause: changes were released without gradual rollout, and were measured by the wrong signals.
 
-**The error budget policy** (agreed by Sharad, Vidya, Chandrakant and the service owners, and published):
+**The error budget policy** (agreed by Vikram, Divya, Pankaj and the service owners, and published):
 
 ```mermaid
 stateDiagram-v2
@@ -2081,17 +2081,17 @@ stateDiagram-v2
 |---|---|
 | **Healthy** (more than 50% left) | Ship daily through the normal pipeline, with canaries and automatic rollback |
 | **Caution** (25 to 50% left) | Changes to payment logic need a second reviewer and a longer canary; one reliability item per sprint |
-| **Restricted** (0 to 25% left) | Only low-risk changes and reliability fixes, plus features with Sayali's sign-off |
+| **Restricted** (0 to 25% left) | Only low-risk changes and reliability fixes, plus features with Kiran's sign-off |
 | **Frozen** (budget used up) | Only reliability fixes, security patches and changes required by law for the affected service; postmortem actions go to the front of the queue |
 | **Recovering** | As Restricted, until 7 days of burn rate under 1 |
-| **Exception** | Vidya may override a freeze twice a quarter for a business-critical release, in writing, with Sharad's agreement and extra safeguards |
+| **Exception** | Divya may override a freeze twice a quarter for a business-critical release, in writing, with Vikram's agreement and extra safeguards |
 
 What makes this work:
 
 - **It is agreed in calm times.** Nobody argues about the policy during an incident; they apply it.
 - **It's per service or journey,** so `payout-worker` burning its budget doesn't freeze `merchant-api`.
 - **Attribution matters** (Q45): budget burned by a card-network outage triggers acquirer work, not a freeze on PulsePay's own teams.
-- **It gives Vidya speed** while there is budget, which is most of the time. It gives Chandrakant a **firm, measured signal** to slow down instead of a feeling.
+- **It gives Divya speed** while there is budget, which is most of the time. It gives Pankaj a **firm, measured signal** to slow down instead of a feeling.
 
 **The deeper argument: safety makes speed possible.** Show the before and after with PulsePay's own numbers (illustrative). Config changes moved to gradual rollout with automatic rollback based on burn rate (PM-2026-001, actions A4 and A6).
 
@@ -2111,10 +2111,10 @@ That is the pattern the DORA research has reported across thousands of organisat
 
 **How you run the meeting:**
 
-1. Start from what each wants for the business: merchants get features (Vidya), merchants do not lose sales (Chandrakant).
+1. Start from what each wants for the business: merchants get features (Divya), merchants do not lose sales (Pankaj).
 2. Put the SLO and the budget on screen. "Here's how much unreliability merchants will tolerate. Here's how much we've used."
 3. Propose the policy, and let them argue about the limits, not the principle.
-4. Name the investments that make the trade-off smaller (gradual rollout, feature flags, faster rollback), and ask Vidya to pay for one of them, because it gives her speed.
+4. Name the investments that make the trade-off smaller (gradual rollout, feature flags, faster rollback), and ask Divya to pay for one of them, because it gives her speed.
 5. Agree to review the policy after one quarter with data.
 
 **What great candidates add:**
@@ -2128,14 +2128,14 @@ That is the pattern the DORA research has reported across thousands of organisat
 - A policy nobody with authority has signed.
 - Freezes started by feelings or one bad day instead of budget data.
 
-**Interviewer follow-up:** *The checkout budget is used up, and Vidya has a launch next week for a large merchant that a contract requires. What happens?*
+**Interviewer follow-up:** *The checkout budget is used up, and Divya has a launch next week for a large merchant that a contract requires. What happens?*
 
-**Answer:** That is exactly what the exception path is for. Sharad decides, with the data: how far over budget you are, what is causing the burn, and how risky the launch change is.
+**Answer:** That is exactly what the exception path is for. Vikram decides, with the data: how far over budget you are, what is causing the burn, and how risky the launch change is.
 Often the answer is "release it behind a feature flag for that merchant only, with a canary and a clear rollback plan. Meanwhile, the team keeps working on the reliability fixes".
 
 The policy keeps the decision visible and owned, instead of an informal "just this once" that becomes normal.
 
-**Interviewer follow-up:** *Chandrakant says: "Error budgets mean we're planning to fail." How do you answer?*
+**Interviewer follow-up:** *Pankaj says: "Error budgets mean we're planning to fail." How do you answer?*
 
 **Answer:** We are planning for failures that will happen anyway, and deciding in advance how much we will accept. 100% is not possible, and trying to reach it costs speed and money for improvements that merchants cannot notice.
 

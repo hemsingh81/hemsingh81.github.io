@@ -61,33 +61,33 @@ This section shows two troubles. A small team's agents collide, and a bank needs
 
 **Week 7. Thursday, 14:05.**
 
-The office above the print shop smells of ink and cold pizza. Leela has put a yellow note on the whiteboard, underlined twice. She has promised a design agency partner three things by Monday:
+The office above the print shop smells of ink and cold pizza. Sunita has put a yellow note on the whiteboard, underlined twice. She has promised a design agency partner three things by Monday:
 
 - **referral codes**;
 - **tiered waitlists** (waiting lists with levels);
 - **SEO metadata** (page data for search engines) for store pages.
 
-Chirag looks at the board, smiles, and opens three terminal tabs.
+Amit looks at the board, smiles, and opens three terminal tabs.
 
-"Three agents, three features, one afternoon," he tells Pranav. "Watch this."
+"Three agents, three features, one afternoon," he tells Vikram. "Watch this."
 
 He starts three Claude Code sessions **in the same folder**. Within ten minutes, the referral agent and the waitlist agent are both editing `packages/api/src/routes/index.ts`. This file lists every API route (web address the server answers). Each agent reads the file, makes its change and saves it. The second save silently removes the first change.
 
-The referral agent runs the tests and sees that its routes are missing. It "fixes" the file again and removes the waitlist routes. They undo each other's work for twenty minutes before Chirag notices.
+The referral agent runs the tests and sees that its routes are missing. It "fixes" the file again and removes the waitlist routes. They undo each other's work for twenty minutes before Amit notices.
 
-**14:40.** Chirag stops the sessions and does what a blog post said: **git worktrees**, one folder and one branch per agent. Now they cannot save over each other's files on disk. He thinks the problem is solved.
+**14:40.** Amit stops the sessions and does what a blog post said: **git worktrees**, one folder and one branch per agent. Now they cannot save over each other's files on disk. He thinks the problem is solved.
 
 **16:40.** Three passing pull requests. He merges them one after another.
 
-**17:12.** Staging (the test copy of the live system) gives error HTTP 500 on every waitlist page. Tara looks into it:
+**17:12.** Staging (the test copy of the live system) gives error HTTP 500 on every waitlist page. Ritu looks into it:
 
 - The referral agent made a migration called `0042_add_referral_codes.sql`.
 - The waitlist agent started from the same point. It also made a number 42: `0042_add_waitlist_tiers.sql`.
 - The migration tool records "0042" as done after the first one, so it **skips the second**. The `tier` column is never created.
 - Both agents also ran `npm install` for different date libraries. `package-lock.json` merged without a warning into something that nobody can rebuild.
-- The SEO agent was asked to "add metadata". To be helpful, it also changed `packages/api/src/payments/checkout.ts` to add a product description field. Ojas owns payments. He finds out from the diff at 17:30.
+- The SEO agent was asked to "add metadata". To be helpful, it also changed `packages/api/src/payments/checkout.ts` to add a product description field. Vivek owns payments. He finds out from the diff at 17:30.
 
-"Worktrees stop agents saving over each other's **files**," Tara says. "They don't stop them working against each other's **decisions**."
+"Worktrees stop agents saving over each other's **files**," Ritu says. "They don't stop them working against each other's **decisions**."
 
 This is how two clean, passing branches made one broken database:
 
@@ -108,7 +108,7 @@ sequenceDiagram
   DB-->>M: no tier column, waitlist pages return HTTP 500
 ```
 
-That evening, Pranav sends you a message:
+That evening, Vikram sends you a message:
 
 > "Three agents, three worktrees, one disaster. How do you run agents in parallel without them stepping on each other? And should we even be doing this, or is one agent at a time just... better?"
 
@@ -116,7 +116,7 @@ That evening, Pranav sends you a message:
 
 **Month 4. Tuesday, 09:10.**
 
-A work item arrives in Azure Boards for the Payments team: *"External transfers intermittently failing with return code R03 since the Sunday release."* (Some transfers to other banks sometimes fail.) Sachin Goyal takes it. He has Claude Code and a good `CLAUDE.md` from Chapter 4. He also has an idea about the cause.
+A work item arrives in Azure Boards for the Payments team: *"External transfers intermittently failing with return code R03 since the Sunday release."* (Some transfers to other banks sometimes fail.) Karan takes it. He has Claude Code and a good `CLAUDE.md` from Chapter 4. He also has an idea about the cause.
 
 He does not have the **context** (the facts he needs). The agent can read the code, but the evidence is somewhere else:
 
@@ -125,21 +125,21 @@ He does not have the **context** (the facts he needs). The agent can read the co
 - The transfer records are in an **Azure SQL Database**. To read live data, he needs a ticket. The promised answer time (SLA) is two business days.
 - The cache of checked receivers is in **Cosmos DB**, owned by another team.
 
-So Sachin does what hundreds of engineers do every day.
+So Karan does what hundreds of engineers do every day.
 
 - **09:40:** he copies the work item text into the prompt.
 - **10:15:** he runs a KQL query (a log search) in the portal and pastes 60 lines of results.
 - **11:32:** he pastes a screenshot of a SQL result from a colleague. It includes **customer names and parts of account numbers**.
 
-At 11:33, a data loss alert appears on Shalini Bhardwaj's dashboard.
+At 11:33, a data loss alert appears on Shweta's dashboard.
 
-By 14:00 she is in a room with Madhav Srinivasan, Rekha Pillai and you.
+By 14:00 she is in a room with Manoj, Rekha and you.
 
-"I'm not angry at Sachin," Shalini says. "He did exactly what our process taught him: get the data any way you can. But we can't have live data pasted into prompts. And I count **fourteen** teams running their own MCP servers on laptops. One of them uses a community server with a personal access token that can **write to every repo in the org**."
+"I'm not angry at Karan," Shweta says. "He did exactly what our process taught him: get the data any way you can. But we can't have live data pasted into prompts. And I count **fourteen** teams running their own MCP servers on laptops. One of them uses a community server with a personal access token that can **write to every repo in the org**."
 
 Rekha adds: "From a model risk view, each of those servers is a tool the model can call. I have no list of them, no owners, and no record of what they returned."
 
-Madhav turns to you. "So: no data in prompts, no hidden servers. But Sachin's agent still needs the data to be useful. What's the design?"
+Manoj turns to you. "So: no data in prompts, no hidden servers. But Karan's agent still needs the data to be useful. What's the design?"
 
 "Controlled doors," you say. "Every agent gets data through a few MCP servers that we run ourselves, behind one gateway. It has Entra sign-in, **read-only by default**, limits on rows, hidden columns and a log line for every call. And for the work itself, a Planner → Coder → Reviewer flow where a human approves the plan and the pull request."
 
@@ -190,16 +190,16 @@ flowchart LR
 
 Everything between the two points can be automatic, if **verify** is real: a build that fails on type errors, and tests that fail when behaviour breaks. All of Chapter 6 is about making this check trustworthy.
 
-#### A worked example: Sachin's R03 ticket through the loop
+#### A worked example: Karan's R03 ticket through the loop
 
 This is how the loop works on ApexBank's failing transfers ticket, after the controlled doors exist (times are illustrative):
 
 | Step | What the agent does | What the human does | Time |
 |---|---|---|---|
 | Explore | Reads the transfer checker, the Sunday release changes, and the failing requests through `logs-ro` | Nothing | 8 minutes |
-| Plan | Suggests: put back the leading zeros in receiver account numbers, add a regression test (a test that stops the bug returning), change two files | Sachin replies: "add a test for the 17-digit maximum too" | 4 minutes |
+| Plan | Suggests: put back the leading zeros in receiver account numbers, add a regression test (a test that stops the bug returning), change two files | Karan replies: "add a test for the 17-digit maximum too" | 4 minutes |
 | Implement and verify | Two steps, each with passing tests and a local commit | Nothing | 12 minutes |
-| Review | Shows a 64-line diff | Sachin reads every line and asks for one rename | 10 minutes |
+| Review | Shows a 64-line diff | Karan reads every line and asks for one rename | 10 minutes |
 
 The human helps twice, for 14 minutes in total, around 20 minutes of agent work. The correction at the plan stage cost one sentence. The same gap found after the PR would cost a full review round.
 
@@ -211,13 +211,13 @@ The human helps twice, for 14 minutes in total, around 20 minutes of agent work.
 - **A check that cannot run on a laptop.** Some integration tests need a real database or network. Say so in the plan, and let CI check those parts.
 - **Exploring that never ends.** In a very large repo, exploring can fill the context window before any plan appears. Use Explore subagents and give the agent a file or folder to start from.
 
-> **Mini-challenge:** Chirag says the plan step slows him down. He wants to skip it for "small" changes and keep only the diff review. When is that reasonable, and when is it dangerous?
+> **Mini-challenge:** Amit says the plan step slows him down. He wants to skip it for "small" changes and keep only the diff review. When is that reasonable, and when is it dangerous?
 
 <details><summary>Answer</summary>
 
 It is reasonable for changes that are really small and local. That means one file, and not in payments, login or migration folders. You can also read the diff in two minutes. There the diff review finds everything a plan review would find.
 
-It is dangerous when "small" is only the agent's guess. The login refactor in Chapter 1 started as "small". Nupur's path rule is a good limit: anything that touches those folders, or more than one file, gets a plan.
+It is dangerous when "small" is only the agent's guess. The login refactor in Chapter 1 started as "small". Pooja's path rule is a good limit: anything that touches those folders, or more than one file, gets a plan.
 
 </details>
 
@@ -229,7 +229,7 @@ Three habits make the difference between teams that love agents and teams that b
 
 **The everyday analogy:** a video game with save points. You save before a hard fight, so losing costs one new try, not the whole evening. The example is not perfect. In a game, loading a save undoes everything. A checkpoint undoes only file edits. It does not undo an email you sent or a database you changed. That is why git commits still matter.
 
-**1. Plan mode by default for anything that is not tiny.** Nupur has a rule at SwiftLaunch. "If it touches more than one file, or anything with *payment*, *auth* or *migration* in the path, start in plan mode." The plan becomes a Markdown file in the PR description. So reviewers see the intention before the code.
+**1. Plan mode by default for anything that is not tiny.** Pooja has a rule at SwiftLaunch. "If it touches more than one file, or anything with *payment*, *auth* or *migration* in the path, start in plan mode." The plan becomes a Markdown file in the PR description. So reviewers see the intention before the code.
 
 **2. Checkpoints for cheap undo.** Claude Code saves checkpoints for changes made by its file editing tools. You can go back in the code, the conversation or both with `/rewind` (or press Esc twice).
 
@@ -251,7 +251,7 @@ Keep git as your real safety net: commit after every passing step.
 
 #### A worked example: splitting the referrals feature
 
-Leela's referral codes are planned with a size estimate (numbers are illustrative):
+Sunita's referral codes are planned with a size estimate (numbers are illustrative):
 
 - database structure and migration: 120 lines;
 - API and input checks: 310 lines;
@@ -425,7 +425,7 @@ In Claude Code, you sign in to OAuth-protected servers with `/mcp` or `claude mc
 
 ### Hosting MCP servers on Azure: ApexBank's governed doors
 
-This is the design you draw on the whiteboard for Shalini, Madhav and Rekha.
+This is the design you draw on the whiteboard for Shweta, Manoj and Rekha.
 
 **In plain English:** agents never touch ApexBank's data directly. They ask a few small, read-only services through one gateway. The gateway checks who is asking, limits how much they get and writes down every request.
 
@@ -485,15 +485,15 @@ These are the three parts of what Simon Willison calls the **lethal trifecta**. 
 
 **Rekha's question: what's the evidence?** For model risk, each MCP server gets an entry in the list of models and tools. It has an owner, a data sensitivity level, a list of tools and a link to its APIM logs.
 
-Every tool call is one log line: who, which tool, which inputs (sensitive values are hashed, turned into unreadable codes), how many rows, how long. An auditor may ask "what data did the agent see when it wrote this fix?". Sachin's team answers from the logs, not from memory.
+Every tool call is one log line: who, which tool, which inputs (sensitive values are hashed, turned into unreadable codes), how many rows, how long. An auditor may ask "what data did the agent see when it wrote this fix?". Karan's team answers from the logs, not from memory.
 
-#### Sachin's Tuesday, replayed through the doors
+#### Karan's Tuesday, replayed through the doors
 
 The same R03 ticket, one month after the platform went live (illustrative):
 
 | Time | What happens | What is logged |
 |---|---|---|
-| 09:12 | The agent reads the work item through the `ado` server | Sachin's object ID, `wit_get_work_item` |
+| 09:12 | The agent reads the work item through the `ado` server | Karan's object ID, `wit_get_work_item` |
 | 09:15 | `list_failed_transfers(failure_code="R03", since_minutes=1440)` returns 37 rows, with account numbers hidden | Caller, tool, hashed inputs, 37 rows, 140 ms |
 | 09:18 | `logs-ro` shows that every failure comes from one input checker after Sunday's release | Caller, query name, 24-hour period |
 | 09:30 | The agent suggests a plan: the release removed leading zeros from receiver account numbers | Nothing: no data left the doors |
@@ -508,7 +508,7 @@ No pasted screenshots and no data loss alert. Rekha's auditor can see again exac
 - **Long sessions and short tokens.** The `headersHelper` runs when the connection starts. If a session lives longer than the token, calls start to fail with 401 (not authorised). Check how your client renews headers, and make token life and session length fit together.
 - **Many agents meet rate limits.** Five subagents with one caller ID share one APIM limit of 120 calls a minute. Set the limit for parallel work, or the gateway slows your own orchestrator.
 
-> **Mini-challenge:** Shalini asks, "With only read-only servers, can an agent still leak payment data?" What is your honest answer?
+> **Mini-challenge:** Shweta asks, "With only read-only servers, can an agent still leak payment data?" What is your honest answer?
 
 <details><summary>Answer</summary>
 
@@ -562,7 +562,7 @@ So yes, the fake one loads. Replace name entries with `serverUrl` entries such a
 
 ### Parallel agents for SwiftLaunch without collisions
 
-Back to Pranav's question. Parallel agents are worth it when the work is **really independent**. Tara's review after the incident found three kinds of clash, and each needs a different fix:
+Back to Vikram's question. Parallel agents are worth it when the work is **really independent**. Ritu's review after the incident found three kinds of clash, and each needs a different fix:
 
 **In plain English:** running agents side by side is safe only with three things. Each agent has its own copy of the code. Each has its own part of the code that it may change. All share rules for the things that everyone touches.
 
@@ -592,7 +592,7 @@ flowchart TB
 
 **Lanes** are the part that most teams miss. Before the agents start, the human writes one line for each agent. "You own these paths. You must not edit anything else. If you need to, stop and say so." SwiftLaunch enforces this with a tiny `PreToolUse` hook that blocks edits outside the lane (in the blueprint).
 
-Ojas's payments folder is in nobody's lane unless he says so.
+Vivek's payments folder is in nobody's lane unless he says so.
 
 **Subagents** are the other tool for parallel work, and they are different. A subagent runs **inside your session**, in its own fresh context window, with its own tools and instructions. It returns only a summary.
 
@@ -606,8 +606,8 @@ Claude Code includes **Explore**, **Plan** and **general-purpose** subagents. Yo
 |---|---|---|---|
 | referrals | `src/referrals/*`, its API folder | Edit the route list: the hook blocked it, and the agent asked for a new route line instead | Merged first |
 | waitlist | `src/waitlist/*` | Add a date library: the plan did not name one | Merged second, after updating from main |
-| integrator (Tara) | Route list, migrations, lock file | Nothing blocked; she added the two route lines and both time-stamped migrations | One clean deploy |
-| SEO | `apps/web/seo/*` | Change `payments/checkout.ts`: outside its lane | Asked Ojas for a field; he said no |
+| integrator (Ritu) | Route list, migrations, lock file | Nothing blocked; she added the two route lines and both time-stamped migrations | One clean deploy |
+| SEO | `apps/web/seo/*` | Change `payments/checkout.ts`: outside its lane | Asked Vivek for a field; he said no |
 
 Three features in a day instead of an afternoon, and nothing to undo.
 
@@ -1899,7 +1899,7 @@ This story shows that a "read-only" label is not enough proof. A specially writt
 
 > **Production war story:** *The read-only server that wasn't.* A popular reference PostgreSQL MCP server forced "read-only" by putting each query inside a read-only transaction. In 2025, security researchers showed that a specially written query with several statements could end that transaction and then write data. The package had already been archived, but many tutorials and settings files still used it. The lesson is not about one package. **The database must force read-only** (a role with only `SELECT` permissions, best on a replica), because the server is only code that a model sends text to.
 
-> **Production war story:** *The logs server that ate the budget.* In ApexBank's pilot, the first version of `logs-ro` had a `run_kql` tool with no row limit. An agent was studying a timeout and asked for "all exceptions in the last 7 days". It received tens of thousands of rows, around 900K tokens, three times in one session as it "checked again". Bhavna's FinOps dashboard showed one developer's session costing more than the rest of the team's whole day. The fix was the design you saw above: chosen queries, 24-hour periods, 500-row limits, a `truncated` flag, and summaries calculated in KQL, not in the model's context.
+> **Production war story:** *The logs server that ate the budget.* In ApexBank's pilot, the first version of `logs-ro` had a `run_kql` tool with no row limit. An agent was studying a timeout and asked for "all exceptions in the last 7 days". It received tens of thousands of rows, around 900K tokens, three times in one session as it "checked again". Seema's FinOps dashboard showed one developer's session costing more than the rest of the team's whole day. The fix was the design you saw above: chosen queries, 24-hour periods, 500-row limits, a `truncated` flag, and summaries calculated in KQL, not in the model's context.
 
 > **Production war story:** *The helpful deputy.* A team built an internal "deploy-status" MCP server that passed the caller's token on to three other APIs. It worked very well, until someone noticed two things. One of those APIs accepted the same token for writing, and the server had a general `call_endpoint` tool. Nobody had misused it, but one hidden instruction in a work item text could have. The team rebuilt the server to call the other APIs with its own managed identity, with read-only rights, exactly as the MCP specification requires.
 
@@ -1932,7 +1932,7 @@ Explore, plan, implement, verify. Humans approve the plan and review the diff.
 
 </details>
 
-2. Git worktrees fixed Chirag's overwritten files. Why did staging still break?
+2. Git worktrees fixed Amit's overwritten files. Why did staging still break?
 
 <details><summary>Answer</summary>
 

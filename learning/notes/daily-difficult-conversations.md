@@ -20,7 +20,7 @@ After reading this page, you'll be able to:
 
 Difficult conversations go better when you **prepare, stay calm, say the facts, show that you care about their goal, and offer options**. Bad news gets worse with time, so share it early. "No" is easier to hear when it comes with "here's what we can do".
 
-It is 08:20. Rajesh's number is on your screen and your thumb is over "Call". You have practised the first sentence three times. Each minute you wait, the news gets a little worse. This page is about pressing the button in the right way.
+It is 08:20. John's number is on your screen and your thumb is over "Call". You have practised the first sentence three times. Each minute you wait, the news gets a little worse. This page is about pressing the button in the right way.
 
 ## Words you need
 
@@ -61,7 +61,7 @@ flowchart TB
 
 **An everyday comparison:** a good pilot's delay message: "A part needs replacing (facts). We'll be about 40 minutes late (impact). Connecting passengers can rebook now (options). I'd stay seated (recommendation). Next update in 20 minutes (next step)." But passengers cannot negotiate with the pilot. Your listener can, so leave space for their option.
 
-> **Limit:** options must be real. One sensible choice and one silly choice is a trick, and people notice. Also, for personal news (see Kiran below), this structure is too cold. Listen first.
+> **Limit:** options must be real. One sensible choice and one silly choice is a trick, and people notice. Also, for personal news (see Karan below), this structure is too cold. Listen first.
 
 **Special cases:**
 
@@ -181,7 +181,7 @@ A good escalation is **early, based on facts, and says what you have already tri
 
 ### Scenario 1: The client wants "just one more feature" two days before release
 
-**The situation:** Thursday afternoon. The release is on Monday. The client's product owner, Sunita, calls: "Leadership saw the demo and wants an export-to-Excel button. It's small, right? Can you add it before Monday?"
+**The situation:** Thursday afternoon. The release is on Monday. The client's product owner, Sarah, calls: "Leadership saw the demo and wants an export-to-Excel button. It's small, right? Can you add it before Monday?"
 
 **A weak response (saying yes to avoid conflict):**
 > "Sure, we'll try."
@@ -191,12 +191,12 @@ The team works at the weekend, testing is rushed, and a bug reaches production (
 **Another weak response (a flat no):**
 > "No, scope is frozen."
 
-Sunita has to go back to her leaders with nothing and feels that you did not help her.
+Sarah has to go back to her leaders with nothing and feels that you did not help her.
 
 **A strong response:**
 > "I understand why leadership wants it. Export is genuinely useful. Here's my concern: adding anything now means less testing time for the whole release, and that's the bigger risk for you. Two options. One: we release Monday as planned and add export in a small update next Thursday. Two: we add it now and move the release to Wednesday. I'd recommend option one, so you get the release on time and the export within a week. Which would work better for leadership?"
 >
-> Sunita: "Option one works. Can you send me that in an email so I can forward it?"
+> Sarah: "Option one works. Can you send me that in an email so I can forward it?"
 >
 > "I'll send it in the next 30 minutes."
 
@@ -211,7 +211,7 @@ Sunita has to go back to her leaders with nothing and feels that you did not hel
 **The right action:** tell them first, quickly and honestly. **Bad news gets worse with time**, especially if the client finds out alone.
 
 **Call script:**
-> "Good morning, Rajesh. I want to tell you about an issue before you hear about it elsewhere. Between 6 and 8 am, the regional totals on the morning report were wrong because of a bug in last night's release. We rolled back at 8, and the numbers are correct now. Anyone who looked at that report before 8 may have seen wrong figures. I'm sorry. Here's what we're doing: we've added a test that would have caught this, and from now on we'll release on Tuesday evenings so we're not rushing before the Monday report. I'll send a short written summary by noon."
+> "Good morning, John. I want to tell you about an issue before you hear about it elsewhere. Between 6 and 8 am, the regional totals on the morning report were wrong because of a bug in last night's release. We rolled back at 8, and the numbers are correct now. Anyone who looked at that report before 8 may have seen wrong figures. I'm sorry. Here's what we're doing: we've added a test that would have caught this, and from now on we'll release on Tuesday evenings so we're not rushing before the Monday report. I'll send a short written summary by noon."
 
 **Follow-up email:** what happened, the effect, the fix and what you changed so it does not happen again. No excuses, and no blame on any person.
 
@@ -223,7 +223,7 @@ timeline
   Last night : Release goes out with a bug
   6 to 8 am : Morning report shows wrong regional totals
   8 am : Team rolls back and the numbers are correct again
-  Before the client notices : You call Rajesh first : Issue, impact, apology and the fix
+  Before the client notices : You call John first : Issue, impact, apology and the fix
   By noon : Short written summary sent
   From now on : A new test that would have caught it : Releases move to Tuesday evenings
 ```
@@ -247,12 +247,12 @@ If your manager still chooses four weeks, say your worry once more in writing. T
 
 ### Scenario 4: The developer who keeps missing deadlines
 
-**The situation:** Kiran was reliable for a year, but has now missed three deadlines in a row. The team is annoyed.
+**The situation:** Karan was reliable for a year, but has now missed three deadlines in a row. The team is annoyed.
 
 **Private conversation:**
-> You: "Kiran, I wanted to check in. The last three tasks slipped, and that's not like you. Is everything okay?"
+> You: "Karan, I wanted to check in. The last three tasks slipped, and that's not like you. Is everything okay?"
 >
-> Kiran: "Honestly, my father has been in hospital. I've been at the hospital most evenings."
+> Karan: "Honestly, my father has been in hospital. I've been at the hospital most evenings."
 >
 > You: "I'm really sorry. Thank you for telling me. Let's take the pressure off. I'll move the reporting task to Arjun this sprint, and you focus on the smaller items. Would flexible hours help? And please tell me if you need time off. I'll just tell the team the work was rebalanced. Your private situation stays private."
 

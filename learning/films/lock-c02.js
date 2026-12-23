@@ -26,7 +26,7 @@
           ${d.num("off", 320, 160, "900", "offices")}
           ${d.g("bars", 0, 0, `<rect x="228" y="92" width="184" height="142" rx="14" fill="#22303cee"/>${d.bars("b", 244, 124, 150, [["Normal", 96000, "96,000", "#8fc1ff"], ["This weekend", 290880, "290,880", "#ffd166"]], { c: "" })}`, { c: "h" })}`,
         lines: [
-          { say: "Vikramaditya brings lunch to nine hundred offices. Today he brings a bill.", cap: "Vikramaditya brings lunch to 900 offices. Today he brings a bill.", gap: 0.4, do: (s) => { s.look("vikramaditya", 1.2); s.show("off"); } },
+          { say: "John brings lunch to nine hundred offices. Today he brings a bill.", cap: "John brings lunch to 900 offices. Today he brings a bill.", gap: 0.4, do: (s) => { s.look("vikramaditya", 1.2); s.show("off"); } },
           { by: "vikramaditya", say: "Our weekend in the cloud cost three times as much. The pickle is private.", gap: 0.8, do: (s) => { s.hide("off"); s.cam(); s.show("bars"); } },
           { by: "damayanti", say: "Why did you bring it, then?", gap: 0.7, do: (s) => { s.hide("bars"); s.look("damayanti", 1.3); } },
           { by: "vikramaditya", say: "Every Monday, somebody has eaten from my jar. And that fridge has a lock!", gap: 0.8, do: (s) => { s.cam(230, 280, 1.4); s.move("jarg", -34, 0); } },

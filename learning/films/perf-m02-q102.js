@@ -30,7 +30,7 @@
         ] },
       { name: "The question", draw: (d) => talk(d, "", d.g("bk", 0, 0, `${arm(462, 322, 420, 270)}${basket(410, 302, 1)}`)),
         lines: [
-          { say: "Tanay has an interview today. He comes from the supermarket, and his basket is empty.", gap: 0.4 },
+          { say: "Rohan has an interview today. He comes from the supermarket, and his basket is empty.", gap: 0.4 },
           { by: "madhavi", say: "One broken server gets forty percent of all requests. Why, and how do you stop it?", cap: "One broken server gets 40% of all requests. Why, and how do you stop it?", gap: 0.8, do: (s) => mad(s) },
           { by: "tanay", say: "The broken one is the favourite? That sounds like my supermarket!", gap: 0.8, do: (s) => { s.cam(440, 230, 1.45); s.move("bk", 0, -14); } },
         ] },
@@ -42,7 +42,7 @@
           ${d.who("chitralekha", 120, 262, 1.25)}${d.table()}
           ${d.laptop("lap", 252, 298, d.g("err", 0, 0, `${d.text(0, 0, "38%", { size: 44, w: 800, fill: "#ffb0a0" })}${d.text(0, 34, "errors", { size: 22, fill: "#fff" })}`, { c: "h" }), { s: 0.8 })}`,
         lines: [
-          { say: "Chitralekha looks after a site that sells tickets.", gap: 0.4 },
+          { say: "Kiran looks after a site that sells tickets.", gap: 0.4 },
           { by: "chitralekha", say: "Nearly four in ten requests end with an error.", cap: "38% of all requests end with an error.", gap: 0.6, do: (s) => { s.cam(220, 250, 1.4); s.show("err"); } },
           { by: "chitralekha", say: "But only one server is broken. The others are fine, and half asleep!", gap: 0.6, do: (s) => { s.cam(470, 220, 1.5); s.show("zz"); s.on("s3", "shake"); } },
           { say: "One server among many. So how can it spoil so much?", gap: 1, do: (s) => { s.cam(); s.off("s3", "shake"); s.hide("zz"); s.show("q"); } },
@@ -61,7 +61,7 @@
           { say: "A healthy server asks the cache, its quick memory. After eighty milliseconds, it answers.", cap: "A healthy server asks the cache, its quick memory. After 80 milliseconds, it answers.", gap: 0.4, do: (s) => { s.hide("least"); s.show("cache", "ac", "bc", "cc"); s.send([[396, 80], [562, 170], [396, 80]], { t: "ticket?", ms: 1200 }); s.show("ms80"); } },
           { say: "The third one has lost its cache. It says sorry after two milliseconds.", cap: "The third one has lost its cache. It says sorry after 2 milliseconds.", gap: 0.8, do: (s) => { s.hide("ms80", "cc"); s.show("broke", "sorry", "ms2"); s.on("sc", "shake"); } },
         ] },
-      { name: "Tanay thinks", draw: (d) => talk(d, "", `${d.g("ring", 320, 176, `<circle r="66" fill="none" stroke="#6b5a80" stroke-width="5" stroke-dasharray="14 12"/>${box(d, "r1", 0, -66, false, 0.8)}${box(d, "r2", -58, 34, false, 0.8)}${box(d, "r3", 58, 34, true, 0.8)}`, { c: "h" })}
+      { name: "Rohan thinks", draw: (d) => talk(d, "", `${d.g("ring", 320, 176, `<circle r="66" fill="none" stroke="#6b5a80" stroke-width="5" stroke-dasharray="14 12"/>${box(d, "r1", 0, -66, false, 0.8)}${box(d, "r2", -58, 34, false, 0.8)}${box(d, "r3", 58, 34, true, 0.8)}`, { c: "h" })}
           ${d.g("free", 320, 236, `<rect x="-66" y="34" width="132" height="54" rx="7" fill="#8fa3b0"/><rect x="-74" y="26" width="148" height="16" rx="6" fill="#46586a"/>${shopper(d, "cs", 0, 0, 0.55, 2)}<rect x="-74" y="26" width="148" height="16" rx="6" fill="#46586a"/>`, { c: "h" })}
           ${d.sign("cards", 320, 150, "Sorry, no cards", { fill: "#ffd54a", size: 22 })}`),
         lines: [

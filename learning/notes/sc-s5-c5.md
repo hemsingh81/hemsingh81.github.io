@@ -82,19 +82,19 @@ On Dhanteras Saturday, in [Chapter 4](#sc-s5-c4), two things went wrong:
 - A partner retried payments as its documents said. Kosh checked for repeats using a transport ID, so it paid 1,906 remittances twice: ₹5.28 crore.
 - REPEATABLE READ (a database isolation level) let 3,317 joint families spend ₹1.47 crore past their shared overdraft. This was write skew.
 
-Vimala fixed it:
+Kavita fixed it:
 
 - The family rule got its own row (`joint_pool`).
 - Partner payments are now checked by `remittance_ref`.
 - Payments to other countries became sagas (chains of steps with undo) that are safe to repeat.
 - The ledger was split into 64 shards.
-- Jaya's spreadsheet became `recon-svc`.
+- Seema's spreadsheet became `recon-svc`.
 
-Then Mallika noticed the DR (disaster recovery) screen: the backup copies were up to 3.4 seconds behind. Padma arrived with a letter from the regulator. It asked for demonstrable RPO zero (proof that no data is lost).
+Then Kiran noticed the DR (disaster recovery) screen: the backup copies were up to 3.4 seconds behind. Sunita arrived with a letter from the regulator. It asked for demonstrable RPO zero (proof that no data is lost).
 
 There were also six Kosh Core partner banks and forty million debit cards. "Zero," she said. "Not 'about zero'."
 
-Arvind told the board that the synchronous standbys gave RPO zero. Vimala's question, "zone or region?", never appeared on the board's slide.
+Vikram told the board that the synchronous standbys gave RPO zero. Kavita's question, "zone or region?", never appeared on the board's slide.
 
 ## 1 · The scene and the scale numbers
 
@@ -109,11 +109,11 @@ The biggest hour of the sale has just started.
 - Kosh Core's six partner banks are also sending their customers' payments through Kosh's ledger.
 - A second team in Chennai is on the call for night cover.
 
-Mallika's timer shows `00:00:00`, ready to start. Subhash's Why Book is at page 240. The newest heading says *"RPO = ? (ask Vimala, which failure)"*. Ketan is watching card fraud scores. Jaya has brought dinner for everyone and a printed copy of the same-day recon, because she does not trust a screen on sale night.
+Kiran's timer shows `00:00:00`, ready to start. Rohan's Why Book is at page 240. The newest heading says *"RPO = ? (ask Kavita, which failure)"*. Prakash is watching card fraud scores. Seema has brought dinner for everyone and a printed copy of the same-day recon, because she does not trust a screen on sale night.
 
-Earlier that evening, Arvind said the new ledger, `kosh-ledger-v2`, would be "a formality" (an easy last step) by next year: "We already have sync standbys. It's one config flag (one setting) to point them across regions." Jaya held out the steel fine jar. He paid.
+Earlier that evening, Vikram said the new ledger, `kosh-ledger-v2`, would be "a formality" (an easy last step) by next year: "We already have sync standbys. It's one config flag (one setting) to point them across regions." Seema held out the steel fine jar. He paid.
 
-Padma sits in the glass meeting room with the brass *tijori* (safe) paperweight in front of her. She has not touched it all evening.
+Sunita sits in the glass meeting room with the brass *tijori* (safe) paperweight in front of her. She has not touched it all evening.
 
 | Item | Value | Derivation |
 |---|---|---|
@@ -233,7 +233,7 @@ The limit that made "promote DR" allowed was a shortcut from a practice test.
 - Someone raised the limit to 64 MB, and the drill passed.
 - Then the runbook let a person under pressure press the button.
 
-Mallika ran R-7 exactly as written. Arvind approved it, because card approval success was at 61% in the biggest hour of the year. Neither of them was careless. The system allowed it.
+Kiran ran R-7 exactly as written. Vikram approved it, because card approval success was at 61% in the biggest hour of the year. Neither of them was careless. The system allowed it.
 
 ### Live incident timeline
 
@@ -242,15 +242,15 @@ Mallika ran R-7 exactly as written. Arvind approved it, because card approval su
 | 19:12:04 | Central India loses its connection to the outside world and to other regions, both zones. The DR copies are 1.9 to 3.6 s behind (different per cluster), 3.2 s on average |
 | 19:12:20 | Alert: `auth-svc success 97% → 61%`. STIP reason codes: issuer unavailable or timeout |
 | 19:12:40 | A merchant posts: "cards declining at checkout, festival sale ruined" |
-| 19:13:10 | Mallika declares SEV-1 (most serious incident) and starts her timer. "What do we know: CI is dark. What do we think: region, not us. What do we do: runbook R-7." |
-| 19:13:45 | Padma: "It is the biggest hour of the sale. How long?" Arvind: "Runbook says three minutes." |
+| 19:13:10 | Kiran declares SEV-1 (most serious incident) and starts her timer. "What do we know: CI is dark. What do we think: region, not us. What do we do: runbook R-7." |
+| 19:13:45 | Sunita: "It is the biggest hour of the sale. How long?" Vikram: "Runbook says three minutes." |
 | 19:14:40 | `promote-dr` runs. 16 South India copies become the main ones. Every delay check passes, all under 64 MB |
 | 19:15:00 | Card approval success is back to 96%. South India can handle only 60% of peak traffic, so load shedding (dropping less important work) starts |
-| 19:21:00 | Jaya: "Card-network clearing shows auths we have no hold for." This means the card network approved payments that Kosh has no record of |
+| 19:21:00 | Seema: "Card-network clearing shows auths we have no hold for." This means the card network approved payments that Kosh has no record of |
 | 19:34:00 | Count: about 48,000 journals that clients were told had succeeded are missing on the new main databases |
-| 20:05:00 | Vimala: "We didn't lose a region. We lost three seconds, sixteen times." |
-| 21:03:00 | Central India comes back. The script starts `pg_rewind` on the old main databases. Mallika stops it with 40 s to spare |
-| 21:10:00 | Subhash: "So the cleaner was going to delete the proof." Vimala: "The cleaner was following the runbook too." |
+| 20:05:00 | Kavita: "We didn't lose a region. We lost three seconds, sixteen times." |
+| 21:03:00 | Central India comes back. The script starts `pg_rewind` on the old main databases. Kiran stops it with 40 s to spare |
+| 21:10:00 | Rohan: "So the cleaner was going to delete the proof." Kavita: "The cleaner was following the runbook too." |
 | 21:30:00 | The old main databases are fenced (locked out): read-only, with a new epoch number. Copying out the missing data begins |
 | Sat 02:30:00 | All records are replayed, except the problem cases |
 | Sun 09:00:00 | Problem cases are fixed or sent to debt collection |
@@ -258,53 +258,53 @@ Mallika ran R-7 exactly as written. Arvind approved it, because card approval su
 ### The war room
 
 ```plaintext
-#inc-5102-ci-region  (created 19:13 by mallika.d)
+#inc-5102-ci-region  (created 19:13 by kiran)
 
 [PagerDuty] TRIGGERED  KOSH-INC-5102  P1  (temple bell)
 service : auth-svc / card-authorisation
 alert   : success rate 61.2% over 60 s (objective 99.99%)
 detail  : STIP advices rising; issuer-unavailable reason codes from card network
-first   : 19:12:20 IST    acked: 19:12:31 by mallika.d
+first   : 19:12:20 IST    acked: 19:12:31 by kiran
 
-mallika.d   19:13  SEV-1. The clock is running. KNOW: Central India cannot be reached
+kiran       19:13  SEV-1. The clock is running. KNOW: Central India cannot be reached
                    from outside, both zones. THINK: a region problem, not our code.
                    DO: runbook R-7.
-arvind.k    19:13  The sync standbys are in zone 2. Also in CI. So promote South India.
-vimala.r    19:13  How far behind is DR right now?
-mallika.d   19:13  Last reading before CI went dark: 1.9 to 3.6 s. All under the
+vikram      19:13  The sync standbys are in zone 2. Also in CI. So promote South India.
+kavita      19:13  How far behind is DR right now?
+kiran       19:13  Last reading before CI went dark: 1.9 to 3.6 s. All under the
                    64 MB limit.
-vimala.r    19:13  Under the limit is not zero. Every second of delay is about
+kavita      19:13  Under the limit is not zero. Every second of delay is about
                    15,000 journals.
-padma.c     19:13  It is the biggest hour of the sale. How long?
-arvind.k    19:13  Runbook says three minutes.
-padma.c     19:14  And if we don't?
-mallika.d   19:14  The network's stand-in approves small payments and declines big ones.
+sunita      19:13  It is the biggest hour of the sale. How long?
+vikram      19:13  Runbook says three minutes.
+sunita      19:14  And if we don't?
+kiran       19:14  The network's stand-in approves small payments and declines big ones.
                    39% of card attempts are being declined now. All transfers and
                    payouts are failing.
-padma.c     19:14  Then do it. Write down what we are choosing.
-arvind.k    19:14  Approved. Promote.
-mallika.d   19:14  promote-dr started 19:14:40. 16/16 promoted. Dropping non-critical
+sunita      19:14  Then do it. Write down what we are choosing.
+vikram      19:14  Approved. Promote.
+kiran       19:14  promote-dr started 19:14:40. 16/16 promoted. Dropping non-critical
                    traffic.
-ketan.s     19:16  Fraud scores are fine in SI. Fraud data is 4 min old, so we are
+prakash     19:16  Fraud scores are fine in SI. Fraud data is 4 min old, so we are
                    using fixed rules only.
-jaya.p      19:21  Card-network clearing shows auths we have no hold for. Lots.
-subhash.m   19:27  I am comparing api-gateway's client reply logs with the new main
+seema       19:21  Card-network clearing shows auths we have no hold for. Lots.
+rohan       19:27  I am comparing api-gateway's client reply logs with the new main
                    databases. Journals we said "OK" to are missing. Thousands per
                    cluster.
-vimala.r    19:34  About 48,000. The same time window everywhere: the last few seconds
+kavita      19:34  About 48,000. The same time window everywhere: the last few seconds
                    before 19:12:04.
-padma.c     19:35  Whose money is it, and where is it right now?
-vimala.r    19:35  It is in Central India. On sixteen disks we cannot reach. If CI comes
+sunita      19:35  Whose money is it, and where is it right now?
+kavita      19:35  It is in Central India. On sixteen disks we cannot reach. If CI comes
                    back, nobody touches those disks until we have copied every journal
                    off them.
-mallika.d   19:36  Noted as a hard rule. I am turning off any auto-rejoin for when CI
+kiran       19:36  Noted as a hard rule. I am turning off any auto-rejoin for when CI
                    returns.
-mallika.d   21:03  CI is back. ...the script has already started pg_rewind on ledger-03.
+kiran       21:03  CI is back. ...the script has already started pg_rewind on ledger-03.
                    STOPPING IT.
-mallika.d   21:03  Stopped. 40 s before it would have started writing over the old WAL.
+kiran       21:03  Stopped. 40 s before it would have started writing over the old WAL.
                    The other 15 never started.
-subhash.m   21:10  So the cleaner was going to delete the proof.
-vimala.r    21:10  The cleaner was following the runbook too.
+rohan       21:10  So the cleaner was going to delete the proof.
+kavita      21:10  The cleaner was following the runbook too.
 ```
 
 ## 4 · Live debugging
@@ -313,7 +313,7 @@ The team compares what was promised with what is stored. Then they find the miss
 
 ### Step 1 · Compare what we said yes to with what the ledger has
 
-Jaya's clearing file was the first clue. Subhash checks it exactly. `api-gateway` keeps a log of every journal ID it replied "OK" for. He compares that log with the journals on the new main databases.
+Seema's clearing file was the first clue. Rohan checks it exactly. `api-gateway` keeps a log of every journal ID it replied "OK" for. He compares that log with the journals on the new main databases.
 
 ```plaintext
 ledger journals/s (new primaries, South India) vs gateway acks/s, by cluster
@@ -339,7 +339,7 @@ dr-south           streaming  async        00:00:01.9 … 00:00:03.6   (16 clust
 
 The zone 2 standby was `sync` and only four milliseconds behind: perfect, but in the dead region. The South India copy was `async`. Replication was not broken. It did exactly what its settings promised.
 
-> **Wait, why this?** *"We had synchronous replication. Every commit waited for the standby. How did we lose data?"* — Subhash
+> **Wait, why this?** *"We had synchronous replication. Every commit waited for the standby. How did we lose data?"* — Rohan
 >
 > **Reasoning and trade-offs:** It was synchronous, but to the wrong place.
 >
@@ -375,11 +375,11 @@ $ git log -S 67108864 --format='%h %ad %s' deploy/ | tail -1
 4c1e9a0 Year 4 month 5  dr-drill: relax failover lag gate so promotion passes under load
 ```
 
-The delay seen at switch-over was at most 3.6 s × 4.7 MB/s ≈ 17 MB, well under the 64 MB limit. So every cluster was allowed to be promoted. The commit message (the note on the code change) is honest. Vimala points out that this is better than most.
+The delay seen at switch-over was at most 3.6 s × 4.7 MB/s ≈ 17 MB, well under the 64 MB limit. So every cluster was allowed to be promoted. The commit message (the note on the code change) is honest. Kavita points out that this is better than most.
 
 ### Red herring: "the card network is down"
 
-At 19:12 Ketan and half the room think the card network itself has failed, because declines jumped everywhere at once. But the network's status page is green. More important, the reason codes on the STIP messages say "issuer unavailable / timeout".
+At 19:12 Prakash and half the room think the card network itself has failed, because declines jumped everywhere at once. But the network's status page is green. More important, the reason codes on the STIP messages say "issuer unavailable / timeout".
 
 So the network was working and answering *for* Kosh, because Kosh was not answering. This idea is ruled out in four minutes.
 
@@ -432,7 +432,7 @@ The ledger's only copy outside the region was asynchronous. When Central India d
 | Kosh Core postings | 500 | 1,600 |
 | **Total** | **15,000** | **48,000 (₹31.7 crore; average ₹6,604)** |
 
-Two other things made it worse or riskier. Automatic rejoin would have destroyed the only copy of those journals. And no alert checked for "replied OK but journal missing". Jaya found it from a clearing file.
+Two other things made it worse or riskier. Automatic rejoin would have destroyed the only copy of those journals. And no alert checked for "replied OK but journal missing". Seema found it from a clearing file.
 
 ## 5 · The two-phase fix
 
@@ -461,7 +461,7 @@ kosh-epoch bump --cluster ledger-07 --reason inc-5102      # services now reject
 kosh-routing deny --cluster ledger-07-ci --role primary     # no traffic, ever, until rebuilt
 ```
 
-**Operation Three Seconds: the reconciliation saga.** Vimala's plan fits on the glass wall:
+**Operation Three Seconds: the reconciliation saga.** Kavita's plan fits on the glass wall:
 
 1. Fence the old main databases (done at 21:30).
 2. Copy out every journal saved after each cluster's split point.
@@ -477,7 +477,7 @@ kosh-routing deny --cluster ledger-07-ci --role primary     # no traffic, ever, 
 
 It took 31 hours. On the card side, the 428,000 stand-in advices were recorded as accept-only entries. After that, 3,870 cards were below zero, ₹1.9 crore in total, and went to debt collection.
 
-Vimala pins a printout of GitHub's 2018 incident report on the wall. A 43-second network cut led to a switch across the country. Some writes were left on the old side.
+Kavita pins a printout of GitHub's 2018 incident report on the wall. A 43-second network cut led to a switch across the country. Some writes were left on the old side.
 
 GitHub chose 24 hours of weaker service on purpose, to protect the data. "Seconds of lag," she says, "become a day of reconciliation. Every time."
 
@@ -506,7 +506,7 @@ So at least one confirmation always comes from outside the leader's region.
 - **Batching.** Writes are saved in groups: up to 8,000 postings, or whatever arrives in 2 ms. So the cost of copying is paid once per group. The idea comes from TigerBeetle (a ledger database), which batches up to 8,190 transfers.
 - **Built-in two-step holds** with time limits, like TigerBeetle's pending transfers. A card hold that nobody claims ends by itself and returns the amount.
 
-> **Wait, why this?** *"Five copies in a 2+2+1 shape is a lot of machines. Why not three copies, one per region?"* — Arvind
+> **Wait, why this?** *"Five copies in a 2+2+1 shape is a lot of machines. Why not three copies, one per region?"* — Vikram
 >
 > **Reasoning and trade-offs:** Three copies, one per region, also survive a region: lose one and 2 of 3 remain. Both shapes pay one network trip between regions per save. The difference shows on a bad day.
 >
@@ -581,7 +581,7 @@ Client apps use adaptive throttling (they slow themselves down when many request
 3. **Shadow reads.** 1% of balance reads are answered by v1 and also compared with v2, in the Scientist style. v1's answer is always the one returned. There were 0 mismatches in 14 days.
 4. **Cutover, one shard at a time.** Stop writes for 350 ms, do a final check, raise the epoch, send traffic to v2. v1 then stays as a **reverse shadow** (fed from v2) for 30 days. So going back is also just a change of traffic. 8 shards a night for 8 nights. The same idea is in [instant rollback with reverse replication](#db-cloud-migrations/h-step-7-instant-rollback-with-reverse-replication).
 
-Vimala insists on the lesson from TSB, a UK bank. It moved its core banking system in April 2018. This led to months of failures and, later, fines from both UK regulators ([FCA notice](https://www.fca.org.uk/news/press-releases/tsb-fined-48m-operational-resilience-failings)). "Rehearse it, shadow it, and keep a way back," she writes. "Or read about yourself."
+Kavita insists on the lesson from TSB, a UK bank. It moved its core banking system in April 2018. This led to months of failures and, later, fines from both UK regulators ([FCA notice](https://www.fca.org.uk/news/press-releases/tsb-fined-48m-operational-resilience-failings)). "Rehearse it, shadow it, and keep a way back," she writes. "Or read about yourself."
 
 ### The architecture after the fix
 
@@ -659,7 +659,7 @@ These questions cover writing in all regions, fraud and automatic switching.
 
 ### Q1. Why not active-active writes in all three regions?
 
-*Asked by Padma.*
+*Asked by Sunita.*
 
 **Reasoning and trade-offs:** Money needs **one order of events for each account**.
 
@@ -673,7 +673,7 @@ These questions cover writing in all regions, fraud and automatic switching.
 
 ### Q2. Isn't stand-in just approving fraud blind?
 
-*Asked by Ketan.*
+*Asked by Prakash.*
 
 **Reasoning and trade-offs:** The risk is limited; it is not blind.
 
@@ -689,7 +689,7 @@ Declining everything also has a price. Even with the network's STIP, 39% of card
 
 ### Q3. Why ban automatic DR promotion at all?
 
-*Asked by Mallika.*
+*Asked by Kiran.*
 
 **Reasoning and trade-offs:** The ban is only for switching to **asynchronous** copies. There, switching is a business decision about how much money to lose. A limit like "64 MB" hides that decision in a settings file.
 
@@ -699,7 +699,7 @@ With consensus, failover is automatic **and** safe. Only a copy that has every s
 
 ### Q4. Why a custom ledger engine instead of more PostgreSQL?
 
-*Asked by Subhash.*
+*Asked by Rohan.*
 
 **Reasoning and trade-offs:** v2 does one thing: it adds balanced journals to a copied log. Batching, holds and consensus are built in. So every save is a few kilobytes and one round of voting. That makes the time budget easy to predict.
 
@@ -713,9 +713,9 @@ The move finishes quietly. A question for the last chapter remains.
 
 **Year 4, month 12. Thursday, 16:40. Two weeks after the last shard cut over.**
 
-The migration finished on the eighth night. Nobody outside the war room noticed the 350 ms pause. The region-kill practice passed. Padma sent the regulator the reply log as proof, not a slide. Subhash's Why Book is at page 240, and Ketan has started writing questions in it too.
+The migration finished on the eighth night. Nobody outside the war room noticed the 350 ms pause. The region-kill practice passed. Sunita sent the regulator the reply log as proof, not a slide. Rohan's Why Book is at page 240, and Prakash has started writing questions in it too.
 
-Mallika is cleaning up her wall of strange alerts. She removes `WAL_SHIP_SKEW`, because nothing sends WAL between regions any more. Then a screen from the shared services team catches her eye:
+Kiran is cleaning up her wall of strange alerts. She removes `WAL_SHIP_SKEW`, because nothing sends WAL between regions any more. Then a screen from the shared services team catches her eye:
 
 ```plaintext
 eod-scheduler · lease holder: Central India · lease TTL 30 s
@@ -725,16 +725,16 @@ jobs started per business date: interest-accrual ×1 (expected ×1)
 
 A 34-second pause, but the lease (a time-limited right to run the job) lasts only 30 seconds. She opens a ticket, marks it P3 (low priority) and writes "next quarter" as the due date. After all, it is only the end-of-day batch job.
 
-Padma calls the leadership team into the glass room and taps the *tijori* twice.
+Sunita calls the leadership team into the glass room and taps the *tijori* twice.
 
 "Two things," she says.
 
 - "The regulator's inspectors will **watch a live region failover practice** on the 1st. They want it at midnight, while the business date changes, with real traffic.
 - And the board has approved three Gulf partner banks on Kosh Core."
 
-Arvind starts to say "It's one game day" (one practice), sees Jaya looking at him, and stops.
+Vikram starts to say "It's one game day" (one practice), sees Seema looking at him, and stops.
 
-Vimala is already drawing a timeline on the glass wall. At 00:00 she writes **EOD** (end of day) and circles it twice.
+Kavita is already drawing a timeline on the glass wall. At 00:00 she writes **EOD** (end of day) and circles it twice.
 
 **→ Next: [Chapter 6 · The books close](#sc-s5-c6)**
 

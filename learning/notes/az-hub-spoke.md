@@ -58,7 +58,7 @@ This chapter is the *how*. The *why*, meaning the governance and cost reasons fo
 
 This section shows several network failures in one week. Each one comes from a wrong idea about how Azure networking works.
 
-AetherCorp got through month 1. After the deleted resource group in [Chapter 2](#az-governance-policy), Ishwar Batra's platform team now has a management-group tree and a Connectivity subscription. So far that subscription is empty.
+AetherCorp got through month 1. After the deleted resource group in [Chapter 2](#az-governance-policy), Manoj's platform team now has a management-group tree and a Connectivity subscription. So far that subscription is empty.
 
 The workloads are still in VNets that teams created in the early months with no rules. Whoever needed a VNet made one, with whatever the portal suggested.
 
@@ -66,14 +66,14 @@ In month 2, the network problems from that time appear.
 
 ### Tuesday, 02:10: the VPN that dropped during the backup window
 
-Payal Bakshi's pager rings at 02:10. The alert says "Leeds backup copy: no progress for 15 minutes". Half awake, she opens the monitoring dashboard on her phone. The graph looks like a saw: tunnel up, tunnel down, tunnel up.
+Kiran's pager rings at 02:10. The alert says "Leeds backup copy: no progress for 15 minutes". Half awake, she opens the monitoring dashboard on her phone. The graph looks like a saw: tunnel up, tunnel down, tunnel up.
 
 A nightly job copies the Leeds file-server backups into an Azure storage account. It has stopped. So has everything else that goes through the Site-to-Site VPN (an encrypted tunnel over the internet):
 
 - warehouse scanners in Leeds cannot reach the shipment-tracking API in Azure;
 - the nightly EDI feeds (business data files) to two retail customers are waiting in a queue.
 
-Madhuri Sule, the network engineer, logs in from home. The VPN gateway's tunnel keeps dropping: up for four minutes, down for two. The gateway is a single instance of the cheapest tier.
+Ritu, the network engineer, logs in from home. The VPN gateway's tunnel keeps dropping: up for four minutes, down for two. The gateway is a single instance of the cheapest tier.
 
 Someone chose it in week 1 because it was the cheapest option on the page. The backup job sends as much data as it can into one tunnel. The gateway is full.
 
@@ -89,7 +89,7 @@ The subnet is a `/27`. A developer chose it in week 2. They thought 32 addresses
 
 - the scale set;
 - a load balancer front end;
-- two private endpoints that Lalit Moorthy added for a test;
+- two private endpoints that Rahul added for a test;
 - the extra instances that a rolling upgrade needs.
 
 Changing the size of a subnet that has resources in it is hard at best. Often it is impossible without moving them. The VNet around it is the original `10.0.0.0/16` where everything was built. It is 94% used by small, scattered subnets. There is no large free block to grow into.
@@ -100,11 +100,11 @@ Teams that found no space in the main VNet started creating their own. On Thursd
 
 Both are peered to a small "shared" VNet that holds two domain controllers. The developer's diagram shows three boxes joined by lines, and they think of the lines as wires.
 
-Madhuri reads the ticket twice. Then she draws it again, with lines only where peerings really exist. There is no peering between analytics and WareFlow. **VNet peering is not transitive.** Nothing in the shared VNet forwards packets, so the packets have nowhere to go.
+Ritu reads the ticket twice. Then she draws it again, with lines only where peerings really exist. There is no peering between analytics and WareFlow. **VNet peering is not transitive.** Nothing in the shared VNet forwards packets, so the packets have nowhere to go.
 
 ### Friday, 09:40: the overlap with Leeds
 
-The Friday problem is the worst, because no patch can fix it. Akhil Dhar, the security architect, wants the Leeds SIEM collectors (security log servers) to pull logs from Azure VMs. Madhuri adds the route, and half the Leeds finance team loses access to the ERP system.
+The Friday problem is the worst, because no patch can fix it. Sanjay, the security architect, wants the Leeds SIEM collectors (security log servers) to pull logs from Azure VMs. Ritu adds the route, and half the Leeds finance team loses access to the ERP system.
 
 Six years ago the portal suggested `10.0.0.0/16` for the first VNet, and nobody changed it. Leeds mostly uses `172.16.0.0/16`. "Mostly" is the problem.
 
@@ -137,7 +137,7 @@ flowchart LR
 
 ### What you write on the whiteboard
 
-You are AetherCorp's new principal Azure architect. Jitendra Kaul, the CIO, asks you for one page by Monday. You write four lines:
+You are AetherCorp's new principal Azure architect. Sandeep, the CIO, asks you for one page by Monday. You write four lines:
 
 1. **We have no IP plan.** People guessed the size of every VNet, and two subnets in the main VNet clash with Leeds. The fix is new VNets and migrations, not edits.
 2. **We have no hub.** Shared services sit in a VNet that cannot forward traffic. So "peered to shared" does nothing for spoke-to-spoke traffic, inspection or hybrid routing.
@@ -146,7 +146,7 @@ You are AetherCorp's new principal Azure architect. Jitendra Kaul, the CIO, asks
 
 The rest of this chapter turns these four lines into a design and the code that builds it.
 
-> **Mini-challenge:** Jitendra asks which of the four problems you can fix with settings this week, and which need a rebuild. Sort them.
+> **Mini-challenge:** Sandeep asks which of the four problems you can fix with settings this week, and which need a rebuild. Sort them.
 
 <details><summary>Answer</summary>
 
@@ -243,7 +243,7 @@ Rolling upgrades need spare capacity. Size for the busiest time, not the normal 
 
 **Rule 4: never overlap with anything you might ever route to.** That includes Leeds, the sales offices, partner networks over VPN, other clouds and every future Azure region.
 
-Madhuri and you build the plan as a tree. That is all IPAM really is:
+Ritu and you build the plan as a tree. That is all IPAM really is:
 
 ```mermaid
 erDiagram
@@ -285,7 +285,7 @@ The real allocation:
 
 > **AZ-305 exam tip:** A question may mention "future connectivity to on-premises" and an existing on-premises range. The right answer always includes address space that does not overlap. Peering and gateways need this. Peering has no NAT (address translation).
 
-**A worked example: sizing the RoutePlan prod spoke.** The plan gives RoutePlan prod `10.110.0.0/20`, which is 4,096 addresses. Madhuri lays it out for the busiest time, not for today:
+**A worked example: sizing the RoutePlan prod spoke.** The plan gives RoutePlan prod `10.110.0.0/20`, which is 4,096 addresses. Ritu lays it out for the busiest time, not for today:
 
 | Subnet | CIDR | Usable | What it holds at peak |
 |---|---|---|---|
@@ -359,7 +359,7 @@ flowchart TB
   BAS -.-> S1
 ```
 
-> **Aha!** The hub is a boundary for *governance* as well as for the network. The gateways and firewall are in a separate subscription that Madhuri's team owns. So a workload team with Owner on its spoke still cannot change how traffic leaves the company. This is the [landing-zone design from Chapter 1](#az-hierarchy-alz) doing network work.
+> **Aha!** The hub is a boundary for *governance* as well as for the network. The gateways and firewall are in a separate subscription that Ritu's team owns. So a workload team with Owner on its spoke still cannot change how traffic leaves the company. This is the [landing-zone design from Chapter 1](#az-hierarchy-alz) doing network work.
 
 **A worked example: twelve spokes.** AetherCorp plans twelve spokes in UK South by month 6.
 
@@ -368,7 +368,7 @@ flowchart TB
 | Full mesh (every spoke peered to every other) | 12 × 11 / 2 = 66 peerings, each with its own rules | Nothing inspects the traffic |
 | Hub-and-spoke | 12 peerings (24 peering resources, one per side) | One firewall policy, one place to look in an incident, one team that can change it |
 
-> **Boundary check:** every workload depends on the hub. Its firewall speed, gateway capacity and change process now sit in front of everything. If Madhuri's team takes two weeks to approve a firewall rule, teams will try to go around the hub. Make firewall rules a pull request with a fast review, not a ticket.
+> **Boundary check:** every workload depends on the hub. Its firewall speed, gateway capacity and change process now sit in front of everything. If Ritu's team takes two weeks to approve a firewall rule, teams will try to go around the hub. Make firewall rules a pull request with a fast review, not a ticket.
 
 **Edge cases and exceptions:**
 
@@ -423,7 +423,7 @@ Peering settings matter more than people expect. Each half has flags:
 - **One half connected and the other missing** shows `Initiated` on one side, and nothing works. Always check that both halves report `Connected`.
 - **"Allow forwarded traffic" off on the spoke side** is the classic half-working hub. Spoke to hub works. But anything that the firewall forwards from another spoke or from Leeds is dropped.
 
-> **Watch out!** Peering is charged per GB in each direction. Peering across regions ("global") costs more than inside one region. Transfer between availability zones became free in May 2024, but traffic between regions and out to the internet still costs money. Services in two regions that talk a lot over global peering were one cause of Sunanda Ghai's £180K surprise in [Chapter 8](#az-cost). Check current pricing before you design for large traffic between regions. The Enterprise Architecture track's [architectural cost levers](#ea-finops/h-the-architectural-cost-levers) explains data transfer as a cost you control by design.
+> **Watch out!** Peering is charged per GB in each direction. Peering across regions ("global") costs more than inside one region. Transfer between availability zones became free in May 2024, but traffic between regions and out to the internet still costs money. Services in two regions that talk a lot over global peering were one cause of Seema's £180K surprise in [Chapter 8](#az-cost). Check current pricing before you design for large traffic between regions. The Enterprise Architecture track's [architectural cost levers](#ea-finops/h-the-architectural-cost-levers) explains data transfer as a cost you control by design.
 
 ### How a packet really flows: system routes, UDRs and effective routes
 
@@ -507,7 +507,7 @@ Point it at the firewall. Usually NSGs are a better tool for this. They come lat
 - **New on-premises ranges appear silently.** If Leeds starts to advertise `192.168.50.0/24`, spokes with propagation off will not learn it. `0.0.0.0/0` sends it to the firewall, which is what you want. Spokes with propagation on would skip the firewall for it.
 - **Asymmetry hides in the return path.** Each time you add a spoke, the `GatewaySubnet` route table needs its range too. Generate that table from the IP plan.
 
-> **Mini-challenge:** Akhil says: "Our policy says all traffic leaving a spoke is inspected." Using the worked example above, give one flow that proves him wrong. Also give the one-line fix if he really wants it.
+> **Mini-challenge:** Sanjay says: "Our policy says all traffic leaving a spoke is inspected." Using the worked example above, give one flow that proves him wrong. Also give the one-line fix if he really wants it.
 
 <details><summary>Answer</summary>
 
@@ -533,7 +533,7 @@ Azure Firewall is a managed, stateful firewall. It runs as a group of instances,
 - a public IP for outbound traffic;
 - a **Firewall Policy**.
 
-It gives you one private IP that UDRs point to. The policy is a separate resource. So one policy (or a parent policy with child policies) can manage every hub in every region. That is how Madhuri keeps UK South and UK West the same.
+It gives you one private IP that UDRs point to. The policy is a separate resource. So one policy (or a parent policy with child policies) can manage every hub in every region. That is how Ritu keeps UK South and UK West the same.
 
 Rules are checked in a fixed order:
 
@@ -565,7 +565,7 @@ These speed numbers are Microsoft's published guidance. They can drop when you t
 
 AetherCorp's decision:
 
-- **Premium in the production hubs**, because Akhil's regulated retail customers require IDPS and outbound URL filtering;
+- **Premium in the production hubs**, because Sanjay's regulated retail customers require IDPS and outbound URL filtering;
 - **Standard in the non-production hub**.
 
 IDPS starts in alert mode for two weeks. When the false alarms are tuned out, it changes to alert-and-deny.
@@ -721,7 +721,7 @@ Flow logging (recording traffic) belongs here too. Microsoft is moving from NSG 
 
 ### Hybrid connectivity: Site-to-Site VPN vs ExpressRoute
 
-Auditors will ask Jitendra about this part, so you explain it to him with roads:
+Auditors will ask Sandeep about this part, so you explain it to him with roads:
 
 - A **Site-to-Site VPN** is an armoured van on the public motorway. It is encrypted, cheap and available anywhere. But it is stuck in the same traffic as everyone else.
 - **ExpressRoute** is a private road from your depot to Microsoft's. It is a dedicated circuit through a network provider, with steady delay and a contract SLA. It never touches the public internet.
@@ -758,7 +758,7 @@ Levels of protection, from weakest to strongest:
 
 For critical workloads, Microsoft advises circuits in more than one peering location. Check the current ExpressRoute resiliency docs for the exact advice and the SLA for each design.
 
-**A worked example: what Leeds actually needs.** The nightly backups move a few terabytes (illustrative). The warehouse scanners and EDI feeds are small but must not stop. Akhil's retail customers want "not over the public internet" in the contract. Each fact points somewhere:
+**A worked example: what Leeds actually needs.** The nightly backups move a few terabytes (illustrative). The warehouse scanners and EDI feeds are small but must not stop. Sanjay's retail customers want "not over the public internet" in the contract. Each fact points somewhere:
 
 - data size and delay point to ExpressRoute;
 - the contract words rule out VPN as the main link;
@@ -806,14 +806,14 @@ sequenceDiagram
 
 In real life, two things decide success:
 
-1. **The backup must be able to carry the critical traffic.** Say the VPN carries 1 Gbps and the backup job alone sends more. Then Tuesday's outage returns the first time the circuit drops. Now Payal's backup copies have a speed limit and run off-peak. QoS (traffic priority) on the Leeds edge puts user and EDI traffic above bulk copies.
-2. **Test the failover.** AetherCorp runs a drill (practice test) every quarter. Madhuri turns off the ExpressRoute BGP session on the Leeds side, and the team measures how long traffic takes to recover. A backup path that has never carried traffic is only a hope.
+1. **The backup must be able to carry the critical traffic.** Say the VPN carries 1 Gbps and the backup job alone sends more. Then Tuesday's outage returns the first time the circuit drops. Now Kiran's backup copies have a speed limit and run off-peak. QoS (traffic priority) on the Leeds edge puts user and EDI traffic above bulk copies.
+2. **Test the failover.** AetherCorp runs a drill (practice test) every quarter. Ritu turns off the ExpressRoute BGP session on the Leeds side, and the team measures how long traffic takes to recover. A backup path that has never carried traffic is only a hope.
 
 **A worked example: the first drill, month 5** (timings illustrative).
 
 | Time | What happens |
 |---|---|
-| 14:00 | Madhuri turns off the ExpressRoute BGP session from Leeds. Azure removes the routes after the hold timer (waiting time) ends, or within seconds if BFD (fast failure detection) is on for both sides |
+| 14:00 | Ritu turns off the ExpressRoute BGP session from Leeds. Azure removes the routes after the hold timer (waiting time) ends, or within seconds if BFD (fast failure detection) is on for both sides |
 | Next | Traffic moves to the VPN. The EDI feeds recover in under a minute. The backup copy slows to the limited speed, as planned |
 | 14:20 | The session returns and traffic moves back |
 
@@ -821,7 +821,7 @@ The finding: one warehouse scanner app kept its old connections open and needed 
 
 > **Boundary check:** the VPN backup covers a failed circuit or peering location. It does nothing if the Leeds edge itself fails. It carries only as much as the VPN gateway's speed allows. Write down which traffic may use the backup and which must wait.
 
-> **Mini-challenge:** After the ExpressRoute circuit goes live, Madhuri sees that traffic from Azure to Leeds uses ExpressRoute. But replies from Leeds come back over the VPN. Nothing is down, but the firewall logs show dropped sessions. What is wrong, and which side do you fix?
+> **Mini-challenge:** After the ExpressRoute circuit goes live, Ritu sees that traffic from Azure to Leeds uses ExpressRoute. But replies from Leeds come back over the VPN. Nothing is down, but the firewall logs show dropped sessions. What is wrong, and which side do you fix?
 
 <details><summary>Answer</summary>
 
@@ -997,11 +997,11 @@ Use **Virtual WAN** when:
 | A new EU sales office of six people needs to reach the ERP | An active-active Site-to-Site VPN to the West Europe hub, not ExpressRoute |
 | A team building a public marketing site with no back end in Azure asks to "join the hub" | It does not need to. It gets an Online subscription with no peering at all |
 
-> **Mini-challenge:** Sunanda asks why the non-production hub runs Firewall Standard but the production hubs run Premium, "since it's the same rules". What do you tell her, and what would make you change the non-production choice?
+> **Mini-challenge:** Seema asks why the non-production hub runs Firewall Standard but the production hubs run Premium, "since it's the same rules". What do you tell her, and what would make you change the non-production choice?
 
 <details><summary>Answer</summary>
 
-The routing and filtering rules are the same. But Premium adds TLS inspection, signature IDPS and URL filtering. Akhil's regulated customers require these for production traffic only.
+The routing and filtering rules are the same. But Premium adds TLS inspection, signature IDPS and URL filtering. Sanjay's regulated customers require these for production traffic only.
 
 Non-production has no customer data, so the extra cost gives nothing. You would change it if non-production started to hold real customer data. Or if you needed to test IDPS tuning before moving rules to production.
 
@@ -1299,7 +1299,7 @@ resource toHub 'Microsoft.Network/virtualNetworks/virtualNetworkPeerings@2024-05
 - **`cidrSubnet` calculates from a position number. It does not allocate.** If you change the size or position of one subnet in the hub module, a later subnet can move. That means delete and recreate. Keep the hub's subnet layout fixed after deployment, and add new subnets at the end.
 - **Two pipelines deploying the two peering halves** can clash. If the spoke pipeline runs before the platform pipeline creates the hub half, the peering stays `Initiated`. Make the spoke deployment wait for the hub half, or start it.
 
-> **Mini-challenge:** the `siem-syslog` rule in the hub module allows only `10.110.0.0/20`, RoutePlan prod. WareFlow prod now needs to send syslog (system logs) to Leeds too. Lalit opens a pull request that adds `10.111.0.0/20` to the rule by hand. What is the better long-term fix?
+> **Mini-challenge:** the `siem-syslog` rule in the hub module allows only `10.110.0.0/20`, RoutePlan prod. WareFlow prod now needs to send syslog (system logs) to Leeds too. Rahul opens a pull request that adds `10.111.0.0/20` to the rule by hand. What is the better long-term fix?
 
 <details><summary>Answer</summary>
 
@@ -1546,7 +1546,7 @@ These stories show network mistakes. Check the real routes and address ranges, n
 
 > **War story:** *AetherCorp's backup that took down the EDI feed.* Back to Tuesday 02:10. The review after the incident found three causes. The VPN gateway was single-instance and too small. The backup job had no speed limit. And nobody had ever tested what happens when the tunnel is full.
 >
-> The fix was not only ExpressRoute. It was also a speed limit, QoS on the Leeds edge, an active-active VPN kept as backup and a quarterly failover drill. Payal added "network path full" to the backup runbook. The incident became the first DR drill scenario in [Chapter 7](#az-bcdr).
+> The fix was not only ExpressRoute. It was also a speed limit, QoS on the Leeds edge, an active-active VPN kept as backup and a quarterly failover drill. Kiran added "network path full" to the backup runbook. The incident became the first DR drill scenario in [Chapter 7](#az-bcdr).
 
 ## Interview corner
 
@@ -1639,7 +1639,7 @@ Check whether Leeds also prefers ExpressRoute and fails over the same way. If Le
 - **You must now set outbound traffic yourself.** Default outbound access was retired on 31 March 2026, and new subnets are private. Use the firewall and NAT Gateway, and watch SNAT ports.
 - **ExpressRoute plus a VPN backup is the practical starting point for hybrid.** Make both sides prefer the same path, size the backup and test it.
 - **Move to Virtual WAN because of your triggers, not fashion.** Know the routing intent rules before you switch.
-- **Next:** the network now routes correctly. But in month 3, Lalit's private endpoint shows that DNS does not follow routing. That is [Chapter 4](#az-private-endpoints-dns).
+- **Next:** the network now routes correctly. But in month 3, Rahul's private endpoint shows that DNS does not follow routing. That is [Chapter 4](#az-private-endpoints-dns).
 
 ## Sources
 

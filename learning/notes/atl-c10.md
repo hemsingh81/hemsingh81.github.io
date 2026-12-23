@@ -80,17 +80,17 @@ You'll meet these words in every talk about large systems.
 
 **Friday, 19 February, 16:30. Naksha House, above the bicycle shop.**
 
-Harishchandra Bhosale comes up the stairs with a box under each arm. He's head of platform at Tring Pay, and he likes things in pairs. He has two phones, two pens and two pairs of glasses. One pair is on his nose and one on his forehead.
+David comes up the stairs with a box under each arm. He's head of platform at Tring Pay, and he likes things in pairs. He has two phones, two pens and two pairs of glasses. One pair is on his nose and one on his forehead.
 
 "I don't need help," he says kindly. "I need a certificate. My platform can't fail."
 
 From below, through the floor, comes a cheerful voice: *"Payment received! Sixty rupees!"*
 
-Harishchandra smiles like a father at a school play.
+David smiles like a father at a school play.
 
 The box is a small speaker with a SIM card. When a customer pays by phone, the money goes from bank to bank. The bank tells Tring Pay, and Tring Pay tells the box. The shopkeeper doesn't need to look at a screen. His hands can stay in the flour.
 
-"What happens if a server dies?" asks Tukaram.
+"What happens if a server dies?" asks Suresh.
 
 "I need 12. I have 24."
 
@@ -102,15 +102,15 @@ The box is a small speaker with a SIM card. When a customer pays by phone, the m
 
 "Then we switch to Hyderabad. It's a full copy, always up to date." He puts both boxes on the table. "I have two of everything. Even the settings go to Hyderabad in four seconds."
 
-Gargi looks up. "And what do you have *one* of?"
+Sunita looks up. "And what do you have *one* of?"
 
-Harishchandra opens his mouth, and closes it again.
+David opens his mouth, and closes it again.
 
 Then he remembers why his other bag is wet. He takes out a toy: a boat made from an ice-cube tray, with a paper flag. Twelve little rooms for twelve pieces of ice.
 
 "My granddaughter's school project," he says. "*Which ship is safest?* In the bath she made a hole in it with a compass. It still floats! She got a star." He turns it in his hands. "I don't know why I brought it. It was in the bag."
 
-Gargi asks if she may borrow it.
+Sunita asks if she may borrow it.
 
 The numbers of the platform look impressive.
 
@@ -124,7 +124,7 @@ The numbers of the platform look impressive.
 | Databases, queues, settings services | One logical system of each, every one with copies |
 | Promise to the shops | 99.95% a month, so at most 21.6 minutes of silence |
 
-Maitreyi turns the promise into tests.
+Shweta turns the promise into tests.
 
 | When... | the system must... | measured by... |
 |---|---|---|
@@ -132,15 +132,15 @@ Maitreyi turns the promise into tests.
 | one server or one zone dies | go on without help | no shop is silent for more than 30 seconds |
 | any single change or fault goes wrong | keep it small | at most 1 shop in 10 is silent |
 
-"The third line is new," says Harishchandra. "I've never measured that."
+"The third line is new," says David. "I've never measured that."
 
-"What would you guess?" asks Maitreyi.
+"What would you guess?" asks Shweta.
 
 "I'd guess..." He stops, because something is missing.
 
 It's 17:12. It's the busiest time in the shop below. For the last hour, the floor has said "payment received" every two minutes. Now it's quiet. Then they hear the bicycle mechanic: "Brother, did you pay? The box says nothing."
 
-Harishchandra's left phone rings. Then the right one.
+David's left phone rings. Then the right one.
 
 **Your guess.** All 800,000 boxes went silent within 20 seconds, in every state. What kind of cause can do that?
 
@@ -250,7 +250,7 @@ Many patterns are relatives of this one. The names are often mixed up.
 
 ### Why it looked right
 
-Harishchandra's platform was built with care. Each decision had a good reason.
+David's platform was built with care. Each decision had a good reason.
 
 - **Two of each server.** Each box keeps a second line open, to a server in another zone. Machines break every week. In three years, no shop ever noticed.
 - **One settings service for all.** A shop chain could change its voice message once, and all its shops had it in 20 seconds. The chains loved it.
@@ -279,27 +279,27 @@ The money was never in danger. It went from bank to bank as always. Only the voi
 
 ### The war room
 
-Harishchandra has a phone on each ear. The others look at his laptop.
+David has a phone on each ear. The others look at his laptop.
 
 ```plaintext
 #silence                                                     Friday
 
-harishchandra.b  17:22  24 of 24 down. I have two of each! TWO!
-tukaram.shinde   17:23  what do the servers do before they die?
-harishchandra.b  17:23  start. load settings. memory fills. gone. 6 seconds
-nachiket.p       17:24  the mobile operator has a fault in Pune since 17:05!
-lopamudra.basu   17:25  the boxes use two operators. are both silent?
-harishchandra.b  17:26  both. in all states
-nachiket.p       17:26  then it isn't Pune
-harishchandra.b  17:28  hyderabad is down too. how? it was asleep!
-dhananjay.rao    17:28  it woke up and read something
-maitreyi.joshi   17:29  what was the last change before 17:12:20?
-harishchandra.b  17:31  settings 88121. a birthday text for sweet shops
-gargi.v          17:32  how many shops need that text?
-harishchandra.b  17:32  1,140
-gargi.v          17:32  and how many servers read it?
-harishchandra.b  17:33  all of them. every server reads every file
-tukaram.shinde   17:33  so. three options
+david            17:22  24 of 24 down. I have two of each! TWO!
+suresh           17:23  what do the servers do before they die?
+david            17:23  start. load settings. memory fills. gone. 6 seconds
+rohan            17:24  the mobile operator has a fault in Pune since 17:05!
+nisha            17:25  the boxes use two operators. are both silent?
+david            17:26  both. in all states
+rohan            17:26  then it isn't Pune
+david            17:28  hyderabad is down too. how? it was asleep!
+manoj            17:28  it woke up and read something
+shweta           17:29  what was the last change before 17:12:20?
+david            17:31  settings 88121. a birthday text for sweet shops
+sunita           17:32  how many shops need that text?
+david            17:32  1,140
+sunita           17:32  and how many servers read it?
+david            17:33  all of them. every server reads every file
+suresh           17:33  so. three options
 ```
 
 ### You decide
@@ -324,7 +324,7 @@ Choose first, then open the box.
 
 ## 4 · Finding the cause
 
-By eight in the evening, the box below is cheerful again. Harishchandra stays. He has taken off both pairs of glasses.
+By eight in the evening, the box below is cheerful again. David stays. He has taken off both pairs of glasses.
 
 ### Step 1 · Put the deaths in order
 
@@ -343,7 +343,7 @@ Each one dies six seconds after it reads the file. It's always the same file, an
 
 ### Step 2 · Read the small file
 
-The file is seven lines long. Lopamudra reads it twice, and then she laughs quietly.
+The file is seven lines long. Nisha reads it twice, and then she laughs quietly.
 
 ```yaml
 chain: meethi-mahal
@@ -357,13 +357,13 @@ texts:
 
 The author wanted to say: take the old text, and add something. So he put `{received}` into the text called `received`. The server fills it in, finds `{received}` again, fills it in again, and never stops. The text grows until the memory is full.
 
-"It's a very friendly bug," says Lopamudra. "It says thank you for ever."
+"It's a very friendly bug," says Nisha. "It says thank you for ever."
 
 The person who wrote it did nothing strange. The form allowed it, and the preview showed only the first 40 letters.
 
 ### Step 3 · Ask what each safety measure covers
 
-Harishchandra makes a table with two columns. He's quiet while he fills it in.
+David makes a table with two columns. He's quiet while he fills it in.
 
 | Safety measure | What it's good for | Did it help on Friday? |
 |---|---|---|
@@ -377,7 +377,7 @@ Harishchandra makes a table with two columns. He's quiet while he fills it in.
 
 ### Step 4 · Colour in the shared parts
 
-Gargi puts the drawing of the platform on the table. She gives everyone a pencil. "Colour each part that can make *all* shops silent, if it does something wrong."
+Sunita puts the drawing of the platform on the table. She gives everyone a pencil. "Colour each part that can make *all* shops silent, if it does something wrong."
 
 After five minutes, nearly the whole page is grey. These are the parts, with the share of shops that each one can stop.
 
@@ -405,7 +405,7 @@ xychart-beta
 
 ### Red herring: "The mobile network in Pune"
 
-Nachiket had a strong clue. The operator's own page reported a fault in Pune at 17:05, seven minutes before the silence. The boxes need the mobile network. The time fits, and so does the picture of thousands of boxes that all drop off together.
+Rohan had a strong clue. The operator's own page reported a fault in Pune at 17:05, seven minutes before the silence. The boxes need the mobile network. The time fits, and so does the picture of thousands of boxes that all drop off together.
 
 He checks it properly on Saturday. About 9,000 boxes are in the area of that fault. A second SIM operator took them over within a minute, as planned. And at 17:12, boxes went silent in Kochi and Guwahati too, on both networks, in the same 20 seconds.
 
@@ -438,7 +438,7 @@ Friday evening and the next two weeks. None of these steps builds a wall yet, bu
 | Hyderabad gets settings one hour later than Mumbai | After a switch, one hour of small changes is missing |
 | After a fault, each box waits a random time before it calls, and longer after each failed try | A single shop may wait some minutes more than its neighbour |
 
-The silent time had eaten more than two months of the promise: 47 minutes against 21.6 a month. Harishchandra writes to all chains himself. He signs once.
+The silent time had eaten more than two months of the promise: 47 minutes against 21.6 a month. David writes to all chains himself. He signs once.
 
 ### Phase B · Change the shape
 
@@ -446,7 +446,7 @@ The work takes seven months. That's not slow. Slack needed about a year and a ha
 
 **1. Choose the key by asking what breaks together.**
 
-Nachiket's first idea is to spread shops by shop number. It gives twelve beautiful, even cells. Then Lopamudra takes out her name tags.
+Rohan's first idea is to spread shops by shop number. It gives twelve beautiful, even cells. Then Nisha takes out her name tags.
 
 "Who owns this settings file?" she asks.
 
@@ -454,7 +454,7 @@ Nachiket's first idea is to spread shops by shop number. It gives twelve beautif
 
 "And where are its 1,140 shops, in your plan?"
 
-"Spread evenly over..." Nachiket puts his pencil down. "Over all twelve cells. So the birthday file goes into every room again."
+"Spread evenly over..." Rohan puts his pencil down. "Over all twelve cells. So the birthday file goes into every room again."
 
 So the key is the **group**: the chain for shops with a chain, and the shop itself for all others. What shares a file shares a cell.
 
@@ -525,7 +525,7 @@ Not every region offers three zones, so check the current docs before you copy t
 
 **4. Let changes walk, not run.**
 
-Each release, certificate and general setting now goes in waves. Wave 0 is a small cell with 200 boxes in staff canteens and one box at Harishchandra's home.
+Each release, certificate and general setting now goes in waves. Wave 0 is a small cell with 200 boxes in staff canteens and one box at David's home.
 
 ```yaml
 # waves.yaml            owner: platform team
@@ -581,15 +581,15 @@ def load_settings(fetch, check, last_good):
 
 Six cells run in each region, and both regions work: active-active. If one region is dark, its 400,000 shops need a new home. The other six cells have room for only 6 × 80,000 − 400,000 = 80,000 more.
 
-Dhananjay writes two prices on the board. Full double room costs 60% more, every day of the year. The other idea is a **simple mode**: the boxes only say the amount, without chain texts, reports and refunds. In a test, a cell in simple mode carries 140,000 shops. 6 × 140,000 = 840,000, so everybody fits.
+Manoj writes two prices on the board. Full double room costs 60% more, every day of the year. The other idea is a **simple mode**: the boxes only say the amount, without chain texts, reports and refunds. In a test, a cell in simple mode carries 140,000 shops. 6 × 140,000 = 840,000, so everybody fits.
 
-Harishchandra chooses simple mode. "In that hour, nobody wants a birthday text," he says.
+David chooses simple mode. "In that hour, nobody wants a birthday text," he says.
 
 What must the new home know? Only the shop, its language and its volume. That small list is copied to the other region every night. The amount comes with each payment. Reports and refunds need the dark cell's database, so they wait.
 
-There's one honest gap. Until the boxes have moved, half of all shops are silent for some minutes. That breaks Maitreyi's third test. Harishchandra writes it down as an exception and signs it.
+There's one honest gap. Until the boxes have moved, half of all shops are silent for some minutes. That breaks Shweta's third test. David writes it down as an exception and signs it.
 
-> **Wait, why this?** Nachiket asks: *"Why twelve cells? With a hundred cells, one fault reaches only one percent!"*
+> **Wait, why this?** Rohan asks: *"Why twelve cells? With a hundred cells, one fault reaches only one percent!"*
 >
 > **Reasons:**
 > - Each cell has a minimum size: three servers for three zones, two database copies, one queue. A hundred cells would need 300 servers for the work of 12.
@@ -705,31 +705,31 @@ Watch the calendar. If all districts have the same last day, all cells are full 
 
 **Friday, 24 September, 18:00. Naksha House.**
 
-Harishchandra has come with only one pair of glasses. He puts the ice-cube boat into a bucket of water on the balcony. The whole team stands around it, and so does the bicycle mechanic, with a very small drill.
+David has come with only one pair of glasses. He puts the ice-cube boat into a bucket of water on the balcony. The whole team stands around it, and so does the bicycle mechanic, with a very small drill.
 
-"Room seven, please," says Harishchandra.
+"Room seven, please," says David.
 
 The mechanic makes a clean hole. Water comes in. Room seven fills up, and the boat leans to one side, like somebody who is thinking. The paper flag shakes. It floats.
 
 *"Payment received! Twenty rupees!"* calls the box from below.
 
-"Your old ship was a steel bathtub," says Tukaram. "Very strong. Two bathtubs, even, one inside the other. And one plug."
+"Your old ship was a steel bathtub," says Suresh. "Very strong. Two bathtubs, even, one inside the other. And one plug."
 
-"So should everybody build cells?" asks Nachiket. He looks at the jar. He looks at the rupee in his hand. He takes a deep breath. "It depends on what silence for *everybody* costs in a year. If it's more than the walls cost, build walls. If not, release in small steps and keep the last good settings."
+"So should everybody build cells?" asks Rohan. He looks at the jar. He looks at the rupee in his hand. He takes a deep breath. "It depends on what silence for *everybody* costs in a year. If it's more than the walls cost, build walls. If not, release in small steps and keep the last good settings."
 
-Nobody moves. Then Gargi holds out her hand, and Nachiket gives her the rupee. She puts it back into *his* pocket.
+Nobody moves. Then Sunita holds out her hand, and Rohan gives her the rupee. She puts it back into *his* pocket.
 
 He writes the page himself:
 
 > **Cells.** For very many users who must not all fail together. Whole small systems, a thin router, a tested size, changes in waves. Costs: a third more money, twelve of everything, no easy question over all. Before you draw the walls, ask what breaks together. *A copy repeats the mistake. A wall keeps it in one room.*
 
-Then the phone rings. A woman speaks so quickly that Gargi has to put her on the loudspeaker.
+Then the phone rings. A woman speaks so quickly that Sunita has to put her on the loudspeaker.
 
-"Your walls sound lovely," says Kadambari Kulkarni. "But my customers pay twelve rupees a month for each teacher. I can't give everyone a room! They all live in one house, with one water tank. And on the last day of the month, somebody upstairs takes a very, very long bath."
+"Your walls sound lovely," says Jennifer. "But my customers pay twelve rupees a month for each teacher. I can't give everyone a room! They all live in one house, with one water tank. And on the last day of the month, somebody upstairs takes a very, very long bath."
 
-"When's the last day of the month?" asks Gargi.
+"When's the last day of the month?" asks Sunita.
 
-"Thursday," says Kadambari.
+"Thursday," says Jennifer.
 
 **→ Next: [Chapter 11 · The noisy neighbour upstairs](#atl-c11)**
 

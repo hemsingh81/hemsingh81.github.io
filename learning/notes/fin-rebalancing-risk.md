@@ -74,13 +74,13 @@ This section shows what goes wrong when rules are too simple. Everyone trades at
 
 ### Year 2, month 9, Monday 09:30: everyone sells at once
 
-Tuesday, 11:00. Hrishikesh Apte turns his screen towards Smita Chandran. It shows a one-minute price chart of LRKUSE for Monday morning. The line is flat. At 09:30 there is one red bar that drops like a cliff. Then the price slowly climbs back over the next forty-five minutes.
+Tuesday, 11:00. Vikram turns his screen towards Anita. It shows a one-minute price chart of LRKUSE for Monday morning. The line is flat. At 09:30 there is one red bar that drops like a cliff. Then the price slowly climbs back over the next forty-five minutes.
 
 "That's not the market," he says. "That's us. We're the cliff."
 
-Smita reads the numbers under the chart twice. The drop cost ApexWealth's own customers about $1.2 million in one minute. And the rebalancer had done exactly what it was told.
+Anita reads the numbers under the chart twice. The drop cost ApexWealth's own customers about $1.2 million in one minute. And the rebalancer had done exactly what it was told.
 
-By month 9 of year 2, ApexWealth's robo-advisor managed **182,000 accounts** in the US. Smita Chandran, head of asset management, owns the model portfolios. The rebalancer was built in the first months of year 2.
+By month 9 of year 2, ApexWealth's robo-advisor managed **182,000 accounts** in the US. Anita, head of asset management, owns the model portfolios. The rebalancer was built in the first months of year 2.
 
 It followed a simple rule: **on the first business day of each quarter, when the market opens, bring every account back to its model.**
 
@@ -102,15 +102,15 @@ timeline
     16.00 : Fund accepts 3,500,000 dollars of redemptions
   section Tuesday
     08.30 : Post-trade compliance flags LUMORA at 10.11 percent of the fund
-    11.00 : Hrishikesh shows Smita the LRKUSE one-minute chart
+    11.00 : Vikram shows Anita the LRKUSE one-minute chart
   section Week 2
     Wednesday : First wash-sale complaint from a customer's accountant
-    Friday : Damodar asks Ambika for the VaR backtest, there is none
+    Friday : Prakash asks Nisha for the VaR backtest, there is none
 ```
 
 *Each order was correct by itself. Together they were 2.8 times the volume that normally trades in LRKUSE in the first five minutes.*
 
-These are the numbers Hrishikesh Apte, head of trading technology, showed:
+These are the numbers Vikram, head of trading technology, showed:
 
 | Measure | Value |
 |---|---|
@@ -135,7 +135,7 @@ pie title Where the 1,206,600 dollars went
 
 *Most of the cost came from ApexWealth's own orders pushing the price down against its own customers.*
 
-Sudha Kelkar, head of compliance, saw this as a **best execution** question (did clients get the best reasonable deal?). An investment adviser must look for the best terms reasonably available for its clients' trades. For broker-dealers, FINRA Rule 5310 asks for "reasonable diligence to ascertain the best market". It looks at price, volatility, liquidity (how easy to trade), size and the number of markets checked.
+Rekha, head of compliance, saw this as a **best execution** question (did clients get the best reasonable deal?). An investment adviser must look for the best terms reasonably available for its clients' trades. For broker-dealers, FINRA Rule 5310 asks for "reasonable diligence to ascertain the best market". It looks at price, volatility, liquidity (how easy to trade), size and the number of markets checked.
 
 Sending 141,000 market orders into the first minute without thinking about size was hard to defend. ApexWealth paid the estimated $1,206,600 back to the affected accounts.
 
@@ -198,24 +198,24 @@ The same afternoon, the fund side made its own mistake. The **Apex Balanced Grow
 
 The pre-trade check divided by the morning NAV. By 16:00 the fund had accepted $3,500,000 of redemptions (investors taking money out), known since 11:00. So the real total (denominator) was smaller.
 
-The check passed a trade that broke the limit. The firm's own trade caused it, so Sudha called it an **active breach**, which must be fixed quickly. The fund sold $60,000 of LUMORA on Tuesday to get back to 9.98%.
+The check passed a trade that broke the limit. The firm's own trade caused it, so Rekha called it an **active breach**, which must be fixed quickly. The fund sold $60,000 of LUMORA on Tuesday to get back to 9.98%.
 
 ### The VaR nobody had checked
 
-On Friday, Damodar Pai, the Chief Risk Officer, read the incident reports. He asked a question nobody could answer: "Our risk report says the fund's one-day 99% **value at risk** is $988,550. How many days in the last year did we lose more than that?"
+On Friday, Prakash, the Chief Risk Officer, read the incident reports. He asked a question nobody could answer: "Our risk report says the fund's one-day 99% **value at risk** is $988,550. How many days in the last year did we lose more than that?"
 
-Ambika Sawant, the quant (maths specialist) and risk analyst, had built the VaR model in month 2 of year 2. It was parametric (a formula), assumed a normal distribution (bell curve), and measured volatility from a calm year. It had never been **backtested**. She ran the backtest that afternoon:
+Nisha, the quant (maths specialist) and risk analyst, had built the VaR model in month 2 of year 2. It was parametric (a formula), assumed a normal distribution (bell curve), and measured volatility from a calm year. It had never been **backtested**. She ran the backtest that afternoon:
 
 | Test | Expected exceptions in 250 days | Actual | Verdict |
 |---|---|---|---|
 | 99% VaR, $988,550 | 2.5 | **11** | Basel traffic light: **red** |
 | 95% VaR, $699,125 | 12.5 | **23** | Kupiec test rejects the model |
 
-The model said a loss above $988,550 should happen about once every 100 trading days. It had happened 11 times in 250. Ambika wrote directly to Damodar: "The model assumed calm, normally distributed days. The real year had fatter tails (more extreme days). Nobody, including me, was required to check, so nobody did."
+The model said a loss above $988,550 should happen about once every 100 trading days. It had happened 11 times in 250. Nisha wrote directly to Prakash: "The model assumed calm, normally distributed days. The real year had fatter tails (more extreme days). Nobody, including me, was required to check, so nobody did."
 
 ### What the review found
 
-Smita, Hrishikesh, Sudha, Ambika and Damodar met with **you** on the following Monday.
+Anita, Vikram, Rekha, Nisha and Prakash met with **you** on the following Monday.
 
 ```mermaid
 flowchart LR
@@ -258,7 +258,7 @@ Where this comparison fails: the thali does not change after it is served. A por
 
 A **model portfolio** is a recipe: a list of building blocks, called **sleeves**, with a target weight (share) for each. The customer answers questions about goals, time and how much risk they accept. The robo turns the answers into a model, and the model decides what to buy.
 
-Smita's investment committee owns the models. They change them rarely, and record each decision.
+Anita's investment committee owns the models. They change them rarely, and record each decision.
 
 | Model (US, illustrative) | LRKUSE, US equity | LRKINT, international equity | LRKBND, bonds | Cash |
 |---|---|---|---|---|
@@ -336,7 +336,7 @@ A common rule of thumb, sometimes called the **5/25 rule**, uses whichever is **
 | LRKBND | 35% | 5.00 | 8.75 | **5.00** | −3.4 | No |
 | Cash | 5% | 5.00 | 1.25 | **1.25** | −1.0 | No |
 
-One sleeve breaches, so this account rebalances. The band values are illustrative. Smita's committee sets them for each model.
+One sleeve breaches, so this account rebalances. The band values are illustrative. Anita's committee sets them for each model.
 
 > **Aha!** A band is a trade-off between cost and benefit. Tighter bands keep risk closer to the promise but trade more. That costs spreads, commissions and (in taxable accounts) taxable gains. Wider bands are cheaper but let risk drift. No setting is free. There is only a written one.
 
@@ -634,7 +634,7 @@ The value is usually a **delay** of tax, not a gift. Sell 200 LRKUSE bought at $
 
 So when you sell it later, your gain is that much bigger. At an illustrative 24% tax rate, the $2,000 loss saves $480 now. You may pay it back later, maybe at a lower long-term rate.
 
-Smita's committee decides, with tax advice, if this is worth the trading cost and extra work. This chapter is not tax advice.
+Anita's committee decides, with tax advice, if this is worth the trading cost and extra work. This chapter is not tax advice.
 
 **United States: the wash sale rule.** A loss is not allowed if substantially identical securities are bought **within 30 days before or after** the sale, a **61-day window**. Purchases by a husband or wife, a company you control, or in an IRA or Roth IRA count.
 
@@ -687,7 +687,7 @@ A fund's limits depend on **all** of the day's orders together. Checking each on
 
 | Rule type | Example at ApexWealth | Typical severity |
 |---|---|---|
-| **Restricted list** | A company about which the firm may hold inside (non-public) information, for example because a director joined its board; Sudha owns the list, as part of the compliance programme in [Chapter 3](#fin-compliance) | Block |
+| **Restricted list** | A company about which the firm may hold inside (non-public) information, for example because a director joined its board; Rekha owns the list, as part of the compliance programme in [Chapter 3](#fin-compliance) | Block |
 | **Single-issuer concentration** (too much in one company) | Fund: no issuer above 10% of net assets; robo direct-indexing accounts (holding the index shares directly): no single share above 5% | Block above limit, warn near it |
 | **Fund diversification rules** | UCITS-style 5/10/40, or the US "diversified fund" test for funds that choose it (check the current rules) | Block |
 | **Wash-sale window** | No buy of a security with an open wash window in the household | Block, and send to the replacement |
@@ -831,7 +831,7 @@ Markets do. If every firm uses similar VaR limits, they all sell together when V
 
 **Value at risk (VaR)** answers: "On a normal bad day, how much could we lose?" Take a one-day 99% VaR of $X. It means that on 99 days out of 100, the loss should be smaller than $X. It says **nothing** about how big the loss is on the hundredth day. **Expected shortfall** is for that.
 
-Ambika calculated the fund's VaR again on its $50,000,000 of net assets, in three ways.
+Nisha calculated the fund's VaR again on its $50,000,000 of net assets, in three ways.
 
 **1. Historical simulation.** Take today's holdings. Value them under each of the last 250 days' real market moves. Sort the 250 results. The worst 15:
 
@@ -855,7 +855,7 @@ Ambika calculated the fund's VaR again on its $50,000,000 of net assets, in thre
 
 The rule used: with 250 cases, the 99% VaR is the k-th worst where k = ⌈250 × 1%⌉ = 3. For 95%, k = ⌈12.5⌉ = 13. (⌈ ⌉ means round up.) Trading desks differ (some average between values), so write yours down.
 
-**2. Parametric (variance-covariance).** Assume daily returns follow a normal (bell-shaped) curve with volatility σ. Ambika's first model used σ = 0.85% a day, estimated from a calm year:
+**2. Parametric (variance-covariance).** Assume daily returns follow a normal (bell-shaped) curve with volatility σ. Nisha's first model used σ = 0.85% a day, estimated from a calm year:
 
 | Confidence | z-score | VaR % | VaR on $50M |
 |---|---|---|---|
@@ -911,7 +911,7 @@ A backtest compares each day's VaR forecast with the next day's real profit or l
 | 5 to 9 | Yellow |
 | 10 or more | Red |
 
-Ambika's 99% model had **11**: red. A sharper statistical check is the **Kupiec proportion-of-failures test**. It is a likelihood ratio (a score comparing two explanations). It compares the observed exception rate (11/250 = 4.4%) with the promised one (1%):
+Nisha's 99% model had **11**: red. A sharper statistical check is the **Kupiec proportion-of-failures test**. It is a likelihood ratio (a score comparing two explanations). It compares the observed exception rate (11/250 = 4.4%) with the promised one (1%):
 
 | Test | Expected | Observed | Kupiec LR | Critical value, 95% | Verdict |
 |---|---|---|---|---|---|
@@ -930,13 +930,13 @@ It rejects the model. With x = 0, the statistic is −2 × 250 × ln(0.99) = 5.0
 
 </details>
 
-### Ambika's models
+### Nisha's models
 
-After the review, Ambika's VaR, Sharpe and rebalancing models stopped being spreadsheets. They became **governed models**: registered, documented, checked (validated) by someone who did not build them, and monitored. The Enterprise Architecture track uses the same discipline for AI models in [the model and agent register](#ea-data-ai/h-the-model-and-agent-register-your-memory). It applies to quant models too.
+After the review, Nisha's VaR, Sharpe and rebalancing models stopped being spreadsheets. They became **governed models**: registered, documented, checked (validated) by someone who did not build them, and monitored. The Enterprise Architecture track uses the same discipline for AI models in [the model and agent register](#ea-data-ai/h-the-model-and-agent-register-your-memory). It applies to quant models too.
 
 ```mermaid
 mindmap
-  root((Ambika's model inventory))
+  root((Nisha's model inventory))
     Risk models
       Historical VaR 99 and 97.5
       Expected shortfall
@@ -963,13 +963,13 @@ mindmap
 
 | Model register field | Example: fund VaR |
 |---|---|
-| Owner | Ambika Sawant |
-| Independent validator | An external reviewer engaged by Damodar |
+| Owner | Nisha |
+| Independent validator | An external reviewer engaged by Prakash |
 | Purpose and users | Daily risk limit for the fund; board risk report |
 | Method and version | Historical simulation, 250 days, full revaluation, v2.1 |
 | Key assumptions | The last year represents tomorrow; prices are accurate; positions are complete |
 | Known limitations | Slow to react to regime change; ignores intraday liquidity |
-| Ongoing test | Daily backtest with Kupiec and traffic light; monthly report to Damodar |
+| Ongoing test | Daily backtest with Kupiec and traffic light; monthly report to Prakash |
 | Trigger for review | Yellow zone for two months, any red, or a change in fund strategy |
 
 US bank regulators' guidance on model risk (often called SR 11-7) is a well-known reference for this kind of control, even for firms it does not directly bind. Check the current guidance.
@@ -1546,7 +1546,7 @@ public static class HistoricalVar
 }
 ```
 
-On the fund's 250 scenarios, `Compute` returns 95% VaR $735,000 (13th worst) with ES $1,036,923.08, and 99% VaR $1,305,000 (3rd worst) with ES $1,430,000. `Backtest` on Ambika's first 99% forecast of $988,550 counts 11 exceptions, a Kupiec statistic of 15.89 and a **red** zone.
+On the fund's 250 scenarios, `Compute` returns 95% VaR $735,000 (13th worst) with ES $1,036,923.08, and 99% VaR $1,305,000 (3rd worst) with ES $1,430,000. `Backtest` on Nisha's first 99% forecast of $988,550 counts 11 exceptions, a Kupiec statistic of 15.89 and a **red** zone.
 
 At 95% ($699,125) it counts 23 exceptions and a statistic of 7.52. Both reject the model.
 

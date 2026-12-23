@@ -156,9 +156,9 @@ flowchart TB
 
 ## Meet the casts
 
-Each season has its own team. The same kinds of roles appear every time, so you'll know who is who.
+Each season is a new story at a new company. The same names come back in the same jobs, so you'll know who is who.
 
-Every season has its own team, and every name has one fixed role. The roles repeat across seasons on purpose:
+Every name has one fixed job in all seasons. If the CTO is a woman, it's Meera. If it's a man, it's Vikram. The jobs repeat on purpose:
 
 - a founder who adds pressure;
 - a CTO who built the first version;
@@ -170,56 +170,56 @@ Every season has its own team, and every name has one fixed role. The roles repe
 
 | Name | Role |
 |---|---|
-| **Shyam Kulkarni** | CEO and co-founder; has admin access he should not have |
-| **Janaki Iyer** | CTO and co-founder; wrote most of the first code at 2 a.m. |
-| **Prabhu Rao** | Staff Engineer; fifteen years at a large retailer |
-| **Ajay Nair** | Junior Developer; keeps asking "but why?" until people feel uncomfortable |
-| **Bhavani Menon** | On-call SRE; drinks a lot of filter coffee and works with strong will |
-| Supporting | Kanchana Reddy, weavers' cooperative lead · Yamini Bhat, craft creator · Yuvan Malhotra, cricketer |
+| **Rajesh** | CEO and co-founder; has admin access he should not have |
+| **Meera** | CTO and co-founder; wrote most of the first code at 2 a.m. |
+| **Arjun** | Staff Engineer; fifteen years at a large retailer |
+| **Rohan** | Junior Developer; keeps asking "but why?" until people feel uncomfortable |
+| **Kiran** | On-call SRE; drinks a lot of filter coffee and works with strong will |
+| Supporting | Geeta, weavers' cooperative lead · Priya, craft creator · Varun, cricketer |
 
 ### Season 2 · Chitra
 
 | Name | Role |
 |---|---|
-| **Gokul Sharma** | CEO |
-| **Sharada Pillai** | CTO |
-| **Raghunath Subramanian** | Staff Engineer; used to work in TV broadcast engineering |
-| **Pavitra Joshi** | Junior Developer |
-| **Murali Gowda** | On-call SRE |
-| Supporting | Vasanth Hegde, cooking creator · Damini Kapoor, Head of Live Events and Partnerships |
+| **Rajesh** | CEO |
+| **Meera** | CTO |
+| **Arjun** | Staff Engineer; used to work in TV broadcast engineering |
+| **Neha** | Junior Developer |
+| **Suresh** | On-call SRE |
+| Supporting | Varun, cooking creator · Divya, Head of Live Events and Partnerships |
 
 ### Season 3 · Sangam
 
 | Name | Role |
 |---|---|
-| **Kalyani Verma** | CEO |
-| **Ramesh Bose** | CTO |
-| **Lalita Krishnan** | Staff Engineer |
-| **Kishore Das** | Junior Developer |
-| **Keerthi Shetty** | On-call SRE |
-| Supporting | Sharan Ahuja, film star with 90M followers · Gauravi Saxena, Head of Trust and Safety |
+| **Sunita** | CEO |
+| **Vikram** | CTO |
+| **Kavita** | Staff Engineer |
+| **Rohan** | Junior Developer |
+| **Kiran** | On-call SRE |
+| Supporting | Varun, film star with 90M followers · Rekha, Head of Trust and Safety |
 
 ### Season 4 · Tvara Exchange
 
 | Name | Role |
 |---|---|
-| **Shankar Agarwal** | CEO; used to trade on the exchange floor |
-| **Sahana Sundaram** | CTO |
-| **Hari Iyengar** | Staff Engineer; used to build very fast trading systems |
-| **Kumud Patil** | Junior Developer |
-| **Naveen Naidu** | On-call SRE |
-| Supporting | Nirmala Chawla, Chief Compliance Officer (checks that rules are followed) · Bhavesh Mehta, head of a client that always offers to buy and sell |
+| **Rajesh** | CEO; used to trade on the exchange floor |
+| **Meera** | CTO |
+| **Arjun** | Staff Engineer; used to build very fast trading systems |
+| **Neha** | Junior Developer |
+| **Suresh** | On-call SRE |
+| Supporting | Rekha, Chief Compliance Officer (checks that rules are followed) · John, head of a client that always offers to buy and sell |
 
 ### Season 5 · Kosh
 
 | Name | Role |
 |---|---|
-| **Padma Chatterjee** | CEO |
-| **Arvind Kamath** | CTO |
-| **Vimala Ranganathan** | Staff Engineer; used to work on core banking |
-| **Subhash Mishra** | Junior Developer |
-| **Mallika Deshpande** | On-call SRE |
-| Supporting | Ketan Sinha, Head of Fraud and Risk · Jaya Pandit, Head of Finance Operations |
+| **Sunita** | CEO |
+| **Vikram** | CTO |
+| **Kavita** | Staff Engineer; used to work on core banking |
+| **Rohan** | Junior Developer |
+| **Kiran** | On-call SRE |
+| Supporting | Prakash, Head of Fraud and Risk · Seema, Head of Finance Operations |
 
 ## The master table of contents
 

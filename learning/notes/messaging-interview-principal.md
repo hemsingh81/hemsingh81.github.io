@@ -277,7 +277,7 @@ Save the bad record before you skip anything.
 
 **Full answer:**
 
-It is 02:40 on a Saturday. Chetan's pager (alert device) says `inventory-reserver lag > 15 min time-to-drain`. The first thing a principal does is **not** restart anything. A restart destroys evidence. In Kafka it often makes a rebalance problem worse.
+It is 02:40 on a Saturday. Suresh's pager (alert device) says `inventory-reserver lag > 15 min time-to-drain`. The first thing a principal does is **not** restart anything. A restart destroys evidence. In Kafka it often makes a rebalance problem worse.
 
 **Step 1: stuck or slow?** They look the same on a lag graph, and need opposite fixes.
 
@@ -1102,7 +1102,7 @@ flowchart TB
 | Delay on the critical path | Event Hubs for the busy path; Service Bus carries commands where \~100–200 ms is acceptable | Measure p99 in load tests instead of trusting typical numbers |
 
 **5 · Data flow for QC-20417.**
-1. Ishita clicks Buy.
+1. Geeta clicks Buy.
 2. The EU Order API saves the order and an outbox row in one transaction, and returns "order received".
 3. The relay publishes `OrderPlaced` with the key `QC-20417`.
 4. The bridge creates `CapturePayment` with `SessionId = QC-20417` and `MessageId = QC-20417:capture`.

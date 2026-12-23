@@ -73,7 +73,7 @@ Key facts to remember:
 
 CloudCart's services start to fail in four ways here. A database switch, a memory kill, slow requests and errors on every rollout all have lifecycle causes.
 
-CloudCart moved its first nine services to `aks-cloudcart-prod-uks` in month 1. The cluster survived its first month after Sarita Paranjape split the one node pool into `system`, `apps` and `batch` (see [Chapter 2](#k8s-control-plane)). In month 2 the services themselves start to fail.
+CloudCart moved its first nine services to `aks-cloudcart-prod-uks` in month 1. The cluster survived its first month after Ritu split the one node pool into `system`, `apps` and `batch` (see [Chapter 2](#k8s-control-plane)). In month 2 the services themselves start to fail.
 
 Four separate problems arrive in the same week. For two days everyone believes they are one problem.
 
@@ -85,11 +85,11 @@ Instead, CloudCart is down for 23 minutes.
 
 At 14:06 the platform team's channel fills with screenshots. The web shop shows a basket icon that keeps spinning. The mobile app says "Something went wrong".
 
-Indira types `kubectl get pods -A | grep -c CrashLoopBackOff` and gets **212**. The DBA (database administrator) on the call is puzzled: "The database is back. I can connect from my desk." He is right.
+Kiran types `kubectl get pods -A | grep -c CrashLoopBackOff` and gets **212**. The DBA (database administrator) on the call is puzzled: "The database is back. I can connect from my desk." He is right.
 
 The database has recovered, but the pods are still failing.
 
-Indira Bhagat, the SRE (site reliability engineer) on call, watches the pod list turn red. Every pod in seven namespaces shows `CrashLoopBackOff` (crash, wait, restart, again). The database came back at 14:05:20. The pods did not.
+Kiran, the SRE (site reliability engineer) on call, watches the pod list turn red. Every pod in seven namespaces shows `CrashLoopBackOff` (crash, wait, restart, again). The database came back at 14:05:20. The pods did not.
 
 The cause is one line that every Deployment repeats. Every team copied CloudCart's service template. It points the **liveness probe** at `/health`.
 
@@ -115,15 +115,15 @@ timeline
     14.06.10 : Cold starts plus a login storm against SQL
     14.07.00 : Repeat failures, CrashLoopBackOff backoff grows
   section The slow recovery
-    14.15.00 : Indira raises the probe threshold by hand on checkout
+    14.15.00 : Kiran raises the probe threshold by hand on checkout
     14.28.00 : Last pods leave back-off and pass readiness
 ```
 
 *The database was gone for twenty seconds. The probes turned it into 23 minutes of outage.*
 
-### Month 2, Thursday 00:04: Bhaskar's basket service is OOMKilled
+### Month 2, Thursday 00:04: Amit's basket service is OOMKilled
 
-Two nights later, Indira's phone rings at 00:04. `basket-api` pods are restarting again and again. `kubectl describe pod` shows:
+Two nights later, Kiran's phone rings at 00:04. `basket-api` pods are restarting again and again. `kubectl describe pod` shows:
 
 ```text
 Last State:     Terminated
@@ -132,17 +132,17 @@ Last State:     Terminated
 Restart Count:  6
 ```
 
-Bhaskar Joglekar, the backend developer who owns the basket service, joins the call from bed. At midnight a job publishes the next day's promotions. `basket-api` then reloads its promotion rules into a cache in memory.
+Amit, the backend developer who owns the basket service, joins the call from bed. At midnight a job publishes the next day's promotions. `basket-api` then reloads its promotion rules into a cache in memory.
 
 Last month that cache held 40,000 rules. Since the loyalty campaign started, it holds 310,000. The cache has no size limit.
 
-But Bhaskar's code isn't the whole problem. The service template gave every container the same resources, whatever it did: a **request of 128 MiB** and a **limit of 512 MiB** of memory. Nobody had measured how much memory `basket-api` really used.
+But Amit's code isn't the whole problem. The service template gave every container the same resources, whatever it did: a **request of 128 MiB** and a **limit of 512 MiB** of memory. Nobody had measured how much memory `basket-api` really used.
 
 It used about 420 MiB on a normal day. The limit was sized for a tiny test app. Nobody knew it was near the edge, because no alert watched it.
 
 The midnight reload pushed it over 512 MiB. The Linux kernel killed the process at once. There was no exception, no log line and no stack trace. Only exit code 137.
 
-In the review, Sarita says it before anyone else can: "Bhaskar's service did exactly what the template allowed. The template is ours."
+In the review, Ritu says it before anyone else can: "Amit's service did exactly what the template allowed. The template is ours."
 
 ### Month 2, Friday: the p99 that made no sense
 
@@ -164,7 +164,7 @@ The readiness probes pass. The new pods are healthy. The errors come from the **
 
 ### What you write on the whiteboard
 
-On Friday afternoon you meet at a whiteboard with Sarita, Indira, Bhaskar and Govind Thakkar. There are four symptoms and four causes. None of them is a bug in the application code:
+On Friday afternoon you meet at a whiteboard with Ritu, Kiran, Amit and Manoj. There are four symptoms and four causes. None of them is a bug in the application code:
 
 ```mermaid
 flowchart LR
@@ -350,7 +350,7 @@ Illustrative times for one new `basket-api` pod on a warm node (already running)
 
 **Edge cases and exceptions:**
 
-- **The scheduler only sees requests.** A pod with no requests can be put on a node that is already busy. That is half of Bhaskar's midnight problem.
+- **The scheduler only sees requests.** A pod with no requests can be put on a node that is already busy. That is half of Amit's midnight problem.
 - **A pod can be assigned to a node that then dies** before the kubelet starts it. The pod becomes `Unknown` or its controller replaces it. A single pod with no controller is just lost.
 
 ### Init containers: things that must finish first
@@ -496,7 +496,7 @@ The phase hides most of the useful detail. "Running" can be a healthy pod, a pod
 - **Evicted pods stay in the list.** They stay in phase `Failed` until they are cleaned up automatically. So `kubectl get pods` can show dozens after a shortage of memory or disk. They use no resources. Read why they were evicted, then delete them.
 - **An init container that keeps failing** with `restartPolicy: Always` leaves the pod `Pending`, and the status column shows `Init:CrashLoopBackOff`.
 
-> **Mini-challenge:** during Tuesday's outage, what phase did a crash-looping `checkout-api` pod report? Which condition would have told Indira it wasn't serving?
+> **Mini-challenge:** during Tuesday's outage, what phase did a crash-looping `checkout-api` pod report? Which condition would have told Kiran it wasn't serving?
 >
 > <details><summary>Answer</summary>
 >
@@ -512,7 +512,7 @@ Each container in a pod is in one of three states, and each state carries a **re
 - **Running**: started, with a `startedAt` time.
 - **Terminated**: exited, with an **exit code**, a **reason** (`Completed`, `Error`, `OOMKilled`, `ContainerCannotRun`) and start and finish times.
 
-The kubelet also keeps **lastState**: what happened to the previous run of this container. After a restart, the current state is `Running` and the proof is in `lastState.terminated`. Indira found Bhaskar's `OOMKilled` there.
+The kubelet also keeps **lastState**: what happened to the previous run of this container. After a restart, the current state is `Running` and the proof is in `lastState.terminated`. Kiran found Amit's `OOMKilled` there.
 
 ```mermaid
 stateDiagram-v2
@@ -914,7 +914,7 @@ A **PodDisruptionBudget (PDB)** tells the Eviction API how many pods of a group 
 
 The classic mistake is a PDB that can never be met: `minAvailable: 100%`, `maxUnavailable: 0`, or `minAvailable: 2` on a Deployment with 2 replicas. Every eviction is refused, so the node can never be drained.
 
-An AKS upgrade then gets stuck or fails on that node after its drain timeout. Sarita found three of these in month 1's upgrade practice run (see [Chapter 2](#k8s-control-plane)).
+An AKS upgrade then gets stuck or fails on that node after its drain timeout. Ritu found three of these in month 1's upgrade practice run (see [Chapter 2](#k8s-control-plane)).
 
 Two more settings are worth knowing:
 
@@ -1027,7 +1027,7 @@ QoS matters in two cases:
 1. **Eviction when the node is short.** When a node is low on memory or disk, the kubelet removes pods to protect itself. It starts with BestEffort, then Burstable pods that use the most above their requests. A removed pod gets phase `Failed` with reason `Evicted`, and its ReplicaSet creates a new one elsewhere.
 2. **The kernel OOM killer**, when the node runs out of memory before the kubelet reacts. The kernel's `oom_score_adj` values, set from the QoS class, decide which process dies.
 
-Both are different from a container reaching its **own** memory limit. That is an OOM kill inside the cgroup: only that container dies, the node is fine, and the reason is `OOMKilled`. That was Bhaskar's midnight.
+Both are different from a container reaching its **own** memory limit. That is an OOM kill inside the cgroup: only that container dies, the node is fine, and the reason is `OOMKilled`. That was Amit's midnight.
 
 | Symptom | What happened | Where to look |
 |---|---|---|
@@ -1185,7 +1185,7 @@ Services still on .NET 8 don't get it by default.
 
 > **Watch out!** `DOTNET_GCHeapHardLimitPercent=70` doesn't mean 70%. It is read as hex: `0x70` is 112, which is not a valid percentage. Write `0x46` for 70% or `0x4B` for 75%. Almost everyone makes this mistake once.
 
-**What Bhaskar's service actually needed:**
+**What Amit's service actually needed:**
 
 ```mermaid
 pie title basket-api memory at midnight, illustrative, MiB
@@ -1198,15 +1198,15 @@ pie title basket-api memory at midnight, illustrative, MiB
 
 *About 530 MiB in total, with a limit of 512 MiB. The heap was still under its own limit of 384 MiB, so the GC raised no error. The process total went over `memory.max` and the kernel killed it.*
 
-The fix had three parts, and only one was in Bhaskar's code:
+The fix had three parts, and only one was in Amit's code:
 
-1. **Limit the cache.** Use `MemoryCache` with a `SizeLimit` and a size for each entry, plus a metric for entries and removals. Bhaskar released that on Thursday morning.
+1. **Limit the cache.** Use `MemoryCache` with a `SizeLimit` and a size for each entry, plus a metric for entries and removals. Amit released that on Thursday morning.
 2. **Measure, then size.** Two weeks of the memory working set metric showed a p99 of 610 MiB at the midnight reload. The template now gives `basket-api` **request = limit = 1 GiB** of memory.
 3. **Alert before the kill.** An alert at 85% of the memory limit, for 5 minutes, sends a warning to the owning team, not to the on-call SRE. The full alert design is in the [Observability and SRE track](#sre-story).
 
 **In plain English:** .NET reads the container's limits at start-up and sizes its heap and thread pool from them. If the numbers are wrong or missing, it plans for a machine it doesn't have.
 
-**An everyday comparison:** a home budget. By default .NET spends up to 75% of the income on food (the heap) and keeps 25% for bills (native memory). If the bills are higher than that, the bank closes the account, even though the food budget was fine. That was Bhaskar's midnight.
+**An everyday comparison:** a home budget. By default .NET spends up to 75% of the income on food (the heap) and keeps 25% for bills (native memory). If the bills are higher than that, the bank closes the account, even though the food budget was fine. That was Amit's midnight.
 
 > **Mini-challenge:** a team removes the CPU limit from a .NET 8 service on a 16-core node but forgets `DOTNET_PROCESSOR_COUNT`. Its memory limit is 512 MiB. What two things go wrong?
 >
@@ -1306,7 +1306,7 @@ What you **gain** on ACA:
 - Revisions give blue-green and canary releases with a slider.
 - Platform maintenance needs no PDBs.
 
-What you **lose**: fine control of probes, shutdown order and resources. You also lose the ability to fix CFS throttling by changing how limits are set. A team that never had any of this chapter's four problems will be happier on ACA. In [Chapter 11](#k8s-aks-vs-aca), Mahesh Ranganathan's month-10 debate weighs exactly this.
+What you **lose**: fine control of probes, shutdown order and resources. You also lose the ability to fix CFS throttling by changing how limits are set. A team that never had any of this chapter's four problems will be happier on ACA. In [Chapter 11](#k8s-aks-vs-aca), Vikram's month-10 debate weighs exactly this.
 
 ## Production YAML and commands
 

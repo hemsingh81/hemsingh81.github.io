@@ -51,7 +51,7 @@
           { say: "The helper kept its payments in a store. Now they go into the same book.", gap: 0.4, do: (s) => { s.show("fill", "many"); s.go("help", "led", { t: "old", wait: 800, fill: "#f1e3bd" }); } },
           { say: "One payment needed ninety milliseconds. Now it needs one point six seconds. So what's in the way?", cap: "One payment needed 90 ms. Now it needs 1.6 s. So what's in the way?", gap: 0.9, do: (s) => { s.show("bars"); } },
         ] },
-      { name: "Tanay thinks aloud", draw: (d) => `${room(d)}
+      { name: "Rohan thinks aloud", draw: (d) => `${room(d)}
           ${d.g("mine", 408, 322, `<g transform="scale(.62)">${d.parcel("pc", 0, 0, { label: "" })}</g><path d="M-30 -22H30M0 -54V0" stroke="#7a5230" stroke-width="3"/>`)}
           ${d.g("bal", 320, 140, `<rect x="-90" y="-46" width="180" height="92" rx="8" fill="#fffdf6" stroke="#0002" stroke-width="2"/>${d.text(0, -14, "Your balance", { size: 18, w: 800 })}${d.text(0, 26, "₹ 5,000", { size: 30, w: 800, id: "amount", fill: "#2f7d57" })}`, { c: "h" })}`,
         lines: [
@@ -106,7 +106,7 @@
         lines: [
           { by: "tanay", say: "The clean-up must not hurt the people at the counter.", gap: 0.5, do: (s) => s.show("l1") },
           { by: "tanay", say: "So I block the amounts first, and then I write slowly.", gap: 0.6, do: (s) => s.show("l2", "l3") },
-          { say: "And Tanay's parcel? The clerk hands it over, with a smile.", gap: 0.8, do: (s) => { s.show("tan"); s.move("give", 50, 114); } },
+          { say: "And Rohan's parcel? The clerk hands it over, with a smile.", gap: 0.8, do: (s) => { s.show("tan"); s.move("give", 50, 114); } },
           { say: last, do: (s) => { s.cam(); } },
         ] },
     ] };

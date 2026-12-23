@@ -26,7 +26,7 @@
           ${d.sign("fans", 420, 358, "11 million followers", { size: 22 })}
           ${d.g("buf", 196, 130, `<rect x="-52" y="-52" width="104" height="104" rx="14" fill="#23282f"/><circle r="36" fill="#eebc4e"/><g>${spin}</g>`, { c: "h" })}`,
         lines: [
-          { say: "Vasanth cooked, and he filmed it all. The company Chitra is full and happy.", gap: 0.4, do: (s) => { s.show("vas", "happy"); s.on("vas", "hop"); } },
+          { say: "Varun cooked, and he filmed it all. The company Chitra is full and happy.", gap: 0.4, do: (s) => { s.show("vas", "happy"); s.on("vas", "hop"); } },
           { say: "Then a film star shares his video with eleven million people.", cap: "Then a film star shares his video with 11 million people.", gap: 0.5, do: (s) => { s.off("vas", "hop"); s.hide("vas", "happy"); s.show("star", "fans"); } },
           { by: "gokul", say: "Amma's pappadam stands still! Is it buffering? Then it's broken.", gap: 0.6, do: (s) => { s.hide("star", "fans"); s.show("buf"); s.cam(190, 195, 1.45); } },
         ] },
@@ -49,7 +49,7 @@
       { name: "The team talks", draw: (d) => d.talk(wall(d), ["murali", "sharada", "raghunath", "pavitra"], { tea: false, extra: `${roll(168, 344)}${roll(474, 344)}${jar(d, 320, 350)}${d.num("n", 500, 80, "3.2%", "from the copies")}` }),
         lines: [
           { by: "sharada", say: "I can rent more main servers in ten minutes.", gap: 0.5, do: (s) => s.cam(244, 220, 1.3) },
-          { by: "murali", say: "Graphs first, opinions later. Pavitra, how often does a city really have the copy?", gap: 0.8, do: (s) => s.cam(160, 220, 1.3) },
+          { by: "murali", say: "Graphs first, opinions later. Neha, how often does a city really have the copy?", gap: 0.8, do: (s) => s.cam(160, 220, 1.3) },
           { by: "pavitra", say: "Three percent. Oh no.", cap: "3.2%. Oh no.", gap: 1, do: (s) => { s.cam(480, 190, 1.2); s.show("n"); } },
           { by: "raghunath", say: "Then it's not a copy service. It's a pipe. What's in the address?", gap: 0.8, do: (s) => { s.hide("n"); s.cam(400, 220, 1.35); } },
         ] },

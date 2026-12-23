@@ -61,9 +61,9 @@ This section shows numbers that look good and people who are struggling. One rev
 
 ### SwiftLaunch
 
-Month 6, Sunday, 21:05. Pranav sends you a screenshot of Leela's new dashboard. You're on the sofa with the bank's quarterly planning papers on your knees.
+Month 6, Sunday, 21:05. Vikram sends you a screenshot of Sunita's new dashboard. You're on the sofa with the bank's quarterly planning papers on your knees.
 
-Every arrow in the screenshot is green. Leela wrote below it: "Agents are WORKING!!!" You have learned to worry when you see three exclamation marks.
+Every arrow in the screenshot is green. Sunita wrote below it: "Agents are WORKING!!!" You have learned to worry when you see three exclamation marks.
 
 | Metric (last 4 weeks vs the 4 weeks before agents) | Before | Now |
 |---|---|---|
@@ -71,7 +71,7 @@ Every arrow in the screenshot is green. Leela wrote below it: "Agents are WORKIN
 | PRs merged per week | 14 | 41 |
 | "AI-written code" | n/a | 71% |
 
-> **Pranav:** "Leela loves this. She wants to cancel the next hire. 'Why hire when agents tripled our output?' It feels faster. But the waitlist v2 feature took three weeks. That is exactly what we estimated before agents. Is it actually faster? I don't know how to answer her."
+> **Vikram:** "Sunita loves this. She wants to cancel the next hire. 'Why hire when agents tripled our output?' It feels faster. But the waitlist v2 feature took three weeks. That is exactly what we estimated before agents. Is it actually faster? I don't know how to answer her."
 
 You ask for four numbers instead of three:
 
@@ -80,7 +80,7 @@ You ask for four numbers instead of three:
 - how often merged work comes back as a fix,
 - how often a deploy causes a problem.
 
-Tara collects them from GitHub and Azure on Monday night.
+Ritu collects them from GitHub and Azure on Monday night.
 
 | Metric | Before agents | Now |
 |---|---|---|
@@ -89,29 +89,29 @@ Tara collects them from GitHub and Azure on Monday night.
 | Merged PRs followed by a fix PR to the same files within 21 days | 12% | 34% |
 | Deploys that needed a hotfix (urgent fix) or rollback (going back to the old version) | 8% | 14% |
 
-> **Tara:** "So we make three times as many PRs. They wait twice as long for Pranav. And a third of them come back."
+> **Ritu:** "So we make three times as many PRs. They wait twice as long for Vikram. And a third of them come back."
 >
-> **Nupur:** "Half of my 'PRs merged' are fixes for PRs from Chirag's agent."
+> **Pooja:** "Half of my 'PRs merged' are fixes for PRs from Amit's agent."
 >
-> **Chirag:** "That's... fair, actually."
+> **Amit:** "That's... fair, actually."
 
-Then there's Uday, the junior who joined in month 2. He merged 19 PRs in his first month, more than anyone.
+Then there's Rohan, the junior who joined in month 2. He merged 19 PRs in his first month, more than anyone.
 
-On Tuesday, a customer's waitlist webhooks (messages that one system sends to another) start arriving twice. Uday had shipped the code that handles them. Ojas asks him to explain its retry logic (the code that tries again after a failure).
+On Tuesday, a customer's waitlist webhooks (messages that one system sends to another) start arriving twice. Rohan had shipped the code that handles them. Vivek asks him to explain its retry logic (the code that tries again after a failure).
 
-> **Uday:** "I... the agent wrote that part. I tested it. It passed."
+> **Rohan:** "I... the agent wrote that part. I tested it. It passed."
 >
-> **Ojas:** "Okay. Why does it retry on a 409?"
+> **Vivek:** "Okay. Why does it retry on a 409?"
 >
-> **Uday:** (long pause) "I don't know."
+> **Rohan:** (long pause) "I don't know."
 
-Ojas spends Wednesday fixing it. Nobody blames Uday. Everybody notices.
+Vivek spends Wednesday fixing it. Nobody blames Rohan. Everybody notices.
 
 The team **feels** faster. Every activity number went up. The result numbers did not improve, or they got worse.
 
 ### ApexBank
 
-Quarter 4, week 3, Monday, 07:10. Alok Mathur opens Azure DevOps. He is a staff engineer (a very senior engineer) and the most trusted reviewer at ApexBank.
+Quarter 4, week 3, Monday, 07:10. Deepak opens Azure DevOps. He is a staff engineer (a very senior engineer) and the most trusted reviewer at ApexBank.
 
 He is a required reviewer on shared money-handling libraries and settlement code (code that moves money between accounts) in 140 repos. He has **63 review requests** waiting.
 
@@ -121,22 +121,22 @@ The platform from [Chapter 9](#agentic-enterprise) worked. Three hundred enginee
 |---|---|---|
 | PRs opened | 2,100 | 8,400 (+300%) |
 | Median PR size (changed lines) | 180 | 520 |
-| Alok's review requests per week | 35 | 140 |
+| Deepak's review requests per week | 35 | 140 |
 | Median time to first review | 9 hours | 3.4 days |
 
-Alok tries to keep up. He reviews before stand-up, at lunch and after dinner. By week 4 he is approving at 23:40.
+Deepak tries to keep up. He reviews before stand-up, at lunch and after dinner. By week 4 he is approving at 23:40.
 
 In week 5, the numbers on his own reviews change, and nobody notices. Before, the median time from opening a PR to approving it was 22 minutes. Now it is under 2 minutes.
 
-Week 5, Thursday, 16:52. Alok approves a PR of 1,140 lines after 47 seconds. Most of it is a sensible refactor (tidying code without changing what it does) of the code that calculates interest. One line in the middle changes `MidpointRounding.ToEven` to `MidpointRounding.AwayFromZero`. This changes how money is rounded.
+Week 5, Thursday, 16:52. Deepak approves a PR of 1,140 lines after 47 seconds. Most of it is a sensible refactor (tidying code without changing what it does) of the code that calculates interest. One line in the middle changes `MidpointRounding.ToEven` to `MidpointRounding.AwayFromZero`. This changes how money is rounded.
 
 Friday, 06:15. A job that checks the accounts every night finds 2,300 accounts with one-cent differences in interest. The batch has not yet been written to customer accounts, so no customer is affected.
 
 It is still a Severity 2 incident (a serious problem) at a bank, and needs a written report that the regulator will see.
 
-Friday, 10:00. Alok messages Madhav.
+Friday, 10:00. Deepak messages Manoj.
 
-> **Alok:** "I approved it. I didn't read it. I haven't really read most of them for two weeks. I can't be the person who approves everything for thirty people and their agents without reading it. I'm taking the two weeks of leave I've been delaying since the summer."
+> **Deepak:** "I approved it. I didn't read it. I haven't really read most of them for two weeks. I can't be the person who approves everything for thirty people and their agents without reading it. I'm taking the two weeks of leave I've been delaying since the summer."
 
 In three weeks, a careful reviewer became someone who approves without reading:
 
@@ -146,7 +146,7 @@ timeline
   Week 3 : 63 review requests waiting on Monday morning
   Week 4 : Approving PRs close to midnight
   Week 5 : Median time from PR open to approval falls from 22 minutes to under 2 : Thursday, a 1,140-line PR approved in 47 seconds
-  Week 5 Friday : Reconciliation flags 2,300 accounts with one-cent differences : Alok tells Madhav he stopped reading and takes leave
+  Week 5 Friday : Reconciliation flags 2,300 accounts with one-cent differences : Deepak tells Manoj he stopped reading and takes leave
 ```
 
 That same week, the results of the quarterly developer survey arrive:
@@ -156,13 +156,13 @@ That same week, the results of the quarterly developer survey arrive:
 - "It invented a method on our core ledger client on day 1. I haven't opened it since." (a payments developer)
 - "Is this how they'll decide who to cut?" (anonymous)
 
-And Girish has a board meeting in six weeks.
+And Sandeep has a board meeting in six weeks.
 
-> **Girish:** "We've spent about two and a half million dollars on this in year 1. The board will ask what we got. The vendor dashboard says 58% of our code is now AI-written. That's good, isn't it?"
+> **Sandeep:** "We've spent about two and a half million dollars on this in year 1. The board will ask what we got. The vendor dashboard says 58% of our code is now AI-written. That's good, isn't it?"
 >
 > **You:** "That's the one number I'd never show the board."
 
-Girish frowns. Bhavna, at the end of the table, slowly nods. She can tell the board exactly what it cost. Nobody can yet tell them what it was **worth**.
+Sandeep frowns. Seema, at the end of the table, slowly nods. She can tell the board exactly what it cost. Nobody can yet tell them what it was **worth**.
 
 ## How the agentic solution works
 
@@ -189,19 +189,19 @@ Rolling out a tool is a technical project. **Adoption** (people really using it)
 | **Overload** | "I don't have time to learn this." | Weekend hackathons. | Protected learning time: four hours every two weeks for the first quarter, booked on the calendar. |
 | **Loss of control** | "It touches files I didn't ask it to touch." | "Just use bypass mode." | Plan mode first, permission prompts on, small tasks, and a way to undo changes that people trust. |
 
-> **Aha!** Doubters are your best quality check. At SwiftLaunch, Nupur was the loudest doubter in month 1. By month 4 she was the team's best context engineer. Doubters notice exactly what is wrong. Give them the job of fixing it.
+> **Aha!** Doubters are your best quality check. At SwiftLaunch, Pooja was the loudest doubter in month 1. By month 4 she was the team's best context engineer. Doubters notice exactly what is wrong. Give them the job of fixing it.
 
 #### A worked example: diagnosing one team's resistance
 
 ApexBank's card-disputes team has 14 engineers and is in wave 2. In a month, they have hardly used the agent at all.
 
-Sachin does not send a reminder email. He runs a 30-minute meeting to listen. This is what he hears, and what happens next:
+Karan does not send a reminder email. He runs a 30-minute meeting to listen. This is what he hears, and what happens next:
 
 | What he hears | Source | Response | Four weeks later |
 |---|---|---|---|
-| "Our lead was told the telemetry is 'for planning'. Planning what?" | Fear | Girish comes to the team's stand-up and repeats the signed usage-data promise in person | People stop asking the question |
+| "Our lead was told the telemetry is 'for planning'. Planning what?" | Fear | Sandeep comes to the team's stand-up and repeats the signed usage-data promise in person | People stop asking the question |
 | "It suggested a method our disputes client doesn't have." | Bad first experience | The champion adds the client's real interface to a path-scoped rule (a rule for one folder) ([Chapter 4](#agentic-context)) | Nobody says "It invented a method" at office hours any more |
-| "We're three people short and our deadline is in March." | Overload | Madhav moves the team's start to after the deadline, with learning time booked | The team starts later, and keeps using it |
+| "We're three people short and our deadline is in March." | Overload | Manoj moves the team's start to after the deadline, with learning time booked | The team starts later, and keeps using it |
 
 > **Boundary check:** you can only find the real cause if people feel safe telling you the truth. Anonymous channels help. But they cannot repair a culture where honesty was punished before agents arrived. And some objections are simply correct. A team may mostly do tasks that agents do badly (a rare programming language, a hardware lab). Then "not yet" is a fair answer, not resistance.
 
@@ -228,9 +228,9 @@ The Daily track has a page on [introducing change to a team](#daily-introduce-ch
 
 | Stage | The person needs | ApexBank does | SwiftLaunch does |
 |---|---|---|---|
-| **Awareness** | To understand why this is happening | Girish and Madhav explain the "why" (waiting regulatory work, long review queues), not "AI is the future" | Pranav explains the fixed monthly budget and the "launch in a day" promise to customers |
+| **Awareness** | To understand why this is happening | Sandeep and Manoj explain the "why" (waiting regulatory work, long review queues), not "AI is the future" | Vikram explains the fixed monthly budget and the "launch in a day" promise to customers |
 | **Desire** | To want it, personally | Teams choose to join the pilots. The usage-data promise. Freed time goes to work people really want to do. | Each engineer picks the boring task they hate most and tries an agent on it first |
-| **Knowledge** | To know how | A 45-minute practice session, a library of good examples, office hours twice a week | Nupur's one-page guide, "how we prompt here" |
+| **Knowledge** | To know how | A 45-minute practice session, a library of good examples, office hours twice a week | Pooja's one-page guide, "how we prompt here" |
 | **Ability** | To do it in real work | Working together with a champion on a real ticket. First tasks with guidance. | Group coding sessions on Friday afternoons |
 | **Reinforcement** | To keep doing it | Demo days that show failures as well as successes. Champions get credit in performance reviews. Problems are fixed fast. | A retro (team review meeting) item every two weeks: "What did agents make worse?" |
 
@@ -248,14 +248,14 @@ Four practices do most of the work.
 
 1. **A champions network.**
    - Have one champion for about every 15 to 20 engineers. Choose people others trust, not the most excited ones.
-   - Sachin leads ApexBank's 20 champions.
+   - Karan leads ApexBank's 20 champions.
    - Each champion officially gets 10% of their time for this. It counts in their performance review.
    - Champions change every two quarters, so nobody becomes the help desk for ever.
 2. **Office hours.** Two 45-minute times a week. Anyone can bring a session where they are stuck. Problems found there go into the platform team's to-do list.
 3. **Internal demos that include failures.** Every demo shows one thing that went wrong and how it was caught. A demo with only successes makes doubters trust it even less, and they are right.
 4. **Volunteers first, default later.** Teams volunteer for each wave. You start with the willing teams, fix what they find, and let their results convince the next wave. Rules that force use come later, if ever. They require **results** ("review queues under a day"), not tools.
 
-> **Enterprise tip:** write the usage-data promise down. Ask Shalini, Girish and HR to sign it: "Agent usage data is used for capacity, cost and platform improvement. It is never used to rate individuals." Then design the dashboards so it is hard to break that promise. Show only team totals, for groups of at least five people.
+> **Enterprise tip:** write the usage-data promise down. Ask Shweta, Sandeep and HR to sign it: "Agent usage data is used for capacity, cost and platform improvement. It is never used to rate individuals." Then design the dashboards so it is hard to break that promise. Show only team totals, for groups of at least five people.
 
 #### A worked example: finding the stuck stage
 
@@ -288,7 +288,7 @@ At office hours you find the cause. The mobile repos have no `CLAUDE.md`, becaus
 
 **In plain English:** one step in a process can only handle so much. If you make the earlier steps faster, work just collects in front of that step. In most teams, that step is human review. Agents make the waiting pile grow very fast.
 
-Alok did not burn out because he was weak. He burned out because of simple maths.
+Deepak did not burn out because he was weak. He burned out because of simple maths.
 
 Think of a motorway with three lanes going into one toll booth. If you make the motorway nine lanes wide, you do not arrive sooner. The queue at the booth just gets longer.
 
@@ -302,10 +302,10 @@ For ApexBank, writing code was the motorway and human review was the toll booth.
 
 A simple rule called **Little's Law** shows this. The average number of items in a queue equals the arrival rate multiplied by the average time each item stays there.
 
-Alok could do about 25 careful reviews a week. When 35 arrived, he managed with some extra hours. When 140 arrived, only two things could happen:
+Deepak could do about 25 careful reviews a week. When 35 arrived, he managed with some extra hours. When 140 arrived, only two things could happen:
 
 - **The queue grows with no limit.** Time to first review went from 9 hours to 3.4 days.
-- **Each review gets less careful.** Alok approved in under two minutes. That is not a review. It is only a stamp of approval.
+- **Each review gets less careful.** Deepak approved in under two minutes. That is not a review. It is only a stamp of approval.
 
 Both happened. The rounding bug was the result you would expect.
 
@@ -315,7 +315,7 @@ Use the numbers from this page. They come from weeks close to each other, so tre
 
 | Step | Calculation | Result |
 |---|---|---|
-| Time for one careful review | Alok's median before the problem | 22 minutes |
+| Time for one careful review | Deepak's median before the problem | 22 minutes |
 | Hours needed for 140 careful reviews a week | 140 × 22 minutes | About 51 hours, on top of his own work |
 | Gap compared with what he can do carefully | 140 arriving, about 25 possible | 115 short every week |
 | What Little's Law says he really finished | 63 waiting ÷ 3.4 days in the queue | About 18 a day, or 130 a week |
@@ -350,7 +350,7 @@ So do not approve it as it is. Either reduce what arrives (smaller and fewer T2 
 
 ### The review redesign
 
-In week 7, you, Madhav and Sachin design review again. Alok is back from leave and reviews the new design himself. There are nine changes, and each has a reason.
+In week 7, you, Manoj and Karan design review again. Deepak is back from leave and reviews the new design himself. There are nine changes, and each has a reason.
 
 **In plain English:** one tired person no longer checks everything. You build review in layers:
 
@@ -393,7 +393,7 @@ The review job from Chapter 6 runs again on the PR. By the time a human looks, t
 
 On GitHub, a `CODEOWNERS` file says who owns each folder. Azure Repos has no such file. So ApexBank uses **required-reviewer branch policies with path filters** (rules that need certain reviewers for certain folders) to do the same job.
 
-The most important point: owners are now **groups of at least three trained people**, never one person. Before, Alok was the only required reviewer on 140 repos. Now he is one of five Settlement owners, and he trains the other four.
+The most important point: owners are now **groups of at least three trained people**, never one person. Before, Deepak was the only required reviewer on 140 repos. Now he is one of five Settlement owners, and he trains the other four.
 
 **4. Spec first, so reviewers check the purpose.** Every PR at T1 and above links to two things ([Chapter 3](#agentic-requirements)):
 
@@ -464,11 +464,11 @@ Here is what six weeks of the new system did to the numbers. They are example nu
 | PRs opened per month | 8,400 | 6,900 (fewer PRs that fix an earlier fix) |
 | Median PR size | 520 lines | 210 lines |
 | Median time to first review | 3.4 days | 7 hours |
-| Alok's review requests per week | 140 | 22 |
+| Deepak's review requests per week | 140 | 22 |
 | Rubber-stamp signal (large PRs approved in under 2 minutes) | 31% | 6% |
 | Change failure rate | 12.5% | 10% |
 
-> **Production war story:** the rounding problem became ApexBank's favourite training example, but not as a story about Alok. The review afterwards blamed nobody. It asked: "Why could one tired person be the only protection for the interest calculation?" The answers became changes 1, 3, 5 and 8. Alok now teaches the review guild (a group of reviewers who learn together), and he starts the session with that PR.
+> **Production war story:** the rounding problem became ApexBank's favourite training example, but not as a story about Deepak. The review afterwards blamed nobody. It asked: "Why could one tired person be the only protection for the interest calculation?" The answers became changes 1, 3, 5 and 8. Deepak now teaches the review guild (a group of reviewers who learn together), and he starts the session with that PR.
 
 #### Replaying the rounding PR through the new system
 
@@ -517,7 +517,7 @@ It is T2, because it changes a money folder and the highest tier wins. A Settlem
 
 Where the analogy breaks: a diner sends a bad plate back within minutes. A bad code change can stay in production for weeks without anyone noticing. That is why rework is measured over 21 days.
 
-Leela's dashboard and the vendor's "58% AI-written" have the same problem. They measure **activity**, not **results**. Activity is easy to count and easy to make bigger. Goodhart's law says it: when a measure becomes a target, it stops being a good measure.
+Sunita's dashboard and the vendor's "58% AI-written" have the same problem. They measure **activity**, not **results**. Activity is easy to count and easy to make bigger. Goodhart's law says it: when a measure becomes a target, it stops being a good measure.
 
 A vanity metric is a number that looks good but tells you little.
 
@@ -550,7 +550,7 @@ Recent DORA reports also discuss a fifth measure, **rework rate** (unplanned dep
 
 **2. The SPACE framework.** SPACE comes from researchers at Microsoft, GitHub and the University of Victoria. It says developer productivity has five parts: **S**atisfaction and well-being, **P**erformance, **A**ctivity, **C**ommunication and collaboration, and **E**fficiency and flow.
 
-The simple rule: always measure at least three parts, and never use Activity alone. Alok's burnout was a sign in Satisfaction and well-being. No activity number would ever have shown it.
+The simple rule: always measure at least three parts, and never use Activity alone. Deepak's burnout was a sign in Satisfaction and well-being. No activity number would ever have shown it.
 
 **3. Flow and quality metrics.** Split **cycle time** (the time from starting work to delivering it) into parts, because agents change each part differently:
 
@@ -572,7 +572,7 @@ Then add:
 
 #### A worked example: where SwiftLaunch's time went
 
-Split Tara's median lead time into waiting and everything else. Use the numbers from this page. The results are approximate, because shares of a median do not add up exactly.
+Split Ritu's median lead time into waiting and everything else. Use the numbers from this page. The results are approximate, because shares of a median do not add up exactly.
 
 | | Before agents | Now |
 |---|---|---|
@@ -582,7 +582,7 @@ Split Tara's median lead time into waiting and everything else. Use the numbers 
 
 The agents **did** help. The time without waiting became about a third shorter. But waiting grew by 0.8 days and removed all of that gain.
 
-This one table explains both Leela's dashboard (more output) and Pranav's feeling (not faster). That is why you split cycle time into parts. The total hides two changes that go in opposite directions.
+This one table explains both Sunita's dashboard (more output) and Vikram's feeling (not faster). That is why you split cycle time into parts. The total hides two changes that go in opposite directions.
 
 > **Boundary check:** DORA measures how well you deliver, not whether you built the right thing. A control group also assumes that both groups would have changed in the same way without agents. Keen volunteer teams might have improved anyway. Treat the results as evidence, not proof.
 
@@ -595,7 +595,7 @@ This one table explains both Leela's dashboard (more output) and Pranav's feelin
 
 <details><summary>Answer</summary>
 
-Agents made **writing** PRs much cheaper, but review (mostly Pranav) did not keep up, so a third of the work returns.
+Agents made **writing** PRs much cheaper, but review (mostly Vikram) did not keep up, so a third of the work returns.
 
 SwiftLaunch is busier, not faster. The fix is to increase review capacity and make PRs smaller, not to create more code.
 
@@ -607,7 +607,7 @@ SwiftLaunch is busier, not faster. The fix is to increase review capacity and ma
 
 **The everyday analogy:** a café buys a faster coffee machine. The price is the obvious cost. There is also the plumber, the training, and a slow week while staff learn it. And "30 seconds saved per coffee" is not always worth money. It only counts if the café serves more people in the busy morning, or sends a barista home early. Saved seconds spent chatting are worth nothing in the accounts. This last idea is the realisation factor (the share of saved time that becomes real value).
 
-Girish asked for an ROI number. You give him a **model** instead. It has honest inputs, the source of each one, and a range, not a single number. Every figure below is an **illustrative** (example) figure, to show the method. Your inputs will be different.
+Sandeep asked for an ROI number. You give him a **model** instead. It has honest inputs, the source of each one, and a range, not a single number. Every figure below is an **illustrative** (example) figure, to show the method. Your inputs will be different.
 
 The method has four steps:
 
@@ -616,7 +616,7 @@ The method has four steps:
 3. **Apply a realisation factor.** Freed hours are only worth something if they become delivered work or money not spent. Hours that disappear into meetings are worth nothing.
 4. **Show a range** (conservative, expected, optimistic). Say which inputs change the result most.
 
-**Year 1 costs (300 engineers).** Model usage is $110 per engineer per month on average. This comes from Bhavna's showback (a report of what each team used), after caching discounts, at list price, Dec 2026 — check current pricing. Foundry bills in Claude Consumption Units.
+**Year 1 costs (300 engineers).** Model usage is $110 per engineer per month on average. This comes from Seema's showback (a report of what each team used), after caching discounts, at list price, Dec 2026 — check current pricing. Foundry bills in Claude Consumption Units.
 
 | Cost | How it's calculated | Year 1 |
 |---|---|---|
@@ -681,7 +681,7 @@ flowchart TB
 
 Realised value is 650 times 3 net hours times 44 weeks times $90 times 60%. That is **$4,633,200**. The ROI is about **plus 57%**.
 
-> **Aha!** Look at what changes the result. Take **one hour per week** of net time, across 300 engineers, at 60% realisation. It is worth about **$712,800** a year. The **whole** year-1 token bill is $396,000. The extra time Alok spent reviewing was worth more than the model bill. That is why the new review design is the most valuable ROI work in this chapter. It is also why arguing about model prices mostly misses the point.
+> **Aha!** Look at what changes the result. Take **one hour per week** of net time, across 300 engineers, at 60% realisation. It is worth about **$712,800** a year. The **whole** year-1 token bill is $396,000. The extra time Deepak spent reviewing was worth more than the model bill. That is why the new review design is the most valuable ROI work in this chapter. It is also why arguing about model prices mostly misses the point.
 
 > **Enterprise tip:** year 1 of a platform almost always looks like break-even (no gain, no loss) or worse. The costs of the platform team, training and legal review come first. Say this **before** the board asks. Then judge year 1 on early signs (lead time, review health, survey trends) and on the year-2 forecast.
 
@@ -708,7 +708,7 @@ Halving the extra review time turns year 1 from a loss into a small gain. The mo
 
 ### A worked ROI model for SwiftLaunch
 
-SwiftLaunch has six engineers plus Uday, so the maths is simpler. The real question is not the ROI percentage. It is Leela's question: **should we still hire?**
+SwiftLaunch has six engineers plus Rohan, so the maths is simpler. The real question is not the ROI percentage. It is Sunita's question: **should we still hire?**
 
 **In plain English:** for a small team, the useful result is not a percentage. It is a decision about the next big cost, here a new person.
 
@@ -717,17 +717,17 @@ SwiftLaunch has six engineers plus Uday, so the maths is simpler. The real quest
 | Item | Value |
 |---|---|
 | Claude spend (fixed maximum) | $1,500 a month, so $18,000 a year |
-| Setting up and maintaining context (Nupur's `CLAUDE.md` work, Tara's settings) | About 100 hours a year at $75, so $7,500 |
+| Setting up and maintaining context (Pooja's `CLAUDE.md` work, Ritu's settings) | About 100 hours a year at $75, so $7,500 |
 | **Total cost** | **$25,500** |
 | Net hours saved per engineer per week, after the fixes below | 4 |
 | Value (7 engineers times 4 hours times 46 weeks times $75) | $96,600 |
 | **ROI** | **Value about 3.8 times the cost**, so net benefit divided by cost (the ApexBank formula) is about plus 279% |
 
-That looks great. But look at the bottleneck. 61% of lead time was waiting for Pranav's review, and a third of the work came back. Writing more code fixes neither problem. So you send Pranav three changes:
+That looks great. But look at the bottleneck. 61% of lead time was waiting for Vikram's review, and a third of the work came back. Writing more code fixes neither problem. So you send Vikram three changes:
 
-1. **Share the review work.** Nupur becomes a required reviewer for front-end code, and Ojas for payments. Pranav reviews only architecture and T2 folders.
-2. **Make PRs smaller and write the spec first.** Leela's one-line requests become three-line specs with acceptance criteria before any agent starts ([Chapter 3](#agentic-requirements)).
-3. **Keep the hire, but change the job.** The bottleneck is review and product judgement, not typing. Hire a senior engineer who reviews well and can teach Uday, not just another person to write code.
+1. **Share the review work.** Pooja becomes a required reviewer for front-end code, and Vivek for payments. Vikram reviews only architecture and T2 folders.
+2. **Make PRs smaller and write the spec first.** Sunita's one-line requests become three-line specs with acceptance criteria before any agent starts ([Chapter 3](#agentic-requirements)).
+3. **Keep the hire, but change the job.** The bottleneck is review and product judgement, not typing. Hire a senior engineer who reviews well and can teach Rohan, not just another person to write code.
 
 Six weeks later:
 
@@ -736,27 +736,27 @@ Six weeks later:
 - Change failure rate went down from 14% to 9%.
 - Rework went down from 34% to 15%.
 
-Leela keeps the hire. She also removes the "AI-written code" box from her dashboard.
+Sunita keeps the hire. She also removes the "AI-written code" box from her dashboard.
 
 > **Small team tip:** in a team of seven, one person's review time **is** the whole system. Measure the share of lead time spent waiting for review. If it is more than half, more agents will make you slower, not faster.
 
-And Uday? Ojas makes one rule for him, and for anyone in their first six months. Before you open a PR, explain the change to a teammate, or record yourself, with the agent closed.
+And Rohan? Vivek makes one rule for him, and for anyone in their first six months. Before you open a PR, explain the change to a teammate, or record yourself, with the agent closed.
 
-If you cannot, the PR is not ready. Uday hates this for two weeks. By month 8, he is the one who notices a problem in a PR from Chirag's agent.
+If you cannot, the PR is not ready. Rohan hates this for two weeks. By month 8, he is the one who notices a problem in a PR from Amit's agent.
 
 An idempotency key (a value that stops the same action running twice) is missing.
 
 Notice what the SwiftLaunch calculation leaves out: a realisation factor. If you use ApexBank's 60%, the value falls to about $57,960. That is still more than twice the cost (about plus 127% with the same formula). The result stays the same even with a stricter guess. A small-team estimate should pass this test.
 
-> **Boundary check:** with seven people, one holiday or one big customer problem changes every number. So read them only as directions, measured over four weeks. Also, the founders' time is not in the cost table. Pranav's review hours and Leela's spec writing are often the hardest hours to find at a startup. Think about them when you decide, even if they are not in the sum.
+> **Boundary check:** with seven people, one holiday or one big customer problem changes every number. So read them only as directions, measured over four weeks. Also, the founders' time is not in the cost table. Vikram's review hours and Sunita's spec writing are often the hardest hours to find at a startup. Think about them when you decide, even if they are not in the sum.
 
-### Girish's board update
+### Sandeep's board update
 
 **In plain English:** a board update helps people decide. It is not a celebration. It says what you spent, what changed, what it is worth, what could go wrong and what you are asking for. It fits on one page that a director can read in three minutes.
 
 **The everyday analogy:** a report from a house inspector. You trust it because it lists the problems. If it only says "lovely house", you pay a second inspector.
 
-Two weeks before the board meeting, Girish sends you his first version. The headline is "58% of ApexBank code is now written by AI." You sit with him and write it again together, on one page:
+Two weeks before the board meeting, Sandeep sends you his first version. The headline is "58% of ApexBank code is now written by AI." You sit with him and write it again together, on one page:
 
 | Section | What it says |
 |---|---|
@@ -768,13 +768,13 @@ Two weeks before the board meeting, Girish sends you his first version. The head
 | **What we are not claiming** | Not "% of code written by AI", which measures activity, not value. Not fewer staff: freed time is going into the waiting regulatory and modernisation work. Not long-term quality: we have only two quarters of data. |
 | **What's next** | Wave 3 (350 engineers) over the next two quarters. We ask you to approve the wave 3 budget and keep paying for the platform team. |
 
-The board spends eleven minutes on this item. One director asks, "So, is it working?" Girish answers: "Delivery is faster, quality dropped and recovered, and year 1 is an investment year. Here is the year-2 forecast and the signs we will report each quarter." The board approves wave 3.
+The board spends eleven minutes on this item. One director asks, "So, is it working?" Sandeep answers: "Delivery is faster, quality dropped and recovered, and year 1 is an investment year. Here is the year-2 forecast and the signs we will report each quarter." The board approves wave 3.
 
 > **Aha!** The "What we are not claiming" row built more trust than any other row. Boards have heard a lot of exaggerated claims about AI. If the person in charge says clearly where the evidence is weak, the board believes the rest.
 
 > **Boundary check:** the one page is a summary, not the evidence. Keep the model, the queries and the survey results ready, because a director or an auditor may ask about any line. And call the year-2 number a forecast, with what it assumes (usage doubles, costs stay flat). Then nobody remembers it as a promise.
 
-> **Mini-challenge:** Girish's first version had this line: "Agents saved $4,752,000 of engineering time this year." Where does that number come from, and what is wrong with it?
+> **Mini-challenge:** Sandeep's first version had this line: "Agents saved $4,752,000 of engineering time this year." Where does that number come from, and what is wrong with it?
 
 <details><summary>Answer</summary>
 
@@ -884,7 +884,7 @@ In the small team, one person's review time can be the whole limit. In the bank,
 | **How to choose** | Fix the biggest wait first. If more than half of lead time is waiting for review, share the review work before anything else. Add auto-merge only when you trust the tests. |
 | **Advantages** | Cheap and fast. Everyone sees the same four numbers. The hiring decision is based on evidence. |
 | **Disadvantages** | With so little data, the numbers jump from week to week, so look at four-week trends. In a team of seven, the same people own many areas. |
-| **Hidden costs** | Nupur's and Ojas's review time (it is real work, so plan for it). Uday learns more slowly because he must explain before he ships. |
+| **Hidden costs** | Pooja's and Vivek's review time (it is real work, so plan for it). Rohan learns more slowly because he must explain before he ships. |
 
 ### ApexBank
 
@@ -1273,7 +1273,7 @@ You are ApexBank's pre-reviewer. You never edit code. You report.
 6. Write a Markdown report with three headings: Must fix, Should fix, Reviewer guide (where a human should look first, and why).
 ```
 
-Step 4 exists because of the rounding incident. It would not replace Alok's judgement. It would have put the one important line at the top of his screen.
+Step 4 exists because of the rounding incident. It would not replace Deepak's judgement. It would have put the one important line at the top of his screen.
 
 > **Boundary check:** the pre-reviewer is a filter, not a final decision. It can miss the same things as the agent that wrote the code. A report with no problems proves nothing. It must never approve. "No Must fix items" never means you may read a T2 change quickly.
 
@@ -1518,9 +1518,9 @@ One sheet, four blocks, three columns for the three cases. Every input has an ow
 | I1 | Engineers in scope | Input (HR) | 300 | 300 | 300 |
 | I2 | Fully loaded cost per hour | Input (Finance) | $90 | $90 | $90 |
 | I3 | Working weeks per year | Input (HR) | 44 | 44 | 44 |
-| I4 | Model cost per engineer per month | Showback (Bhavna) | $110 | $110 | $110 |
+| I4 | Model cost per engineer per month | Showback (Seema) | $110 | $110 | $110 |
 | C1 | Model usage | `=I1*I4*12` | $396,000 | $396,000 | $396,000 |
-| C2 | Platform team | Input (Madhav) | $1,200,000 | $1,200,000 | $1,200,000 |
+| C2 | Platform team | Input (Manoj) | $1,200,000 | $1,200,000 | $1,200,000 |
 | C3 | Infrastructure | Cost Management | $180,000 | $180,000 | $180,000 |
 | C4 | Enablement | Training plus champions time | $576,000 | $576,000 | $576,000 |
 | C5 | Legal and model-risk review | Input (Rekha) | $80,000 | $80,000 | $80,000 |
@@ -1547,14 +1547,14 @@ All figures are examples. Row R4 is the one to show leaders. It says how much ea
 
 | Weeks | Workstream | Actions | Owner | Done when |
 |---|---|---|---|---|
-| 1 to 2 | Baseline and trust | Measure DORA, review load and rework now, as the starting point (baseline). Run the survey. Publish the signed usage-data promise. Remove "% AI-written" from every dashboard. | You and Madhav | Starting numbers published. Promise signed by Girish, Shalini and HR |
-| 1 to 2 | Champions | Name 20 champions (10% of their time, written in their goals). Start two office-hour times a week. | Sachin | Every wave team has a named champion |
-| 3 to 4 | Review redesign v1 | Size check that only warns. Risk tiers and folder policies. Review rotas. PR template. Owner groups replace single owners. | Alok and Madhav | Every wave repo has tiers and a rota |
-| 3 to 4 | Agent self-checks | Release the pre-reviewer subagent and the PR rules through the private marketplace and the managed `CLAUDE.md`. | Madhav | A pre-review report on 80% of new PRs |
-| 5 to 6 | Enforcement | The size check blocks at 800 lines. T0 auto-complete in five pilot repos. First demo day, with one failure story. | Alok and Sachin | Median PR size under 300 lines |
+| 1 to 2 | Baseline and trust | Measure DORA, review load and rework now, as the starting point (baseline). Run the survey. Publish the signed usage-data promise. Remove "% AI-written" from every dashboard. | You and Manoj | Starting numbers published. Promise signed by Sandeep, Shweta and HR |
+| 1 to 2 | Champions | Name 20 champions (10% of their time, written in their goals). Start two office-hour times a week. | Karan | Every wave team has a named champion |
+| 3 to 4 | Review redesign v1 | Size check that only warns. Risk tiers and folder policies. Review rotas. PR template. Owner groups replace single owners. | Deepak and Manoj | Every wave repo has tiers and a rota |
+| 3 to 4 | Agent self-checks | Release the pre-reviewer subagent and the PR rules through the private marketplace and the managed `CLAUDE.md`. | Manoj | A pre-review report on 80% of new PRs |
+| 5 to 6 | Enforcement | The size check blocks at 800 lines. T0 auto-complete in five pilot repos. First demo day, with one failure story. | Deepak and Karan | Median PR size under 300 lines |
 | 7 to 8 | Listen and fix | Short survey (five questions). Fix the three biggest problems. Require the spec first for T2. | You | The three fixes are released and announced |
-| 9 to 10 | Next wave | Volunteer wave 3 teams start on the paved road, after their repos get tiers and rotas. Change the first champions. | Madhav and Sachin | Wave 3 teams have a first merged agent PR |
-| 11 to 12 | Readout | ROI model v1 with ranges. Board update. Decide on wave 4 and the list of remaining review work. | You, Bhavna and Girish | Board update given, and the wave 4 decision written down |
+| 9 to 10 | Next wave | Volunteer wave 3 teams start on the paved road, after their repos get tiers and rotas. Change the first champions. | Manoj and Karan | Wave 3 teams have a first merged agent PR |
+| 11 to 12 | Readout | ROI model v1 with ranges. Board update. Decide on wave 4 and the list of remaining review work. | You, Seema and Sandeep | Board update given, and the wave 4 decision written down |
 
 Here is the same plan on a calendar, so you can see the work that runs at the same time:
 
@@ -1580,10 +1580,10 @@ And the 30-day version for SwiftLaunch:
 
 | Week | Action | Owner |
 |---|---|---|
-| 1 | `CODEOWNERS` with three owners. Leela's dashboard is replaced with the four numbers | Pranav and Tara |
-| 2 | Size check and tiers in GitHub Actions. The PR template. The "explain it without the agent" rule for Uday's first six months | Tara and Ojas |
-| 3 | Three-line specs with acceptance criteria before any agent work. Auto-merge for docs and tests | Leela and Nupur |
-| 4 | First survey. Measure the four numbers again. Decide what the new hire's job is | Pranav |
+| 1 | `CODEOWNERS` with three owners. Sunita's dashboard is replaced with the four numbers | Vikram and Ritu |
+| 2 | Size check and tiers in GitHub Actions. The PR template. The "explain it without the agent" rule for Rohan's first six months | Ritu and Vivek |
+| 3 | Three-line specs with acceptance criteria before any agent work. Auto-merge for docs and tests | Sunita and Pooja |
+| 4 | First survey. Measure the four numbers again. Decide what the new hire's job is | Vikram |
 
 > **Boundary check:** the plan assumes no major incident or change freeze (a period with no releases) happens in the twelve weeks. If one does, delay the next wave, never the new review design. Adding teams to a review system that is not ready is exactly how week 5 happened.
 
@@ -1614,7 +1614,7 @@ This story shows what happens when a team rewards the number of pull requests.
 
 > **Production war story: the leaderboard.** A mid-size software company (this pattern is seen in many places) wanted to celebrate adoption. It put "AI-assisted PRs per engineer" on a screen in the team room. Within a month, PR count rose 2.5 times and the median PR shrank to a dozen lines. Related changes were split into PRs that were deployed separately. So half-finished features reached production, and change failure rate rose. The ranking table was removed in week 6. **Lesson:** people will push up any number you show. Show results for teams, never activity for individuals.
 
-> **Production war story: the "test cleanup" that wasn't T0.** In month 7, SwiftLaunch's agent opened a PR titled "Remove redundant assertions in refund tests". (Redundant means not needed.) It changed only test files. So the first version of the tier check called it T0 and merged it automatically. Three weeks later, a change to the rounding of partial refunds was released with all tests passing. The assertion that would have caught it was one of the 30 "redundant" ones. Ojas found the problem from a customer email. **Lesson:** deleting assertions changes your safety net. It is not a small test-only job. That is why the tier check above counts deleted test lines, and why the `CLAUDE.md` rules say to report tests that were made weaker.
+> **Production war story: the "test cleanup" that wasn't T0.** In month 7, SwiftLaunch's agent opened a PR titled "Remove redundant assertions in refund tests". (Redundant means not needed.) It changed only test files. So the first version of the tier check called it T0 and merged it automatically. Three weeks later, a change to the rounding of partial refunds was released with all tests passing. The assertion that would have caught it was one of the 30 "redundant" ones. Vivek found the problem from a customer email. **Lesson:** deleting assertions changes your safety net. It is not a small test-only job. That is why the tier check above counts deleted test lines, and why the `CLAUDE.md` rules say to report tests that were made weaker.
 
 > **Production war story: the hero champion.** During ApexBank's pilot, one payments developer became everyone's unofficial help desk for the agent. Questions arrived in chat at all hours. Nobody counted the time, and their own work fell behind. By the end of the pilot, they had stopped answering without saying anything, and two teams stopped using the tool overnight. **Lesson:** champions are a **network** with official time, credit in performance reviews and rotation. They are not one person.
 
@@ -1648,7 +1648,7 @@ Only for narrow, low-risk types defined by folder: docs, added tests that delete
 
 ## Check your understanding
 
-1. Alok could do about 25 careful reviews a week, and 140 arrived. What two things can happen, and which happened?
+1. Deepak could do about 25 careful reviews a week, and 140 arrived. What two things can happen, and which happened?
 
 <details><summary>Answer</summary>
 
@@ -1692,7 +1692,7 @@ Nothing that you can measure. Something both groups had, such as a new pipeline,
 
 <details><summary>Answer</summary>
 
-Spreading the review work. More code from agents only makes the queue in front of Pranav longer.
+Spreading the review work. More code from agents only makes the queue in front of Vikram longer.
 
 </details>
 

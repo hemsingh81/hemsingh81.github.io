@@ -77,9 +77,9 @@ This story starts when many support agents log in at the same minute. Requests j
 
 DocuMind's biggest support customer has 1,400 agents in two UK contact centres. Their shift starts at 09:00. At 08:58 they log in, open the support copilot (AI helper) and type their first question. Most questions are like "what's changed in the returns policy?" or "customer says sync stopped with ERR-9042B after the 4.2 update".
 
-At 09:00:40, Pradyumna Kale gets an alert on his phone. The `apim-documind` dashboard shows requests going from 30 a second to 410 a second in under a minute. Then the 429 errors ("too many requests") start.
+At 09:00:40, Manoj gets an alert on his phone. The `apim-documind` dashboard shows requests going from 30 a second to 410 a second in under a minute. Then the 429 errors ("too many requests") start.
 
-At 09:03 Satish sends a message: "Copilot spinning for everyone on both floors. Customers on hold. Is it us?" Pradyumna types "yes" and then deletes it. He doesn't yet know which part is at fault. It could be the gateway, the model deployment, or the overnight job he thought had finished hours ago.
+At 09:03 Pankaj sends a message: "Copilot spinning for everyone on both floors. Customers on hold. Is it us?" Manoj types "yes" and then deletes it. He doesn't yet know which part is at fault. It could be the gateway, the model deployment, or the overnight job he thought had finished hours ago.
 
 ```mermaid
 timeline
@@ -97,9 +97,9 @@ timeline
     Agentic retrieval makes three LLM calls per question, each retried
   section 09.06 to 09.40
     p95 latency reaches 41 s, 18 percent of requests fail
-    Satish's team switches to the old keyword search
+    Pankaj's team switches to the old keyword search
   section 10.10
-    Pradyumna pauses the re-description job and traffic recovers
+    Manoj pauses the re-description job and traffic recovers
 ```
 
 *Every part worked as it was set up. The setup expected the morning to look like the afternoon.*
@@ -115,7 +115,7 @@ The incident review finds four causes, all at the same time:
 
 The storm got attention because everyone saw it. The review finds three quieter problems that had grown for months.
 
-**It can't read pictures.** Satish Limaye takes 200 support tickets that the copilot answered badly in month 9. Forty-one of them need information that exists only in an image:
+**It can't read pictures.** Pankaj takes 200 support tickets that the copilot answered badly in month 9. Forty-one of them need information that exists only in an image:
 
 - a wiring diagram in a product manual;
 - a scanned warranty form with handwritten boxes;
@@ -124,9 +124,9 @@ The storm got attention because everyone saw it. The review finds three quieter 
 
 Chapter 4's layout-aware parsing (reading a page and keeping its structure) is in [Data ingestion and layout-aware parsing](#rag-ingestion). It takes the *text* from those pages and marks the figures (pictures). But nothing was done with the figures. Another 12 tickets mention things said on recorded support calls. Those calls aren't indexed at all.
 
-**It's slow.** On a normal afternoon, the support copilot's p95 end-to-end latency (full wait) is **15 seconds**. Satish's agents should finish each call in 6 minutes. They wait 15 seconds, three or four times a call, while the customer hears silence. So they quietly stopped using it.
+**It's slow.** On a normal afternoon, the support copilot's p95 end-to-end latency (full wait) is **15 seconds**. Pankaj's agents should finish each call in 6 minutes. They wait 15 seconds, three or four times a call, while the customer hears silence. So they quietly stopped using it.
 
-**It's expensive.** The CFO (finance chief) sends the month-10 invoice to Pradyumna with one line: "Is this right?" The monthly AI bill was **£18,000** in month 1. It was **£54,000** in month 10 (illustrative figures).
+**It's expensive.** The CFO (finance chief) sends the month-10 invoice to Manoj with one line: "Is this right?" The monthly AI bill was **£18,000** in month 1. It was **£54,000** in month 10 (illustrative figures).
 
 Questions per working day grew about six times in that period, from about 20,000 to about 120,000. So growth explains part of it. But nobody can say which tenants, features and calls use the money, or why so much of it gives nothing back.
 
@@ -147,7 +147,7 @@ pie title Month 10 AI bill, about £54,000 (illustrative)
 
 ### What the incident review found
 
-Anand runs the review without blaming anyone. Nilesh Bapat put the ingestion job on the shared deployment, and he starts to say sorry. Pradyumna stops him: "The job was planned for 01:00. It ran late because the scanned batch was three times bigger than last month. Nothing stopped it competing with live traffic. That's a gap in the platform, not your mistake."
+Vikram runs the review without blaming anyone. Nikhil put the ingestion job on the shared deployment, and he starts to say sorry. Manoj stops him: "The job was planned for 01:00. It ran late because the scanned batch was three times bigger than last month. Nothing stopped it competing with live traffic. That's a gap in the platform, not your mistake."
 
 These are the findings, in the order you'll fix them:
 
@@ -274,7 +274,7 @@ Compare them like this. Options A and B give every page **one summary card**. Co
 - **Model hosting.** You run the vision-language model yourself, on a GPU (graphics processor), for ingestion and for every query.
 - **No keyword match, no text to quote.** The answer step needs a model that can see, to read the page image. This costs image tokens on every question (see [image tokens](#azure-tokens-cost/h-image-tokens-the-tile-calculator)).
 
-Gitanjali Sathe tests all three on 300 questions with known answers, about manuals and forms. This is DocuMind's design:
+Anjali tests all three on 300 questions with known answers, about manuals and forms. This is DocuMind's design:
 
 - **Option A by default** for every figure, saved under the image hash. Decoration images are removed by size and by a cheap classifier (a small sorting model).
 - **Option C as a second-step reranker** for one index only: product manuals, where diagrams hold the answer. Hybrid search returns the top 50 text chunks. The visual model scores their pages again. The top 3 page images go to the answer model **only when** the question is classed as visual.
@@ -303,7 +303,7 @@ So DocuMind uses A to *find* the figure cheaply. It uses C, for manuals only, to
 - **Screenshots contain personal data.** A ticket screenshot can show a customer's email or account number. Redact (hide) it at ingestion, just like call transcripts.
 - **Handwriting.** Handwritten boxes on warranty forms need extraction with a confidence score per field, not free text. A person checks low scores.
 
-> **Mini-challenge:** Satish's 200 bad tickets include 41 that need an image and 12 that need a call recording. Gitanjali suggests Option C for *all* indexes. What would you ask before you agree?
+> **Mini-challenge:** Pankaj's 200 bad tickets include 41 that need an image and 12 that need a call recording. Anjali suggests Option C for *all* indexes. What would you ask before you agree?
 
 <details><summary>Answer</summary>
 
@@ -334,7 +334,7 @@ Recorded support calls become searchable with **speech-to-text**. Add **speaker 
 
 Where this example fails: airport queues come in a fixed order. In software, many steps can run at the same time. So the fix is often to change the order, not to speed up.
 
-Before changing anything, Pradyumna measures every step with OpenTelemetry spans (timing records). He takes the p95 times, step by step, for a typical support question on a normal afternoon:
+Before changing anything, Manoj measures every step with OpenTelemetry spans (timing records). He takes the p95 times, step by step, for a typical support question on a normal afternoon:
 
 ```mermaid
 pie title p95 of 15 s for one support question, by stage (illustrative)
@@ -444,7 +444,7 @@ The API sends server-sent events (small messages on one open connection), and th
 
 #### The fix list for latency
 
-Here is what Pradyumna's team changes, step by step, and the illustrative p95 saving of each change:
+Here is what Manoj's team changes, step by step, and the illustrative p95 saving of each change:
 
 | Stage | Before | Change | After |
 |---|---|---|---|
@@ -505,7 +505,7 @@ These mistakes destroy the hit rate without any warning:
 
 - **A time or request ID in the system prompt.** "Today is Monday 09:00:41" as the first line makes every prompt different. Put the date near the end. Or use only the day, after the unchanging block.
 - **Tools in a random order.** Your code may build the tool list from a dictionary or a set. Then the order can change between processes. Sort it.
-- **User data at the top.** A first line like "You are helping Satish Limaye of Tenant 4411" stops sharing, even inside one tenant. Move it below the unchanging block.
+- **User data at the top.** A first line like "You are helping Pankaj of Tenant 4411" stops sharing, even inside one tenant. Move it below the unchanging block.
 - **Chunks before instructions.** Some templates put the found text first "so the model reads it first". That puts the most changing content at the front. Chapter 3's layout ([Production prompt and context engineering](#rag-context-engineering)) also puts instructions first for this reason.
 - **Short prompts.** A 900-token prompt is never cached. It's rarely worth making it longer. But it explains why the "cache hit rate" is zero on tiny requests.
 
@@ -773,7 +773,7 @@ You don't have to write your own router. You can deploy the **model router**, wh
 
 Use it when you have no test data yet and want a sensible default. Also use it when your traffic is too varied for hand-written routes. Don't use it in these cases:
 
-- You need the **same** behaviour every time on a route, for compliance (rules). Mrunal's contract analysis must always use one fixed model, so its outputs can be reviewed.
+- You need the **same** behaviour every time on a route, for compliance (rules). Rekha's contract analysis must always use one fixed model, so its outputs can be reviewed.
 - You depend on a setting that might be dropped.
 - Your prompts are longer than the smallest model's window.
 
@@ -904,7 +904,7 @@ Users see one slightly slower minute, not 40 minutes of failures.
 - **A slow backend is not a failing backend.** A deployment that answers in 30 seconds trips nothing. Use time limits together with breakers, and watch the time for each backend.
 - **Spillover hides wrong PTU size.** If a large share of traffic overflows every day, the PTU is too small, or the overflow is your real normal load. Count `x-ms-spillover-from-deployment`.
 
-> **Mini-challenge:** Jayashree asks to add a US region to the pool "for extra headroom at 09:00" (spare capacity). What's your answer?
+> **Mini-challenge:** Sunita asks to add a US region to the pool "for extra headroom at 09:00" (spare capacity). What's your answer?
 
 <details><summary>Answer</summary>
 
@@ -958,7 +958,7 @@ A 403 means the monthly quota. So the 80% use alert should have warned their adm
 
 You can't cut what you can't see per tenant and per feature. APIM's **`llm-emit-token-metric`** policy sends prompt, completion and total token counts to Application Insights (Azure monitoring), with up to 5 custom dimensions (labels). DocuMind uses tenant, feature (support, contracts, search), route (lookup, explain, analysis), model and cache status.
 
-Pradyumna's dashboard has six panels that answer six questions:
+Manoj's dashboard has six panels that answer six questions:
 
 | Tile | Question it answers | Alert when |
 |---|---|---|
@@ -1032,7 +1032,7 @@ This section says when each speed or cost trick is safe to use.
 
 - **Don't send page images to the model by default.** Image tokens are expensive, and text answers most questions. Send images only for visual questions.
 - **Don't use multimodal embeddings only because they're new.** A second vector space means more index fields, another embedding project, and a combined ranking to tune.
-- **Don't use a semantic cache** for follow-up questions, personal answers, live data, or tools that change things. Don't use it for regulated work where each answer must come from current sources (Mrunal's contract reviews).
+- **Don't use a semantic cache** for follow-up questions, personal answers, live data, or tools that change things. Don't use it for regulated work where each answer must come from current sources (Rekha's contract reviews).
 - **Don't use a cascade** when most traffic moves up. You pay twice. Route instead.
 - **Don't use the model router** when each output needs a fixed, reviewable model, or when you depend on settings it may drop.
 - **Don't buy PTU** before you know your normal load. It pays off only with steady use.
@@ -1064,7 +1064,7 @@ These are bad patterns (anti-patterns) that DocuMind really released at some poi
 - **"Reasoning everywhere".** A reasoning model at medium effort for "what's the warranty period?".
 - **Describing unchanged images again** every time a document was loaded again.
 
-> **Mini-challenge:** Mrunal's contract reviews are expensive and repeat a lot. Many tenants ask "flag the indemnity risks in this MSA". (Indemnity: who pays for damage. MSA: main service contract.) Which of this chapter's tools may you use, and which may you not?
+> **Mini-challenge:** Rekha's contract reviews are expensive and repeat a lot. Many tenants ask "flag the indemnity risks in this MSA". (Indemnity: who pays for damage. MSA: main service contract.) Which of this chapter's tools may you use, and which may you not?
 
 <details><summary>Answer</summary>
 

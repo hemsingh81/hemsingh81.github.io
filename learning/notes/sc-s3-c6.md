@@ -87,9 +87,9 @@ Chapter 5 ended with the results-night crowd under control:
 
 The graph-store migration was finished: writing to both stores, copying old data, comparing reads, then moving region by region. Writes to the 32 old clusters were switched off. A sync stayed on for 30 days so the team could go back.
 
-Then Kishore Das opened screens that nobody owned. He saw a number that should have been zero. 3.1 writes a second were going into the old, read-only servers. They came from an application called `onboarding-importer`, using the database user `importer_rw`. He raised a ticket, "who is importer_rw?", with low priority.
+Then Rohan opened screens that nobody owned. He saw a number that should have been zero. 3.1 writes a second were going into the old, read-only servers. They came from an application called `onboarding-importer`, using the database user `importer_rw`. He raised a ticket, "who is importer_rw?", with low priority.
 
-The board approved shutting down the old servers. Kalyani announced a team trip to Prayagraj, with a chaos game day: "We'll turn the old graph off on purpose and watch nothing happen."
+The board approved shutting down the old servers. Sunita announced a team trip to Prayagraj, with a chaos game day: "We'll turn the old graph off on purpose and watch nothing happen."
 
 ## 1 · The scene and the scale numbers
 
@@ -100,17 +100,17 @@ The team meets where two rivers join. It's test day for the old database servers
 The monsoon rains have filled both rivers. From the veranda you can see where the muddy Ganga meets the greener Yamuna. The two colours flow side by side for a long way before they mix.
 
 - 28 of Sangam's 410 engineers and leaders are here. The rest are in Kolkata, Hyderabad and Singapore. The Kolkata command centre is on a video call, on a laptop leaning against a flowerpot.
-- **Keerthi Shetty** has set up on a cane table with her dented steel flask, two laptops and Duckworth, who is wearing a tiny paper life jacket. She has printed the experiment card (the test plan) and taped it to the railing.
-- **Ramesh Bose** is humming.
-- **Lalita Krishnan** has brought her napkin folder, which is now a large file box.
-- **Gauravi Saxena** is reading the card for the third time.
-- **Kalyani Verma** is on the phone with her mother, who got a new phone for her birthday and has promised to "test Sangam on it" this morning.
+- **Kiran** has set up on a cane table with her dented steel flask, two laptops and Duckworth, who is wearing a tiny paper life jacket. She has printed the experiment card (the test plan) and taped it to the railing.
+- **Vikram** is humming.
+- **Kavita** has brought her napkin folder, which is now a large file box.
+- **Rekha** is reading the card for the third time.
+- **Sunita** is on the phone with her mother, who got a new phone for her birthday and has promised to "test Sangam on it" this morning.
 
-Kishore sits at the end of the table with the Why Book. The ticket he raised ten days ago still has no owner. He has added it to the experiment card under "known unknowns" (things we know we do not know), in his own handwriting.
+Rohan sits at the end of the table with the Why Book. The ticket he raised ten days ago still has no owner. He has added it to the experiment card under "known unknowns" (things we know we do not know), in his own handwriting.
 
-Before Keerthi starts, Kalyani asks the question she has learned to ask first. "What's the blast radius?"
+Before Kiran starts, Sunita asks the question she has learned to ask first. "What's the blast radius?"
 
-"Thirty-two clusters that nothing should be using," Keerthi says. "If I'm right, zero. If I'm wrong, we find out at 09:00 with everyone watching, instead of on shutdown day with nobody watching."
+"Thirty-two clusters that nothing should be using," Kiran says. "If I'm right, zero. If I'm wrong, we find out at 09:00 with everyone watching, instead of on shutdown day with nobody watching."
 
 **The game day and the whole journey, in numbers:**
 
@@ -134,7 +134,7 @@ Before Keerthi starts, Kalyani asks the question she has learned to ask first. "
 | Team | 410 engineers; 28 at the offsite (the team trip) |
 | Monthly cost | about $14M (illustrative); the old servers about $380,000 of it (illustrative) |
 
-**The business goal.** Shut down the old graph servers this quarter and save about $380,000 a month (illustrative). And, for Kalyani, spend two days making sure that the next 100 million users do not mean learning the last six lessons again.
+**The business goal.** Shut down the old graph servers this quarter and save about $380,000 a month (illustrative). And, for Sunita, spend two days making sure that the next 100 million users do not mean learning the last six lessons again.
 
 ## 2 · The architecture before it breaks
 
@@ -225,13 +225,13 @@ The gap was in the design:
 
 | Time | Event |
 |---|---|
-| 09:00:00 | Keerthi states the hypothesis: "Firewalling the legacy graph shards changes nothing user-visible." (Blocking the old servers changes nothing users can see.) Normal state: follow success 99.99%, signup completion 92%. Stop if signup completion is below 85% for 5 minutes. |
+| 09:00:00 | Kiran states the hypothesis: "Firewalling the legacy graph shards changes nothing user-visible." (Blocking the old servers changes nothing users can see.) Normal state: follow success 99.99%, signup completion 92%. Stop if signup completion is below 85% for 5 minutes. |
 | 09:04:00 | Firewall rules are applied to all 32 clusters. |
 | 09:06:30 | Alert: `onboarding-importer error rate 100%`. Nobody on the call owns it. |
-| 09:09:00 | Signup completion is 88% and falling. New users who synced contacts see empty feeds. Kalyani's mother, testing a new account on her new phone: "Ma says Sangam has nothing to show her." (Ma means Mum.) |
-| 09:12:00 | Kishore traces `onboarding-importer`: code from Month 10, pointed elsewhere in Month 27. It inserts into `follows` directly with `importer_rw`, skipping `graph-svc`. |
-| 09:15:00 | Signup completion is 86.4%, close to the stop line. Keerthi keeps the firewall on (only contact-import suggestions are affected) and turns on a manual "suggested accounts" screen. |
-| 09:21:00 | Gauravi asks the question that changes the day: "If it bypasses `graph-svc`, does it check blocks?" |
+| 09:09:00 | Signup completion is 88% and falling. New users who synced contacts see empty feeds. Sunita's mother, testing a new account on her new phone: "Ma says Sangam has nothing to show her." (Ma means Mum.) |
+| 09:12:00 | Rohan traces `onboarding-importer`: code from Month 10, pointed elsewhere in Month 27. It inserts into `follows` directly with `importer_rw`, skipping `graph-svc`. |
+| 09:15:00 | Signup completion is 86.4%, close to the stop line. Kiran keeps the firewall on (only contact-import suggestions are affected) and turns on a manual "suggested accounts" screen. |
+| 09:21:00 | Rekha asks the question that changes the day: "If it bypasses `graph-svc`, does it check blocks?" |
 | 09:34:00 | A query on the new store finds about 41,000 follow edges made by the importer, where the followed person had blocked the follower. |
 | 09:40:00 | Relief: Chapter 4's enforcement points stopped every action across those edges. No blocked user reached the person who blocked them. The data was wrong; the people were safe. |
 | 09:48:00 | The CEO interrupts: "So we're safe because of the thing we built after the worst night of my life?" |
@@ -244,11 +244,11 @@ The gap was in the design:
 ```plaintext
 #gameday-legacy-graph-off   (experiment card pinned)
 
-keerthi.shetty    09:00  hypothesis: firewalling the 32 legacy graph clusters changes nothing
+kiran             09:00  hypothesis: firewalling the 32 legacy graph clusters changes nothing
                          users can see. normal state: follow success 99.99%, signup completion
                          92%. stop if: signup < 85% for 5 min, or any safety SLO broken.
                          undo: remove the firewall rule (60 s). starting at 09:04.
-keerthi.shetty    09:04  firewall applied. 32 of 32.
+kiran             09:04  firewall applied. 32 of 32.
 
   ┌────────────────────────────────────────────────────────────────┐
   │ PAGERDUTY  [TRIGGERED]  P2  onboarding-importer error rate 100% │
@@ -256,50 +256,50 @@ keerthi.shetty    09:04  firewall applied. 32 of 32.
   │ error: connection refused  host: graph-legacy-*:5432            │
   └────────────────────────────────────────────────────────────────┘
 
-ramesh.bose       09:07  who owns onboarding-importer?
-lalita.krishnan   09:07  the service list says growth, a team since renamed. nobody on call.
-kishore.das       09:08  it's my ticket from last week. importer_rw writing 3.1/s to legacy.
+vikram            09:07  who owns onboarding-importer?
+kavita            09:07  the service list says growth, a team since renamed. nobody on call.
+rohan             09:08  it's my ticket from last week. importer_rw writing 3.1/s to legacy.
                          I didn't know it was still alive. tracing it now.
-keerthi.shetty    09:09  signup completion 88%. falling. watching the stop line.
-kalyani.verma     09:09  Ma says Sangam has nothing to show her. She made a fresh account on
+kiran             09:09  signup completion 88%. falling. watching the stop line.
+sunita            09:09  Ma says Sangam has nothing to show her. She made a fresh account on
                          her new phone "to see what new people see" and synced contacts.
-keerthi.shetty    09:10  ma is still our fastest alert system.
-kishore.das       09:12  found it. month 10 code, pointed at the graph shards in month 27.
+kiran             09:10  ma is still our fastest alert system.
+rohan             09:12  found it. month 10 code, pointed at the graph shards in month 27.
                          INSERT INTO follows ... with its own login. never calls graph-svc.
-lalita.krishnan   09:13  then how are its edges in the new store? reads are 100% new store.
-ramesh.bose       09:14  the old->new backfill sync. we left it running for the rollback
+kavita            09:13  then how are its edges in the new store? reads are 100% new store.
+vikram            09:14  the old->new backfill sync. we left it running for the rollback
                          window. it copies anything that lands in legacy. (humming stops)
-keerthi.shetty    09:15  signup 86.4%. only contact-import suggestions are affected. keeping
+kiran             09:15  signup 86.4%. only contact-import suggestions are affected. keeping
                          the firewall on. turning on the manual suggested-accounts screen.
-gauravi.saxena    09:21  If it bypasses graph-svc, does it check blocks?
-kishore.das       09:22  ...no. graph-svc does the block check. the importer doesn't call it.
-gauravi.saxena    09:22  Then count the edges where the followed person had blocked the
+rekha             09:21  If it bypasses graph-svc, does it check blocks?
+rohan             09:22  ...no. graph-svc does the block check. the importer doesn't call it.
+rekha             09:22  Then count the edges where the followed person had blocked the
                          follower. And tell me if any of those people were reached.
-lalita.krishnan   09:34  41,013 edges in the new store, made by the importer, crossing a
+kavita            09:34  41,013 edges in the new store, made by the importer, crossing a
                          block. contact sync makes A follow B even when B blocked A.
-gauravi.saxena    09:35  Were any of them reached?
-lalita.krishnan   09:40  enforcement logs for those pairs, last 30 days: replies 0, mentions 0,
+rekha             09:35  Were any of them reached?
+kavita            09:40  enforcement logs for those pairs, last 30 days: replies 0, mentions 0,
                          follow notifications 0, seen in feed 0. block_pairs refused every
                          one. the edges exist. nothing crossed them.
-gauravi.saxena    09:41  Then the data is wrong and the people are safe. Good. Now fix the data.
-kalyani.verma     09:48  So we're safe because of the thing we built after the worst night
+rekha             09:41  Then the data is wrong and the people are safe. Good. Now fix the data.
+sunita            09:48  So we're safe because of the thing we built after the worst night
                          of my life?
-lalita.krishnan   09:48  Yes. Several layers of safety are just old wounds, written down.
-keerthi.shetty    10:05  whiteboard updated: "days since last fan-out incident: 0. days since
+kavita            09:48  Yes. Several layers of safety are just old wounds, written down.
+kiran             10:05  whiteboard updated: "days since last fan-out incident: 0. days since
                          we found it ourselves: 1."
 ```
 
-Gauravi did not smile at the whiteboard. Then she did, a little. "That second number," she said, "is the only one I care about."
+Rekha did not smile at the whiteboard. Then she did, a little. "That second number," she said, "is the only one I care about."
 
 ## 4 · Live debugging
 
 The team follows the connections and data, one question at a time. They ask if anyone was harmed.
 
-Keerthi ran the investigation from the veranda while the rain came and went. "Same rules as a real incident," she said. "Graphs before guesses. The only difference is that we started it."
+Kiran ran the investigation from the veranda while the rain came and went. "Same rules as a real incident," she said. "Graphs before guesses. The only difference is that we started it."
 
 ### Step 1 · Who writes to the legacy shards?
 
-Lalita collected seven days of connection logs from all 32 clusters. She grouped them by application and database user.
+Kavita collected seven days of connection logs from all 32 clusters. She grouped them by application and database user.
 
 ```sql
 SELECT application_name, usename,
@@ -322,7 +322,7 @@ GROUP  BY 1, 2 ORDER BY rows_per_s DESC;
 
 ### Step 2 · How did its edges reach the new store?
 
-Ramesh opened the sync tool's own metrics. This included the copy stream that nobody had put on a dashboard.
+Vikram opened the sync tool's own metrics. This included the copy stream that nobody had put on a dashboard.
 
 ```plaintext
 graph sync · last 30 days
@@ -339,7 +339,7 @@ graph sync · last 30 days
 
 ### Step 3 · Which of those edges cross a block?
 
-This is Gauravi's question, written as a query. Every importer edge in the new store was compared with `block_pairs`.
+This is Rekha's question, written as a query. Every importer edge in the new store was compared with `block_pairs`.
 
 ```sql
 SELECT count(*) AS crossing_blocks
@@ -356,7 +356,7 @@ WHERE  (b.lo_blocks_hi OR b.hi_blocks_lo);
 
 About 41,000 edges, 0.51% of the 8.04 million, connected two people where one had blocked the other. Almost all came from **Sync contacts**. Someone's phone contacts still had the number of a person who had blocked them. The importer then followed that person for them.
 
-> **Wait, why this?** *"Why run chaos on a path we're about to delete anyway? Turning it off is the plan. Why rehearse it?"* — Kishore
+> **Wait, why this?** *"Why run chaos on a path we're about to delete anyway? Turning it off is the plan. Why rehearse it?"* — Rohan
 >
 > **Reasoning and trade-offs:** Deleting the path *is* the experiment. The only choice is how you run it:
 >
@@ -365,11 +365,11 @@ About 41,000 edges, 0.51% of the 8.04 million, connected two people where one ha
 >
 > Today's run cost about 90 minutes of poor contact-import suggestions for new users. On shutdown day, the same things would have broken, with no way back.
 >
-> A game day has a real cost: people's time, a small and controlled effect on users, and the care needed to write the test plan. Skip it only if you have a full, checked list of every reader and writer of the thing you are deleting. Nobody has that. Kishore's own ticket had been saying so for ten days.
+> A game day has a real cost: people's time, a small and controlled effect on users, and the care needed to write the test plan. Skip it only if you have a full, checked list of every reader and writer of the thing you are deleting. Nobody has that. Rohan's own ticket had been saying so for ten days.
 
 ### Step 4 · Was anyone reached?
 
-Gauravi would not move on until this was answered. Lalita compared the 41,013 pairs with every enforcement log that Chapter 4 had created.
+Rekha would not move on until this was answered. Kavita compared the 41,013 pairs with every enforcement log that Chapter 4 had created.
 
 ```plaintext
 enforcement logs · the 41,013 block-crossing pairs · last 30 days
@@ -388,11 +388,11 @@ Zero.
 - This includes the follow notification that would have told a blocker "this person followed you".
 - The edges existed, and nothing crossed them.
 
-The version token and the direct checks, built on the worst night of Kalyani's working life, had been quietly doing their job for 30 days.
+The version token and the direct checks, built on the worst night of Sunita's working life, had been quietly doing their job for 30 days.
 
 ### Step 5 · Who else can write?
 
-If one job had slipped through, others might have too. Keerthi asked for a list of all writers, right then.
+If one job had slipped through, others might have too. Kiran asked for a list of all writers, right then.
 
 ```bash
 $ sg-secrets list --grants --privilege 'INSERT|UPDATE|DELETE' --format table \
@@ -416,7 +416,7 @@ counters (redis)     counter-svc      counter-svc     ok
 
 ### Red herring: "the firewall broke signups"
 
-A red herring is a clue that leads the wrong way. At 09:09, signup completion was falling. Someone on the Kolkata call said what the graph seemed to show: "The firewall broke signups. Roll it back." Before deciding, Keerthi split the signup steps (the funnel) apart.
+A red herring is a clue that leads the wrong way. At 09:09, signup completion was falling. Someone on the Kolkata call said what the graph seemed to show: "The firewall broke signups. Roll it back." Before deciding, Kiran split the signup steps (the funnel) apart.
 
 ```plaintext
 signup funnel · 09:04 to 09:20 vs same window yesterday
@@ -487,7 +487,7 @@ for _, e := range crossingEdges { // 41,013 rows from Step 3
 // and tells feed-svc and notify-svc to forget anything derived from it.
 ```
 
-> **Wait, why this?** *"Why remove the 41,000 edges through `safety-events` and not with one SQL delete? A delete takes a second."* — Gauravi
+> **Wait, why this?** *"Why remove the 41,000 edges through `safety-events` and not with one SQL delete? A delete takes a second."* — Rekha
 >
 > **Reasoning and trade-offs:** The edge is not the only copy of the fact. Other data was built from it:
 >
@@ -497,7 +497,7 @@ for _, e := range crossingEdges { // 41,013 rows from Step 3
 > - timelines that included the followed person's posts;
 > - notification summaries.
 >
-> A silent `DELETE` fixes the source but leaves ghosts (old leftovers) in every one of these. A count never goes down. A suggestion keeps showing a person who blocked you. Sending each removal as a safety event lets every service that built something from the edge remove it too. It runs on the priority lane, with a history that Gauravi's team can show to a regulator.
+> A silent `DELETE` fixes the source but leaves ghosts (old leftovers) in every one of these. A count never goes down. A suggestion keeps showing a person who blocked you. Sending each removal as a safety event lets every service that built something from the edge remove it too. It runs on the priority lane, with a history that Rekha's team can show to a regulator.
 >
 > The cost is time (minutes, not one second), and every consumer must handle `edge_removed` correctly. A direct delete is better only for a store with no data built from it and no consumers. At Sangam's size, that almost never happens.
 
@@ -551,7 +551,7 @@ After cutover, the forward stream is deleted, not just paused. A sync that accep
 
 **4. The importer, rebuilt as a client.** `onboarding-importer` now calls `graph-svc` through the `graph-bulk` lane from Chapter 4. Each job is limited to 2,000 edges a second. Every edge gets a block check, an event and correct counts.
 
-**5. Game days every quarter on forgotten things.** Every quarter, Keerthi's team chooses one retired or rarely used path. Examples are an old endpoint, an old cluster or a scheduled job with no owner. They switch it off on purpose, with a test plan and stop rules.
+**5. Game days every quarter on forgotten things.** Every quarter, Kiran's team chooses one retired or rarely used path. Examples are an old endpoint, an old cluster or a scheduled job with no owner. They switch it off on purpose, with a test plan and stop rules.
 
 **The game day, run again two weeks later:** all 32 clusters were firewalled again, for four hours.
 
@@ -564,7 +564,7 @@ The old servers were shut down on the planned date, saving about $380,000 a mont
 
 ### The architecture after the fix
 
-On Day 2, the team stopped talking about incidents. They drew the whole system on the guest house's long dining table, on brown paper, with Lalita's napkins held down by teacups. This is the master plan for Sangam at 240 million users, in three layers.
+On Day 2, the team stopped talking about incidents. They drew the whole system on the guest house's long dining table, on brown paper, with Kavita's napkins held down by teacups. This is the master plan for Sangam at 240 million users, in three layers.
 
 **Layer 1: the edge and the front door.**
 
@@ -680,7 +680,7 @@ flowchart LR
 
 ### The retrospective, chapter by chapter
 
-Before lunch on Day 2, Kalyani asked Kishore to read from the Why Book. He read one question for each chapter, and the room answered each one in a sentence.
+Before lunch on Day 2, Sunita asked Rohan to read from the Why Book. He read one question for each chapter, and the room answered each one in a sentence.
 
 ```mermaid
 timeline
@@ -702,7 +702,7 @@ timeline
 | C5 | 17% errors on the night of a post to 90M followers | Push speed not linked to read capacity; a 9-call cold start; one like key; push before copying | Pacing linked to capacity; BFF bootstrap; split G-counters; notifications wait for copying |
 | C6 | A side-door writer was still there after the migration | No list of writers; a sync with no origin checks | Fence old stores; list writers; game days on retired paths |
 
-Kishore's questions, and the room's one-line answers:
+Rohan's questions, and the room's one-line answers:
 
 - *C1: "Why not just upgrade the database to 16 cores?"* Because the query was wrong, and a bigger machine only buys time for a wrong query.
 - *C2: "Why not make replication synchronous?"* Because then the slowest copy would decide the speed of every post.
@@ -713,7 +713,7 @@ Kishore's questions, and the room's one-line answers:
 
 ### The twelve design principles
 
-Lalita wrote these on twelve napkins and laid them along the table. Each one cost Sangam an evening.
+Kavita wrote these on twelve napkins and laid them along the table. Each one cost Sangam an evening.
 
 1. **Read the query plan before you buy a bigger machine.** Index for how you read; build indexes concurrently with a lock timeout. (C1)
 2. **Use cursors (a saved position), not OFFSET (skip N rows).** For all paging, including internal batch jobs. (C1, C3)
@@ -734,7 +734,7 @@ These questions cover safety nets, owners and how often to test.
 
 ### Q1. Why not keep the reverse sync forever, as a safety net?
 
-*Asked by Ramesh.*
+*Asked by Vikram.*
 
 **Reasoning and trade-offs:**
 
@@ -747,7 +747,7 @@ So a way back must have an end date, and while it exists it must check where wri
 
 ### Q2. Why is "every store has one writer service" worth an extra network hop?
 
-*Asked by Lalita.*
+*Asked by Kavita.*
 
 **Reasoning and trade-offs:**
 
@@ -760,7 +760,7 @@ So a way back must have an end date, and while it exists it must check where wri
 
 ### Q3. Why spend an offsite on a blueprint instead of the roadmap?
 
-*Asked by Kalyani.*
+*Asked by Sunita.*
 
 **Reasoning and trade-offs:**
 
@@ -773,7 +773,7 @@ So a way back must have an end date, and while it exists it must check where wri
 
 ### Q4. Why quarterly game days, not after every big change?
 
-*Asked by Keerthi, answering her own question for the room.*
+*Asked by Kiran, answering her own question for the room.*
 
 **Reasoning and trade-offs:** Do both.
 
@@ -790,7 +790,7 @@ The season ends on a train home to Kolkata.
 
 **Day 2, 19:10. The train back to Kolkata.**
 
-The offsite ended with photos of the twelve napkins, and the brown paper rolled up under Lalita's arm. Kishore is asleep against the window. Keerthi has her flask and the on-call phone. Kalyani is scrolling Charcha, because she always is. Then she stops.
+The offsite ended with photos of the twelve napkins, and the brown paper rolled up under Kavita's arm. Rohan is asleep against the window. Kiran has her flask and the on-call phone. Sunita is scrolling Charcha, because she always is. Then she stops.
 
 ```plaintext
 Charcha · rising (15 min window)
@@ -799,17 +799,17 @@ Charcha · rising (15 min window)
   #ResultsWeek     count  61,000   velocity x1.4
 ```
 
-She opens the news. **Tvara Exchange**, a new place to trade shares and crypto, opens next month. Its founders want live prices inside Charcha, and an email about working together is already in her inbox. She sends it to Lalita. Lalita reads their technical document on the train's weak signal:
+She opens the news. **Tvara Exchange**, a new place to trade shares and crypto, opens next month. Its founders want live prices inside Charcha, and an email about working together is already in her inbox. She sends it to Kavita. Kavita reads their technical document on the train's weak signal:
 
 - a few thousand traders on day one, but plans for millions;
 - market prices sent to every screen;
 - one line in bold: *"A fill must never come from a stale book."* (A trade must never use old order data.)
 
-"Every user is a reader of prices," Lalita says. "And every price change is a fan-out." She reaches for a napkin.
+"Every user is a reader of prices," Kavita says. "And every price change is a fan-out." She reaches for a napkin.
 
-Keerthi screws the cap back on her flask. "A social network forgives a late like. An exchange won't forgive a late fill."
+Kiran screws the cap back on her flask. "A social network forgives a late like. An exchange won't forgive a late fill."
 
-Kishore wakes up as the train crosses a river. He takes out the Why Book and reads the last line aloud. He wrote it at the guest house that morning: *"Why does every feature turn into a fan-out problem? Because every user is a crowd."* He closes it.
+Rohan wakes up as the train crosses a river. He takes out the Why Book and reads the last line aloud. He wrote it at the guest house that morning: *"Why does every feature turn into a fan-out problem? Because every user is a crowd."* He closes it.
 
 **→ Next: [Season 4 · Chapter 1](#sc-s4-c1)**
 

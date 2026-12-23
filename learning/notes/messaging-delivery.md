@@ -2,7 +2,7 @@
 title: Chapter 2 · Delivery, ordering and idempotency
 track: Messaging
 date: 2026-12-01
-summary: The three ideas every messaging system rests on, at-least-once delivery, per-key ordering and idempotent consumers, taught through the day QuickCart lost 1,100 orders, charged Ishita twice and shipped a cancelled order.
+summary: The three ideas every messaging system rests on, at-least-once delivery, per-key ordering and idempotent consumers, taught through the day QuickCart lost 1,100 orders, charged Geeta twice and shipped a cancelled order.
 ---
 
 Messages can arrive twice or out of order. This chapter shows you how to build services that stay correct when that happens.
@@ -53,9 +53,9 @@ These are the three main ideas. Everything in chapters 3 to 11 is built on them.
 
 This incident shows lost orders and a customer who is charged twice.
 
-**Year 2. QuickCart now handles 200,000 orders a day.** After the lunchtime failure in [Chapter 1](#messaging-why), Tarun changed checkout to work asynchronously (without waiting). The API saves the order and puts an `OrderPlaced` message on an Azure Service Bus queue.
+**Year 2. QuickCart now handles 200,000 orders a day.** After the lunchtime failure in [Chapter 1](#messaging-why), Amit changed checkout to work asynchronously (without waiting). The API saves the order and puts an `OrderPlaced` message on an Azure Service Bus queue.
 
-Worker services (background programs) pick it up. Checkout response times fell from 4 seconds to 180 milliseconds. Everyone celebrated. Naina bought cake.
+Worker services (background programs) pick it up. Checkout response times fell from 4 seconds to 180 milliseconds. Everyone celebrated. Meera bought cake.
 
 Then came one Tuesday that taught QuickCart all three main ideas in one afternoon.
 
@@ -63,9 +63,9 @@ Then came one Tuesday that taught QuickCart all three main ideas in one afternoo
 
 Connections are unsteady, a few health checks fail, and Kubernetes restarts some pods. On the dashboards it looks like a small glitch. Nobody gets an alert.
 
-**12:43.** Everything looks normal again. Tarun looks at the screen full of green ticks, says "Azure hiccup", and goes back to his sandwich. Nobody writes it down.
+**12:43.** Everything looks normal again. Amit looks at the screen full of green ticks, says "Azure hiccup", and goes back to his sandwich. Nobody writes it down.
 
-**Thursday, 09:15.** The support inbox has 340 emails, all asking "Where is my order?" The orders exist in the database with status `Confirmed`. They were never sent to the warehouse. Tarun checks the fulfilment (order shipping) worker, written in a hurry in year 1, and finds this:
+**Thursday, 09:15.** The support inbox has 340 emails, all asking "Where is my order?" The orders exist in the database with status `Confirmed`. They were never sent to the warehouse. Amit checks the fulfilment (order shipping) worker, written in a hurry in year 1, and finds this:
 
 ```csharp
 // Year-1 fulfilment worker. "ReceiveAndDelete is faster," said the commit message.
@@ -82,27 +82,27 @@ foreach (var msg in batch)
 
 There was no error, no retry and no dead-letter queue. **1,100 orders disappeared** without one log line about a failure.
 
-**Thursday, 11:02.** Pallavi, the payments lead, forwards an email from a customer called Ishita:
+**Thursday, 11:02.** Anjali, the payments lead, forwards an email from a customer called Geeta:
 
 > "I ordered one laptop (QC-20417, €1,249). My bank shows two charges of €1,249 from QuickCart on Tuesday at 12:42. Please explain."
 
-The payments worker used the safer `PeekLock` mode. It received Ishita's `OrderPlaced` and called PayGate to take €1,249. PayGate said yes.
+The payments worker used the safer `PeekLock` mode. It received Geeta's `OrderPlaced` and called PayGate to take €1,249. PayGate said yes.
 
-Then it tried to tell Service Bus "done" (`CompleteMessageAsync`), and **that call was lost in the network glitch**. The lock expired (ran out). Service Bus reasonably assumed the worker had failed and gave the message to another worker. That worker charged Ishita again.
+Then it tried to tell Service Bus "done" (`CompleteMessageAsync`), and **that call was lost in the network glitch**. The lock expired (ran out). Service Bus reasonably assumed the worker had failed and gave the message to another worker. That worker charged Geeta again.
 
-**Thursday, 14:30.** A third support ticket, from Manoj. He placed order QC-20488 at 12:41:58 and cancelled it three seconds later, at 12:42:01. He still got the parcel, and was charged.
+**Thursday, 14:30.** A third support ticket, from Raju. He placed order QC-20488 at 12:41:58 and cancelled it three seconds later, at 12:42:01. He still got the parcel, and was charged.
 
 The cancellation and the order went to two different workers. The worker with `OrderPlaced` was briefly stuck because of the glitch. The worker with `OrderCancelled` was free.
 
 **The cancel was handled first** ("order QC-20488? never heard of it, ignore"). Then the order was created and shipped.
 
-**Thursday, 16:00. The emergency meeting.** Naina looks at three incident tickets on the screen.
+**Thursday, 16:00. The emergency meeting.** Meera looks at three incident tickets on the screen.
 
-"Three different bugs," says Tarun.
+"Three different bugs," says Amit.
 
 "No," you say. "It is one rule of nature seen three ways. We lost messages because we said 'done' before doing the work. We charged twice because we said 'done' after the work, and the 'done' got lost. We shipped a cancelled order because we assumed messages arrive in the order they were sent. None of this is a Service Bus bug. Every broker behaves this way. We have to design for it."
 
-Naina: "Then teach us the rules. All of them."
+Meera: "Then teach us the rules. All of them."
 
 > **Aha!** Notice that nothing crashed and no alert fired. Lost messages, duplicates and wrong order are **silent** failures. They appear days later as customer emails and money records that do not match. That is why you design for them at the start, not debug them later.
 
@@ -130,9 +130,9 @@ Then if the chef faints, nobody knows the dish was ordered. Or the chef can do i
 
 There is no third choice. You pick which failure you prefer. Where the example does not fit: a second plate of pasta is a small problem. A second €1,249 charge means a refund, a complaint and questions from a regulator. So choose by what a repeat would cost you.
 
-**The same order, both ways.** Here is Ishita's QC-20417 at 12:42 with each choice, when the pod is stopped at the worst moment:
+**The same order, both ways.** Here is Geeta's QC-20417 at 12:42 with each choice, when the pod is stopped at the worst moment:
 
-| Choice | The pod dies after... | What the broker does next | What Ishita sees |
+| Choice | The pod dies after... | What the broker does next | What Geeta sees |
 |---|---|---|---|
 | Ack **before** the work | The ack, before the payment | Nothing: the message is already deleted | No charge, no laptop, no email. A "where is my order?" ticket on Thursday |
 | Ack **after** the work | The payment, before the ack | Delivers again when the lock expires | Two charges, unless the consumer is idempotent |
@@ -202,7 +202,7 @@ sequenceDiagram
     B->>W2: redeliver QC-20417
     W2->>PG: capture 1249 EUR again
     PG-->>W2: OK
-    Note over PG: Ishita is charged twice
+    Note over PG: Geeta is charged twice
 ```
 
 Now you cannot lose a message. But you have a new problem: the gap between "work done" and "ack received". For example:
@@ -219,7 +219,7 @@ Duplicates come from more than crashes:
 
 | Cause of a duplicate | Example |
 |---|---|
-| Ack lost on the network | Ishita's double charge |
+| Ack lost on the network | Geeta's double charge |
 | Lock or visibility timeout expired | The Service Bus PeekLock lock ran out while the work was still going on |
 | Consumer crashed after work, before ack | Pod stopped for using too much memory (OOM-killed) or removed in the middle of a message |
 | Consumer group rebalance (partitions shared out again) | Kafka moved a partition before the offset was saved |
@@ -251,7 +251,7 @@ A broker can deliver again **while the first worker is still working**, because 
 
 ### Exactly-once: the myth and the careful version
 
-"Can we just turn on exactly-once?" Tarun asks. It is a good question, and it has a clear answer.
+"Can we just turn on exactly-once?" Amit asks. It is a good question, and it has a clear answer.
 
 **Where exactly-once is real.** Kafka's transactional producer gives exactly-once **inside Kafka**. It reads from an input topic, writes to an output topic and saves the input offset together. Either all of them happen or none. This is a real, well-built guarantee. It is ideal for processing that goes from Kafka to Kafka.
 
@@ -298,7 +298,7 @@ The second time, the clerk looks it up, sees the mark and hands it back. The mar
 
 ### Ordering: what goes wrong without it
 
-Manoj's order shows the problem clearly. Two messages are sent in order:
+Raju's order shows the problem clearly. Two messages are sent in order:
 
 ```
 1. OrderPlaced     { orderId: QC-20488 }   12:41:58
@@ -317,7 +317,7 @@ If the clerk opens the cancellation first, they think "cancel what?" and file it
 
 **Edge cases and exceptions:**
 
-- **Timestamps do not give order.** Sorting by `CreatedAt` across machines trusts clocks that differ by milliseconds or more. Manoj's two events were three seconds apart, on different pods. Use a sequence number for each order, given by one writer.
+- **Timestamps do not give order.** Sorting by `CreatedAt` across machines trusts clocks that differ by milliseconds or more. Raju's two events were three seconds apart, on different pods. Use a sequence number for each order, given by one writer.
 - **Producer retries.** A Kafka producer with several requests in progress can change the order when it retries, unless idempotence is on. Idempotence keeps the order in each partition. A Service Bus sender that retries message 1 after message 2 worked has swapped them. If order matters, send the messages of one order one at a time.
 
 ### Why a key gives you ordering
@@ -351,7 +351,7 @@ And the good part: QC-20455 is in lane 0, handled by worker A **at the same time
 
 Where the checkout example does not fit: in a shop you may move to a shorter queue. Here you must never do that. If a message for QC-20488 moves to another lane, the guarantee is gone. Adding partitions does exactly this (incident K10, below).
 
-**Manoj's order again, this time with sessions.** Both messages carry `SessionId = QC-20488`:
+**Raju's order again, this time with sessions.** Both messages carry `SessionId = QC-20488`:
 
 | Time | Worker A (holds session QC-20488) | Worker B |
 |---|---|---|
@@ -360,7 +360,7 @@ Where the checkout example does not fit: in a shop you may move to a shorter que
 | 12:42:04 | Completes `OrderPlaced`, receives `OrderCancelled` | |
 | 12:42:05 | Cancels the order before it reaches the warehouse | |
 
-The cancellation waited three seconds. Manoj got his refund, not a parcel.
+The cancellation waited three seconds. Raju got his refund, not a parcel.
 
 > **Boundary check:** the guarantee is "in order, one at a time, **for each key**". It is not "in order across keys". It is true only while each key stays on the same lane and only one worker owns a lane. If you change the number of partitions, or let two consumers share a lane, it stops being true without any warning.
 
@@ -443,11 +443,11 @@ Keys and sessions give you order *inside the broker*. But the order can still be
 - **Version or sequence numbers for each entity.** Each event carries `orderVersion: 7`. The consumer saves the last version it applied and ignores anything lower or equal.
 - **Tombstones for deletes.** A tombstone is a saved "this is cancelled" mark. If `OrderCancelled` arrives for an order you have never seen, save the mark. Then the late `OrderPlaced` finds it and stops.
 
-The tombstone alone would have saved Manoj's order.
+The tombstone alone would have saved Raju's order.
 
 **The everyday example:** a patient's chart in a hospital. A nurse gets a note saying "start the drip" and checks the chart first. If the chart says "drip stopped by the doctor at 14:00", a note written at 13:30 is old news, whenever it arrived.
 
-**Manoj's order with a tombstone and versions:**
+**Raju's order with a tombstone and versions:**
 
 | Arrives | Event | Version | Stored view before | Decision | Stored view after |
 |---|---|---|---|---|---|
@@ -516,7 +516,7 @@ Examples of natural idempotency:
 
 When services call each other and wait, an error report (stack trace) shows what led to what. With messages there is no such report. A message is published, waits in a queue for 3 seconds or 3 hours, and is handled by another program on another machine.
 
-To follow Ishita's checkout, you need **IDs that travel with the message**.
+To follow Geeta's checkout, you need **IDs that travel with the message**.
 
 **The everyday example:** a letter with a reference number. Every reply quotes "your ref" and "our ref", so anyone can rebuild the conversation from the files. Where the example does not fit: letters form a chain, but messages branch out.
 
@@ -525,7 +525,7 @@ One `OrderPlaced` causes three messages in three services. So the causes form a 
 | ID | Question it answers | Example | Where it is kept |
 |---|---|---|---|
 | **MessageId** | "Have I seen this exact message before?" | `QC-20417:OrderPlaced` | Service Bus `MessageId`, Kafka header, RabbitMQ `message_id` |
-| **CorrelationId** | "Which business flow does this belong to?" | `checkout-QC-20417` (every message in Ishita's checkout shares it) | Service Bus `CorrelationId`, RabbitMQ `correlation_id`, Kafka header |
+| **CorrelationId** | "Which business flow does this belong to?" | `checkout-QC-20417` (every message in Geeta's checkout shares it) | Service Bus `CorrelationId`, RabbitMQ `correlation_id`, Kafka header |
 | **CausationId** | "Which message caused this one?" | `PaymentCaptured` has causation `QC-20417:OrderPlaced` | Application property / header |
 | **traceparent** (W3C Trace Context) | "Which trace across services, and which step (span)?" | `00-4bf92f35...-00f067aa...-01` | `Diagnostic-Id` / `traceparent` application property, Kafka header, RabbitMQ header |
 
@@ -539,7 +539,7 @@ flowchart TB
     SHIP --> M3["ShipmentCreated<br/>CausationId PaymentCaptured"]
 ```
 
-With these four IDs, one query in Application Insights shows Ishita's whole checkout. You see the API, both payment attempts, the dropped duplicate and the shipment. Chapter 4 of the Services track covers tracing in depth ([Observability and correlation IDs](#services-observability)). Here we focus on putting the IDs **into messages and reading them out**.
+With these four IDs, one query in Application Insights shows Geeta's whole checkout. You see the API, both payment attempts, the dropped duplicate and the shipment. Chapter 4 of the Services track covers tracing in depth ([Observability and correlation IDs](#services-observability)). Here we focus on putting the IDs **into messages and reading them out**.
 
 > **Watch out!** The most common way to break a trace is a consumer that starts work without reading the incoming `traceparent`. The trace stops at the queue, and the dashboard shows two halves that look unrelated. Always read the context when you receive, and start your span as its child.
 
@@ -601,11 +601,11 @@ The same problem, three different sets of tools.
 | Removing producer duplicates for free | **Service Bus** duplicate detection or **Kafka** idempotent producer | Both remove retry duplicates at the broker | Neither removes duplicates on the consumer side |
 | Effectively-once from start to end | **Any of them** + idempotent consumer | Correct results depend on the consumer | You write and test the inbox |
 
-> **Mini-challenge:** Tarun says, "We turned on Service Bus duplicate detection with a seven-day window. So we can delete the inbox table." The next month, Ishita is charged twice again. Why?
+> **Mini-challenge:** Amit says, "We turned on Service Bus duplicate detection with a seven-day window. So we can delete the inbox table." The next month, Geeta is charged twice again. Why?
 >
 > <details><summary>Answer</summary>
 >
-> Duplicate detection drops repeated **sends** with the same `MessageId`. Ishita's duplicate was one message **delivered again** after a lost `Complete`. There was only ever one send. The broker's duplicate check protects the producer's side. The inbox protects the consumer's side. You need both.
+> Duplicate detection drops repeated **sends** with the same `MessageId`. Geeta's duplicate was one message **delivered again** after a lost `Complete`. There was only ever one send. The broker's duplicate check protects the producer's side. The inbox protects the consumer's side. You need both.
 >
 > </details>
 
@@ -772,9 +772,9 @@ public sealed class PayGateClient(HttpClient http)
 }
 ```
 
-> **Real-world scenario:** with this one header, Ishita's second delivery would have reached PayGate. PayGate would have answered "already captured, here is the original receipt", and the worker would have recorded nothing new. One header, one line of code, no refunds.
+> **Real-world scenario:** with this one header, Geeta's second delivery would have reached PayGate. PayGate would have answered "already captured, here is the original receipt", and the worker would have recorded nothing new. One header, one line of code, no refunds.
 
-Ishita's Tuesday again, this time with the header:
+Geeta's Tuesday again, this time with the header:
 
 ```mermaid
 sequenceDiagram
@@ -791,7 +791,7 @@ sequenceDiagram
     W2->>PG: capture 1249 EUR, same Idempotency-Key
     PG-->>W2: already captured, here is the original receipt
     W2->>B: complete, nothing new recorded
-    Note over PG: One charge. Ishita pays once.
+    Note over PG: One charge. Geeta pays once.
 ```
 
 ### 4. Per-order ordering with Service Bus sessions
@@ -995,7 +995,7 @@ using var scope = logger.BeginScope(new Dictionary<string, object>
 });
 ```
 
-Now one KQL query (Azure's log query language) rebuilds Ishita's checkout, including duplicates:
+Now one KQL query (Azure's log query language) rebuilds Geeta's checkout, including duplicates:
 
 ```kusto
 union traces, requests, dependencies, exceptions

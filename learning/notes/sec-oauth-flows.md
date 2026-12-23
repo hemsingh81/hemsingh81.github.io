@@ -67,9 +67,9 @@ This story shows several weak sign-in choices in one company. Each one gives an 
 
 09:14. One click on **Save**, one green tick in the Entra admin centre, and you put the kettle on. By the time it has boiled, the support screen on the wall has changed from a calm green column to a wall of red.
 
-Aniket Pawar, the identity engineer, turns on a Conditional Access policy (a sign-in rule) that requires MFA for every merchant admin. It is the first item on Mukund Saran's audit plan. The team tested it with the web portal all last week.
+Vivek, the identity engineer, turns on a Conditional Access policy (a sign-in rule) that requires MFA for every merchant admin. It is the first item on Sanjay's audit plan. The team tested it with the web portal all last week.
 
-At 09:15, the mobile support queue fills up very fast. Every merchant admin on iOS and Android gets "Incorrect username or password". Sonal Gokhale, the mobile lead, takes a failing request from the app's logs:
+At 09:15, the mobile support queue fills up very fast. Every merchant admin on iOS and Android gets "Incorrect username or password". Pooja, the mobile lead, takes a failing request from the app's logs:
 
 ```http
 POST /7d1e...-vaultpay-tenant/oauth2/v2.0/token HTTP/1.1
@@ -90,9 +90,9 @@ The team built the mobile app three years ago with its own sign-in screen. It to
 
 It worked because the flow never asked the user for anything except a password. Now Entra ID wants a second factor, and ROPC has no way to show that request.
 
-Within an hour, someone suggests removing the mobile app's client ID from the MFA policy "just until the next release". Mukund says no before Aniket can.
+Within an hour, someone suggests removing the mobile app's client ID from the MFA policy "just until the next release". Sanjay says no before Vivek can.
 
-"If one app is excluded, every attacker who finds it can skip MFA," Mukund says. "Fix the flow, not the policy." Sonal looks at the sprint board and starts counting.
+"If one app is excluded, every attacker who finds it can skip MFA," Sanjay says. "Fix the flow, not the policy." Pooja looks at the sprint board and starts counting.
 
 > **Attacker's view:** "An app that collects passwords teaches users to type their password into anything that looks like your app. It also gives me a token endpoint that accepts a password with no MFA, no risk check and no lockout screen. I try many passwords there (password spraying)."
 
@@ -116,7 +116,7 @@ An SPA refresh token in Entra ID lasts up to 24 hours. So whoever takes it gets 
 
 ### Wednesday, 16:00: the token that went everywhere
 
-Revati Dixit, the API team lead, is finding the cause of a slow request for the tester. When the invoices API shows an invoice, it calls the ledger API for payment status and the notifications API for delivery history. It does it like this:
+Anjali, the API team lead, is finding the cause of a slow request for the tester. When the invoices API shows an invoice, it calls the ledger API for payment status and the notifications API for delivery history. It does it like this:
 
 ```csharp
 // VULNERABLE: forwards the user's token to downstream APIs.
@@ -139,11 +139,11 @@ This one design has three problems:
 
 On Tuesday evening, an engineer who wanted to help changed MSAL to `cacheLocation: "memoryStorage"`. There were no more tokens in `localStorage`. The tester's console trick now prints nothing.
 
-On Thursday morning, Brijesh Talwar, the CEO, shows the merchant portal to a possible enterprise customer. Every time he presses F5 (reload) or opens an invoice in a new tab, the portal sends him back to the Microsoft sign-in page.
+On Thursday morning, Rajesh, the CEO, shows the merchant portal to a possible enterprise customer. Every time he presses F5 (reload) or opens an invoice in a new tab, the portal sends him back to the Microsoft sign-in page.
 
 This happens five times in twenty minutes. The customer politely asks if the product is finished.
 
-Brijesh sends a short message to Shobha Venkat, the CTO: "Fix it without undoing Tuesday's fix."
+Rajesh sends a short message to Meera, the CTO: "Fix it without undoing Tuesday's fix."
 
 That is the main design problem of this chapter. **An SPA that uses PKCE and keeps its access token in memory loses the session on every refresh. How do you keep the user signed in without letting XSS reach a refresh token?** You will answer it with the BFF pattern.
 
@@ -431,9 +431,9 @@ RFC 9700 says clients SHOULD NOT use it. The diagram shows all the reasons:
 - There is **no refresh token**. So apps renewed silently with hidden iframes, and blocking of third-party cookies now breaks this.
 - Since 2015, CORS has let browsers redeem codes on the back channel, so the first reason for implicit no longer exists.
 
-In Entra ID, implicit grant is a checkbox on each app. VaultPay's audit found it ticked on four app registrations that did not need it any more. Aniket unticks them in week 2. A check in the identity pipeline, in the style of Azure Policy, keeps them unticked.
+In Entra ID, implicit grant is a checkbox on each app. VaultPay's audit found it ticked on four app registrations that did not need it any more. Vivek unticks them in week 2. A check in the identity pipeline, in the style of Azure Policy, keeps them unticked.
 
-**A real-life example: unticking four boxes safely.** Before unticking, Aniket checks which library each app uses. Three use MSAL.js 2 or later, which uses the code flow, so he unticks them. The fourth is an old server-rendered page that uses `response_type=code id_token` with `form_post`. It loses the access token box immediately. The ID token box stays, on the risk register with an owner and a date, until its sign-in moves to the plain code flow.
+**A real-life example: unticking four boxes safely.** Before unticking, Vivek checks which library each app uses. Three use MSAL.js 2 or later, which uses the code flow, so he unticks them. The fourth is an old server-rendered page that uses `response_type=code id_token` with `form_post`. It loses the access token box immediately. The ID token box stays, on the risk register with an owner and a date, until its sign-in moves to the plain code flow.
 
 > **Boundary check:** "Implicit is dead" is about **access tokens in the URL**. In a hybrid flow, an ID token returned by `form_post` travels in a form body, not in the URL fragment. Some old server libraries still need it. Move those apps on purpose. Do not break them by surprise.
 
@@ -476,7 +476,7 @@ sequenceDiagram
     API-->>App: 200
 ```
 
-Sonal's team rebuilds sign-in in two sprints. The app's own username and password screen is removed. In its place is a "Sign in with VaultPay" button.
+Pooja's team rebuilds sign-in in two sprints. The app's own username and password screen is removed. In its place is a "Sign in with VaultPay" button.
 
 It opens the system screen with Entra ID's own page, then returns to the app. MFA works on day one. Passkeys work too, and merchants turn out to prefer them.
 
@@ -675,7 +675,7 @@ flowchart LR
 - **Downloads and the CSRF header.** A plain `<a href="/api/invoices/10442/pdf">` cannot send `X-CSRF: 1`, so the check returns `403`. Download with `fetch` and a blob. Or give safe, read-only downloads their own route with an `Origin` and `Sec-Fetch-Site` check.
 - **A hacked sister subdomain is the same site.** `SameSite` works on the registrable domain (the main domain you own). So `blog.vaultpay.example` is the same site as `app.vaultpay.example`. The `__Host-` prefix and the exact `Origin` check keep a hacked marketing site out.
 
-> **Mini-challenge:** Brijesh clicks a link in an email to `https://app.vaultpay.example/invoices/10442`. The cookie is `SameSite=Strict`. Is he signed in when the page opens?
+> **Mini-challenge:** Rajesh clicks a link in an email to `https://app.vaultpay.example/invoices/10442`. The cookie is `SameSite=Strict`. Is he signed in when the page opens?
 
 <details><summary>Answer</summary>
 
@@ -707,7 +707,7 @@ stateDiagram-v2
 
 Back to Thursday's demo. The SPA uses PKCE correctly. It keeps the access token in memory, because Tuesday's fix took it out of `localStorage`.
 
-But memory is cleared on every page load. On F5, the SPA starts with nothing, so MSAL sends Brijesh to sign in again. A new tab is a new page, with new, empty memory.
+But memory is cleared on every page load. On F5, the SPA starts with nothing, so MSAL sends Rajesh to sign in again. A new tab is a new page, with new, empty memory.
 
 There are only four ways to solve this, and each one has a cost.
 
@@ -793,7 +793,7 @@ This is a written exception in the risk register, reviewed every six months. Not
 
 > **Aha!** The BFF does not make XSS harmless. An attacker with a script on your page can still call `/api/payouts` through the BFF while the victim's tab is open. What the BFF removes is *taking data away*. Nothing that the attacker steals works anywhere else, or after the tab closes. So instead of "rotate every merchant's session", your task is only "fix the XSS bug". Use it together with CSP and output encoding from [Chapter 7](#sec-owasp-web-api).
 
-> **Mini-challenge:** Shobha asks: "If the BFF holds tokens, is the BFF now the most attractive target? What stops an attacker who hacks it from using every merchant's tokens?" What do you answer?
+> **Mini-challenge:** Meera asks: "If the BFF holds tokens, is the BFF now the most attractive target? What stops an attacker who hacks it from using every merchant's tokens?" What do you answer?
 
 <details><summary>Answer</summary>
 
@@ -901,7 +901,7 @@ What changes is *how the app proves who it is*. On Azure, in order of preference
 1. **Managed identity.** Azure gives the compute resource (the machine or service) an identity and gives it tokens through a local endpoint. There is no secret anywhere: not in config, not in Key Vault, not in a pipeline.
 2. **Federated identity credential (workload identity federation).** An app registration trusts tokens from another issuer: a GitHub Actions OIDC token, an AKS service account token, or a managed identity. Use it where you cannot use a managed identity directly, for example across tenants, from another cloud or from CI.
 3. **Certificate.** A private key in Key Vault signs a client assertion (a signed proof of identity). It works, but it is still a credential that you must rotate.
-4. **Client secret.** A password for an app. Avoid it. In [Chapter 4](#sec-managed-identity), Keshav Nanda's leaked connection string teaches VaultPay why.
+4. **Client secret.** A password for an app. Avoid it. In [Chapter 4](#sec-managed-identity), Amit's leaked connection string teaches VaultPay why.
 
 With a secret or certificate, the token request looks like this:
 
@@ -1097,7 +1097,7 @@ VaultPay allows device code for exactly one app, the `vpctl` support CLI, only f
 
 - **Device code in CI pipelines.** A pipeline cannot type a code. Use workload identity federation for pipelines ([Chapter 4](#sec-managed-identity/h-workload-identity-federation-trust-a-token-from-somewhere-else)).
 
-> **Mini-challenge:** Shobha notices that `vpctl` also runs on engineers' laptops, which have a browser. Should it still use device code there?
+> **Mini-challenge:** Meera notices that `vpctl` also runs on engineers' laptops, which have a browser. Should it still use device code there?
 
 <details><summary>Answer</summary>
 
@@ -1138,9 +1138,9 @@ RFC 9700 says the password grant MUST NOT be used. The reasons:
 - **It is an endpoint for password spraying.** An attacker can test passwords against the token endpoint without ever opening a sign-in page.
 - **Consent cannot happen.** There is no screen to show it on.
 
-Microsoft's own documentation advises against ROPC with Entra ID for the same reasons. It also does not work for accounts with MFA, personal accounts or federated accounts. For a native app, the answer is always Authorization Code + PKCE through the system browser or a broker, as Sonal's team now does.
+Microsoft's own documentation advises against ROPC with Entra ID for the same reasons. It also does not work for accounts with MFA, personal accounts or federated accounts. For a native app, the answer is always Authorization Code + PKCE through the system browser or a broker, as Pooja's team now does.
 
-**A real-life example: turning ROPC off without leaving users stuck.** Version 4.x of the app still sends passwords. Sonal releases a check for the minimum app version. Aniket watches ROPC sign-ins go down in the sign-in logs. He turns off public client flows on the old registration only when they reach zero.
+**A real-life example: turning ROPC off without leaving users stuck.** Version 4.x of the app still sends passwords. Pooja releases a check for the minimum app version. Vivek watches ROPC sign-ins go down in the sign-in logs. He turns off public client flows on the old registration only when they reach zero.
 
 > **Boundary check:** ROPC still "works" in Entra ID for accounts with no MFA and no federation. That is exactly why it is dangerous: it works best for your weakest accounts. "MUST NOT" in RFC 9700 has no exception for internal apps.
 
@@ -1278,13 +1278,13 @@ Fill in one row for each client. This is VaultPay's table after week 2:
 
 | Client | Human present? | Runs where? | Flow | Credential | Token storage | Owner |
 |---|---|---|---|---|---|---|
-| Angular merchant SPA | Yes | Browser | Auth code + PKCE in the merchant BFF | Federated credential from the BFF's managed identity | Encrypted Redis, server-side | Revati Dixit |
-| React admin tools | Yes | Browser | Auth code + PKCE in the admin BFF | Same | Same | Aniket Pawar |
-| iOS and Android apps | Yes | Device | Auth code + PKCE, MSAL with broker | None, public client | Keychain or Keystore via MSAL | Sonal Gokhale |
-| Invoices API to ledger API | Yes, upstream | Container Apps | OBO, `Ledger.Read` | Federated credential from managed identity | MSAL token cache | Revati Dixit |
-| Nightly export job | No | Azure VM | Client credentials | Managed identity | In memory | Revati Dixit |
-| `vpctl` support CLI | Yes | Engineer laptop | Device code, CA-restricted | None, public client | OS keychain via MSAL | Aniket Pawar |
-| Read-only ops dashboard | Yes | Browser | Browser-only auth code + PKCE, memory cache, redirect renew | None, public client | Memory only | Exception owner: Mukund Saran |
+| Angular merchant SPA | Yes | Browser | Auth code + PKCE in the merchant BFF | Federated credential from the BFF's managed identity | Encrypted Redis, server-side | Anjali |
+| React admin tools | Yes | Browser | Auth code + PKCE in the admin BFF | Same | Same | Vivek |
+| iOS and Android apps | Yes | Device | Auth code + PKCE, MSAL with broker | None, public client | Keychain or Keystore via MSAL | Pooja |
+| Invoices API to ledger API | Yes, upstream | Container Apps | OBO, `Ledger.Read` | Federated credential from managed identity | MSAL token cache | Anjali |
+| Nightly export job | No | Azure VM | Client credentials | Managed identity | In memory | Anjali |
+| `vpctl` support CLI | Yes | Engineer laptop | Device code, CA-restricted | None, public client | OS keychain via MSAL | Vivek |
+| Read-only ops dashboard | Yes | Browser | Browser-only auth code + PKCE, memory cache, redirect renew | None, public client | Memory only | Exception owner: Sanjay |
 
 ### Template 2: app registration review checklist
 
@@ -1793,7 +1793,7 @@ These short stories show how sign-in choices go wrong in real use. Read the less
 
 > **War story:** *Fourteen refreshes and a wave of sign-outs.* A shop turned on refresh-token rotation with reuse detection, which is good practice. Within an hour, its SPA had signed out hundreds of shoppers. Every API call that got a 401 started its own refresh. The first one rotated the token, and the other thirteen looked exactly like stolen tokens used again. **Lesson:** rotation needs single-flight refresh in the client. Move tokens to a BFF and let one cache on the server do the refreshing. The Angular track tells this story in full in [HTTP, interceptors and security](#ng-http/h-how-it-works-in-plain-english).
 
-> **War story:** *VaultPay's token that could write to the ledger.* Back to Wednesday. The tester did not need XSS to do damage. The SPA's own token, readable in `localStorage`, carried `Ledger.ReadWrite` because the invoices API passed it on. With it, the tester could post ledger changes directly, past every rule in the invoices API. **Lesson:** a token's power should match the screen that asked for it. With OBO, each API asks for exactly what *it* needs, so the browser never holds a key to a system that it does not call. Revati's team released OBO in four days. The ledger now rejects any token whose `azp` is not on its allow list.
+> **War story:** *VaultPay's token that could write to the ledger.* Back to Wednesday. The tester did not need XSS to do damage. The SPA's own token, readable in `localStorage`, carried `Ledger.ReadWrite` because the invoices API passed it on. With it, the tester could post ledger changes directly, past every rule in the invoices API. **Lesson:** a token's power should match the screen that asked for it. With OBO, each API asks for exactly what *it* needs, so the browser never holds a key to a system that it does not call. Anjali's team released OBO in four days. The ledger now rejects any token whose `azp` is not on its allow list.
 
 ## Interview corner
 

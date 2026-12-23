@@ -72,33 +72,33 @@ These words look alike, and that's half of the trouble in this case.
 
 **Friday 10 April 2026, 11:06. The office of Tala Chabi, above the locksmith's shop in Lucknow.**
 
-"Eleven ten," says Ratnakar, and looks at his watch. "Minus four. Eleven oh six." He writes it down.
+"Eleven ten," says Suresh, and looks at his watch. "Minus four. Eleven oh six." He writes it down.
 
-On the screen is Sharmistha Das, product head of Swasth Lab. Beside her sits a thin man of 71 with a very straight back. He's a retired music teacher. He has come to her office in person, with his telephone in a plastic bag, like evidence.
+On the screen is Sarah, product head of Swasth Lab. Beside her sits a thin man of 71 with a very straight back. He's a retired music teacher. He has come to her office in person, with his telephone in a plastic bag, like evidence.
 
 "I had a blood test for my sugar on Saturday," he says. "Yesterday evening I opened the report. It says that I'm twelve weeks pregnant."
 
-Nobody laughs. That's hard for Somnath.
+Nobody laughs. That's hard for Rohan.
 
 "My wife read it too," says the teacher. "She has questions."
 
-"It's not his report," says Sharmistha quickly. "It belongs to another patient. I've closed the page and I haven't read more. But I don't understand it. We ask for a password. We send a code to the phone. He was signed in as *himself*."
+"It's not his report," says Sarah quickly. "It belongs to another patient. I've closed the page and I haven't read more. But I don't understand it. We ask for a password. We send a code to the phone. He was signed in as *himself*."
 
 "I typed the number from my paper slip," says the teacher. "The page has a box, *Open report by number*."
 
-"May I see the slip, please?" asks Kalindi.
+"May I see the slip, please?" asks Shweta.
 
 He holds it up to the camera: **48211307**. He's a careful man, but the light in the kitchen is bad.
 
 "And the number on the page?"
 
-Sharmistha looks. "48211**37**0."
+Sarah looks. "48211**37**0."
 
-Digambar puts a glass of tea in front of Kalindi. "Two notes in the wrong order," he says. "It happens."
+Gopal puts a glass of tea in front of Shweta. "Two notes in the wrong order," he says. "It happens."
 
-Damayanti closes the drawer that she has just opened with a hairpin. "One small question," she says. "What did we trust?"
+Sunita closes the drawer that she has just opened with a hairpin. "One small question," she says. "What did we trust?"
 
-Swasth Lab takes blood and other samples in 40 towns. The system is simple: a website and an app call one API, and the API reads one database. These are the numbers that Sharmistha reads out.
+Swasth Lab takes blood and other samples in 40 towns. The system is simple: a website and an app call one API, and the API reads one database. These are the numbers that Sarah reads out.
 
 | Metric | Value |
 |---|---|
@@ -111,7 +111,7 @@ Swasth Lab takes blood and other samples in 40 towns. The system is simple: a we
 | A new part since three weeks | A page cache in front of the website, for speed |
 | Complaints like this one | 1, so far |
 
-"One complaint isn't one case," says Ratnakar. "It's one person who told us."
+"One complaint isn't one case," says Suresh. "It's one person who told us."
 
 **Your guess.** The teacher was signed in as himself, and he saw a stranger's report. How could that happen?
 
@@ -219,29 +219,29 @@ These are the facts that were known by Friday noon.
 | Thursday 9 April, 18:40 | The teacher types his number, with two digits swapped |
 | 18:41 | He reads the report of a stranger. He closes it, opens it again, and calls his wife |
 | Friday 10 April, 09:00 | He stands at the reception of Swasth Lab. He doesn't want to say aloud why |
-| 09:40 | Sharmistha sees the page with her own eyes |
+| 09:40 | Sarah sees the page with her own eyes |
 | 11:06 | She calls Tala Chabi |
 
 ### The war room
 
-Sharmistha brings in two of her developers. The teacher stays, because he'd like to hear how it ends.
+Sarah brings in two of her developers. The teacher stays, because he'd like to hear how it ends.
 
 ```plaintext
 #neighbours-report                                 Friday 10 April
 
-sharmistha  11:20  one patient, one wrong page. can it be a one-off?
-somnath     11:21  someone very clever has broken our encryption
-kalindi     11:22  or someone wrote 70 for 07
-sharmistha  11:24  the cache! it's new. it mixes up patients!
-padmaja     11:25  could be. I can switch it off in 2 minutes. with joy
-kalindi     11:29  may I test something, please? on the test system,
+sarah       11:20  one patient, one wrong page. can it be a one-off?
+rohan       11:21  someone very clever has broken our encryption
+shweta      11:22  or someone wrote 70 for 07
+sarah       11:24  the cache! it's new. it mixes up patients!
+ritu        11:25  could be. I can switch it off in 2 minutes. with joy
+shweta      11:29  may I test something, please? on the test system,
                    with two made-up patients. I need it in writing
-sharmistha  11:31  written permission is in your mail
-kalindi     11:36  thank you. I'm patient ONE. I asked for a report
+sarah       11:31  written permission is in your mail
+shweta      11:36  thank you. I'm patient ONE. I asked for a report
                    of patient TWO. I got it. very quickly
-trivikram   11:37  who did the system think you were?
-kalindi     11:38  patient ONE. it was quite sure about that
-damayanti   11:39  so it knew who, and gave you whose?
+sanjay      11:37  who did the system think you were?
+shweta      11:38  patient ONE. it was quite sure about that
+sunita      11:39  so it knew who, and gave you whose?
 teacher     11:41  this is what my wife asked
 ```
 
@@ -267,13 +267,13 @@ Choose first, then open the box.
 
 ## 4 · Following the tracks
 
-The teacher gets his real report, on paper, from Sharmistha's own hand. His sugar is fine. He isn't pregnant. He bows and goes home to tell his wife.
+The teacher gets his real report, on paper, from Sarah's own hand. His sugar is fine. He isn't pregnant. He bows and goes home to tell his wife.
 
 Now the team has two questions. Why did it happen? And to how many people?
 
 ### Step 1 · Read the request
 
-Ratnakar finds the teacher's evening in the API log.
+Suresh finds the teacher's evening in the API log.
 
 ```plaintext
 time (IST)  account  route                    number    status  bytes  ms
@@ -305,9 +305,9 @@ It's short and clean. Look for the word "patient" in it. It isn't there.
 
 `[Authorize]` alone lets every signed-in person pass, and `Ok(report)` sends the whole row, with all its fields.
 
-Kalindi reads the list of all routes, with a ruler. Of 63 routes, 41 take the number of an object. 29 of them check the owner. **12** don't. The 29 checks were written by 9 different people, in 6 different ways.
+Shweta reads the list of all routes, with a ruler. Of 63 routes, 41 take the number of an object. 29 of them check the owner. **12** don't. The 29 checks were written by 9 different people, in 6 different ways.
 
-"So the rule exists 29 times," says Damayanti. "And that's why nobody saw that it was missing 12 times."
+"So the rule exists 29 times," says Sunita. "And that's why nobody saw that it was missing 12 times."
 
 ### Step 3 · Ask who has seen what
 
@@ -340,11 +340,11 @@ ORDER  BY 2 DESC;
 
 The sum is 846,000, so no opening is missing. And 1,712 openings have no reason at all.
 
-"They can't all have bad light in the kitchen," says Somnath.
+"They can't all have bad light in the kitchen," says Rohan.
 
 ### Step 4 · Look at the shape of the 1,712
 
-Ratnakar groups them by account and hour. An honest mistake is one number. So he looks for accounts with more than a hundred.
+Suresh groups them by account and hour. An honest mistake is one number. So he looks for accounts with more than a hundred.
 
 ```kusto
 ApiRequests
@@ -366,11 +366,11 @@ One row. The account asked for 1,900 numbers, and the span is exactly 1,900. Som
 - 1,900 − 206 = **1,694** reports were really shown.
 - 1,712 − 1,694 = **18** openings are left. They belong to 15 people who made typing mistakes. The teacher is one of them.
 
-"Fifteen people," says Sharmistha. "And only one told us."
+"Fifteen people," says Sarah. "And only one told us."
 
 ### Step 5 · Ask about the flask
 
-The team goes through the list of the 1,694 reports. Among them is number 48198044. It has no patient. "What is this?" asks Trivikram. The report is on the screen:
+The team goes through the list of the 1,694 reports. Among them is number 48198044. It has no patient. "What is this?" asks Sanjay. The report is on the screen:
 
 ```plaintext
 report    48198044
@@ -381,11 +381,11 @@ remark    please ask the patient to come in at once
 patient   (not found)
 ```
 
-Digambar looks over his shoulder. "That's not a patient," he says. "That's lemon tea. And too sweet."
+Gopal looks over his shoulder. "That's not a patient," he says. "That's lemon tea. And too sweet."
 
-Sharmistha makes a call to Mirzapur. A yellow thermos flask had been left on a chair in the waiting room. A careful colleague had put a sticker on it, so that it wouldn't get lost. Then it travelled with the other samples.
+Sarah makes a call to Mirzapur. A yellow thermos flask had been left on a chair in the waiting room. A careful colleague had put a sticker on it, so that it wouldn't get lost. Then it travelled with the other samples.
 
-"So nobody in the world has a reason to open this report," says Ratnakar.
+"So nobody in the world has a reason to open this report," says Suresh.
 
 "Correct."
 
@@ -395,7 +395,7 @@ Sharmistha makes a call to Mirzapur. A yellow thermos flask had been left on a c
 
 This is a good idea, and it happens in real systems: a cache keeps a private page and gives it to the wrong person. The cache was new, and the complaint came three weeks later.
 
-Padmaja checks three things before she deletes anything.
+Ritu checks three things before she deletes anything.
 
 | Question | What the logs show |
 |---|---|
@@ -403,7 +403,7 @@ Padmaja checks three things before she deletes anything.
 | Is the report allowed to be kept? | No. The answer carries `Cache-Control: no-store` |
 | Did it happen before 20 March? | Yes. 5 of the 18 single mistakes are from February and early March |
 
-The third line decides. A cache that wasn't there can't have done it. **Ruled out.** Padmaja is a little sad, and puts the cache on her list for later.
+The third line decides. A cache that wasn't there can't have done it. **Ruled out.** Ritu is a little sad, and puts the cache on her list for later.
 
 Option C falls too. The report carried the name of another patient, and the teacher's own report was correct.
 
@@ -423,7 +423,7 @@ Nobody was careless. Nine people wrote a check that nobody had asked for. Twelve
 
 ## 5 · The repair
 
-"We close the drawer now," says Trivikram. "Then we build a cabinet where drawers are closed by themselves."
+"We close the drawer now," says Sanjay. "Then we build a cabinet where drawers are closed by themselves."
 
 ### Phase A · Stop the harm
 
@@ -438,7 +438,7 @@ These steps are done by Friday evening.
 | Allow 30 reports an hour for each patient account | A clinic that shared one patient account calls and complains |
 | Give the legal team the list: 1,694 reports from the counting account, 18 from typing mistakes | Difficult letters must be written |
 
-In many countries, people must be told when others have seen their data. The rules differ, so ask your legal team at once. After that talk, Sharmistha calls the pregnant patient herself, and says sorry.
+In many countries, people must be told when others have seen their data. The rules differ, so ask your legal team at once. After that talk, Sarah calls the pregnant patient herself, and says sorry.
 
 ### Phase B · Close the door for good
 
@@ -553,7 +553,7 @@ New reports get a random id. Nobody can count any more, and a swapped digit find
 
 **5. Send fewer fields out, and accept fewer in.**
 
-Kalindi looks at the raw answer of the old route. The page shows 11 fields. The answer carries **34**. Among the other 23 are the phone number, the price, and a note from one doctor to another. "The browser hides them so nicely," she says.
+Shweta looks at the raw answer of the old route. The page shows 11 fields. The answer carries **34**. Among the other 23 are the phone number, the price, and a note from one doctor to another. "The browser hides them so nicely," she says.
 
 In the other direction, it's worse. The route "change my address" saved every field that came with the request. One of them is called `discount_percent`.
 
@@ -630,9 +630,9 @@ AccessRefused
 
 The account is stopped for an hour, and a person looks at it. A visitor with many accounts can stay under ten in each. So a second alarm has only one line: *somebody asked for report 48198044*. This alarm will almost never be wrong.
 
-> **Wait, why this?** Somnath asks: *"If the database checks each row, why do we need the check in the API at all?"*
+> **Wait, why this?** Rohan asks: *"If the database checks each row, why do we need the check in the API at all?"*
 >
-> **Reasons and costs** (Trivikram, with a key for each):
+> **Reasons and costs** (Sanjay, with a key for each):
 > - The API knows the *action*. "Read", "share" and "send to an insurance company" can all touch the same row.
 > - The API can write down a good reason for each yes and no. The database only shows fewer rows.
 > - *When the rule in the database alone is better:* many small tools read the same tables, and you can't change them all.
@@ -671,7 +671,7 @@ These are the numbers after eight weeks.
 | Routes with an object number and no owner rule | 12 of 41 | 0 of 43 |
 | Reports opened without a relation, in 90 days and in 8 weeks | 1,712 | 0 |
 | Fields in the answer of a report | 34 | 11 |
-| A counting account is noticed | After 4 days, thanks to a patient | After 2 minutes, in a test by Kalindi |
+| A counting account is noticed | After 4 days, thanks to a patient | After 2 minutes, in a test by Shweta |
 | Time for the report page | 180 ms | 186 ms |
 | Calls from family members | About 40 a week | 640 in the first week, now 55 |
 
@@ -741,27 +741,27 @@ Watch old copies of rights in the index. When someone changes teams, the index m
 
 A parcel has come from Mirzapur. Inside is the yellow thermos flask that the lab had tested by mistake. It has been washed. The sticker is still on it: **48198044**.
 
-"The owner didn't want it back," reads Sharmistha's letter. "She was very sorry about the sugar. She thinks that you'll look after it."
+"The owner didn't want it back," reads Sarah's letter. "She was very sorry about the sugar. She thinks that you'll look after it."
 
-Trivikram turns the flask in his hands. "It had a very good number," he says. "It told the laboratory exactly *which* thing this is."
+Sanjay turns the flask in his hands. "It had a very good number," he says. "It told the laboratory exactly *which* thing this is."
 
-"And whose?" asks Damayanti.
+"And whose?" asks Sunita.
 
 "Nobody asked. So it got a medical examination."
 
-Somnath opens his red notebook. *I looked for a genius who breaks codes*, he writes. *It was a man in a dark kitchen. And later someone who can count. Counting isn't genius.*
+Rohan opens his red notebook. *I looked for a genius who breaks codes*, he writes. *It was a man in a dark kitchen. And later someone who can count. Counting isn't genius.*
 
-There's a second letter in the parcel, from the music teacher. His wife believes him now. And he has noticed that Mr Jena's watch is a little fast.
+There's a second letter in the parcel, from the music teacher. His wife believes him now. And he has noticed that Suresh's watch is a little fast.
 
-Damayanti takes an old key from the box, one with a round head. Trivikram writes the label in his neat letters, and she hangs it on the board:
+Sunita takes an old key from the box, one with a round head. Sanjay writes the label in his neat letters, and she hangs it on the board:
 
 > *"He was signed in. We never asked if it was his."*
 
-The flask goes on the shelf below. Padmaja fills it with real lemon tea.
+The flask goes on the shelf below. Ritu fills it with real lemon tea.
 
-Then the telephone rings. "Ten thirty-five," says Ratnakar, "minus four." It's a man who sells old books. He speaks very fast. One of his customers has just bought a rare book, and paid almost nothing.
+Then the telephone rings. "Ten thirty-five," says Suresh, "minus four." It's a man who sells old books. He speaks very fast. One of his customers has just bought a rare book, and paid almost nothing.
 
-"A good offer?" asks Damayanti.
+"A good offer?" asks Sunita.
 
 "I didn't *make* an offer," says the man. "And there's also a horse."
 

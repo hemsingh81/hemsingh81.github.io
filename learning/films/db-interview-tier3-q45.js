@@ -45,7 +45,7 @@
           ${d.g("ph", 92, 352, `<g transform="rotate(-72)">${d.phone("phx", 0, 0, "", { s: 0.42, glass: "#39434f" })}</g>${d.g("glow", 0, 0, `<ellipse rx="56" ry="32" fill="#bfe6ff" opacity=".55"/><ellipse rx="34" ry="17" fill="#eef9ff"/>`, { c: "h" })}`)}
           ${laptop(d, d.g("load", 0, 0, `${d.text(0, -28, "100% busy", { size: 22, w: 800, fill: "#fff" })}<rect x="-80" y="-14" width="160" height="22" rx="6" fill="#ff8f8f"/>${d.text(0, 38, "Search: 30 seconds", { size: 17, w: 700, fill: "#ffd54a" })}`, { c: "h" }))}`,
         lines: [
-          { say: "Tuesday, twenty past three. Chitralekha's phone hums.", cap: "Tuesday, 03:20. Chitralekha's phone hums.", gap: 0.4, do: (s) => { s.show("clk"); s.show("glow"); s.cam(240, 230, 1.1); } },
+          { say: "Tuesday, twenty past three. Kiran's phone hums.", cap: "Tuesday, 03:20. Kiran's phone hums.", gap: 0.4, do: (s) => { s.show("clk"); s.show("glow"); s.cam(240, 230, 1.1); } },
           { by: "chitralekha", say: "The database is at a hundred percent. One search takes thirty seconds!", cap: "The database is at 100%. One search takes 30 seconds!", gap: 0.8, do: (s) => { s.hide("glow"); s.show("load"); s.cam(340, 230, 1.2); } },
         ] },
       { name: "The puzzle", draw: (d) => sys(d, `${paper(d, "saved", 396, 262, "Saved route")}${clock(d, "clk", 76, 268, 3, 10, "03:10")}${paper(d, "new", 660, 316, "New numbers")}${d.g("q", 396, 350, d.text(0, 0, "?", { size: 56, w: 800, fill: "#ffd54a" }), { c: "h" })}`),

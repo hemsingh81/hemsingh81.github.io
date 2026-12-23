@@ -76,29 +76,29 @@ These words come back many times in this chapter.
 
 **Friday, 08:20. Naksha House, Bhopal, above the bicycle repair shop.**
 
-The stairs smell of rubber and tea. Tukaram is repairing his old radio. He's been repairing it since January.
+The stairs smell of rubber and tea. Suresh is repairing his old radio. He's been repairing it since January.
 
 A woman comes in with a steel milk can and puts it on the table. She opens the lid. Everybody takes one step back.
 
-"Yesterday this was the best milk in the district," she says. "Good morning. I'm Ambalika Choudhary, head of the cold chain at Doodh Dhara."
+"Yesterday this was the best milk in the district," she says. "Good morning. I'm Mary, head of the cold chain at Doodh Dhara."
 
 *Doodh dhara* means "stream of milk". The company buys milk from 1,900 villages. In each village stands a chiller: a steel tank with a cooling machine. Sixty families bring their milk there, twice a day.
 
-"Do your machines break often?" asks Gargi. She's already holding her carpenter's pencil.
+"Do your machines break often?" asks Sunita. She's already holding her carpenter's pencil.
 
-"Never," says Ambalika. "They're the smartest chillers in the country. They think in the cloud."
+"Never," says Mary. "They're the smartest chillers in the country. They think in the cloud."
 
 She shows a photo on her phone. A chiller, a proud man beside it, and in front of both a very large buffalo with a brass bell.
 
 "That's the village of Amarpura. And that's Badal. *Badal* means cloud."
 
-"The buffalo is called Cloud?" asks Nachiket.
+"The buffalo is called Cloud?" asks Rohan.
 
 "Yes. In the morning she walks away. In the evening she comes home. Always. But nobody can tell you *when*."
 
-Tukaram puts down his screwdriver and looks at the photo for a long time.
+Suresh puts down his screwdriver and looks at the photo for a long time.
 
-These are the numbers that Ambalika brought.
+These are the numbers that Mary brought.
 
 | Metric | Value |
 |---|---|
@@ -115,7 +115,7 @@ These are the numbers that Ambalika brought.
 
 Cooling fast matters because warm milk feeds bacteria. Dairy handbooks ask for 4 °C no later than two hours after milking.
 
-Maitreyi listens, and turns the wishes into tests. "Keep the milk cold" isn't a test. These four are.
+Shweta listens, and turns the wishes into tests. "Keep the milk cold" isn't a test. These four are.
 
 | When… | the system must… | measured by… |
 |---|---|---|
@@ -124,9 +124,9 @@ Maitreyi listens, and turns the wishes into tests. "Keep the milk cold" isn't a 
 | the network comes back | deliver every stored reading, with its true time, in one hour | counting the holes in the sequence numbers |
 | an update is bad | reach at most 1% of the chillers, and go back alone in 10 minutes | sending a broken version on purpose |
 
-"The last one feels strange," says Ambalika. "Who sends a broken version on purpose?"
+"The last one feels strange," says Mary. "Who sends a broken version on purpose?"
 
-"Somebody always does," says Maitreyi. "I prefer to choose the day."
+"Somebody always does," says Shweta. "I prefer to choose the day."
 
 **Your guess.** Last night 31,000 litres turned sour in 62 villages. What will be the real cause?
 
@@ -136,7 +136,7 @@ Maitreyi listens, and turns the wishes into tests. "Keep the milk cold" isn't a 
 
 ## 2 · The shape, drawn slowly
 
-Gargi turns a big sheet of paper around. "Before we look for the mistake, let's draw how this shape should look."
+Sunita turns a big sheet of paper around. "Before we look for the mistake, let's draw how this shape should look."
 
 An edge system has four floors. Each floor is slower than the one below it, and knows more.
 
@@ -165,9 +165,9 @@ Follow it from the milk to the cloud.
 - **Alerts and history** are two different readers of the same messages. One is quick, the other one is complete.
 - **The twins** hold one small document for each device. Settings go down through them, and facts come up.
 
-Nachiket asks the question of the day. "So what goes on which floor?"
+Rohan asks the question of the day. "So what goes on which floor?"
 
-"Ask each decision two things," says Gargi. "*How soon must the answer come? And what breaks if it doesn't come?*"
+"Ask each decision two things," says Sunita. "*How soon must the answer come? And what breaks if it doesn't come?*"
 
 This table is the answer for a milk chiller.
 
@@ -182,11 +182,11 @@ This table is the answer for a milk chiller.
 
 ### One request, step by step
 
-A "request" here often starts in the cloud and ends at a machine. Let's say summer comes, and Ambalika wants all tanks a little colder.
+A "request" here often starts in the cloud and ends at a machine. Let's say summer comes, and Mary wants all tanks a little colder.
 
 ```mermaid
 sequenceDiagram
-  participant A as Ambalika
+  participant A as Mary
   participant T as Twin in the cloud
   participant G as Gateway
   participant D as Device
@@ -202,10 +202,10 @@ sequenceDiagram
   T-->>A: 1,896 of 1,900 chillers are on version 7
 ```
 
-- Ambalika doesn't send a command. She writes a **wish**. The wish waits until the device can read it.
+- Mary doesn't send a command. She writes a **wish**. The wish waits until the device can read it.
 - After a break, the gateway reads the *whole* desired part. It must not hope for the missed messages: Azure IoT Hub, for example, doesn't keep them for a device that's offline.
 - The device checks the wish. A chiller that gets "keep milk at 40 °C" must say no.
-- Ambalika sees the truth: who has it, and who doesn't yet.
+- Mary sees the truth: who has it, and who doesn't yet.
 
 ### Its rules
 
@@ -265,28 +265,28 @@ For Doodh Dhara that's about ₹12.4 lakh of milk, in the story's own prices. Fo
 
 ### The war room
 
-At 09:30 the call begins. Ambalika's milk can stands outside the window now.
+At 09:30 the call begins. Mary's milk can stands outside the window now.
 
 ```plaintext
 #milk-is-warm                                              Friday
 
-ambalika.c    09:31  74 villages lost the network. 62 lost the milk
-nachiket.p    09:32  so we need a second network! satellites!!
-dhananjay.r   09:32  1,900 satellite dishes. shall I write the price or will you
-ambalika.c    09:34  why were 12 villages fine? same cable, same chiller
-tukaram.s     09:35  I phoned one. Devgaon. an old man turned a red switch
-tukaram.s     09:36  he said: "it was quiet, and the milk was warm. what else?"
-maitreyi.j    09:37  a man with a thermometer beat our cloud
-lopamudra.b   09:39  dashboard said 3.5 at 17:12, 18:12, 19:12 ... all evening
-lopamudra.b   09:40  that wasn't a temperature. it was a memory
-ambalika.c    09:41  it was GREEN
-gargi.v       09:43  what does the box do when it hears nothing?
-ambalika.c    09:44  it goes to the safe position. off
-gargi.v       09:44  safe for whom?
-ambalika.c    09:47  ... for the machine
-tukaram.s     09:48  Badal also doesn't come when you call. do you still milk her?
-ambalika.c    09:49  of course. we don't wait for her to give permission
-gargi.v       09:50  good. write that down exactly like this
+mary          09:31  74 villages lost the network. 62 lost the milk
+rohan         09:32  so we need a second network! satellites!!
+manoj         09:32  1,900 satellite dishes. shall I write the price or will you
+mary          09:34  why were 12 villages fine? same cable, same chiller
+suresh        09:35  I phoned one. Devgaon. an old man turned a red switch
+suresh        09:36  he said: "it was quiet, and the milk was warm. what else?"
+shweta        09:37  a man with a thermometer beat our cloud
+nisha         09:39  dashboard said 3.5 at 17:12, 18:12, 19:12 ... all evening
+nisha         09:40  that wasn't a temperature. it was a memory
+mary          09:41  it was GREEN
+sunita        09:43  what does the box do when it hears nothing?
+mary          09:44  it goes to the safe position. off
+sunita        09:44  safe for whom?
+mary          09:47  ... for the machine
+suresh        09:48  Badal also doesn't come when you call. do you still milk her?
+mary          09:49  of course. we don't wait for her to give permission
+sunita        09:50  good. write that down exactly like this
 ```
 
 ### You decide
@@ -311,11 +311,11 @@ Choose first, then open the box.
 
 ## 4 · Finding the cause
 
-Dhananjay opens a spreadsheet. Tukaram goes downstairs, borrows a motorbike from the repair shop, and drives to Amarpura.
+Manoj opens a spreadsheet. Suresh goes downstairs, borrows a motorbike from the repair shop, and drives to Amarpura.
 
 ### Step 1 · Ask one box what it did
 
-The box keeps the last few hundred lines of its log. Tukaram copies them by cable.
+The box keeps the last few hundred lines of its log. Suresh copies them by cable.
 
 ```plaintext
 17:09:50  temp=3.5  cmd=on     relay=ON
@@ -350,7 +350,7 @@ xychart-beta
 
 ### Step 3 · Was it really the first time?
 
-Maitreyi doesn't believe in first times. She counts every gap of more than 60 seconds in the last 30 days, for all chillers.
+Shweta doesn't believe in first times. She counts every gap of more than 60 seconds in the last 30 days, for all chillers.
 
 ```sql
 SELECT CASE WHEN gap_s < 600   THEN '1 to 10 minutes'
@@ -377,7 +377,7 @@ In a month, 2,491 smaller gaps had already switched a chiller off. Mostly the ta
 
 ### Step 4 · Write a deadline next to the decision
 
-Dhananjay measures one answer on a *good* day: from the sensor to the cloud, and back to the relay. Normally it needs 0.9 seconds. The slowest 1% need 14 seconds.
+Manoj measures one answer on a *good* day: from the sensor to the cloud, and back to the relay. Normally it needs 0.9 seconds. The slowest 1% need 14 seconds.
 
 "On a good day it's fine," he says. "Milk can wait 14 seconds. It can't wait six hours. The average tells you nothing here. Ask how long the *worst* day is."
 
@@ -385,7 +385,7 @@ Dhananjay measures one answer on a *good* day: from the sensor to the cloud, and
 
 Four minutes before the cable was cut, the power failed. Warm milk and no power: that explains everything, doesn't it? Three people wrote it in their first report.
 
-Then Tukaram looked at the generators. They started after 40 seconds in all 74 villages. The logs show that the cooling machine was *running* at 17:09. And Devgaon had the same power failure, and saved its milk. So the electricity isn't the cause.
+Then Suresh looked at the generators. They started after 40 seconds in all 74 villages. The logs show that the cooling machine was *running* at 17:09. And Devgaon had the same power failure, and saved its milk. So the electricity isn't the cause.
 
 ### The root cause
 
@@ -411,7 +411,7 @@ These actions are ready in three days. Each one has a price.
 |---|---|
 | A paper card on each chiller: "Quiet machine and warm milk? Turn the red switch. Stop at 3 °C." | Somebody must stand there. Some milk will get too cold |
 | The dashboard shows the age of each value, and turns grey after 5 minutes | More grey, more phone calls, in the first week |
-| If 10 neighbouring chillers go silent, one call goes to the duty phone | One noisy phone. Tukaram takes it himself |
+| If 10 neighbouring chillers go silent, one call goes to the duty phone | One noisy phone. Suresh takes it himself |
 | No command for 60 seconds now means "cool above 4 °C, stop at 3 °C", and not "off". First on 19 chillers, then on the others | An emergency rule: no plan for a broken sensor, no rest time for the motor. Only possible on 1,760 of the 1,900 boxes |
 
 The other 140 boxes are too old for that. They need a visit.
@@ -583,7 +583,7 @@ flowchart TD
 
 ### Did it work?
 
-Ten weeks later the team does a test that Ambalika calls "Badal evening". They cut the data connection of the same 74 villages, on purpose, from 17:10 to 23:10. Every tank has a guard with a thermometer and a phone.
+Ten weeks later the team does a test that Mary calls "Badal evening". They cut the data connection of the same 74 villages, on purpose, from 17:10 to 23:10. Every tank has a guard with a thermometer and a phone.
 
 | Measure | Before | After |
 |---|---|---|
@@ -602,7 +602,7 @@ Some things got worse, and the team says so.
 - **Somebody had to carry them.** The lorry drivers brought the boards, and the village secretaries plugged them in. The 140 old boxes needed a technician.
 - **Two versions run side by side** for weeks, and the cloud must understand both.
 
-"Nineteen months," says Dhananjay. "Or four more evenings like that Thursday. Choose your own calculator."
+"Nineteen months," says Manoj. "Or four more evenings like that Thursday. Choose your own calculator."
 
 ## 6 · Same shape, five other places
 
@@ -652,7 +652,7 @@ So this shape is wrong here. The better choice is small: 26 battery sensors that
 
 **A Thursday in the next season, 18:30. Amarpura.**
 
-The team has come to see the last ring go out. The chiller hums. Ambalika holds a thermometer in one hand and a phone in the other.
+The team has come to see the last ring go out. The chiller hums. Mary holds a thermometer in one hand and a phone in the other.
 
 Then the phone loses its signal. All of them do. Not a test this time.
 
@@ -662,25 +662,25 @@ At 20:05 it's dark, and the milk is at 3.4 °C. From the road comes a sound: *to
 
 "Badal!" says the proud man from the photo. "Look at the time!"
 
-"Did you wait for her?" asks Tukaram.
+"Did you wait for her?" asks Suresh.
 
 "For what? She has her work and I have mine." He gives the buffalo a friendly push. "She always comes home. She's just not a clock."
 
-Back in Bhopal, Nachiket stands in front of the Atlas. "Should a new device decide at the edge or in the cloud? I'd say it depends…"
+Back in Bhopal, Rohan stands in front of the Atlas. "Should a new device decide at the edge or in the cloud? I'd say it depends…"
 
 Everybody looks at the jar. He holds a coin over it, and thinks.
 
 "It depends on the *worst day*. If the answer is needed before the network can fail and come back, the device decides. If the answer can wait for that, the cloud decides, because it's easier to change."
 
-He puts the coin back into his pocket. Gargi writes the page with her carpenter's pencil.
+He puts the coin back into his pocket. Sunita writes the page with her carpenter's pencil.
 
 > **Edge and IoT.** Fits: things that move, cool, turn or open, where the network can fail. Costs: thousands of small computers that you can't touch. The cloud may wish. The box decides, and tells the truth later. *Call your cloud Badal. She always comes home, but don't let the milk wait for her.*
 
 Under the text they glue the photo. The buffalo looks straight into the camera.
 
-Ambalika packs her thermometer. "One more thing, not milk. We sell to a chain of 380 shops, Bazaar Bharat. I asked them how many of our packets they sold last Tuesday." She opens an e-mail. "Their finance office gave me one number. Their screen on the wall gave me another."
+Mary packs her thermometer. "One more thing, not milk. We sell to a chain of 380 shops, Bazaar Bharat. I asked them how many of our packets they sold last Tuesday." She opens an e-mail. "Their finance office gave me one number. Their screen on the wall gave me another."
 
-"Which one is right?" asks Lopamudra. Her pen is already on a name tag.
+"Which one is right?" asks Nisha. Her pen is already on a name tag.
 
 "They're having a meeting about that. It's the third one."
 

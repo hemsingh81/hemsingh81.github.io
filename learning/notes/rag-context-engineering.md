@@ -74,9 +74,9 @@ This section shows an answer that cited a clause that did not exist. It also sho
 
 ### Month 2, Wednesday 14:30: the clause that wasn't there
 
-DocuMind's contract-analysis product has been live for five weeks, with three test customers. **Sushma Karve**, head of product for contract analysis, is happy. Users ask questions in plain English. The answers come with citations that look like a lawyer wrote them.
+DocuMind's contract-analysis product has been live for five weeks, with three test customers. **Divya**, head of product for contract analysis, is happy. Users ask questions in plain English. The answers come with citations that look like a lawyer wrote them.
 
-On Wednesday afternoon, **Mrunal Ghate**, DocuMind's own legal expert, joins a review with a test customer's legal team. The customer's lawyer types a question about a supplier master services agreement (the main contract):
+On Wednesday afternoon, **Rekha**, DocuMind's own legal expert, joins a review with a test customer's legal team. The customer's lawyer types a question about a supplier master services agreement (the main contract):
 
 > "Is our liability to the supplier capped, and at what amount?"
 
@@ -84,15 +84,15 @@ The answer arrives in under three seconds:
 
 > "Yes. Liability is capped at the fees paid in the twelve months before the claim, under **clause 14.2 (Limitation of Liability)** [MSA-Harbourline §14.2]."
 
-The customer's lawyer nods and picks up her pen to write it down. Mrunal has the agreement open in another tab, and she is already scrolling.
+The customer's lawyer nods and picks up her pen to write it down. Rekha has the agreement open in another tab, and she is already scrolling.
 
-Mrunal reads it twice. The agreement has thirteen clauses. There is no clause 14.2.
+Rekha reads it twice. The agreement has thirteen clauses. There is no clause 14.2.
 
 The real cap (upper limit) is in clause 11.4. It also has a carve-out (an exception): data-protection breaches have no limit. The answer was confident, well formatted and in the right style.
 
 It was wrong in the worst way for a lawyer. It cited a source that does not exist, and it missed the exception that changes the advice.
 
-The customer's lawyer notices too. The meeting ends politely. Sushma's phone rings forty minutes later.
+The customer's lawyer notices too. The meeting ends politely. Divya's phone rings forty minutes later.
 
 ### The same week: two more failures nobody connected
 
@@ -100,23 +100,23 @@ The invented clause was not the only problem. Two other problems had been growin
 
 **The JSON that broke the renewal calendar.** DocuMind's obligation extractor reads each contract. It returns renewal dates, notice periods and auto-renewal flags as JSON. Another service turns that JSON into renewal reminders.
 
-- Nilesh's prompt ended with "Respond only in valid JSON." Usually the model did.
+- Nikhil's prompt ended with "Respond only in valid JSON." Usually the model did.
 - Sometimes it wrapped the JSON in a Markdown code fence, or added a friendly sentence after the closing brace.
 - Twice it renamed `notice_period_days` to `noticePeriod`.
 - A long contract once pushed the output past `max_output_tokens`. The response came back as HTTP 200 with `status: incomplete` and half a JSON object.
 
 The nightly batch's parser failed on the first bad record and skipped the rest of the batch. **1,900 contracts** had no renewal reminders for four nights before anyone noticed.
 
-**The reasoning model that took eleven seconds to answer "how do I reset my password?"** Invented answers were first reported in week 6. After that, **Nilesh Bapat** made a change that sounded sensible. He built the first weekend prototype.
+**The reasoning model that took eleven seconds to answer "how do I reset my password?"** Invented answers were first reported in week 6. After that, **Nikhil** made a change that sounded sensible. He built the first weekend prototype.
 
-His idea was that more thinking means fewer mistakes. So he set every route to a GPT-5.6 deployment with `reasoning.effort` set to `high`. That included the customer-support FAQ route that **Satish Limaye**'s agents use all day.
+His idea was that more thinking means fewer mistakes. So he set every route to a GPT-5.6 deployment with `reasoning.effort` set to `high`. That included the customer-support FAQ route that **Pankaj**'s agents use all day.
 
 - The median (middle) delay on that route went from about 1.8 seconds to about 11 seconds.
-- Satish's agents started copying answers from the old knowledge base instead.
-- **Pradyumna Kale** owns delay and cost. He saw the support route's daily token spend rise about five times (illustrative figure). Almost all of it was reasoning tokens, billed as output and never shown to anyone.
+- Pankaj's agents started copying answers from the old knowledge base instead.
+- **Manoj** owns delay and cost. He saw the support route's daily token spend rise about five times (illustrative figure). Almost all of it was reasoning tokens, billed as output and never shown to anyone.
 - The invented answers did not stop, because reasoning was never the problem.
 
-Nilesh was not careless. He released a prototype that worked. Then he made the change that any of us would try first. The system depended on one prompt string, one model setting and one hope ("respond only in valid JSON"). That is too weak for a legal product.
+Nikhil was not careless. He released a prototype that worked. Then he made the change that any of us would try first. The system depended on one prompt string, one model setting and one hope ("respond only in valid JSON"). That is too weak for a legal product.
 
 ```mermaid
 timeline
@@ -129,16 +129,16 @@ timeline
     Tuesday : Every route switched to reasoning effort high
     Thursday : Support FAQ median latency rises to about 11 seconds
   section Week 7
-    Wednesday 14.30 : Mrunal spots a citation to clause 14.2 that does not exist
-    Wednesday 15.10 : Sushma escalates and asks for a full review
-    Friday : You run the review with Nilesh, Gitanjali and Pradyumna
+    Wednesday 14.30 : Rekha spots a citation to clause 14.2 that does not exist
+    Wednesday 15.10 : Divya escalates and asks for a full review
+    Friday : You run the review with Nikhil, Anjali and Manoj
 ```
 
 *Three problems, one cause: the prompt was a string, not a program, and nothing checked its output.*
 
 ### What the review found
 
-You run the review with Nilesh, **Gitanjali Sathe** (who owns the search index) and Pradyumna. You start by saying: "The prompt did exactly what a prompt can do. We asked a piece of text to guarantee things that only code can guarantee."
+You run the review with Nikhil, **Anjali** (who owns the search index) and Manoj. You start by saying: "The prompt did exactly what a prompt can do. We asked a piece of text to guarantee things that only code can guarantee."
 
 You take 400 production answers from the contract route and label each failure by cause. The labels are rough and the numbers below are illustrative, but the overall picture matters:
 
@@ -224,7 +224,7 @@ The example is not perfect. A real worker tells you when a page is missing. The 
 
 **A real example.** The contract-route pack before and after month 2 (token counts illustrative):
 
-| | Nilesh's prototype | The engineered pack |
+| | Nikhil's prototype | The engineered pack |
 |---|---|---|
 | Retrieved text | 40 chunks pasted as one block, about 48,000 tokens | 5 reranked chunks, each tagged with an ID, about 6,000 |
 | Rules | Mixed into the user message after today's date | One developer message at the top, about 2,200 |
@@ -328,13 +328,13 @@ For DocuMind's contract route, the pack has eight slots (parts):
 
 | Slot | Example content | Changes how often | Owner |
 |---|---|---|---|
-| 1. Rules | Role, task, citation rules, refusal rules, output rules | Each prompt version | You and Sushma |
+| 1. Rules | Role, task, citation rules, refusal rules, output rules | Each prompt version | You and Divya |
 | 2. Tool definitions | Function schemas, if the route uses tools | Each release | Platform team |
 | 3. Output schema | The strict JSON Schema | Each prompt version | You |
-| 4. Fixed examples | 2 fixed solved examples of an answer with citations | Each prompt version | Mrunal |
+| 4. Fixed examples | 2 fixed solved examples of an answer with citations | Each prompt version | Rekha |
 | 5. Conversation history | Shortened recent turns or a summary, as earlier messages | Each turn | Memory service |
 | 6. Fetched examples | 0–3 examples found for this question | Each request | Automatic |
-| 7. Retrieved documents | Top-5 chunks, each with an ID and details | Each request | Gitanjali's pipeline |
+| 7. Retrieved documents | Top-5 chunks, each with an ID and details | Each request | Anjali's pipeline |
 | 8. The question | The user's words, plus tenant and date | Each request | The user |
 
 **In plain English:** the pack has fixed sections, like a suitcase with labelled pockets. Each section has a maximum size. The order of the sections helps the model pay attention and helps caching.
@@ -416,7 +416,7 @@ A budget is a number for each slot. The context builder enforces it before the c
 
 It never silently cuts off the end of the window. That is exactly how the termination clause disappeared in Chapter 1.
 
-Here is DocuMind's budget for the contract route. The total input budget is 16,000 tokens, far below the model's limit. There are two reasons: delay and cost grow with input, and quality did not improve beyond 5 chunks in Gitanjali's tests.
+Here is DocuMind's budget for the contract route. The total input budget is 16,000 tokens, far below the model's limit. There are two reasons: delay and cost grow with input, and quality did not improve beyond 5 chunks in Anjali's tests.
 
 ```mermaid
 pie title Contract route input budget, 16,000 tokens, illustrative
@@ -443,7 +443,7 @@ It treats `incomplete` as a failure to handle, not a result to read.
 - The builder keeps the five best, which fit in about 6,000. It drops the two lowest ones completely.
 - History is 3,100 tokens for a 2,400 slot, so the oldest turn goes.
 - No chunk is cut in half.
-- The log records "2 chunks dropped by budget". Gitanjali watches this number. If it grows, search is returning too many weak chunks.
+- The log records "2 chunks dropped by budget". Anjali watches this number. If it grows, search is returning too many weak chunks.
 
 > **Boundary check:** a budget protects cost and attention. It does not know what is important. If the answer is in the sixth chunk, the budget drops it. This is acceptable only because reranking usually puts the right chunk in the top five. Measure how often it does not.
 
@@ -530,7 +530,7 @@ Three examples about liability teach nothing useful about IP ownership. They may
 
 How DocuMind picks examples:
 
-1. **Build the library.** Mrunal and two legal assistants wrote 180 reviewed examples. Each has a question, a few chunks, the ideal answer with citations and a clause-type tag. Bad examples teach bad habits many times over.
+1. **Build the library.** Rekha and two legal assistants wrote 180 reviewed examples. Each has a question, a few chunks, the ideal answer with citations and a clause-type tag. Bad examples teach bad habits many times over.
 2. **Embed the example questions** (turn them into numbers that show meaning) with the same model used for search. Store them in a small index.
 3. **For each request,** embed the question, fetch the 10 nearest examples, and pick 3 with MMR (maximal marginal relevance). Each pick should be close to the question but different from those already picked. This avoids near-copies.
 4. **Budget and place them.** If the slot is too full, drop the least similar. Put them after the cache breakpoint, because they change on every request.
@@ -544,7 +544,7 @@ flowchart LR
   BUD -->|"yes"| PL["Place after<br/>cache breakpoint"]
   BUD -->|"no"| DR["Drop least<br/>similar example"]
   DR --> BUD
-  LIB["180 curated examples<br/>reviewed by Mrunal"] --> IDX["prompt-examples index"]
+  LIB["180 curated examples<br/>reviewed by Rekha"] --> IDX["prompt-examples index"]
   IDX --> K
 ```
 
@@ -632,11 +632,11 @@ Fix grounding with IDs and checks. Then use reasoning only where the task really
 - **Old deployment names.** Settings that still name an o-series model now fail when called. Use aliases (nicknames such as `chat-deep`) so one change updates every route.
 - **Audit needs.** You cannot log hidden reasoning word for word. If a regulator needs the "why", use a reasoning summary or a `rationale` field. Say clearly that it is a description, not a record of the thinking.
 
-> **Mini-challenge:** Satish's FAQ route handles about 10,000 questions a working day, half of DocuMind's traffic. At `effort: high`, each answer averages 1,800 reasoning tokens plus 250 visible tokens. At `effort: none`, it is 250 visible tokens. Ignore input. How many extra output tokens a day does `high` cost? What share of the high-effort output can users not see?
+> **Mini-challenge:** Pankaj's FAQ route handles about 10,000 questions a working day, half of DocuMind's traffic. At `effort: high`, each answer averages 1,800 reasoning tokens plus 250 visible tokens. At `effort: none`, it is 250 visible tokens. Ignore input. How many extra output tokens a day does `high` cost? What share of the high-effort output can users not see?
 
 <details><summary>Answer</summary>
 
-Extra output is 10,000 × 1,800 = 18,000,000 tokens a day. The hidden share is 1,800 / 2,050, about 88%. Multiply by your output token price to see why Pradyumna noticed. The pricing is explained in [Reasoning tokens: the invisible meter](#azure-tokens-cost/h-reasoning-tokens-the-invisible-meter).
+Extra output is 10,000 × 1,800 = 18,000,000 tokens a day. The hidden share is 1,800 / 2,050, about 88%. Multiply by your output token price to see why Manoj noticed. The pricing is explained in [Reasoning tokens: the invisible meter](#azure-tokens-cost/h-reasoning-tokens-the-invisible-meter).
 
 </details>
 
@@ -749,7 +749,7 @@ The text the user sees is built from this structure. So the model never writes i
 
 The schema has an `answerable` true/false field and a `missing_information` field. The rules say: if the documents are not enough, set `answerable: false`, say what is missing, and do not guess. One of the two fixed examples is a perfect "I don't know", because models copy what they see.
 
-Saying "I don't know" is a product feature. Mrunal prefers "the retrieved clauses don't address liability for data breaches" to a confident invention.
+Saying "I don't know" is a product feature. Rekha prefers "the retrieved clauses don't address liability for data breaches" to a confident invention.
 
 #### 4. Verify after generation, in code
 
@@ -825,7 +825,7 @@ A recipe gives the same sauce every time. The same prompt can behave differently
 1. **Prompts are files in the code repository**, one for each route. Each has the rules in Markdown, plus a header with version, owner, model alias, reasoning effort, schema and budget.
 2. **Versions have meaning (semantic versions).** Patch for wording. Minor for a new rule or example. Major for a change to the output schema, which breaks users of the output such as the renewal calendar.
 3. **A content hash (a fingerprint of the text) is logged with every response**, with the version. It catches edits made without a new version number.
-4. **Changes must pass a check.** A pull request that changes a prompt runs Mrunal's contract golden set. These are contract questions with the clauses a correct answer must cite. She starts it in month 2 from the 50 contract questions in Chapter 2's 150-question set. It reaches 240 questions by month 4. The run reports citation precision, "I don't know" rate, schema failures, token count and p95 latency (95% of requests are faster). Running full tests in the build pipeline is covered in the [LLMOps and AI Evaluation track](#llmops-story).
+4. **Changes must pass a check.** A pull request that changes a prompt runs Rekha's contract golden set. These are contract questions with the clauses a correct answer must cite. She starts it in month 2 from the 50 contract questions in Chapter 2's 150-question set. It reaches 240 questions by month 4. The run reports citation precision, "I don't know" rate, schema failures, token count and p95 latency (95% of requests are faster). Running full tests in the build pipeline is covered in the [LLMOps and AI Evaluation track](#llmops-story).
 5. **Release is gradual.** The app picks the prompt version from settings while running (for example Azure App Configuration with a feature flag). So you can send 5% of traffic to v3.5.0, compare, then expand or go back without deploying.
 
 ```mermaid
@@ -856,7 +856,7 @@ Two details matter more than they seem:
 | Abstention rate | 6% | 9% |
 | p95 latency | 3.4 s | 3.5 s |
 
-There are fewer bad citations, but clearly more "I don't know" answers. Mrunal checks some of them. The new rule makes the model refuse when an exception is only mentioned, not quoted. v3.5.1 rewords the rule, and a week later the flag goes to 100%.
+There are fewer bad citations, but clearly more "I don't know" answers. Rekha checks some of them. The new rule makes the model refuse when an exception is only mentioned, not quoted. v3.5.1 rewords the rule, and a week later the flag goes to 100%.
 
 Without logs per version, the rise would have looked like a search problem.
 
@@ -1316,7 +1316,7 @@ def pick_examples(question: str, k: int = 3, fetch: int = 10, lam: float = 0.7) 
     return [h for h, _ in chosen]
 ```
 
-The vector field must be readable so that MMR can use it. With a few hundred examples this costs nothing. The `status eq 'approved'` filter applies Mrunal's review step: draft examples are indexed but never used.
+The vector field must be readable so that MMR can use it. With a few hundred examples this costs nothing. The `status eq 'approved'` filter applies Rekha's review step: draft examples are indexed but never used.
 
 ### 5. Structured output in Python: Pydantic, strict, then validate
 
@@ -1670,11 +1670,11 @@ This story shows the checker catching a guessed citation. The user still got a c
 > [!CAUTION]
 > Everything you did not write can carry instructions, including files and tool results. Treat it as data, not as orders.
 
-> **War story:** *The missing clause, run again.* Six weeks after the fixes, Mrunal asked the Harbourline question again. The top-5 chunks included clause 11.4 as `C-2041`, with the exception in the same chunk. The model's first answer cited `C-2041` for the cap, and `C-2042` for the data-protection exception. `C-2042` had not been retrieved. The model had guessed that the next chunk existed. The checker flagged it. The repair call returned an answer citing only `C-2041`, and quoting the exception sentence that really was inside it. The user got a correct answer. Only the logs showed the failure. **Lesson:** the model still makes the same kind of mistake. But now the system catches it before a lawyer does.
+> **War story:** *The missing clause, run again.* Six weeks after the fixes, Rekha asked the Harbourline question again. The top-5 chunks included clause 11.4 as `C-2041`, with the exception in the same chunk. The model's first answer cited `C-2041` for the cap, and `C-2042` for the data-protection exception. `C-2042` had not been retrieved. The model had guessed that the next chunk existed. The checker flagged it. The repair call returned an answer citing only `C-2041`, and quoting the exception sentence that really was inside it. The user got a correct answer. Only the logs showed the failure. **Lesson:** the model still makes the same kind of mistake. But now the system catches it before a lawyer does.
 
 > **War story:** *The time stamp that broke the cache.* After the layout change, contract route cache hits stayed at about 60% (illustrative) for a month. Then they fell to almost zero in one night. Nothing in the prompt file had changed. The cause was a helpful code change to the shared request middleware. It added a "request received at" line to the developer message for debugging. The prompt hash did not change, because code added the line, not the file. **Lesson:** watch `cached_tokens` for each route as a main measure with an alert. Hash the *final* fixed start of the prompt, not only the file.
 
-> **War story:** *Strict mode and the 101st property.* Sushma's team wanted one call to extract every business term from a contract. There were 14 sections, each with 6 to 10 fields. The schema went over the 100-property limit and the request failed in testing. The first workaround (turn strict off) brought back broken JSON.
+> **War story:** *Strict mode and the 101st property.* Divya's team wanted one call to extract every business term from a contract. There were 14 sections, each with 6 to 10 fields. The schema went over the 100-property limit and the request failed in testing. The first workaround (turn strict off) brought back broken JSON.
 > The real fix was three calls, one per group of sections, each with its own schema, run at the same time. This was better anyway. Each call had a smaller, clearer context. A failure in one group no longer lost the other two. **Lesson:** schema limits tell you something about your design. If your schema is huge, your task is probably too big.
 
 ## Interview corner
@@ -1758,7 +1758,7 @@ Static (fixed): two good examples in the cached start. When all requests are ali
 
 </details>
 
-5. The checker passes every citation, but Mrunal finds a wrong conclusion. How can both be true?
+5. The checker passes every citation, but Rekha finds a wrong conclusion. How can both be true?
 
 <details><summary>Answer</summary>
 

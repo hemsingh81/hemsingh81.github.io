@@ -69,41 +69,41 @@ This story shows what happens when each prototype picks its own home. It also in
 
 ### Month 2: seven prototypes, seven different homes
 
-It is 08:55 on the Friday of your first week. Monday's invoice is still stuck to Kaustubh's whiteboard. £2,400 has a red circle, and next to it someone wrote "GPU???". Underneath are seven boxes with seven different Azure logos and an arrow that says "who chose these?".
+It is 08:55 on the Friday of your first week. Monday's invoice is still stuck to Vikram's whiteboard. £2,400 has a red circle, and next to it someone wrote "GPU???". Underneath are seven boxes with seven different Azure logos and an arrow that says "who chose these?".
 
 Nobody will like the honest answer: "whoever opened the portal first".
 
-HorizonCloud is two months old. Pushpa Hardikar, the founder, has promised investors three products by month 6:
+HorizonCloud is two months old. Sunita, the founder, has promised investors three products by month 6:
 
 - **Horizon Shop** for online selling;
 - **Horizon Learn** for video courses;
 - **Horizon Insights** for analytics with an AI assistant.
 
-Kaustubh Dhavale, the CTO, has a small team and money for only a short time.
+Vikram, the CTO, has a small team and money for only a short time.
 
-Mangesh Ingle has been the team's most productive developer. When someone needed something running, he opened the portal, picked the first service that worked and released it. There were no standards yet, so nobody told him to do it differently.
+Amit has been the team's most productive developer. When someone needed something running, he opened the portal, picked the first service that worked and released it. There were no standards yet, so nobody told him to do it differently.
 
 Most of what he built works. At the start of month 2, the setup looks like this:
 
 - The **Horizon Shop storefront** runs on one Windows VM with a public IP and RDP open to the internet, because that's how the tutorial did it.
 - The **Shop catalogue API** runs on App Service, on a Basic plan, because Basic was cheapest.
 - **Horizon Learn's video transcoder** is an Azure Function on a Windows Consumption plan. It times out on every video longer than a few minutes.
-- **Horizon Insights' AI assistant** prototype runs on a GPU VM that Manasi Gore, the data and AI lead, borrowed for a demo. It has been running, idle, since the demo.
+- **Horizon Insights' AI assistant** prototype runs on a GPU VM that Nisha, the data and AI lead, borrowed for a demo. It has been running, idle, since the demo.
 - A **nightly report job** runs on a second VM that exists only to run a cron job.
 - A **partner webhook receiver** runs in Azure Container Instances with no VNet.
-- Container images are pushed to a public Docker Hub repository under Mangesh's personal account.
+- Container images are pushed to a public Docker Hub repository under Amit's personal account.
 
 Then three things happen in one week.
 
-Jeevan Pawaskar, the FinOps analyst (he looks after cloud costs), opens the first full month's invoice. The idle GPU VM alone is about **£2,400** of a **£6,100** bill (example numbers).
+Ashok, the FinOps analyst (he looks after cloud costs), opens the first full month's invoice. The idle GPU VM alone is about **£2,400** of a **£6,100** bill (example numbers).
 
-Sanika Barve, the security engineer, runs her first scan. She finds the open RDP port, a VM with no backup, and a registry that nobody at HorizonCloud controls.
+Shweta, the security engineer, runs her first scan. She finds the open RDP port, a VM with no backup, and a registry that nobody at HorizonCloud controls.
 
-On Tuesday, Mangesh creates a new subnet for a second storefront VM. It cannot reach the internet to install packages. Nobody changed anything. Since **31 March 2026**, new subnets are **private by default**. Default outbound access has been retired, so a VM needs a way out that you set up, such as a NAT Gateway.
+On Tuesday, Amit creates a new subnet for a second storefront VM. It cannot reach the internet to install packages. Nobody changed anything. Since **31 March 2026**, new subnets are **private by default**. Default outbound access has been retired, so a VM needs a way out that you set up, such as a NAT Gateway.
 
-Kaustubh asks you in. "I don't want a lecture on Kubernetes," he says. "I want Rasika to have a compute standard by the end of the month. For each service: when we use it, how we set it up for production, and one table that ends arguments."
+Vikram asks you in. "I don't want a lecture on Kubernetes," he says. "I want Ritu to have a compute standard by the end of the month. For each service: when we use it, how we set it up for production, and one table that ends arguments."
 
-Rasika Patwardhan, the cloud platform lead, owns the landing zone and will own that standard. This chapter is what the two of you write.
+Ritu, the cloud platform lead, owns the landing zone and will own that standard. This chapter is what the two of you write.
 
 ```mermaid
 flowchart LR
@@ -163,7 +163,7 @@ One difference from real housing: you cannot move house in one afternoon. But yo
 - **One app, two steps.** Horizon Learn's transcoding (video conversion) is split. A function reacts to the upload (right end), and a Spot scale set converts the video (left end). Place each *piece of work*, not each product.
 - **Needs that quietly push you down.** A Windows-only library, a GPU, a 40-minute job or a vendor's support contract can each move work down a step. Write the reason in the decision record. Then someone can move it back up when the reason is gone.
 
-> **Mini-challenge:** where on the ladder does Mangesh's partner webhook receiver belong? Each call takes a few hundred milliseconds. Calls come in bursts, and nothing happens at night. The partner's allow-list takes one outgoing IP.
+> **Mini-challenge:** where on the ladder does Amit's partner webhook receiver belong? Each call takes a few hundred milliseconds. Calls come in bursts, and nothing happens at night. The partner's allow-list takes one outgoing IP.
 
 <details><summary>Answer</summary>
 
@@ -298,7 +298,7 @@ For batch work with a job queue, **Azure Batch** is a managed scheduler over gro
 | Every Spot instance evicted at once | 4 | 0 | About 40 |
 | Ten minutes later, Spot capacity back in other sizes | 4 | 8 | About 120 |
 
-The queue keeps getting emptied. It only goes at a third of the speed. Rasika accepted this trade: about two-thirds of the machines at Spot prices, and sometimes a slow evening. A farm with 100% Spot would have stopped completely.
+The queue keeps getting emptied. It only goes at a third of the speed. Ritu accepted this trade: about two-thirds of the machines at Spot prices, and sometimes a slow evening. A farm with 100% Spot would have stopped completely.
 
 > **Where this stops:** a VM gives you control, not resilience (the ability to survive failures). Zone spreading, patching, backup and recovery are all settings you must choose. Spot has no SLA at all. If nobody on the team will look after the operating system for as long as the work runs, move up the ladder.
 
@@ -512,7 +512,7 @@ resource vmss 'Microsoft.Compute/virtualMachineScaleSets@2024-07-01' = {
 >
 > The next wave of evictions cost twenty minutes of delay and nothing else.
 
-There was a second, quieter failure: the second storefront VM from the business problem. Mangesh's new subnet had no NAT Gateway, so `apt` and `dnf` (package installers) timed out. The fix was not a public IP on the VM.
+There was a second, quieter failure: the second storefront VM from the business problem. Amit's new subnet had no NAT Gateway, so `apt` and `dnf` (package installers) timed out. The fix was not a public IP on the VM.
 
 It was a NAT Gateway on the subnet. The standard now requires one for every new subnet that needs a way out.
 
@@ -626,7 +626,7 @@ Zone redundancy spreads VMs across zones. It does not add any VMs. HorizonCloud 
 - **ARR affinity left on.** With sticky sessions, each user stays on the same VM. So new VMs from a scale-out stay idle while old ones struggle. Turn affinity off unless the app keeps session data in memory. If it does, fix that.
 - **An automatic-scaling burst into the database.** The platform can add instances faster than Azure SQL can add connections. Set the per-app scale-out limit from what the database can take.
 
-**A worked example: rules that go up and down, illustrative.** Mangesh's first rules said "add a VM above 70% CPU, remove one below 60%".
+**A worked example: rules that go up and down, illustrative.** Amit's first rules said "add a VM above 70% CPU, remove one below 60%".
 
 - At 4 VMs and 55% average CPU, the scale-in rule fires.
 - The same load on 3 VMs is 55 × 4 ÷ 3, about 73%.
@@ -638,7 +638,7 @@ The fix is a wider gap: remove a VM only below 40%. Then going from 4 to 3 lands
 
 #### Reference architecture
 
-The Horizon Shop storefront, moved off Mangesh's VM in month 3. It calls the payment partner over the internet and Azure SQL Database over a private endpoint.
+The Horizon Shop storefront, moved off Amit's VM in month 3. It calls the payment partner over the internet and Azure SQL Database over a private endpoint.
 
 ```mermaid
 flowchart LR
@@ -1147,9 +1147,9 @@ The identity needs data-plane roles on the storage account and the Service Bus n
 
 #### Field notes
 
-> **War story:** Mangesh's first transcoder was a function on Windows Consumption. Short videos worked. Longer ones passed the plan's time limit, and the platform stopped the function in the middle. He raised the limit to the plan's maximum. That helped for a week, until course authors started to upload full lectures.
+> **War story:** Amit's first transcoder was a function on Windows Consumption. Short videos worked. Longer ones passed the plan's time limit, and the platform stopped the function in the middle. He raised the limit to the plan's maximum. That helped for a week, until course authors started to upload full lectures.
 >
-> Nobody had told him that Functions is for short pieces of work, so he did the sensible thing with the tool he had. Rasika's later standard says it clearly: **if one piece of work needs minutes of full CPU, it is not a function**. Transcoding moved to the Spot scale set. The function kept the part it did well: reacting to the upload and putting the job in a queue.
+> Nobody had told him that Functions is for short pieces of work, so he did the sensible thing with the tool he had. Ritu's later standard says it clearly: **if one piece of work needs minutes of full CPU, it is not a function**. Transcoding moved to the Spot scale set. The function kept the part it did well: reacting to the upload and putting the job in a queue.
 
 > **Interview tip:** if someone asks "what replaces Linux Consumption?", do not stop at "Flex Consumption". Add three facts that show you have done a migration. Flex is **Linux-only**. It has **no deployment slots** (so you need another safe way to release). And Windows Consumption is **not** part of the retirement.
 
@@ -1458,7 +1458,7 @@ resource worker 'Microsoft.App/containerApps@2025-01-01' = {
 
 #### Field notes
 
-> **War story:** in month 5, Manasi moved the assistant's model from the idle GPU VM to a serverless T4 GPU on Container Apps. In the first week, she set the minimum to 1 copy, so the demo would never wait for a cold start. Jeevan's weekly cost report then showed a GPU bill much like the old VM's. One GPU copy that always runs is billed day and night.
+> **War story:** in month 5, Nisha moved the assistant's model from the idle GPU VM to a serverless T4 GPU on Container Apps. In the first week, she set the minimum to 1 copy, so the demo would never wait for a cold start. Ashok's weekly cost report then showed a GPU bill much like the old VM's. One GPU copy that always runs is billed day and night.
 >
 > The fix used KEDA, so no person had to remember to turn things off. The app got a **minimum of zero**, an HTTP scale rule, and a **cron scale rule** (timer rule). The timer keeps one warm copy from 08:00 to 19:00 UK time on weekdays, when analysts use the assistant. At other times, the first question waits for a cold start, and the team agreed that was fine. The bill fell to a small part of the VM's.
 
@@ -1508,13 +1508,13 @@ The current state of the platform, from the facts this track is built on:
 
 **Do not use it when** the honest reason is "everyone uses Kubernetes" or "we might need it later". Container Apps covers most sets of small services with much less running work. A workload can move to AKS later if it really needs to. If you need AKS but have no platform team, start with **AKS Automatic**, which makes many of the later decisions for you.
 
-HorizonCloud's position, written into Rasika's standard: **no AKS in year one**. The one candidate was Horizon Learn's live-streaming relay, which needed a vendor operator. The vendor also shipped a managed offering, and the team bought that instead.
+HorizonCloud's position, written into Ritu's standard: **no AKS in year one**. The one candidate was Horizon Learn's live-streaming relay, which needed a vendor operator. The vendor also shipped a managed offering, and the team bought that instead.
 
 **A worked example: the two-question test (both answers must be yes) on two cases.**
 
 | Candidate | A Kubernetes-only requirement? | A team to own upgrades, nodes and add-ons? | Result |
 |---|---|---|---|
-| Live-streaming relay | Yes: a vendor operator with CRDs | No: Rasika's team is three people | No AKS; the vendor's managed offering |
+| Live-streaming relay | Yes: a vendor operator with CRDs | No: Ritu's team is three people | No AKS; the vendor's managed offering |
 | Shop catalogue API | No: plain HTTP with scale rules | Not needed | Container Apps |
 
 Neither one got two yeses. The test is not against Kubernetes. One day HorizonCloud may have thirty services, a platform team and a real need for an operator. Then the same table says AKS.
@@ -1605,7 +1605,7 @@ resource aks 'Microsoft.ContainerService/managedClusters@2025-05-01' = {
 
 #### Field notes
 
-> **War story:** at Rasika's old company, a team ran a small AKS cluster with Azure Linux 2.0 nodes and missed the end-of-support notices. Nothing broke on the day support ended. Then, on a busy Monday in April 2026, the cluster tried to add nodes, and every attempt failed. The 2.0 node images had been **removed on 31 March 2026**. Pods waited for hours while the team rushed to upgrade to Azure Linux 3.0. Rasika's lesson for HorizonCloud: a cluster has a calendar, and someone must own it.
+> **War story:** at Ritu's old company, a team ran a small AKS cluster with Azure Linux 2.0 nodes and missed the end-of-support notices. Nothing broke on the day support ended. Then, on a busy Monday in April 2026, the cluster tried to add nodes, and every attempt failed. The 2.0 node images had been **removed on 31 March 2026**. Pods waited for hours while the team rushed to upgrade to Azure Linux 3.0. Ritu's lesson for HorizonCloud: a cluster has a calendar, and someone must own it.
 
 **Interview check.** *Your AKS cluster still uses the app routing add-on's managed NGINX. What's your plan?* Its patches ended on 30 November 2026. So migrate to Gateway API through app routing on Istio, or to Application Gateway for Containers. Do it route by route, behind the same front door.
 
@@ -1757,7 +1757,7 @@ Standby pools are a separate resource type with their own CLI extension. Their s
 
 #### Field notes
 
-> **War story:** Mangesh's partner webhook receiver ran in ACI with a public IP and restart policy `Always`. One night, Azure serviced the host machine. The container group started again elsewhere with a **different public IP**. The partner allowed only the old one, so webhooks failed with no alert. A customer complained two days later.
+> **War story:** Amit's partner webhook receiver ran in ACI with a public IP and restart policy `Always`. One night, Azure serviced the host machine. The container group started again elsewhere with a **different public IP**. The partner allowed only the old one, so webhooks failed with no alert. A customer complained two days later.
 >
 > Nobody did anything wrong. ACI is just not built to be a fixed public address. The receiver moved to Container Apps behind Front Door. Outgoing traffic goes through a NAT Gateway, whose IP the partner could allow once.
 
@@ -1958,9 +1958,9 @@ resource pull 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
 
 #### Field notes
 
-> **War story:** for HorizonCloud's first six weeks, every image was in a public Docker Hub repository under Mangesh's personal account, because his tutorials used it. It worked until the first launch-day scale-out. Thirty Container Apps copies tried to download base images from Docker Hub at once and hit the limit for anonymous downloads. Half of them waited and retried for twenty minutes.
+> **War story:** for HorizonCloud's first six weeks, every image was in a public Docker Hub repository under Amit's personal account, because his tutorials used it. It worked until the first launch-day scale-out. Thirty Container Apps copies tried to download base images from Docker Hub at once and hit the limit for anonymous downloads. Half of them waited and retried for twenty minutes.
 >
-> Sanika had a second worry. Anyone could read HorizonCloud's images, and the only person who could delete them was on holiday. Mangesh had made a sensible choice with what he knew. There was just no standard yet.
+> Shweta had a second worry. Anyone could read HorizonCloud's images, and the only person who could delete them was on holiday. Amit had made a sensible choice with what he knew. There was just no standard yet.
 >
 > The fix: a Premium ACR with private endpoints, a cache rule for outside base images, and a pipeline that uploads only to ACR.
 
@@ -1979,7 +1979,7 @@ Use these tables to compare services side by side.
 
 ### The Master Compute Decision Matrix
 
-This is the table Kaustubh asked for. It helps the team stop arguing. Read it by column when you're evaluating one service, and by row when you're deciding on one dimension. Where a cell says "check", the limit has changed often enough that you should look at the current docs.
+This is the table Vikram asked for. It helps the team stop arguing. Read it by column when you're evaluating one service, and by row when you're deciding on one dimension. Where a cell says "check", the limit has changed often enough that you should look at the current docs.
 
 **In plain English:** the table puts every compute service side by side on the questions that decide a choice. Then you can look up the answer instead of arguing.
 
@@ -2076,7 +2076,7 @@ The runner-up is a **Container Apps job** started by the queue, if the PDF tool 
 
 ### Production checklist
 
-This is the short version that Rasika published as HorizonCloud's compute standard, one line per rule:
+This is the short version that Ritu published as HorizonCloud's compute standard, one line per rule:
 
 **In plain English:** a standard is the list of things every production workload does without being asked. Teams can still break a rule, but only in writing, with an owner and an end date.
 
@@ -2091,7 +2091,7 @@ This is the short version that Rasika published as HorizonCloud's compute standa
 - **Cost:** use reservations or a savings plan for the capacity you always use. Use Spot for interruptible batch and scale to zero for idle. Take a weekly look at always-on minimums.
 - **Threat protection:** Defender for Servers, App Service and Containers on every production subscription.
 
-> **Where this stops:** a standard that is written once gets old, like the services in it. Rasika reviews hers every six months. It has a line about current versions, because v7 sizes, Premium v4 and Flex Consumption will also be old one day.
+> **Where this stops:** a standard that is written once gets old, like the services in it. Ritu reviews hers every six months. It has a line about current versions, because v7 sizes, Premium v4 and Flex Consumption will also be old one day.
 
 **Special cases and exceptions:**
 

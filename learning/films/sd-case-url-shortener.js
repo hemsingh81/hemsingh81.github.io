@@ -25,8 +25,8 @@
           ${d.sign("cuts", 320, 56, ["3 other apps.", "2 cut our link!"], { fill: "#fff1cf" })}
           ${d.g("bars", 0, 0, `<rect x="190" y="20" width="290" height="140" rx="14" fill="#fffdf6"/>${d.bars("in", 210, 46, 250, [["Clicks we hoped for", 3, "", "#8fc1ff"], ["Clicks we got", 2, "", "#e2703a"]], { c: "", ink: "#22303c" })}`, { c: "h" })}`,
         lines: [
-          { say: "It's Monday morning. Ishaan holds up his phone.", do: (s) => s.cam(250, 220, 1.1) },
-          { by: "ishaan", say: "Anushka shared her new video on three other apps. Two of them cut our link!", cap: "Anushka shared her new video on 3 other apps. 2 of them cut our link!", gap: 0.7, do: (s) => { s.cam(); s.show("cuts", "sci"); s.move("sci", -130, 40); s.hide("full"); s.show("cut"); s.move("end", 30, 90); } },
+          { say: "It's Monday morning. Rajesh holds up his phone.", do: (s) => s.cam(250, 220, 1.1) },
+          { by: "ishaan", say: "Priya shared her new video on three other apps. Two of them cut our link!", cap: "Priya shared her new video on 3 other apps. 2 of them cut our link!", gap: 0.7, do: (s) => { s.cam(); s.show("cuts", "sci"); s.move("sci", -130, 40); s.hide("full"); s.show("cut"); s.move("end", 30, 90); } },
           { by: "ishaan", say: "We lost maybe a third of the clicks.", cap: "We lost maybe 1/3 of the clicks.", gap: 0.8, do: (s) => { s.hide("cuts", "sci", "ph"); s.show("bars"); s.cam(320, 180, 1.1); } },
         ] },
       { name: "The puzzle", draw: (d) => `${room(d)}

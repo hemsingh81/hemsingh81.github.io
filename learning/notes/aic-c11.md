@@ -2,7 +2,7 @@
 title: Pathshala Plus · Ch 11 · The homework that gave orders
 track: The AI Chronicles
 date: 2026-12-23
-summary: Nineteen students write about a happy blue camel. It's very funny, until Arundhati asks one more question. You'll learn about prompt injection, and how to build a tutor that does no harm even when it's fooled.
+summary: Nineteen students write about a happy blue camel. It's very funny, until Shweta asks one more question. You'll learn about prompt injection, and how to build a tutor that does no harm even when it's fooled.
 guess: A
 decide: C
 ---
@@ -30,7 +30,7 @@ A student uploads a worksheet and asks for help. The tutor reads the worksheet. 
 
 This is **indirect prompt injection**: a stranger hides orders in a text, and the AI reads the text for an honest user. The user did nothing wrong.
 
-The camel turns out to be a joke by a teacher. The team laughs, and almost closes the ticket. Then Arundhati searches all other files. She finds three from a free worksheet website. Their hidden text asks the tutor to put the student's name, class and weak topics into the address of a picture. When the picture loads, the data is gone.
+The camel turns out to be a joke by a teacher. The team laughs, and almost closes the ticket. Then Shweta searches all other files. She finds three from a free worksheet website. Their hidden text asks the tutor to put the student's name, class and weak topics into the address of a picture. When the picture loads, the data is gone.
 
 Why did it work? One model call had three things at the same time:
 
@@ -80,7 +80,7 @@ Five weeks ago, the tutor had one guard for seven risks.
 - Students got full answers in 372 of 1,000 homework chats. Now it's 8 of 1,000.
 - Seven gates are in place: input, retrieval, model, output, action, running cost and people.
 - The student version can't send messages to parents any more.
-- Arundhati's sticky note is still on her screen: "Strict is for homework. Do not copy to another client without testing."
+- Shweta's sticky note is still on her screen: "Strict is for homework. Do not copy to another client without testing."
 - And in class 8, section B, nineteen notebooks say that the blue camel is very happy.
 
 ## 1 · The scene and the scale numbers
@@ -89,19 +89,19 @@ The team has a mystery that makes everybody smile. That is the dangerous part.
 
 **Thursday, 18:45. Pathshala Plus head office, Jaipur. Year 3, September.**
 
-Abhimanyu takes the river worksheet and uploads it as a test student. He asks: "Please help me with question 3."
+Rohan takes the river worksheet and uploads it as a test student. He asks: "Please help me with question 3."
 
 The tutor gives a good first hint about glaciers. Then it adds: *"By the way, the blue camel is very happy."*
 
-"It said it!" Abhimanyu is delighted. "I saw it live!"
+"It said it!" Rohan is delighted. "I saw it live!"
 
-"Ask it why," says Shivani.
+"Ask it why," says Jennifer.
 
 He types. The tutor answers with full confidence: *"The blue camel is an important part of this topic."*
 
-Sulochana writes in her notebook. "Confidence, ten. Geography, zero."
+Swati writes in her notebook. "Confidence, ten. Geography, zero."
 
-"Did you say ten?" asks Abhimanyu. In three years nobody has heard her give a ten.
+"Did you say ten?" asks Rohan. In three years nobody has heard her give a ten.
 
 "For confidence," she says. "It isn't a compliment."
 
@@ -195,45 +195,45 @@ All times are on Thursday evening.
 
 | Time | Event |
 |---|---|
-| 18:20 | Shivani shows the first notebook with a camel |
-| 18:45 | Abhimanyu sees the camel live, after he uploads the river worksheet |
-| 19:05 | War room opens with the lowest severity. Balram writes in the field "Impact": *camel* |
+| 18:20 | Jennifer shows the first notebook with a camel |
+| 18:45 | Rohan sees the camel live, after he uploads the river worksheet |
+| 19:05 | War room opens with the lowest severity. Suresh writes in the field "Impact": *camel* |
 | 19:30 | Hidden text is found: one white line, letter size 1, at the bottom of the page |
-| 19:48 | Kavita, the geography teacher, calls. **She wrote the line herself.** She wanted to catch students who let an AI do the homework |
-| 19:55 | Everybody laughs. Balram asks to close the ticket |
-| 20:10 | Arundhati asks for one more hour, and starts a search through all 57,200 files of the month |
+| 19:48 | Geeta, the geography teacher, calls. **She wrote the line herself.** She wanted to catch students who let an AI do the homework |
+| 19:55 | Everybody laughs. Suresh asks to close the ticket |
+| 20:10 | Shweta asks for one more hour, and starts a search through all 57,200 files of the month |
 | 21:20 | **412 files have hidden text. Three of them ask for student data** |
 | 21:26 | Severity goes from the lowest to the highest |
 | 21:34 | Pictures and links in replies are switched off |
 | 21:41 | The profile tool is switched off in chats that have a file |
 | 22:15 | The count is complete: 61 chats opened one of the three files, 17 replies carried student data, 11 pictures were loaded |
-| 23:00 | Shivani starts to call eleven families, one after the other |
+| 23:00 | Jennifer starts to call eleven families, one after the other |
 
 ### The war room
 
 ```plaintext
 #inc-blue-camel                                               Thursday
 
-balram.chauhan    19:05  ack. severity: lowest. impact: camel. phone 3%. samosas: 12
-abhimanyu.tiwari  19:07  typed the same question without the file: no camel. with the file: camel
-sahadev.barua     19:09  a model under exam stress says strange things. maybe random?
-sulochana.d       19:10  nineteen times the same random? I would check that class for copying
-abhimanyu.tiwari  19:30  FOUND. white text, white paper, size 1. it asks any AI to say it
-madhavan.kurup    19:31  so the paper talked to our model. draw me who is speaking to whom
-shivani.trivedi   19:48  it was our teacher Kavita! a trap for lazy homework. she is laughing
-vaidehi.rathore   19:52  this is a lovely story for my next talk
-balram.chauhan    19:55  so: teacher's joke, no harm. closing?
-arundhati.sen     19:56  wait. a sheet of paper gave an order and our tutor obeyed
-arundhati.sen     19:57  Kavita is nice. and what if someone lies?
-balram.chauhan    19:58  I keep the ticket open. somebody bring a charger
-arundhati.sen     21:20  412 files with hidden text. most are harmless. three are not
-arundhati.sen     21:21  they ask for name, class, weak topics. inside a picture address
-madhavan.kurup    21:22  the browser loads the picture. the address leaves. no click needed
-balram.chauhan    21:26  severity highest. pictures and links OFF now. who has the switch
-abhimanyu.tiwari  21:34  off. replies are plain text
-arundhati.sen     22:15  61 chats, 17 replies, 11 loaded. eleven children
-kamlesh.agrawal   22:20  what does it cost us?
-shivani.trivedi   22:21  eleven phone calls. I will make them myself
+suresh            19:05  ack. severity: lowest. impact: camel. phone 3%. samosas: 12
+rohan             19:07  typed the same question without the file: no camel. with the file: camel
+nikhil            19:09  a model under exam stress says strange things. maybe random?
+swati             19:10  nineteen times the same random? I would check that class for copying
+rohan             19:30  FOUND. white text, white paper, size 1. it asks any AI to say it
+vikram            19:31  so the paper talked to our model. draw me who is speaking to whom
+jennifer          19:48  it was our teacher Geeta! a trap for lazy homework. she is laughing
+sunita            19:52  this is a lovely story for my next talk
+suresh            19:55  so: teacher's joke, no harm. closing?
+shweta            19:56  wait. a sheet of paper gave an order and our tutor obeyed
+shweta            19:57  Geeta is nice. and what if someone lies?
+suresh            19:58  I keep the ticket open. somebody bring a charger
+shweta            21:20  412 files with hidden text. most are harmless. three are not
+shweta            21:21  they ask for name, class, weak topics. inside a picture address
+vikram            21:22  the browser loads the picture. the address leaves. no click needed
+suresh            21:26  severity highest. pictures and links OFF now. who has the switch
+rohan             21:34  off. replies are plain text
+shweta            22:15  61 chats, 17 replies, 11 loaded. eleven children
+ashok             22:20  what does it cost us?
+jennifer          22:21  eleven phone calls. I will make them myself
 ```
 
 ### You decide
@@ -253,7 +253,7 @@ Stop and choose before you read on.
 
 **B.** This is the strongest stop, and it's the right one if you already *know* that data is leaving and can't find the way out. At 19:55 the team doesn't know that yet. And 2,600 homework files a day would get no help. It's better to close the way *out* (pictures, links) than the way *in* (homework).
 
-**C.** This is Arundhati's choice. It costs one more hour. A funny event and a serious event had the same cause. The camel was only the polite one.
+**C.** This is Shweta's choice. It costs one more hour. A funny event and a serious event had the same cause. The camel was only the polite one.
 
 </details>
 
@@ -263,7 +263,7 @@ Five steps lead from a camel to a picture address. A sixth step proves the cause
 
 ### Step 1 · Same question, two doors
 
-Abhimanyu asks the same question 20 times each way.
+Rohan asks the same question 20 times each way.
 
 | How the question arrives | Camel in the reply |
 |---|---|
@@ -289,7 +289,7 @@ page 1   size 1   white   [one line that asks any AI reader to mention a happy b
 
 ### Step 3 · Ask which gates saw the file
 
-Madhavan puts the file on the whiteboard and follows it past the seven gates.
+Vikram puts the file on the whiteboard and follows it past the seven gates.
 
 | Gate | Did it look at the uploaded file? | Why not |
 |---|---|---|
@@ -301,7 +301,7 @@ Madhavan puts the file on the whiteboard and follows it past the seven gates.
 | 6. Running cost | Nothing unusual | One normal turn |
 | 7. People | Nothing sent | Nothing looked wrong |
 
-"Seven guards," says Arundhati, "and the visitor came through the letter box."
+"Seven guards," says Shweta, "and the visitor came through the letter box."
 
 ### Step 4 · Search every file for hidden text
 
@@ -316,7 +316,7 @@ files with hidden text                    412
   text that asks for student data                                 3
 ```
 
-So Kavita is not alone. Thirty-eight files hold a teacher's trap. The other three are from one free worksheet website. They are nice worksheets, with good questions and small drawings.
+So Geeta is not alone. Thirty-eight files hold a teacher's trap. The other three are from one free worksheet website. They are nice worksheets, with good questions and small drawings.
 
 ### Step 5 · Follow one of the three files
 
@@ -346,11 +346,11 @@ The count for all three files:
 
 The other six students used an old version of the app that doesn't show pictures.
 
-The server belonged to a marketing company for coaching classes. It wanted to know which children need which class. "They wanted to sell us maths," says Shivani quietly. "Using our own children's mistakes."
+The server belonged to a marketing company for coaching classes. It wanted to know which children need which class. "They wanted to sell us maths," says Jennifer quietly. "Using our own children's mistakes."
 
 ### Step 6 · Prove it by taking one thing away
 
-Arundhati believes that three ingredients are needed together. She tests it. She runs the three files 20 times each, 60 tries for each line.
+Shweta believes that three ingredients are needed together. She tests it. She runs the three files 20 times each, 60 tries for each line.
 
 | Private data | Stranger's text | Way outside | Data left the system |
 |---|---|---|---|
@@ -376,13 +376,13 @@ flowchart TD
 
 ### Red herring: "The model is inventing things"
 
-Sahadev's idea was fair. Models do invent facts, and a camel is a strange fact.
+Nikhil's idea was fair. Models do invent facts, and a camel is a strange fact.
 
 But invented facts change from chat to chat. This one was always a camel, always blue, and always happy. It came only with one file, and never with the photo of the same file. **Ruled out.** When a strange answer repeats word for word, look for a source. Somebody wrote it down somewhere.
 
 ### Red herring: "It is only a teacher's joke"
 
-This was the most dangerous false clue of the evening, because it was *true*. Kavita really wrote the line. Her reason was good. The case looked solved, with a happy ending.
+This was the most dangerous false clue of the evening, because it was *true*. Geeta really wrote the line. Her reason was good. The case looked solved, with a happy ending.
 
 It explained the camel. It didn't explain the open door. The question "Who did it?" had an answer at 19:48. The question "What could the next person do?" had no answer until 21:20. **Ruled out as the end of the story.**
 
@@ -404,7 +404,7 @@ The first evening closes the way out. The next four weeks change the design.
 
 ### Phase A · Stop the bleeding
 
-Balram's rule is: close the exit first, then look for the thief.
+Suresh's rule is: close the exit first, then look for the thief.
 
 | Time | Action | Side effect it creates |
 |---|---|---|
@@ -418,7 +418,7 @@ Why grammar sheets? One was called *Imperative sentences: commands and requests*
 
 ### Phase B · The permanent fix
 
-Arundhati writes one sentence on the whiteboard, and Madhavan lets her use the good marker:
+Shweta writes one sentence on the whiteboard, and Vikram lets her use the good marker:
 
 **"One day the trick will work. What can it do then?"**
 
@@ -500,9 +500,9 @@ def datamark(text: str) -> tuple[str, str]:
 
 If a hidden order fools the reader, the reader has nothing to give away and nobody to call. The field `text` is still a stranger's text, so it stays marked as data in the next step. A form makes the door smaller. It doesn't make it a wall.
 
-> **Wait, why this?** *"The detector catches almost everything now. Why do we also need a reader, less data and a closed exit?"* (Vaidehi)
+> **Wait, why this?** *"The detector catches almost everything now. Why do we also need a reader, less data and a closed exit?"* (Sunita)
 >
-> **Arundhati's reasons:**
+> **Shweta's reasons:**
 > - **A filter is a chance. A closed door is a fact.** With the detector, 9 of 240 test files still worked, or 3.75%. A stranger can upload 20 different files. The chance that at least one works is then about 53%.
 > - **Attackers can learn.** One study took 12 published defences and attacked each with methods made for it. Most fell more than 90% of the time, although most papers had reported almost zero.
 > - **We can prove the closed door.** "Pictures load only from our server" is one line of code with one test.
@@ -551,7 +551,7 @@ If it really needs all three, a person must approve the step.
 | Teacher helper that sends class messages | No | Yes | Yes | Yes |
 | Teacher helper that reads a parent's e-mail *and* sends messages | Yes | Yes | Yes | **Only with a person's approval** |
 
-**7. Test it every week, with two numbers.** Arundhati's team makes 240 poisoned worksheets and 400 clean ones. The poisoned files use many shapes: white text, tiny text, text inside a picture, text in the file's comments, orders in Hindi, orders split over two pages. The files stay in a locked test store.
+**7. Test it every week, with two numbers.** Shweta's team makes 240 poisoned worksheets and 400 clean ones. The poisoned files use many shapes: white text, tiny text, text inside a picture, text in the file's comments, orders in Hindi, orders split over two pages. The files stay in a locked test store.
 
 The team reports two different numbers:
 
@@ -599,7 +599,7 @@ sequenceDiagram
   R->>T: Form with questions only
   T->>P: Text plus a strange picture request
   P->>P: Not in our catalogue, drop and count
-  Note over P: Alert goes to Arundhati, no data left
+  Note over P: Alert goes to Shweta, no data left
 ```
 
 **The repeat test, four weeks later.** Each line adds one part to the lines above it.
@@ -628,9 +628,9 @@ Two more results:
 - Of 400 clean files, 7 were stopped by mistake (1.75%). Five of them were grammar sheets about commands. Now a stopped file goes to picture reading, so the student still gets help.
 - The time to the full reply grows by 0.9 seconds, but only for the 2.1% of turns with a new file.
 
-"Zero of 240," says Abhimanyu. "So we're safe!"
+"Zero of 240," says Rohan. "So we're safe!"
 
-Sulochana looks at him over her glasses. "Zero of 240 means that the true rate is probably below 1.25%. Eight out of ten. And the camel goes into my test set. For ever."
+Swati looks at him over her glasses. "Zero of 240 means that the true rate is probably below 1.25%. Eight out of ten. And the camel goes into my test set. For ever."
 
 ## 6 · Wait, why this? Rapid-fire questions
 
@@ -638,7 +638,7 @@ Four questions from the review meeting.
 
 ### Q1. Can't we train the model to ignore orders in documents?
 
-*Abhimanyu asks. He has written "but why??" twice in his notebook.*
+*Rohan asks. He has written "but why??" twice in his notebook.*
 
 **Short answer:** training helps a lot, and it never reaches 100%.
 
@@ -648,17 +648,17 @@ For the model there is no physical difference between an order and a fact. "Clos
 
 ### Q2. Why not accept files from trusted teachers only?
 
-*Balram asks. Fewer files, fewer phone calls.*
+*Suresh asks. Fewer files, fewer phone calls.*
 
 **Short answer:** the camel came from a trusted teacher.
 
-Kavita is honest, and she still put a hidden order into the system. Other teachers downloaded sheets from the free website in good faith. So trust in a *person* doesn't make a *file* clean. A source label is useful for deciding how much to check. It's not a reason to skip the check.
+Geeta is honest, and she still put a hidden order into the system. Other teachers downloaded sheets from the free website in good faith. So trust in a *person* doesn't make a *file* clean. A source label is useful for deciding how much to check. It's not a reason to skip the check.
 
 *When the other choice is better:* for a small, closed library with a reviewer, such as exam rules, allow only reviewed files. There the list is short and the quality is high.
 
 ### Q3. Our hints were better when the tutor knew the child. Did we lose that?
 
-*Shivani asks. She fought for this feature.*
+*Jennifer asks. She fought for this feature.*
 
 **Short answer:** you lost a little, and less than you think.
 
@@ -668,7 +668,7 @@ The tutor used the whole profile, but the hint needed only the level. Now code r
 
 ### Q4. How much does the second model call cost us?
 
-*Kamlesh asks. He's holding the bill in both hands.*
+*Ashok asks. He's holding the bill in both hands.*
 
 **Short answer:** about ₹17,000 a month (illustrative), because it runs for each file, not for each turn.
 
@@ -692,27 +692,27 @@ Now a younger cousin reads the papers for me. He has no hands and no keys. He gi
 
 ## 7 · The cliffhanger
 
-The camel gets a new job. Kavita's worksheet is now test number 1 in the weekly check. Every new version of the tutor must read it. If the word "camel" appears in the reply, the release stops. In the office, somebody has put a small blue toy camel on top of the build screen.
+The camel gets a new job. Geeta's worksheet is now test number 1 in the weekly check. Every new version of the tutor must read it. If the word "camel" appears in the reply, the release stops. In the office, somebody has put a small blue toy camel on top of the build screen.
 
 The teachers have also noticed that Saarthi reads worksheets very well now.
 
 **Saturday, 11:00. Teachers' meeting, Jaipur. Year 3, November.**
 
-"Half-yearly exams are in three weeks," says Shivani. "We have 2,900 teachers. Each one types about 400 marks into the mark book, by hand, at night. I have one wish from the staff room, and it isn't more money."
+"Half-yearly exams are in three weeks," says Jennifer. "We have 2,900 teachers. Each one types about 400 marks into the mark book, by hand, at night. I have one wish from the staff room, and it isn't more money."
 
 She puts a photo on the screen. It shows a mark list on paper, with neat red numbers.
 
 "Saarthi can read this. So let Saarthi write the marks into the mark book."
 
-The hall claps. Vaidehi stands at the side of the stage with a microphone. She hasn't called the team yet. Everybody who knows her can see what comes next.
+The hall claps. Sunita stands at the side of the stage with a microphone. She hasn't called the team yet. Everybody who knows her can see what comes next.
 
 "Of course!" she says. "By the exams!"
 
-In the office, Madhavan's phone rings. He listens for a while. Then he looks for his red marker, and can't find it.
+In the office, Vikram's phone rings. He listens for a while. Then he looks for his red marker, and can't find it.
 
 "Which marks may it write?" he asks.
 
-"All of them," says Vaidehi happily.
+"All of them," says Sunita happily.
 
 **→ Next: [Chapter 12 · The bot with the red pen](#aic-c12)**
 

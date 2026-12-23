@@ -64,7 +64,7 @@ These events start the whole course. A storage key is found in a public copy of 
 
 ### Monday, 08:52: "I think this is yours"
 
-You've been at VaultPay for exactly fifty-two minutes. Your laptop is still installing updates when Mukund Saran, the CISO, puts his phone face up on your desk.
+You've been at VaultPay for exactly fifty-two minutes. Your laptop is still installing updates when Sanjay, the CISO, puts his phone face up on your desk.
 
 The email is polite, and that somehow makes it worse. A security researcher was looking at forks (copies) of VaultPay's public merchant SDK (developer kit) on GitHub. In an old commit, they found a file called `appsettings.Development.json`.
 
@@ -74,20 +74,20 @@ They want to know where to report it properly. They also ask if VaultPay has a d
 
 "Does it work?" you ask.
 
-Mukund has already checked. "It works. It is the receipts account. Every receipt image that every merchant has ever uploaded is there. Names, addresses, and the last four card digits on the printed slips."
+Sanjay has already checked. "It works. It is the receipts account. Every receipt image that every merchant has ever uploaded is there. Names, addresses, and the last four card digits on the printed slips."
 
-The commit is fourteen months old. Keshav Nanda, a backend developer, pushed it while testing the SDK's sample app against a real environment. He noticed within an hour and pushed a second commit that deleted the file.
+The commit is fourteen months old. Amit, a backend developer, pushed it while testing the SDK's sample app against a real environment. He noticed within an hour and pushed a second commit that deleted the file.
 
 The repository looked clean. But Git keeps history. Someone made a community fork during that hour, and the fork kept the history too.
 
-Keshav is in the room by 09:20, looking pale. You say the first useful thing of your new job: "This is not your fault. If one key press can publish a production key to the internet, the system has a problem. We are going to fix the system."
+Amit is in the room by 09:20, looking pale. You say the first useful thing of your new job: "This is not your fault. If one key press can publish a production key to the internet, the system has a problem. We are going to fix the system."
 
 Here is how a fourteen-month-old mistake stays alive after a delete:
 
 ```mermaid
 sequenceDiagram
   autonumber
-  participant K as Keshav laptop
+  participant K as Amit laptop
   participant GH as GitHub public SDK repo
   participant F as Community fork
   participant R as Researcher
@@ -114,7 +114,7 @@ The page loaded fine. It was an invoice. It just was not theirs.
 
 It belonged to a dental practice two hundred miles away. It showed amounts, line items, and the practice's bank details for payment.
 
-Revati Dixit's team owns the invoices API. She has already reproduced the bug before you finish reading the ticket.
+Anjali's team owns the invoices API. She has already reproduced the bug before you finish reading the ticket.
 
 ```mermaid
 sequenceDiagram
@@ -130,23 +130,23 @@ sequenceDiagram
   Note over API: The token proved who the caller is. Nobody checked whether this invoice is theirs.
 ```
 
-"We check the token on every call," Revati says, and she is right. Authentication (who are you) was perfect. **Authorisation** (what may you see) was missing.
+"We check the token on every call," Anjali says, and she is right. Authentication (who are you) was perfect. **Authorisation** (what may you see) was missing.
 
 Nothing compared the invoice's merchant with the caller's merchant. This is the number one item on the OWASP API Security Top 10: **Broken Object Level Authorization (BOLA)**. Invoice IDs were numbers in order, 1, 2, 3 and so on.
 
 So one typing mistake could lead a user into other businesses' records.
 
-Brijesh Talwar, the CEO, phones the dental practice himself that evening. They are kind about it. The garden centre is not. They want to know, in writing, what else VaultPay does not check.
+Rajesh, the CEO, phones the dental practice himself that evening. They are kind about it. The garden centre is not. They want to know, in writing, what else VaultPay does not check.
 
-### Thursday, 10:00: Usha's calendar
+### Thursday, 10:00: Rekha's calendar
 
-On Thursday, Usha Raman, the compliance and audit manager, books the boardroom for an hour and shows one slide.
+On Thursday, Rekha, the compliance and audit manager, books the boardroom for an hour and shows one slide.
 
 "SOC 2 Type II fieldwork (the auditor's testing) starts in six months," she says. "Type II means the auditor tests that our controls *worked* over a period. It is not enough that they exist on one day. Our observation window (the period they look at) should have started already. We also store and move card data for merchants. So our QSA wants to plan a PCI DSS v4.0.1 assessment in the same quarter. The future-dated requirements in v4 have been mandatory since 31 March 2025. So there is no grace period left."
 
-Brijesh does not need the detail. "Three enterprise deals are waiting for that SOC 2 report. One of them is the largest contract anyone has ever offered us. What do I tell them?"
+Rajesh does not need the detail. "Three enterprise deals are waiting for that SOC 2 report. One of them is the largest contract anyone has ever offered us. What do I tell them?"
 
-Shobha Venkat, the CTO, answers before you can. "Tell them we hired someone to make identity simple and predictable." Everyone looks at you.
+Meera, the CTO, answers before you can. "Tell them we hired someone to make identity simple and predictable." Everyone looks at you.
 
 This is how people will remember the week:
 
@@ -162,7 +162,7 @@ timeline
 
 ### Friday: what you write on the whiteboard
 
-On Friday afternoon you get all the important people into one room. They are Shobha, Mukund, Usha, Revati and Keshav. Aniket Pawar, who owns Entra and every app registration, is there. So is Sonal Gokhale, who leads the iOS and Android apps.
+On Friday afternoon you get all the important people into one room. They are Meera, Sanjay, Rekha, Anjali and Amit. Vivek, who owns Entra and every app registration, is there. So is Pooja, who leads the iOS and Android apps.
 
 You draw VaultPay's systems as you understand them after four days. The drawing fills the whole whiteboard, and half the arrows have question marks. Then you write three lines under it.
 
@@ -170,9 +170,9 @@ You draw VaultPay's systems as you understand them after four days. The drawing 
 > 2. **Authorise every object, not just every endpoint.** A valid token answers "who are you?". It never answers "may you see invoice 10442?". The code must ask that question every time.
 > 3. **Evidence, not promises.** Every control we add must leave proof that an auditor can test months later. This could be a policy, a log or a pipeline gate (a check that can stop a build).
 
-Mukund adds a fourth line in the corner, in smaller letters: **Blameless, but not consequence-free.** "Keshav did not cause this," he says. "We did, because we let it be possible. The consequence is that we make it impossible."
+Sanjay adds a fourth line in the corner, in smaller letters: **Blameless, but not consequence-free.** "Amit did not cause this," he says. "We did, because we let it be possible. The consequence is that we make it impossible."
 
-Aniket raises his hand. "Before we start: I counted 63 app registrations. Eleven have secrets that never expire. Four belong to people who have left."
+Vivek raises his hand. "Before we start: I counted 63 app registrations. Eleven have secrets that never expire. Four belong to people who have left."
 
 That is the problem for month 1. You write it on the board and draw a box around it.
 
@@ -204,7 +204,7 @@ VaultPay's numbers, all illustrative:
 | Monthly active users | About 95,000 merchant staff, 400 VaultPay staff |
 | Payments processed per month | About £600 million |
 | Engineers | 70, in eight teams |
-| Security team at the start | Mukund, one analyst, and now you |
+| Security team at the start | Sanjay, one analyst, and now you |
 
 ### Why security needs one source of truth
 
@@ -224,7 +224,7 @@ The other tracks own the *how* in their framework, and this page tells you where
 ### What this track is not
 
 - **Not a framework tutorial.** You will not find a full Angular interceptor or React sanitiser here. You will find what they must do, and a link to the code.
-- **Not a compliance manual.** SOC 2 and PCI DSS appear because they force decisions. The Enterprise Architecture track covers Usha's work in depth: evidence, scoping and control mapping.
+- **Not a compliance manual.** SOC 2 and PCI DSS appear because they force decisions. The Enterprise Architecture track covers Rekha's work in depth: evidence, scoping and control mapping.
 - **Not a guide for attackers.** Exploits appear only as the weak code pattern, the shape of a simple attack input, and the fix. That is enough to recognise the bug and prove the repair.
 
 ## Meet the cast
@@ -235,14 +235,14 @@ Each person has one fixed role on every page of this track.
 
 | Who | Role | Where they shine | What they care about |
 |---|---|---|---|
-| **Brijesh Talwar** | CEO | The week-1 phone call to the dental practice. The update to the board in month 7 | Three enterprise deals that depend on a clean SOC 2 Type II report |
-| **Shobha Venkat** | CTO | Paying for the identity programme. The "no exceptions" rule for new services (Ch 4) | Shipping features without another week like week 1 |
-| **Mukund Saran** | CISO (head of security); owns the audits and the risk register (list of risks) | The risk register (Ch 6), the pen-test (planned attack test) report (Ch 7), leading incidents (Ch 9) | Fewer risks that he must accept on paper, and evidence for the ones he accepts |
-| **Keshav Nanda** | Backend developer | The leaked connection string (week 1, Ch 4). Later he supports push protection most strongly | Never being the person in that email again, and making sure nobody else is |
-| **Revati Dixit** | API team lead; owns the invoices API | The BOLA fix (Ch 3, Ch 7), the SSRF fix in the receipt fetcher (Ch 7) | Authorisation that is impossible to forget, not just easy to remember |
-| **Aniket Pawar** | Identity engineer; owns Entra, app registrations and External ID | The tenant split (Ch 3), workload identity federation (Ch 4), Conditional Access | Fewer app registrations, no secrets that never expire, and no token without an owner |
-| **Sonal Gokhale** | Mobile lead, iOS and Android | Replacing ROPC with auth code with PKCE (Ch 2) | Secure sign-in that does not lose half her users at the login screen |
-| **Usha Raman** | Compliance and audit manager | The six-month deadline. The map of SOC 2 and PCI evidence (every chapter's "Auditor's view") | Controls that create evidence by themselves, with no last-week spreadsheet before the audit |
+| **Rajesh** | CEO | The week-1 phone call to the dental practice. The update to the board in month 7 | Three enterprise deals that depend on a clean SOC 2 Type II report |
+| **Meera** | CTO | Paying for the identity programme. The "no exceptions" rule for new services (Ch 4) | Shipping features without another week like week 1 |
+| **Sanjay** | CISO (head of security); owns the audits and the risk register (list of risks) | The risk register (Ch 6), the pen-test (planned attack test) report (Ch 7), leading incidents (Ch 9) | Fewer risks that he must accept on paper, and evidence for the ones he accepts |
+| **Amit** | Backend developer | The leaked connection string (week 1, Ch 4). Later he supports push protection most strongly | Never being the person in that email again, and making sure nobody else is |
+| **Anjali** | API team lead; owns the invoices API | The BOLA fix (Ch 3, Ch 7), the SSRF fix in the receipt fetcher (Ch 7) | Authorisation that is impossible to forget, not just easy to remember |
+| **Vivek** | Identity engineer; owns Entra, app registrations and External ID | The tenant split (Ch 3), workload identity federation (Ch 4), Conditional Access | Fewer app registrations, no secrets that never expire, and no token without an owner |
+| **Pooja** | Mobile lead, iOS and Android | Replacing ROPC with auth code with PKCE (Ch 2) | Secure sign-in that does not lose half her users at the login screen |
+| **Rekha** | Compliance and audit manager | The six-month deadline. The map of SOC 2 and PCI evidence (every chapter's "Auditor's view") | Controls that create evidence by themselves, with no last-week spreadsheet before the audit |
 | **You** | VaultPay's principal security and identity architect | Every chapter | Decisions that remove whole types of bug, not one bug at a time |
 
 And the people outside VaultPay, all named by their role:
@@ -255,7 +255,7 @@ And the people outside VaultPay, all named by their role:
 | **The SOC 2 auditor** | Tests if controls worked during the observation window, not if they exist today |
 | **The QSA** | PCI DSS Qualified Security Assessor. Asks where card data goes and who can reach it |
 
-> **Watch out!** Keshav appears in the first and fourth chapters because he made the commit. He is not the bad person in the story. If your review after an incident gives you a name instead of a control, the same incident will happen again with another name.
+> **Watch out!** Amit appears in the first and fourth chapters because he made the commit. He is not the bad person in the story. If your review after an incident gives you a name instead of a control, the same incident will happen again with another name.
 
 ## The crisis map
 
@@ -266,9 +266,9 @@ Every chapter opens with a breach, a near miss or an audit failure. Here is the 
 | Ch | Stage | The breach or audit failure | What it forces |
 |---|---|---|---|
 | [1](#sec-tokens) | Week 1 | A developer pastes a token into jwt.io and sees the claims (facts inside it). The service trusts the claims without checking the signature. A long-life token of an employee who left cannot be revoked (cancelled). | JWT anatomy (parts), signatures and JWKS, the validation checklist, short lifetimes and revocation |
-| [2](#sec-oauth-flows) | Week 2 | Sonal's mobile app collects passwords and uses the password grant (ROPC). The Angular SPA keeps tokens in `localStorage`. Services pass the user's token straight to the next service. | Authorisation code with PKCE, the BFF pattern, client credentials, on-behalf-of, device code, and which flows to stop using |
+| [2](#sec-oauth-flows) | Week 2 | Pooja's mobile app collects passwords and uses the password grant (ROPC). The Angular SPA keeps tokens in `localStorage`. Services pass the user's token straight to the next service. | Authorisation code with PKCE, the BFF pattern, client credentials, on-behalf-of, device code, and which flows to stop using |
 | [3](#sec-entra-authz) | Month 1 | Merchants and staff share one tenant. A multi-tenant app does not check `tid`. Roles grow to 212 app roles. "Can this user see this invoice?" needs detailed logic. | Workforce vs external tenants, Entra External ID, multi-tenant validation, app roles, Conditional Access, RBAC vs ABAC vs ReBAC |
-| [4](#sec-managed-identity) | Month 2 | Keshav's leaked connection string is only one of 140 secrets in pipelines, app settings and wikis. | Managed identities, workload identity federation for CI/CD, Key Vault with RBAC, rotation (regular replacement) for the secrets that must remain |
+| [4](#sec-managed-identity) | Month 2 | Amit's leaked connection string is only one of 140 secrets in pipelines, app settings and wikis. | Managed identities, workload identity federation for CI/CD, Key Vault with RBAC, rotation (regular replacement) for the secrets that must remain |
 | [5](#sec-zero-trust) | Month 3 | The network is flat (no inner walls). The SQL server has a public endpoint. "Internal" services trust each other by IP address. | Private endpoints, WAF at the edge, APIM token validation, segmentation (splitting the network), service-to-service identity and where mTLS is worth it |
 | [6](#sec-threat-modeling) | Month 4 | Instant payouts launches in three weeks, and nobody has asked how someone could abuse it. | A 60-minute STRIDE session, data flow diagrams, trust boundaries, and a complete filled-in model |
 | [7](#sec-owasp-web-api) | Month 5 | The pen test finds: BOLA on invoices, SSRF in the receipt-image fetcher that reaches the metadata endpoint, CSRF, stored XSS in merchant notes, a CORS wildcard, and MD5 password hashes in an old table. | The OWASP Top 10:2025 and API Security Top 10 2023, each with the attack pattern and the fix |
@@ -292,7 +292,7 @@ timeline
   Month 7 : A poisoned npm package and an incident without a commander
 ```
 
-Mukund keeps a risk register. In week 1 he puts every known issue on a chart. The two axes (directions) are his estimates: how likely an attacker is to find it, and how bad it would be. Everything in the top-right part gets fixed before the audit fieldwork.
+Sanjay keeps a risk register. In week 1 he puts every known issue on a chart. The two axes (directions) are his estimates: how likely an attacker is to find it, and how bad it would be. Everything in the top-right part gets fixed before the audit fieldwork.
 
 ```mermaid
 quadrantChart
@@ -315,7 +315,7 @@ quadrantChart
   Shared tenant for merchants: [0.35, 0.55]
 ```
 
-> **Auditor's view:** A risk register is not a list of worries. It is a record of decisions: who accepted which risk, until when, and with what compensating control (another protection that reduces the risk). Usha's first request to Mukund is to add an owner and an expiry date to every row. VaultPay uses the [risk register template](#ea-governance/h-template-5-risk-register-entry) from the Enterprise Architecture track.
+> **Auditor's view:** A risk register is not a list of worries. It is a record of decisions: who accepted which risk, until when, and with what compensating control (another protection that reduces the risk). Rekha's first request to Sanjay is to add an owner and an expiry date to every row. VaultPay uses the [risk register template](#ea-governance/h-template-5-risk-register-entry) from the Enterprise Architecture track.
 
 ## VaultPay's identity estate, before and after
 
@@ -412,7 +412,7 @@ The change, in one table:
 
 ### The identity model as data
 
-Aniket's favourite whiteboard drawing is not the architecture. It is the model of who belongs where. Almost every authorisation bug at VaultPay was a mistake in one of these relationships.
+Vivek's favourite whiteboard drawing is not the architecture. It is the model of who belongs where. Almost every authorisation bug at VaultPay was a mistake in one of these relationships.
 
 ```mermaid
 erDiagram
@@ -682,7 +682,7 @@ flowchart TB
 | 7 | Chapters 6 and 7 | Run STRIDE on a password reset flow. Explain BOLA and SSRF with the fix |
 | 8 | Tier 2 bank | Three minutes per answer, limits first |
 | 9 | Chapters 8 and 9 | Explain indirect prompt injection and excessive agency. Talk through the first hour of an incident |
-| 10 | Tier 3 bank | One full scenario: VaultPay's six-month plan to SOC 2 Type II, as if you present it to Brijesh |
+| 10 | Tier 3 bank | One full scenario: VaultPay's six-month plan to SOC 2 Type II, as if you present it to Rajesh |
 
 ## Vocabulary
 
@@ -749,9 +749,9 @@ This short section says what the track will show you honestly, including decisio
 
 This track will not just say that security is everyone's job and stop there. It will show you exactly which job belongs to whom: what the protocol guarantees, what the platform does for you, and what your code must still do itself.
 
-It also will not pretend that VaultPay does everything right. Aniket's first tenant design is wrong in month 1 and fixed in month 2. A firewall rule that looked sensible in month 3 blocks payouts for an hour.
+It also will not pretend that VaultPay does everything right. Vivek's first tenant design is wrong in month 1 and fixed in month 2. A firewall rule that looked sensible in month 3 blocks payouts for an hour.
 
-Mukund accepts two risks on paper, with expiry dates, because fixing them before the audit would cost more than they are worth. That is not failure. Real security architecture looks like this.
+Sanjay accepts two risks on paper, with expiry dates, because fixing them before the audit would cost more than they are worth. That is not failure. Real security architecture looks like this.
 
 The goal is not to memorise RFC numbers. The goal is to look at any design and ask these questions for each arrow:
 

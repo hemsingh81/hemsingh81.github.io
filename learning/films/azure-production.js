@@ -6,7 +6,7 @@ LabFilm.kit("azure-production", `
 r: The AI helper worked well in every demo. Then somebody put a strange line into a ticket. {sign 🎫 A strange line in a ticket}
 r: Soon there was a friendly draft letter, with a refund that nobody had approved. {sign 💌 A refund! Who said yes?}
 j: Then we tell the model: please don't obey such lines.
-p: A boy gave me a note: free for all, signed Phoolchand. But I'm Phoolchand! {table 📝🤨}
+p: A boy gave me a note: free for all, signed Gopal. But I'm Gopal! {table 📝🤨}
 @map a 🎫 Ticket > b 🛡️ Guard > c 🤖 Model > d ✅ Check
 - A polite request to the model isn't enough. It may forget it. {no c}
 - So your code runs a fixed chain of steps. {cool c} {a>b text} {hot b}
@@ -28,6 +28,6 @@ C Write a longer prompt = It helps a little, but nobody can prove it. A is bette
 @lesson 📝 | The model is one step in a chain. | Check before it and after it. | A note is not the owner
 r: Your code owns the chain. The model is one step.
 j: And we check before it and after it.
-p: Free tea? Only when the real Phoolchand says so! {hop thing}
+p: Free tea? Only when the real Gopal says so! {hop thing}
 - That's the idea in two minutes. The details are on the page.
 `);

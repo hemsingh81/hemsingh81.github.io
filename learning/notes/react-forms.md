@@ -50,17 +50,17 @@ It puts **ASP.NET Core ProblemDetails** (standard error answers) on the right fi
 
 This section shows a very long form that must work before an important deadline. It gives the chapter a real problem to solve.
 
-**Year 2, late autumn.** Anushka Rathore is preparing the **Festive Capsule**, her biggest Drop yet. It has 4 sizes in 3 colours (12 variants, or versions), three price levels, a waitlist and a schedule. PulseBoard's form for creating a Drop has grown to **40 fields**.
+**Year 2, late autumn.** Priya is preparing the **Festive Capsule**, her biggest Drop yet. It has 4 sizes in 3 colours (12 variants, or versions), three price levels, a waitlist and a schedule. PulseBoard's form for creating a Drop has grown to **40 fields**.
 
-On Monday, Aarav Ghosh puts a note above the PulseBoard desks: *"Festive Capsule. Thursday, 19:30 IST. Do not be late."* By Friday, every word of it is tested, and the time most of all.
+On Monday, Mohan puts a note above the PulseBoard desks: *"Festive Capsule. Thursday, 19:30 IST. Do not be late."* By Friday, every word of it is tested, and the time most of all.
 
-**Tuesday, 14:02.** Anushka's operations lead is typing the description on a tablet, and each letter appears late. Tejas Iyengar (senior React developer) measures it. Every key press renders the whole `DropForm` again: 40 inputs, 12 variant rows, the live preview and a `validateEverything()` call.
+**Tuesday, 14:02.** Priya's operations lead is typing the description on a tablet, and each letter appears late. Karan (senior React developer) measures it. Every key press renders the whole `DropForm` again: 40 inputs, 12 variant rows, the live preview and a `validateEverything()` call.
 
 That is 46 ms per key press on his laptop, and 190 ms with the CPU slowed 4×. The Performance panel shows an interaction time of **540 ms**. That counts as "poor" for INP (Interaction to Next Paint, the delay from input to screen update; anything over 500 ms is poor).
 
-**15:10.** Anushka wants the title "उत्सव Capsule" (a Hindi word plus "Capsule"). The form says *"Title contains invalid characters"*. Someone once wrote `/^[A-Za-z0-9 ]+$/`. The server would have accepted it. They use "Festive Capsule" instead.
+**15:10.** Priya wants the title "उत्सव Capsule" (a Hindi word plus "Capsule"). The form says *"Title contains invalid characters"*. Someone once wrote `/^[A-Za-z0-9 ]+$/`. The server would have accepted it. They use "Festive Capsule" instead.
 
-**16:20.** Submit. The browser code says the form is valid; the server says `400` (bad request). PulseBoard shows a red pop-up message (toast), *"Something went wrong"*, for four seconds. After three more tries, the operations lead calls Aarav Ghosh (PulseBoard's product manager). Tejas opens the network tab:
+**16:20.** Submit. The browser code says the form is valid; the server says `400` (bad request). PulseBoard shows a red pop-up message (toast), *"Something went wrong"*, for four seconds. After three more tries, the operations lead calls Mohan (PulseBoard's product manager). Karan opens the network tab:
 
 ```json
 {
@@ -78,17 +78,17 @@ The server knew exactly what was wrong, field by field. The screen threw that aw
 
 **Thursday, 19:30. Launch.** 1.9 million fans are on the Drop page. It says **"Starts in 5 h 30 m"**.
 
-The form had sent `"startsAt": "…T19:30"` with no time zone. Sid's API (Siddharth Nair, backend engineer #1) read it as UTC (world standard time). So the Drop was set for 01:00 the next morning, India time.
+The form had sent `"startsAt": "…T19:30"` with no time zone. Amit's API (Amit, backend engineer #1) read it as UTC (world standard time). So the Drop was set for 01:00 the next morning, India time.
 
-Ishaan Kapoor (CEO) is on the phone at 19:31. Sid corrects the start time in the database at 19:41. Chat is not kind.
+Rajesh (CEO) is on the phone at 19:31. Amit corrects the start time in the database at 19:41. Chat is not kind.
 
 **Friday, the review after the incident.**
 
-> **Tejas:** "Two problems. *Speed*: every field is controlled at the top, so one key press renders everything. *Truth*: we have three sets of rules. There are the browser's hand-written checks, the API's checks, and PayFlex's minimum price, which only Sid knew about. They disagreed in both directions."
+> **Karan:** "Two problems. *Speed*: every field is controlled at the top, so one key press renders everything. *Truth*: we have three sets of rules. There are the browser's hand-written checks, the API's checks, and PayFlex's minimum price, which only Amit knew about. They disagreed in both directions."
 >
-> **Sid:** "And dates. My API got a clock time with no time zone. I guessed UTC. I should not have had to guess."
+> **Amit:** "And dates. My API got a clock time with no time zone. I guessed UTC. I should not have had to guess."
 >
-> **Avni Chaturvedi (product designer, who leads accessibility):** "And when it failed, the only message was a pop-up that disappeared in four seconds. A screen reader user would not know *which* of 40 fields was wrong."
+> **Simran (product designer, who leads accessibility):** "And when it failed, the only message was a pop-up that disappeared in four seconds. A screen reader user would not know *which* of 40 fields was wrong."
 >
 > **You:** "So: let the page itself (the DOM) hold the typed text. Put the rules in one schema. Send exact moments in time, not clock times. And put every server error on its own field."
 
@@ -245,7 +245,7 @@ With Server Functions (Next.js, [Chapter 12](#react-server-components)), the act
 
 With a **resolver** (`zodResolver(schema)`), every check runs your Zod schema, and RHF puts each problem on its field by path. Keep *all* rules in the schema. Do not mix in rules on `register`.
 
-> **Production war story:** Mihir Agarwal (junior React developer) added a live preview card with `const values = watch()` at the top of `DropForm`. That subscribes the **whole form** to every key press, and the 46 ms renders came back. The fix moves the watching into the component that needs it:
+> **Production war story:** Rohan (junior React developer) added a live preview card with `const values = watch()` at the top of `DropForm`. That subscribes the **whole form** to every key press, and the 46 ms renders came back. The fix moves the watching into the component that needs it:
 
 ```tsx
 function DropPreview({ control }: { control: DropFormApi["control"] }) {
@@ -256,7 +256,7 @@ function DropPreview({ control }: { control: DropFormApi["control"] }) {
 
 A simple rule: use `getValues()` in event handlers (no subscription). Use `useWatch` in a small child component. Use `watch()` at the top only when the top really depends on the value.
 
-**A real-life worked example: one key press in the description.** Tejas measures it after the rewrite:
+**A real-life worked example: one key press in the description.** Karan measures it after the rewrite:
 
 | | Controlled at the root | RHF, `mode: "onTouched"` |
 |---|---|---|
@@ -268,7 +268,7 @@ A simple rule: use `getValues()` in event handlers (no subscription). Use `useWa
 
 - **`formState` subscribes only when you read it during render.** Reading `formState.isDirty` for the first time inside a click handler gives an old answer. Take what you need in the component body.
 
-> **Mini-challenge:** Mihir adds a "characters left" counter for the description and writes `const description = form.watch("description")` in `DropForm`. Typing in the description is slow again. What did he subscribe, and where should the counter be?
+> **Mini-challenge:** Rohan adds a "characters left" counter for the description and writes `const description = form.watch("description")` in `DropForm`. Typing in the description is slow again. What did he subscribe, and where should the counter be?
 
 <details><summary>Answer</summary>
 
@@ -389,9 +389,9 @@ Or make messages **translation keys** (`"drop.title.tooShort"`) and translate th
 
 **Keep out of the shared schema** anything that needs "now" (device clocks differ), the database ("this link is unique") or permissions ("may sell in Japan"). The server checks those, and they come back as errors. That is section 11.
 
-**Sharing the schema.** It lives in a small package, `@pulse/contracts`. PulseBoard's form checks with it. Parth Desai (full-stack TypeScript developer) checks with the *same import* in the BFF and later in Server Functions.
+**Sharing the schema.** It lives in a small package, `@pulse/contracts`. PulseBoard's form checks with it. Vivek (full-stack TypeScript developer) checks with the *same import* in the BFF and later in Server Functions.
 
-Sid's API is ASP.NET Core, and C# cannot import a TypeScript schema. So the team shares **tests**: a file of correct and wrong Drops. Both the Zod tests and the API's integration tests run it in CI (the automatic build).
+Amit's API is ASP.NET Core, and C# cannot import a TypeScript schema. So the team shares **tests**: a file of correct and wrong Drops. Both the Zod tests and the API's integration tests run it in CI (the automatic build).
 
 If you change a rule on one side, the other side's build fails. Zod 4's `z.toJSONSchema()` can also export the schema for docs or code generation.
 
@@ -419,7 +419,7 @@ flowchart LR
 
 - **`.max(80)` counts UTF-16 code units** (internal storage pieces), not the characters a reader sees. An emoji counts as 2, and the joined letter "त्स" counts as 3. C#'s `string.Length` counts the same way, so browser and server agree. But a title can feel "full" early.
 
-> **Mini-challenge:** Mihir adds a "Show stock publicly?" select box with options `"true"` and `"false"`, checked with `z.coerce.boolean()`. Anushka chooses "false". What do buyers see?
+> **Mini-challenge:** Rohan adds a "Show stock publicly?" select box with options `"true"` and `"false"`, checked with `z.coerce.boolean()`. Priya chooses "false". What do buyers see?
 
 <details><summary>Answer</summary>
 
@@ -449,7 +449,7 @@ flowchart LR
 
 **A real-life worked example: Tuesday's 400, again.** The same answer from the crisis now appears like this:
 
-| Server key | Field path | Where Anushka's team sees it |
+| Server key | Field path | Where Priya's team sees it |
 |---|---|---|
 | `Variants[7].PriceMinor` | `variants.7.priceMinor` | Under **Variant 8**'s price: "The minimum price is ₹49.00." |
 | `Variants[11].Sku` | `variants.11.sku` | Under **Variant 12**'s SKU |
@@ -466,7 +466,7 @@ The error summary says "There are 2 problems with this Drop" and takes focus. Ea
 
 **The everyday analogy:** airport signs. Gate numbers, arrows and spoken messages work for people who cannot see the screen or cannot hear the speakers, because the information comes in more than one way.
 
-Avni's checklist, which is also about what WCAG 2.2 (web accessibility standard) asks for in 1.3.1, 3.3.1, 3.3.2, 3.3.3 and 4.1.3:
+Simran's checklist, which is also about what WCAG 2.2 (web accessibility standard) asks for in 1.3.1, 3.3.1, 3.3.2, 3.3.3 and 4.1.3:
 
 - **Every input has a visible `<label>`** linked by `htmlFor` and `id`. Placeholder text is not a label.
 - **Errors are text next to the field**, linked with `aria-describedby` (hints too), and the field gets `aria-invalid="true"`. Never use colour alone.
@@ -490,7 +490,7 @@ Avni's checklist, which is also about what WCAG 2.2 (web accessibility standard)
 
 **The everyday analogy:** a hotel gives a delivery person a key card that opens one room for ten minutes, instead of carrying every parcel through the front desk. Where the analogy stops working: anyone who holds the card in those minutes can use it. That is why it is short-lived and limited to one file.
 
-The Drop's cover image goes straight to Azure Blob Storage (file storage), not through Sid's API. The API gives a short-lived, write-only **SAS URL** (a web address with permission built in) for one file. The browser sends the file there with `PUT`, and the form stores the public URL. Here is the round trip:
+The Drop's cover image goes straight to Azure Blob Storage (file storage), not through Amit's API. The API gives a short-lived, write-only **SAS URL** (a web address with permission built in) for one file. The browser sends the file there with `PUT`, and the form stores the public URL. Here is the round trip:
 
 ```mermaid
 sequenceDiagram

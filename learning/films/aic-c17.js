@@ -1,6 +1,6 @@
 /* The film of Chapter 17 of the AI Chronicles: the rumour that became a fact */
 (() => {
-  const T = window.LabFilm.people({ dinanath: ["m59", "Dinanath, keeper of Bridge 3", { style: "side", hair: "#8d8681", moustache: "#8d8681", cloth: "#b3a06a", trim: "#7a6a3a", skin: "#a96b3d" }] });
+  const T = window.LabFilm.people({ dinanath: ["m59", "Sonu, keeper of Bridge 3", { style: "side", hair: "#8d8681", moustache: "#8d8681", cloth: "#b3a06a", trim: "#7a6a3a", skin: "#a96b3d" }] });
   const room = (d) => d.room("#e3ebe6", "#b9c9bf");
   const capped = (svg) => svg.replace('<g class="smile">', `<path d="M-35 -88C-36 -126 36 -126 35 -88Z" fill="#4f7a55"/><path d="M-37 -90Q0 -100 46 -88L44 -83Q0 -92 -37 -84Z" fill="#3b5e40"/><g class="smile">`);
   const waves = `<g stroke="#2f7f7c" stroke-width="5" fill="none" stroke-linecap="round"><path d="M-22 -10v20M-8 -24v48M6 -16v32M20 -6v12"/></g>`;
@@ -35,7 +35,7 @@
           ${d.sign("name", 390, 180, "Bridge 3", { size: 28, fill: "#4f7a55", ink: "#fff", c: "" })}
           ${d.g("chart", 0, -20, `<rect x="180" y="28" width="300" height="128" rx="14" fill="#22303cf0"/>${d.bars("b", 200, 58, 250, [["Normal: 7,200 an hour", 7200, "7,200", "#8fc1ff"], ["Today: 700", 700, "700", "#ffd166"]], { c: "" })}`, { c: "h" })}`,
         lines: [
-          { say: "This is Dinanath. He keeps Bridge Three, at a very big river fair.", cap: "This is Dinanath. He keeps Bridge 3, at a very big river fair.", do: (s) => { s.cam(170, 230, 1.35); } },
+          { say: "This is Sonu. He keeps Bridge Three, at a very big river fair.", cap: "This is Sonu. He keeps Bridge 3, at a very big river fair.", do: (s) => { s.cam(170, 230, 1.35); } },
           { by: "dinanath", say: "Is it a holiday? My bridge is empty. I've read the newspaper twice.", gap: 0.8, do: (s) => { s.move("paper", 0, 42); s.move("duck", 260, 0); s.cam(230, 250, 1.2); } },
           { say: "On a normal day, seven thousand people cross here every hour.", cap: "On a normal day, 7,200 people cross here every hour.", do: (s) => { s.cam(); s.show("chart"); } },
         ] },

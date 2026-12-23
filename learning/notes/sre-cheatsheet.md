@@ -554,7 +554,7 @@ flowchart TD
 | `AzureActivity` | Analytics | Linking changes to problems in every incident |
 | `PayoutBankEvents_CL`, fed by the split DCR | Analytics | The `payouts-bank-ack-missing` alert reads it |
 | `PayoutAudit_CL` | Auxiliary / Lake | Kept for audit, on purpose. Moving it there in month 4 silently stopped `payouts-bank-ack-missing`. The split DCR now sends the alert's rows to `PayoutBankEvents_CL`. |
-| `Usage` | Analytics | Aparna's cost queries |
+| `Usage` | Analytics | Seema's cost queries |
 
 > **Watch out!** Before you move any table to Auxiliary, search for every alert rule that reads it. The Resource Graph query is [snippet 35](#sre-cheatsheet/h-f-cost-and-ingestion). Moving a table to Auxiliary stops its alerts, and you can only change the plan back after a week.
 
@@ -1118,7 +1118,7 @@ LAQueryLogs
 
 This needs query auditing (recording who runs queries), turned on through a diagnostic setting on the workspace. Check the current column names.
 
-**34 · Telemetry volume per thousand checkouts, Aparna's unit metric**
+**34 · Telemetry volume per thousand checkouts, Seema's unit metric**
 
 ```kusto
 let gb = toscalar(Usage
@@ -1226,7 +1226,7 @@ union checkoutSeries(0d, "today"), checkoutSeries(7d, "same day last week")
 | render timechart
 ```
 
-Sharad's leaders' board has six tiles ([Chapter 7](#sre-kql/h-the-exec-board-six-tiles-one-question)):
+Vikram's leaders' board has six tiles ([Chapter 7](#sre-kql/h-the-exec-board-six-tiles-one-question)):
 
 - checkout availability over 30 days, and the error budget left (snippet 4);
 - payouts on time (snippet 7);
@@ -1300,12 +1300,12 @@ High throttling (the CPU limit holding a process back) with low average CPU is a
 
 | Role | Does | Does not | PulsePay default |
 |---|---|---|---|
-| **Incident commander (IC)** | Owns the incident: sets severity, gives out roles, decides, watches the time, announces the next update | Debug. When the IC opens a terminal, nobody is running the incident. | The on-call engineer until someone takes over; then the IC rota (Sayali on payday, or you) |
-| **Tech lead** (ops lead) | Leads the technical investigation and the fix; directs the experts; the only route for changes to the live system | Talk to merchants or senior leaders | The senior engineer of the owning team: Mandar on payday in month 6 |
-| **Communications lead** | Writes and posts status-page updates, and informs support and senior leaders at fixed times | Guess causes in public | Ashwini Kher, or her trained deputy |
+| **Incident commander (IC)** | Owns the incident: sets severity, gives out roles, decides, watches the time, announces the next update | Debug. When the IC opens a terminal, nobody is running the incident. | The on-call engineer until someone takes over; then the IC rota (Kiran on payday, or you) |
+| **Tech lead** (ops lead) | Leads the technical investigation and the fix; directs the experts; the only route for changes to the live system | Talk to merchants or senior leaders | The senior engineer of the owning team: Amit on payday in month 6 |
+| **Communications lead** | Writes and posts status-page updates, and informs support and senior leaders at fixed times | Guess causes in public | Kavya, or her trained deputy |
 | **Scribe** | Keeps the timeline: decisions, actions, times, links to queries and graphs | Leave out things that seem unimportant | Often the on-call engineer who opened the incident (Anjali on payday); an AI assistant can write a draft, but a human owns it |
 | **Subject-matter experts** | Investigate the part they know, report to the tech lead | Start their own separate chat | The tech lead brings them in, and releases them when done |
-| **Executive liaison** | Keeps senior leaders' questions away from the room; brings decisions that need their authority | Join the technical call and ask for updates | Chandrakant for SEV1 |
+| **Executive liaison** | Keeps senior leaders' questions away from the room; brings decisions that need their authority | Join the technical call and ask for updates | Pankaj for SEV1 |
 
 > 🔗 **Deep dive:** Security incidents use the same roles, but the first hour is different: keep the evidence, stop the spread, then tell people. See [Security Ch 9 · Security incident response: the lifecycle](#sec-devsecops/h-security-incident-response-the-lifecycle) and [Template 4: incident severity and response matrix](#sec-devsecops/h-template-4-incident-severity-and-response-matrix).
 
@@ -1313,7 +1313,7 @@ High throttling (the CPU limit holding a process back) with low average CPU is a
 
 | Severity | PulsePay definition | Examples | Who's called | Status page | Update cadence | Postmortem |
 |---|---|---|---|---|---|---|
-| **SEV1** | Merchants cannot take money, or money is at risk, across many merchants | Checkout failing above the 14.4 burn rate; double charges; payouts stopped for everyone | IC, tech lead, comms lead, scribe; exec liaison for long SEV1s; Sharad told | **First update within 10 minutes** | Every 30 minutes, even if nothing changed | Required, within 5 working days |
+| **SEV1** | Merchants cannot take money, or money is at risk, across many merchants | Checkout failing above the 14.4 burn rate; double charges; payouts stopped for everyone | IC, tech lead, comms lead, scribe; exec liaison for long SEV1s; Vikram told | **First update within 10 minutes** | Every 30 minutes, even if nothing changed | Required, within 5 working days |
 | **SEV2** | A large part of the product works badly | One card scheme failing; p99 burning at 6; payouts late for more than 1% of merchants | IC, tech lead; comms lead if merchants can see it | Within 15 minutes if merchants can see it | Every 60 minutes | Required |
 | **SEV3** | Small or limited effect, with a way around it | One merchant's webhook failing; the ticket burn-rate rule firing | Owning team, in working hours | Usually not | As needed | Optional, a short review |
 | **SEV4** | No effect on merchants yet | A failing internal tool; a near miss (a problem that almost happened) | Owning team | No | No | Optional; near misses are often the best lessons |
@@ -1437,7 +1437,7 @@ Queries, graphs, trace IDs, chat log export.
 
 | Instead of | Write | Why |
 |---|---|---|
-| "Mandar pushed a bad config." | "A configuration change reached every pod at once; the push script had no canary stage." | Names the safety check that was missing |
+| "Amit pushed a bad config." | "A configuration change reached every pod at once; the push script had no canary stage." | Names the safety check that was missing |
 | "Anjali missed the page." | "The real page arrived among about 400 nightly alerts that the team had learnt to ignore." | Names the system that taught people to act this way |
 | "Human error." | "The tool let a test value be deployed to production without a check." | "Human error" is where an investigation stops, not a finding |
 | "Should have known better." | "The information needed was in a dashboard nobody was watching." | Asks why people did not have the knowledge |

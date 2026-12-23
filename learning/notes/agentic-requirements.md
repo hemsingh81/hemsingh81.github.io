@@ -58,13 +58,13 @@ This section shows two requests that arrive unclear. One is a short chat message
 
 ### SwiftLaunch
 
-**Month 2, week 2. Tuesday, 09:12.** Leela is SwiftLaunch's CEO and product owner. She writes in the team chat:
+**Month 2, week 2. Tuesday, 09:12.** Sunita is SwiftLaunch's CEO and product owner. She writes in the team chat:
 
 > "Brands keep asking for referrals. Can we add referrals before the spring launch push? Should be quick."
 
-**09:15.** Chirag replies: "I will do it. The agent can finish this before lunch."
+**09:15.** Amit replies: "I will do it. The agent can finish this before lunch."
 
-**09:21.** Chirag opens Claude Code in the monorepo (one repository for all the code). He types:
+**09:21.** Amit opens Claude Code in the monorepo (one repository for all the code). He types:
 
 ```plaintext
 Add a referral program to storefronts. Each shopper gets a referral link.
@@ -80,11 +80,11 @@ The agent does very good work on what it was asked to do:
 - It adds a discount at checkout and a credit on the referrer's account.
 - It writes 41 tests. All of them pass.
 
-**14:05.** Pull request #431 changes 23 files. Pranav reviews it at 15:30. The code is clean, the names are clear and the tests are complete. He approves it.
+**14:05.** Pull request #431 changes 23 files. Vikram reviews it at 15:30. The code is clean, the names are clear and the tests are complete. He approves it.
 
-**16:10.** Tara's GitHub Actions pipeline deploys it to Container Apps. The next morning, Leela emails every brand: "Referrals are live!"
+**16:10.** Ritu's GitHub Actions pipeline deploys it to Container Apps. The next morning, Sunita emails every brand: "Referrals are live!"
 
-**Day 9, 11:02.** The founder of a candle brand emails support: "Something is wrong with referrals. My margins (profit) went negative this week." Ojas owns payments. He gets the numbers for that one store:
+**Day 9, 11:02.** The founder of a candle brand emails support: "Something is wrong with referrals. My margins (profit) went negative this week." Vivek owns payments. He gets the numbers for that one store:
 
 | What happened | Count | Cost to the brand |
 |---|---|---|
@@ -98,11 +98,11 @@ The brand pays SwiftLaunch $79 a month. In nine days, the feature cost the brand
 
 At the daily stand-up meeting, people get upset.
 
-- **Leela:** "I said referrals. Not free money."
-- **Chirag:** "The agent did exactly what the ticket said. The ticket was one line."
-- **Ojas:** "Before agents, Chirag would have asked me how credits work. In about thirty seconds I would have said 'what about refunds?'. Nobody asked me anything. Nobody needed to."
+- **Sunita:** "I said referrals. Not free money."
+- **Amit:** "The agent did exactly what the ticket said. The ticket was one line."
+- **Vivek:** "Before agents, Amit would have asked me how credits work. In about thirty seconds I would have said 'what about refunds?'. Nobody asked me anything. Nobody needed to."
 
-**23:10.** Pranav sends you a message:
+**23:10.** Vikram sends you a message:
 
 > "The code was clean. The tests passed. The feature was wrong. How do you stop *that*? And please don't say 'write a 40-page PRD'. There are six of us."
 
@@ -110,7 +110,7 @@ At the daily stand-up meeting, people get upset.
 
 ### ApexBank
 
-**Month 3. Thursday, 16:05.** A new government rule starts in three weeks. A tester from Rekha Pillai's Model Risk and Compliance team (the team that checks the bank follows rules) is testing. She uses the UAT environment (the copy of the system where users test before release).
+**Month 3. Thursday, 16:05.** A new government rule starts in three weeks. A tester from Rekha's Model Risk and Compliance team (the team that checks the bank follows rules) is testing. She uses the UAT environment (the copy of the system where users test before release).
 
 The rule (we invent the regulator for this story) says:
 
@@ -147,9 +147,9 @@ sequenceDiagram
   Web->>Web: resets at midnight Eastern
 ```
 
-**16:40.** Rekha calls Sachin Goyal, the senior developer on the Payments team.
+**16:40.** Rekha calls Karan, the senior developer on the Payments team.
 
-**17:30.** An urgent meeting starts. It has Rekha, Sachin, Madhav Srinivasan (Head of Platform Engineering and DevEx, developer experience), three channel product owners and you. You are ApexBank's new Principal AI Engineering Architect.
+**17:30.** An urgent meeting starts. It has Rekha, Karan, Manoj (Head of Platform Engineering and DevEx, developer experience), three channel product owners and you. You are ApexBank's new Principal AI Engineering Architect.
 
 You find how one paragraph became three different products. The requirement passed through **four hand-offs**:
 
@@ -166,7 +166,7 @@ Then the effects:
 - They need an emergency slot at the change-advisory board (CAB, the group that approves releases).
 - If the date is missed, the regulator may record a finding (an official problem).
 
-Girish Venkatesan is the CIO. On the call the next morning, he asks the important question: "How did a one-paragraph rule turn into three different implementations?"
+Sandeep is the CIO. On the call the next morning, he asks the important question: "How did a one-paragraph rule turn into three different implementations?"
 
 Rekha answers: "Every hand-off rewrote it a little. Nobody could remember the whole chain. Nothing checked the code against the clause (that part of the rule)."
 
@@ -285,15 +285,15 @@ This is how the whole chain works. The places where a human must approve are mar
 
 | Link | What it says |
 |---|---|
-| **Idea** | Leela: "add referrals" |
-| **Interview** | "What counts as a self-referral?" Ojas: same card blocks it, same address flags it |
+| **Idea** | Sunita: "add referrals" |
+| **Interview** | "What counts as a self-referral?" Vivek: same card blocks it, same address flags it |
 | **PRD** | REQ-05: no reward is created when the friend's card matches a card on the referrer's past orders |
 | **Story** | Issue #87: as a brand owner, I want self-referrals blocked, so that rewards bring new customers |
 | **Scenario** | `@AC-REF-04 @issue-87`, the Gherkin above |
 | **Test** | A test whose name contains `AC-REF-04`, written before the code |
 | **Pull request** | Says `Closes #87`; CI (the automatic build and test system) checks that every scenario has a test |
 
-Eighteen months later, a new engineer asks "why don't we pay rewards on matching cards?". They follow the links back to Ojas's answer in `interview.md`.
+Eighteen months later, a new engineer asks "why don't we pay rewards on matching cards?". They follow the links back to Vivek's answer in `interview.md`.
 
 ```mermaid
 flowchart TB
@@ -342,7 +342,7 @@ When the spec is approved, it is more than a document. It is a **contract** (a b
 
 1. **Agents follow the written words exactly.** A human developer knows many things from years of work ("credits on refunded orders? of course not"). An agent has general knowledge, not *your* business rules. If it is not written, it is a guess.
 2. **Acceptance criteria become tests that run.** Each Given/When/Then scenario becomes a test, best written *before* the code. "Done" is no longer a feeling. It means all tests pass.
-3. **Reviewers check against the spec, not their own idea.** Pranav approved PR #431 because the code was good. With a spec, the question is not "is this nice code?". It is "does this meet AC-REF-01 to AC-REF-26, and nothing else?".
+3. **Reviewers check against the spec, not their own idea.** Vikram approved PR #431 because the code was good. With a spec, the question is not "is this nice code?". It is "does this meet AC-REF-01 to AC-REF-26, and nothing else?".
 4. **"Out of scope" (not included) stops extra features.** Agents like to help. A clear "out of scope" list stops them adding a leaderboard that nobody asked for.
 5. **The spec lives in git, next to the code.** It has versions, you can compare changes, and it is reviewed in pull requests like code. When the rule changes next year, you change the spec first. The agent then updates code and tests.
 6. **It is context you can reuse.** Every coding session starts by reading `specs/<feature>/`. So the tenth session knows exactly what the first one decided. Chapter 4 ([Context engineering](#agentic-context)) shows how `CLAUDE.md` points agents to the spec.
@@ -351,7 +351,7 @@ When the spec is approved, it is more than a document. It is a **contract** (a b
 
 **The everyday analogy:** a wedding cook works from the signed menu. The menu says "one vegetarian option". Nobody wrote that four guests are vegan. The cook did the job, and four guests are hungry. Change the menu before the day, not at the table.
 
-**A real-life worked example.** Pranav's review of PR #431 again, this time with a spec:
+**A real-life worked example.** Vikram's review of PR #431 again, this time with a spec:
 
 | | Without a spec | With the approved referral spec |
 |---|---|---|
@@ -370,7 +370,7 @@ When the spec is approved, it is more than a document. It is a **contract** (a b
 
 <details><summary>Answer</summary>
 
-Stop and ask. Add it to "Decisions needed" with options and a suggested default (for example, cancel waiting rewards). Let Leela decide. It must not quietly choose a behaviour and write a test for it. That test would make the guess look like an approved requirement.
+Stop and ask. Add it to "Decisions needed" with options and a suggested default (for example, cancel waiting rewards). Let Sunita decide. It must not quietly choose a behaviour and write a test for it. That test would make the guess look like an approved requirement.
 
 </details>
 
@@ -402,7 +402,7 @@ These four rules turn the interview into a loop with a clear end:
 ```mermaid
 flowchart TB
   start["An idea<br/>for example add referrals"] --> q["Claude asks ONE question<br/>2 to 4 options and a recommended default"]
-  q --> own["The decision owner answers<br/>Leela for product, Ojas for money"]
+  q --> own["The decision owner answers<br/>Sunita for product, Vivek for money"]
   own --> more{"Would another answer change<br/>the design, data model or money?"}
   more -->|"yes"| pick["Next question<br/>highest impact first"]
   pick --> q
@@ -410,41 +410,41 @@ flowchart TB
   sum --> wait["Wait for the humans"]
 ```
 
-Here is part of SwiftLaunch's real second try. Leela, Pranav and (for money questions) Ojas sit around one laptop:
+Here is part of SwiftLaunch's real second try. Sunita, Vikram and (for money questions) Vivek sit around one laptop:
 
 > **Claude:** Who pays for the reward: SwiftLaunch or the brand? *Recommended: the brand, set per store, because the brand owns its margins.*
 >
-> **Leela:** The brand.
+> **Sunita:** The brand.
 >
 > **Claude:** When can the referrer spend the $10 credit? (a) When the friend pays; (b) after the store's refund period ends; (c) after delivery. *Recommended: (b), default 14 days. You cannot get back credit that was spent before a refund.*
 >
-> **Leela:** B. That was the painful one.
+> **Sunita:** B. That was the painful one.
 >
 > **Claude:** What counts as a self-referral? I can match on email, payment card, delivery address and device. Which matches should **block** the reward, and which should only **flag** (mark) it for the brand?
 >
-> **Ojas:** Same card blocks. Same address only flags, because flatmates and families are real.
+> **Vivek:** Same card blocks. Same address only flags, because flatmates and families are real.
 >
 > **Claude:** Can the friend's 10% be added to the brand's own discount codes? *Recommended: no; only the best single discount applies.*
 >
-> **Leela:** No adding discounts together.
+> **Sunita:** No adding discounts together.
 >
 > **Claude:** Can the referral discount be used to buy gift cards or store credit? *Recommended: no; if it can, the discount becomes cash.*
 >
-> **Leela:** ...Oh. No.
+> **Sunita:** ...Oh. No.
 
-Eleven questions took 14 minutes. Three of them ("refund period", "adding discounts", "gift cards") would each have prevented one row in Ojas's table of losses.
+Eleven questions took 14 minutes. Three of them ("refund period", "adding discounts", "gift cards") would each have prevented one row in Vivek's table of losses.
 
-> **Small team tip:** The person who *owns the decision* should answer at the keyboard, not an engineer guessing for them. At SwiftLaunch, that is Leela for product questions and Ojas for money questions. Fifteen minutes of the CEO's time is better than nine days of losing a brand's money.
+> **Small team tip:** The person who *owns the decision* should answer at the keyboard, not an engineer guessing for them. At SwiftLaunch, that is Sunita for product questions and Vivek for money questions. Fifteen minutes of the CEO's time is better than nine days of losing a brand's money.
 
 > **Boundary check:** an interview gets decisions that the person in the room can make. It cannot tell you what customers will really do. For that you need data. Also, the suggested defaults are powerful, because people accept them. A default is a suggestion from something that does not know your business. So money questions need a real answer, not just "OK".
 
 **Edge cases and exceptions:**
 
-- **The person who decides is not there.** If Chirag answers "who pays for the reward?" for Leela, he is only guessing. Mark these answers as assumptions. Ask the owner to confirm them in the spec pull request.
+- **The person who decides is not there.** If Amit answers "who pays for the reward?" for Sunita, he is only guessing. Mark these answers as assumptions. Ask the owner to confirm them in the spec pull request.
 - **Too many questions.** Thirty questions for a button change means the interview is too wide. The stop rule ("stop when answers no longer change the design") fixes this. If it keeps happening, split the feature.
-- **Two owners disagree.** Leela wants no limit on rewards. Ojas wants 10 a month. Write both in "Decisions needed" with what each choice costs. Let the person who owns the money decide.
+- **Two owners disagree.** Sunita wants no limit on rewards. Vivek wants 10 a month. Write both in "Decisions needed" with what each choice costs. Let the person who owns the money decide.
 
-> **Mini-challenge:** in a later interview, Leela accepts all nine suggested defaults in four minutes. Is that a good interview?
+> **Mini-challenge:** in a later interview, Sunita accepts all nine suggested defaults in four minutes. Is that a good interview?
 
 <details><summary>Answer</summary>
 
@@ -506,7 +506,7 @@ The blocker row is the classic payments mistake. The [idempotency key pattern](#
 - **A subject that the list does not cover.** For example healthcare consent, export rules or tax. Add a category for your subject. Do not hope that the model thinks of it.
 - **The same hunter misses the same things.** If you run it three times, it finds similar gaps each time. For work under government rules, also add one human reviewer from another team.
 
-> **Mini-challenge:** Leela's next one-line request is "let shoppers pause their subscription box". Use the checklist. Name four edge cases that would change the data model or the money. Do not look at the answer first.
+> **Mini-challenge:** Sunita's next one-line request is "let shoppers pause their subscription box". Use the checklist. Name four edge cases that would change the data model or the money. Do not look at the answer first.
 
 <details><summary>Answer</summary>
 
@@ -535,7 +535,7 @@ Any four of these (there are more):
 | **3. Review** | A human reviewer | The pull request, checked against the spec | Someone must be responsible. The agent cannot be. |
 | **4. Release** | The normal release process (CAB at ApexBank) | Deployment | Explained in [Chapter 7](#agentic-deploy-sre). |
 
-At SwiftLaunch, gates 1 and 2 are one 15-minute review. Leela approves the "Decisions" section and Pranav approves the ADR and plan, in the same pull request.
+At SwiftLaunch, gates 1 and 2 are one 15-minute review. Sunita approves the "Decisions" section and Vikram approves the ADR and plan, in the same pull request.
 
 At ApexBank, gates 1 and 2 are separate approvals by different people. Azure Repos branch policies (rules on a branch) enforce this.
 
@@ -572,7 +572,7 @@ stateDiagram-v2
 
 **Edge cases and exceptions:**
 
-- **The author approves their own spec.** If Sachin writes it with the agent and also approves it, nobody else checked it. Required-reviewer rules should exclude the PR author.
+- **The author approves their own spec.** If Karan writes it with the agent and also approves it, nobody else checked it. Required-reviewer rules should exclude the PR author.
 - **An urgent government change.** Keep the gates and make the spec smaller: only a clause table and scenarios, approved the same day. Write the PRD later.
 - **The approver is on holiday.** Name a backup person in each approver group early, or work will wait at the gate.
 
@@ -618,7 +618,7 @@ How each team does it:
   - The Azure Repos branch policy **"Check for linked work items"** is required on `main`, so no PR merges without a story.
   - Gherkin tags hold both the story (`@AB48213`) and the requirement (`@REQ-03`).
   - Reqnroll runs the scenarios in the pipeline and publishes the results.
-  - The auditor may ask "show me clause 4b". Then Sachin asks Claude to build the link table: clause to requirement to story to scenario to test result. Claude reads Boards (through MCP) and the repo. This takes minutes, not a week of searching spreadsheets.
+  - The auditor may ask "show me clause 4b". Then Karan asks Claude to build the link table: clause to requirement to story to scenario to test result. Claude reads Boards (through MCP) and the repo. This takes minutes, not a week of searching spreadsheets.
 
 > **Aha!** Traceability was once extra work. Someone kept a huge spreadsheet, and it was wrong by the second sprint. Now you have fixed IDs in the spec, tags in the tests, and an agent that can read Boards and the repo. The link table becomes a **question you ask when needed**, not a document you keep up to date.
 
@@ -671,11 +671,11 @@ ApexBank's rule for this server is simple and strict:
 | Bulk updates, removing links, wiki edits, anything in other areas | **Deny**, or do not load that tool area at all | No workflow needs it, so it is only risk. |
 | Changing `System.State`, assignees or priority | **Blocked by a hook**, even if the call was approved | Humans own the workflow. An agent drafts. A person moves the work forward. |
 
-Here is a session where Sachin asks Claude to draft stories from the approved spec:
+Here is a session where Karan asks Claude to draft stories from the approved spec:
 
 ```mermaid
 sequenceDiagram
-    participant S as Sachin
+    participant S as Karan
     participant C as Claude Code
     participant H as PreToolUse hook
     participant M as Azure DevOps MCP
@@ -689,14 +689,14 @@ sequenceDiagram
     C->>S: Permission prompt with the 9 titles and fields
     S->>C: Approve
     C->>M: create 9 child stories
-    M->>B: write as Sachin
+    M->>B: write as Karan
     B-->>C: IDs 48213 to 48221
     C->>S: Trace table REQ to story IDs, written to specs
 ```
 
 Notice three details:
 
-1. **The writes happen as Sachin.** The MCP server uses the permissions of the signed-in user. So the Boards history shows exactly who approved what. There is no shared "AI bot" account with wide rights.
+1. **The writes happen as Karan.** The MCP server uses the permissions of the signed-in user. So the Boards history shows exactly who approved what. There is no shared "AI bot" account with wide rights.
 2. **The tag `agent-drafted`** is put on everything the agent creates. Product owners can filter, review and change these before planning.
 3. **The hook runs before the human is asked.** Fixed checks come first, then human judgement. A human should never need to notice that a status change was hidden in the data.
 
@@ -739,7 +739,7 @@ In an ADR, the agent's job is to **draft options and be honest about the costs o
 | B. Central limit service | Payments owns one service. Every channel calls it before sending an instant payment. It keeps a record of the last 24 hours in Azure SQL Database. | One place to check and change. But payments now depend on one more service. So it needs a time limit rule and must refuse when it fails. |
 | C. Enforce at the payment network gateway | Check limits at the last step before the outside payment network | Catches everything, but too late to show the "remaining amount" to the customer before they confirm |
 
-You and Sachin chose **B**. It is recorded as `ADR-031: Central instant-payment limit service`. The fail-closed rule is written there as a clear result. Rekha signed that result. "Fail closed" means some good payments are refused during an outage. That is a business decision, not a technical one.
+You and Karan chose **B**. It is recorded as `ADR-031: Central instant-payment limit service`. The fail-closed rule is written there as a clear result. Rekha signed that result. "Fail closed" means some good payments are refused during an outage. That is a business decision, not a technical one.
 
 Option B, as ADR-031 describes it:
 
@@ -784,13 +784,13 @@ If only the third one exists, you depend on one tired human.
 
 ### Both stories, replayed
 
-**SwiftLaunch, week 4.** Pranav follows your advice and adds a `/spec` workflow (it is in the blueprint below). The second version of referrals goes like this:
+**SwiftLaunch, week 4.** Vikram follows your advice and adds a `/spec` workflow (it is in the blueprint below). The second version of referrals goes like this:
 
-1. **Interview, 14 minutes.** Leela and Ojas answer Claude's 11 questions.
+1. **Interview, 14 minutes.** Sunita and Vivek answer Claude's 11 questions.
 2. **Edge-case hunt, 3 minutes.** The hunter returns 17 gaps. Nine become requirements. Five are moved to "out of scope for v1" (with a note). Three are rejected because they do not apply.
 3. **The spec.** A two-page PRD, 7 stories as GitHub issues and 26 Gherkin scenarios. Plus one ADR: `ADR-007: Referral rewards are pending ledger entries, released after the refund window`.
-4. **Approval, 15 minutes.** Leela reads "Decisions" and approves the spec pull request. Pranav approves the ADR.
-5. **Build, two and a half days.** Chirag and the agent build one story at a time, writing the scenario tests first. (The first time, it took six hours.)
+4. **Approval, 15 minutes.** Sunita reads "Decisions" and approves the spec pull request. Vikram approves the ADR.
+5. **Build, two and a half days.** Amit and the agent build one story at a time, writing the scenario tests first. (The first time, it took six hours.)
 
 The next month, the same candle brand runs a launch week:
 
@@ -799,13 +799,13 @@ The next month, the same candle brand runs a launch week:
 - 9 flagged because the address matched (6 were flatmates);
 - **zero** rewards paid on refunded orders.
 
-Leela now types "/spec" before she types a feature request.
+Sunita now types "/spec" before she types a feature request.
 
 > **Small team tip:** Not everything needs the full chain. SwiftLaunch's rule: anything that touches **money, login, personal data or another company's systems** gets `/spec`. A text change or a new button colour gets one issue with three Given/When/Then lines.
 
 **ApexBank, the same week.** There are only three weeks, so there is no time for a perfect process. You use the agent to do the hard part fast.
 
-1. **Read the sources.** Sachin points Claude Code at the notice text (in the compliance wiki), Rekha's memo and the Boards Feature. All are read-only, through the Azure DevOps MCP server.
+1. **Read the sources.** Karan points Claude Code at the notice text (in the compliance wiki), Rekha's memo and the Boards Feature. All are read-only, through the Azure DevOps MCP server.
 2. **Build a clause table.** Claude splits the notice into 14 numbered clauses, links each to existing stories and flags **11 unclear points**. These include the three that the UAT test found, plus eight more. Among them:
    - Does a returned payment free up the limit again?
    - For joint accounts, is the limit per account or per customer?
@@ -813,12 +813,12 @@ Leela now types "/spec" before she types a feature request.
    - What happens to payments scheduled before the start date?
 3. **Reading the rule, two days.** Rekha's team answers 9 of the 11 and sends 2 to the legal team. The reading is signed in the spec pull request, not in an email.
 4. **Design.** ADR-031 chooses the central limit service.
-5. **Draft the work.** Claude drafts 1 Feature update, 9 stories and 34 scenarios. Sachin approves the creation of the 9 stories. He rejects 1 duplicate that the agent also suggested. Every item is tagged `agent-drafted`, and product owners take them over in the next planning meeting.
+5. **Draft the work.** Claude drafts 1 Feature update, 9 stories and 34 scenarios. Karan approves the creation of the 9 stories. He rejects 1 duplicate that the agent also suggested. Every item is tagged `agent-drafted`, and product owners take them over in the next planning meeting.
 6. **Ship.** The fix ships two days before the start date. That is tight, but it is on time and can be traced clause by clause.
 
 In month 5, the next government change uses this process from day one. The reading is approved in week 1. Nothing reaches UAT that Compliance has not already read as a scenario.
 
-What did the spec work cost in tokens (the units of text that a model is billed for)? Sachin's sessions used about 1.8 million input tokens and 120,000 output tokens on Opus 5.5:
+What did the spec work cost in tokens (the units of text that a model is billed for)? Karan's sessions used about 1.8 million input tokens and 120,000 output tokens on Opus 5.5:
 
 - input: 1.8 × $4 = **$7.20**;
 - output: 0.12 × $20 = **$2.40**;
@@ -841,8 +841,8 @@ A six-person team and a large bank need different amounts of paper. Use the spec
 | **Challenges** | No product manager or business analyst. The CEO writes one-line requests. The team values speed most. Nobody's job is to say "what about refunds?". Specs feel like paperwork. |
 | **Available solutions** | (1) Write a prompt and hope: no spec. (2) A light `/spec` skill that interviews, writes a 1–2 page PRD, Gherkin and an ADR into the repo, with GitHub issues as stories. (3) An open-source spec toolkit (for example GitHub's Spec Kit; check its current status). (4) A separate product management tool. |
 | **How to choose** | Option 2. Specs live in the repo where the agent can read them. Make the spec bigger when the risk is bigger. Money, login, personal data and links to other systems get the full chain. Screen changes get three Gherkin lines. |
-| **Advantages** | Fifteen minutes of CEO time saves days of rework. Tests come from scenarios for free. New hires (Uday joins this month) can read *why* code exists. The same skill works for every engineer. |
-| **Disadvantages** | It feels slower on the first day. Leela must now state decisions that she did not state before. Specs can become different from the code if nobody updates them. |
+| **Advantages** | Fifteen minutes of CEO time saves days of rework. Tests come from scenarios for free. New hires (Rohan joins this month) can read *why* code exists. The same skill works for every engineer. |
+| **Disadvantages** | It feels slower on the first day. Sunita must now state decisions that she did not state before. Specs can become different from the code if nobody updates them. |
 | **Hidden costs** | The product owner's attention (the real limit). Keeping `specs/` up to date when code changes. The wish to write big specs for tiny work. Extra tokens for interviews and hunts (small, but use Sonnet for drafting and keep Opus for the hunt). |
 
 ### ApexBank
@@ -878,7 +878,7 @@ flowchart TB
   s -->|"no"| light["Lightweight spec<br/>most product features, 30 to 60 minutes"]
 ```
 
-> **Mini-challenge:** choose the spec size for each case. (a) SwiftLaunch adds payouts to brands' bank accounts. (b) ApexBank renames a button from "Send" to "Pay now". (c) Chirag tries a new image library in an experiment branch that will be thrown away.
+> **Mini-challenge:** choose the spec size for each case. (a) SwiftLaunch adds payouts to brands' bank accounts. (b) ApexBank renames a button from "Send" to "Pay now". (c) Amit tries a new image library in an experiment branch that will be thrown away.
 
 <details><summary>Answer</summary>
 
@@ -1201,7 +1201,7 @@ Goal: produce an approvable spec in specs/<slug>/. Write NO production code.
    NOT start coding. A human approves the spec PR first.
 ```
 
-> **Small team tip:** At SwiftLaunch, step 8 is followed by `git switch -c spec/referrals && git add specs docs/adr && git commit`. Then comes a pull request with Leela and Pranav as reviewers. Merging is the approval. Coding sessions then start with "Implement task 1 of specs/referrals/plan.md".
+> **Small team tip:** At SwiftLaunch, step 8 is followed by `git switch -c spec/referrals && git add specs docs/adr && git commit`. Then comes a pull request with Sunita and Vikram as reviewers. Merging is the approval. Coding sessions then start with "Implement task 1 of specs/referrals/plan.md".
 
 ### `.mcp.json`: GitHub MCP server (SwiftLaunch)
 
@@ -1238,7 +1238,7 @@ The **remote** option, for developer laptops, with Entra sign-in:
 
 The first time, each developer runs `/mcp` (or `claude mcp login ado`) to finish the Entra OAuth sign-in. Two things to know:
 
-- **The custom app registration.** Claude Code needs a custom Entra app registration for this server. Madhav's team registers it once, and Shalini's team reviews its permissions. Recent Claude Code versions accept OAuth client details that you registered earlier, for HTTP servers. Check `claude mcp add --help` and the Claude Code MCP docs for the exact options in your version.
+- **The custom app registration.** Claude Code needs a custom Entra app registration for this server. Manoj's team registers it once, and Shweta's team reviews its permissions. Recent Claude Code versions accept OAuth client details that you registered earlier, for HTTP servers. Check `claude mcp add --help` and the Claude Code MCP docs for the exact options in your version.
 - **Runs without a person.** A CI job cannot finish a sign-in that needs a person. So these jobs use the local server.
 
 The **local** option is for jobs without a person, and for build agents with no internet access. ApexBank copies the npm package through an Azure Artifacts feed (an internal package store). It passes the organisation name and limits the server to the tool areas it needs:
@@ -1729,7 +1729,7 @@ These questions test whether you can defend writing specs before code. Answer ea
 
 ## Check your understanding
 
-**1.** Pranav reviewed PR #431, found clean code and 41 passing tests, and approved it. What was missing?
+**1.** Vikram reviewed PR #431, found clean code and 41 passing tests, and approved it. What was missing?
 
 <details><summary>Answer</summary>
 

@@ -62,7 +62,7 @@ Imagine a client call at 16:30. You say "the migration is on the critical path",
 | Term | What it means | Example |
 |---|---|---|
 | **Blocker** | Something that stops your work completely | "I have one blocker: the test environment is down." |
-| **Dependency** | Your work needs someone else's work first | "The report screen has a dependency on Ravi's API, due Wednesday." |
+| **Dependency** | Your work needs someone else's work first | "The report screen has a dependency on Amit's API, due Wednesday." |
 | **On track / at risk** | Short, clear status | "Integration is on track. The data migration is at risk." |
 | **ETA** | Estimated time of arrival: when it will be done | "ETA for the fix is end of day tomorrow." |
 | **Take it offline** | Discuss it after the meeting, with only the people involved | "Good question. Let's take it offline after stand-up." |
@@ -71,7 +71,7 @@ Imagine a client call at 16:30. You say "the migration is on the critical path",
 | **Action item / owner** | A task from the meeting, and the person responsible | "Action item: update the diagram. Owner: me, by Friday." |
 | **Heads-up** | A warning given early | "Quick heads-up: I'm on leave on the 20th." |
 | **Bandwidth** | Available time or capacity | "I have bandwidth to review two PRs today." |
-| **Sync up** | A short catch-up | "Divya, can we sync up for 15 minutes after lunch?" |
+| **Sync up** | A short catch-up | "Anjali, can we sync up for 15 minutes after lunch?" |
 | **Unblock** | Remove what is stopping someone | "I'll chase the client today to unblock the team." |
 | **Spike** | A short investigation, with a time limit, to answer a question | "Let's do a two-day spike on whether Service Bus fits." |
 
@@ -86,18 +86,18 @@ Imagine a client call at 16:30. You say "the migration is on the critical path",
 - **Everything is a "blocker".** Then the word loses its strength. Use it only for work that has fully stopped. Call the other problems a risk or a dependency.
 - **"Take it offline" to avoid a topic.** If the topic never comes back, people stop trusting the phrase. When you delay a topic, name a person and a time.
 
-> **Mini-challenge:** Divya says in stand-up, "Bit of a blocker: the API docs are a bit unclear." Is it really a blocker?
+> **Mini-challenge:** Anjali says in stand-up, "Bit of a blocker: the API docs are a bit unclear." Is it really a blocker?
 
 <details><summary>Answer</summary>
 
-Probably not. She can still work, only more slowly. Better: "Heads-up: the API docs are unclear on error codes. I'll ask Ravi after stand-up." Keep "blocker" for "I can't move".
+Probably not. She can still work, only more slowly. Better: "Heads-up: the API docs are unclear on error codes. I'll ask Amit after stand-up." Keep "blocker" for "I can't move".
 
 </details>
 
 ### Scenario: a crisp stand-up update
 
 **Weak:**
-> "Yesterday I was looking at the API, and there were some issues, and I talked to Ravi, and I'm still working on it…"
+> "Yesterday I was looking at the API, and there were some issues, and I talked to Amit, and I'm still working on it…"
 
 **Strong:**
 > "Yesterday: finished the order API. Today: writing tests. **Blocker:** none. **Heads-up:** the payment API has a **dependency** on the client's sandbox keys, so I've flagged it to the PM."

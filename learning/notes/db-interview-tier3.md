@@ -58,9 +58,9 @@ A senior engineer knows how to fix the slow query. A principal knows four more t
 - what breaks at ten times the load;
 - how to undo it at 03:00.
 
-Prakash Bhandari, ShopScale's CTO, says this when he interviews architects:
+Vikram, ShopScale's CTO, says this when he interviews architects:
 
-> **Prakash:** "I don't need someone who can recite isolation levels. I need someone who can tell me why checkout was slow last night. Tell me what we're changing, what that change costs us, and how we'll know if it made things worse."
+> **Vikram:** "I don't need someone who can recite isolation levels. I need someone who can tell me why checkout was slow last night. Tell me what we're changing, what that change costs us, and how we'll know if it made things worse."
 
 | Lens | Senior answer | Principal answer |
 |---|---|---|
@@ -94,7 +94,7 @@ Interviewers at this level usually look for four things:
 1. **Evidence first:** did you ask for the deadlock graph, the Query Store history or the partition numbers before you suggested a fix?
 2. **Depth when asked:** can you go down to the page, the lock mode, the transaction ID or the RU charge?
 3. **Can be undone:** can you stop, pause or undo every step?
-4. **Communication:** can both Narendra Bhide in finance and a junior developer follow you?
+4. **Communication:** can both Ashok in finance and a junior developer follow you?
 
 Each question has a **Short answer** and a **Full answer** with ShopScale diagrams. It also has **What great candidates add**, **Red flags**, and two or three **Interviewer follow-ups** that test the 3 a.m. special cases.
 
@@ -127,7 +127,7 @@ Do not accept the question as asked. "50 billion rows" sounds like a sharding pr
 | What is the **peak write rate**? | About 40,000 order-line inserts a second during a flash sale |
 | What is the **transaction boundary** (what must change together)? | One merchant: an order and its stock reservation commit together |
 | What are the **read paths**? | Checkout (busy), "my orders" (buyer history), merchant dashboards, finance checks |
-| What do the **people** know? | Gangadhar Shenoy's team knows SQL Server deeply. Kamala Sundaram owns PostgreSQL for the ledger only |
+| What do the **people** know? | Rahul's team knows SQL Server deeply. Nisha owns PostgreSQL for the ledger only |
 
 Now compare the four choices for this work:
 
@@ -166,7 +166,7 @@ Three changes make the single writer last much longer:
 2. **Move history reads off the primary.** The `orders-view` container is filled from the transactional outbox (see the [outbox chapter's insight](#messaging-outbox/h-the-insight-make-it-one-write)). So "my orders" never touches the order store.
 3. **Make less log for each order.** Use clustered keys that only go up instead of random GUIDs (the week-1 crisis). Have fewer non-clustered indexes on busy tables. Insert order lines as a set.
 
-Then put a number on the limit. Gangadhar tracks `avg_log_write_percent` in `sys.dm_db_resource_stats` at every peak. Agree this rule with Prakash: **when peak log write reaches 60% of the limit in two sales in a row, sharding work starts**. This gives the team two quarters of warning, not a surprise at 03:00.
+Then put a number on the limit. Rahul tracks `avg_log_write_percent` in `sys.dm_db_resource_stats` at every peak. Agree this rule with Vikram: **when peak log write reaches 60% of the limit in two sales in a row, sharding work starts**. This gives the team two quarters of warning, not a surprise at 03:00.
 
 On that day, shard **by merchant**, because the merchant is the transaction boundary (Q40). Build it as deployment stamps (complete copies of the system; see [deployment stamps](#dp-geode-stamps/h-pattern-deployment-stamps)). Each stamp is a Hyperscale database that holds a group of merchants.
 
@@ -511,7 +511,7 @@ So the separation did not reach the place where the problem was.
 
 **What great candidates add:**
 - They decide **who** gets their own system with a written rule (share of peak load, contract level, legal needs), not case by case.
-- They say a dedicated stamp changes that tenant's cost per order, and finance (Narendra) should include it in the contract price.
+- They say a dedicated stamp changes that tenant's cost per order, and finance (Ashok) should include it in the contract price.
 - They test isolation with a load test that floods one tenant and watches the **others'** delay.
 
 **Red flags:**
@@ -560,7 +560,7 @@ With optimized locking in Azure SQL Database, the cycle appears on transaction I
 
 **Full answer:**
 
-Gangadhar captured it from the checkout database's Extended Events session. The next morning he repeated it on a test copy with optimized locking and RCSI turned off, because the graph is easier to read that way.
+Rahul captured it from the checkout database's Extended Events session. The next morning he repeated it on a test copy with optimized locking and RCSI turned off, because the graph is easier to read that way.
 
 In Azure SQL Database, capture the database deadlock report event with your own Extended Events session. Or send the Deadlocks diagnostic category to Log Analytics (check the current docs for the exact setup). The graph below is shortened but looks like a real one:
 
@@ -710,7 +710,7 @@ I also check the trend. Deadlocks grow roughly with the square of the number of 
 
 **Full answer:**
 
-Low CPU plus lock waits means sessions are not working; they are **waiting in line**. Rukmini Oak's dashboard shows hundreds of waiting requests. The job is to find the one at the front.
+Low CPU plus lock waits means sessions are not working; they are **waiting in line**. Kiran's dashboard shows hundreds of waiting requests. The job is to find the one at the front.
 
 ```sql
 WITH blockers AS (
@@ -771,7 +771,7 @@ On a SQL Server without ADR, a long transaction can take as long to roll back as
 3. **Lock escalation.** The stock-sync job in the same chain updated 8,000 rows in one statement. Past about 5,000 locks on one object, SQL Server tries to escalate to a table lock, which would have blocked every checkout. Keep batches below that limit. Optimized locking also keeps far fewer row locks during a transaction.
 4. **Alert on the pattern, not the symptom:** any session with an open transaction that sleeps for more than 10 seconds.
 
-For the same problem on PostgreSQL, use `pg_stat_activity` (look for `state = 'idle in transaction'`) and `pg_blocking_pids(pid)`. Kamala sets `idle_in_transaction_session_timeout` on the ledger, so the server ends an abandoned transaction.
+For the same problem on PostgreSQL, use `pg_stat_activity` (look for `state = 'idle in transaction'`) and `pg_blocking_pids(pid)`. Nisha sets `idle_in_transaction_session_timeout` on the ledger, so the server ends an abandoned transaction.
 
 **What great candidates add:**
 - They know blocking grows **faster than traffic**. Lock hold time multiplied by arrival rate gives the queue length, so doubling traffic can more than double waiting (see [Little's Law](#services-scale/h-little-s-law-the-most-useful-equation-you-ll-ever-learn)).
@@ -835,9 +835,9 @@ timeline
   03.26 : Plan forced back to the seek plan, CPU drops within a minute
 ```
 
-This is Vasant Purohit's search query from the month-2 crisis, back again. The query did not change; the **moment it was compiled** did. A statistics update removes plans that depend on it.
+This is Amit's search query from the month-2 crisis, back again. The query did not change; the **moment it was compiled** did. A statistics update removes plans that depend on it.
 
-So the first parameter that arrives after an update decides the plan for everyone until the next recompile. It is not Vasant's fault. The ORM made a sensible parameterised query, and the defaults did the rest.
+So the first parameter that arrives after an update decides the plan for everyone until the next recompile. It is not Amit's fault. The ORM made a sensible parameterised query, and the defaults did the rest.
 
 Respond in this order:
 
@@ -919,7 +919,7 @@ But on flexible server, 19 is still a preview in one region, so I would not plan
 
 ---
 
-### Q46. Kamala's ledger server logs: "WARNING: database "payments" must be vacuumed within 38,000,000 transactions." It's 03:00. Triage it.
+### Q46. Nisha's ledger server logs: "WARNING: database "payments" must be vacuumed within 38,000,000 transactions." It's 03:00. Triage it.
 
 > **The idea:** PostgreSQL is running out of usable transaction IDs. Find what stops cleanup, then let vacuum freeze old rows.
 
@@ -976,12 +976,12 @@ SELECT gid, prepared, owner FROM pg_prepared_xacts ORDER BY prepared;
 SELECT slot_name, slot_type, active, xmin, catalog_xmin FROM pg_replication_slots;
 ```
 
-At ShopScale, in month 4, Kamala's alert at an age of 1 billion caught this about eight days before the warning would appear. The `payments` database was at 1.23 billion. There were two holders:
+At ShopScale, in month 4, Nisha's alert at an age of 1 billion caught this about eight days before the warning would appear. The `payments` database was at 1.23 billion. There were two holders:
 
 - A finance report session had been idle in a `REPEATABLE READ` transaction for **11 days**, holding the xmin horizon.
 - A **logical replication slot**, `cdc_trial`, left from a change capture test in month 2, was inactive and holding 41 GB of WAL.
 
-Kamala checked with the owners, ended the session and dropped the slot. Then freezing could continue.
+Nisha checked with the owners, ended the session and dropped the slot. Then freezing could continue.
 
 Then freeze, oldest first:
 
@@ -1173,7 +1173,7 @@ Do not shrink afterwards; the space will be used again.
 
 **Full answer:**
 
-The number that matters is not total RU. It is **Normalized RU Consumption** split by partition key range. Rukmini's chart showed the range with merchant 40017 at 100% and the rest at about 15%. The average said 18%. So the message "we're nowhere near capacity" in the incident channel was true but useless.
+The number that matters is not total RU. It is **Normalized RU Consumption** split by partition key range. Kiran's chart showed the range with merchant 40017 at 100% and the rest at about 15%. The average said 18%. So the message "we're nowhere near capacity" in the incident channel was true but useless.
 
 ```kusto
 // Which logical partitions burned the RUs? (resource-specific tables, shape only)
@@ -1188,7 +1188,7 @@ CDBDataPlaneRequests
 | summarize Throttled = count() by OperationName, CollectionName
 ```
 
-The result: in Jyoti's first 12-container design, the `products` container was partitioned by `/merchantId`. So every read of 40017's sale page went to **one** logical partition. A point read of a 1 KB item costs about 1 RU.
+The result: in Vivek's first 12-container design, the `products` container was partitioned by `/merchantId`. So every read of 40017's sale page went to **one** logical partition. A point read of a 1 KB item costs about 1 RU.
 
 So 50,000 page views a second need about 50,000 RU/s from a partition that can serve about 10,000.
 
@@ -1414,7 +1414,7 @@ Use what Microsoft supports now, or transactional replication with Azure SQL Dat
 - 14 cross-database queries into the 400 GB `Staging` database (merge it into `OrderWarehouse` as a `staging` schema);
 - four CLR and linked-server dependencies (rewrite them in the application or replace them with CDC feeds).
 
-If this list were much longer, **Managed Instance** would be a better target. Gangadhar's list decided it: four kinds of blocker, all fixable.
+If this list were much longer, **Managed Instance** would be a better target. Rahul's list decided it: four kinds of blocker, all fixable.
 
 **The sync and the cutover:**
 
@@ -1457,7 +1457,7 @@ gantt
   Decommission on-premises :c3, after c2, 30d
 ```
 
-**Go and no-go rules** are written before the night. Sync lag must be under 5 seconds for an hour, and checks must be clean. Both rehearsals must be within the time limit. Reverse sync must be tested in rehearsal 2. A named person (Prakash) can order a rollback.
+**Go and no-go rules** are written before the night. Sync lag must be under 5 seconds for an hour, and checks must be clean. Both rehearsals must be within the time limit. Reverse sync must be tested in rehearsal 2. A named person (Vikram) can order a rollback.
 
 **Speed surprises.** Hyperscale compute keeps a local cache in front of the page servers. So the first reads after cutover can be slower until the cache fills. At cutover, keep the database **compatibility level** the same as on premises, so plans do not change at the same time as the platform.
 
@@ -1576,7 +1576,7 @@ Compare transaction by transaction, not the daily total, to find which. For mone
 
 ---
 
-### Q52. Jyoti's `carts` container is partitioned on `/merchantId` and has a hot partition. It needs to become hierarchical `/tenantId` then `/userId`, live, with 300 million carts.
+### Q52. Vivek's `carts` container is partitioned on `/merchantId` and has a hot partition. It needs to become hierarchical `/tenantId` then `/userId`, live, with 300 million carts.
 
 > **The idea:** You can't change these keys in place. So you move to a new container while the app stays live.
 
@@ -1739,7 +1739,7 @@ These questions ask you to design whole systems and defend the trade-offs.
 
 - Start from the **rules that must always be true** (invariants), not from the database. Examples are balanced double-entry accounting and no double payouts. Others are a record of who did what, and atomic writes across accounts.
 - These need a relational database with real transactions and constraints.
-- At ShopScale the answer is **PostgreSQL flexible server**, extending Kamala's ledger, because the team, runbooks and monitoring already exist.
+- At ShopScale the answer is **PostgreSQL flexible server**, extending Nisha's ledger, because the team, runbooks and monitoring already exist.
 - Azure SQL would win if auditors want its tamper-evident (change-proof) ledger tables, or if the SQL Server team owned the ledger.
 - Cosmos DB is right for reading payment status, not for the money.
 
@@ -1788,7 +1788,7 @@ erDiagram
 | Atomic writes across several accounts | Yes | Yes | Only inside one logical partition. Across accounts it is a saga |
 | Constraints (sum to zero, unique idempotency key) | Yes | Yes, plus deferrable constraints | Unique keys per partition; balance checks in code |
 | Tamper evidence (proof of no changes) for auditors | Ledger tables feature | Hash chaining in the app, or an extension | Change feed plus hashing in the app |
-| Team at ShopScale | Gangadhar's team | Kamala, already runs the ledger | Jyoti's team, catalogue and carts |
+| Team at ShopScale | Rahul's team | Nisha, already runs the ledger | Vivek's team, catalogue and carts |
 | Global multi-region writes | Single writer | Single writer | Native |
 
 ```mermaid
@@ -1927,7 +1927,7 @@ For anything about money, the choice is the other way round.
 
 ---
 
-### Q56. Narendra wants the data-tier bill down 30%. Prakash wants checkout under 300 ms. Design ShopScale's read path with replicas and caches, and show the trade-off.
+### Q56. Ashok wants the data-tier bill down 30%. Vikram wants checkout under 300 ms. Design ShopScale's read path with replicas and caches, and show the trade-off.
 
 > **The idea:** Sort reads by how fresh they must be. Then serve each from the cheapest place that meets that need.
 

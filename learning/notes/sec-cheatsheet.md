@@ -66,7 +66,7 @@ Three questions choose the flow:
 | **Server-rendered web app** (ASP.NET Core MVC, Razor) | Yes | Yes | Authorisation code with PKCE, as a confidential client, plus OIDC for sign-in | `Microsoft.Identity.Web` 4.x; authenticate the client with a certificate or federated credential, not a secret | Implicit; tokens in the front channel |
 | **SPA with a backend you control** (VaultPay's Angular app) | Yes | The BFF is | **BFF**: the backend runs auth code with PKCE and keeps tokens; the browser gets an `HttpOnly` session cookie | Confidential app registration for the BFF; web redirect URI on the BFF | Tokens in `localStorage`; implicit |
 | **SPA with no backend** (static site calling third-party APIs) | Yes | No | Authorisation code with PKCE in the browser, tokens in memory, refresh-token rotation | MSAL.js with the SPA redirect URI type; SPA refresh tokens are short-lived in Entra | Implicit; long-lived tokens in storage |
-| **Native mobile or desktop app** (Sonal's iOS and Android apps) | Yes | No | Authorisation code with PKCE through the **system browser** (RFC 8252) | MSAL for iOS and Android, with the broker app where available | ROPC; embedded web views that see the password |
+| **Native mobile or desktop app** (Pooja's iOS and Android apps) | Yes | No | Authorisation code with PKCE through the **system browser** (RFC 8252) | MSAL for iOS and Android, with the broker app where available | ROPC; embedded web views that see the password |
 | **Device with no browser or keyboard** (TV, CLI, kiosk) | Yes, on a second device | No | Device authorisation grant (RFC 8628) | Entra device code flow. Where you do not need it, block or limit it with Conditional Access | Typing a password into the device |
 | **Daemon or job running on Azure** | No | Yes | Client credentials, with a **managed identity** | `ManagedIdentityCredential` in production | Client secrets in config |
 | **Workload outside Azure** (GitHub Actions, another cloud, a Kubernetes cluster) | No | It holds an IdP token | Client credentials with a federated assertion: **workload identity federation** | Federated identity credential on an app registration or user-assigned managed identity | Secrets stored in the pipeline |
@@ -563,14 +563,14 @@ flowchart LR
 
 | # | Element | STRIDE | Threat | L | I | Mitigation | Owner |
 |---|---|---|---|---|---|---|---|
-| 1 | Merchant owner | S | A phished merchant password is used to send funds to a new bank account | 3 | 3 | Step-up MFA for instant payouts; new payee held for 24 hours | Aniket |
-| 2 | Payouts service | E | A `Merchant.Finance` user calls the instant endpoint reserved for owners | 2 | 3 | App-role check plus approval-limit attribute; tests for every role | Revati |
-| 3 | `POST /payouts/instant` | I | BOLA: payout to merchant 311's account using merchant 587's balance ID | 2 | 3 | Balance and payee looked up by caller's merchant ID, never from the body | Revati |
-| 4 | `POST /payouts/instant` | T | The amount in the request differs from the amount approved | 2 | 3 | Server recalculates from the ledger; request carries an idempotency key | Revati |
-| 5 | Status webhook | S | A forged "payout failed" webhook triggers a second payout | 2 | 3 | Verify the partner's signature; reconcile with the ledger before retrying | Keshav |
-| 6 | Payouts service | R | A merchant disputes requesting a payout | 2 | 2 | Append-only audit log with user, client, device and IP | Usha |
-| 7 | `POST /payouts/instant` | D | Scripted payouts drain balances or hit partner limits | 2 | 2 | Per-merchant rate limit and daily cap in APIM and in code | Revati |
-| 8 | Key Vault | I | The partner signing key is exported by a compromised build | 1 | 3 | Non-exportable key in Key Vault, signing done by the vault; managed identity only | Aniket |
+| 1 | Merchant owner | S | A phished merchant password is used to send funds to a new bank account | 3 | 3 | Step-up MFA for instant payouts; new payee held for 24 hours | Vivek |
+| 2 | Payouts service | E | A `Merchant.Finance` user calls the instant endpoint reserved for owners | 2 | 3 | App-role check plus approval-limit attribute; tests for every role | Anjali |
+| 3 | `POST /payouts/instant` | I | BOLA: payout to merchant 311's account using merchant 587's balance ID | 2 | 3 | Balance and payee looked up by caller's merchant ID, never from the body | Anjali |
+| 4 | `POST /payouts/instant` | T | The amount in the request differs from the amount approved | 2 | 3 | Server recalculates from the ledger; request carries an idempotency key | Anjali |
+| 5 | Status webhook | S | A forged "payout failed" webhook triggers a second payout | 2 | 3 | Verify the partner's signature; reconcile with the ledger before retrying | Amit |
+| 6 | Payouts service | R | A merchant disputes requesting a payout | 2 | 2 | Append-only audit log with user, client, device and IP | Rekha |
+| 7 | `POST /payouts/instant` | D | Scripted payouts drain balances or hit partner limits | 2 | 2 | Per-merchant rate limit and daily cap in APIM and in code | Anjali |
+| 8 | Key Vault | I | The partner signing key is exported by a compromised build | 1 | 3 | Non-exportable key in Key Vault, signing done by the vault; managed identity only | Vivek |
 
 > **Auditor's view:** The SOC 2 auditor does not judge how well the threat model is written. They choose a row and ask for the evidence in the last column (the test, the policy, the log query). Then they check that it ran during the observation window. A threat model without a "test or evidence" column is only a list of ideas.
 
@@ -633,7 +633,7 @@ The OWASP GenAI project has also published newer LLM and agent lists. Check gena
 
 > 🔗 **Deep dive:** The guards, built for an Azure AI app, are in [Azure AI Playbook Ch 6 · Guard 4: Prompt Shields, the injection bouncer](#azure-production/h-guard-4-prompt-shields-the-injection-bouncer) and [Agentic SDLC Ch 11 · Excessive agency](#agentic-security/h-excessive-agency).
 
-These are the month-5 pen-test findings, shown the way Mukund presented them to the board:
+These are the month-5 pen-test findings, shown the way Sanjay presented them to the board:
 
 ```mermaid
 quadrantChart

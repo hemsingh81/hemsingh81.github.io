@@ -58,7 +58,7 @@
           ${d.g("full", 396, 320, glass(0, 0) + `<path d="M-20 0q-8 2 -9 22M20 0q8 2 9 22" stroke="#5fb8d8" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M0 -44V0" stroke="#5fb8d8" stroke-width="8"/>`, { c: "h" })}`,
         lines: [
           { by: "shyam", say: "Is this an attack? The internet says it's an attack!", gap: 0.8, do: (s) => { s.show("ph"); s.cam(160, 250, 1.3); } },
-          { by: "bhavani", say: "No, Shyam. These are real people. They saw your advert.", gap: 0.8, do: (s) => { s.hide("ph"); s.show("lb"); s.cam(470, 250, 1.3); } },
+          { by: "bhavani", say: "No, Rajesh. These are real people. They saw your advert.", gap: 0.8, do: (s) => { s.hide("ph"); s.show("lb"); s.cam(470, 250, 1.3); } },
           { by: "ajay", say: "Is the quick memory broken?", gap: 0.6, do: (s) => { s.hide("lb"); s.show("nb"); s.cam(250, 260, 1.3); } },
           { by: "bhavani", say: "It answers very fast. But somebody emptied it at midnight. Our own price job.", gap: 0.8, do: (s) => { s.hide("nb"); s.show("shelf"); s.cam(470, 160, 1.3); } },
           { by: "prabhu", say: "And each new app copy wants thirty-two places. We're pouring water into a full glass.", cap: "And each new app copy wants 32 places. We're pouring water into a full glass.", gap: 1, do: (s) => { s.hide("shelf"); s.show("full"); s.cam(396, 260, 1.5); } },

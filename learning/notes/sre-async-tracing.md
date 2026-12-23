@@ -72,7 +72,7 @@ PulsePay runs a reconciliation (matching the books) job every night. It compares
 - what the payouts table says was sent;
 - what the bank's settlement file says arrived.
 
-At 03:10 on Thursday of month 1, the job pages (alerts) **Anjali Wagh**, who is on call:
+At 03:10 on Thursday of month 1, the job pages (alerts) **Anjali**, who is on call:
 
 `RECON MISMATCH merchant=m_7Q2K... ledger_owed=18420.00 GBP payouts_sent=0.00 bank_settled=0.00`
 
@@ -102,19 +102,19 @@ And there it stops. There are three spans, a successful `201`, and nothing more.
 
 By 09:00 there is a group call. You join it with:
 
-- **Sayali Jog**, the new SRE lead;
-- **Mandar Bhagwat**, who owns `payments-svc`;
-- **Ninad Sapre**, who runs the OpenTelemetry Collector;
+- **Kiran**, the new SRE lead;
+- **Amit**, who owns `payments-svc`;
+- **Manoj**, who runs the OpenTelemetry Collector;
 - Anjali, who has not slept.
 
-**Ashwini Kher** is on the call too. The merchant's finance director has already emailed twice and wants to know if the money will arrive.
+**Kavya** is on the call too. The merchant's finance director has already emailed twice and wants to know if the money will arrive.
 
 The team divides the work and looks for signs of the payout:
 
-- **Mandar** checks the database. The `Payouts` row says `Queued`. Its `Outbox` row says `Published` at 16:02:07. The relay, a background loop inside `payments-svc`, did send something.
-- **Ninad** finds 31 `send payouts` spans around 16:02. All are children of one `OutboxRelay.Poll` root that the relay starts every two seconds. None names the payout.
+- **Amit** checks the database. The `Payouts` row says `Queued`. Its `Outbox` row says `Published` at 16:02:07. The relay, a background loop inside `payments-svc`, did send something.
+- **Manoj** finds 31 `send payouts` spans around 16:02. All are children of one `OutboxRelay.Poll` root that the relay starts every two seconds. None names the payout.
 - **Anjali** finds thousands of `payout-worker` spans in that minute. Every one is a root called `process_batch`. Nothing shows which is which.
-- **Sayali** checks the `payouts` queue metrics. The incoming and completed counts match. Nothing went to the dead-letter queue.
+- **Kiran** checks the `payouts` queue metrics. The incoming and completed counts match. Nothing went to the dead-letter queue.
 
 This is the worst part. Every system says it is fine:
 
@@ -127,7 +127,7 @@ Only the ledger saw that the money was missing, three days later.
 
 ### Wednesday, found by grep: the log line that said nothing
 
-They only find it at 14:30, by searching through everything. Mandar gets the Service Bus message ID from the relay's debug log (luckily, the relay logged message IDs). Anjali searches 40 GB of `payout-worker` logs in Log Analytics for anything within one second of the receive. Among 9,000 lines she finds one warning:
+They only find it at 14:30, by searching through everything. Amit gets the Service Bus message ID from the relay's debug log (luckily, the relay logged message IDs). Anjali searches 40 GB of `payout-worker` logs in Log Analytics for anything within one second of the receive. Among 9,000 lines she finds one warning:
 
 ```text
 2026-.. 16:02:09,114 WARNING payout_worker.batch
@@ -167,8 +167,8 @@ timeline
 
 ### What the review found
 
-Sayali runs the review. She starts it the way you agreed she would. "The worker did exactly what its code told it to do. The code was written the way our template showed. Nobody here lost a payout. Our system did."
-Mandar wrote the first batch loop two years ago. You can see him relax.
+Kiran runs the review. She starts it the way you agreed she would. "The worker did exactly what its code told it to do. The code was written the way our template showed. Nobody here lost a payout. Our system did."
+Amit wrote the first batch loop two years ago. You can see him relax.
 
 The review follows the path of the payout. It marks every place where the baton was dropped:
 
@@ -193,7 +193,7 @@ The four breaks:
 3. **The batch consumer.** `payout-worker` called `receive_messages(max_message_count=50)` in its own loop. It put one span around the whole batch. It never read `Diagnostic-Id`. So even the correct context would have been lost.
 4. **The log line.** The warning had no payout ID and no trace ID, because the worker's logger was not connected to OpenTelemetry.
 
-Then you make the search bigger. In the last week of the month, Ninad and Sayali check every connection between services in PulsePay's 40 services. For each one, they test if a trace crosses it. They find **41 broken edges** (connections):
+Then you make the search bigger. In the last week of the month, Manoj and Kiran check every connection between services in PulsePay's 40 services. For each one, they test if a trace crosses it. They find **41 broken edges** (connections):
 
 ```mermaid
 pie title The 41 broken trace edges found in month 1, by cause
@@ -208,7 +208,7 @@ pie title The 41 broken trace edges found in month 1, by cause
 
 *Most breaks were not bugs in a tracing library. They were places where PulsePay's own code moved work to a later time and did not carry the context with it.*
 
-The goal for the rest of month 1 becomes one sentence. Sayali writes it on the whiteboard, and nobody rubs it off. It says: **"Given a payout ID, show me every span and log line that touched it, from the merchant's click to the bank call, in one query."**
+The goal for the rest of month 1 becomes one sentence. Kiran writes it on the whiteboard, and nobody rubs it off. It says: **"Given a payout ID, show me every span and log line that touched it, from the merchant's click to the bank call, in one query."**
 
 > **Aha!** "We have tracing" and "our traces are connected" are not the same. Most organisations that say the first have never measured the second. A trace that stops cleanly at a queue looks *complete* in every screen. The screen cannot show you spans that were never linked to it.
 
@@ -828,7 +828,7 @@ Some points about browsers:
 
 - **Cache the preflight** with `Access-Control-Max-Age`, or every API call costs an extra trip. Browsers limit the value. Check the current limits.
 - **Server-rendered pages** can give the server's context to the browser in a `<meta name="traceparent">` tag. In OpenTelemetry web, the document-load instrumentation reads it. Then the page load and the server render share one trace.
-- **Show the trace ID to support.** When an API call fails, show the trace ID (or a short code that maps to it) in the error message. A merchant who reads "reference 91ac3f" to Ashwini's support team saves an hour of searching. The `traceresponse` header (a W3C draft) or your own response header can send it back.
+- **Show the trace ID to support.** When an API call fails, show the trace ID (or a short code that maps to it) in the error message. A merchant who reads "reference 91ac3f" to Kavya's support team saves an hour of searching. The `traceresponse` header (a W3C draft) or your own response header can send it back.
 - **Choose the browser sample rate with care.** A parent-based sampler in the API follows the browser's choice. So the browser's rate becomes your trace rate for that path.
 
 **In plain English:** to start the trace at the user's click, the browser must send `traceparent` to your API. Browsers treat it as a non-standard header. So the API must first say "yes, I accept that header" in a preflight.
@@ -863,7 +863,7 @@ The frontend team turned off the header as a quick fix. The POST worked again, b
 
 ### One trace, from click to SQL
 
-By week 4 of month 1, every break on the payout path is fixed. Sayali asks for a demo: one payout, one trace, and a flamegraph (a picture of the spans over time) that the CTO, **Sharad Gharpure**, can read without help. Here is what it showed (times come from the trace, rounded):
+By week 4 of month 1, every break on the payout path is fixed. Kiran asks for a demo: one payout, one trace, and a flamegraph (a picture of the spans over time) that the CTO, **Vikram**, can read without help. Here is what it showed (times come from the trace, rounded):
 
 ```mermaid
 gantt
@@ -1038,7 +1038,7 @@ Here you learn when these techniques help, when they don't, and what they cost. 
 - **Back-end support for links.** Not every trace viewer shows links well. Application Insights stores them as a property that you follow with KQL. Plan your investigation queries for that.
 - **Sampling consistency.** Tail sampling needs the whole trace on one Collector instance (route by trace ID). It cannot see across a link. To keep linked traces together, decide using a business attribute that both carry.
 - **Clock skew (machine clocks that differ).** Queue time between two machines can be slightly negative. Treat small negative values as zero.
-- **Personal data.** Payout and merchant IDs in spans are personal data in the EU. How long `law-pulsepay-prod` keeps them is a legal compliance decision, not only Aparna's cost decision.
+- **Personal data.** Payout and merchant IDs in spans are personal data in the EU. How long `law-pulsepay-prod` keeps them is a legal compliance decision, not only Seema's cost decision.
 - **Library changes.** SDK switches, package names and semantic conventions change between versions. Fix the versions, and let the end-to-end test catch problems.
 
 > **Watch out!** The most dangerous propagation bug is one that **works halfway**. A consumer extracts context but does not make it current. The process span then has the right parent. But every database and HTTP child span attaches to the *old* current span (often the receive span, or nothing). The trace looks connected at the top and empty below. Unit-test the child spans, not only the process span.

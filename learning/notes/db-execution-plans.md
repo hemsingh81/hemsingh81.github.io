@@ -80,7 +80,7 @@ A search that was fine yesterday is slow today, and nothing was deployed.
 
 ### Month 2, Tuesday 07:12: the page
 
-07:12 on a grey Tuesday. **Rukmini Oak** is on a train platform with coffee in her hand. Her phone buzzes twice and then does not stop.
+07:12 on a grey Tuesday. **Kiran** is on a train platform with coffee in her hand. Her phone buzzes twice and then does not stop.
 
 She reads the first alert and walks back home, because that is quicker than taking the train to the office. On the way she types one line into the incident channel: "Nothing deployed overnight. So what changed?"
 
@@ -90,11 +90,11 @@ It has been since 07:00, when the morning shoppers arrived. Nothing was released
 
 The application servers are waiting for the database and doing nothing else.
 
-She opens the **Query Performance Insight** page in the Azure portal. One query uses most of the CPU: the **checkout search**, owned by **Vasant Purohit**'s team. Every checkout calls it once.
+She opens the **Query Performance Insight** page in the Azure portal. One query uses most of the CPU: the **checkout search**, owned by **Amit**'s team. Every checkout calls it once.
 
 It finds the merchant's open orders for the shopper, so it can add a returning shopper's waiting items and check reserved stock. It runs about 4,000 times a minute.
 
-Vasant joins the call at 07:20. "That query hasn't changed in three weeks," he says. "It was 9 milliseconds yesterday."
+Amit joins the call at 07:20. "That query hasn't changed in three weeks," he says. "It was 9 milliseconds yesterday."
 
 He is right. The text has not changed. The **plan** has.
 
@@ -111,12 +111,12 @@ timeline
     02.00 : The plan recompiles with merchantId 40017 and gets cached
   section Morning
     07.00 : Shopping traffic arrives and 4,000 searches a minute reuse the giant plan
-    07.12 : CPU at 100 percent and Rukmini is paged
+    07.12 : CPU at 100 percent and Kiran is paged
     08.05 : Automatic plan correction forces the previous plan and CPU drops
   section Late morning
     11.00 : Merchant 40017 starts a flash promotion
     11.02 : Its checkouts take 30 seconds on the forced small-merchant plan
-    11.30 : Gangadhar reads the actual plans side by side
+    11.30 : Rahul reads the actual plans side by side
     12.10 : A Query Store hint stabilises both populations
   section Afternoon
     15.00 : An EF Core mapping fix removes an implicit conversion
@@ -143,19 +143,19 @@ Then it saved the plan. At 07:00, a florist with 14 open orders asked the same q
 
 ### 08:05: the fix that wasn't
 
-At 08:05 CPU suddenly falls to 35%. Rukmini did nothing. **Automatic plan correction** (on by default in Azure SQL Database) saw that the new plan used far more CPU per run than the old one. So it **forced** the old plan. That is the small-merchant plan, with an index seek, key lookups and nested loops.
+At 08:05 CPU suddenly falls to 35%. Kiran did nothing. **Automatic plan correction** (on by default in Azure SQL Database) saw that the new plan used far more CPU per run than the old one. So it **forced** the old plan. That is the small-merchant plan, with an index seek, key lookups and nested loops.
 
-Everyone relaxes. **Prakash Bhandari**, the CTO, writes "nice work, team" in the incident channel.
+Everyone relaxes. **Vikram**, the CTO, writes "nice work, team" in the incident channel.
 
 At 11:00 merchant 40017 starts a flash promotion (a short, big discount). Its shoppers go to checkout, and every checkout search for 40017 now runs the forced small-merchant plan. That means an index seek returning 600,000 rows, then 600,000 **key lookups** into the clustered index, then 2.4 million nested-loop seeks into `dbo.OrderLines`.
 
-Each search takes about 30 seconds. The application stops waiting after 30 seconds (command timeout), carts fail, and merchant 40017's account manager phones Prakash.
+Each search takes about 30 seconds. The application stops waiting after 30 seconds (command timeout), carts fail, and merchant 40017's account manager phones Vikram.
 
 Now two groups are affected, and each plan is perfect for only one of them.
 
-### 11:30: Gangadhar reads the plans
+### 11:30: Rahul reads the plans
 
-**Gangadhar Shenoy**, the senior DBA (database administrator), joins the call with two **actual** execution plans, taken from Query Store and a light tracing session. One is for the florist, one for merchant 40017, and both run the forced plan.
+**Rahul**, the senior DBA (database administrator), joins the call with two **actual** execution plans, taken from Query Store and a light tracing session. One is for the florist, one for merchant 40017, and both run the forced plan.
 
 He does not look at the cost percentages first. He looks at the thin and thick arrows, and at two numbers on every step: **estimated rows** and **actual rows**.
 
@@ -172,12 +172,12 @@ pie title Database CPU by query at 07.30, illustrative
 What he finds:
 
 1. **The checkout search is parameter-sensitive** (the best plan depends on the value). For the florist: estimated 9 rows, actual 14. For merchant 40017 on the same plan: estimated 9, actual 612,000. Every step after that seek is sized for 9 rows.
-2. **The payment callback query has a yellow warning triangle.** The plan shows `CONVERT_IMPLICIT(nvarchar(20), [o].[OrderRef], 0)` on the **column**, and an **index scan** of `IX_Orders_OrderRef` instead of a seek. It reads all 180 million index rows to find one order. It had done this since Vasant's team moved the callback code from hand-written SQL to EF Core a week earlier. At normal load it was a slow 400 ms query that nobody had noticed. At busy times it used 22% of the server.
+2. **The payment callback query has a yellow warning triangle.** The plan shows `CONVERT_IMPLICIT(nvarchar(20), [o].[OrderRef], 0)` on the **column**, and an **index scan** of `IX_Orders_OrderRef` instead of a seek. It reads all 180 million index rows to find one order. It had done this since Amit's team moved the callback code from hand-written SQL to EF Core a week earlier. At normal load it was a slow 400 ms query that nobody had noticed. At busy times it used 22% of the server.
 3. **The statistics are rough.** The histogram on `IX_Orders_MerchantId_Status_CreatedAt` was built from a small sample. Every order created since the last update is beyond its last step. For merchant 40017's flash sale, the optimiser estimated about 9,000 recent rows when there were over 600,000. So even the giant plan asked for too little memory, and its hash join **spilled to tempdb** (used disk).
 
-### Why it isn't Vasant's fault
+### Why it isn't Amit's fault
 
-**You** run the incident review. You start it the way a good review starts: "Vasant's query was correct. The default settings of the ORM and the database allowed every part of this."
+**You** run the incident review. You start it the way a good review starts: "Amit's query was correct. The default settings of the ORM and the database allowed every part of this."
 
 - **EF Core turns a .NET `string` into `nvarchar` by default.** An old script had created the `OrderRef` column as `varchar(20)`, before the team used EF Core migrations. Nobody told the model, so the model sent the parameter as `nvarchar`. That is how a type mismatch gets into code written by careful people.
 - **The database was still at compatibility level 150**, because it was imported from an older SQL Server and nobody raised the level. **PSP optimization**, which keeps separate plans for skewed values, needs level 160 or higher. So it was off, only because nobody turned it on.
@@ -186,7 +186,7 @@ What he finds:
 
 The goals for the rest of month 2:
 
-> **What Prakash wants written down:** checkout must take under 300 ms at p95 for every merchant, from the florist to merchant 40017. No plan change can break it. He also wants a way to see the next performance killer before it wakes Rukmini at 07:12.
+> **What Vikram wants written down:** checkout must take under 300 ms at p95 for every merchant, from the florist to merchant 40017. No plan change can break it. He also wants a way to see the next performance killer before it wakes Kiran at 07:12.
 
 ```mermaid
 flowchart LR
@@ -201,7 +201,7 @@ flowchart LR
   Sniff --> Rank["Ranked fixes<br/>PSP, OPPO, hints"]
 ```
 
-*The sorting path that Gangadhar followed, and that this chapter teaches.*
+*The sorting path that Rahul followed, and that this chapter teaches.*
 
 ## Storage engine and core mechanics
 
@@ -263,7 +263,7 @@ Nothing in that table is a fault. In every row, the engine does what it was desi
 
 - **"Fast in SSMS, slow in the app."** SSMS (SQL Server Management Studio) turns `ARITHABORT` on by default and most drivers do not. So your test builds a new plan with your own value and looks fine. Read the app's plan from Query Store instead of running the query again.
 - **Fixed values instead of parameters.** Each different value gets its own plan, and thousands of plans used once fill the cache. Use parameters in the app. The ad hoc workload settings only reduce the memory cost.
-- **After a scale-up, the cache starts empty.** After Prakash's tier change, the first caller of every query decides the plan. Query Store remembers the old plans; the plan cache does not.
+- **After a scale-up, the cache starts empty.** After Vikram's tier change, the first caller of every query decides the plan. Query Store remembers the old plans; the plan cache does not.
 
 ### Estimated plans, actual plans and live plans
 
@@ -283,9 +283,9 @@ The saved plan in `sys.dm_exec_query_plan` is an **estimated** plan, even though
 
 Then use the **last actual plan**: turn on the `LAST_QUERY_PLAN_STATS` database-scoped configuration and query `sys.dm_exec_query_plan_stats`. It uses lightweight query profiling, which is on by default in modern versions. Measure the extra load before you leave it on everywhere, and check the current docs for your version.
 
-> **Watch out!** The **cost percentages** in a plan ("Clustered Index Scan, 87%") are **estimated** costs, even in an actual plan. If the estimates are wrong, the percentages point to the wrong step. Gangadhar's first rule: ignore the percentages until the row counts make sense.
+> **Watch out!** The **cost percentages** in a plan ("Clustered Index Scan, 87%") are **estimated** costs, even in an actual plan. If the estimates are wrong, the percentages point to the wrong step. Rahul's first rule: ignore the percentages until the row counts make sense.
 
-At 11:30 that rule mattered. The saved (estimated) plan for merchant 40017 said 9 rows on the seek and gave the key lookup a tiny share of cost. The actual plan showed 612,000 rows and 612,000 lookups. Only the actual plan told the truth, and only because Gangadhar compared rows before percentages.
+At 11:30 that rule mattered. The saved (estimated) plan for merchant 40017 said 9 rows on the seek and gave the key lookup a tiny share of cost. The actual plan showed 612,000 rows and 612,000 lookups. Only the actual plan told the truth, and only because Rahul compared rows before percentages.
 
 > **Boundary check:** an actual plan means *running* the query, with all its effects. The actual plan of an `UPDATE` updates the rows. For a write you cannot repeat, use the last actual plan, or run it on a copy inside a transaction that you roll back.
 
@@ -328,7 +328,7 @@ Now ask four questions about each step:
 
 #### Worked example: the four questions on the forced plan
 
-Gangadhar's reading at 11:30 of the same forced plan for two callers:
+Rahul's reading at 11:30 of the same forced plan for two callers:
 
 | Question | Florist | Merchant 40017 |
 |---|---|---|
@@ -512,7 +512,7 @@ From 07:00 to 08:05, the giant plan ran about 4,000 times a minute for 65 minute
 
 #### How to prove it's sniffing
 
-Gangadhar's checklist:
+Rahul's checklist:
 
 - **Query Store shows more than one plan** for the query, with very different average CPU or time per plan.
 - **The values the saved plan was built with** differ from typical values. In the plan XML, the `ParameterList` element shows `ParameterCompiledValue` (the value it was built for) and, in an actual plan, `ParameterRuntimeValue`. On Tuesday the built value was `(40017)`.
@@ -611,7 +611,7 @@ EXEC sys.sp_query_store_set_hints
      @query_hints = N'OPTION (RECOMPILE)';
 ```
 
-This is what Gangadhar did at 12:10. The hint stays after failovers and plan cache clears, because Query Store saves it. Common hints for sniffing are:
+This is what Rahul did at 12:10. The hint stays after failovers and plan cache clears, because Query Store saves it. Common hints for sniffing are:
 - `RECOMPILE`;
 - `OPTIMIZE FOR (@p = value)` and `OPTIMIZE FOR UNKNOWN`;
 - `MAXDOP 1`, for a query that should never run in parallel;
@@ -658,7 +658,7 @@ Use a plan guide only on an old SQL Server without Query Store hints, with code 
 - **`RECOMPILE` plans are not kept in the plan cache**, so dashboards built on the cache count them too low. Watch those queries in Query Store.
 - **Forced plans and PSP affect each other.** If a query already has a forced plan, remove the forcing before you measure what PSP does for it. Check the current docs for how forcing works with variants.
 
-> **Mini-challenge:** on Wednesday Narendra (head of finance) asks: "The `RECOMPILE` hint works. Why remove it?"
+> **Mini-challenge:** on Wednesday Ashok (head of finance) asks: "The `RECOMPILE` hint works. Why remove it?"
 >
 > <details><summary>Answer</summary>
 >
@@ -849,7 +849,7 @@ So the memory grant was too small and the plan spilled. The fixes are:
 - **Async auto-update changes who waits, not who chooses.** The compiling query uses the old statistic and does not wait. The update then cancels the plan, and the *next* caller builds a new one.
 - **Rebuild and reorganise are different.** An index rebuild updates that index's statistics with a full scan. A reorganise does not touch them.
 
-> **Mini-challenge:** Gangadhar turns on `AUTO_UPDATE_STATISTICS_ASYNC`. Would 02:00 have gone differently?
+> **Mini-challenge:** Rahul turns on `AUTO_UPDATE_STATISTICS_ASYNC`. Would 02:00 have gone differently?
 >
 > <details><summary>Answer</summary>
 >
@@ -1041,7 +1041,7 @@ It switches to the generic plan if that plan is not much more expensive. Then a 
 
 #### Worked example: the generic plan arrives on call six
 
-Kamala's ledger API (the money records service) prepares `WHERE merchant_id = $1 AND created_at >= $2` on each connection. Illustrative:
+Nisha's ledger API (the money records service) prepares `WHERE merchant_id = $1 AND created_at >= $2` on each connection. Illustrative:
 
 | Call on one connection | Merchant | Plan | Result |
 |---|---|---|---|

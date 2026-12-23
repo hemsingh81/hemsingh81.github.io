@@ -60,11 +60,11 @@ This story shows an answer with a real citation and a wrong price. The mistake h
 
 ### Month 3, Monday 09:40: the price that belonged to another year
 
-The fixes from month 2 are working. Answers now cite chunk IDs, and the checker catches invented ones. Mrunal has not seen an invented clause in three weeks.
+The fixes from month 2 are working. Answers now cite chunk IDs, and the checker catches invented ones. Rekha has not seen an invented clause in three weeks.
 
-So a test customer's buying lead complains: DocuMind quoted the wrong price for Tier 2 support in year 3 of a supplier contract. **Sushma Karve** assumes search picked the wrong chunk.
+So a test customer's buying lead complains: DocuMind quoted the wrong price for Tier 2 support in year 3 of a supplier contract. **Divya** assumes search picked the wrong chunk.
 
-The email on her screen at 09:40 is short. "Your tool told our finance team that Tier 2 support in year 3 costs £22,050. Your own copy of the contract says £13,230. We nearly budgeted £8,820 too much. Which of your numbers should we trust?" Sushma sends it to you with one line of her own: "Retrieval again?"
+The email on her screen at 09:40 is short. "Your tool told our finance team that Tier 2 support in year 3 costs £22,050. Your own copy of the contract says £13,230. We nearly budgeted £8,820 too much. Which of your numbers should we trust?" Divya sends it to you with one line of her own: "Retrieval again?"
 
 It is not. The citation is valid. The chunk is from the right contract, Schedule 2, "Support Charges". The quote is exact. The chunk says only this:
 
@@ -82,7 +82,7 @@ The checker passed it, because the quote really was in the chunk. **Month 2 made
 
 ### The same week: three more ways the parser lied
 
-You ask **Gitanjali Sathe** to take 500 random documents from the 50,000 PDFs. Her team compares the extracted text with the pages as shown on screen. It takes two days. She finds four types of failure:
+You ask **Anjali** to take 500 random documents from the 50,000 PDFs. Her team compares the extracted text with the pages as shown on screen. It takes two days. She finds four types of failure:
 
 **Two-column policies get mixed.** About a fifth of the policy documents have two columns. The extractor read straight across both columns, line by line. So the support bot's chunks looked like this:
 
@@ -94,7 +94,7 @@ with their manager's written approval.        with receipts attached.
 
 This became "Employees may carry over up to five days Claims must be submitted within 30 of unused leave into the next holiday year days of the expense being incurred".
 
-For two months, **Satish Limaye**'s agents got wrong answers. The answers mixed the leave policy with the expenses policy.
+For two months, **Pankaj**'s agents got wrong answers. The answers mixed the leave policy with the expenses policy.
 
 They learned to distrust the bot on "anything from the HR policies", but never reported why.
 
@@ -111,10 +111,10 @@ timeline
   title Month 3, the parsing failures surface
   section Week 9
     Monday 09.40 : Wrong Tier 2 price reaches a customer, citation valid
-    Tuesday : Sushma escalates, you ask for a parsing audit
+    Tuesday : Divya escalates, you ask for a parsing audit
   section Week 10
-    Monday to Tuesday : Gitanjali compares 500 parsed documents with rendered pages
-    Wednesday : Satish confirms agents avoid HR policy answers
+    Monday to Tuesday : Anjali compares 500 parsed documents with rendered pages
+    Wednesday : Pankaj confirms agents avoid HR policy answers
     Thursday : 6,800 scanned PDFs found with zero chunks
   section Week 11
     Monday : Parser redesign approved, reprocessing plan drafted
@@ -125,9 +125,9 @@ timeline
 
 ### What the audit found
 
-Gitanjali's sample gives a rough picture of all the documents. The percentages are illustrative, but they shaped every later decision:
+Anjali's sample gives a rough picture of all the documents. The percentages are illustrative, but they shaped every later decision:
 
-| What Gitanjali found (illustrative) | Documents out of 500 |
+| What Anjali found (illustrative) | Documents out of 500 |
 |---|---|
 | No defect found | 252 |
 | Table flattened or scrambled | 88 |
@@ -140,7 +140,7 @@ Gitanjali's sample gives a rough picture of all the documents. The percentages a
 
 The deeper findings:
 
-- **One parser for every format.** Nilesh's first version used one Python PDF library for everything. It is good for born-digital (made on a computer, not scanned), single-column text, like the weekend demo. Nobody had asked it to read a scan.
+- **One parser for every format.** Nikhil's first version used one Python PDF library for everything. It is good for born-digital (made on a computer, not scanned), single-column text, like the weekend demo. Nobody had asked it to read a scan.
 - **No structure survived.** The parser made one block of text per page. Headings, tables, figures, captions and footers were all mixed together. So the chunker could not respect any boundary. This is [Chapter 5](#rag-chunking)'s problem, and it starts here.
 - **No quality signal.** Nothing checked characters per page, OCR confidence, or whether a document made any chunks at all.
 - **No manifest.** Nobody could answer "which parser version made the chunks for this contract?" or "which documents were never indexed?" without searching the whole index.
@@ -160,7 +160,7 @@ The month-3 lesson: the dangerous failures are not empty, they are **wrong**. So
 
 The first idea is to try a different PDF library with a better table mode. It would help with some tables. It would not read a scan or describe a chart.
 
-It would not tell you which documents it failed on. **Jayashree Mokashi**, in the review, asks: "Why can't we just read the PDFs properly?" The honest answer: "properly" means four different things for four kinds of page. The system must know which kind each page is.
+It would not tell you which documents it failed on. **Sunita**, in the review, asks: "Why can't we just read the PDFs properly?" The honest answer: "properly" means four different things for four kinds of page. The system must know which kind each page is.
 
 The goal for month 3:
 
@@ -464,14 +464,14 @@ quadrantChart
 DocuMind's decision has three parts:
 
 - **Layout for every PDF and image**, because it handles tables, columns and scans at a predictable cost per page.
-- **Content Understanding for contract details** used by Sushma's product (parties, start dates, renewal terms). Its confidence and grounding scores replace a hand-written extraction prompt.
+- **Content Understanding for contract details** used by Divya's product (parties, start dates, renewal terms). Its confidence and grounding scores replace a hand-written extraction prompt.
 - A **vision model for figures**, described next.
 
 **An everyday example:** a typist and a legal assistant. The typist copies every page exactly, quickly, the same way every time. The assistant reads the contract and fills in a summary sheet: parties, start date, renewal terms, with a note on anything unclear.
 
 The example is not perfect. A person who is unsure says so in words. Content Understanding gives a number from 0 to 1, and you decide which number means "ask a person".
 
-**A real example.** Contract details for Sushma's product, from one supplier agreement (fields and scores illustrative):
+**A real example.** Contract details for Divya's product, from one supplier agreement (fields and scores illustrative):
 
 | Field | Method | Value | Confidence | Source | Action |
 |---|---|---|---|---|---|
@@ -480,7 +480,7 @@ The example is not perfect. A person who is unsure says so in words. Content Und
 | Renewal term | Generate | "Auto-renews for 12 months unless 90 days' notice" | 0.64 | Clause 14.2 | Sent to legal review |
 | Contract type | Classify | Supply agreement | 0.95 | Whole document | Accepted |
 
-The renewal term was **generated** from a clause with an exception. So its confidence is low and it goes to Mrunal's review list. This sorting is the value: most fields pass straight through, and people look where the model was unsure.
+The renewal term was **generated** from a clause with an exception. So its confidence is low and it goes to Rekha's review list. This sorting is the value: most fields pass straight through, and people look where the model was unsure.
 
 > **Boundary check:** confidence helps you sort, but guarantees nothing. A 0.95 field can still be wrong. Generated fields can also differ between runs. So store the result once, with its model and analyzer version. Do not generate it again on demand and get a different answer next week.
 
@@ -489,7 +489,7 @@ The renewal term was **generated** from a clause with an exception. So its confi
 - **Model changes change fields.** Content Understanding uses your Foundry deployments, so a model upgrade can change generated values. Treat it like a parser change: run the golden documents again before switching.
 - **Region and quota.** It runs where your model deployments and quota are. A region without capacity for your model blocks the whole extraction path. Check availability before you design around it.
 
-> **Mini-challenge:** Anand asks why DocuMind does not run Content Understanding on all 50,000 PDFs "for consistency". Give two reasons.
+> **Mini-challenge:** Vikram asks why DocuMind does not run Content Understanding on all 50,000 PDFs "for consistency". Give two reasons.
 
 <details><summary>Answer</summary>
 
@@ -575,7 +575,7 @@ A Word file can carry **invisible** extras (deleted text, comments, hidden text)
 - **Embedded objects.** A DOCX can contain a spreadsheet or a pasted picture of a table. The normal parser sees an object, not its content. Take out images and send them down the figure path.
 - **HTML built by JavaScript.** A help page fetched without running its scripts may contain only a loading spinner. If HTML pages give almost no text, render them in a headless browser (one with no screen) when you collect them.
 
-> **Mini-challenge:** Ketaki asks whether comments in a negotiated DOCX can ever be indexed. What do you answer?
+> **Mini-challenge:** Shweta asks whether comments in a negotiated DOCX can ever be indexed. What do you answer?
 
 <details><summary>Answer</summary>
 
@@ -720,7 +720,7 @@ When a new version arrives, the worker first indexes the new chunks. Then it rem
 
 Whether to delete old versions or keep them with `is_current: false` and start dates is a search design choice. Contracts and policies often need "what did the policy say in March?", which is [Chapter 5](#rag-chunking)'s month-4 problem.
 
-`BlobDeleted` events delete the document's chunks, parsed files and figure images, and mark the manifest record as deleted. **Ketaki Bhave** insisted that this path was tested end to end before going live. Under GDPR, an erasure request must remove personal data from the index and every copy, not only the landing container.
+`BlobDeleted` events delete the document's chunks, parsed files and figure images, and mark the manifest record as deleted. **Shweta** insisted that this path was tested end to end before going live. Under GDPR, an erasure request must remove personal data from the index and every copy, not only the landing container.
 
 #### Reprocessing: the parser will change
 
@@ -886,7 +886,7 @@ DocuMind runs **both**. The `support-kb` index holds short Markdown and HTML sup
 - **Deletion needs a signal.** The indexer removes a document only if it can see the deletion, through a deletion-detection policy such as blob soft delete. Without it, a deleted article stays searchable forever.
 - **Long documents near the limit.** A 300-page manual that takes a little over 5 minutes fails, is charged, and fails again on the next run. Split it before loading, or send long documents to the push pipeline.
 
-> **Mini-challenge:** Satish's team edits a support article's Markdown directly. When does `support-kb` show the new text?
+> **Mini-challenge:** Pankaj's team edits a support article's Markdown directly. When does `support-kb` show the new text?
 
 <details><summary>Answer</summary>
 
@@ -902,7 +902,7 @@ On the indexer's next scheduled run after the edit, when change detection sees t
 
 The example is not perfect. A bottle is full or not. A parsed document can be completely "full" of smooth text in the wrong order. That is why there is a reading-order score.
 
-The month-3 failures were silent. Quality checks make them visible. They run after parsing and before chunking, cost almost nothing, and catch most of what Gitanjali found:
+The month-3 failures were silent. Quality checks make them visible. They run after parsing and before chunking, cost almost nothing, and catch most of what Anjali found:
 
 | Check | Computed as | Catches | DocuMind threshold, illustrative |
 |---|---|---|---|
@@ -919,7 +919,7 @@ The month-3 failures were silent. Quality checks make them visible. They run aft
 Two more habits complete the picture:
 
 - **A golden document set.** Sixty difficult documents (scans, two-column policies, merged-cell tables, charts), each with expected Markdown and tables checked by hand. Every parser or table-rule change runs on them. Measure table-cell accuracy and reading-order similarity (how many edits separate the output from the expected text).
-- **A search check.** Use Mrunal's contract golden set from Chapter 3 (150 questions in month 3, 240 by month 4). Measure recall@5 (was the right chunk in the top 5?) before and after a pipeline change. If parsing looks "better" but recall drops, it did not get better. Full evaluation pipelines are in the [LLMOps and AI Evaluation track](#llmops-story). For loading decisions, recall@5 and MRR on a small golden set are enough.
+- **A search check.** Use Rekha's contract golden set from Chapter 3 (150 questions in month 3, 240 by month 4). Measure recall@5 (was the right chunk in the top 5?) before and after a pipeline change. If parsing looks "better" but recall drops, it did not get better. Full evaluation pipelines are in the [LLMOps and AI Evaluation track](#llmops-story). For loading decisions, recall@5 and MRR on a small golden set are enough.
 
 ```mermaid
 pie title Where DocuMind's ingestion cost goes per 1,000 pages after the redesign, illustrative
@@ -940,7 +940,7 @@ pie title Where DocuMind's ingestion cost goes per 1,000 pages after the redesig
 | Same policy through Layout | 2,850 | n/a | 0.001 | 0.04 | Passed |
 | Faxed invoice | **140** | **0.71** | 0.012 | 0.08 | Quarantined: very little text, low OCR confidence |
 
-The first row is month 3's silent failure made visible. The same document had given Satish's agents mixed answers for two months. Now it fails a check in milliseconds.
+The first row is month 3's silent failure made visible. The same document had given Pankaj's agents mixed answers for two months. Now it fails a check in milliseconds.
 
 > **Boundary check:** quality checks catch documents that **look** broken. They cannot catch a table that parsed cleanly into the wrong cells, or a correct parse of the wrong document. The golden document set and the search check are for that.
 
@@ -1505,7 +1505,7 @@ These stories show trouble that only appears with real files.
 > [!WARNING]
 > Deleted text can still be inside a Word file with tracked changes. Decide how you handle it before you index anything.
 
-> **War story:** *The 6,800 invisible invoices.* When the scanned PDFs were found, the first wish was to reprocess them all at once. **Pradyumna Kale** stopped this. There were 6,800 documents, averaging 4 pages. With the workers' default settings, Layout would have hit Document Intelligence's limits within minutes and blocked the live loading queue. So the backfill ran as a separate job, on its own queue, at a fixed speed overnight. The live queue kept priority. By Thursday morning of week 12, every scan was indexed. 212 pages were quarantined for low OCR confidence, and Satish's team had a short list to check by hand. **Lesson:** reprocessing is real production load. Give it its own queue, its own speed and lower priority than live work.
+> **War story:** *The 6,800 invisible invoices.* When the scanned PDFs were found, the first wish was to reprocess them all at once. **Manoj** stopped this. There were 6,800 documents, averaging 4 pages. With the workers' default settings, Layout would have hit Document Intelligence's limits within minutes and blocked the live loading queue. So the backfill ran as a separate job, on its own queue, at a fixed speed overnight. The live queue kept priority. By Thursday morning of week 12, every scan was indexed. 212 pages were quarantined for low OCR confidence, and Pankaj's team had a short list to check by hand. **Lesson:** reprocessing is real production load. Give it its own queue, its own speed and lower priority than live work.
 
 > **War story:** *The table that was right on every page but one.* After the redesign, a customer's 90-page rate card still gave a wrong answer. Layout had parsed it correctly. The table covered 14 pages, and Layout returned 14 tables. Each started with the header row that the PDF author had repeated, except page 9, where the author had not. Row-by-row text gave page 9's rows no header, so "Year 3: £13,230" became "£13,230" with no label. The fix was a joining step. Tables on following pages with the same number of columns are merged when the next one has no header, and use the earlier header. **Lesson:** layout analysis gives structure per page. Documents have structure across pages, and some of it is your job.
 

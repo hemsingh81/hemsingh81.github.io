@@ -58,13 +58,13 @@ This section shows the night when too many kinds of work land on one database.
 
 Since [Chapter 4](#sd-replication-sharding), PulseStream's data has been in Azure SQL. User and post data is split across shards. Read replicas (read-only copies) handle the browsing traffic.
 
-It works. Tanvi Reddy, PulseStream's database and data engineer, even took a weekend off. On Sunday evening, she is at her cousin's wedding reception with a plate of biryani.
+It works. Nisha, PulseStream's database and data engineer, even took a weekend off. On Sunday evening, she is at her cousin's wedding reception with a plate of biryani.
 
 Then her phone shows a graph going straight up, faster than she has ever seen.
 
-**Anushka Rathore** had just posted a 14-second preview video for her first Drop (a timed limited sale).
+**Priya** had just posted a 14-second preview video for her first Drop (a timed limited sale).
 
-**19:00:04.** The video goes live. Anushka has 3.1 million followers by now. Her fans always try to like her posts in the first minute.
+**19:00:04.** The video goes live. Priya has 3.1 million followers by now. Her fans always try to like her posts in the first minute.
 
 **19:00:40.** The p99 time of the likes endpoint (API address) goes from 30 ms to 900 ms. Each like does two things in one transaction:
 
@@ -83,19 +83,19 @@ The time to write to the log disk goes from 1 ms to 25 ms.
 
 **19:03:30.** Checkout for the next Drop starts to time out. It runs on the same group of shards, to keep things "simple". Orders wait behind likes. Likes wait behind analytics events. Analytics events wait behind the log.
 
-**19:06.** Sid (Siddharth Nair, backend engineer #1) turns off the analytics writes with a feature flag (an on/off switch in the app). The log recovers. Checkout works again.
+**19:06.** Amit (backend engineer #1) turns off the analytics writes with a feature flag (an on/off switch in the app). The log recovers. Checkout works again.
 
-But the like count on Anushka's post is wrong by about 40,000 for the rest of the evening. The app's retry logic had given up on thousands of updates.
+But the like count on Priya's post is wrong by about 40,000 for the rest of the evening. The app's retry logic had given up on thousands of updates.
 
-The next morning, the review after the incident is short. Tanvi draws three boxes on the whiteboard.
+The next morning, the review after the incident is short. Nisha draws three boxes on the whiteboard.
 
-> **Tanvi:** "We're asking one database to do three different jobs at once. First, a **bank ledger** (record book) for orders and payments: every write must be correct, forever. Second, a **hit counter** for likes: millions of tiny additions to a few busy rows. Being wrong by a few for a second is fine. Third, a **firehose** for analytics: a huge stream of events that are only added, and nobody reads them one at a time."
+> **Nisha:** "We're asking one database to do three different jobs at once. First, a **bank ledger** (record book) for orders and payments: every write must be correct, forever. Second, a **hit counter** for likes: millions of tiny additions to a few busy rows. Being wrong by a few for a second is fine. Third, a **firehose** for analytics: a huge stream of events that are only added, and nobody reads them one at a time."
 >
-> **Ira Deshpande (CTO):** "And Azure SQL is…?"
+> **Meera (CTO):** "And Azure SQL is…?"
 >
-> **Tanvi:** "Excellent at the first one. Fine at the second if we design it well. Wrong for the third at this volume."
+> **Nisha:** "Excellent at the first one. Fine at the second if we design it well. Wrong for the third at this volume."
 >
-> **Ishaan Kapoor (CEO):** "So we need a different database?"
+> **Rajesh (CEO):** "So we need a different database?"
 >
 > **You:** "We need *the right* database for each job. And before we choose, everyone here should understand what a database really does with a write. If not, we will choose by brand name."
 
@@ -173,7 +173,7 @@ Databases are the same. Here are the eight types.
 
 #### Graph (nodes and edges)
 
-**How it thinks:** things are **nodes**, links between them are **edges**, and both can have properties. A query *walks* the graph: "followers of followers who also bought from Anushka".
+**How it thinks:** things are **nodes**, links between them are **edges**, and both can have properties. A query *walks* the graph: "followers of followers who also bought from Priya".
 
 **Brilliant at:** long chains of links: recommendations, groups of fraudsters, how closely people are connected, layers of permissions.
 
@@ -243,7 +243,7 @@ flowchart TB
 
 > **Watch out!** The tree starts with "must several records change together correctly?" for a reason. If the answer is yes and you pick a non-relational database, you will spend two years building transactions yourself, badly.
 
-**A worked example: Tanvi's whiteboard, sorted.**
+**A worked example: Nisha's whiteboard, sorted.**
 
 | Workload | Must records change together? | How it is read | Model |
 |---|---|---|---|
@@ -259,7 +259,7 @@ flowchart TB
 - **Some products do many models.** Cosmos DB has document, key-value, graph and Cassandra APIs. PostgreSQL handles JSON, and has add-ons for vectors and time-series. First choose by how you use the data. Then check if a database you already run can do it.
 - **"We'll need graph queries one day."** Then you build a second copy on that day. It is not today's source of truth.
 
-> **Mini-challenge:** Ishaan wants "creator payouts": every Friday, each creator gets their share of the week's Drop money. The finance team must be able to explain every rupee. Which branch of the tree, and why not Cosmos DB "because it scales"?
+> **Mini-challenge:** Rajesh wants "creator payouts": every Friday, each creator gets their share of the week's Drop money. The finance team must be able to explain every rupee. Which branch of the tree, and why not Cosmos DB "because it scales"?
 
 <details><summary>Answer</summary>
 
@@ -305,7 +305,7 @@ IF @@ROWCOUNT = 1
 COMMIT;
 ```
 
-Two fans who try to buy the last pair cannot both succeed. The second `UPDATE` waits for the first one's lock. Then it finds `Remaining = 0`. Kunal's like on the preview video needs none of this. If the count shows 3,104,211 for a second, nobody is harmed.
+Two fans who try to buy the last pair cannot both succeed. The second `UPDATE` waits for the first one's lock. Then it finds `Remaining = 0`. Raju's like on the preview video needs none of this. If the count shows 3,104,211 for a second, nobody is harmed.
 
 > **Boundary check:** ACID works only inside one database. Say the order is in Azure SQL and the payment is at PaySetu. No single transaction covers both. You need a saga (a chain of steps with undo steps) or safe retries. An outbox (save the message with the data, send it later) also helps. See [Chapter 8](#sd-resilience) and the Services track.
 
@@ -336,7 +336,7 @@ PulseStream's rule: **normalise the source of truth, denormalise the read models
 
 **A worked example (illustrative):**
 
-- Anushka changes her name from "Anushka R" to "Anushka Rathore".
+- Priya changes her name from "Priya R" to "Priya".
 - The `Creators` row changes once, in a millisecond.
 - Her 4,000 post documents each hold the old name.
 - A background job updates 4,000 documents during the next minute.
@@ -441,7 +441,7 @@ The order itself was not slow. It was waiting in the wrong queue.
 - **One forgotten transaction can fill the log.** SQL Server cannot clear the log past the oldest transaction that is still open. A session left open over lunch makes the log grow until it is full. Alert on transactions that stay open for a long time.
 - **Very large single transactions** (deleting 50 million rows at once) create a very large log. If they fail, undoing them takes a long time. Delete in batches of a few thousand.
 
-> **Mini-challenge:** to "fix" the 25 ms writes, Sid suggests delayed durability: a commit returns before the log is written to disk. Is that acceptable for likes? For orders?
+> **Mini-challenge:** to "fix" the 25 ms writes, Amit suggests delayed durability: a commit returns before the log is written to disk. Is that acceptable for likes? For orders?
 
 <details><summary>Answer</summary>
 
@@ -515,7 +515,7 @@ flowchart TB
 - **Increasing keys make the last page busy.** With very many inserts, all of them want the same last page at the same moment. SQL Server has `OPTIMIZE_FOR_SEQUENTIAL_KEY` to reduce this waiting. If that is not enough, spread inserts with a partitioned or slightly mixed key.
 - **Deletes leave gaps.** Deleting rows frees space inside pages but does not make the tree smaller. If a table loses most of its rows, you must rebuild the index to get the space back.
 
-> **Mini-challenge:** the comments table has 300 million rows and a GUID clustered key. Sid says, "Just raise the fill factor to 100% so pages are full." What happens to insert speed?
+> **Mini-challenge:** the comments table has 300 million rows and a GUID clustered key. Amit says, "Just raise the fill factor to 100% so pages are full." What happens to insert speed?
 
 <details><summary>Answer</summary>
 
@@ -668,11 +668,11 @@ Simple rule for column order: **first the equals filters, then the range filters
 
 **A worked example:**
 
-- The query is "Kunal's orders from the last 30 days, newest first": `WHERE UserId = @u AND CreatedAt > @since ORDER BY CreatedAt DESC`.
+- The query is "Raju's orders from the last 30 days, newest first": `WHERE UserId = @u AND CreatedAt > @since ORDER BY CreatedAt DESC`.
 - The equals filter comes first (`UserId`). Then the range and sort column (`CreatedAt DESC`).
 - That is exactly the `(UserId, CreatedAt DESC)` index in the design below.
 
-The database jumps straight to Kunal's part (a seek), reads a little further, and does not need to sort.
+The database jumps straight to Raju's part (a seek), reads a little further, and does not need to sort.
 
 **Filtered (partial) indexes:** index only the rows you query.
 
@@ -815,7 +815,7 @@ public sealed class BloomFilter
 
 **Edge cases and exceptions:**
 
-- **Kunal's history keeps growing.** Say his filter was sized for 1,800 videos and he watches 3,600. The false-positive rate rises from about 1% to roughly 10%. Then good videos start to disappear from his feed. Use a new filter each month, or rebuild on a schedule.
+- **Raju's history keeps growing.** Say his filter was sized for 1,800 videos and he watches 3,600. The false-positive rate rises from about 1% to roughly 10%. Then good videos start to disappear from his feed. Use a new filter each month, or rebuild on a schedule.
 - **Hash quality matters.** Weak or related hash functions set the same bits for different items. This quietly raises the false-positive rate. Use a well-tested hash, as the code above does.
 
 **Where Bloom filters are used:**
@@ -835,7 +835,7 @@ About 1,800 items × 9.6 bits ≈ 17,300 bits ≈ 2.1 KB per user. A false posit
 
 ### 12. Row stores vs column stores: OLTP vs OLAP
 
-So far we have talked about **row stores**. All the columns of one row are stored together on the page. This is perfect for "get Kunal's order with all its fields".
+So far we have talked about **row stores**. All the columns of one row are stored together on the page. This is perfect for "get Raju's order with all its fields".
 
 Analysis asks different questions, such as "total Drop money per country per day for the last year". This uses **three columns** across **billions of rows**. A row store must read every column of every row to get those three.
 
@@ -1018,7 +1018,7 @@ Here you see which Azure service fits each model, and how PulseStream splits its
 
 ### PulseStream's polyglot redesign
 
-After the incident, the team separates the three kinds of work that Tanvi drew on the whiteboard.
+After the incident, the team separates the three kinds of work that Nisha drew on the whiteboard.
 
 ```mermaid
 flowchart TB
@@ -1056,7 +1056,7 @@ What changed, and why:
 
 "Likes" is really two pieces of data:
 
-- **The like record**: "Kunal liked post 42." It must be unique (a user can like a post only once). It also answers "have I liked this?" when the app draws the heart icon.
+- **The like record**: "Raju liked post 42." It must be unique (a user can like a post only once). It also answers "have I liked this?" when the app draws the heart icon.
 - **The count**: "post 42 has 3,104,212 likes." It is read all the time and written all the time. Nobody minds if it is a second old.
 
 The incident happened because the count was **one busy row**, updated inside every like transaction. Here are three better designs.
@@ -1098,7 +1098,7 @@ One like, then one flush, in order:
 
 ```mermaid
 sequenceDiagram
-  participant K as Kunal
+  participant K as Raju
   participant API as Likes API
   participant COS as Cosmos DB
   participant RED as Azure Managed Redis
@@ -1163,7 +1163,7 @@ Cosmos DB's **partial document update** (change part of a document) has a safe `
 
 Its limit comes from how the data is stored. All increments to one document go to one **logical partition**, which has a maximum speed (check the current limits per partition). For a normal post, that is plenty.
 
-For Anushka's post at 5,000 likes a second, add sharding. Spread the count over several documents (`post42#0` … `post42#9`) and add them up on read.
+For Priya's post at 5,000 likes a second, add sharding. Spread the count over several documents (`post42#0` … `post42#9`) and add them up on read.
 
 | Option | Write speed on one hot post | Read cost | Accuracy | Moving parts |
 |---|---|---|---|---|
@@ -1171,9 +1171,9 @@ For Anushka's post at 5,000 likes a second, add sharding. Spread the count over 
 | B. Redis + flush | Very high | One database read + one Redis read | A few seconds behind. Can be rebuilt. | Medium (worker, failure handling) |
 | C. Cosmos DB patch | Limited per partition. Shard if busy. | One point read (or N if sharded) | Exact | Few |
 
-PulseStream chose **B for the counter**. The **like records are in Cosmos DB, partitioned by user ID**, so "has Kunal liked post 42?" is a cheap point read. A **job every night** also checks the count against the like records.
+PulseStream chose **B for the counter**. The **like records are in Cosmos DB, partitioned by user ID**, so "has Raju liked post 42?" is a cheap point read. A **job every night** also checks the count against the like records.
 
-> **Mini-challenge:** the likes flush worker crashes for 10 minutes during Anushka's next preview video. What do users see, and what is lost?
+> **Mini-challenge:** the likes flush worker crashes for 10 minutes during Priya's next preview video. What do users see, and what is lost?
 
 <details><summary>Answer</summary>
 
@@ -1289,14 +1289,14 @@ That is 42 MB/s going through the same log that orders need. Moving the events t
 one row, exclusive lock held ~ 1 ms per increment
   (lock + log flush + commit, optimistic)
 max increments/s on that row ~ 1 / 0.001 s = 1,000/s
-Anushka's teaser at peak     ~ 5,000 likes/s
+Priya's teaser at peak       ~ 5,000 likes/s
 sharded counters needed      = 5,000 / (~500/s safe
                                per shard) = 10 shards
 ```
 
 The exact numbers depend on hardware and settings. The main point does not change: one row is one queue.
 
-> **Mini-challenge:** Anushka's next post should reach 20,000 likes a second at its busiest. Using the same numbers, how many counter shards would Option A need, and why might you choose Option B instead?
+> **Mini-challenge:** Priya's next post should reach 20,000 likes a second at its busiest. Using the same numbers, how many counter shards would Option A need, and why might you choose Option B instead?
 
 <details><summary>Answer</summary>
 
@@ -1314,7 +1314,7 @@ This story shows how random keys can make an index large and slow to write.
 
 > Every read had to skip hundreds of thousands of them until compaction could remove them. (Tombstones are kept for a grace period, so that other copies do not bring deleted data back.) The lesson: LSM-based wide-column databases are very good for data that is mostly added. They are very bad as queues. Use a real queue ([Messaging Chapter 1](#messaging-why)).
 
-> **Production war story: fourteen indexes, three used.** During the incident review, Tanvi ran the index-usage query from section 10 on the old `ClientEvents` table. There were fourteen indexes (six on the busy table, eight on related tables). Only three had any reads in the last month. Each had been added for a dashboard that someone built once. Removing eleven indexes cut the write time on that database by half. No design change was needed for this.
+> **Production war story: fourteen indexes, three used.** During the incident review, Nisha ran the index-usage query from section 10 on the old `ClientEvents` table. There were fourteen indexes (six on the busy table, eight on related tables). Only three had any reads in the last month. Each had been added for a dashboard that someone built once. Removing eleven indexes cut the write time on that database by half. No design change was needed for this.
 
 ## Interview corner
 

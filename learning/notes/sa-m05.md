@@ -2050,7 +2050,7 @@ Even then, I would use event sourcing only for the order.
 >
 > **Quick answer:** Yes. Turning `SYSTEM_VERSIONING` off allows edits to the history table, which is exactly how Learn's cleanup script works. So temporal tables alone give no proof against tampering. Updatable ledger tables find such changes when you verify them against digests stored outside the database. They detect tampering, but they do not stop it.
 
-> 🔗 **Go deeper:** [Pattern: Event Sourcing](#dp-cqrs-event-sourcing/h-pattern-event-sourcing) · [An audit trail regulators will trust](#fin-interview-tier3/h-q53-design-an-audit-trail-that-regulators-will-trust-admins-could-edit-the-old-audit-table) · [Event-sourcing a regulated domain](#dp-interview-principal/h-q43-himani-needs-a-tamper-evident-history-of-every-credit-limit-change-would-you-event-source-the-credit-domain-in-a-regulated-setting)
+> 🔗 **Go deeper:** [Pattern: Event Sourcing](#dp-cqrs-event-sourcing/h-pattern-event-sourcing) · [An audit trail regulators will trust](#fin-interview-tier3/h-q53-design-an-audit-trail-that-regulators-will-trust-admins-could-edit-the-old-audit-table) · [Event-sourcing a regulated domain](#dp-interview-principal/h-q43-seema-needs-a-tamper-evident-history-of-every-credit-limit-change-would-you-event-source-the-credit-domain-in-a-regulated-setting)
 
 ### Q226. Monotonic reads across two lagging replicas
 
@@ -3425,7 +3425,7 @@ Choose cells when one region or database cannot hold the platform. Also choose t
 >
 > **Quick answer:** Their own paid capacity, either a reserved pool or their own stamp, with a speed target measured from their own data. On a shared pool you can promise a fair share, not a delay, because the result depends on how everyone else behaves.
 
-> 🔗 **Go deeper:** [Pattern: Deployment Stamps](#dp-geode-stamps/h-pattern-deployment-stamps) · [Q52. Tenant isolation and noisy-neighbour protection](#dp-interview-principal/h-q52-trisha-s-promotion-slows-down-every-other-buyer-design-tenant-isolation-and-noisy-neighbour-protection) · [What to limit by](#sd-resilience/h-what-to-limit-by)
+> 🔗 **Go deeper:** [Pattern: Deployment Stamps](#dp-geode-stamps/h-pattern-deployment-stamps) · [Q52. Tenant isolation and noisy-neighbour protection](#dp-interview-principal/h-q52-mary-s-promotion-slows-down-every-other-buyer-design-tenant-isolation-and-noisy-neighbour-protection) · [What to limit by](#sd-resilience/h-what-to-limit-by)
 
 ### Q243. Per-attempt timeouts that duplicate transfer POSTs
 

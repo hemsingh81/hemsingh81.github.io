@@ -70,7 +70,7 @@ You are promoted and find an old architecture practice that teams avoid. This se
 
 ### Monday, week 1: the promotion
 
-The email from **Sushant Grover**, the CTO (head of technology), arrived at 07:52. It had two lines.
+The email from **Vikram**, the CTO (head of technology), arrived at 07:52. It had two lines.
 
 *"Congratulations, you're NexaCorp's Principal / Enterprise Architect from today. Come and see me at 10. Bring coffee, not slides."*
 
@@ -78,7 +78,7 @@ NexaCorp sells insurance and payments to small businesses in the UK and EU. A ca
 
 The company has about **900 staff** and about **260 engineers** in **22 teams**. It grows so fast that nobody has had time to tidy up.
 
-At 10:00, Sushant closes the door and pushes a printed document across the table. It has 40 pages in a ring binder. Its title is *NexaCorp Target State Architecture v3.2* (a description of the future systems).
+At 10:00, Vikram closes the door and pushes a printed document across the table. It has 40 pages in a ring binder. Its title is *NexaCorp Target State Architecture v3.2* (a description of the future systems).
 
 There is a coffee ring on the cover. On page 3 a sticky note says in neat handwriting, *"Is this still true?"*. Nobody ever answered it.
 
@@ -88,7 +88,7 @@ On his second screen, Teams shows a channel called `#arb-requests`. In the newes
 
 You shake your head.
 
-"**Anirudh**," he says. Anirudh Bhalla is the CEO (head of the company). "He told me he stopped after the first paragraph. The first paragraph is a definition of the word *architecture*." He taps the cover.
+"**Rajesh**," he says. Rajesh is the CEO (head of the company). "He told me he stopped after the first paragraph. The first paragraph is a definition of the word *architecture*." He taps the cover.
 
 "Three very clever people wrote this. Two of them have left. The third asked to move to platform engineering last month. I want to know why nobody listened to them. And I want to know before you make the same mistakes."
 
@@ -125,20 +125,20 @@ But it means extra meetings only help for a while. The lasting fix is that fewer
 
 **The document.** *Target State Architecture v3.2* describes a perfect world: clear domain boundaries, one event bus (message system) and one database technology. It does not say how to get there, who pays, or what to do this quarter. It was last updated 14 months ago.
 
-**The shadow IT** (technology used without approval). The official way took nine weeks, so people used a side way. In one afternoon, you and **Ankita Bhosale**, the Head of Platform Engineering, find:
+**The shadow IT** (technology used without approval). The official way took nine weeks, so people used a side way. In one afternoon, you and **Ritu**, the Head of Platform Engineering, find:
 
 - **seven** Azure subscriptions (cloud accounts) paid with personal company credit cards and claimed back later;
 - **three** SaaS (online software) tools that teams bought on monthly plans; one of them stores customer email addresses outside the EU;
 - **30 databases** across six technologies;
 - **5 front-end frameworks** in production (the live system);
 - **14 microservices** (small services) in the payments area, several of which do the same things;
-- and the best-known case: **two payment services** built by two teams who did not know about each other. One came from **Nitin Ahluwalia's** Commerce organisation and one from **Mohit Chawla's** team. Chapter 2 is about that story.
+- and the best-known case: **two payment services** built by two teams who did not know about each other. One came from **Sandeep's** Commerce organisation and one from **Amit's** team. Chapter 2 is about that story.
 
-**The bill.** **Kamini Sarin**, the CFO (head of finance), has already sent Sushant a chart. The Azure bill has jumped to about **£400K a month**. Nobody can say which product, team or customer it pays for.
+**The bill.** **Seema**, the CFO (head of finance), has already sent Vikram a chart. The Azure bill has jumped to about **£400K a month**. Nobody can say which product, team or customer it pays for.
 
 That is Chapter 6, but it starts here. When the rules process is slow, people stop asking it anything, even "should this cost £30K a month?".
 
-**The reputation.** On Thursday you join a product leadership meeting led by **Gayatri Khanna**, the VP Product. Someone mentions the ARB. She says, loud enough for the whole room, "We don't need architecture. We need the architects to get out of the way."
+**The reputation.** On Thursday you join a product leadership meeting led by **Divya**, the VP Product. Someone mentions the ARB. She says, loud enough for the whole room, "We don't need architecture. We need the architects to get out of the way."
 
 Nobody laughs, because everyone knows she means it.
 
@@ -167,16 +167,16 @@ Look at the last line. The highest "satisfaction" score in the whole journey is 
 
 ### Friday: the brief
 
-On Friday you take your notes back to Sushant. He listens. Then he tells you the goals you will measure yourself against all year.
+On Friday you take your notes back to Vikram. He listens. Then he tells you the goals you will measure yourself against all year.
 
-"I didn't promote you to be the architecture police," he says. "Last year Saurabh's team was stuck. You sat with them for two days and they delivered. That is why I promoted you. I want that for the whole company. In one year, success looks like this:
+"I didn't promote you to be the architecture police," he says. "Last year Arjun's team was stuck. You sat with them for two days and they delivered. That is why I promoted you. I want that for the whole company. In one year, success looks like this:
 
 1. teams ask you for help *before* they build, because it's faster than not asking;
 2. we stop paying for the same thing twice;
-3. when Anirudh or Kamini ask me a question about technology, I can answer it in their language;
-4. Jagdish stops having nightmares."
+3. when Rajesh or Seema ask me a question about technology, I can answer it in their language;
+4. Sanjay stops having nightmares."
 
-**Jagdish Naidu** is the CISO (head of security). He worries about GDPR, SOC 2, PCI DSS (laws and security standards) and, more recently, AI rules.
+**Sanjay** is the CISO (head of security). He worries about GDPR, SOC 2, PCI DSS (laws and security standards) and, more recently, AI rules.
 
 You leave with a blank page and one hard question: *what is enterprise architecture really for?*
 
@@ -224,7 +224,7 @@ Take the Redis cache request that waited 23 weeks. Here it is again with the thr
 
 The real win is in the new column: caching becomes a paved-road module. The *next* team that wants a cache needs no meeting at all. That is how decision support becomes a paved road.
 
-> **Boundary check:** city planning makes good decisions *possible*. It does not make every decision good. Roads only exist for common journeys, so new or risky work still needs a person with good judgement. The whole model also needs a platform team with real time and people. Without Ankita's engineers, a "paved road" is only a wiki page that describes a road.
+> **Boundary check:** city planning makes good decisions *possible*. It does not make every decision good. Roads only exist for common journeys, so new or risky work still needs a person with good judgement. The whole model also needs a platform team with real time and people. Without Ritu's engineers, a "paved road" is only a wiki page that describes a road.
 
 **Edge cases and exceptions:**
 
@@ -232,7 +232,7 @@ The real win is in the new column: caching becomes a paved-road module. The *nex
 - **A new area arrives at once.** A bought company brings its own technology and habits. Give it a change plan with dates. Do not demand that it follows your rules at once.
 - **A team that really needs to leave the road.** Some PCI DSS work (card data security) cannot use the standard template. That is allowed. The team records why in an ADR and pays the extra running cost. If three teams leave for the same reason, the road needs a new option.
 
-> **Mini-challenge:** Gayatri has a question. "If teams can build what they like on the paved road, what stops them building two payment services again?" Which of the three tools catches that, and why can't the other two?
+> **Mini-challenge:** Divya has a question. "If teams can build what they like on the paved road, what stops them building two payment services again?" Which of the three tools catches that, and why can't the other two?
 
 <details><summary>Answer</summary>
 
@@ -264,9 +264,9 @@ Job titles in architecture are confusing. Two companies can use "solution archit
 | Role | Scope of decisions | Time horizon | Typical outputs | Success looks like | At NexaCorp |
 |---|---|---|---|---|---|
 | **Solution architect** | One product, programme or customer solution, from start to end | Weeks to a few quarters | Solution design, integration (connecting) design, non-functional requirements (speed, safety and so on), ADRs for that solution | The solution is delivered, meets its needs and follows the standards | One for each value stream (flow of value to customers), for example the person designing the new flow for partner-sold insurance |
-| **Technical / domain architect** | One technical area across many solutions: data, security, integration, cloud, front end | Quarters to a couple of years | Reference architectures (model designs), standards, patterns, technology choices for that area | Teams use the patterns again, and the area stays consistent | A data architect in Tanuja Rege's team, a security architect who reports to Jagdish Naidu |
+| **Technical / domain architect** | One technical area across many solutions: data, security, integration, cloud, front end | Quarters to a couple of years | Reference architectures (model designs), standards, patterns, technology choices for that area | Teams use the patterns again, and the area stays consistent | A data architect in Nisha's team, a security architect who reports to Sanjay |
 | **Enterprise architect** | Everything together: capabilities, applications, data and technology, compared with the business strategy | One to five years | Capability maps, principles, roadmaps, investment cases, the way decisions are made | The company spends on the right things, stops building things twice and can change direction cheaply | You |
-| **Staff / principal engineer** | Deep technical leadership, usually inside or across a few teams, while still writing code | Weeks to a couple of years | Important code, technical strategy for an area, design reviews, coaching, removing blocks | Hard problems get solved and the engineers around them improve | Saurabh Kohli is moving towards this. Some of your best "architects" will never have the title |
+| **Staff / principal engineer** | Deep technical leadership, usually inside or across a few teams, while still writing code | Weeks to a couple of years | Important code, technical strategy for an area, design reviews, coaching, removing blocks | Hard problems get solved and the engineers around them improve | Arjun is moving towards this. Some of your best "architects" will never have the title |
 
 The table hides a few things:
 
@@ -312,28 +312,28 @@ The partner team wants brokers to take a customer's first premium (insurance pay
 
 | Altitude | The question they own | Their answer, illustratively |
 |---|---|---|
-| Staff-track engineer, Saurabh | How should the embedded checkout call the payment service, and what happens if there is no answer in time? | An idempotency key (a code that stops double charging) on every charge, and a retry only when the status shows it is safe |
+| Staff-track engineer, Arjun | How should the embedded checkout call the payment service, and what happens if there is no answer in time? | An idempotency key (a code that stops double charging) on every charge, and a retry only when the status shows it is safe |
 | Solution architect for *Get covered* | How does the whole broker journey fit together, from start to end? | Quote, bind (start the cover), pay and issue the policy, with one sequence diagram and its non-functional requirements |
-| Security architect, under Jagdish | Does this make more systems follow card security rules (PCI DSS scope)? | No raw card numbers in the broker flow; use the tokenised card vault (safe store that gives back codes) |
+| Security architect, under Sanjay | Does this make more systems follow card security rules (PCI DSS scope)? | No raw card numbers in the broker flow; use the tokenised card vault (safe store that gives back codes) |
 | Enterprise architect, you | Should this be a third payment path, or a new channel on the one we are combining into? | A channel on the combined platform; a third path would undo the work of Chapter 2 |
 
-Each answer is useless without the others. Saurabh's retry logic can be perfect and still wrong, if the payment service it calls will soon be removed.
+Each answer is useless without the others. Arjun's retry logic can be perfect and still wrong, if the payment service it calls will soon be removed.
 
-> **Boundary check:** the table shows *kinds of decision*, not an organisation chart you must build. Below about 100 engineers, one person usually holds two or three of these roles. No role gives you influence automatically. An enterprise architect who cannot explain a decision in Kamini's language has the title but no effect.
+> **Boundary check:** the table shows *kinds of decision*, not an organisation chart you must build. Below about 100 engineers, one person usually holds two or three of these roles. No role gives you influence automatically. An enterprise architect who cannot explain a decision in Seema's language has the title but no effect.
 
 **Edge cases and exceptions:**
 
 - **Seller titles.** At cloud companies and consulting firms, "solution architect" often means a sales role that talks to customers. When you hire, read the CV for the decisions the person owned, not the title.
 - **One person, two roles.** NexaCorp has no integration architect yet, so you will cover integration yourself for a while. Say this clearly. Write down when it ends, or people will think the EA team "owns" integration for ever.
-- **A staff engineer knows more than you.** When you and Saurabh disagree on a deep technical point, he is usually right. Your job is to check the decision fits the whole company, not to win the argument.
+- **A staff engineer knows more than you.** When you and Arjun disagree on a deep technical point, he is usually right. Your job is to check the decision fits the whole company, not to win the argument.
 
 > **Watch out!** Do not create all four roles just because a method says so. At 260 engineers, NexaCorp needs one enterprise architect (you), two or three domain architects who already exist under other titles, and a few staff engineers. Tech leads with a little coaching can do several "solution architect" jobs. Hire more people only when a real decision is not being made.
 
-> **Mini-challenge:** Saurabh Kohli asks you directly, "So what's the difference between you and me? I design systems too." Answer in two sentences without sounding proud of your new title.
+> **Mini-challenge:** Arjun asks you directly, "So what's the difference between you and me? I design systems too." Answer in two sentences without sounding proud of your new title.
 
 <details><summary>Answer</summary>
 
-Something like: "You decide how the payout service should work, and you are better at that than I am. I decide whether we should have one payout service or three, who owns it, what it may depend on, and how that shows in Kamini's budget."
+Something like: "You decide how the payout service should work, and you are better at that than I am. I decide whether we should have one payout service or three, who owns it, what it may depend on, and how that shows in Seema's budget."
 
 It is the same skill at a different height. You improve a system. I improve the whole set of systems.
 
@@ -462,7 +462,7 @@ That is why an outside service that holds customer data is a review trigger. It 
 
 ### TOGAF, demystified
 
-Sooner or later someone asks, "Are we doing TOGAF?". At NexaCorp it is Kamini, who saw it in a consulting company's proposal. This is what you need to know, without the heavy process.
+Sooner or later someone asks, "Are we doing TOGAF?". At NexaCorp it is Seema, who saw it in a consulting company's proposal. This is what you need to know, without the heavy process.
 
 **In plain English:** TOGAF is a big book of methods for enterprise architecture. It does not belong to any one seller. Nobody uses all of it. Good architects take a few habits and shared words from it, and leave the rest.
 
@@ -604,7 +604,7 @@ A principle that nobody can disagree with cannot guide a decision.
 
 **The everyday analogy:** rules in a shared flat. "Be considerate" settles nothing. "Whoever cooks does not wash up" settles the argument before it starts. Someone could sensibly have chosen the opposite rule.
 
-**Worked example.** In month 3, Mohit's team suggests building its own notification (message sending) system. Without principles, that is a two-hour argument about Kafka. With principle P2, it takes ten minutes.
+**Worked example.** In month 3, Amit's team suggests building its own notification (message sending) system. Without principles, that is a two-hour argument about Kafka. With principle P2, it takes ten minutes.
 
 The capability map marks "notify customers" as commodity (a standard thing anyone can buy). So building needs an RFC that explains why NotifyHub cannot do the job. The team can still win, but now they argue about the business, not about personal taste. [Chapter 4](#ea-build-buy) follows this to the end.
 
@@ -681,7 +681,7 @@ This is the judgement for a modern, agile, cloud-first company of NexaCorp's siz
 
 > **Boundary check:** this judgement is for an agile, cloud-first company of about 260 engineers that builds most of its own software. In a different situation, it changes. A government department that buys from outside suppliers may rightly keep formal Architecture Contracts. The contract *is* its only power over another company's delivery team.
 
-> **Mini-challenge:** The consulting proposal that Kamini saw offers "a 12-week TOGAF baseline of the full current-state estate" (a description of all current systems) before any change. What do you tell her?
+> **Mini-challenge:** The consulting proposal that Seema saw offers "a 12-week TOGAF baseline of the full current-state estate" (a description of all current systems) before any change. What do you tell her?
 
 <details><summary>Answer</summary>
 
@@ -726,7 +726,7 @@ The team sizes are simple guides, not laws. What really decides is **how many se
 Your NexaCorp federated model looks like this:
 
 - **Core EA team** (you, plus two later): principles, capability map, company-wide roadmap, the way decisions are made, the review triggers.
-- **Domain architects**, who keep their current managers: a security architect under Jagdish, a data architect under Tanuja Rege (Head of Data), a cloud architect under Ankita.
+- **Domain architects**, who keep their current managers: a security architect under Sanjay, a data architect under Nisha (Head of Data), a cloud architect under Ritu.
 - **Solution architects or senior tech leads** for each value stream: one for *Get covered*, one for *Get paid*, one for *Make a claim*.
 - **Staff engineers** across the teams, who join the monthly architecture community group.
 
@@ -736,7 +736,7 @@ Your NexaCorp federated model looks like this:
 
 **Edge cases and exceptions:**
 
-- **Two bosses.** The security architect reports to Jagdish but serves the teams. Sometimes a team's deadline and Jagdish's priority clash. The charter must say who decides. Otherwise the architect decides, quietly and differently each time.
+- **Two bosses.** The security architect reports to Sanjay but serves the teams. Sometimes a team's deadline and Sanjay's priority clash. The charter must say who decides. Otherwise the architect decides, quietly and differently each time.
 - **A bought company arrives with its own architects.** NexaCorp bought three companies in four years. Give each one a division lead inside the federation for a fixed period. Then move them into the domains.
 
 > **Mini-challenge:** NexaCorp buys a lending start-up with 60 engineers, one product and its own platform team. Which model fits *that unit* in its first year? What one thing do you require from day one?
@@ -751,7 +751,7 @@ The one thing you require is the guardrails. Its subscriptions go under NexaCorp
 
 ### Measuring EA value
 
-In week 3, Kamini Sarin asks you in a corridor: "What is the return on an EA team?" Suppose you cannot answer. Then your team will be cut in the next bad year, and it will deserve it.
+In week 3, Seema asks you in a corridor: "What is the return on an EA team?" Suppose you cannot answer. Then your team will be cut in the next bad year, and it will deserve it.
 
 **In plain English:** EA is worth its cost only if teams get good answers faster and the company stops wasting money. So measure those results, not how busy the architects look.
 
@@ -772,7 +772,7 @@ Three notes on this table.
 
 **First, decision lead time is the main number.** It proves you are not the ivory tower. It also directly affects DORA's change lead time (from commit to production). If a team waits nine weeks for a database decision, that change takes at least nine weeks.
 
-**Second, "duplicate spend avoided" must be agreed with Finance.** Engineers love to claim savings. CFOs often ignore those claims. Make Kamini's team own the number with you, use their method, and count it only when the old system is really switched off.
+**Second, "duplicate spend avoided" must be agreed with Finance.** Engineers love to claim savings. CFOs often ignore those claims. Make Seema's team own the number with you, use their method, and count it only when the old system is really switched off.
 
 **Third, do not claim too much.** DORA metrics improve for many reasons. Use them to check health, not to show off.
 
@@ -879,7 +879,7 @@ Not every company needs an enterprise architect. These signs tell you it is time
 | Failure mode | How it starts | How you spot it | The fix |
 |---|---|---|---|
 | **The ivory tower** | EA writes the target design alone and expects teams to follow | Long documents that nobody reads, more shadow IT | Design together with teams. Measure decision lead time. Deliver paved roads. |
-| **The review bottleneck** | Everything needs approval "just to be safe" | A queue of weeks. Gayatri's "architecture bottleneck" comments. | A short list of triggers, office hours, ADRs owned by teams. |
+| **The review bottleneck** | Everything needs approval "just to be safe" | A queue of weeks. Divya's "architecture bottleneck" comments. | A short list of triggers, office hours, ADRs owned by teams. |
 | **Framework theatre** (for show) | TOGAF, or any method, is used in full | Documents that exist for the method, not for a decision | Keep, change or drop. Every document must help a decision. |
 | **The architecture astronaut** | Designs get more general and further from code | Diagrams with no owners, costs or dates | Every architect writes code, pairs or follows an on-call shift at least monthly. |
 | **The absent architect** | Too much correction: "teams decide everything" | Duplicates and sprawl return, nobody sees the whole | Keep the three core decisions central. Keep the capability map up to date. |
@@ -1043,7 +1043,7 @@ One page. If it does not fit on one page, it is not a charter.
 ```markdown
 # NexaCorp Enterprise Architecture charter
 
-**Version:** 1.0 · **Sponsor:** Sushant Grover, CTO · **Owner:** Principal / Enterprise Architect · **Review:** every 6 months
+**Version:** 1.0 · **Sponsor:** Vikram, CTO · **Owner:** Principal / Enterprise Architect · **Review:** every 6 months
 
 ## Purpose
 Help NexaCorp's 22 teams make technology decisions that add up: faster, safer and cheaper,
@@ -1095,7 +1095,7 @@ These are your first 90 days. Publish the plan on the wiki so everyone can check
 - [ ] Baseline decision lead time from the last 20 requests.
 - [ ] Close the old ARB queue: decide, delegate or decline all 18 requests within 3 weeks.
 - [ ] Publish the six review triggers and start office hours.
-- [ ] With Ankita, bring the 7 shadow subscriptions under the landing zone management groups.
+- [ ] With Ritu, bring the 7 shadow subscriptions under the landing zone management groups.
 - [ ] Draft the 8 principles with 3 staff engineers; share for comment.
 
 ## Days 31–60 · Make the map and the first road
@@ -1106,7 +1106,7 @@ These are your first 90 days. Publish the plan on the wiki so everyone can check
 - [ ] ADR template and repository live; first 10 ADRs written with teams.
 
 ## Days 61–90 · Show value in business language
-- [ ] Present the payments duplication and options to Anirudh and Kamini on one page.
+- [ ] Present the payments duplication and options to Rajesh and Seema on one page.
 - [ ] Switch tagging policy from audit to deny for new resources.
 - [ ] Publish the EA charter v1.0 and the first quarterly metrics.
 - [ ] Agree the method for "duplicate spend avoided" with Finance.
@@ -1133,9 +1133,9 @@ You do not need one "EA product". You need a few tools, linked together, that ea
 |---|---|---|---|
 | How an organisation adopts cloud | **Cloud Adoption Framework (CAF)** | Guidance for strategy, plan, ready, adopt, govern, manage | Microsoft's guide for the organisation side of cloud. Its method names have changed over time, so check the current docs. |
 | What "good" looks like for one application | **Azure Well-Architected Framework (WAF)** | Five pillars: reliability, security, cost optimization, operational excellence, performance efficiency | Teams can use the assessments to check themselves. Do not use them as an EA gate. |
-| The base for guardrails and paved roads | **Azure Landing Zones** with **management groups** | Platform and application landing zones in levels of management groups | Ankita's Platform team owns it. Accelerators (ready-made code) exist in Bicep and Terraform, with Azure Verified Modules; check the current names. |
+| The base for guardrails and paved roads | **Azure Landing Zones** with **management groups** | Platform and application landing zones in levels of management groups | Ritu's Platform team owns it. Accelerators (ready-made code) exist in Bicep and Terraform, with Azure Verified Modules; check the current names. |
 | Automatic rules | **Azure Policy** | Rules and groups of rules with effects such as audit, deny, modify, deployIfNotExists and append; exemptions | The implications of the principles become policy. Chapter 7 explains in detail. |
-| State of security | **Microsoft Defender for Cloud** | Secure score, recommendations, the regulatory compliance dashboard | Gives Jagdish one view of all subscriptions, including the hidden ones once they are managed. |
+| State of security | **Microsoft Defender for Cloud** | Secure score, recommendations, the regulatory compliance dashboard | Gives Sanjay one view of all subscriptions, including the hidden ones once they are managed. |
 | Identity | **Microsoft Entra** | Who people and programs are; groups that match teams | Team groups in Entra become the "owner" in tags and in Azure RBAC (access rights by role). |
 | Data ownership | **Microsoft Purview** | Data map, catalogue, classification, sensitivity labels | Principle P5 is applied here. Check current product names. Chapter 8 covers it. |
 | Seeing costs | **Azure Cost Management** and the **FinOps toolkit** | Spending by tag, budgets, alerts, exports, FinOps hubs | Principle P6 is applied here. Chapter 6 covers it. |
@@ -1170,7 +1170,7 @@ flowchart LR
     DFC --> BRD
 ```
 
-The left side is what you *want*. The middle makes it *true* without anyone needing to remember. The right side is how you *prove* it to Kamini and Jagdish, and how the remaining problems become work items.
+The left side is what you *want*. The middle makes it *true* without anyone needing to remember. The right side is how you *prove* it to Seema and Sanjay, and how the remaining problems become work items.
 
 **A first guardrail, in practice.** Before any clever work, NexaCorp applies a small group of policies at the top management group. It starts in **audit** mode (report only), so nothing breaks:
 
@@ -1186,7 +1186,7 @@ The exact names of built-in definitions change. Look them up in the Azure Policy
 
 > **Boundary check:** a deny effect blocks create and update requests. It does not change what already exists. Existing resources only show as non-compliant (breaking a rule) until someone fixes them. Modify effects reach existing resources only through a remediation (repair) task. Policy also reaches only subscriptions inside your management groups, which is why the hidden subscriptions come in first.
 
-> **Mini-challenge:** Ankita changes "storage accounts must not allow public access" to deny. Is the hidden account from the war story below now safe?
+> **Mini-challenge:** Ritu changes "storage accounts must not allow public access" to deny. Is the hidden account from the war story below now safe?
 
 <details><summary>Answer</summary>
 

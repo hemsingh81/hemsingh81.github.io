@@ -78,7 +78,7 @@ This is your first week as the new principal engineer. Read it as a story. Each 
 
 ### Tuesday 1 December, 09:00: the badge and the inventory
 
-You meet Shirish Kamble, the CTO, in reception. He has a laptop for you and a short message. "Peak starts on the fifteenth. I don't want heroes in peak week. By Friday, I want a list of what could hurt us and what we will do about it."
+You meet Vikram, the CTO, in reception. He has a laptop for you and a short message. "Peak starts on the fifteenth. I don't want heroes in peak week. By Friday, I want a list of what could hurt us and what we will do about it."
 
 ParcelPath runs about **40 .NET services**. Retailers use it in three ways:
 
@@ -88,19 +88,19 @@ ParcelPath runs about **40 .NET services**. Retailers use it in three ways:
 
 In December, all three get busy at the same time. At the highest point of last year's peak, the platform answered **9 million tracking lookups an hour** (illustrative). That is about 2,500 a second.
 
-By 10:30 you have read access to the Azure DevOps organisation. You also have a spreadsheet of every service, kept by Tushar Jadhav, the platform lead. One column worries you. Eleven services still target **.NET 8**.
+By 10:30 you have read access to the Azure DevOps organisation. You also have a spreadsheet of every service, kept by Manoj, the platform lead. One column worries you. Eleven services still target **.NET 8**.
 
 .NET 8 support ended on 10 November 2026, three weeks ago. .NET 9 support ended on the same day. They get no more security fixes. The label-printing Azure Functions app is one of the eleven.
 
 It also still uses the in-process model (your code runs inside the Functions host). Support for that model also ended on 10 November 2026.
 
-You write "11 on .NET 8" at the top of Shirish's list. It is the first of many items that week.
+You write "11 on .NET 8" at the top of Vikram's list. It is the first of many items that week.
 
 ### 10:40: a feature for peak
 
-Devika Menon is the product manager for retailer integrations. She promised retailers a new feature for peak. The tracking page will show a **delivery window**, such as "Arriving between 10:00 and 12:00". The time comes from the carrier's (delivery company's) own estimate.
+Divya is the product manager for retailer integrations. She promised retailers a new feature for peak. The tracking page will show a **delivery window**, such as "Arriving between 10:00 and 12:00". The time comes from the carrier's (delivery company's) own estimate.
 
-Prachi Naik, a developer in her first year, built it. A mapper (code that builds the response) creates the tracking response. The mapper has always been synchronous.
+Neha, a developer in her first year, built it. A mapper (code that builds the response) creates the tracking response. The mapper has always been synchronous.
 
 So she added the new data as a synchronous method in the shared `ParcelPath.Common` library. Inside that method, the carrier client and the cache client are both async. This is the shape of the code that went live:
 
@@ -121,7 +121,7 @@ A senior engineer reviewed and approved it. Thirty-one unit tests passed. In tho
 
 So `.GetAwaiter().GetResult()` never had to wait. The pipeline had no load test and no approval gate for Azure Container Apps. At 10:40 a new revision (version) of `tracking-api` received 100% of traffic.
 
-For an hour, nothing happened. There was little traffic in the morning. The delivery window looked great, and Devika sent a screenshot to three retailers.
+For an hour, nothing happened. There was little traffic in the morning. The delivery window looked great, and Divya sent a screenshot to three retailers.
 
 ### 12:10: 14 seconds, and an 18% CPU graph
 
@@ -158,7 +158,7 @@ Azure Container Apps does what it is set up to do. Each replica now has more req
 
 This does not help at all. Each new replica downloads a **900 MB image**. It then takes about **40 seconds** to start, while it gets its credentials and loads its settings. Then it starves like the others.
 
-At 12:14 Devika's phone rings. A large fashion retailer's tracking page only shows loading spinners. Its customers tap push notifications and see nothing. By 12:20, four more retailers have called.
+At 12:14 Divya's phone rings. A large fashion retailer's tracking page only shows loading spinners. Its customers tap push notifications and see nothing. By 12:20, four more retailers have called.
 
 ```mermaid
 timeline
@@ -167,16 +167,16 @@ timeline
   11.55 : Lunch traffic rises : p99 passes 2 seconds
   12.10 : p99 reaches 14 seconds : CPU 18 percent
   12.12 : Container Apps scales 12 to 30 replicas : new replicas starve too
-  12.14 : First retailer calls Devika
-  12.20 : Sumedha opens dotnet-counters on one replica
+  12.14 : First retailer calls Divya
+  12.20 : Kavita opens dotnet-counters on one replica
   12.27 : Thread-pool queue in the thousands : the cause is named
-  12.31 : Tushar moves traffic to the previous revision
+  12.31 : Manoj moves traffic to the previous revision
   12.38 : p99 back under 300 ms
 ```
 
 ### 12:20: the queue nobody was graphing
 
-Sumedha Bhosle is on call. She is the staff engineer who owns the tracking API. She does not start with the dashboards, because everything on them is green except latency (response time). She opens a console on one replica and runs `dotnet-counters` (a live .NET metrics tool).
+Kavita is on call. She is the staff engineer who owns the tracking API. She does not start with the dashboards, because everything on them is green except latency (response time). She opens a console on one replica and runs `dotnet-counters` (a live .NET metrics tool).
 
 Two numbers explain the problem:
 
@@ -185,7 +185,7 @@ Two numbers explain the problem:
 
 CPU is low. Memory is normal. Azure SQL Database is hardly busy, and Azure Cache for Redis answers in under a millisecond.
 
-"It's starving," she says on the call. "Something on the request path is blocking on async." The deployment history shows only one change since the morning. At 12:31 Tushar turns the previous revision back on and moves all traffic to it. By 12:38 the p99 is back under 300 ms.
+"It's starving," she says on the call. "Something on the request path is blocking on async." The deployment history shows only one change since the morning. At 12:31 Manoj turns the previous revision back on and moves all traffic to it. By 12:38 the p99 is back under 300 ms.
 
 The service was over its SLO for about 43 minutes in total. This was the worst possible time of the year for it.
 
@@ -193,9 +193,9 @@ The service was over its SLO for about 43 minutes in total. This was the worst p
 
 > 🔗 **Deep dive:** The Solution Architect encyclopedia explains how to take a dump (a memory snapshot) of a hung .NET process and read it. See [Q401 · Sync-over-async starves the checkout thread pool](#sa-m09/h-q401-sync-over-async-starves-the-checkout-thread-pool) and [Q977 · dumpasync and the 100-second reservations hang](#sa-m20/h-q977-dumpasync-and-the-100-second-reservations-hang).
 
-### Tuesday afternoon: Prachi
+### Tuesday afternoon: Neha
 
-Prachi comes to you at 15:00. She has read the incident channel three times. She has written a draft apology to the retailer team. She also asks if she should leave the peak on-call list.
+Neha comes to you at 15:00. She has read the incident channel three times. She has written a draft apology to the retailer team. She also asks if she should leave the peak on-call list.
 
 You ask her three questions.
 
@@ -205,16 +205,16 @@ You ask her three questions.
 
 "Then the system released it," you tell her. "You wrote a sensible line inside a synchronous method that you did not design. A reviewer agreed with you. The tests could not see it, because mocks never make you wait. The pipeline sent it to every user at once, with no canary (a small first group of users). We are going to fix the system. Don't send the apology. Help me make it impossible for this to happen again."
 
-She does. By January, Prachi owns the analyzer rules that show a build warning for blocking calls in every ParcelPath repository. She also wrote the first load-test gate on the tracking API's pipeline.
+She does. By January, Neha owns the analyzer rules that show a build warning for blocking calls in every ParcelPath repository. She also wrote the first load-test gate on the tracking API's pipeline.
 
-> **Watch out!** Do not end an incident review with a person's name. End it with a control (a check that stops the mistake). Without it, the same incident happens next month to another person. Prachi is in this track because she made the change. She is never shown as the cause.
+> **Watch out!** Do not end an incident review with a person's name. End it with a control (a check that stops the mistake). Without it, the same incident happens next month to another person. Neha is in this track because she made the change. She is never shown as the cause.
 
 ### Wednesday: three more surprises
 
 Wednesday does not wait for you to finish with Tuesday.
 
-- **10:05, a retailer sees another retailer's branding.** For a few minutes, one retailer's tracking page shows another retailer's logo and return address. Harshad Vyas, the security engineer, treats it as a data incident. The cause is a lifetime bug: a singleton cache (one shared copy) in `retailer-config-api` kept hold of a scoped `DbContext` (a per-request database object). See [Chapter 3](#net-aspnetcore).
-- **11:30, 120 queries for one page.** Sumedha profiles (measures) one tracking-page request and counts **120 SQL queries**. There is one for the parcel, one for each scan event, and one for each event's depot. Another endpoint loads five collections with `Include`. It returns 40,000 rows to build a 30-line response. See [Chapter 4](#net-efcore).
+- **10:05, a retailer sees another retailer's branding.** For a few minutes, one retailer's tracking page shows another retailer's logo and return address. Sanjay, the security engineer, treats it as a data incident. The cause is a lifetime bug: a singleton cache (one shared copy) in `retailer-config-api` kept hold of a scoped `DbContext` (a per-request database object). See [Chapter 3](#net-aspnetcore).
+- **11:30, 120 queries for one page.** Kavita profiles (measures) one tracking-page request and counts **120 SQL queries**. There is one for the parcel, one for each scan event, and one for each event's depot. Another endpoint loads five collections with `Include`. It returns 40,000 rows to build a 30-line response. See [Chapter 4](#net-efcore).
 - **16:40, the emergency fix that nobody approved.** The fix for the morning's branding leak reaches production through an old **classic release pipeline**. That pipeline still has rights to production and no approval step. It works, and that is the scary part. See [Chapter 9](#net-azure-devops).
 
 ### Thursday: three days to run it locally
@@ -229,21 +229,21 @@ On Thursday afternoon, you run `tracking-api` and its six dependencies on your l
 
 Every new hire before you lost the same three days. See [Chapter 8](#net-aspire).
 
-At the same time, Tushar ran a practice scale-out for peak. It took over four minutes to start 20 extra replicas of `tracking-api`. The images are built on the SDK image (with build tools), not the smaller runtime image.
+At the same time, Manoj ran a practice scale-out for peak. It took over four minutes to start 20 extra replicas of `tracking-api`. The images are built on the SDK image (with build tools), not the smaller runtime image.
 
 In production, the app tries a chain of credentials before it reaches its managed identity. It first finds an old service principal (an app login) in its environment variables. It spends about 40 seconds on credential and configuration calls before it can answer a request. See [Chapter 6](#net-azure-sdk-identity) and [Chapter 7](#net-hosting-aot).
 
-### Friday 4 December, 09:00: Shirish's list
+### Friday 4 December, 09:00: Vikram's list
 
-Shirish books a room for Friday morning. He invites you, Sumedha, Tushar, Harshad, Devika and Yatin Shirodkar, the test and quality lead.
+Vikram books a room for Friday morning. He invites you, Kavita, Manoj, Sanjay, Divya and Deepak, the test and quality lead.
 
-Devika starts. "Retailers loved the delivery window for the hour it was live. Two of them use it in their peak marketing. I need it back before the fifteenth."
+Divya starts. "Retailers loved the delivery window for the hour it was live. Two of them use it in their peak marketing. I need it back before the fifteenth."
 
-Sumedha shakes her head. "Not on the tracking API, and not before peak. We almost lost lunch time on Tuesday. I want a change freeze (no new changes) from Monday."
+Kavita shakes her head. "Not on the tracking API, and not before peak. We almost lost lunch time on Tuesday. I want a change freeze (no new changes) from Monday."
 
-Yatin has a number too. "Every service shows green. `booking-api` alone has 2,000 unit tests. On Tuesday, the tracking path passed all of its tests. They will all pass next time too. I no longer know what a green build means."
+Deepak has a number too. "Every service shows green. `booking-api` alone has 2,000 unit tests. On Tuesday, the tracking path passed all of its tests. They will all pass next time too. I no longer know what a green build means."
 
-Shirish lets them talk, then turns to you. "Peak is in eleven days. What is on the list, and in what order?"
+Vikram lets them talk, then turns to you. "Peak is in eleven days. What is on the list, and in what order?"
 
 You write your week on the whiteboard, with six lines under it.
 
@@ -254,17 +254,17 @@ You write your week on the whiteboard, with six lines under it.
 > 5. **Tests that run the real thing.** The busiest paths get integration tests against real SQL and Redis in containers. A load test must also pass before production.
 > 6. **Small images, fast starts.** Runtime images, not SDK images, and a measured time limit for start-up for each service.
 
-"And the delivery window?" Devika asks.
+"And the delivery window?" Divya asks.
 
-"It goes live," you say. "It will be an async call with a timeout, behind a feature flag (an on/off switch), and cached. A load test on Wednesday the ninth must prove it at twice peak traffic. If the test fails, it waits until January. Sumedha decides from the evidence, not from who argues louder."
+"It goes live," you say. "It will be an async call with a timeout, behind a feature flag (an on/off switch), and cached. A load test on Wednesday the ninth must prove it at twice peak traffic. If the test fails, it waits until January. Kavita decides from the evidence, not from who argues louder."
 
-Sumedha nods. Devika nods more slowly. Shirish writes "the ninth" on his own notepad.
+Kavita nods. Divya nods more slowly. Vikram writes "the ninth" on his own notepad.
 
-Then Tushar raises his hand. "One more for the list: the scale-out practice. If Tuesday had happened at peak, we would have needed fifty replicas. We could not have started them fast enough."
+Then Manoj raises his hand. "One more for the list: the scale-out practice. If Tuesday had happened at peak, we would have needed fifty replicas. We could not have started them fast enough."
 
 You add a seventh line, smaller, in the corner: **peak capacity depends on start-up time as much as on the number of replicas.**
 
-Yatin then sorted the week's incidents and findings by where each one could have been caught:
+Deepak then sorted the week's incidents and findings by where each one could have been caught:
 
 ```mermaid
 pie showData
@@ -301,11 +301,11 @@ It is ten years old. It started as a monolith (one big application) and is now a
 | **Scan ingestion** | `scan-ingest-worker`. It reads carrier scan events from Service Bus and writes to Azure SQL Database | Throughput and batching. Async and EF Core meet here |
 | **Carrier integration** | `carrier-gateway`. It calls about a dozen carrier APIs for estimates, bookings and labels | Every lesson on outgoing HTTP: timeouts, retries, sockets, caching |
 | **Delivery booking** | `booking-api`, where shoppers choose or change a delivery time slot | Concurrency tokens, idempotency (safe to repeat) and the one path with heavy writes |
-| **Retailer integrations** | `retailer-config-api`, `webhook-dispatcher` and the retailer portal | Devika's area. Each retailer's data must never leak |
+| **Retailer integrations** | `retailer-config-api`, `webhook-dispatcher` and the retailer portal | Divya's area. Each retailer's data must never leak |
 | **Labels** | `label-print`, an Azure Functions app on the in-process model | No support since 10 November 2026. Must move to the isolated worker model |
 | **Legacy** | Two older ASP.NET Core APIs on Azure App Service, both on .NET 8 | Used to compare hosting. The hardest upgrades |
 | **Data** | Azure SQL Database, Service Bus, and Azure Cache for Redis, which is moving to Azure Managed Redis | Every place where a request can wait |
-| **Delivery** | Azure DevOps for code, work boards and pipelines. A mix of YAML pipelines and classic releases | Tushar's area, and Wednesday's unapproved fix |
+| **Delivery** | Azure DevOps for code, work boards and pipelines. A mix of YAML pipelines and classic releases | Manoj's area, and Wednesday's unapproved fix |
 
 These are ParcelPath's numbers. All are illustrative unless the table says so:
 
@@ -326,7 +326,7 @@ These are ParcelPath's numbers. All are illustrative unless the table says so:
 |---|---|
 | 10 November 2026 | Support ends for .NET 8 and .NET 9. Support for the Azure Functions in-process model ends the same day. .NET 11 is released, as an STS version |
 | 1 December 2026 | You start. The tracking API stalls at lunchtime |
-| 4 December 2026 | Shirish's list |
+| 4 December 2026 | Vikram's list |
 | 9 December 2026 | The load test for the delivery window, and the decision: go or no-go |
 | 15 December 2026 | Peak week begins |
 | 14 November 2028 | End of support for .NET 10 (LTS) and, as it happens, .NET 11 (STS) |
@@ -363,13 +363,13 @@ Each person has one fixed role on every page of this track.
 
 | Who | Role | Where they shine | What they care about |
 |---|---|---|---|
-| **Shirish Kamble** | CTO, who hired you | Asks for the list. Signs the upgrade plan ([Ch 1](#net-modern-dotnet)) and the policy of one way to production ([Ch 9](#net-azure-devops)) | A calm peak, and decisions he can explain to the board |
-| **Sumedha Bhosle** | Staff engineer, owns the tracking API and its speed | Finds the starvation on day one ([Ch 2](#net-async-memory)). Finds the 120 queries ([Ch 4](#net-efcore)). Runs the carrier slowdown ([Ch 5](#net-http-resilience)) | A p99 under 300 ms at 2,500 lookups a second, and evidence before opinions |
-| **Tushar Jadhav** | Platform lead, owns Azure DevOps, the pipelines and the Container Apps environments | Rolls back on day one. Makes the images smaller ([Ch 7](#net-hosting-aot)). Removes classic releases ([Ch 9](#net-azure-devops)). Builds the Aspire app host with you ([Ch 8](#net-aspire)) | One way to production that nobody can skip, and replicas that start in seconds |
-| **Prachi Naik** | Developer in her first year | Wrote the delivery-window change. Later owns the async analyzers ([Ch 2](#net-async-memory)) and the first load-test gate ([Ch 10](#net-testing)) | Never again releasing something that the tools could have warned her about |
-| **Harshad Vyas** | Security engineer | Leads the retailer data incident ([Ch 3](#net-aspnetcore)). Removes the old service principal ([Ch 6](#net-azure-sdk-identity)). Moves pipelines to workload identity federation (sign-in with short-lived tokens) ([Ch 9](#net-azure-devops)) | No secrets anywhere, and no data moving between retailers |
-| **Devika Menon** | Product manager for retailer integrations | The delivery window. The retailer who saw another's logo. The carrier estimates that retailers depend on ([Ch 5](#net-http-resilience)) | Retailers who trust ParcelPath enough to put it on their own pages |
-| **Yatin Shirodkar** | Test and quality lead | The 2,000 unit tests with mocks that all passed ([Ch 10](#net-testing)). The quality gates in the pipeline ([Ch 9](#net-azure-devops)) | A green build that means something |
+| **Vikram** | CTO, who hired you | Asks for the list. Signs the upgrade plan ([Ch 1](#net-modern-dotnet)) and the policy of one way to production ([Ch 9](#net-azure-devops)) | A calm peak, and decisions he can explain to the board |
+| **Kavita** | Staff engineer, owns the tracking API and its speed | Finds the starvation on day one ([Ch 2](#net-async-memory)). Finds the 120 queries ([Ch 4](#net-efcore)). Runs the carrier slowdown ([Ch 5](#net-http-resilience)) | A p99 under 300 ms at 2,500 lookups a second, and evidence before opinions |
+| **Manoj** | Platform lead, owns Azure DevOps, the pipelines and the Container Apps environments | Rolls back on day one. Makes the images smaller ([Ch 7](#net-hosting-aot)). Removes classic releases ([Ch 9](#net-azure-devops)). Builds the Aspire app host with you ([Ch 8](#net-aspire)) | One way to production that nobody can skip, and replicas that start in seconds |
+| **Neha** | Developer in her first year | Wrote the delivery-window change. Later owns the async analyzers ([Ch 2](#net-async-memory)) and the first load-test gate ([Ch 10](#net-testing)) | Never again releasing something that the tools could have warned her about |
+| **Sanjay** | Security engineer | Leads the retailer data incident ([Ch 3](#net-aspnetcore)). Removes the old service principal ([Ch 6](#net-azure-sdk-identity)). Moves pipelines to workload identity federation (sign-in with short-lived tokens) ([Ch 9](#net-azure-devops)) | No secrets anywhere, and no data moving between retailers |
+| **Divya** | Product manager for retailer integrations | The delivery window. The retailer who saw another's logo. The carrier estimates that retailers depend on ([Ch 5](#net-http-resilience)) | Retailers who trust ParcelPath enough to put it on their own pages |
+| **Deepak** | Test and quality lead | The 2,000 unit tests with mocks that all passed ([Ch 10](#net-testing)). The quality gates in the pipeline ([Ch 9](#net-azure-devops)) | A green build that means something |
 | **You** | ParcelPath's new principal engineer | Every chapter | Systems where the right way is also the easy way |
 
 These are the people outside ParcelPath, described by role:
@@ -379,7 +379,7 @@ These are the people outside ParcelPath, described by role:
 | **A large fashion retailer's e-commerce lead** | The first caller on day one. Later, the first retailer to test the delivery window at twice peak |
 | **A national carrier's API team** | Their estimate API gets slow under its own peak load. This starts ParcelPath's retry storm (many repeated calls) ([Ch 5](#net-http-resilience)) |
 | **The next new hire** | Joins in January, and runs the whole system on their own machine in under an hour ([Ch 8](#net-aspire)) |
-| **An external load-testing partner** | Helps Yatin build the twice-peak test before the ninth |
+| **An external load-testing partner** | Helps Deepak build the twice-peak test before the ninth |
 
 ## The crisis map
 
@@ -409,14 +409,14 @@ timeline
   1 December : The tracking API stalls : 11 services on .NET 8
   2 December : A retailer sees another retailer's logo : 120 queries per page : The unapproved hotfix
   3 December : Three days to run it locally : 900 MB images and 40 second starts
-  4 December : Shirish's list
+  4 December : Vikram's list
   9 December : The delivery window's twice-peak load test
   Week 2 : 2,000 green mocked tests miss a regression
   15 December : Peak week begins : A carrier slowdown becomes a retry storm
   January : Upgrade waves to .NET 10 : Classic releases switched off
 ```
 
-On Friday afternoon, you and Sumedha put every finding on one chart. The two axes are your estimates: how much each one could hurt during peak, and how much work it needs to fix. Everything in the top-left quarter gets done before the fifteenth.
+On Friday afternoon, you and Kavita put every finding on one chart. The two axes are your estimates: how much each one could hurt during peak, and how much work it needs to fix. Everything in the top-left quarter gets done before the fifteenth.
 
 Everything on the right waits for January, unless a one-line change can reduce the risk.
 
@@ -872,7 +872,7 @@ mindmap
       Quality gates
 ```
 
-This is the plan, as Tushar tracked it on the team board:
+This is the plan, as Manoj tracked it on the team board:
 
 ```mermaid
 gantt
@@ -936,7 +936,7 @@ flowchart TB
 | 7 | Chapters 7 and 8 | Choose between App Service, Container Apps, Functions and AKS for three ParcelPath services. Say what Aspire is not |
 | 8 | Tier 2 bank | Three minutes per answer, trade-offs first |
 | 9 | Chapters 9 and 10 | Design the pipeline that would have stopped Wednesday's emergency fix. Design the test pyramid that would have caught Tuesday's change |
-| 10 | Tier 3 bank | One full case: forty services, two weeks to peak and eleven without support, explained as if to Shirish |
+| 10 | Tier 3 bank | One full case: forty services, two weeks to peak and eleven without support, explained as if to Vikram |
 
 > **Try this yourself:** Create a minimal API with one endpoint that calls `Task.Delay(200).GetAwaiter().GetResult()`. Run it in a container limited to two CPUs, and send it a few hundred requests at the same time. Watch the thread-pool queue length and thread count with `dotnet-counters monitor`. Then change the endpoint to `await Task.Delay(200)` and run the same load. This is day one at ParcelPath, on your laptop, in fifteen minutes.
 

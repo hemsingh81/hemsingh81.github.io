@@ -34,7 +34,7 @@ The questions cover:
 
 The story company is **ApexWealth & Trade**. It is a FinTech that runs a wallet and payments app in the US and India. Then it adds a robo-advisor (automatic investing service) with its own funds, then a trading platform.
 
-Every answer uses its systems and its mistakes. **Damodar Pai**, ApexWealth's Chief Risk Officer, asks the follow-up questions. He has attended enough incident reviews to know exactly where junior answers fail.
+Every answer uses its systems and its mistakes. **Prakash**, ApexWealth's Chief Risk Officer, asks the follow-up questions. He has attended enough incident reviews to know exactly where junior answers fail.
 
 > **Aha!** In finance interviews, the definition is worth one point and the **failure** is worth three. "Capture moves the money" scores little. This answer scores well: "Capture is a separate call from authorisation. If your retry is not idempotent (safe to repeat), you charge the customer twice. That is exactly what ApexWealth did in week 2."
 
@@ -95,7 +95,7 @@ quadrantChart
 
 Keep the [Finance glossary and cheat sheet](#fin-cheatsheet) open. For the story behind every answer, start with [the ApexWealth & Trade story](#fin-story).
 
-> **Try this yourself:** answer Damodar's follow-up questions before you read the full answer. If you can handle them, you know the topic. If you cannot, the full answer shows which mechanism you were missing.
+> **Try this yourself:** answer Prakash's follow-up questions before you read the full answer. If you can handle them, you know the topic. If you cannot, the full answer shows which mechanism you were missing.
 
 ---
 
@@ -184,7 +184,7 @@ When a balance was wrong, there was no second record to compare with. [Chapter 2
 - "We store the balance and update it."
 - Treating the customer's wallet as ApexWealth's asset.
 
-**Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "A customer gets a $30 refund for a top-up. Which accounts move?"*
+**Interviewer / Chief Risk Officer follow-up:** *Prakash asks: "A customer gets a $30 refund for a top-up. Which accounts move?"*
 
 **Answer:** The original $100 top-up was captured and settled, so the refund reverses part of it. ApexWealth debits the customer's wallet liability by $30 (it now owes the customer less). It credits a "card refunds payable" or settlement account by $30.
 
@@ -226,9 +226,9 @@ decimal b = 0.1m + 0.2m;
 Console.WriteLine(b == 0.3m);     // True
 ```
 
-**ApexWealth's $14,000.** In year 1, month 2, the CFO, Padmini Chitnis, found that the general ledger and the sum of customer balances differed by **$14,000**. Nobody had stolen anything. Customer balances were higher than the cash held for customers.
+**ApexWealth's $14,000.** In year 1, month 2, the CFO, Seema, found that the general ledger and the sum of customer balances differed by **$14,000**. Nobody had stolen anything. Customer balances were higher than the cash held for customers.
 
-Yogesh Nadkarni's wallet code used `double`, cut off fees and rounded at every step. There were **8,110,000** affected operations in months 1–2, and the small errors all went in the same direction:
+Amit's wallet code used `double`, cut off fees and rounded at every step. There were **8,110,000** affected operations in months 1–2, and the small errors all went in the same direction:
 
 | Source | Operations | Error per operation | Total |
 |---|---|---|---|
@@ -243,7 +243,7 @@ Three causes worked together:
 2. **Cutting off instead of rounding.** Cutting off always goes the same way, so the lost cents never cancel each other.
 3. **Rounding at every step.** Rounding each middle value, instead of once at the end, adds up the errors. Also, 2.3449999999 rounds to 2.34, while 2.345 rounds to 2.35 (half up) or 2.34 (half even). So the storage error decided the rounding.
 
-The code review and the type system let it pass, because nothing in the code said that money must be `decimal`. That is a failure of the team, not of Yogesh.
+The code review and the type system let it pass, because nothing in the code said that money must be `decimal`. That is a failure of the team, not of Amit.
 
 **The rules ApexWealth then adopted:**
 
@@ -279,7 +279,7 @@ public static decimal[] Allocate(decimal total, int parts)
 - "We'll use `float` for speed." (The speed difference does not matter compared with books that do not match.)
 - Not knowing which rounding method their language uses by default.
 
-**Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "Padmini says $14,000 is under 0.04% of the $38.6 million we hold for customers. Why not just write it off?"*
+**Interviewer / Chief Risk Officer follow-up:** *Prakash asks: "Seema says $14,000 is under 0.04% of the $38.6 million we hold for customers. Why not just write it off?"*
 
 **Answer:** Because it is not random noise. It is a steady error from three known bugs, all in the same direction, and it grows with volume. Until every balance is rebuilt, we cannot say which customers got too much credit and whether any got too little.
 
@@ -367,7 +367,7 @@ Check every incoming amount against it. A JPY amount with decimals is an error, 
 - A column named `amount` with no currency column next to it.
 - Converting to `double` "just for display".
 
-**Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "A partner sends us ₹10,00,000 as the string `1000000.005`. What does your API do?"*
+**Interviewer / Chief Risk Officer follow-up:** *Prakash asks: "A partner sends us ₹10,00,000 as the string `1000000.005`. What does your API do?"*
 
 **Answer:** It rejects it with a validation error. INR has two minor units, so half a paisa is not a valid amount for a payment instruction. Rounding it silently would mean ApexWealth accepted a different instruction from the one the partner sent.
 
@@ -470,7 +470,7 @@ stateDiagram-v2
 - Retrying a capture with a fresh request after a timeout.
 - Crediting the wallet on authorisation and never reversing it when the auth expires.
 
-**Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "The capture call times out. Did it succeed or not?"*
+**Interviewer / Chief Risk Officer follow-up:** *Prakash asks: "The capture call times out. Did it succeed or not?"*
 
 **Answer:** You do not know, and the design must accept that. Retry the **same** capture with the **same** idempotency key. If it already succeeded, the processor returns the first result.
 
@@ -552,13 +552,13 @@ flowchart LR
 - Treating UPI timeouts as failures and re-sending.
 - One availability policy for all rails.
 
-**Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "A new US customer tops up $2,000 by ACH and immediately tries to buy shares. Do we let them?"*
+**Interviewer / Chief Risk Officer follow-up:** *Prakash asks: "A new US customer tops up $2,000 by ACH and immediately tries to buy shares. Do we let them?"*
 
 **Answer:** Not the full $2,000 on day 1. The bank can still return the debit. This can be soon, for lack of funds, or much later, as unauthorised. Check the current Nacha rules (the ACH rules) for the exact times.
 
 ApexWealth gives new customers a small instant buying limit, for example $250 (illustrative), covered by its own risk budget. It releases the rest after the return window, or as the customer builds history. If shares are bought with money that is later returned, ApexWealth must sell them and take any loss.
 
-So the limit is a lending decision that Damodar's team owns.
+So the limit is a lending decision that Prakash's team owns.
 
 **Interviewer / Chief Risk Officer follow-up:** *"A UPI payment of ₹2,000 shows 'pending' for ten minutes. What does the customer see?"*
 
@@ -643,7 +643,7 @@ The current published EMV 3-D Secure version is **v2.3.1**; v2.4.0 is a draft. N
 - Allowing a brand-new account to withdraw a full top-up at once.
 - Not knowing who initiates a chargeback.
 
-**Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "Our dispute rate jumped from 0.2% to 0.9% this month. What do you look at first?"*
+**Interviewer / Chief Risk Officer follow-up:** *Prakash asks: "Our dispute rate jumped from 0.2% to 0.9% this month. What do you look at first?"*
 
 **Answer:** The reason codes and the group of customers. Suppose most are "fraud, not authorised" and come from new accounts and cards first seen in the last 30 days. Then it is a fraud ring.
 
@@ -692,7 +692,7 @@ flowchart LR
 
 **ApexWealth's crisis.** In week 2, card money arrived at the partner bank, but some top-ups never reached customer wallets. The capture had succeeded at the processor, but ApexWealth's service crashed before adding the wallet credit. Nobody compared the settlement file with the ledger. So for days the only warning was angry customers.
 
-**One day, worked through.** Venkatesh Gowda, the operations and reconciliation lead, now runs this every morning:
+**One day, worked through.** Pankaj, the operations and reconciliation lead, now runs this every morning:
 
 | Source | Count | Gross | Fees | Net |
 |---|---|---|---|---|
@@ -730,7 +730,7 @@ If tomorrow's file does not contain them, they become an **old** break and someo
 - Reconciling totals only, never transactions.
 - Breaks with no owner and no age.
 
-**Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "What metric would you put on my dashboard for reconciliation?"*
+**Interviewer / Chief Risk Officer follow-up:** *Prakash asks: "What metric would you put on my dashboard for reconciliation?"*
 
 **Answer:** Three numbers for each payment type. They are the **count and value of open breaks**, the **age of the oldest break**, and the **auto-match rate** (the share matched by software). Value shows the money at risk.
 
@@ -810,7 +810,7 @@ The SEBI (Mutual Funds) Regulations, 2026 replaced the 1996 rules from 1 April 2
 - Ignoring liabilities and fees built up.
 - Using whatever price was newest when the job ran.
 
-**Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "We published NAV $10.7598 but it should have been $10.7000. What now?"*
+**Interviewer / Chief Risk Officer follow-up:** *Prakash asks: "We published NAV $10.7598 but it should have been $10.7000. What now?"*
 
 **Answer:** First measure it: $0.0598 on $10.7000 is 0.56%. Most fund boards and regulators have an **error threshold policy**. Below the threshold, you correct from now on.
 
@@ -878,7 +878,7 @@ flowchart LR
 - "TWR is the return the customer got."
 - Not knowing that a cash movement splits the period.
 
-**Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "A customer complains the factsheet says +7.0% but they've made only $100 on $10,000. Who's right?"*
+**Interviewer / Chief Risk Officer follow-up:** *Prakash asks: "A customer complains the factsheet says +7.0% but they've made only $100 on $10,000. Who's right?"*
 
 **Answer:** Both are right. +7.0% is how the fund performed (TWR). This customer invested $10,000 at launch and took out $4,750 (500 units at $9.50) on day 60. So only 500 units, worth $5,350 on day 120, were in the fund for the good half.
 
@@ -954,7 +954,7 @@ Tier 3 covers this in detail with the LUMORA earnings jump: see [Tier 3](#fin-in
 - "Market orders are safe for retail because the price is shown on screen."
 - Not knowing the difference between a stop and a stop-limit.
 
-**Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "Should we let retail customers place market orders in pre-market sessions?"*
+**Interviewer / Chief Risk Officer follow-up:** *Prakash asks: "Should we let retail customers place market orders in pre-market sessions?"*
 
 **Answer:** I would turn them into limit orders with a collar, or block them. Pre-market and overnight sessions usually have few orders and wide spreads, so a market order can fill far from the last price.
 
@@ -1017,7 +1017,7 @@ FIX also defines other values, such as at-the-opening and at-the-close; check th
 - Treating GTC as lasting for ever.
 - No plan for open orders across corporate actions.
 
-**Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "We hold 40,000 customer GTC orders overnight. What can go wrong at the next open?"*
+**Interviewer / Chief Risk Officer follow-up:** *Prakash asks: "We hold 40,000 customer GTC orders overnight. What can go wrong at the next open?"*
 
 **Answer:** Three things. A corporate action may have taken effect overnight, so prices and quantities are wrong unless you adjust or cancel. Sending them all again at the open floods the gateway and hits the venue's rate limits, so you must send them at a controlled pace.
 
@@ -1097,7 +1097,7 @@ So ignoring the spread or sending to a worse price needs a good reason.
 - "The spread doesn't matter for small orders." (It matters at every size; it is just smaller.)
 - Not knowing what happens when the book is empty on one side.
 
-**Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "The book shows a bid but no asks at all. A customer sends a market buy. What happens?"*
+**Interviewer / Chief Risk Officer follow-up:** *Prakash asks: "The book shows a bid but no asks at all. A customer sends a market buy. What happens?"*
 
 **Answer:** With no sellers, there is nothing to trade with. A simple system would either hang or, worse, trade with the next ask that appears at any price. ApexWealth's rule is that a market order becomes a limit order with a collar based on a reference price.
 
@@ -1195,7 +1195,7 @@ With this model, a ticker change is one new row in `LISTING` with new `valid_fro
 - Using ISIN as the primary key "because it never changes".
 - Confusing LEI (an entity) with ISIN (a security).
 
-**Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "A data vendor sends prices keyed by ticker only. How do you load them safely?"*
+**Interviewer / Chief Risk Officer follow-up:** *Prakash asks: "A data vendor sends prices keyed by ticker only. How do you load them safely?"*
 
 **Answer:** Map the ticker to a listing through the `LISTING` table **as it was on the price date**, for the vendor's venue, never as it is today. If the match is unclear (two listings had that ticker on that date) or missing, put the price aside; do not guess.
 
@@ -1272,7 +1272,7 @@ The cash arrives on the pay date. That is why the NAV in Q8 had "dividends recei
 - Adjusting positions but not historical prices or cost basis.
 - Not knowing what the ex-date is.
 
-**Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "How would you have caught the NPKIND bug before customers saw +900%?"*
+**Interviewer / Chief Risk Officer follow-up:** *Prakash asks: "How would you have caught the NPKIND bug before customers saw +900%?"*
 
 **Answer:** A common-sense check on daily returns. Any one-day return of a position above a limit, for example ±40% (illustrative), for a large and often-traded stock is held for review, not published. A second check: when a corporate action is known for an instrument, confirm after the ex-date that quantity × price is about the same before and after.
 
@@ -1338,7 +1338,7 @@ In India, a sale also settles T+1, unless the stock and broker are on the option
 - "Everyone is on T+1 now." (The EU and UK aren't until October 2027.)
 - Letting customers withdraw unsettled sale proceeds.
 
-**Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "Why not just go to T+0 everywhere?"*
+**Interviewer / Chief Risk Officer follow-up:** *Prakash asks: "Why not just go to T+0 everywhere?"*
 
 **Answer:** Because T+0 means the cash and shares must be ready before the trade. That removes **netting**. Today the clearing house adds up millions of buys and sells, so only the differences move.
 
@@ -1399,7 +1399,7 @@ flowchart LR
 - about 18,000 card numbers had leaked into logs;
 - a **sanctions list update was never loaded**, because the loading job had been failing silently for 23 days.
 
-Sudha Kelkar, the head of compliance and MLRO (money laundering reporting officer), had to report the gaps and agree a plan to fix them. [Chapter 3](#fin-compliance) tells the whole story.
+Rekha, the head of compliance and MLRO (money laundering reporting officer), had to report the gaps and agree a plan to fix them. [Chapter 3](#fin-compliance) tells the whole story.
 
 **The engineering rules that came from it:**
 
@@ -1428,11 +1428,11 @@ Check the current rules for limits and deadlines.
 - "We do KYC once at signup."
 - Letting accounts transact while verification is "in progress".
 
-**Interviewer / Chief Risk Officer follow-up:** *Damodar asks: "We have 6,400 unreviewed AML alerts and one analyst. What do you do this week?"*
+**Interviewer / Chief Risk Officer follow-up:** *Prakash asks: "We have 6,400 unreviewed AML alerts and one analyst. What do you do this week?"*
 
 **Answer:** Sort by priority. Do not try to do everything alone.
 1. Sort by risk. Alerts about high-risk customers, large values, patterns close to sanctions and the most likely laundering patterns ("many people paying in", "money in and out quickly") go first.
-2. Look for **bad rules**. If one rule made 2,900 of the alerts and almost none became reports, it is set wrongly. Sudha can approve a documented change and a bulk review of those alerts.
+2. Look for **bad rules**. If one rule made 2,900 of the alerts and almost none became reports, it is set wrongly. Rekha can approve a documented change and a bulk review of those alerts.
 3. Add temporary trained staff with supervision. Tell the regulator or partner bank about the backlog and the plan, because hiding it is worse than having it.
 
 Then fix the cause: better rule settings, better data and a time-target dashboard.

@@ -31,7 +31,7 @@
         ] },
       { name: "Monday morning", draw: (d) => `${d.room("#e6ecef", "#c3ced4", { sky: "#cfe8f5" })}${d.person("ro", 112, 190, { style: "bob", hair: "#a7a4a0", cloth: "#3b6ea5", skin: "#b97a4b", glasses: true, s: 1.1 })}${d.who("chitralekha", 530, 252, 1.15)}${d.table(312)}${d.g("short", 180, 228, bill(d, 70))}${d.g("long", 180, 228, bill(d, 168), { c: "h" })}${d.laptop("lap", 466, 300, [-60, -20, 20, 60].map((x) => `<circle cx="${x}" cy="0" r="13" fill="#35c46a"/>`).join(""), { s: 0.8 })}${d.g("cmp", 0, 0, `<rect x="208" y="34" width="264" height="150" rx="16" fill="#1d3550"/>${d.bars("bb", 226, 62, 230, [["Normal", 11, "11,000", "#8fc1ff"], ["This one", 120, "120,000", "#ffd166"]], { c: "" })}`, { c: "h" })}`,
         lines: [
-          { say: "Rohini looks after the money. This morning, her bill reaches the floor.", gap: 0.4, do: (s) => { s.cam(260, 240, 1.08); s.hide("short"); s.show("long"); } },
+          { say: "Seema looks after the money. This morning, her bill reaches the floor.", gap: 0.4, do: (s) => { s.cam(260, 240, 1.08); s.hide("short"); s.show("long"); } },
           { by: "chitralekha", say: "But nobody called me! All weekend, every light was green.", gap: 0.4, do: (s) => { s.cam(420, 240, 1.1); } },
           { say: "A normal weekend costs eleven thousand.", cap: "A normal weekend costs 11,000.", gap: 0.4, do: (s) => { s.cam(); s.show("cmp"); } },
         ] },
@@ -41,13 +41,13 @@
           { say: "The company pays for every small piece of text. Like a taxi pays by distance.", gap: 0.4, do: (s) => { s.show("mm"); s.hide("d1"); s.show("d2"); } },
           { say: "Every question got its answer. So where did the money go?", gap: 0.8, do: (s) => { s.show("q"); } },
         ] },
-      { name: "Tanay thinks", draw: (d) => interview(d, `${toy(d, "toy", 440, 338)}${d.g("cal", 320, 84, `<rect x="-92" y="-52" width="184" height="104" rx="24" fill="#fff"/><rect x="-70" y="-32" width="66" height="62" rx="6" fill="#eef4fa" stroke="#3b6ea5" stroke-width="3"/><rect x="-70" y="-32" width="66" height="18" fill="#3b6ea5"/>${[0, 1, 2, 3, 4, 5].map((k) => `<rect x="${-60 + (k % 3) * 18}" y="${-6 + Math.floor(k / 3) * 17}" width="10" height="10" fill="#9fb3c4"/>`).join("")}<path d="M18 18C24 10 22 -24 44 -24C66 -24 64 10 70 18Z" fill="#f2bb3f"/><circle cx="44" cy="23" r="7" fill="#f2bb3f"/>`, { c: "h" })}${d.g("look", 318, 130, `<circle r="76" fill="#fff" stroke="#8a5a35" stroke-width="6"/><g transform="translate(0 26) scale(.4)">${cab()}</g>${d.text(0, -32, "Who? When?", { size: 18, w: 800 })}`, { c: "h" })}`),
+      { name: "Rohan thinks", draw: (d) => interview(d, `${toy(d, "toy", 440, 338)}${d.g("cal", 320, 84, `<rect x="-92" y="-52" width="184" height="104" rx="24" fill="#fff"/><rect x="-70" y="-32" width="66" height="62" rx="6" fill="#eef4fa" stroke="#3b6ea5" stroke-width="3"/><rect x="-70" y="-32" width="66" height="18" fill="#3b6ea5"/>${[0, 1, 2, 3, 4, 5].map((k) => `<rect x="${-60 + (k % 3) * 18}" y="${-6 + Math.floor(k / 3) * 17}" width="10" height="10" fill="#9fb3c4"/>`).join("")}<path d="M18 18C24 10 22 -24 44 -24C66 -24 64 10 70 18Z" fill="#f2bb3f"/><circle cx="44" cy="23" r="7" fill="#f2bb3f"/>`, { c: "h" })}${d.g("look", 318, 130, `<circle r="76" fill="#fff" stroke="#8a5a35" stroke-width="6"/><g transform="translate(0 26) scale(.4)">${cab()}</g>${d.text(0, -32, "Who? When?", { size: 18, w: 800 })}`, { c: "h" })}`),
         lines: [
           { by: "tanay", say: "I'd set an alarm for the budget of the month!", gap: 0.4, do: (s) => { s.cam(390, 210, 1.15); s.show("cal"); } },
           { by: "madhavi", say: "And when does it ring?", gap: 0.8, do: (s) => { s.hide("cal"); s.look("madhavi", 1.3); } },
           { by: "tanay", say: "When the money is gone. So first I ask: who was in the taxi, and when?", gap: 0.8, do: (s) => { s.cam(390, 230, 1.15); s.show("look"); } },
         ] },
-      { name: "You decide", draw: (d) => d.stopwatch(8, 0, "8:00 on Monday, and Rohini waits for an answer"),
+      { name: "You decide", draw: (d) => d.stopwatch(8, 0, "8:00 on Monday, and Seema waits for an answer"),
         lines: [
           { say: "Now you. The bill is on the table. What do you do first?", gap: 0.8, ask: [
             { l: "A", t: "Split the bill by customer, by program and by hour" },

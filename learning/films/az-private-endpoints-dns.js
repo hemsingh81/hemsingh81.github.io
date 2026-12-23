@@ -3,7 +3,7 @@ LabFilm.kit("az-private-endpoints-dns", `
 @title 🏠 📒
 - You move to a new house. Your friends still have the old address. Who will find you? {hop 1}
 @stall
-r: Monday, 9 o'clock. Lalit gave the database a private address, and closed the public one. {sign Database: private now}
+r: Monday, 9 o'clock. Rahul gave the database a private address, and closed the public one. {sign Database: private now}
 r: Then everything that talks to it stopped. {sign Everything stops}
 j: So the private connection is broken!
 p: When I moved my stall, the post still went to the old corner. {table 📮📒}
@@ -13,14 +13,14 @@ p: When I moved my stall, the post still went to the old corner. {table 📮📒
 - And that door was closed. {no o}
 - The private door was fine all the time. Nobody was sent there. {ok p}
 @place | 🏠 Hub | 📱 App network | 🏭 Leeds
-- Madhuri asks for the same name from different places.
+- Ritu asks for the same name from different places.
 - The hub gets the private address. {hot 1} {bubble 1 Private!}
 - The app's network and Leeds get the public one. {cool 1} {shake 2 3} {bubble 2 Public?}
 - Each network looks in its own book. {rule Same name, other answer: | it depends who asks.}
 @decide Many networks, and one more every month | 📒
 - Now you. You have many networks, and more will come. How do they all get the right address?
 A Type it into every app = It works today. When the address changes, you visit every app. C is better: one book in the hub.
-B Link the book to each one = That's a quick fix, and Madhuri did it too. But someone must remember it every time. C is better: one book in the hub.
+B Link the book to each one = That's a quick fix, and Ritu did it too. But someone must remember it every time. C is better: one book in the hub.
 C* One address book in the hub = Good choice! Everybody asks the hub, Leeds too. You keep the names in one place.
 @map a 📒 Names > b 🔒 Private door > c 🔎 Test > d 🚪 Close old
 - The order matters too. First the names. {hot a}

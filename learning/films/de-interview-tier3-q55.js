@@ -1,6 +1,6 @@
 /* One interview question as a film: the newspaper that came twice (a restarted night job adds the same day again) */
 (() => {
-  const T = window.LabFilm.people({ shubhangi: ["w83", "Shubhangi, owner of the sales dashboard", { style: "bob", hair: "#1f1b1a", cloth: "#2f6b4a", skin: "#b97a4b", bindi: false }] });
+  const T = window.LabFilm.people({ shubhangi: ["w83", "Anita, owner of the sales dashboard", { style: "bob", hair: "#1f1b1a", cloth: "#2f6b4a", skin: "#b97a4b", bindi: false }] });
   // The interview room: the same in every interview film
   const plant = `<g transform="translate(46 300)"><path d="M0 -40C-34 -60 -36 -100 -20 -112C-6 -90 0 -70 0 -40C0 -82 8 -110 24 -124C36 -100 26 -62 0 -40C16 -62 34 -74 44 -70C40 -50 22 -40 0 -40Z" fill="#4f8a5b"/><path d="M-20 -42H20L15 28H-15Z" fill="#b8694a"/></g>`;
   const iv = (d, extra = "") => `${d.room("#e8e4ee", "#bcaec6", { extra: plant })}${d.who("madhavi", 180, 262, 1.3)}${d.who("tanay", 462, 262, 1.3)}${d.table()}${d.cups(276, 350)}${extra}`;
@@ -39,7 +39,7 @@
           ${d.g("tab", 420, 204, `<rect x="-132" y="-130" width="264" height="246" rx="18" fill="#23282f"/><rect x="-120" y="-118" width="240" height="222" rx="8" fill="#f4f8fc"/>${d.text(0, 92, "", { size: 16 })}<path d="M-96 74H96" stroke="#c9d4dd" stroke-width="3"/>${d.g("tall", 0, 0, `<rect x="-96" y="-70" width="62" height="140" rx="6" fill="#ff9f43"/>${d.text(-64, -90, "8.2 million", { size: 19, w: 800 })}${d.text(-64, 92, "Sunday", { size: 17, w: 700 })}`, { c: "h" })}${d.g("real", 0, 0, `<rect x="34" y="0" width="62" height="70" rx="6" fill="#35a86a"/>${d.text(64, -20, "4.1 million", { size: 19, w: 800 })}${d.text(64, 92, "Real", { size: 17, w: 700 })}`, { c: "h" })}`)}
           ${d.g("photo", 420, 350, `<rect x="-36" y="-28" width="72" height="56" rx="4" fill="#fff" stroke="#8d8775" stroke-width="3"/><rect x="-28" y="-20" width="56" height="36" fill="#bfe0f2"/><path d="M-28 16L-8 -6L6 8L16 -2L28 16Z" fill="#5f9a6c"/><circle cx="16" cy="-10" r="6" fill="#ffd54a"/>`, { c: "slow h" })}`,
         lines: [
-          { say: "It's Monday, five to eight. Shubhangi owns the sales dashboard.", cap: "It's Monday, 07:55. Shubhangi owns the sales dashboard.", gap: 0.4, do: (s) => { s.show("clk"); } },
+          { say: "It's Monday, five to eight. Anita owns the sales dashboard.", cap: "It's Monday, 07:55. Anita owns the sales dashboard.", gap: 0.4, do: (s) => { s.show("clk"); } },
           { by: "shubhangi", say: "Eight point two million on one Sunday! Did we sell the building, too?", cap: "8.2 million on one Sunday! Did we sell the building, too?", gap: 0.8, do: (s) => { s.cam(); s.show("tall"); } },
           { say: "The real number is four point one. And the pictures are on their way to the CEO.", cap: "The real number is 4.1. And the pictures are on their way to the CEO.", gap: 0.8, do: (s) => { s.show("real", "photo"); s.move("photo", 260, -10); } },
         ] },

@@ -692,11 +692,11 @@ Policy enforces the tags. Resource groups must have them (`deny`). Resources cop
 | Tag | Example | Who uses it |
 |---|---|---|
 | `owner` | `team-routeplan@aethercorp.example` | Everyone: who to call |
-| `costCentre` | `CC-4120` | Sunanda: showback (show each team its cost) and chargeback (charge each team) |
+| `costCentre` | `CC-4120` | Seema: showback (show each team its cost) and chargeback (charge each team) |
 | `workload` | `routeplan` | Cost reports and dashboards |
 | `environment` | `prod` | Policy, cost and where alerts go |
-| `dataClassification` | `confidential` | Akhil: which controls apply |
-| `criticality` | `tier1` | Payal: backup policy and DR priority |
+| `dataClassification` | `confidential` | Sanjay: which controls apply |
+| `criticality` | `tier1` | Kiran: backup policy and DR priority |
 | `expiresOn` | `2027-03-31` (sandbox only) | Automatic clean-up |
 
 > **Try this yourself:** In your own subscription, run a Resource Graph query for resources with no `owner` tag. The percentage shows how mature your governance is. It shows this better than the number of policies.

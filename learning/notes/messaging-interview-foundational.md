@@ -32,7 +32,7 @@ When these feel easy, move to [part 2: intermediate and production](#messaging-i
 
 ## How to use this bank
 
-Naina Oberoi is QuickCart's CTO (head of technology). When she started hiring for the platform team, she wrote one sentence on the whiteboard in the interview room:
+Meera is QuickCart's CTO (head of technology). When she started hiring for the platform team, she wrote one sentence on the whiteboard in the interview room:
 
 > *"I don't need people who know the answers. I need people who know when the answer is wrong."*
 
@@ -376,7 +376,7 @@ processor.ProcessMessageAsync += async args =>
 
 **Full answer:**
 
-This is how Ishita was charged twice for order QC-20417:
+This is how Geeta was charged twice for order QC-20417:
 
 ```mermaid
 sequenceDiagram
@@ -384,11 +384,11 @@ sequenceDiagram
   participant C as Payments consumer
   participant P as PayGate
   B->>C: Deliver PaymentRequested QC-20417
-  C->>P: Charge Ishita 249 EUR
+  C->>P: Charge Geeta 249 EUR
   P-->>C: Approved
   C--xB: Complete lost in network blip
   B->>C: Redeliver PaymentRequested QC-20417
-  C->>P: Charge Ishita 249 EUR again
+  C->>P: Charge Geeta 249 EUR again
 ```
 
 | Semantics | Acknowledge when | If the consumer crashes in the middle | Good for |
@@ -957,7 +957,7 @@ A message published with `pick.eu.priority` arrives in all three queues. To add 
 
 **Full answer:**
 
-Ishita's order passes through Checkout, Payments, Inventory, Shipping and Notifications. There are queues between the steps, and minutes or hours between them. Without a shared ID, the logs of the five services are not connected at all.
+Geeta's order passes through Checkout, Payments, Inventory, Shipping and Notifications. There are queues between the steps, and minutes or hours between them. Without a shared ID, the logs of the five services are not connected at all.
 
 People often mix up four IDs:
 

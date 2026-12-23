@@ -88,7 +88,7 @@ Use private endpoints by default for anything sensitive. Service endpoints are c
 
 **Full answer:**
 
-In week 1, anyone on the internet could reach Bhuvan's storage account. AetherCorp fixed it in three steps:
+In week 1, anyone on the internet could reach Amit's storage account. AetherCorp fixed it in three steps:
 
 1. a firewall rule;
 2. a service endpoint;
@@ -139,7 +139,7 @@ Principal candidates explain the data theft point. Data exfiltration means movin
 
 **Answer:** **Private endpoint.** Service endpoints work only for traffic from enabled Azure subnets. They do not reach on-premises, and they cannot turn off the public endpoint. With a private endpoint, on-premises reaches a private IP over ExpressRoute or VPN. This needs on-premises DNS to turn the name into that IP (Q21).
 
-**Interviewer / AZ-305 scenario follow-up:** *Lalit added a private endpoint to Azure SQL and turned off public access. Now the app in App Service cannot connect. What did he forget?*
+**Interviewer / AZ-305 scenario follow-up:** *Rahul added a private endpoint to Azure SQL and turned off public access. Now the app in App Service cannot connect. What did he forget?*
 
 **Answer:** Probably two things.
 
@@ -165,7 +165,7 @@ The trap: a Private DNS zone answers only for VNets **linked to it** (or clients
 
 **Full answer:**
 
-Month 3 is AetherCorp's DNS month. Lalit's private endpoint for Azure SQL worked well from the hub, where Madhuri had linked the Private DNS zone. At 9 a.m. the TMS app in a peered spoke started to fail.
+Month 3 is AetherCorp's DNS month. Rahul's private endpoint for Azure SQL worked well from the hub, where Ritu had linked the Private DNS zone. At 9 a.m. the TMS app in a peered spoke started to fail.
 
 It was getting the public IP for the server name, and public access had just been turned off.
 
@@ -290,9 +290,9 @@ It replaces DNS forwarder VMs. On-premises DNS gets **conditional forwarders** f
 
 **Full answer:**
 
-Leeds could not reach Lalit's SQL private endpoint either. The Leeds DNS servers asked the internet and got the public IP. The connection then failed, because public access was off.
+Leeds could not reach Rahul's SQL private endpoint either. The Leeds DNS servers asked the internet and got the public IP. The connection then failed, because public access was off.
 
-Also, Azure VMs could not find `erp.aethercorp.local`, which is on a Leeds DNS server. Madhuri replaced two forwarder VMs with a DNS Private Resolver in the hub. The team then saw that both VMs had been in the same zone.
+Also, Azure VMs could not find `erp.aethercorp.local`, which is on a Leeds DNS server. Ritu replaced two forwarder VMs with a DNS Private Resolver in the hub. The team then saw that both VMs had been in the same zone.
 
 ```mermaid
 flowchart LR
@@ -387,7 +387,7 @@ After the resource provider reports success, `auditIfNotExists` and `deployIfNot
 
 **Full answer:**
 
-In month 1, AetherCorp's "policies" were wiki pages. By month 2 they were Azure Policy assignments. The first question from Akhil Dhar, the security architect, was "which one wins?"
+In month 1, AetherCorp's "policies" were wiki pages. By month 2 they were Azure Policy assignments. The first question from Sanjay, the security architect, was "which one wins?"
 
 | Effect | What it does | AetherCorp example |
 |---|---|---|
@@ -467,7 +467,7 @@ Resources that existed before the assignment get nothing until you run a **remed
 
 **Full answer:**
 
-In month 2, Ishwar assigned the built-in "deploy diagnostic settings to Log Analytics" policies across the landing zones. Two weeks later, Payal found that half the production SQL servers still sent no logs. The policy was not broken.
+In month 2, Manoj assigned the built-in "deploy diagnostic settings to Log Analytics" policies across the landing zones. Two weeks later, Kiran found that half the production SQL servers still sent no logs. The policy was not broken.
 
 Nobody had run remediation on the existing resources. Also, the identity had no role on the Log Analytics workspace in the Management subscription.
 
@@ -548,7 +548,7 @@ Add a test. In a sandbox subscription, create a non-compliant resource on a sche
 
 **Full answer:**
 
-By month 3, AetherCorp had 70 separate policy assignments. Nobody could say which applied where. Ishwar grouped them into four initiatives, assigned at management groups: `Intermediate root baseline`, `Corp baseline`, `Online baseline` and `Sandbox limits`.
+By month 3, AetherCorp had 70 separate policy assignments. Nobody could say which applied where. Manoj grouped them into four initiatives, assigned at management groups: `Intermediate root baseline`, `Corp baseline`, `Online baseline` and `Sandbox limits`.
 
 | Tool | Use it for | Visible in compliance? |
 |---|---|---|
@@ -560,7 +560,7 @@ By month 3, AetherCorp had 70 separate policy assignments. Nobody could say whic
 AetherCorp's process for exceptions:
 
 1. The team opens a pull request that adds an exemption in the platform repository. It gives the category, reason, owner and **expiry** (90 days by default).
-2. Akhil (security) approves Waivers; Ishwar (platform) approves Mitigated.
+2. Sanjay (security) approves Waivers; Manoj (platform) approves Mitigated.
 3. A scheduled query lists exemptions that expire in the next 14 days and tells the owners.
 
 ```hcl
@@ -617,7 +617,7 @@ It has been GA since May 2024. It is the recommended replacement for Blueprints,
 
 **Full answer:**
 
-AetherCorp's old setup had one thing half right. A consultant had set up Azure Blueprints for the first subscription. In month 1, with Blueprints retiring, Ishwar had to replace them. He used:
+AetherCorp's old setup had one thing half right. A consultant had set up Azure Blueprints for the first subscription. In month 1, with Blueprints retiring, Manoj had to replace them. He used:
 
 - **Template Specs** for versioned templates that teams can share, where needed;
 - **deployment stacks** for assignment, lifecycle and locks.
@@ -662,7 +662,7 @@ az stack group create --name stack-platform-dns \
   --action-on-unmanage detachAll
 ```
 
-What `actionOnUnmanage` means: say Ishwar removes a zone from `zones`. The stack then does one of two things:
+What `actionOnUnmanage` means: say Manoj removes a zone from `zones`. The stack then does one of two things:
 
 - **detach** it (stop managing it, but leave it in Azure);
 - **delete** it.
@@ -883,7 +883,7 @@ The double WAF in month 4 taught AetherCorp three lessons:
 - tuning is an ongoing process;
 - rule set versions are supported only for a limited time.
 
-Akhil's rollout plan:
+Sanjay's rollout plan:
 
 | Week | Step |
 |---|---|
@@ -979,7 +979,7 @@ Raise it with redundancy (zones, regions), by removing parts that the chain depe
 
 **Full answer:**
 
-In month 6, Jitendra's sales team had promised a customer "99.99% availability" for the TMS portal. Nobody had done the maths. You did it on the whiteboard with **example** figures (check each service's current SLA for real numbers):
+In month 6, Sandeep's sales team had promised a customer "99.99% availability" for the TMS portal. Nobody had done the maths. You did it on the whiteboard with **example** figures (check each service's current SLA for real numbers):
 
 ```mermaid
 flowchart LR
@@ -1159,7 +1159,7 @@ stateDiagram-v2
   FailedBack --> Protected
 ```
 
-Payal runs AetherCorp's design since month 6:
+Kiran runs AetherCorp's design since month 6:
 
 - **ASR** for the stateful VM tiers in the TMS, copying UK South → UK West. Recovery plans start the database VMs first, then the app VMs, then run a script that updates DNS records.
 - **Azure Backup** for every VM. It uses the Enhanced policy where hourly points are needed. The vault is **immutable** (backups cannot be changed or deleted). **Multi-user authorisation** means one hacked admin cannot turn protection off. Cross-region restore is on.
@@ -1208,7 +1208,7 @@ The **business** decides both, for each workload. They choose the DR pattern: ba
 
 **Full answer:**
 
-Month 6 again. The TMS contract said "RTO 4 hours, RPO 15 minutes". The real design gave an RPO of 24 hours (nightly backups) and an RTO nobody had tested. Jitendra asked directly: "Which is true, the contract or the system?"
+Month 6 again. The TMS contract said "RTO 4 hours, RPO 15 minutes". The real design gave an RPO of 24 hours (nightly backups) and an RTO nobody had tested. Sandeep asked directly: "Which is true, the contract or the system?"
 
 You and the business owners sorted the workloads into tiers (levels of importance):
 
@@ -1345,7 +1345,7 @@ resource "azurerm_subnet_nat_gateway_association" "fw" {
 
 **What great candidates add:**
 - NAT Gateway (Standard) is **zonal**. To survive a zone failure, use one per zone with zonal subnets. Or check the current status of zone-redundant NAT Gateway SKUs.
-- NAT Gateway charges per hour **and per GB processed**. That GB charge was one line in Sunanda's £180K bill (Q38).
+- NAT Gateway charges per hour **and per GB processed**. That GB charge was one line in Seema's £180K bill (Q38).
 - SNAT exhaustion shows in metrics (SNAT connection count, dropped packets) before users notice it. Set alerts on them.
 - Reusing connections in the app matters as much as ports. [System Design: HttpClient pooling](#sd-networking/h-code-httpclient-connection-pooling-that-respects-dns) shows the .NET pattern.
 
@@ -1383,7 +1383,7 @@ They break things in three ways:
 
 **Full answer:**
 
-In month 2, the Leeds security team said all internet traffic must go through the Leeds proxy. Madhuri advertised a default route over ExpressRoute, so Azure VMs sent internet traffic to Leeds. Then three things broke:
+In month 2, the Leeds security team said all internet traffic must go through the Leeds proxy. Ritu advertised a default route over ExpressRoute, so Azure VMs sent internet traffic to Leeds. Then three things broke:
 
 - Windows activation;
 - the management traffic of a PaaS service;
@@ -1479,11 +1479,11 @@ Choose Premium when compliance or your threat model (what attacks you fear) need
 
 In month 2, AetherCorp's hub had two third-party firewall VMs:
 
-- Madhuri patched them by hand;
+- Ritu patched them by hand;
 - they were in one zone;
 - someone had set up their load balancer once and never again.
 
-Akhil wanted IDPS and TLS inspection for the regulated customer workloads. The choice had three columns:
+Sanjay wanted IDPS and TLS inspection for the regulated customer workloads. The choice had three columns:
 
 | | Basic | Standard | Premium |
 |---|---|---|---|
@@ -1569,7 +1569,7 @@ Production hybrid usually means ExpressRoute with **two circuits or ExpressRoute
 
 **Full answer:**
 
-In AetherCorp's month-2 crisis, the VPN dropped during the Leeds backup window. One VPN tunnel carried both production integration traffic *and* nightly backups to Azure, over a busy internet link. This was Madhuri's design after that:
+In AetherCorp's month-2 crisis, the VPN dropped during the Leeds backup window. One VPN tunnel carried both production integration traffic *and* nightly backups to Azure, over a busy internet link. This was Ritu's design after that:
 
 ```mermaid
 flowchart LR
@@ -1652,7 +1652,7 @@ Choose it for **many regions, many branches or SD-WAN**, and when you want Micro
 
 **Full answer:**
 
-By month 8, AetherCorp had two regions, Leeds, a Frankfurt office, 40 warehouses on SD-WAN and plans for a US region. Their own hubs worked. But every new spoke needed UDRs in three places, and only Madhuri understood them all.
+By month 8, AetherCorp had two regions, Leeds, a Frankfurt office, 40 warehouses on SD-WAN and plans for a US region. Their own hubs worked. But every new spoke needed UDRs in three places, and only Ritu understood them all.
 
 ```mermaid
 flowchart TB
@@ -1736,7 +1736,7 @@ Transfer between zones has been **free since May 2024**. To avoid surprise bills
 
 **Full answer:**
 
-In month 7, Sunanda got a **£180K** (illustrative) surprise bill. The team checked Cost Management, grouped by meter and by resource. They found four causes:
+In month 7, Seema got a **£180K** (illustrative) surprise bill. The team checked Cost Management, grouped by meter and by resource. They found four causes:
 
 | Source | What happened | Fix |
 |---|---|---|
@@ -1808,7 +1808,7 @@ For month 7: an anomaly alert on the inter-region meter would have fired in the 
 
 **Full answer:**
 
-After the month-7 clean-up, Sunanda asked the obvious question: "The waste is gone. How do we pay less for what is left?" Ishwar and you made a plan with layers of commitments:
+After the month-7 clean-up, Seema asked the obvious question: "The waste is gone. How do we pay less for what is left?" Manoj and you made a plan with layers of commitments:
 
 | Workload | Characteristics | Commitment |
 |---|---|---|

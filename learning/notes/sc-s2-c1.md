@@ -81,13 +81,13 @@ These are the people you'll follow in the Chitra season.
 
 | Name | Role | What they are like |
 |---|---|---|
-| **Gokul Sharma** | CEO and co-founder | Ex-head of marketing at a regional TV company. He checks the site using his mother's phone in Hubballi: "the Amma test". Catchphrase: "Is it buffering? Then it's broken." |
-| **Sharada Pillai** | CTO and co-founder | Wrote the Django app (one big application). Every planned shortcut costs ₹10 into the steel "debt jar" on her desk. Catchphrase: "Ship it, then make it boring." |
-| **Raghunath Subramanian** | Staff Engineer (very senior engineer), joined yesterday | Fifteen years in a TV broadcaster's control room. He once looked after a transmitter during a cyclone, and often says so. Catchphrase: "In broadcast, there is no retry." |
-| **Pavitra Joshi** | Junior Developer | Asks "Why, though?" until nobody can answer quickly. Writes the answers in a notebook. Tonight is page 1. |
-| **Murali Gowda** | On-call SRE (keeps the site running), part-time contractor | Looks at graphs before giving opinions. His mug says "It's not DNS. (Once it was DNS.)" Eats Mysore pak during incidents. Catchphrase: "Graphs first, opinions later." |
-| **Vasanth Hegde** | Cooking creator from Udupi | Friendly, loud and loyal. Has 8,000 subscribers. Catchphrase: "Taste first, talk later." His videos become very popular at the worst time. |
-| **Damini Kapoor** | Head of Live Events and Partnerships | Joins later in the season, with a printed event plan. |
+| **Rajesh** | CEO and co-founder | Ex-head of marketing at a regional TV company. He checks the site using his mother's phone in Hubballi: "the Amma test". Catchphrase: "Is it buffering? Then it's broken." |
+| **Meera** | CTO and co-founder | Wrote the Django app (one big application). Every planned shortcut costs ₹10 into the steel "debt jar" on her desk. Catchphrase: "Ship it, then make it boring." |
+| **Arjun** | Staff Engineer (very senior engineer), joined yesterday | Fifteen years in a TV broadcaster's control room. He once looked after a transmitter during a cyclone, and often says so. Catchphrase: "In broadcast, there is no retry." |
+| **Neha** | Junior Developer | Asks "Why, though?" until nobody can answer quickly. Writes the answers in a notebook. Tonight is page 1. |
+| **Suresh** | On-call SRE (keeps the site running), part-time contractor | Looks at graphs before giving opinions. His mug says "It's not DNS. (Once it was DNS.)" Eats Mysore pak during incidents. Catchphrase: "Graphs first, opinions later." |
+| **Varun** | Cooking creator from Udupi | Friendly, loud and loyal. Has 8,000 subscribers. Catchphrase: "Taste first, talk later." His videos become very popular at the worst time. |
+| **Divya** | Head of Live Events and Partnerships | Joins later in the season, with a printed event plan. |
 
 ## 1 · The scene and the scale numbers
 
@@ -97,20 +97,20 @@ It's an evening in a small flat in Bengaluru. Note how small the system and its 
 
 The dining table is Chitra's office.
 
-- Gokul is practising tomorrow's investor slides aloud.
-- Sharada is on the sofa fixing a bug in the comments form.
-- Pavitra is on a beanbag, reading Postgres documents for fun.
-- Raghunath, on his second day, holds the system diagram Sharada drew on Monday. It has four boxes. Three of them are the same VM.
+- Rajesh is practising tomorrow's investor slides aloud.
+- Meera is on the sofa fixing a bug in the comments form.
+- Neha is on a beanbag, reading Postgres documents for fun.
+- Arjun, on his second day, holds the system diagram Meera drew on Monday. It has four boxes. Three of them are the same VM.
 
-In his kitchen in Udupi, sixty kilometres up the coast from Mangaluru, Vasanth Hegde copies a file from his new camera to his phone. His fish curry is the best thing he has ever filmed.
+In his kitchen in Udupi, sixty kilometres up the coast from Mangaluru, Varun copies a file from his new camera to his phone. His fish curry is the best thing he has ever filmed.
 
 It is twelve minutes of 4K HEVC (a video format), very sharp. On his 100 Mbit/s home internet, he taps **Publish**. Video `1047`. 4.05 GB.
 
-Sharada is watching the admin screen. "Our biggest upload ever is coming," she says. "Vasanth bought a camera."
+Meera is watching the admin screen. "Our biggest upload ever is coming," she says. "Varun bought a camera."
 
-Raghunath looks up. "Four gigs? And where does it go?"
+Arjun looks up. "Four gigs? And where does it go?"
 
-Sharada starts to answer, stops, and opens the nginx settings file instead.
+Meera starts to answer, stops, and opens the nginx settings file instead.
 
 | Metric | Value |
 |---|---|
@@ -123,8 +123,8 @@ Sharada starts to answer, stops, and opens the nginx settings file instead.
 | Response sizes | Home page about 180 KB; API JSON about 3 KB; MP4 copies at 1080p 5 Mbit/s and 720p 2.5 Mbit/s |
 | Bandwidth | 60 viewers × about 3 Mbit/s = **180 Mbit/s** of a 1 Gbit/s network card (NIC) |
 | Latency (measured; no SLO, meaning no agreed target) | p50 90 ms, p95 350 ms, p99 800 ms |
-| Uptime target | None. Gokul tells investors "99%". |
-| Team | 5. Murali is a part-time contractor. He is on call from wherever he is. |
+| Uptime target | None. Rajesh tells investors "99%". |
+| Team | 5. Suresh is a part-time contractor. He is on call from wherever he is. |
 | Monthly cost | VM $620 + disk and backups $90 + egress $260 + other $60 = **$1,030** (illustrative) |
 
 Two numbers matter tonight.
@@ -140,11 +140,11 @@ First, the web server is almost idle:
 Second, the disk:
 
 - Originals plus about 17.7 GB a day of MP4 copies add about 42 GB a day.
-- Every Sunday, Sharada copies week-old originals to a backup store and deletes them from the server. That is the only reason the disk is not already full.
+- Every Sunday, Meera copies week-old originals to a backup store and deletes them from the server. That is the only reason the disk is not already full.
 - The 26 GB free is about **15 hours** of normal growth.
-- The 90% disk alert fired last Tuesday. Sharada muted it for a week ("object storage next sprint"). She put ₹10 in the debt jar.
+- The 90% disk alert fired last Tuesday. Meera muted it for a week ("object storage next sprint"). She put ₹10 in the debt jar.
 
-**The business goal.** At 10:00 tomorrow, Gokul shows Chitra to a seed investor (an early funder). His slide 7 says "creators upload in 4K and publish instantly". Slide 7 is about to be tested.
+**The business goal.** At 10:00 tomorrow, Rajesh shows Chitra to a seed investor (an early funder). His slide 7 says "creators upload in 4K and publish instantly". Slide 7 is about to be tested.
 
 **The coming spike** is not more visitors. The logs will show 16 to 18 requests a second all evening. The spike is one file: 4.05 GB, arriving at the only machine Chitra has.
 
@@ -152,7 +152,7 @@ Second, the disk:
 
 Chitra runs on one rented server. See how an upload moves through it.
 
-Sharada built Chitra in eight weeks. For 40 short phone clips a day, it is a very good system. It has one VM, one process manager and one database. There are no extra parts that could wake anyone at night.
+Meera built Chitra in eight weeks. For 40 short phone clips a day, it is a very good system. It has one VM, one process manager and one database. There are no extra parts that could wake anyone at night.
 
 ```mermaid
 flowchart LR
@@ -220,9 +220,9 @@ workers = 9          # (2 x 4) + 1, from when the VM had 4 vCPU. Never updated.
 timeout = 3600       # was 30. "So transcodes finish."
 ```
 
-Gunicorn stops any worker that is silent for longer than `timeout` (default 30 s). A worker waiting in `p.wait()` is silent. So the first long video conversion was stopped, and Sharada raised the limit to one hour. The errors stopped, but that does not mean the system was healthy.
+Gunicorn stops any worker that is silent for longer than `timeout` (default 30 s). A worker waiting in `p.wait()` is silent. So the first long video conversion was stopped, and Meera raised the limit to one hour. The errors stopped, but that does not mean the system was healthy.
 
-Raghunath later drew the disk cost of one upload:
+Arjun later drew the disk cost of one upload:
 
 ```text
 One 4.05 GB upload, before the fix
@@ -240,7 +240,7 @@ A new video arrives and things go wrong. You'll see two shortcuts, a timeline an
 
 ### The mistake
 
-In Week 2, Sharada took two founder shortcuts. Both were sensible at that time.
+In Week 2, Meera took two founder shortcuts. Both were sensible at that time.
 
 1. **`ffmpeg` runs inside the web worker, while the user waits.** Then the reply can say "ready", with no queue, worker or status page to build. At 40 phone clips a day, each took about 90 seconds to convert. That used one of nine workers for a minute and a half, a few times an hour.
 2. **Uploads go through the app to the local disk.** No object storage, no CORS (browser rules for calling another site), no signed links, no second system to learn.
@@ -260,25 +260,25 @@ Nobody decided that one upload should take the site down. The system allowed it:
 
 | Time (IST) | Event |
 |---|---|
-| 21:31:05 | Vasanth starts uploading video `1047`: 4.05 GB, a 12-minute 4K HEVC file from his new camera. |
+| 21:31:05 | Varun starts uploading video `1047`: 4.05 GB, a 12-minute 4K HEVC file from his new camera. |
 | 21:37:10 | nginx has the whole file in its temp folder. It passes the request to Gunicorn worker 4. Django writes it to `/tmp`, then copies it to `/srv/media/src`. |
 | 21:38:20 | The code starts two `ffmpeg` processes and waits. |
 | 21:40:00 | The two `ffmpeg -threads 0` processes use about 775% of the VM's 800% CPU. |
-| 21:41:30 | Alert on Murali's phone: `chitra.app p99 > 8s (3 checks)`. He is on a bus with 4% battery. Sharada blames the flat's Wi-Fi. |
+| 21:41:30 | Alert on Suresh's phone: `chitra.app p99 > 8s (3 checks)`. He is on a bus with 4% battery. Meera blames the flat's Wi-Fi. |
 | 21:44:00 | 504 errors (server took too long) start on normal pages. nginx logs `upstream timed out (110: Connection timed out) while reading response header from upstream`. |
-| 21:47:10 | Vasanth's app has waited ten minutes since the file arrived. It marks the upload "stalled" and **starts attempt 2 from the beginning**. Attempt 1's connection stays open. |
+| 21:47:10 | Varun's app has waited ten minutes since the file arrived. It marks the upload "stalled" and **starts attempt 2 from the beginning**. Attempt 1's connection stays open. |
 | 21:53:40 | Attempt 2's file is complete in nginx's temp folder. Worker 7 takes it. A second set of copies starts: `/tmp`, then `/srv/media/src`. |
 | 21:56:12 | `df` shows 100%. Postgres cannot write WAL: `PANIC: could not write to file "pg_wal/xlogtemp.…": No space left on device`. Every page now returns 500. Attempt 2's copy fails with `ENOSPC` (no space). |
-| 21:58:00 | Vasanth posts to his 8,000 followers: "Uploaded my best curry ever and the whole site died 😅". |
-| 22:01:00 | Murali joins from the bus as incident commander (the person in charge). A war room (incident chat) opens in Slack. |
+| 21:58:00 | Varun posts to his 8,000 followers: "Uploaded my best curry ever and the whole site died 😅". |
+| 22:01:00 | Suresh joins from the bus as incident commander (the person in charge). A war room (incident chat) opens in Slack. |
 | 22:04:00 | Both `ffmpeg` processes stopped. Gunicorn restarted. |
-| 22:05:00 | **The CEO interrupts.** Gokul: "Investor demo is tomorrow 10:00 and Amma just sent me a screenshot of a 500. Is it buffering? Then it's broken." |
-| 22:06:00 | Murali: "Good news, the disk alert finally stopped." Pavitra: "Why?" Murali: "It can't write its own log line." |
+| 22:05:00 | **The CEO interrupts.** Rajesh: "Investor demo is tomorrow 10:00 and Amma just sent me a screenshot of a 500. Is it buffering? Then it's broken." |
+| 22:06:00 | Suresh: "Good news, the disk alert finally stopped." Neha: "Why?" Suresh: "It can't write its own log line." |
 | 22:09:00 | Leftover temp files and `/tmp` uploads deleted: 17 GB freed. |
 | 22:14:00 | Postgres starts. It recovers from the WAL in 38 s. |
 | 22:16:00 | The site serves pages again. It was fully down for 20 minutes. |
 | 22:43:00 | Everything is healthy after Phase A. There were 47 minutes of errors or slow pages since 21:56. |
-| 23:30:00 | Raghunath converts `1047` on his own computer. Vasanth's curry video is live. |
+| 23:30:00 | Arjun converts `1047` on his own computer. Varun's curry video is live. |
 
 **Effect on users:** about 120 online users saw errors for 47 minutes (21:56 to 22:43). Pages were slow from 21:41. Three creators lost uploads that were in progress. No Postgres data was lost.
 
@@ -290,41 +290,41 @@ Nobody decided that one upload should take the site down. The system allowed it:
 [PagerDuty] TRIGGERED  INC-0003  chitra.app p99 > 8s (3 checks)
   source:   uptime-checker (3 of 3 locations)
   service:  chitra-web          urgency: high
-  assigned: murali.gowda        21:41:30 IST
+  assigned: suresh              21:41:30 IST
   [Acknowledge]  [Resolve]
 
-murali.gowda     22:01  on the bus, 4% battery, the man next to me gave me a power bank.
-                        I am IC (in charge). sharada, send `uptime`, `df -h /` and top 5 by CPU.
-sharada.pillai   22:01  df: / 500G 500G 0 100%.   load 19.4.   two ffmpeg at 390% and 385%
-murali.gowda     22:02  100%. ok. postgres?
-sharada.pillai   22:02  PANIC in the log. No space left on device. it is down.
-raghunath.s      22:02  two ffmpegs means one upload with two sizes. which upload
-pavitra.joshi    22:03  video 1047, vasanth. 4.05 GB. started 21:31
-pavitra.joshi    22:03  wait, why is there a SECOND 4 GB file in nginx temp?
+suresh           22:01  on the bus, 4% battery, the man next to me gave me a power bank.
+                        I am IC (in charge). meera, send `uptime`, `df -h /` and top 5 by CPU.
+meera            22:01  df: / 500G 500G 0 100%.   load 19.4.   two ffmpeg at 390% and 385%
+suresh           22:02  100%. ok. postgres?
+meera            22:02  PANIC in the log. No space left on device. it is down.
+arjun            22:02  two ffmpegs means one upload with two sizes. which upload
+neha             22:03  video 1047, varun. 4.05 GB. started 21:31
+neha             22:03  wait, why is there a SECOND 4 GB file in nginx temp?
                         same filename hash, different request id, started 21:47
-raghunath.s      22:03  the app tried again. ten-minute stall timer. it uploaded it again.
-murali.gowda     22:03  ok. plan: 1) stop both ffmpeg, restart gunicorn
+arjun            22:03  the app tried again. ten-minute stall timer. it uploaded it again.
+suresh           22:03  ok. plan: 1) stop both ffmpeg, restart gunicorn
                         2) free disk, ONLY temp files and /tmp uploads, I read every rm
                         3) start postgres 4) then we talk about why
-murali.gowda     22:04  sharada do step 1. paste the process IDs before you kill.
-sharada.pillai   22:04  ffmpeg 21877 21878. killed. gunicorn restarted.
-gokul.sharma     22:05  Investor demo is tomorrow 10:00 and Amma just sent me a
+suresh           22:04  meera do step 1. paste the process IDs before you kill.
+meera            22:04  ffmpeg 21877 21878. killed. gunicorn restarted.
+rajesh           22:05  Investor demo is tomorrow 10:00 and Amma just sent me a
                         screenshot of a 500. Is it buffering? Then it's broken.
-gokul.sharma     22:05  [image: amma-500.jpg]
-murali.gowda     22:05  gokul, pages should be back in 15 min. update every 5.
-murali.gowda     22:06  good news, the disk alert finally stopped
-pavitra.joshi    22:06  why
-murali.gowda     22:06  it can't write its own log line
-raghunath.s      22:06  in broadcast we said "the transmitter is very quiet tonight"
-murali.gowda     22:07  list files before delete. 2 nginx files + 2 /tmp uploads, 4.1G each?
-sharada.pillai   22:08  yes. plus 3 small ones from other creators
-murali.gowda     22:08  nobody uses them now, both requests are dead. exact paths, no wildcard. go.
-sharada.pillai   22:09  done. df: 17G free. 96.6%
-murali.gowda     22:10  start postgres. watch the log.
-sharada.pillai   22:14  database system is ready to accept connections. redo took 38 s
-murali.gowda     22:16  pages 200. p99 1.1s, going down. gokul: we are back.
-gokul.sharma     22:16  Amma confirms. 🙏 Can Vasanth's video be up for the demo?
-raghunath.s      22:17  I will convert it on my computer tonight. It will be up.
+rajesh           22:05  [image: amma-500.jpg]
+suresh           22:05  rajesh, pages should be back in 15 min. update every 5.
+suresh           22:06  good news, the disk alert finally stopped
+neha             22:06  why
+suresh           22:06  it can't write its own log line
+arjun            22:06  in broadcast we said "the transmitter is very quiet tonight"
+suresh           22:07  list files before delete. 2 nginx files + 2 /tmp uploads, 4.1G each?
+meera            22:08  yes. plus 3 small ones from other creators
+suresh           22:08  nobody uses them now, both requests are dead. exact paths, no wildcard. go.
+meera            22:09  done. df: 17G free. 96.6%
+suresh           22:10  start postgres. watch the log.
+meera            22:14  database system is ready to accept connections. redo took 38 s
+suresh           22:16  pages 200. p99 1.1s, going down. rajesh: we are back.
+rajesh           22:16  Amma confirms. 🙏 Can Varun's video be up for the demo?
+arjun            22:17  I will convert it on my computer tonight. It will be up.
                         In broadcast, there is no retry. Tonight we had two.
 ```
 
@@ -334,7 +334,7 @@ The team checks one suspect at a time, graphs first. Some ideas turn out to be f
 
 A **red herring** is a clue that looks right but leads you the wrong way.
 
-**22:01 to 22:40.** Graphs first, opinions later. Murali is on a bus, so Sharada types on the VM and pastes the results into Slack.
+**22:01 to 22:40.** Graphs first, opinions later. Suresh is on a bus, so Meera types on the VM and pastes the results into Slack.
 
 ### Step 1 · Is the box overloaded, and by what?
 
@@ -351,13 +351,13 @@ $ top -b -n1 -o %CPU | head -12
   ...   (7 of 9 Gunicorn workers busy; 2 idle)
 ```
 
-Two `ffmpeg` processes hold 775% of the VM's 800%. A load average of 19.4 means about 19 tasks are waiting or running on 8 cores. Raghunath reads `TIME+` (CPU time used): 92 CPU-minutes in only 24 minutes of real time.
+Two `ffmpeg` processes hold 775% of the VM's 800%. A load average of 19.4 means about 19 tasks are waiting or running on 8 cores. Arjun reads `TIME+` (CPU time used): 92 CPU-minutes in only 24 minutes of real time.
 
 "Four cores each, at full power, since 21:38. Converting 4K HEVC to H.264 costs a lot of CPU."
 
 ### Step 2 · Is it demand?
 
-Gokul thinks "Vasanth's followers found us". So Murali checks how many requests arrive.
+Rajesh thinks "Varun's followers found us". So Suresh checks how many requests arrive.
 
 ```bash
 $ cut -d: -f2,3 /var/log/nginx/access.log | uniq -c | tail -5
@@ -383,7 +383,7 @@ The demand did not change. The server's capacity did.
 
 ### Step 3 · Who is holding the workers?
 
-Sharada runs `py-spy` (a tool that shows what Python code is doing now) on a busy Gunicorn worker.
+Meera runs `py-spy` (a tool that shows what Python code is doing now) on a busy Gunicorn worker.
 
 ```plaintext
 $ py-spy dump --pid 4412
@@ -420,7 +420,7 @@ $ du -sh /var/lib/nginx/body /tmp /srv/media/src /srv/media/v/1047 /var/log/chit
 13G     /var/log/chitra         (+0.6G since this morning)
 ```
 
-Pavitra writes on page 1 of her new notebook: *one upload = three copies + outputs. Retry = everything again.* The extra 0.6 GB of logs is from Django `DEBUG` logging. It was switched on that morning to find the comments bug.
+Neha writes on page 1 of her new notebook: *one upload = three copies + outputs. Retry = everything again.* The extra 0.6 GB of logs is from Django `DEBUG` logging. It was switched on that morning to find the comments bug.
 
 ### Step 5 · Why did the database die?
 
@@ -438,7 +438,7 @@ Mar xx 21:56:13 chitra-vm-01 postgres[901]: LOG:  all server processes terminate
 
 That is the correct behaviour. It is also why one creator's upload gave every viewer a 500 error.
 
-### Red herring: "Vasanth's followers DDoSed us"
+### Red herring: "Varun's followers DDoSed us"
 
 A red herring is a false clue. A DDoS is an attack that floods a site with requests.
 
@@ -450,11 +450,11 @@ $ cut -d' ' -f1 /var/log/nginx/access.log.since-2130 | sort | uniq -c | sort -rn
     398 10.x.x.203         # 1.4%
 ```
 
-**Ruled out.** Murali writes: "His followers would have been welcome. They did not come. One file did."
+**Ruled out.** Suresh writes: "His followers would have been welcome. They did not come. One file did."
 
 ### Red herring: "A slow query"
 
-Sharada spent the day in the comments code, so she suspects a slow database query. Murali's script saves `pg_stat_statements` (Postgres query statistics) every five minutes:
+Meera spent the day in the comments code, so she suspects a slow database query. Suresh's script saves `pg_stat_statements` (Postgres query statistics) every five minutes:
 
 ```sql
 SELECT calls, round(mean_exec_time::numeric, 2) AS mean_ms, left(query, 55) AS query
@@ -469,7 +469,7 @@ FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 4;
 -- snapshot at 21:50: identical means to 21:00, 20:00 and last Tuesday
 ```
 
-Every query took under 2 ms, with no change until the crash. **Ruled out.** Pavitra still underlines one line: `UPDATE videos_video SET views = views + 1`. "Isn't `views` an `integer`?" Sharada: "It's fine. We have 3,800 users." (See mini-challenge 3 below. And Chapter 3.)
+Every query took under 2 ms, with no change until the crash. **Ruled out.** Neha still underlines one line: `UPDATE videos_video SET views = views + 1`. "Isn't `views` an `integer`?" Meera: "It's fine. We have 3,800 users." (See mini-challenge 3 below. And Chapter 3.)
 
 ### The root cause
 
@@ -504,7 +504,7 @@ Phase A gets the site back tonight. Phase B changes how uploads and conversion w
 
 | Time | Action | Side effect or debt it creates |
 |---|---|---|
-| 22:04 | Stop both `ffmpeg` processes; restart Gunicorn | Vasanth's video is not converted. Three other creators' uploads in progress are lost. |
+| 22:04 | Stop both `ffmpeg` processes; restart Gunicorn | Varun's video is not converted. Three other creators' uploads in progress are lost. |
 | 22:09 | Delete leftover nginx temp files and `/tmp` uploads, using exact paths (17 GB freed) | Done by hand and risky. One wrong `rm` path could delete originals. |
 | 22:14 | Start Postgres; check that recovery worked | Nobody has ever tested a restore from backup. |
 | 22:20 | `client_max_body_size 2g` on `/api/upload`; `DEBUG` logging off | 4K creators get a 413 error until Phase B. |
@@ -518,13 +518,13 @@ The quick fix, saved at 22:31:
 0 2 * * *  cd /srv/chitra && nice -n 19 ./manage.py transcode_pending --threads 2
 ```
 
-Raghunath reads it and nods. "That's a bandage. A good bandage. The files still go through the app. The disk is still shared. And if the cron job crashes, a video stays `pending` for ever. We fix those properly."
+Arjun reads it and nods. "That's a bandage. A good bandage. The files still go through the app. The disk is still shared. And if the cron job crashes, a video stays `pending` for ever. We fix those properly."
 
-Sharada drops ₹10 into the debt jar. Then another ₹10. "One for the muted alert, one for the cron."
+Meera drops ₹10 into the debt jar. Then another ₹10. "One for the muted alert, one for the cron."
 
 ### Phase B · The permanent fix
 
-This is three weeks of work. They plan it on Wednesday, after the investor demo. The demo went well. Gokul did not mention how the curry video was converted.
+This is three weeks of work. They plan it on Wednesday, after the investor demo. The demo went well. Rajesh did not mention how the curry video was converted.
 
 **Design goals:**
 
@@ -565,9 +565,9 @@ def create_upload(request):
 
 An open standard called tus also does resumable uploads. The client sends `HEAD` to read `Upload-Offset` (how much arrived), then sends the rest with `PATCH`. A wrong offset gets `409 Conflict`. Chitra chose presigned multipart, because then the file never goes through any Chitra process.
 
-> **Wait, why this?** *"Why signed URLs? Why not send the file through our own API? Then there is one less moving part."* — Pavitra
+> **Wait, why this?** *"Why signed URLs? Why not send the file through our own API? Then there is one less moving part."* — Neha
 >
-> **Reasoning and trade-offs** (Raghunath):
+> **Reasoning and trade-offs** (Arjun):
 > - **Where the data goes.** Through the API, every byte crosses your network twice, lands on your disk and holds a worker for the whole upload. Tonight that meant three copies and a dead database. With a signed URL, the API only gives permission. That takes milliseconds and 2 KB of JSON.
 > - **Resume and capacity.** If the network drops at 3.9 GB, you lose only one 16 MB part. Object storage can take thousands of parts at once. 9 Gunicorn workers can take 9.
 > - **What it costs.** You must set up CORS on the bucket. The URL ends after one hour, so slow users must ask for new URLs. You need a "complete" call, and a rule that cleans up unfinished uploads. You cannot check the file while it arrives, so checks move into the conversion job. A leaked URL allows one part to one file for one hour.
@@ -624,11 +624,11 @@ UPDATE transcode_jobs
    AND locked_at < now() - interval '2 hours';
 ```
 
-Raghunath frowns at `interval '2 hours'`. "That is a guess about how long a job takes. Today the longest is 21 minutes. Write the guess where people will see it." Pavitra writes it on page 3 of her notebook. Nobody writes it anywhere else. (Remember this in Chapter 3.)
+Arjun frowns at `interval '2 hours'`. "That is a guess about how long a job takes. Today the longest is 21 minutes. Write the guess where people will see it." Neha writes it on page 3 of her notebook. Nobody writes it anywhere else. (Remember this in Chapter 3.)
 
-> **Wait, why this?** *"Why use a Postgres table as a queue? Why not a real message broker (a queue server)?"* — Murali
+> **Wait, why this?** *"Why use a Postgres table as a queue? Why not a real message broker (a queue server)?"* — Suresh
 >
-> **Reasoning and trade-offs** (Sharada and Raghunath):
+> **Reasoning and trade-offs** (Meera and Arjun):
 > - **One system less.** There is only one part-time SRE. A broker is one more thing to run, update, secure and pay for. Postgres is already there and backed up.
 > - **All or nothing for free.** The job row is saved together with the video row. If one is cancelled, both are. With a separate broker you need an extra pattern for that (the transactional outbox).
 > - **Many workers and delay.** `SKIP LOCKED` stops two workers taking the same job. Checking for jobs every 2 seconds does not matter for a 20-minute job.
@@ -645,9 +645,9 @@ Nobody writes it in any runbook (operations guide), because there is nothing to 
 
 The database now has its own disk, automatic backups and point-in-time restore (go back to any moment). Disk alerts are at 75%, 85% and 95%, and none can be muted. `max_connections` stays at the usual default of 100 (it can only change at server start).
 
-That is plenty for 9 web workers and 2 conversion processes. Murali restores a backup into a test database to prove it works. It works, in 11 minutes.
+That is plenty for 9 web workers and 2 conversion processes. Suresh restores a backup into a test database to prove it works. It works, in 11 minutes.
 
-**6. The `views` column.** Pavitra creates a ticket: "`videos.views` is a 32-bit `integer`. Change to `bigint`?" The team marks it "low priority, 3,800 users". She writes the ticket number on page 4.
+**6. The `views` column.** Neha creates a ticket: "`videos.views` is a 32-bit `integer`. Change to `bigint`?" The team marks it "low priority, 3,800 users". She writes the ticket number on page 4.
 
 ### The architecture after the fix
 
@@ -721,7 +721,7 @@ stateDiagram-v2
 - A 12-minute 4K video converts to 1080p and 720p in **21 minutes** on the 16-vCPU worker. The other two waited and finished at 42 and 63 minutes.
 - Monthly cost goes up to about **$1,855** (illustrative): web VM $620, `tx-worker` $640, managed Postgres $230, object storage $45, egress $260, other $60.
 
-At the cost line, Sharada says, "Eight hundred more a month." Gokul says, "So we do not die when a creator buys a camera? Cheap."
+At the cost line, Meera says, "Eight hundred more a month." Rajesh says, "So we do not die when a creator buys a camera? Cheap."
 
 ## 6 · Wait, why this? Rapid-fire questions
 
@@ -729,7 +729,7 @@ Here the team asks about easier options, such as a bigger server.
 
 ### Q1. Why not just buy a 32-vCPU VM and call it done?
 
-*Pavitra asked this on Wednesday morning.*
+*Neha asked this on Wednesday morning.*
 
 **Reasoning and trade-offs:** A bigger VM gives you more time, but it does not separate the work.
 
@@ -742,19 +742,19 @@ A separate worker changes what can go wrong. The worst a 4K upload can do is mak
 
 ### Q2. Why didn't we do it properly from day one?
 
-*Gokul asked this, a little defensively, after the demo.*
+*Rajesh asked this, a little defensively, after the demo.*
 
 **Reasoning and trade-offs:** At 40 uploads a day of 90-second clips, the simple path was ready a week earlier. In that week Chitra found its first 400 creators. The "proper" design needed a queue, a worker, a status API, phone notifications and an app release.
 
 The shortcut was fine. The unwatched shortcut was not. Nothing warned that uploads had grown to 4 GB or that the disk was at 94.8%.
 
-So the problem came the night before a demo, not in a planned sprint. Sharada writes a rule on the debt jar: "A shortcut needs a tripwire." (A tripwire is an early warning.)
+So the problem came the night before a demo, not in a planned sprint. Meera writes a rule on the debt jar: "A shortcut needs a tripwire." (A tripwire is an early warning.)
 
 Doing it properly first is better when a failure cannot be undone: money, lost user data, security, or anything you cannot simply do again.
 
 ### Q3. Why keep the 4K original at all? We only serve 1080p.
 
-*Raghunath asked this to test the idea, because storage costs money.*
+*Arjun asked this to test the idea, because storage costs money.*
 
 **Reasoning and trade-offs:** You cannot add quality back later.
 
@@ -766,7 +766,7 @@ The cost is storage, often more than all the copies together. But cheap "cold" s
 
 ### Q4. Why `202` and polling? Why not just hold the request open until it's done?
 
-*Pavitra asked this. She liked that the old app showed "ready" at once. (Polling means asking again and again for the status.)*
+*Neha asked this. She liked that the old app showed "ready" at once. (Polling means asking again and again for the status.)*
 
 **Reasoning and trade-offs:** A request held open for 21 minutes keeps a worker busy for 21 minutes. That is Tuesday's outage in one sentence. It also hits every time limit on the way:
 
@@ -785,7 +785,7 @@ Weeks later the new design is live. Watch for the next warning sign.
 
 **Five weeks later. Friday, 20:10.**
 
-Phase B is live. The web server has not felt an upload since then. Vasanth sent Raghunath a box of Udupi banana buns. Murali is eating dinner in front of the screen he built to watch the bucket. New dashboards are the only television he trusts.
+Phase B is live. The web server has not felt an upload since then. Varun sent Arjun a box of Udupi banana buns. Suresh is eating dinner in front of the screen he built to watch the bucket. New dashboards are the only television he trusts.
 
 ```plaintext
 dl.chitra.app · object-storage egress · Friday 20:10
@@ -801,11 +801,11 @@ He puts his plate down. A food page with 4.1 million followers is sharing the fi
 - Every byte comes straight from object storage, with no cache in front.
 - Every viewer gets 1080p, even if their phone cannot use it.
 
-Gokul calls. He does not say hello.
+Rajesh calls. He does not say hello.
 
-"A national breakfast show has Vasanth on Saturday morning. Live. He will cook the curry in their studio. With our logo on the screen."
+"A national breakfast show has Varun on Saturday morning. Live. He will cook the curry in their studio. With our logo on the screen."
 
-Murali looks at the egress line. It goes up to 1.02 Gbit/s.
+Suresh looks at the egress line. It goes up to 1.02 Gbit/s.
 
 "Which Saturday?"
 
@@ -969,7 +969,7 @@ Even with only one worker held, 8 ÷ 1.6 = 5 per second is far below 16. The rea
 
 </details>
 
-> **Mini-challenge:** Pavitra's ticket says `videos.views` is a 32-bit signed `integer`. Its maximum is 2,147,483,647. Suppose one Chitra video becomes a national hit and gets 300 counted views a second, all day and night. After how many days does the counter overflow? What breaks then, and what is the one-line database fix?
+> **Mini-challenge:** Neha's ticket says `videos.views` is a 32-bit signed `integer`. Its maximum is 2,147,483,647. Suppose one Chitra video becomes a national hit and gets 300 counted views a second, all day and night. After how many days does the counter overflow? What breaks then, and what is the one-line database fix?
 
 <details><summary>Answer</summary>
 
@@ -1001,7 +1001,7 @@ That is 12.15 GB before converting starts, and 12.6 GB when you count the part o
 
 </details>
 
-2. **Why did Sharada raise Gunicorn's `timeout` from 30 to 3600 seconds, and what did that hide?**
+2. **Why did Meera raise Gunicorn's `timeout` from 30 to 3600 seconds, and what did that hide?**
 
 <details><summary>Answer</summary>
 

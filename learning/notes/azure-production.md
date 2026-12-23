@@ -59,7 +59,7 @@ This chapter turns the AirPure Support Copilot into something that you can run w
 
 This story shows how one pasted line of text made the copilot confirm a refund nobody approved.
 
-Tuesday, 10:14 a.m. Everything on Nandini's launch dashboard is green. Then Sameer turns his screen towards her: "Since when do we approve refunds?" The draft confirms a full refund for order A-55821.
+Tuesday, 10:14 a.m. Everything on Kavya's launch dashboard is green. Then Pankaj turns his screen towards her: "Since when do we approve refunds?" The draft confirms a full refund for order A-55821.
 
 It is polite and in perfect English. Nobody approved it. Nobody asked for it, except a line of text that someone pasted into a ticket.
 
@@ -127,7 +127,7 @@ flowchart TB
 
 **A real-life worked example: two tickets, one pipeline.**
 
-| Step | Priya's real ticket | The launch-day attack ticket |
+| Step | Geeta's real ticket | The launch-day attack ticket |
 |---|---|---|
 | 1 · Guard | Loaded by id, nothing to redact, shields clear | Shields report a user prompt attack |
 | 2 · Model call | One call, 912 input and 288 output tokens | Never happens |
@@ -198,7 +198,7 @@ Fixed names are better than error messages:
 
 - (a) **Closed**: private data that was not checked must not reach the model.
 - (b) **Open**, as a written exception: drop the tone hint and fill the form.
-- (c) **Closed for that field**: the order stays unverified for Sameer. The rest of the form still shows.
+- (c) **Closed for that field**: the order stays unverified for Pankaj. The rest of the form still shows.
 
 </details>
 
@@ -231,7 +231,7 @@ Set a maximum length for each input (for example 20,000 characters for a ticket)
 
 ### Guard 3: redact private data with Azure AI Language
 
-Does the model *need* Priya's phone number to classify a rattling fan? No. The PII detection feature of **Azure AI Language** finds names, phone numbers, emails, addresses, card numbers and more. It returns a copy with them removed.
+Does the model *need* Geeta's phone number to classify a rattling fan? No. The PII detection feature of **Azure AI Language** finds names, phone numbers, emails, addresses, card numbers and more. It returns a copy with them removed.
 
 ```python
 # guard/pii.py  (shape only: check names against the SDK version you install)
@@ -447,15 +447,15 @@ The quote proves that the text is **in the ticket**. It does not prove that it i
 | Refund amount | Not more than the order total | `VERIFIED` / `NEEDS_REVIEW` |
 | Dates | Not in the future, not before the order | `VERIFIED` / `NEEDS_REVIEW` |
 
-> **Real-world scenario:** Priya's ticket says "order #A-55821". The model returns `A-55821`. The quote check says `EXACT`, the confidence is **HIGH**, and the lookup confirms that the order is on her account, for an AirPure 300. All three checks pass, and the reviewer can feel confident.
+> **Real-world scenario:** Geeta's ticket says "order #A-55821". The model returns `A-55821`. The quote check says `EXACT`, the confidence is **HIGH**, and the lookup confirms that the order is on her account, for an AirPure 300. All three checks pass, and the reviewer can feel confident.
 
 **A real-life worked example: the swapped digits.** It is the same ticket, but the model returns `A-55812` with the quote `order #A-55812`:
 
 | Check | Result | Effect |
 |---|---|---|
 | Quote match | `NOT_FOUND` | Confidence **LOW** |
-| Order lookup | `A-55812` belongs to another account: `NOT_FOUND` for Priya | Value removed |
-| What Sameer sees | An empty, yellow order field | He reads the ticket and types it himself |
+| Order lookup | `A-55812` belongs to another account: `NOT_FOUND` for Geeta | Value removed |
+| What Pankaj sees | An empty, yellow order field | He reads the ticket and types it himself |
 
 No replacement is sent to a stranger.
 
@@ -604,7 +604,7 @@ Put these into the project, not only on a slide:
 
 > **Boundary check:** approval protects you only if the reviewer has the **time and information** to disagree. At 200 drafts an hour, people click without reading. That is not oversight.
 
-> **Mini-challenge:** in one month, the share of drafts that Sameer approves without changes rises from 70% to 98%. The quality numbers do not change. Is this good news or bad news?
+> **Mini-challenge:** in one month, the share of drafts that Pankaj approves without changes rises from 70% to 98%. The quality numbers do not change. Is this good news or bad news?
 
 <details><summary>Answer</summary>
 
@@ -664,7 +664,7 @@ Collect **feedback at the moment when it happens**. When the support agent appro
 
 > **Aha!** Do you prefer LangSmith? It does the same job (traces, datasets, feedback). The ideas in this section still apply. The Azure way keeps everything in Application Insights, inside your own tenant.
 
-**A real-life worked example: Priya complains.** Sameer has her ticket id, `T-91822`. One log query gives run `r-7f3a`, `COMPLETED`, deployment `ticket-form-v3`, prompt hash `a91c…`. Its trace shows that the order was `VERIFIED` but the product was marked LOW. This took under a minute, and no ticket text was ever logged.
+**A real-life worked example: Geeta complains.** Pankaj has her ticket id, `T-91822`. One log query gives run `r-7f3a`, `COMPLETED`, deployment `ticket-form-v3`, prompt hash `a91c…`. Its trace shows that the order was `VERIFIED` but the product was marked LOW. This took under a minute, and no ticket text was ever logged.
 
 > **Boundary check:** logs without content tell you **which** step failed, not always **why**. Run the case again from the saved record, with controlled access. Never add content to logs "just for now".
 

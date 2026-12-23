@@ -30,7 +30,7 @@
           ${d.phone("wait", 190, 300, `<circle cy="-18" r="20" fill="none" stroke="#c3d0dc" stroke-width="7"/><path d="M0 -38a20 20 0 0 1 20 20" stroke="#35617f" stroke-width="7" fill="none"/>${d.text(0, 34, "Please wait", { size: 17, w: 800 })}`, { s: 0.9, c: "h" })}
           ${d.sign("orders", 320, 372, "263 orders, 200 pairs", { size: 24 })}`,
         lines: [
-          { say: "It's eight minutes before the sale. Shyam's little shop is ready. Nobody touches the samosas.", gap: 0.8, do: (s) => s.cam(320, 230, 1.06) },
+          { say: "It's eight minutes before the sale. Rajesh's little shop is ready. Nobody touches the samosas.", gap: 0.8, do: (s) => s.cam(320, 230, 1.06) },
           { by: "shyam", say: "We'll sell them all in ten minutes. Maybe fifteen!", gap: 0.6, do: (s) => s.cam(200, 230, 1.06) },
           { by: "prabhu", say: "Selling out doesn't worry me. I worry about what happens after eleven seconds.", cap: "Selling out doesn't worry me. I worry about what happens after 11 seconds.", gap: 0.8, do: (s) => s.cam(320, 200, 1.02) },
           { say: "At seven, the sale opens. Soon the pages get very slow.", gap: 0.4, do: (s) => { s.cam(); s.hide("calm"); s.show("climb", "wait"); } },
@@ -64,7 +64,7 @@
           { by: "shyam", say: "Can we just set the stock to minus sixty-three?", cap: "Can we just set the stock to minus 63?", gap: 0.8, do: (s) => { s.show("box"); s.cam(240, 250, 1.15); } },
           { by: "ajay", say: "Does the payment company send things twice?", gap: 0.6, do: (s) => { s.hide("box"); s.show("env"); s.cam(420, 250, 1.2); } },
           { by: "bhavani", say: "I'm at coffee number two. But I've saved the evidence.", gap: 0.8, do: (s) => { s.hide("env"); s.show("evid"); s.cam(370, 130, 1.5); } },
-          { by: "prabhu", say: "Shyam, did anybody touch the stock by hand?", gap: 0.8, do: (s) => { s.hide("evid"); s.cam(320, 220, 1.2); } },
+          { by: "prabhu", say: "Rajesh, did anybody touch the stock by hand?", gap: 0.8, do: (s) => { s.hide("evid"); s.cam(320, 220, 1.2); } },
           { by: "shyam", say: "I only changed the title. To \"sold out\".", gap: 1, do: (s) => { s.show("lap"); s.cam(230, 240, 1.2); } },
         ] },
       { name: "You decide", draw: (d) => d.stopwatch(19, 10, "19:10, and the orders can start again"),
@@ -95,7 +95,7 @@
           { say: "Two buyers come together. Both read: fifty-seven left.", cap: "Two buyers come together. Both read: 57 left.", gap: 0.5, do: (s) => { s.move("t1", 80, 0); s.move("t2", -80, 0); s.show("c1", "c2"); s.move("c1", -20, -30); s.move("c2", 20, -30); } },
           { say: "Both pay. Then both write fifty-six. Two pairs are sold, but the number falls by one.", cap: "Both pay. Then both write 56. Two pairs are sold, but the number falls by one.", gap: 0.8, do: (s) => { ["c1", "c2"].forEach((c) => s.show(c)); document.querySelectorAll('.fl-stage [data-id="c1"] text, .fl-stage [data-id="c2"] text').forEach((e) => { e.textContent = "56"; }); s.move("c1", 33, -8); s.move("c2", -33, -8); s.show("b1", "b2"); s.move("b1", 40, 14); s.move("b2", -40, 14); s.set("stock", "Stock: 56"); } },
           { say: "And while they paid, they kept nearly every place in the shop busy.", gap: 0.8, do: (s) => { s.hide("c1", "c2", "b1", "b2"); s.show("busy"); } },
-          { by: "prabhu", say: "Shyam, your form was three minutes old. It wrote back thirty-one. It's not your fault.", cap: "Shyam, your form was three minutes old. It wrote back 31. It's not your fault.", gap: 0.8, do: (s) => { s.hide("busy", "t1", "t2"); s.set("stock", ""); s.show("prab", "note"); s.move("note", 0, 142); } },
+          { by: "prabhu", say: "Rajesh, your form was three minutes old. It wrote back thirty-one. It's not your fault.", cap: "Rajesh, your form was three minutes old. It wrote back 31. It's not your fault.", gap: 0.8, do: (s) => { s.hide("busy", "t1", "t2"); s.set("stock", ""); s.show("prab", "note"); s.move("note", 0, 142); } },
           { say: "So the sale started again. Thirty-one more orders came in.", cap: "So the sale started again. 31 more orders came in.", gap: 0.6, do: (s) => { s.hide("prab", "note"); s.show("many", "down"); [0, 1, 2, 3, 4].forEach((k) => s.move("m" + k, k * 80 - 400, 70 - k * 46)); s.set("stock", "Stock: 0"); } },
           { say: "Never write back an old number. Let the database subtract.", gap: 1.1, do: (s) => s.show("rule") },
         ] },

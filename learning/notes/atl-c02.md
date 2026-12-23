@@ -26,7 +26,7 @@ After reading this page, you'll be able to:
 
 Safed Laundry washes clothes for 140 shops. Its whole system hangs on the wall in one drawing with 83 boxes.
 
-At 02:07 the label printers stop. Pundalik follows the drawing and restarts the machine that it names. But the label program moved to another machine last November. Now the pick-up bookings are gone too.
+At 02:07 the label printers stop. John follows the drawing and restarts the machine that it names. But the label program moved to another machine last November. Now the pick-up bookings are gone too.
 
 The drawing wasn't only old. **It tried to answer every question at once, it belonged to nobody, and it lived far from the code.** So nobody could read it, and nobody noticed when it became false.
 
@@ -71,43 +71,43 @@ We begin at the top of the stairs, where a paper tube is stuck.
 
 **Monday, 28 September, 10:40. Naksha House, Bhopal.**
 
-It takes three people to turn the tube. Then Pundalik Gaikwad steps out from behind it. He's the IT head of Safed Laundry: 140 shops, one big washing plant, and an app that sends somebody to pick up your shirts.
+It takes three people to turn the tube. Then John steps out from behind it. He's the IT head of Safed Laundry: 140 shops, one big washing plant, and an app that sends somebody to pick up your shirts.
 
 "I need a bigger table," he says again.
 
 There isn't one. So they roll the drawing out on the floor. It's two metres wide. And out of the tube falls one red sock.
 
-"Ah," says Pundalik. "That's for closing the tube. We found it in the plant in 2019. No tag, no partner. We wash 20,000 pieces a day, and nobody has ever asked for it."
+"Ah," says John. "That's for closing the tube. We found it in the plant in 2019. No tag, no partner. We wash 20,000 pieces a day, and nobody has ever asked for it."
 
-Lopamudra Basu, the data architect, picks it up with two fingers. She puts name tags on everything. "A thing without an owner," she says quietly. She looks almost ill.
+Nisha, the data architect, picks it up with two fingers. She puts name tags on everything. "A thing without an owner," she says quietly. She looks almost ill.
 
 The whole team stands around the paper, with their shoes off.
 
-"It's beautiful," says Nachiket Pathak, the junior architect. This Monday, he has fallen in love with a drawing tool with 400 icons.
+"It's beautiful," says Rohan, the junior architect. This Monday, he has fallen in love with a drawing tool with 400 icons.
 
-"What's the purple line?" asks Maitreyi Joshi, who looks after quality and security.
+"What's the purple line?" asks Shweta, who looks after quality and security.
 
-Pundalik bends down. "That's... important," he says.
+John bends down. "That's... important," he says.
 
 "And the dotted purple line?"
 
 "Less important. I think. The colleague who drew it had a system."
 
-"I see a forklift truck," says Tukaram Shinde, the operations lead. "Does it have an IP address?"
+"I see a forklift truck," says Suresh, the operations lead. "Does it have an IP address?"
 
 "The investors liked the forklift."
 
-Dhananjay Rao counts and writes. Gargi Vishwakarma, the founder, hasn't said a word yet. She's sitting on the floor beside the word *TAG SRV*, with her pencil behind her ear.
+Manoj counts and writes. Sunita, the founder, hasn't said a word yet. She's sitting on the floor beside the word *TAG SRV*, with her pencil behind her ear.
 
 "Who uses this drawing?" she asks.
 
-"Everybody!" says Pundalik proudly. Then he thinks. "The auditor, last week. She asked where a customer's address is stored. We stood in front of it for twenty minutes."
+"Everybody!" says John proudly. Then he thinks. "The auditor, last week. She asked where a customer's address is stored. We stood in front of it for twenty minutes."
 
 "And?"
 
 "We found the forklift."
 
-These are Dhananjay's numbers.
+These are Manoj's numbers.
 
 | Fact | Value |
 |---|---|
@@ -124,7 +124,7 @@ These are Dhananjay's numbers.
 
 The 83 boxes aren't all the same kind of thing. There are 12 programs, 9 machines and 26 small jobs. There are also 17 database tables, 11 outside companies and 8 other things. One of those is a person called "Ask the plant".
 
-Pundalik wants "a better drawing". Maitreyi asks how they'd know that it's better. Together they write three scenarios.
+John wants "a better drawing". Shweta asks how they'd know that it's better. Together they write three scenarios.
 
 | When... | The drawing must... | Measured by... |
 |---|---|---|
@@ -133,7 +133,7 @@ Pundalik wants "a better drawing". Maitreyi asks how they'd know that it's bette
 | the auditor asks about one kind of data | show each place where it's stored | one page, no phone call |
 | a part is added or moved | change too | on the same day, or a check fails |
 
-"I'm on call this week," says Pundalik, while they roll it up again. "Can we start on Friday?" He takes a photo of the drawing for his phone. The sock stays on the table.
+"I'm on call this week," says John, while they roll it up again. "Can we start on Friday?" He takes a photo of the drawing for his phone. The sock stays on the table.
 
 **Your guess.** In three days, this drawing will send a careful man to the wrong machine. Why?
 
@@ -272,12 +272,12 @@ The plant washes hotel linen at night. Each piece gets a small label, so that it
 
 | Time | What happened |
 |---|---|
-| Thu 1 October, 02:07 | Alarm on Pundalik's phone: `LBL-PRN no heartbeat`. The label printers stop |
+| Thu 1 October, 02:07 | Alarm on John's phone: `LBL-PRN no heartbeat`. The label printers stop |
 | 02:13 | He opens the photo of the drawing. His phone shows about a tenth of it at a time |
 | 02:24 | He finds *TAG SRV, prints labels*, on machine `tag-01`. He restarts `tag-01` |
 | 02:26 | A second alarm. The app can't book pick-ups. The labels are still missing |
 | 02:41 | He restarts `tag-01` again, because the drawing says so |
-| 02:48 | He calls Tukaram |
+| 02:48 | He calls Suresh |
 | 02:55 | They stop using the drawing |
 | 03:02 | Labels print again, after 55 minutes |
 | 04:10 | 212 pick-up slots for the morning are back. `tag-01` kept them only in memory, so they're worked out again from the orders |
@@ -287,30 +287,30 @@ Three hotels got their tablecloths late. One hotel served breakfast on pink ones
 
 ### The war room
 
-Tukaram was awake, because the old radio on his desk had said something at last. It was only a hiss, but a friendly one.
+Suresh was awake, because the old radio on his desk had said something at last. It was only a hiss, but a friendly one.
 
 ```plaintext
 #laundry-night                                          Thursday
 
-pundalik.g    02:49  labels stopped. now bookings stopped too. I did the second one
-tukaram.s     02:50  what did you restart?
-pundalik.g    02:50  tag-01. it prints labels
-tukaram.s     02:51  who says so?
-pundalik.g    02:51  the drawing. box 41, between the purple and the forklift
-tukaram.s     02:52  and what does tag-01 say?
-pundalik.g    02:52  how do you mean?
-tukaram.s     02:52  the machine. ask it what it's running
+john          02:49  labels stopped. now bookings stopped too. I did the second one
+suresh        02:50  what did you restart?
+john          02:50  tag-01. it prints labels
+suresh        02:51  who says so?
+john          02:51  the drawing. box 41, between the purple and the forklift
+suresh        02:52  and what does tag-01 say?
+john          02:52  how do you mean?
+suresh        02:52  the machine. ask it what it's running
 plant-night   02:53  hello, 690 pieces here without a name. more are coming
-nachiket.p    02:53  I'm awake too. could we draw it new, quickly?
-tukaram.s     02:53  no
-lopamudra.b   02:54  towels without a name. I'm putting my shoes on
-pundalik.g    02:54  I followed it exactly. twice
-gargi.v       02:54  then the drawing is wrong, not you
+rohan         02:53  I'm awake too. could we draw it new, quickly?
+suresh        02:53  no
+nisha         02:54  towels without a name. I'm putting my shoes on
+john          02:54  I followed it exactly. twice
+sunita        02:54  then the drawing is wrong, not you
 ```
 
 ### You decide
 
-It's 02:54. The plant washes 15 pieces a minute. What do you tell Pundalik?
+It's 02:54. The plant washes 15 pieces a minute. What do you tell John?
 
 - **A.** Put the drawing away. Ask the running machines which one prints labels, and restart only that one.
 - **B.** Restart every machine near the word "labels" on the drawing, one after the other.
@@ -334,7 +334,7 @@ On Friday, the meeting happens as planned. The sock is still on the table. Nobod
 
 ### Step 1 · Compare the paper with the machines
 
-Tukaram asks each machine what it's running. This is the part that matters.
+Suresh asks each machine what it's running. This is the part that matters.
 
 ```plaintext
 $ ./what-runs-where.sh
@@ -355,7 +355,7 @@ So 25 of 83 boxes, or 30%, are false. You can't see which ones.
 
 ### Step 2 · Look at two histories
 
-Nachiket puts the history of the code beside the history of the drawing. The time is the same: eleven months.
+Rohan puts the history of the code beside the history of the drawing. The time is the same: eleven months.
 
 | Since 30 October | Code | Drawing |
 |---|---|---|
@@ -368,15 +368,15 @@ So 26 times, somebody knew that the drawing had become false. But it was in anot
 
 ### Step 3 · Give twelve people one question
 
-Maitreyi wants a number. She asks 12 people from the company: "On which machine are labels printed? Show me on the drawing."
+Shweta wants a number. She asks 12 people from the company: "On which machine are labels printed? Show me on the drawing."
 
 They give five different answers. Two people are right, and one of those has guessed. The middle time is 6 minutes and 10 seconds: half were quicker, half were slower. And that's in daylight, with coffee.
 
-"It's a very good test of patience," says Dhananjay.
+"It's a very good test of patience," says Manoj.
 
 ### Step 4 · Collect the real questions
 
-Gargi asks everybody to write down why they last looked at the drawing. She sorts the answers on the floor.
+Sunita asks everybody to write down why they last looked at the drawing. She sorts the answers on the floor.
 
 | Question | Who asked | What the big drawing gave |
 |---|---|---|
@@ -386,15 +386,15 @@ Gargi asks everybody to write down why they last looked at the drawing. She sort
 | Which companies do we depend on? | Finance | 11 names, spread over two metres |
 | What does our system do? | Investors | A nice feeling |
 
-"Five questions, five readers," says Gargi. "Which one was it drawn for?"
+"Five questions, five readers," says Sunita. "Which one was it drawn for?"
 
-"The investors," says Pundalik. "Four years ago."
+"The investors," says John. "Four years ago."
 
 ### Red herring: "The drawing was simply out of date"
 
 This looks like the full answer, and everybody nods. The cure would be easy, too: correct it, and check it on the first Monday of each month.
 
-So they try it. Two people correct the whole drawing. It takes two days. Then Maitreyi repeats her test with 12 other people and the *correct* drawing.
+So they try it. Two people correct the whole drawing. It takes two days. Then Shweta repeats her test with 12 other people and the *correct* drawing.
 
 It's better, but it isn't good. The middle time is 3 minutes and 50 seconds, and 3 of 12 still point to the wrong box. After nine working days, two more changes go live, and the drawing is false again.
 
@@ -412,7 +412,7 @@ These three faults helped each other:
 
 There was a fourth, small one. The alarm said `LBL-PRN`, the drawing said `TAG SRV`, and the program was called `label-worker`. That's three names for one thing, at two in the morning.
 
-Pundalik had done everything right. He trusted the only map he had.
+John had done everything right. He trusted the only map he had.
 
 ## 5 · The better shape
 
@@ -439,7 +439,7 @@ The team takes the five questions from the floor. Each becomes a small drawing, 
 
 | Title | Kind | Owner | Changes |
 |---|---|---|---|
-| What is our system, and who's around it? | Context | Pundalik | Once or twice a year |
+| What is our system, and who's around it? | Context | John | Once or twice a year |
 | Which programs and databases do we run? | Container | The lead developer | With the code |
 | What runs where? | Deployment | The developer who looks after the machines | With each move |
 | How does a pick-up get booked? | Sequence | The developer of the planner | With the code |
@@ -513,7 +513,7 @@ The person on call doesn't want a map. She wants a door number. So there's one t
 | pickup-planner silent | planner-01 | **Slots in memory are lost** | Run `save-slots` first |
 | order-service slow | app-01 | Bookings stop for 1 minute | Check the database first |
 
-The third column would've saved Pundalik's night. It tells you what *else* you'll break.
+The third column would've saved John's night. It tells you what *else* you'll break.
 
 Two things belong to this page. Keep a copy that opens when the network is down, such as a PDF on the phone. And repair the worst row: from November, the planner saves its slots in a database, so a restart loses nothing.
 
@@ -527,9 +527,9 @@ Decisions go into **ADRs**, the one-page records from [chapter 1](#atl-c01). The
 
 There's one new line in the review template: *Did a part appear, move or disappear? Then the drawing changes in this same request.* And because people forget, a small check compares the drawing with the machines. You'll find it [in the project section](#h-use-it-in-your-own-project).
 
-> **Wait, why this?** Nachiket asks: *"The machines know the truth. Why don't we let a tool make all drawings from the running system? Then they're never wrong."*
+> **Wait, why this?** Rohan asks: *"The machines know the truth. Why don't we let a tool make all drawings from the running system? Then they're never wrong."*
 >
-> **Reasons and costs** (Gargi, still on the floor):
+> **Reasons and costs** (Sunita, still on the floor):
 > - **A tool shows what is, not what matters.** It gives you 78 things in one picture. We've just taken that off the wall.
 > - **It can't know the reason.** "Moved because the line is slow" isn't in any machine.
 > - **It can't show a plan.** You also need drawings of things that don't exist yet.
@@ -582,7 +582,7 @@ flowchart LR
 
 ### Did it work?
 
-In the third week, Maitreyi repeats her test with 12 new people. On 19 November at 02:31, the printers give them a real one.
+In the third week, Shweta repeats her test with 12 new people. On 19 November at 02:31, the printers give them a real one.
 
 | Measure | Big drawing | Five small ones |
 |---|---|---|
@@ -595,7 +595,7 @@ In the third week, Maitreyi repeats her test with 12 new people. On 19 November 
 
 **What got worse.** There are now five drawings and one night page to keep true, not one poster. In the first month, the check stopped 14 change requests, and people weren't always polite about it. Two of the 14 were false alarms.
 
-And the wall is empty. Pundalik misses the big picture, because visitors loved it. So the old drawing hangs in the kitchen now, under the title *Art*.
+And the wall is empty. John misses the big picture, because visitors loved it. So the old drawing hangs in the kitchen now, under the title *Art*.
 
 ## 6 · Same shape, five other places
 
@@ -653,23 +653,23 @@ What to watch: settings that nobody writes down. In this team, one correction ta
 
 ## 7 · A new page in the Atlas
 
-It's Monday, 14 December. Pundalik comes up the stairs without a tube. His whole architecture is in his pocket, on his phone.
+It's Monday, 14 December. John comes up the stairs without a tube. His whole architecture is in his pocket, on his phone.
 
 "Seven minutes," he says. "On 19 November, at half past two. I read one line, I restarted one machine, and I went back to sleep. My wife thought it was a wrong number."
 
-Gargi opens the Atlas at page two. "How much should we write here?"
+Sunita opens the Atlas at page two. "How much should we write here?"
 
-"How much detail does a drawing need?" asks Pundalik at the same time.
+"How much detail does a drawing need?" asks John at the same time.
 
-"That depends," says Gargi.
+"That depends," says Sunita.
 
-Nobody moves. The radio hisses softly. Then Nachiket picks up the jar with both hands, like a waiter with a very good cake, and carries it to the founder.
+Nobody moves. The radio hisses softly. Then Rohan picks up the jar with both hands, like a waiter with a very good cake, and carries it to the founder.
 
 *Clink.*
 
-"On the question of the reader," Gargi says, and she's laughing now. "If she wants to restart a machine, a name and a place. If she wants to understand the system, six boxes and the verbs. If you don't know the reader, don't draw yet."
+"On the question of the reader," Sunita says, and she's laughing now. "If she wants to restart a machine, a name and a place. If she wants to understand the system, six boxes and the verbs. If you don't know the reader, don't draw yet."
 
-"That would've been free," says Nachiket happily.
+"That would've been free," says Rohan happily.
 
 They write the page together:
 
@@ -677,21 +677,21 @@ They write the page together:
 >
 > *Costs: half a day to start, and some discipline with each change.*
 
-"One more thing," says Pundalik. He looks for the sock.
+"One more thing," says John. He looks for the sock.
 
-It isn't on the table. In October, Lopamudra had given it a name tag: *Found in 2019. Whose am I?* She'd hung it in the window of the oldest shop. It took four days. A man of 81 came in with the other one in his coat pocket. He'd kept it for seven years, just in case.
+It isn't on the table. In October, Nisha had given it a name tag: *Found in 2019. Whose am I?* She'd hung it in the window of the oldest shop. It took four days. A man of 81 came in with the other one in his coat pocket. He'd kept it for seven years, just in case.
 
-"We had it all that time," says Pundalik. "We even closed the tube with it. Nobody ever put it where the right person could see it."
+"We had it all that time," says John. "We even closed the tube with it. Nobody ever put it where the right person could see it."
 
-Lopamudra says nothing. She writes on the tag, *Owner found*, and puts it into the Atlas, between pages one and two.
+Nisha says nothing. She writes on the tag, *Owner found*, and puts it into the Atlas, between pages one and two.
 
-Pundalik turns to the next page. It's already full.
+John turns to the next page. It's already full.
 
-"That one is from the summer," says Gargi. "A client changed one rule. In three places."
+"That one is from the summer," says Sunita. "A client changed one rule. In three places."
 
 "And how many places were there?"
 
-Gargi takes the pencil from behind her ear. "That," she says, "is what 1,260 students wanted to know."
+Sunita takes the pencil from behind her ear. "That," she says, "is what 1,260 students wanted to know."
 
 **→ Next: [Chapter 3 · One rule in four places](#atl-c03)**
 
@@ -740,7 +740,7 @@ Here's the ADR for the drawings, ready to copy.
 ```markdown
 # ADR-0007: Drawings are text and live beside the code
 
-Status: accepted, 23 October 2026. Owner: Pundalik Gaikwad, Safed Laundry
+Status: accepted, 23 October 2026. Owner: John, Safed Laundry
 
 ## Context
 Our single drawing had 83 boxes. 25 of them were false after eleven months.

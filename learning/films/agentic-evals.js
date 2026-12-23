@@ -3,8 +3,8 @@ LabFilm.kit("agentic-evals", `
 @title 🏀 🍀
 - One ball, and it goes in. Is he a great player now? {hop 1}
 @stall
-r: Nupur wrote new instructions for her team's AI agent. {sign New instructions}
-r: Chirag said they made it worse. Uday said it was much better! {sign Worse? Better?}
+r: Pooja wrote new instructions for her team's AI agent. {sign New instructions}
+r: Amit said they made it worse. Rohan said it was much better! {sign Worse? Better?}
 j: Then they vote, and that's the answer!
 p: My son threw one ball in, and wanted to be famous. I said: throw again! {table 🏀🧒}
 @place | 🏀 First try | 🏀 Second try | 🏀 Third try

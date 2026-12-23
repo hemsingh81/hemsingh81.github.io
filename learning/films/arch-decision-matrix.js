@@ -3,7 +3,7 @@ LabFilm.kit("arch-decision-matrix", `
 @title 🧰 ❓
 - A box full of good tools, and you still can't choose. Why? {hop 2}
 @stall
-r: Pournima had 20 minutes before a design review. Ten tabs were open. {sign 20 minutes left}
+r: Neha had 20 minutes before a design review. Ten tabs were open. {sign 20 minutes left}
 r: On a sticky note: queue, cache, or both? {sign Queue? Cache? Both?}
 j: I know that feeling! I'd just take the most famous one.
 p: Do you buy medicine because it's famous, or because of your pain? {table 💊🤕}

@@ -98,7 +98,7 @@ const TRACKS = [
       { group: "5 · Data and AI", title: "Ch 16 · Two truths about Tuesday", desc: "Two dashboards, one Tuesday, two numbers. Warehouse, lakehouse, lambda, kappa, data mesh and data contracts.", status: "done", md: "atl-c16" },
       { group: "5 · Data and AI", title: "Ch 17 · Nine agents for one letter", desc: "A simple question takes 70 seconds and 41 model calls. RAG, fixed workflows, routers, agents, and when plain code is better.", status: "done", md: "atl-c17" },
       { group: "6 · Change and choose", title: "Ch 18 · Moving the temple stone by stone", desc: "The big rewrite is 19 months late. Strangler fig, parallel runs, fitness functions, Conway's law, and when to buy instead.", status: "done", md: "atl-c18" },
-      { group: "6 · Change and choose", title: "Ch 19 · The morning of six clients", desc: "Six clients, one morning, and Nachiket is alone. The whole method: forces, candidates, scores, a cheap test, a decision, and shapes that work together.", status: "done", md: "atl-c19" },
+      { group: "6 · Change and choose", title: "Ch 19 · The morning of six clients", desc: "Six clients, one morning, and Rohan is alone. The whole method: forces, candidates, scores, a cheap test, a decision, and shapes that work together.", status: "done", md: "atl-c19" },
       { group: "7 · Practise", title: "The shape cards", desc: "Every architecture on one card: best for, avoid when, team, cost, the hard part, and the first sign that you've outgrown it.", status: "done", md: "atl-cards" },
       { group: "7 · Practise", title: "Scenario bank 1 · Business software", desc: "24 situations, from one clinic to a whole bank. Read, choose, then open the answer: the pick, the reason, the tempting mistake and the first step.", status: "done", md: "atl-scenarios-1" },
       { group: "7 · Practise", title: "Scenario bank 2 · Data, devices, games, tools and AI", desc: "24 more situations: smart meters, games, code editors, fraud checks, agents and more, each with a decision that you make first.", status: "done", md: "atl-scenarios-2" },
@@ -866,7 +866,7 @@ const OVERLAPS = [
 ];
 
 (() => {
-  const V = "20261317a";
+  const V = "20261318a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;

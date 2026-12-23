@@ -85,7 +85,7 @@ This story follows one task that ran far longer than all the others. It shows ho
 
 ### Month 3, Wednesday 03:10: task 87 of 100
 
-It is 07:04 on a Wednesday. Your phone lights up on the kitchen table. Shubhangi Nerurkar has sent a screenshot of the dashboard for senior managers.
+It is 07:04 on a Wednesday. Your phone lights up on the kitchen table. Anita has sent a screenshot of the dashboard for senior managers.
 
 The date in its corner says **yesterday**. Under it are four words: "Is this real? Board's at nine." You open the job page on your phone while eating toast.
 
@@ -93,7 +93,7 @@ There is a red run that started before three and failed at 06:20. This is what h
 
 By month 3, loading is calm. The metadata-driven framework from Chapter 3 loads every table on time. The order history in `omni.bronze.orders_raw` has grown to **5 TB** of Delta.
 
-The job that turns it into `gold.fact_sales` is `daily_orders_enrichment`, a PySpark notebook. **Dinesh Lokhande** moved it from the old reporting scripts. It worked well for two years, when the data was a tenth of the size.
+The job that turns it into `gold.fact_sales` is `daily_orders_enrichment`, a PySpark notebook. **Rahul** moved it from the old reporting scripts. It worked well for two years, when the data was a tenth of the size.
 
 At 03:10 on Wednesday, the job's main stage starts 100 tasks. **Ninety-nine finish in about two minutes.** One, task 87, keeps running. At 03:40 it is still running. At 03:55 the executor running it dies:
 
@@ -107,11 +107,11 @@ Check driver logs for WARN messages.
 java.lang.OutOfMemoryError: Java heap space
 ```
 
-Spark tries the task again on another executor. It runs for another 40 minutes and dies the same way. After the fourth try, the job fails at 06:20. At 07:00, **Shubhangi Nerurkar**'s dashboard shows yesterday's sales.
+Spark tries the task again on another executor. It runs for another 40 minutes and dies the same way. After the fourth try, the job fails at 06:20. At 07:00, **Anita**'s dashboard shows yesterday's sales.
 
 ### 07:30: what the Spark UI showed
 
-You open the Spark UI for the failed run with **Vrushali Dandekar**, the platform lead. One table in the Stages tab shows what happened. These are the summary numbers for stage 14, which joins orders to stores:
+You open the Spark UI for the failed run with **Nisha**, the platform lead. One table in the Stages tab shows what happened. These are the summary numbers for stage 14, which joins orders to stores:
 
 | Metric | Min | 25th percentile | Median | 75th percentile | Max |
 |---|---|---|---|---|---|
@@ -172,7 +172,7 @@ Fixing the join does not end the week. Two more problems appear:
 - **2 million small files.** `omni.bronze.orders_raw` holds about 2.1 million Parquet files (column format files), each only a few megabytes. The table was split into folders by `store_id` and `order_date`, and the CDC stream adds data every few minutes. About 600 stores, times hundreds of days, times many small writes, makes millions of tiny files. Just **listing and opening** them takes the job's first 25 minutes, and the driver spends that time planning.
 - **Spill everywhere.** Even the "healthy" tasks spill 2 to 3 GB each. Why: 100 shuffle partitions for about 630 GB of shuffle data give about 4 GB per task, even without the hot key. On the cluster's workers, each task gets much less than that in working memory.
 
-**Swati Mhatre**, the FinOps (cloud cost) analyst, also has a question. Why does this job run on an **all-purpose cluster** that six people also use for notebooks? And why did four failed retries keep 40 workers busy for three hours?
+**Seema**, the FinOps (cloud cost) analyst, also has a question. Why does this job run on an **all-purpose cluster** that six people also use for notebooks? And why did four failed retries keep 40 workers busy for three hours?
 
 ```mermaid
 timeline
@@ -187,7 +187,7 @@ timeline
   section Thursday
     10.00 : Small files found, 2.1 million in bronze orders
     14.00 : Spill measured on every task
-    16.00 : Swati asks why jobs run on all-purpose compute
+    16.00 : Seema asks why jobs run on all-purpose compute
   section Friday
     11.00 : Review and the four-killers plan
 ```
@@ -206,7 +206,7 @@ But task 87 still has to sort 243 GB with the same memory per task, and dies the
 
 ### What the review found
 
-At Friday's blameless review (find the cause, do not blame a person), you start with the clear point. "Dinesh's job was right for the data it was written for. The data grew 10 times. The platform let a 2019 setting stay until 2026. Nothing told us that one key held 38% of the rows. We fix the system." The findings:
+At Friday's blameless review (find the cause, do not blame a person), you start with the clear point. "Rahul's job was right for the data it was written for. The data grew 10 times. The platform let a 2019 setting stay until 2026. Nothing told us that one key held 38% of the rows. We fix the system." The findings:
 
 1. **No standard settings.** Notebooks could turn off AQE, fix the number of shuffle partitions and run on any cluster. Nobody reviewed Spark settings.
 2. **Skew could not be seen.** Nobody measured how keys were spread. So a slowly growing hot key was not noticed for years.
@@ -378,7 +378,7 @@ This surprises people in two ways:
 
 #### A worked example: the filter written last, applied first
 
-Dinesh's first notebook read all of `orders_raw`, joined, added columns, and only in its last cell filtered to the last three days. Nothing runs until the write. So Catalyst sees the whole plan at once and moves that filter to the file reading:
+Rahul's first notebook read all of `orders_raw`, joined, added columns, and only in its last cell filtered to the last three days. Nothing runs until the write. So Catalyst sees the whole plan at once and moves that filter to the file reading:
 
 | | What the code says | What actually runs |
 |---|---|---|
@@ -720,7 +720,7 @@ A 3.9 GB partition goes into a 1.8 GB space, so every task spills. This is exact
 
 **The everyday example:** a new auditor who will not round numbers. The old one accepted "about right". The new one sends back every line that does not add up. The first week is painful, and every problem was already there.
 
-Apache Spark is at **4.3.0** (released 2026-10-30). The project now releases new features every three months. Databricks Runtime 18 runs on Spark 4.1, and Fabric Runtime 2.0 runs Spark 4.1 with Delta 4.2. Azure Synapse stays on Spark 3.5, with no Spark 4 runtime. Two changes matter most for moving Dinesh's job.
+Apache Spark is at **4.3.0** (released 2026-10-30). The project now releases new features every three months. Databricks Runtime 18 runs on Spark 4.1, and Fabric Runtime 2.0 runs Spark 4.1 with Delta 4.2. Azure Synapse stays on Spark 3.5, with no Spark 4 runtime. Two changes matter most for moving Rahul's job.
 
 **ANSI SQL mode is on by default** (since 4.0; `spark.sql.ansi.enabled = true`). With the old, non-ANSI behaviour, Spark accepted things in ways that hid data problems:
 
@@ -831,7 +831,7 @@ The four killers also cost money:
 - spill turns CPU time into disk time;
 - a retried OOM pays for the same failure again.
 
-Swati's month-5 bill ([Chapter 6](#de-warehouse-showdown)) starts here. There are general Azure ways to cut cost, such as Spot VMs for job clusters that can be stopped. Spot VMs are cheap machines that can be taken back. See [The levers: commitments, licences, Spot and scale-to-zero](#az-cost/h-the-levers-commitments-licences-spot-and-scale-to-zero).
+Seema's month-5 bill ([Chapter 6](#de-warehouse-showdown)) starts here. There are general Azure ways to cut cost, such as Spot VMs for job clusters that can be stopped. Spot VMs are cheap machines that can be taken back. See [The levers: commitments, licences, Spot and scale-to-zero](#az-cost/h-the-levers-commitments-licences-spot-and-scale-to-zero).
 
 ### Anti-patterns OmniRetail retired
 
@@ -972,7 +972,7 @@ quadrantChart
 
 #### A worked example: what Wednesday cost, in machine-hours
 
-Swati's question has a number behind it. Using the figures from the story:
+Seema's question has a number behind it. Using the figures from the story:
 
 | | Wednesday, month 3 | After the fixes |
 |---|---|---|
@@ -991,7 +991,7 @@ OmniRetail's rules after month 3:
 - **Production jobs use serverless jobs** compute by default. `daily_orders_enrichment` moved there once it no longer depended on special settings, which was the point of fixing it properly.
 - **Jobs compute** with a policy is the exception. It is for jobs that need Spark settings, libraries or networking that serverless does not support. The policy forces AQE on and Photon on, sets auto-scaling limits, and requires tags to charge costs to teams.
 
-> **Mini-challenge:** a streaming job keeps its own state (memory of earlier data) and needs a special Spark setting for its state store. Swati wants everything on serverless jobs. Where does this job go?
+> **Mini-challenge:** a streaming job keeps its own state (memory of earlier data) and needs a special Spark setting for its state store. Seema wants everything on serverless jobs. Where does this job go?
 
 <details><summary>Answer</summary>
 
@@ -1393,7 +1393,7 @@ orders_jdbc = (spark.read.format("sqlserver")
     .load())
 ```
 
-`numPartitions` is also the number of queries running at once on Umesh's database. Pick a split column whose values are spread evenly. Splitting by `store_id` would create the same skew inside the read.
+`numPartitions` is also the number of queries running at once on Suresh's database. Pick a split column whose values are spread evenly. Splitting by `store_id` would create the same skew inside the read.
 
 ### 6. The job definition: serverless by default
 
@@ -1424,7 +1424,7 @@ resources:
             client: "4"                     # serverless environment version, check the docs
       tags:
         cost_centre: data-platform
-        owner: vrushali.dandekar
+        owner: nisha
 
 targets:
   prod:

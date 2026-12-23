@@ -53,21 +53,21 @@ This section shows a catalogue import that worked for two years. Then the files 
 
 ### Year 3, supplier onboarding week
 
-Lavanya Kamath has a big goal for this quarter: add **120 new suppliers**, including several national distributors. Every supplier starts the same way. They upload their full catalogue as a CSV file. It has SKUs (product codes), pack sizes, list prices, volume tiers (lower prices for bigger orders), barcodes and image links.
+Divya has a big goal for this quarter: add **120 new suppliers**, including several national distributors. Every supplier starts the same way. They upload their full catalogue as a CSV file. It has SKUs (product codes), pack sizes, list prices, volume tiers (lower prices for bigger orders), barcodes and image links.
 
-Nakul Sood and Ritesh Dutta built the catalogue import in year 2. It worked well for two years:
+Rahul and Rohan built the catalogue import in year 2. It worked well for two years:
 
 1. The supplier portal sends the CSV to `POST /suppliers/{id}/catalogue` on the **Catalogue API**. This API runs on Azure Container Apps. It also serves catalogue search for buyers.
 2. The API reads the whole file into memory. It puts the file in a JSON envelope (a wrapper). The file is base64 encoded (written as text), so it gets about a third bigger. The API sends it as **one Service Bus message** to the `catalogue-imports` queue. The namespace is Premium, chosen in year 2 for private networking. The team had turned on large message support on that queue after a 1.4 MB catalogue once failed.
 3. A worker (a background program) reads the message and upserts the rows (updates them, or inserts new ones).
 
-Prerna's paint catalogue is 900 lines and 140 KB. It has never caused a problem.
+Geeta's paint catalogue is 900 lines and 140 KB. It has never caused a problem.
 
 ### Tuesday, 08:30: the 200 MB catalogue
 
 **08:30.** A national tools distributor uploads its catalogue: **1.1 million rows, 200 MB**.
 
-**08:31.** The upload is accepted. Kestrel (the .NET web server) has a default limit of about 30 MB for a request body, so it would have refused this file. But last quarter Ritesh had raised the limit to 512 MB "temporarily", for a 40 MB file.
+**08:31.** The upload is accepted. Kestrel (the .NET web server) has a default limit of about 30 MB for a request body, so it would have refused this file. But last quarter Rohan had raised the limit to 512 MB "temporarily", for a 40 MB file.
 
 **08:33.** The API holds the upload in memory. Then it makes a base64 copy, and then the JSON envelope. Short-term memory use goes over **900 MB**.
 
@@ -75,7 +75,7 @@ The pod (one running copy of the app) has a limit of 1 GiB, and is killed. The s
 
 Buyers who are searching the catalogue on those pods see `502` errors.
 
-**08:47.** As a temporary fix, Charu Bedi raises the pod memory to 4 GiB. This time the API survives the upload. But now the send fails:
+**08:47.** As a temporary fix, Kiran raises the pod memory to 4 GiB. This time the API survives the upload. But now the send fails:
 
 ```text
 Azure.Messaging.ServiceBus.ServiceBusException: The received message (size 279,620,412 bytes)
@@ -84,13 +84,13 @@ exceeds the limit allowed by the entity. (MessageSizeExceeded)
 
 The envelope is about 267 MB. Even Premium's limit for large messages is far below that. (Check the current limits per tier: Standard allows far less than Premium.)
 
-**09:15.** Nakul suggests splitting the file into 90 MB chunks (pieces). The pieces would go as a session (a group of messages kept in order). The other side would join them again.
+**09:15.** Rahul suggests splitting the file into 90 MB chunks (pieces). The pieces would go as a session (a group of messages kept in order). The other side would join them again.
 
-"Then we would be building a file transfer system on top of a message broker," says Vaibhav Kulshreshtha, the CTO. "The broker is like a post office. It is for letters. We do not post the whole warehouse."
+"Then we would be building a file transfer system on top of a message broker," says Vikram, the CTO. "The broker is like a post office. It is for letters. We do not post the whole warehouse."
 
 ### 11:00: the 4-minute price list
 
-**11:00.** Trisha's procurement (buying) team needs their price list for the quarterly contract: **180,000 SKUs**. The pricing engine from [Chapter 1](#dp-layered-hexagonal-clean) prices each one, using Trisha's contract tiers and current promotions. TaxCalc adds the tax lines.
+**11:00.** Mary's procurement (buying) team needs their price list for the quarterly contract: **180,000 SKUs**. The pricing engine from [Chapter 1](#dp-layered-hexagonal-clean) prices each one, using Mary's contract tiers and current promotions. TaxCalc adds the tax lines.
 
 The endpoint `GET /buyers/{id}/price-list.xlsx` builds the spreadsheet **synchronously** (the caller waits until it is finished). It takes about **4 minutes**.
 
@@ -98,17 +98,17 @@ The endpoint `GET /buyers/{id}/price-list.xlsx` builds the spreadsheet **synchro
 
 The Catalogue API does not notice. It keeps building a spreadsheet that nobody will receive. This is the **zombie work** (work for a caller who has gone) from [Chapter 9](#dp-resilience).
 
-**11:04.** Trisha's analyst clicks "Download" three more times. Now the system is building four copies of the same price list at once. The Catalogue API's CPU is at 95%.
+**11:04.** Mary's analyst clicks "Download" three more times. Now the system is building four copies of the same price list at once. The Catalogue API's CPU is at 95%.
 
-**11:20.** Trisha emails Lavanya: "We need the price list by Friday to plan our shelf layout again. The download keeps failing."
+**11:20.** Mary emails Divya: "We need the price list by Friday to plan our shelf layout again. The download keeps failing."
 
 ### 14:00: the bandwidth bill
 
-Himani Ranade, the CFO (finance head), has a different question. All these go **through the API pods**: every catalogue upload, every batch of product images, and every price-list download. The data comes in from the internet, passes through TLS decryption and the app's memory, and goes out again to Storage or to the buyer.
+Seema, the CFO (finance head), has a different question. All these go **through the API pods**: every catalogue upload, every batch of product images, and every price-list download. The data comes in from the internet, passes through TLS decryption and the app's memory, and goes out again to Storage or to the buyer.
 
 The Catalogue API now runs 14 replicas (copies). Most of them only move data. They do not run business logic.
 
-"Are we paying for servers just to use them as a very expensive network cable?" Himani asks. Nobody disagrees.
+"Are we paying for servers just to use them as a very expensive network cable?" Seema asks. Nobody disagrees.
 
 ```mermaid
 timeline
@@ -117,10 +117,10 @@ timeline
     08.33 : API pods run out of memory and buyers see 502s
     08.47 : Memory raised and Service Bus rejects the message as too large
     09.15 : Chunking the file over sessions is proposed and rejected
-    11.00 : Trisha's 4-minute price list starts
+    11.00 : Mary's 4-minute price list starts
     11.01 : Front Door times out but the server keeps working
     11.04 : Repeated clicks run four identical price lists at once
-    14.00 : Himani asks why compute is moving bytes
+    14.00 : Seema asks why compute is moving bytes
 ```
 
 Here is the design that failed. Every heavy thing had to pass through the smallest parts of the system:
@@ -131,7 +131,7 @@ flowchart LR
     API -->|"267 MB message"| SB["Service Bus<br/>catalogue-imports"]
     SB --> WRK["Import worker"]
     WRK --> SQL["Azure SQL Database"]
-    BUY["Trisha's analyst"] -->|"wait 4 minutes"| FD["Azure Front Door<br/>60 s origin timeout"]
+    BUY["Mary's analyst"] -->|"wait 4 minutes"| FD["Azure Front Door<br/>60 s origin timeout"]
     FD --> API
     API -->|"price list bytes out"| FD
     API -.->|"memory, CPU and bandwidth"| BILL["14 replicas<br/>moving bytes"]
@@ -139,7 +139,7 @@ flowchart LR
 
 ### Three questions on the whiteboard
 
-Vaibhav wrote three questions, one for each failure:
+Vikram wrote three questions, one for each failure:
 
 | Question | Pattern |
 |---|---|
@@ -609,7 +609,7 @@ Last come the lifecycle rules. They use the index tags that the Function and wor
 }
 ```
 
-Originals are kept for about 13 months. Himani wants to answer supplier price disputes using the file the supplier really sent. A blob with **no tag at all** matches none of the rules.
+Originals are kept for about 13 months. Seema wants to answer supplier price disputes using the file the supplier really sent. A blob with **no tag at all** matches none of the rules.
 
 This happens when its Event Grid delivery was dead-lettered. So the nightly reconciliation job lists untagged blobs older than two days. It replays their events or deletes them, and raises an alert in both cases.
 
@@ -659,7 +659,7 @@ sequenceDiagram
     participant O as Durable orchestration
     participant BS as Blob Storage
     A->>API: POST price-lists with Idempotency-Key
-    API->>O: Start job pl-trisha-7f3a
+    API->>O: Start job pl-mary-7f3a
     API-->>A: 202 Accepted, Location job URL, Retry-After 10
     Note over A: Waits 10 s
     A->>API: GET job status
@@ -729,7 +729,7 @@ It is a very good tool for internal callers and operators. But NexusCommerce doe
 
 1. The management URLs carry the Durable extension's **system key** (a master secret) in the query string. Anyone who has them can query the orchestration, send it events, or **terminate** it.
 2. The built-in status reply shows internal details (inputs, outputs, history options). These are not part of a public contract.
-3. Buyers need a **permission check for each job**. Trisha's staff can see Trisha's price lists. Nobody else can.
+3. Buyers need a **permission check for each job**. Mary's staff can see Mary's price lists. Nobody else can.
 
 So buyers get a thin **facade** (a simple front layer). It is three small functions that translate between the public contract (`202`, status, `303`, result) and the orchestration.
 
@@ -1064,7 +1064,7 @@ flowchart LR
     NOTE --> DONE["Status endpoint<br/>returns 303"]
 ```
 
-> **Mini-challenge:** after launch, Charu sees that the status endpoint gets about 40 requests per second during the Friday price-list rush. Only 60 jobs are running. The official web client follows `Retry-After: 10`. Where do the extra requests come from, and what would you do?
+> **Mini-challenge:** after launch, Kiran sees that the status endpoint gets about 40 requests per second during the Friday price-list rush. Only 60 jobs are running. The official web client follows `Retry-After: 10`. Where do the extra requests come from, and what would you do?
 
 <details><summary>Answer</summary>
 
@@ -1420,7 +1420,7 @@ flowchart LR
     SB --> WRK["Import worker<br/>Container Apps"]
     WRK -.->|"5 read by reference"| BLOB
     WRK --> SQL["Azure SQL Database"]
-    BUY["Trisha's analyst"] -->|"6 POST, 202, poll"| APIM["Azure API Management"]
+    BUY["Mary's analyst"] -->|"6 POST, 202, poll"| APIM["Azure API Management"]
     APIM --> DUR["Azure Functions<br/>Durable price lists"]
     DUR --> PL["Blob Storage<br/>price-lists"]
     DUR -.->|"7 ready nudge"| WPS["Web PubSub"]
@@ -1480,7 +1480,7 @@ erDiagram
     }
 ```
 
-Here is the Friday of Trisha's analyst, before and after:
+Here is the Friday of Mary's analyst, before and after:
 
 ```mermaid
 journey
@@ -1489,7 +1489,7 @@ journey
       Click download price list: 3: Analyst
       Watch a spinner for 60 seconds: 1: Analyst
       See a gateway timeout and click again: 1: Analyst
-      Email Lavanya for help: 1: Analyst
+      Email Divya for help: 1: Analyst
     section After
       Click request price list: 4: Analyst
       See progress, pricing SKUs 40 percent: 4: Analyst
@@ -1523,9 +1523,9 @@ These stories show forgotten files, long-lived links and too many status calls.
 
 > **Production war story: the orphan farm (a pile of forgotten files).** In the first year of claim checks, nobody wrote lifecycle rules: "we will clean up later". Every catalogue import stayed forever. So did every new upload after a validation error, and every test upload from staging that pointed at production storage.
 >
-> Himani found it in a cost review: **38 TB** of CSV files. 90% of them were never read again after the import finished. Some were supplier price files that nobody had a reason to keep.
+> Seema found it in a cost review: **38 TB** of CSV files. 90% of them were never read again after the import finished. Some were supplier price files that nobody had a reason to keep.
 >
-> **Fix:** add lifecycle rules based on tags (imported, pending, rejected) and a nightly reconciliation for blobs with no tag. Agree a keep-time with Himani (13 months for imported originals, because of price disputes). Each environment also got its own storage account.
+> **Fix:** add lifecycle rules based on tags (imported, pending, rejected) and a nightly reconciliation for blobs with no tag. Agree a keep-time with Seema (13 months for imported originals, because of price disputes). Each environment also got its own storage account.
 
 > **Production war story: the link in the support ticket.** Price-list download links once lasted **7 days** "so buyers could come back to them". This was before the valet keys were made stricter. A buyer's analyst pasted one into a ticket on a public support forum. They asked why the file would not open in their spreadsheet tool. For the rest of the week, anyone reading the thread could see that buyer's contract prices.
 >

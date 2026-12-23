@@ -1,6 +1,6 @@
 /* The film of Chapter 7 of the AI Chronicles: the helpline that learned by heart */
 (() => {
-  const T = window.LabFilm.people({ sukhiya: ["w12", "Sukhiya, a farmer", { style: "long", hair: "#2a211d", cloth: "#b0612f", skin: "#94592f", bindi: true }] });
+  const T = window.LabFilm.people({ sukhiya: ["w12", "Geeta, a farmer", { style: "long", hair: "#2a211d", cloth: "#b0612f", skin: "#94592f", bindi: true }] });
   const room = (d, extra = "") => d.room("#e3ebe6", "#b9c9bf", { extra });
   const cal = (d, id, x, y, s = 1, c = "") => d.g(id, x, y, `<rect x="-96" y="-106" width="200" height="220" rx="8" fill="#0003"/><rect x="-100" y="-110" width="200" height="220" rx="8" fill="#fffdf6"/>
     <circle cx="-40" cy="-118" r="5" fill="#7a4b2a"/><circle cx="40" cy="-118" r="5" fill="#7a4b2a"/>${d.text(0, -76, "March", { size: 30, w: 800, fill: "#a8433a" })}
@@ -28,7 +28,7 @@
           ${d.phone("saarthi", 345, 182, waves, { s: 0.85, c: "h" })}${d.bubble("says", 345, 66, "Latest sheet: 6 units")}
           ${paper(d, "w14", 505, 160, "W-14", "4 units")}`,
         lines: [
-          { say: "Sukhiya grows wheat. She asks the farm helpline how much feed her field needs.", do: (s) => s.cam(150, 240, 1.7) },
+          { say: "Geeta grows wheat. She asks the farm helpline how much feed her field needs.", do: (s) => s.cam(150, 240, 1.7) },
           { by: "saarthi", say: "According to the latest sheet, give six units.", cap: "According to the latest sheet, give 6 units.", do: (s) => { s.cam(); s.show("saarthi", "says"); } },
           { by: "sukhiya", say: "It sounds so sure! It even knows the sheet by name.", gap: 0.8, do: (s) => { s.hide("saarthi", "says"); s.cam(180, 225, 1.5); } },
           { say: "But the latest sheet says four. She has bought too much.", cap: "The latest sheet says 4. She has bought too much.", gap: 0.8, do: (s) => { s.cam(320, 200, 1.05); s.show("w14", "pale"); } },

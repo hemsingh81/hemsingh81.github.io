@@ -38,7 +38,7 @@
           ${d.g("smell", 320, 252, `<g stroke="#7fae6a" stroke-width="6" fill="none" stroke-linecap="round"><path d="M-24 0q-14 -18 0 -34t0 -34"/><path d="M0 -8q-14 -18 0 -34t0 -34"/><path d="M24 0q-14 -18 0 -34t0 -34"/></g>`, { c: "h" })}
           ${d.num("big", 320, 52, "31,000 litres", "sour in one evening")}` }),
         lines: [
-          { say: "Friday morning in Bhopal. Ambalika puts a milk can on the table, and opens the lid.", gap: 0.4, do: (s) => { s.move("lid", 62, -34); s.show("smell"); } },
+          { say: "Friday morning in Bhopal. Mary puts a milk can on the table, and opens the lid.", gap: 0.4, do: (s) => { s.move("lid", 62, -34); s.show("smell"); } },
           { by: "ambalika", say: "Yesterday this was the best milk in the district.", gap: 0.5, do: (s) => s.look("ambalika", 1.35) },
           { by: "tukaram", say: "And today it could walk home alone.", gap: 0.8, do: (s) => s.look("tukaram", 1.35) },
           { by: "ambalika", say: "Sixty-two villages lost their milk. Thirty-one thousand litres, in one evening!", cap: "62 villages lost their milk. 31,000 litres, in one evening!", gap: 0.8, do: (s) => { s.cam(); s.hide("smell"); s.show("big"); } },

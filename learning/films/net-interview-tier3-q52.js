@@ -30,7 +30,7 @@
       { name: "The interview", draw: (d) => interview(d, `${amb(d, "toy", 446, 356, 0.5)}${d.sign("s1", 320, 58, "Repair needed now", { size: 24 })}${d.sign("s2", 320, 58, "Normal way: 50 minutes", { size: 24 })}`),
         lines: [
           { by: "madhavi", say: "It's the busiest week for a parcel company. Its tracking program needs a repair, now.", gap: 0.4, do: (s) => { s.cam(290, 200, 1.08); s.show("s1"); } },
-          { by: "madhavi", say: "The normal way takes fifty minutes. Tushar asks for a way around it.", cap: "The normal way takes 50 minutes. Tushar asks for a way around it.", gap: 0.4, do: (s) => { s.hide("s1"); s.show("s2"); } },
+          { by: "madhavi", say: "The normal way takes fifty minutes. Manoj asks for a way around it.", cap: "The normal way takes 50 minutes. Manoj asks for a way around it.", gap: 0.4, do: (s) => { s.hide("s1"); s.show("s2"); } },
           { by: "madhavi", say: "What do you tell him?", gap: 0.8, do: (s) => { s.hide("s2"); s.look("madhavi", 1.3); } },
           { by: "tanay", say: "Let the ambulance through!", gap: 0.8, do: (s) => { s.cam(340, 270, 1.3); s.move("toy", -122, 0); } },
         ] },
@@ -45,7 +45,7 @@
           { say: "Then a few people try it, and somebody watches it for a long time.", gap: 0.4, do: (s) => { s.show("trial", "three", "watch", "clk"); } },
           { say: "Only then does everybody get it. So which part can an ambulance leave out?", gap: 0.8, do: (s) => { s.show("all", "q"); } },
         ] },
-      { name: "Tanay thinks", draw: (d) => interview(d, `${amb(d, "toy", 324, 356, 0.5)}${panel(d, "bub", `${amb(d, "a2", -70, 40, 0.8)}${cakeCar(d, "k", -92, 42, 0.7, "h slow")}`)}`),
+      { name: "Rohan thinks", draw: (d) => interview(d, `${amb(d, "toy", 324, 356, 0.5)}${panel(d, "bub", `${amb(d, "a2", -70, 40, 0.8)}${cakeCar(d, "k", -92, 42, 0.7, "h slow")}`)}`),
         lines: [
           { by: "tanay", say: "I'd cut a hole in the fence, next to the gate!", gap: 0.8, do: (s) => { s.show("bub"); s.move("a2", 148, 0); } },
           { by: "madhavi", say: "And who drives through that hole next week?", gap: 0.8, do: (s) => { s.cam(300, 180, 1.08); } },

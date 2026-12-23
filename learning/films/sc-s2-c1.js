@@ -55,7 +55,7 @@
             ${jar(d, "jar", 320, 350, 0.85)}
             ${d.g("coin", 320, 254, `<circle r="20" fill="#e8bd4a" stroke="#a87d1c" stroke-width="3"/>${d.text(0, 6, "₹10", { size: 17, w: 800 })}`, { c: "h" })}` }),
         lines: [
-          { by: "gokul", say: "Maybe Vasanth's fans found us? All of them?", gap: 0.6, do: (s) => s.cam(160, 220, 1.3) },
+          { by: "gokul", say: "Maybe Varun's fans found us? All of them?", gap: 0.6, do: (s) => s.cam(160, 220, 1.3) },
           { by: "sharada", say: "No. But two converters eat nearly the whole machine.", gap: 0.5, do: (s) => { s.cam(250, 200, 1.25); s.show("conv"); } },
           { by: "pavitra", say: "Why are there two big files? He sent only one film.", gap: 0.8, do: (s) => { s.hide("conv"); s.cam(330, 220, 1.1); s.show("why", "c1", "c2"); } },
           { by: "raghunath", say: "And who warned us about the disk?", gap: 0.7, do: (s) => { s.hide("why", "c1", "c2"); s.cam(480, 220, 1.3); } },

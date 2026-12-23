@@ -55,9 +55,9 @@ This story shows the problem that the product must solve: too many tickets and t
 
 It is Monday, 9:02 a.m. A small online store has 1,400 unread support tickets from the weekend. A screen on the wall shows the oldest one. It has waited 61 hours.
 
-Nandini is the support lead. She says: "At this speed, we finish the weekend tickets on Wednesday. By then, many new tickets will arrive."
+Kavya is the support lead. She says: "At this speed, we finish the weekend tickets on Wednesday. By then, many new tickets will arrive."
 
-A customer called Priya has written for the second time. Her new air purifier makes a loud rattling noise. A support agent called Sameer handles her ticket. He:
+A customer called Geeta has written for the second time. Her new air purifier makes a loud rattling noise. A support agent called Pankaj handles her ticket. He:
 
 1. opens the ticket and reads it;
 2. looks for the order number;
@@ -68,39 +68,39 @@ A customer called Priya has written for the second time. Her new air purifier ma
 
 This takes **eleven minutes**. Then he starts the next ticket.
 
-Now think of the same Monday, with a small, well-built AI system helping Sameer:
+Now think of the same Monday, with a small, well-built AI system helping Pankaj:
 
 - The ticket arrives. Within three seconds, a form is filled. It has a summary, product, order number, issue type, priority, the customer's mood and a draft reply.
-- Every value in the form is **proven**. The order number is highlighted in Priya's own words.
+- Every value in the form is **proven**. The order number is highlighted in Geeta's own words.
 - The draft reply quotes the **exact warranty clause** from the PDF, with a link to it.
-- The system has already looked up the order. The order is inside the 30-day window. It asks: "Open a replacement request?" Sameer clicks **Approve**.
-- Priya attached a photo, and it is checked: yes, the fan housing (the case around the fan) is cracked.
+- The system has already looked up the order. The order is inside the 30-day window. It asks: "Open a replacement request?" Pankaj clicks **Approve**.
+- Geeta attached a photo, and it is checked: yes, the fan housing (the case around the fan) is cracked.
 
-Sameer finishes the ticket in **ninety seconds**. He uses the saved time for customers who really need a person.
+Pankaj finishes the ticket in **ninety seconds**. He uses the saved time for customers who really need a person.
 
-Here is Sameer's morning both ways, step by step. The score shows how each step feels, from 1 (painful) to 5 (easy):
+Here is Pankaj's morning both ways, step by step. The score shows how each step feels, from 1 (painful) to 5 (easy):
 
 ```mermaid
 journey
-  title Sameer handles Priya's ticket
+  title Pankaj handles Geeta's ticket
   section Without the copilot, eleven minutes
-    Read the ticket: 3: Sameer
-    Find the order number: 2: Sameer
-    Search the warranty PDF: 1: Sameer
-    Check the order system: 2: Sameer
-    Type a reply: 2: Sameer
+    Read the ticket: 3: Pankaj
+    Find the order number: 2: Pankaj
+    Search the warranty PDF: 1: Pankaj
+    Check the order system: 2: Pankaj
+    Type a reply: 2: Pankaj
   section With the copilot, ninety seconds
-    Read the filled form: 4: Sameer
-    See the highlighted quotes: 5: Sameer
-    Check the warranty clause: 4: Sameer
-    Click Approve: 5: Sameer
+    Read the filled form: 4: Pankaj
+    See the highlighted quotes: 5: Pankaj
+    Check the warranty clause: 4: Pankaj
+    Click Approve: 5: Pankaj
 ```
 
 > **Aha!** Everything in this story is possible today. You do not need a PhD in machine learning. It is a normal backend service, a few Azure services and **careful, organised engineering**. That careful engineering is the real subject of this playbook.
 
 #### What those ninety seconds are worth
 
-Nandini does the sums on a whiteboard. The minutes come from the story above and are illustrative:
+Kavya does the sums on a whiteboard. The minutes come from the story above and are illustrative:
 
 | | Minutes per ticket | 1,400 tickets | In eight-hour agent days |
 |---|---|---|---|
@@ -228,7 +228,7 @@ Hi, I ordered the AirPure 300 air purifier
 (order #A-55821) on March 3rd. It arrived yesterday but
 the fan makes a loud rattling noise. This is the second
 time this happens!! I want a replacement, not a refund.
-- Priya
+- Geeta
 ```
 
 **The form we want back:**
@@ -256,15 +256,15 @@ time this happens!! I want a replacement, not a refund.
 
 > **Try this yourself:** before you read on, think of *your* job. Replace "support ticket" with an invoice, a contract, a site inspection report or an email. Replace "form" with the result you want from it. Keep this idea in your head. Every pattern in this playbook works on it.
 
-What Priya's ticket gets at each release:
+What Geeta's ticket gets at each release:
 
-| Release | What Sameer sees for order A-55821 |
+| Release | What Pankaj sees for order A-55821 |
 |---|---|
 | v1 | A filled form with highlighted quotes; he still looks up the warranty himself |
 | v2 | The same form, plus the warranty clause quoted with a link |
 | v3 | All of that, plus "Within the 30-day window. Open a replacement request?" and an Approve button |
 | v4 | The photo of the cracked fan housing, checked and attached |
-| v5 | The same screen, now with safety checks, a cost per ticket and a dashboard Nandini trusts |
+| v5 | The same screen, now with safety checks, a cost per ticket and a dashboard Kavya trusts |
 
 > **Boundary check:** every release must be useful on its own. It must pass its own answer key before the next one starts. A v3 agent on top of an untested v1 form is just a faster way to be wrong. If photos are your main problem, v4 can come earlier. But the v1 rules about evidence still come first.
 
@@ -276,9 +276,9 @@ Three people appear in the whole playbook. Each one always has the same role:
 
 | Name | Role |
 |---|---|
-| **Priya** | An AirPure customer. We use her ticket everywhere: a rattling AirPure 300, order **A-55821**. |
-| **Sameer** | A support agent. He checks the copilot's drafts and clicks **Approve**. |
-| **Nandini** | The support lead. She looks after the pile of old tickets and the support dashboards. |
+| **Geeta** | An AirPure customer. We use her ticket everywhere: a rattling AirPure 300, order **A-55821**. |
+| **Pankaj** | A support agent. He checks the copilot's drafts and clicks **Approve**. |
+| **Kavya** | The support lead. She looks after the pile of old tickets and the support dashboards. |
 
 ## The map of the journey
 
@@ -410,7 +410,7 @@ Search, agents, Foundry Tools, Content Safety and API Management come in later r
 
 This is the whole system in one picture. The model is only one small part of it.
 
-Before the rules, here is one picture of "a production AI system". This is AirPure Support Copilot at the end of the playbook, handling Priya's ticket:
+Before the rules, here is one picture of "a production AI system". This is AirPure Support Copilot at the end of the playbook, handling Geeta's ticket:
 
 ```mermaid
 flowchart TB
@@ -437,7 +437,7 @@ Nobody thinks the aeroplane *is* the airport. The analogy is not perfect. An air
 
 #### Worked example: three seconds, leg by leg
 
-Here is an illustrative timing for Priya's ticket. It is the "within three seconds" from the story:
+Here is an illustrative timing for Geeta's ticket. It is the "within three seconds" from the story:
 
 | Leg | What happens | Illustrative time |
 |---|---|---|
@@ -448,20 +448,20 @@ Here is an illustrative timing for Priya's ticket. It is the "within three secon
 | Check | Is each quote really in the ticket? Was each cited chunk really found? | 20 ms |
 | Log | One `run.ended` line: ids, timings, reason code, no text | 5 ms |
 
-The total is about 2.7 seconds. The model takes three quarters of it. Human approval is not in the table. Sameer may click after lunch, so approval cannot be part of the request.
+The total is about 2.7 seconds. The model takes three quarters of it. Human approval is not in the table. Pankaj may click after lunch, so approval cannot be part of the request.
 
 > **Boundary check:** the eight boxes are the **final goal**. v1 has the guard, model call, check and log. Retrieval, tools and approval come with v2 and v3. The shape never changes: code before, model in the middle, code after.
 
 **Edge cases and exceptions:**
 
 - **A check cannot finish.** Say Prompt Shields times out. The guard stops with a reason code. It does not send the text "just this once" (rule 2). The ticket goes to a queue for a person.
-- **Approval takes longer than the request.** If the workflow waits for Sameer inside one HTTP call, a restart loses it. So save the proposal and end the request. Continue when he clicks ([Ch 4](#azure-agents)).
+- **Approval takes longer than the request.** If the workflow waits for Pankaj inside one HTTP call, a restart loses it. So save the proposal and end the request. Continue when he clicks ([Ch 4](#azure-agents)).
 
-> **Mini-challenge:** the model call takes 2 seconds. The support app's own timeout is 2.5 seconds. On Monday morning, the model slows to 4 seconds. What does Sameer see, and what should he see?
+> **Mini-challenge:** the model call takes 2 seconds. The support app's own timeout is 2.5 seconds. On Monday morning, the model slows to 4 seconds. What does Pankaj see, and what should he see?
 
 <details><summary>Answer</summary>
 
-With no plan, the app gives up at 2.5 seconds, but the backend keeps working. Sameer sees an error, and the work is wasted. He should see the plain ticket with a `MODEL_TIMEOUT` reason code, or a "draft in progress" message.
+With no plan, the app gives up at 2.5 seconds, but the backend keeps working. Pankaj sees an error, and the work is wasted. He should see the plain ticket with a `MODEL_TIMEOUT` reason code, or a "draft in progress" message.
 
 Set the backend's time limit **shorter** than the app's timeout. Always finish with a reason code. [Ch 6](#azure-production/h-retries-timeouts-and-streaming) uses the same idea of one timeout inside another.
 
@@ -513,13 +513,13 @@ Use one place for settings, one for prompt rules and one for each check. If a ru
 You set the security filters on Azure AI Search, and the limits of every tool, **in your code**. They come from the user's Entra ID identity. Never let the model decide whose data it may read. ([Ch 3](#azure-rag-search), [Ch 4](#azure-agents))
 
 **12. The model proposes, a person approves, code acts.**
-No action started by AI (a refund, an email, a replacement order) goes out without a person's click. The agent writes a draft. Sameer approves it. Your code does it. ([Ch 4](#azure-agents))
+No action started by AI (a refund, an email, a replacement order) goes out without a person's click. The agent writes a draft. Pankaj approves it. Your code does it. ([Ch 4](#azure-agents))
 
 **13. Use the least autonomy that solves the problem.**
 Autonomy means how much the AI decides alone. Use a fixed workflow before a free agent. Use one agent before a team of five. Every extra freedom is one more thing to test. ([Ch 4](#azure-agents))
 
 **14. Capture what people did with each answer.**
-Did Sameer send the draft reply unchanged, edit it, or delete it? Record this when it happens. It is your best sign of quality and your next test set. ([Ch 6](#azure-production))
+Did Pankaj send the draft reply unchanged, edit it, or delete it? Record this when it happens. It is your best sign of quality and your next test set. ([Ch 6](#azure-production))
 
 **15. "Not found" is a correct answer.**
 A system that says "I couldn't find that in our policies" is *working*. A system that invents a policy is broken. On purpose, test with questions that have no answer. ([Ch 3](#azure-rag-search))
@@ -528,7 +528,7 @@ A system that says "I couldn't find that in our policies" is *working*. A system
 
 #### Worked example: three bugs, three rules
 
-During the v1 trial, three things go wrong with tickets like Priya's. A rule catches each one. It is not luck:
+During the v1 trial, three things go wrong with tickets like Geeta's. A rule catches each one. It is not luck:
 
 | What went wrong | What would have happened | The rule that caught it |
 |---|---|---|
@@ -551,7 +551,7 @@ The percentages are illustrative. Every one of these bugs looked fine in a demo.
 
 It breaks rule 3 (the model's own confidence is a guess), rule 12 (no action without a person's click) and probably rule 13. Work out confidence in code: quotes found, order checked, citations valid. If you want auto-send, start with one low-risk type of reply.
 
-Measure it against the answer key and against how often Sameer edits drafts (rule 14).
+Measure it against the answer key and against how often Pankaj edits drafts (rule 14).
 
 </details>
 
@@ -596,7 +596,7 @@ These steps help you get the most from the playbook.
 1. **Find your project type first.** Spend ten minutes on [AI project types](#azure-project-types) before anything else. It shows which chapters and deep dives matter most for *your* project.
 2. **Follow the highway, take the exits.** Read the six chapters in order. A chapter may touch a topic you need in detail: request fields, prompts, tokens, models, embeddings, search or RAG. Then open that deep dive, compare the options in its tables, and come back.
 3. **Read with a terminal open.** Every page has "Try this yourself" boxes. Do them. Reading about prompts without trying them is like reading about swimming.
-4. **Keep the AirPure ticket in mind.** When you meet a new idea, ask: "What would this do to Priya's ticket?"
+4. **Keep the AirPure ticket in mind.** When you meet a new idea, ask: "What would this do to Geeta's ticket?"
 5. **Code samples are "shape only".** They show the structure, in Python (with short C# notes for .NET developers). SDK package and method names change. So **check them against the version you install, and fix that version number**.
 6. **Use sign-in without keys.** Every sample uses Microsoft Entra ID (`DefaultAzureCredential`), not API keys. It is safer, and we want you to build this habit.
 7. **Use only as much as you need.** Chapter 1 ends with "the technique ladder" (methods from simple to complex). Every deep dive ends with "how to choose". The simplest method often solves the problem. Do not build an agent when a good prompt is enough.
@@ -631,11 +631,11 @@ Ready? First, find your project type in [AI project types](#azure-project-types)
 
 ## Check your understanding
 
-1. Priya's ticket goes through eight boxes. How many of them are the model, and why does that matter?
+1. Geeta's ticket goes through eight boxes. How many of them are the model, and why does that matter?
 
 <details><summary>Answer</summary>
 
-One. The other seven are normal code and services. Reliability, safety and accuracy come from them. When the model has a bad day, the checks still decide what reaches Sameer.
+One. The other seven are normal code and services. Reliability, safety and accuracy come from them. When the model has a bad day, the checks still decide what reaches Pankaj.
 
 </details>
 
@@ -647,7 +647,7 @@ It fails. "On Your Data" (`data_sources`) retired on 14 October 2026. The o-seri
 
 </details>
 
-3. Content Safety times out on one ticket. The copilot only drafts replies, and Sameer reads every one. Do you send the ticket to the model anyway?
+3. Content Safety times out on one ticket. The copilot only drafts replies, and Pankaj reads every one. Do you send the ticket to the model anyway?
 
 <details><summary>Answer</summary>
 
@@ -655,11 +655,11 @@ By rule 2, no. Stop with a reason code and send it to a person. A team may choos
 
 </details>
 
-4. The model says it is "95% confident" that the order number is A-55821. Is that the confidence you show Sameer?
+4. The model says it is "95% confident" that the order number is A-55821. Is that the confidence you show Pankaj?
 
 <details><summary>Answer</summary>
 
-No (rule 3). Confidence comes from code. Is "A-55821" really in Priya's text? Does that order exist for her account? These two checks give HIGH or NOT_FOUND, whatever the model says.
+No (rule 3). Confidence comes from code. Is "A-55821" really in Geeta's text? Does that order exist for her account? These two checks give HIGH or NOT_FOUND, whatever the model says.
 
 </details>
 

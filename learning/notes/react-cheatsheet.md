@@ -26,7 +26,7 @@ New here? Read [the PulseStream frontend story](#react-story) first. Short of ti
 
 ## Legacy to modern in one table
 
-Most React code that you take over is older than the code you will write. Legacy means old-style. Tejas remembers this table when he reviews a pull request (a proposed code change).
+Most React code that you take over is older than the code you will write. Legacy means old-style. Karan remembers this table when he reviews a pull request (a proposed code change).
 
 | Legacy | Modern (December 2026) | Why it's better | Ch |
 |---|---|---|---|
@@ -412,7 +412,7 @@ flowchart TB
 17. **Put filters, tabs, sorting and pagination in the URL.** ([Ch 9](#react-routing))
 18. **Use Context for values that rarely change.** Split it by topic and keep the value stable. ([Ch 7](#react-context-state))
 19. **Validate with one Zod schema** on both the client and the server. ([Ch 10](#react-forms))
-20. **Before you make code faster, measure with the Profiler on a production build.** This is Tejas's rule. ([Ch 11](#react-performance))
+20. **Before you make code faster, measure with the Profiler on a production build.** This is Karan's rule. ([Ch 11](#react-performance))
 21. **Turn on the React Compiler** and write plain code. Use manual memoisation only for measured slow spots and for third-party APIs that need the same object each time. ([Ch 11](#react-performance))
 22. **Virtualise long lists** (draw only the visible rows). A few hundred complex rows is a good time to measure. ([Ch 11](#react-performance))
 23. **Keep typing urgent.** Wrap slow follow-up updates in `startTransition`. ([Ch 11](#react-performance))
@@ -533,8 +533,8 @@ Work down this list when a screen feels slow.
 - **Stream** slow sections behind `Suspense` so the page frame shows at once.
 - **No request chains** where one waits for another. Fetch in parallel, and fetch early on hover or in loaders. ([Ch 8](#react-server-state), [Ch 9](#react-routing))
 - **Images:** correct sizes and modern formats. Load images lower on the page only when needed. Set width and height so the layout does not jump.
-- **Set a size limit in CI** (the automatic build) for the bundle of each route. Tejas's Web Platform team enforces it.
-- **Test on Savita's phone**: a cheap Android device on a slowed network.
+- **Set a size limit in CI** (the automatic build) for the bundle of each route. Karan's Web Platform team enforces it.
+- **Test on Geeta's phone**: a cheap Android device on a slowed network.
 
 ## Security checklist
 

@@ -95,10 +95,10 @@ A client in the US that manages investments has a project to modernise its repor
 
 ### Week 3: resolve the design conflict
 
-**Situation:** Arjun wants one shared database. Meera wants separate stores for reports and for transactions. The argument has become personal.
+**Situation:** Arjun wants one shared database. Anjali wants separate stores for reports and for transactions. The argument has become personal.
 
 **What the architect did:**
-1. Met each one privately to understand their worries. Arjun cared about **keeping it simple for a small team**. Meera cared about **speed at month-end**.
+1. Met each one privately to understand their worries. Arjun cared about **keeping it simple for a small team**. Anjali cared about **speed at month-end**.
 2. Brought them together with **agreed criteria first**: performance at month-end, team skills, cost, migration risk.
 3. Asked both to **co-write the comparison**.
 4. Recorded the decision in an **ADR**, with both names on it.
@@ -135,7 +135,7 @@ timeline
   title Rescuing the project, week by week
   Week 1 : One-to-ones with every team member : Last six status reports compared with the backlog
   Week 2 : Status changed from green to amber, with a recovery plan : Sponsor approves the phased go-live
-  Week 3 : Arjun and Meera agree the criteria first : Decision recorded in an ADR with both names
+  Week 3 : Arjun and Anjali agree the criteria first : Decision recorded in an ADR with both names
   Week 4 : Handover note, 2 pm US cut-off and build checks before merge
   Three weeks later : Broken builds fall to about one a week
   Go-live : Core reports on the original date : The rest three weeks later

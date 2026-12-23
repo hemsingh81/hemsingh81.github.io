@@ -3,7 +3,7 @@ LabFilm.kit("db-interview-tier1", `
 @title 🥭 🧺
 - You need one ripe mango. Or you need nearly all of them. Do you search in the same way? {hop 1}
 @stall
-r: In the interview, they asked Jyotsna: is a scan always bad? {sign Is a scan always bad?}
+r: In the interview, they asked Neha: is a scan always bad? {sign Is a scan always bad?}
 j: I said yes! A scan reads everything. A seek jumps straight to the place.
 r: That's half of the answer. {sign Half of the answer}
 p: For my mango juice, I take the whole basket. {table 🥭🧺}

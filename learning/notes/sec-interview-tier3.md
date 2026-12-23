@@ -38,9 +38,9 @@ The questions are grouped into five parts:
 
 ## How principal-level security answers differ
 
-A senior engineer knows how to set up a control. A principal knows **which controls matter for this business, in what order, at what cost, and what risk remains**. Mukund Saran, VaultPay's CISO, says this when he interviews architects:
+A senior engineer knows how to set up a control. A principal knows **which controls matter for this business, in what order, at what cost, and what risk remains**. Sanjay, VaultPay's CISO, says this when he interviews architects:
 
-> **Mukund:** "I don't need someone who can repeat the OAuth specification. I need someone who can tell the board which three things we are doing this quarter, and why those three. They must also say what we are *not* doing yet, on purpose."
+> **Sanjay:** "I don't need someone who can repeat the OAuth specification. I need someone who can tell the board which three things we are doing this quarter, and why those three. They must also say what we are *not* doing yet, on purpose."
 
 | Lens | Senior answer | Principal answer |
 |---|---|---|
@@ -65,7 +65,7 @@ flowchart TB
   F --> G["7 · Evidence<br/>metrics, audit artefacts, how we'd know"]
 ```
 
-> **Aha!** Step 5 is what separates principals from seniors. Every design fails in the end. The question is whether you have already decided how you will notice, and how far it spreads. Also how you will explain it to Usha Raman's auditors and to the regulator.
+> **Aha!** Step 5 is what separates principals from seniors. Every design fails in the end. The question is whether you have already decided how you will notice, and how far it spreads. Also how you will explain it to Rekha's auditors and to the regulator.
 
 ### How these answers are scored
 
@@ -94,7 +94,7 @@ Each question below has a **Short answer**, a **Full answer** with VaultPay diag
 
 **Full answer:**
 
-Here is VaultPay's "approve invoice and pay" chain as Revati Dixit's team first built it. The web app's BFF (backend for frontend) calls Invoices, which calls Payments, which calls Ledger, which calls Risk and Notifications. Each service swapped the token it received for a new one, using OBO.
+Here is VaultPay's "approve invoice and pay" chain as Anjali's team first built it. The web app's BFF (backend for frontend) calls Invoices, which calls Payments, which calls Ledger, which calls Risk and Notifications. Each service swapped the token it received for a new one, using OBO.
 
 ```mermaid
 sequenceDiagram
@@ -352,7 +352,7 @@ sequenceDiagram
   BFF-->>Br: 200
 ```
 
-**Mobile.** Sonal Gokhale's apps had used ROPC (the app collects the password itself; the week-2 crisis). RFC 9700 says ROPC MUST NOT be used. They now use MSAL with authorisation code and PKCE through the system browser (ASWebAuthenticationSession on iOS, Custom Tabs on Android), following RFC 8252.
+**Mobile.** Pooja's apps had used ROPC (the app collects the password itself; the week-2 crisis). RFC 9700 says ROPC MUST NOT be used. They now use MSAL with authorisation code and PKCE through the system browser (ASWebAuthenticationSession on iOS, Custom Tabs on Android), following RFC 8252.
 
 Refresh tokens are in the Keychain or Keystore. For the payout screen, the app asks for a step-up: an authentication context that requires a fresh, phishing-resistant sign-in method.
 
@@ -384,7 +384,7 @@ External ID also has native authentication APIs for some cases. Check what they 
 
 **Answer:** Not for moving money. I would offer DPoP as another way to tie the token to the client, if our systems support it. Otherwise I would limit that partner to actions that do not move money, with a short-lived token.
 
-APIM's allowed IP list would be an extra signal, not the main control. Add transaction-level controls such as an approved list of receivers and speed limits (how many per period). Record the accepted risk on Mukund's list, with an end date.
+APIM's allowed IP list would be an extra signal, not the main control. Add transaction-level controls such as an approved list of receivers and speed limits (how many per period). Record the accepted risk on Sanjay's list, with an end date.
 
 ---
 
@@ -581,7 +581,7 @@ Then Key Vault holds only the secrets that really cannot be replaced by identity
 
 **Full answer:**
 
-Secret zero is the starting problem: any secret you use to get other secrets is itself a secret, so you have only moved the problem. Keshav's week-1 leak was a connection string. The fix in [Chapter 4](#sec-managed-identity) was not "put it in Key Vault and store the Key Vault client secret somewhere safer". It was **"do not have a client secret"**.
+Secret zero is the starting problem: any secret you use to get other secrets is itself a secret, so you have only moved the problem. Amit's week-1 leak was a connection string. The fix in [Chapter 4](#sec-managed-identity) was not "put it in Key Vault and store the Key Vault client secret somewhere safer". It was **"do not have a client secret"**.
 
 The trick is that something trustworthy already knows who the workload is:
 
@@ -638,7 +638,7 @@ They do not get a reusable credential to take away. The token expires in about a
 
 Detection: Key Vault and Entra sign-in logs for that identity. Alert on reads of secrets it does not usually read, and on token use from unexpected IP addresses.
 
-**Interviewer / CISO follow-up:** *The partner bank insists on a fixed API key. How do you stop it becoming Keshav's connection string again?*
+**Interviewer / CISO follow-up:** *The partner bank insists on a fixed API key. How do you stop it becoming Amit's connection string again?*
 
 **Answer:** It lives only in Key Vault, readable by one identity. It is never in settings files, pipeline variables or developer machines. Set an end date, subscribe to the "about to expire" event, and change it automatically with the partner if their API allows.
 
@@ -846,7 +846,7 @@ The two break-glass (emergency) accounts are cloud-only, use phishing-resistant 
 
 **Full answer:**
 
-Month 1's "messy identity setup" included 23 permanent Global Administrators (the most powerful Entra role). Aniket Pawar, VaultPay's identity engineer, now owns the plan.
+Month 1's "messy identity setup" included 23 permanent Global Administrators (the most powerful Entra role). Vivek, VaultPay's identity engineer, now owns the plan.
 
 **Break-glass accounts.** Microsoft's guidance on emergency access, in short:
 
@@ -861,7 +861,7 @@ Month 1's "messy identity setup" included 23 permanent Global Administrators (th
 
 | Role | Assignment | Max duration | Approval | Extra |
 |---|---|---|---|---|
-| Global Administrator | Can request, 3 people | 2 hours | Yes, by Mukund or Shobha | Phishing-resistant MFA through authentication context |
+| Global Administrator | Can request, 3 people | 2 hours | Yes, by Sanjay or Meera | Phishing-resistant MFA through authentication context |
 | Privileged Role Administrator | Can request, 2 people | 2 hours | Yes | Same |
 | Application Administrator | Can request, identity team | 4 hours | No | Reason plus ticket |
 | Azure Owner on production subscriptions | Can request through PIM for Groups | 2 hours | Yes | Change ticket linked |
@@ -871,10 +871,10 @@ Month 1's "messy identity setup" included 23 permanent Global Administrators (th
 ```mermaid
 sequenceDiagram
   autonumber
-  participant Ani as Aniket
+  participant Ani as Vivek
   participant PIM as Privileged Identity Management
   participant CA as Conditional Access
-  participant App as Approver Mukund
+  participant App as Approver Sanjay
   participant Log as Sentinel
   Ani->>PIM: Request activation, Global Administrator, 2 hours, ticket CHG-4471
   PIM->>CA: Require authentication context, phishing-resistant MFA
@@ -925,7 +925,7 @@ If they use a session where the role is already on, the time limit restricts the
 
 **Interviewer / CISO follow-up:** *How do you prove all this to the SOC 2 auditor?*
 
-**Answer:** Usha exports:
+**Answer:** Rekha exports:
 
 - the PIM history of when roles were turned on, with approvals and reasons;
 - records that access reviews were done;
@@ -954,7 +954,7 @@ Then catch what slips through by studying 403 and 404 patterns at the gateway.
 
 **Full answer:**
 
-Revati's team's bug was one line. `GET /invoices/{id}` loaded the invoice by ID and returned it, without checking that it belonged to the caller's merchant. A pen tester changed `id` and read another merchant's invoices (see [Chapter 7](#sec-owasp-web-api)).
+Anjali's team's bug was one line. `GET /invoices/{id}` loaded the invoice by ID and returned it, without checking that it belonged to the caller's merchant. A pen tester changed `id` and read another merchant's invoices (see [Chapter 7](#sec-owasp-web-api)).
 
 BOLA (broken object level authorisation: reading or changing objects that are not yours) is number one on the OWASP API Security Top 10 2023 for a reason. Scanners cannot see it, because the code works correctly but does the wrong business thing.
 
@@ -1119,7 +1119,7 @@ sequenceDiagram
 - **Filtering lists.** "Show me the invoices I can see" cannot call `check` 10,000 times. Use the engine's feature for listing objects, or filter in the database by merchant membership first and then check the page shown.
 - **Who owns the data.** Services own their business data. The permission service owns **relationships**. Relationship records (tuples) are written from business events. A reconciliation job compares them with the master tables, because when they drift apart, permissions break without anyone noticing.
 - **Policy as code.** The model lives in a repository with review, tests ("u-77 must not approve 881") and versioned releases.
-- **Audit.** Every decision has an ID logged with the request, so Usha can answer "why could this person see that?"
+- **Audit.** Every decision has an ID logged with the request, so Rekha can answer "why could this person see that?"
 
 **What great candidates add:**
 - They know the options: OpenFGA and SpiceDB (based on Zanzibar ideas), Cedar (a policy language that supports attributes and relationships), OPA (a general policy engine). They choose by how well the model fits and how hard it is to run, not by fashion.
@@ -1133,7 +1133,7 @@ sequenceDiagram
 
 **Interviewer / CISO follow-up:** *The permission service is down. What happens to payments?*
 
-**Answer:** Payment approvals are refused (fail closed). The user sees "temporarily unavailable", and nothing is approved without a decision. Shobha and Mukund approved that business choice.
+**Answer:** Payment approvals are refused (fail closed). The user sees "temporarily unavailable", and nothing is approved without a decision. Meera and Sanjay approved that business choice.
 
 It comes with an SLO (service target) for the decision service at least as strict as for payments. It runs in several zones, with local caches with short lives for read-only checks. The worst result would be a fallback that silently allows.
 
@@ -1320,7 +1320,7 @@ sequenceDiagram
 - Refunds above the limit, to a different target, or many at once: step-up required.
 - Policy changes: always admin review.
 
-We measure how often good users are slowed or blocked, and adjust limits together with Mukund, not alone. What I will not accept is no confirmation at all for moving money.
+We measure how often good users are slowed or blocked, and adjust limits together with Sanjay, not alone. What I will not accept is no confirmation at all for moving money.
 
 **Interviewer / CISO follow-up:** *How would you detect that the assistant is being attacked at scale?*
 
@@ -1710,7 +1710,7 @@ quadrantChart
   T9 Velocity abuse: [0.5, 0.35]
 ```
 
-**Minutes 27 to 30: decide.** "These block the launch: T1, T2, T4, T5. They are the ones where a single failure sends money to the wrong place. T6 and T10 must be done before we open to all merchants. T9 can ship with simple limits and be adjusted later. Owners: Revati's team for T4 and T5, Aniket for the T1 step-up, product for the screen design of the T2 waiting period."
+**Minutes 27 to 30: decide.** "These block the launch: T1, T2, T4, T5. They are the ones where a single failure sends money to the wrong place. T6 and T10 must be done before we open to all merchants. T9 can ship with simple limits and be adjusted later. Owners: Anjali's team for T4 and T5, Vivek for the T1 step-up, product for the screen design of the T2 waiting period."
 
 The "PM" may push back ("a waiting period destroys the instant in instant payouts"). The principal answer is a trade. The waiting period applies only to **new** targets. Existing checked targets are paid at once. Fraud follows a change of bank details, so that is where the delay belongs.
 
@@ -1766,7 +1766,7 @@ flowchart TB
   P3 --> RANK
   RANK --> GATES["Integration gates<br/>what must be true first"]
   RANK --> PLAN["30, 60, 90 day plan<br/>owners and dates"]
-  GATES --> BOARD["Readout to Mukund<br/>and deal team"]
+  GATES --> BOARD["Readout to Sanjay<br/>and deal team"]
   PLAN --> BOARD
 ```
 
@@ -1792,7 +1792,7 @@ What VaultPay's review found (a typical mix):
 | G3 | Any VaultPay data going to the startup's systems | F3 fixed: card numbers masked before storage, existing data deleted or turned into tokens; data processing agreement (DPA) and data flow review done |
 | G4 | Startup code running in VaultPay's environment | Rebuilt through VaultPay's pipeline: SBOM, signing, scanning, managed identities |
 
-**Days 13 to 14: report back.** Write one page for the deal team: what this means for price, promises in the contract and timing. Write a detailed report for engineering. Add risk list entries for Mukund. Findings that affect the deal terms (F3 and F4) go to legal at once, not at the end.
+**Days 13 to 14: report back.** Write one page for the deal team: what this means for price, promises in the contract and timing. Write a detailed report for engineering. Add risk list entries for Sanjay. Findings that affect the deal terms (F3 and F4) go to legal at once, not at the end.
 
 ```mermaid
 quadrantChart
@@ -1827,7 +1827,7 @@ quadrantChart
 
 **Answer:** Offer a safer way to the same income. The startup can process VaultPay receipts in a **new, clean environment** built in VaultPay's landing zone, through VaultPay's pipeline. It has card number masking from day one.
 
-Meanwhile the old environment is shut down step by step. That meets the date without bringing in the risk. If the business still wants to connect the old environment, Brijesh and Mukund must accept that risk.
+Meanwhile the old environment is shut down step by step. That meets the date without bringing in the risk. If the business still wants to connect the old environment, Rajesh and Sanjay must accept that risk.
 
 They do it in writing, with an end date and backup controls. My job is to make the trade-off clear, not to block without saying why or to approve silently.
 

@@ -56,7 +56,7 @@ This story shows the risk of choosing a model from a headline. A higher public s
 
 The AirPure team reads a headline: "New model tops every benchmark!" On Friday afternoon, they move the whole copilot to it.
 
-Friday, 4:30 p.m. A developer changes one line of settings, the deployment name, and goes home. Monday, 9:05: Sameer's queue is full of forms with an empty order-number box. Nandini is looking at a waiting-time chart that goes up like stairs.
+Friday, 4:30 p.m. A developer changes one line of settings, the deployment name, and goes home. Monday, 9:05: Pankaj's queue is full of forms with an empty order-number box. Kavya is looking at a waiting-time chart that goes up like stairs.
 
 By Monday:
 
@@ -65,7 +65,7 @@ By Monday:
 - The average waiting time **doubled**, and the bill went up by half.
 - Nobody can prove any of this, because nobody ran the answer key before the change.
 
-> **Aha!** Public benchmarks measure **someone else's exam**. Your copilot takes **your** exam: Priya's ticket, your order-number format, your policies. The only ranking that matters is your answer key, run on your data, with your prompt.
+> **Aha!** Public benchmarks measure **someone else's exam**. Your copilot takes **your** exam: Geeta's ticket, your order-number format, your policies. The only ranking that matters is your answer key, run on your data, with your prompt.
 
 ## Part 1: The catalogue, a tour of the showroom
 
@@ -117,7 +117,7 @@ The showroom example fails in one way. In a showroom, you can drive every car aw
 
 > **Boundary check:** a model card says what a model **can** do in general. It does not say whether your data rules allow it, whether your quota fits it, or whether it is good at your tickets.
 
-> **Mini-challenge:** a partner model is first in a public ranking and is cheap per token. Name three things you check before it gets near Priya's ticket.
+> **Mini-challenge:** a partner model is first in a public ranking and is cheap per token. Name three things you check before it gets near Geeta's ticket.
 
 <details><summary>Answer</summary>
 
@@ -243,7 +243,7 @@ The Foundry portal has **model leaderboards** (ranking lists) **and side-by-side
 
 > **Try this yourself:** pick three models from the catalogue that pass your hard requirements. Run 20 AirPure tickets through each, three times. Is the leaderboard order the same as your order? (Often it is not.)
 
-> **Mini-challenge:** on the form, the mini model scores 95% and the large model 97%. Both meet the target on every field. Nandini asks, "Why not just pay for the best?" What is your answer?
+> **Mini-challenge:** on the form, the mini model scores 95% and the large model 97%. Both meet the target on every field. Kavya asks, "Why not just pay for the best?" What is your answer?
 
 <details><summary>Answer</summary>
 
@@ -561,7 +561,7 @@ Azure OpenAI fine-tuning uses **JSONL**: one example on each line.
 {"input": {"messages": [
    {"role": "system", "content": "Draft a first reply for the agent to review."},
    {"role": "user", "content": "Second time the fan rattles!! I want a replacement."}]},
- "preferred_output": [{"role": "assistant", "content": "Hi Priya, I'm sorry the fan is rattling again. ..."}],
+ "preferred_output": [{"role": "assistant", "content": "Hi Geeta, I'm sorry the fan is rattling again. ..."}],
  "non_preferred_output": [{"role": "assistant", "content": "We will send a replacement tomorrow!"}]}
 ```
 
@@ -697,7 +697,7 @@ flowchart TB
   Q5 -->|"no, quality or style"| FT
 ```
 
-> **Mini-challenge:** use the tree for two complaints from Nandini. (a) "The copilot does not know about the AirPure 400 we released last week". (b) "Replies are correct but too formal, and we have 3,000 replies approved by agents".
+> **Mini-challenge:** use the tree for two complaints from Kavya. (a) "The copilot does not know about the AirPure 400 we released last week". (b) "Replies are correct but too formal, and we have 3,000 replies approved by agents".
 
 <details><summary>Answer</summary>
 

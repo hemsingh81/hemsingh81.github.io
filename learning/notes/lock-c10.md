@@ -70,39 +70,39 @@ These words come back in every talk about noticing attacks.
 
 **Tuesday, 13 October 2026, 09:14. Tala Chabi, Lucknow.**
 
-"What time is it?" asks Somnath.
+"What time is it?" asks Rohan.
 
-Ratnakar looks at his watch. "Nine eighteen," he says. "Minus four. Nine fourteen." He writes it on the call sheet.
+Suresh looks at his watch. "Nine eighteen," he says. "Minus four. Nine fourteen." He writes it on the call sheet.
 
 "Why don't you set the watch right?"
 
-"Because I know exactly how wrong it is," says Ratnakar. "Do you know that about yours?"
+"Because I know exactly how wrong it is," says Suresh. "Do you know that about yours?"
 
-On the speaker is Suvarna Patil, head of operations at Bijli Mitra. The company sends electricity bills to 3 million homes. She speaks very calmly. Behind her, something says *brrrp*.
+On the speaker is Mary, head of operations at Bijli Mitra. The company sends electricity bills to 3 million homes. She speaks very calmly. Behind her, something says *brrrp*.
 
 "Since Saturday, strangers have been phoning our customers. They say: your electricity will be cut off tonight, unless you pay now. That's an old trick. But these callers know the **exact amount** of the last bill. They know the meter number."
 
-"How many customers?" asks Damayanti.
+"How many customers?" asks Sunita.
 
 "43 have told us. 17 of them paid, about 8,000 rupees each. So 136,000 rupees."
 
 "And did an alarm ring on your side?"
 
-"I asked at once," says Suvarna. "We've got the best tool that we could buy. We've got a person at the desk day and night. The weekly report says: all alarms handled in time, 100%. So no. **Nothing rang.**"
+"I asked at once," says Mary. "We've got the best tool that we could buy. We've got a person at the desk day and night. The weekly report says: all alarms handled in time, 100%. So no. **Nothing rang.**"
 
-Ratnakar stops writing.
+Suresh stops writing.
 
-"Tea," says Digambar. He's standing next to the big table, with two glasses in each hand. He puts one on the call sheet, exactly on the time.
+"Tea," says Gopal. He's standing next to the big table, with two glasses in each hand. He puts one on the call sheet, exactly on the time.
 
-"In that case, I'd like to see your desk," says Damayanti.
+"In that case, I'd like to see your desk," says Sunita.
 
 The security desk is a small room without a window. On one screen, a list moves upwards. It never stops. On the shelf stands a jam jar, and in the jar is a yellow woollen sock. The sock says *brrrp*.
 
-"What's in the sock?" asks Kalindi politely.
+"What's in the sock?" asks Shweta politely.
 
 The analyst on duty turns red. "The buzzer," he says.
 
-Suvarna's team gives them these numbers.
+Mary's team gives them these numbers.
 
 | Metric | Value |
 |---|---|
@@ -114,9 +114,9 @@ Suvarna's team gives them these numbers.
 | Accounts of machines and partners | 14 |
 | Weekly report | "100% of alarms handled in time" |
 
-"4,112," says Somnath. He opens his red notebook. "Then the visitor must be a genius. He walked past 214 rules!" He writes: *a genius, probably with a hoodie.*
+"4,112," says Rohan. He opens his red notebook. "Then the visitor must be a genius. He walked past 214 rules!" He writes: *a genius, probably with a hoodie.*
 
-"Perhaps," says Damayanti. "What did they trust?" And she waits.
+"Perhaps," says Sunita. "What did they trust?" And she waits.
 
 **Your guess.** Bijli Mitra has a good tool, 214 rules and a person at the desk. Why did nobody notice?
 
@@ -225,7 +225,7 @@ Here's who relied on whom at Bijli Mitra, on the day before the case.
 | Who | Trusts what | Is it checked? | By whom |
 |---|---|---|---|
 | The customers | That their bill is only seen by Bijli Mitra | No | Nobody |
-| Suvarna | The report "100% handled in time" | Only the speed, not the result | The tool itself |
+| Mary | The report "100% handled in time" | Only the speed, not the result | The tool itself |
 | The desk | That each rule has a reason | No | Nobody knows who chose it |
 | The company | The account of the partner | A password, from any address | The sign-in page |
 
@@ -267,7 +267,7 @@ These are the true times. How the team found them is a part of the story.
 | Monday 5 October, 09:30 | A helpful filter goes live: this rule now closes itself |
 | 5 to 12 October | Eight more nights, and no person sees anything |
 | Saturday 10 October | The first customers call about strange callers |
-| Tuesday 13 October, 09:14 | Suvarna calls Tala Chabi |
+| Tuesday 13 October, 09:14 | Mary calls Tala Chabi |
 
 That's 11 nights with 18,000 homes each, so 198,000 homes.
 
@@ -278,22 +278,22 @@ They sit in the room without a window. Every message goes into one channel.
 ```plaintext
 #case-10                                            Tuesday, 13 October
 
-suvarna     10:02  nothing rang. I have the report here
-ratnakar    10:03  who writes the report?
-suvarna     10:03  the tool
-ratnakar    10:04  about itself
-somnath     10:06  no trace at all means a genius. I've seen it in films
-kalindi     10:07  may I ask, please: how many rang on 2 October?
+mary        10:02  nothing rang. I have the report here
+suresh      10:03  who writes the report?
+mary        10:03  the tool
+suresh      10:04  about itself
+rohan       10:06  no trace at all means a genius. I've seen it in films
+shweta      10:07  may I ask, please: how many rang on 2 October?
 desk        10:09  571
-kalindi     10:09  oh
-padmaja     10:12  who chose the 214 rules?
-suvarna     10:14  they came with it
-damayanti   10:15  and when one rings, what should the person do?
+shweta      10:09  oh
+ritu        10:12  who chose the 214 rules?
+mary        10:14  they came with it
+sunita      10:15  and when one rings, what should the person do?
 desk        10:17  close it
-damayanti   10:17  and before that?
+sunita      10:17  and before that?
 desk        10:19  ...find a reason to close it
-trivikram   10:22  partner-meter has one password for 60 people
-ratnakar    10:25  don't change anything on the servers yet
+sanjay      10:22  partner-meter has one password for 60 people
+suresh      10:25  don't change anything on the servers yet
 sock        10:26  brrrp
 ```
 
@@ -341,13 +341,13 @@ ORDER  BY of_the_43 DESC;
 | helpdesk | 6 |
 | partner-print | 2 |
 
-"Billing reads everybody," says Suvarna. "That's its job. So 43 of 43 means nothing."
+"Billing reads everybody," says Mary. "That's its job. So 43 of 43 means nothing."
 
-"And the meter readers?" asks Ratnakar. "How many homes do they need in a day?"
+"And the meter readers?" asks Suresh. "How many homes do they need in a day?"
 
 "About 9,000. Tomorrow's round."
 
-Ratnakar does the sum aloud. In 13 days, that's 117,000 homes out of 3 million, or 3.9%. So by pure chance, about 2 of the 43 callers should be on the partner's lists. It isn't 2. It's all 43.
+Suresh does the sum aloud. In 13 days, that's 117,000 homes out of 3 million, or 3.9%. So by pure chance, about 2 of the 43 callers should be on the partner's lists. It isn't 2. It's all 43.
 
 A number alone says nothing. Next to the *expected* number, it says a lot.
 
@@ -363,7 +363,7 @@ no.    opened (tool clock)   rule                          account        closed
 ----   from Mon 5 Oct 09:30  rule 88 closes itself         (filter "bill run", all accounts)
 ```
 
-It's very quiet in the room. "So it did ring," says Suvarna slowly.
+It's very quiet in the room. "So it did ring," says Mary slowly.
 
 - Rule 88 rang 412 times that week. In 409 cases, it was the nightly bill run, which really does read a lot.
 - So "known, bill run" isn't a lie. It's a habit that the rule has taught.
@@ -373,11 +373,11 @@ Bijli Mitra is in good company. A report for the US Senate describes the retaile
 
 ### Step 3 · Put all clocks on one time
 
-Somnath compares two logs. Suddenly he jumps up. "Look! The alarm rang at 20:14:10. But the database says that the first record was read at 20:16:05. **The alarm rang before it happened!** Somebody inside knew!"
+Rohan compares two logs. Suddenly he jumps up. "Look! The alarm rang at 20:14:10. But the database says that the first record was read at 20:16:05. **The alarm rang before it happened!** Somebody inside knew!"
 
 He's already writing it into the red notebook. And that really is what the screen says.
 
-Ratnakar looks at his watch. Then he asks all servers for the time.
+Suresh looks at his watch. Then he asks all servers for the time.
 
 ```plaintext
 time server          11:42:00
@@ -386,7 +386,7 @@ alarm tool           11:42:00   difference    0 s
 customer database    11:46:00   difference +240 s   last sync: 9 July
 ```
 
-"Four minutes fast," says Ratnakar, almost tenderly. "Like me. But *it* didn't know."
+"Four minutes fast," says Suresh, almost tenderly. "Like me. But *it* didn't know."
 
 In July, a firewall change cut the database off from the time server. After a restart, its clock was set by hand, four minutes fast. So he subtracts: 20:16:05 minus 4:00 is 20:12:05. Now the story has the right order: the sign-in at 20:11:40, the first record at 20:12:05, the alarm at 20:14:10.
 
@@ -420,21 +420,21 @@ These are the five loudest rules. The names and the last two lines were added by
 | The other 209 rules together | 307 | 11 | 3.6 |
 | **All 214 rules** | **4,112** | **40** | **1.0** |
 
-So 1 alarm in 103 was useful. "And the other 4,072?" asks Suvarna.
+So 1 alarm in 103 was useful. "And the other 4,072?" asks Mary.
 
-"They taught your people to close alarms," says Damayanti.
+"They taught your people to close alarms," says Sunita.
 
 ### Red herring: "Eleven seconds is a person who doesn't care"
 
-Suvarna has the name of the person at the desk on that Friday. Eleven seconds! Who can read an alarm in eleven seconds?
+Mary has the name of the person at the desk on that Friday. Eleven seconds! Who can read an alarm in eleven seconds?
 
-Ratnakar asks for two more numbers before anybody says that name aloud. The first is the middle closing time of each person at the desk. The five values are 17, 18, 19, 20 and 22 seconds. So at this desk, half a minute is already long.
+Suresh asks for two more numbers before anybody says that name aloud. The first is the middle closing time of each person at the desk. The five values are 17, 18, 19, 20 and 22 seconds. So at this desk, half a minute is already long.
 
 The second is the time that they *have*. A week has 604,800 seconds. Divided by 4,112 alarms, that's 147 seconds for each one, day and night, without a glass of water.
 
 A proper look at one alarm takes about 12 minutes. For 4,112 alarms, that's 822 hours a week. One person sits here for 168. **Ruled out.** You'd need five people at every hour. Almost anybody on that chair would have closed number 2,871 too.
 
-Later, Suvarna tells the person on duty: "You were given a job that can't be done. That's ours to repair."
+Later, Mary tells the person on duty: "You were given a job that can't be done. That's ours to repair."
 
 ### The root cause
 
@@ -444,15 +444,15 @@ Later, Suvarna tells the person on duty: "You were given a job that can't be don
 - The rule worked. The tool worked. The person worked. Only the *question behind the alarm* was missing: "What do you want from me?"
 - The report measured how fast alarms were closed. So people got better at closing.
 
-"So what did we trust?" says Damayanti.
+"So what did we trust?" says Sunita.
 
-Suvarna looks at the jar. "That a bell is the same as somebody who comes."
+Mary looks at the jar. "That a bell is the same as somebody who comes."
 
 ## 5 · The repair
 
-"I'd like to delete 188 rules," says Padmaja. Her eyes shine.
+"I'd like to delete 188 rules," says Ritu. Her eyes shine.
 
-"Not yet," says Ratnakar. "First, tonight."
+"Not yet," says Suresh. "First, tonight."
 
 ### Phase A · Stop the harm
 
@@ -595,11 +595,11 @@ export function auditLine(input: Record<string, unknown>, now: Date): string {
 
 **7. Protect the logs and the clocks.**
 
-The logs go to a separate account within a minute. The servers may *add* lines, and they can't change or delete any. The administrators of the servers don't administer the store. For the clocks, there's a rule from Ratnakar: any difference over one second is an alarm. And if a server sends no lines for an hour, that's one too.
+The logs go to a separate account within a minute. The servers may *add* lines, and they can't change or delete any. The administrators of the servers don't administer the store. For the clocks, there's a rule from Suresh: any difference over one second is an alarm. And if a server sends no lines for an hour, that's one too.
 
-> **Wait, why this?** Suvarna asks: *"Why don't we buy more people? Or let an AI read all 4,112?"*
+> **Wait, why this?** Mary asks: *"Why don't we buy more people? Or let an AI read all 4,112?"*
 >
-> **Reasons and costs** (Ratnakar, minus four minutes):
+> **Reasons and costs** (Suresh, minus four minutes):
 > - More people would close more alarms. 1 in 103 stays 1 in 103.
 > - A machine can collect facts and group alarms that belong together. But it also makes mistakes, and the base rate is still against it.
 > - *When more people are right:* if the alarms are good, and there still isn't time.
@@ -626,7 +626,7 @@ An alarm that is "harmless" twice for the same reason goes back to the owner of 
 
 ### Did it work?
 
-The team compares the bad week with the first full week after the change, 26 October to 1 November. Then Kalindi tests it, with written permission and a phone number to stop at any time. She walks through six harmless steps on Bijli Mitra's own system.
+The team compares the bad week with the first full week after the change, 26 October to 1 November. Then Shweta tests it, with written permission and a phone number to stop at any time. She walks through six harmless steps on Bijli Mitra's own system.
 
 | Measure | Before | After |
 |---|---|---|
@@ -636,7 +636,7 @@ The team compares the bad week with the first full week after the change, 26 Oct
 | Time that a proper look needs | 822 hours a week | 12.6 hours a week |
 | Rules with an owner and a playbook | 0 | 26 |
 | Time until a person acts | 10 days and 13 hours, after a call from customers | 9 minutes, middle value in the test |
-| Steps noticed in Kalindi's test | Not tested | 5 of 6 |
+| Steps noticed in Shweta's test | Not tested | 5 of 6 |
 | Records that `partner-meter` can read in a day | All 3 million | 12,000 |
 
 Even with an answer after 18 minutes, the visitor would have read about 1,800 homes, not 198,000. The new daily limit alone would have kept it to 12,000 a night.
@@ -704,23 +704,23 @@ Watch hidden orders in texts that the assistant reads. The strange *action* is e
 
 On the windowsill stand forty small clay lamps.
 
-Suvarna has come herself, with a box of sweets and a jam jar. She puts the jar on the table. The sock is inside, washed and folded. It's silent.
+Mary has come herself, with a box of sweets and a jam jar. She puts the jar on the table. The sock is inside, washed and folded. It's silent.
 
 "The buzzer is on the wall now," she says. "Without anything around it. It rang nine times yesterday. Each time, somebody stood up." She thinks. "The first time, he stood up so fast that the chair fell over."
 
-Somnath holds an old key and a paper label. He opens the red notebook first. *Case 10: a genius. Then: a prophet inside the company. Real answer: 4,111 other alarms.* He has underlined the last line twice.
+Rohan holds an old key and a paper label. He opens the red notebook first. *Case 10: a genius. Then: a prophet inside the company. Real answer: 4,111 other alarms.* He has underlined the last line twice.
 
-He writes on the label: ***"It rings, so somebody will come."*** Trivikram hangs the key on the board, in the tenth place, and puts the sock over it. It looks like a key in winter.
+He writes on the label: ***"It rings, so somebody will come."*** Sanjay hangs the key on the board, in the tenth place, and puts the sock over it. It looks like a key in winter.
 
-Ratnakar looks at his watch. "Six thirty-four," he says. "Minus four."
+Suresh looks at his watch. "Six thirty-four," he says. "Minus four."
 
-"Couldn't you set it right for Diwali?" asks Suvarna.
+"Couldn't you set it right for Diwali?" asks Mary.
 
-"I could," says Ratnakar. "But then I'd start to trust it."
+"I could," says Suresh. "But then I'd start to trust it."
 
-Damayanti opens the post. There are greeting cards from half of the city. One comes from Kanpur, printed on thick, beautiful paper. *Kagaz Press, printers of school books, wishes you light and safety. We'll talk about your security review in January, after the busy weeks. Don't worry about us. We have backups! Yours, Narayani Deshpande.*
+Sunita opens the post. There are greeting cards from half of the city. One comes from Kanpur, printed on thick, beautiful paper. *Kagaz Press, printers of school books, wishes you light and safety. We'll talk about your security review in January, after the busy weeks. Don't worry about us. We have backups! Yours, Linda.*
 
-Everybody smiles. Only Damayanti reads the last line once more.
+Everybody smiles. Only Sunita reads the last line once more.
 
 "Has anybody ever asked her," she says, "if they've tried them?"
 

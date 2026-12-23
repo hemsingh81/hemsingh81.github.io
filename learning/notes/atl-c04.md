@@ -76,21 +76,21 @@ These words help you talk about parts and walls.
 
 **Thursday, 8 October, 11:00. Kirana Cart, Rajkot.**
 
-The office is in an old family house. Three years ago Sudama Patel took out the inner walls, because he wanted everybody to talk to each other. Now it's one big hall with fourteen desks.
+The office is in an old family house. Three years ago James took out the inner walls, because he wanted everybody to talk to each other. Now it's one big hall with fourteen desks.
 
 In the middle of the hall stands a door.
 
 There's no wall on the left of it and no wall on the right. Just a door in its frame, painted green. The builder said it was too good to throw away.
 
-Sudama comes to meet the guests. He walks up to the door, knocks, opens it, comes through, and closes it behind him. All the others walk around it with their tea.
+James comes to meet the guests. He walks up to the door, knocks, opens it, comes through, and closes it behind him. All the others walk around it with their tea.
 
-"Does anybody else use it?" asks Nachiket Pathak.
+"Does anybody else use it?" asks Rohan.
 
-"In the first week, everybody did," says Sudama.
+"In the first week, everybody did," says James.
 
 A *kirana* is a small neighbourhood grocery. Kirana Cart sells the software that runs inside: the till, the stock, and the evening order to the wholesaler. Between 19:00 and 22:00, a shop sees what's low and presses one button. In the night a van brings the milk.
 
-Sudama unrolls a poster. It shows seven circles, joined by many arrows.
+James unrolls a poster. It shows seven circles, joined by many arrows.
 
 "Microservices," he says. "We voted. Thirteen for, none against, and one was at the dentist. When we change something in one corner, something falls down in another corner. In six months it happened five times!"
 
@@ -110,7 +110,7 @@ These are his numbers.
 
 *Khata* is the notebook in which a grocer writes who will pay later.
 
-Gargi Vishwakarma looks at the seven circles. "What do you want to be able to do on the day after?"
+Sunita looks at the seven circles. "What do you want to be able to do on the day after?"
 
 It takes them an hour. This is what's left on the table.
 
@@ -121,9 +121,9 @@ It takes them an hour. This is what's left on the table.
 | 2,480 shops order between 19:00 and 22:00 | take each order | 99.9% of orders arrive before 22:00 |
 | a wholesaler's system is slow | keep the till working | a sale is saved in under 1 second |
 
-"Nobody wrote *seven circles*," says Gargi.
+"Nobody wrote *seven circles*," says Sunita.
 
-"No," says Sudama slowly.
+"No," says James slowly.
 
 At that moment a developer walks past with a laptop. "Discounts goes out today at 18:40," he says. "It's a small one."
 
@@ -272,29 +272,29 @@ They stand around the green door, because it's the only thing in the hall that o
 ```plaintext
 #orders-are-empty                                        Thursday, evening
 
-sudama.p       20:22  the van leaves the depot at 22:30. what do I tell people?
-tukaram.s      20:23  who wakes up when the order screen breaks?
-sudama.p       20:23  the order team. they're awake. they've taken their screen back
-nachiket.p     20:25  any errors in the log?
-sudama.p       20:26  none. zero. the program is very happy
-maitreyi.j     20:28  how would we know that "nothing to order" is a lie?
-dhananjay.r    20:31  on a normal thursday 2,480 orders. now: 0. that's how
-nachiket.p     20:34  with microservices, discounts couldn't have broken this
-gargi.v        20:35  what broke?
-nachiket.p     20:36  ...we don't know yet
-lopamudra.b    20:52  who owns the table "offers"?
-sudama.p       20:53  discounts. of course
-lopamudra.b    20:54  then why do five modules read it?
-lopamudra.b    21:12  it's empty. since 18:40
-sudama.p       21:13  but discounts has a door! we built it ourselves!
-gargi.v        21:14  yes. it's a lovely door
+james          20:22  the van leaves the depot at 22:30. what do I tell people?
+suresh         20:23  who wakes up when the order screen breaks?
+james          20:23  the order team. they're awake. they've taken their screen back
+rohan          20:25  any errors in the log?
+james          20:26  none. zero. the program is very happy
+shweta         20:28  how would we know that "nothing to order" is a lie?
+manoj          20:31  on a normal thursday 2,480 orders. now: 0. that's how
+rohan          20:34  with microservices, discounts couldn't have broken this
+sunita         20:35  what broke?
+rohan          20:36  ...we don't know yet
+nisha          20:52  who owns the table "offers"?
+james          20:53  discounts. of course
+nisha          20:54  then why do five modules read it?
+nisha          21:12  it's empty. since 18:40
+james          21:13  but discounts has a door! we built it ourselves!
+sunita         21:14  yes. it's a lovely door
 ```
 
 Everybody looks at the green door. Somebody takes a hand off it.
 
 ### You decide
 
-It's Friday, 10:00. Orders work again. Sudama has bought milk for the worst cases from his own money. The team wants a decision for the next three months.
+It's Friday, 10:00. Orders work again. James has bought milk for the worst cases from his own money. The team wants a decision for the next three months.
 
 - **A.** Start the split. Cut the program into seven microservices, and begin with Discounts.
 - **B.** Keep one program. Give each table one owner, let others ask through a door, and make the build fail on new holes.
@@ -318,7 +318,7 @@ They know that an empty table stopped the orders. How was that possible?
 
 ### Step 1 · Follow one empty order
 
-Lopamudra Basu takes one shop near the bus station and runs the query behind the order screen.
+Nisha takes one shop near the bus station and runs the query behind the order screen.
 
 ```sql
 SELECT i.name, i.wanted * o.factor - i.on_shelf AS to_order
@@ -352,7 +352,7 @@ Over all 214 tables, they find **57 holes**: 38 where a module reads a foreign t
 
 ### Step 3 · Lay the five failures on the map
 
-Five changes broke something far away in the last half-year. Nachiket checks each one against the list of holes.
+Five changes broke something far away in the last half-year. Rohan checks each one against the list of holes.
 
 | Month | Change in | Broke | Through a hole? |
 |---|---|---|---|
@@ -368,14 +368,14 @@ Four of five came through a hole. With this Thursday it's five of six. He writes
 
 At 19:26 it looks so clear. The order screen is broken, and the order team changed it 90 minutes ago. They take it back at 19:32. It doesn't help, so they think the rollback wasn't complete, and search in their own code until eight.
 
-Dhananjay Rao puts two lines side by side. Between 17:55 and 18:40, 61 grocers tried the new button early and *saw a list*. After 18:40, nobody did.
+Manoj puts two lines side by side. Between 17:55 and 18:40, 61 grocers tried the new button early and *saw a list*. After 18:40, nobody did.
 
 - The nearest change in *place* isn't always the cause. Look at the nearest change in *time* to the first bad answer.
 - Rolling back first was right. It was cheap, and it answered a question.
 
 ### Step 4 · Test the big wish on paper
 
-Nachiket still likes the circles. So Gargi gives him the carpenter's pencil. "Draw one order screen with seven services. Dhananjay will write the prices."
+Rohan still likes the circles. So Sunita gives him the carpenter's pencil. "Draw one order screen with seven services. Manoj will write the prices."
 
 One order screen reads from Stock, Discounts, Suppliers and two tables without an owner. Today that's one query of 12 ms.
 
@@ -387,7 +387,7 @@ One order screen reads from Stock, Discounts, Suppliers and two tables without a
 | Would Thursday have happened? | Yes | Yes, if they share tables; as a failed call, if they don't |
 | Releases to look after | 1 | 7 |
 
-"135 is fine," says Nachiket after a while. "But I've paid for seven of everything, and Thursday is still there."
+"135 is fine," says Rohan after a while. "But I've paid for seven of everything, and Thursday is still there."
 
 ### The root cause
 
@@ -413,13 +413,13 @@ This is done by Friday evening. None of it is beautiful.
 | No table may be renamed, moved or emptied until every table has an owner | Two features wait for three weeks |
 | An alarm: fewer than half of the usual orders by 19:20 | It'll ring on some public holidays |
 | Releases happen before noon | The team loses its calm mornings |
-| Sudama calls 50 of the shops himself | He has no voice on Saturday |
+| James calls 50 of the shops himself | He has no voice on Saturday |
 
 ### Phase B · Change the shape
 
 Three of the fourteen developers work on this for nine weeks. The others go on with features.
 
-**1. Put a name tag on every table.** Lopamudra has waited for this day. She prints 214 small labels, and all three teams stand at the wall. By lunch 197 tables have an owner. The other 17 need a discussion. `shops` has seven friends and no parent, so it gets a small module of its own.
+**1. Put a name tag on every table.** Nisha has waited for this day. She prints 214 small labels, and all three teams stand at the wall. By lunch 197 tables have an owner. The other 17 need a discussion. `shops` has seven friends and no parent, so it gets a small module of its own.
 
 Then the names become real. Each module gets its own schema and its own database user.
 
@@ -469,7 +469,7 @@ xychart-beta
 - Six holes stay. All six are in one old month-end report that will be thrown away in spring.
 - After week 2 the number falls fast, because Reports moves to its own tables.
 
-**5. Ask who has a *reason* to move out.** After nine weeks, Gargi lets the team vote again. This time each module must show a reason, not a feeling.
+**5. Ask who has a *reason* to move out.** After nine weeks, Sunita lets the team vote again. This time each module must show a reason, not a feeling.
 
 | Question | Supplier links | Discounts | Reports |
 |---|---|---|---|
@@ -508,7 +508,7 @@ flowchart TD
 
 ### Did it work?
 
-Sudama compares the half-year before with the three months since that Thursday.
+James compares the half-year before with the three months since that Thursday.
 
 | Measure | Before | After |
 |---|---|---|
@@ -525,7 +525,7 @@ Here's what got worse.
 - The big month report takes 1.9 seconds, not 0.8. It has to add up its own copy first.
 - A new link between modules takes half a day of talking. That was the plan, but it annoys people on Fridays.
 - One sale that changes Stock *and* Khata still uses one transaction over two schemas. They allow it, with a special database user for this one job. They write it down, and know that it ties these two together.
-- The second deployable needs its own alarm, log and release. Tukaram Shinde asks who wakes up for it.
+- The second deployable needs its own alarm, log and release. Suresh asks who wakes up for it.
 
 ## 6 · Same shape, five other places
 
@@ -589,15 +589,15 @@ It's kite season, and the roof is full of developers. Downstairs, the hall looks
 
 The green door is still in the middle. But now there's a row of low bookshelves on its left, and another row on its right. They reach as far as the two windows. To go from the Orders desks to the Discounts desks, you have to walk through the door.
 
-"It was the team's idea," says Sudama. "Shelves, not bricks. We can move them if we've put them in the wrong place."
+"It was the team's idea," says James. "Shelves, not bricks. We can move them if we've put them in the wrong place."
 
 He knocks, opens, and comes through. Behind him comes a developer with tea. She knocks too.
 
-On the train home, Nachiket has the Atlas on his knees. "So, monolith or microservices?" he says. "It de..." He stops and looks around. Tukaram has brought the jar. It's wrapped in a towel, in his bag.
+On the train home, Rohan has the Atlas on his knees. "So, monolith or microservices?" he says. "It de..." He stops and looks around. Suresh has brought the jar. It's wrapped in a towel, in his bag.
 
-"It depends on *who has to wait for whom*," says Nachiket quickly. "If the teams can release together, one house with walls. If one part has its own load, its own rhythm or slow outsiders, that part may move out. And if there are no walls yet, then it doesn't matter. First walls."
+"It depends on *who has to wait for whom*," says Rohan quickly. "If the teams can release together, one house with walls. If one part has its own load, its own rhythm or slow outsiders, that part may move out. And if there are no walls yet, then it doesn't matter. First walls."
 
-Tukaram pushes the jar back under the towel. He looks a little proud.
+Suresh pushes the jar back under the towel. He looks a little proud.
 
 This is the new page.
 
@@ -607,7 +607,7 @@ This is the new page.
 > *Next door:* a few big services, when some parts have a reason to live alone.
 > *Remember:* a door without a wall is furniture.
 
-Under the text, Gargi draws the green door with her carpenter's pencil. Then she draws one line to the left and one to the right.
+Under the text, Sunita draws the green door with her carpenter's pencil. Then she draws one line to the left and one to the right.
 
 At the next station the phone rings. A woman speaks very quietly, as if she didn't want to wake something. Her company makes billing software for 9,000 shop computers. "We let other people add small parts to it," she says. "It was a wonderful idea. Now there are 64 of them, and one of them draws a lemon on the bill."
 

@@ -48,11 +48,11 @@
           ${notes(d, "n", [[238, 118], [430, 126], [500, 184], [202, 176]], "#8c3f6a")}
           ${d.g("waves", 476, 232, `<path d="M0 -26q18 26 0 52M16 -40q28 40 0 80" stroke="#8c3f6a" stroke-width="5" fill="none" stroke-linecap="round"/>`, { c: "h" })}
           ${cat(d, 556, 328)}
-          ${d.bubble("hear", 318, 56, "I can hear Anushka's video!", { fill: "#fff", w: 268 })}`,
+          ${d.bubble("hear", 318, 56, "I can hear Priya's video!", { fill: "#fff", w: 268 })}`,
         lines: [
           { say: "Weeks later, somebody reads the About tab. Quiet text, no video.", gap: 0.4, do: (s) => s.cam(340, 225, 1.1) },
           { say: "And the text begins to talk!", gap: 0.8, do: (s) => { s.cam(340, 205, 1.08); s.show("n0", "n1", "n2", "n3", "waves", "eye"); s.hide("shut"); } },
-          { say: "Users wrote: I can hear Anushka's video while I read!", gap: 0.6, do: (s) => { s.cam(); s.show("hear"); } },
+          { say: "Users wrote: I can hear Priya's video while I read!", gap: 0.6, do: (s) => { s.cam(); s.show("hear"); } },
         ] },
       { name: "How the tabs work", draw: (d) => d.system(boxes("h"), links, `
           ${cloth(d)}${notes(d, "n", [[428, 78], [430, 150], [360, 96]], "#ffd54a")}
@@ -106,7 +106,7 @@
           ${d.g("sw", 548, 146, `<rect x="-62" y="-21" width="124" height="42" rx="21" fill="#35c46a"/><circle cx="38" r="15" fill="#fff"/>${d.text(-18, 7, "Pause", { size: 20, w: 800, fill: "#08331a" })}`, { c: "h" })}
           ${d.then("Before: hidden, still playing", "Now: hidden and paused", 350)}`),
         lines: [
-          { say: "Mihir added a cleanup, a stop for every start. It pauses the player.", gap: 0.5, do: (s) => { s.show("mihir", "clean", "sw"); } },
+          { say: "Rohan added a cleanup, a stop for every start. It pauses the player.", gap: 0.5, do: (s) => { s.show("mihir", "clean", "sw"); } },
           { say: "Activity runs it when it hides a tab. So now the video pauses.", gap: 0.8, do: (s) => { s.go("act", "video", { t: "hide", ms: 1400 }); s.hide("n0", "n1", "n2"); s.show("before", "after"); } },
         ] },
       { name: "The lesson", draw: (d) => d.lesson("Told at the tea stall", ["Unseen things", "can still work."], "Give every start its stop.", "Let the blanket sleep", thing(d)),

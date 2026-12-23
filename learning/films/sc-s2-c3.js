@@ -50,7 +50,7 @@
         lines: [
           { by: "murali", say: "One film has come back sixty-one times. It breaks at the end, every time.", cap: "One film has come back 61 times. It breaks at the end, every time.", gap: 0.5, do: (s) => { s.cam(230, 215, 1.2); s.show("tired"); } },
           { by: "murali", say: "The jury should give it an award.", gap: 0.8, do: (s) => { s.show("gold"); } },
-          { by: "raghunath", say: "Pavitra, how long does a big film take?", gap: 0.6, do: (s) => { s.hide("tired", "gold"); s.cam(330, 220, 1.25); } },
+          { by: "raghunath", say: "Neha, how long does a big film take?", gap: 0.6, do: (s) => { s.hide("tired", "gold"); s.cam(330, 220, 1.25); } },
           { by: "pavitra", say: "Fifty-five minutes. But I set twenty. Oh!", cap: "55 minutes. But I set 20. Oh!", gap: 1, do: (s) => { s.cam(400, 200, 1.05); s.show("bars"); } },
         ] },
       { name: "You decide", draw: (d) => d.stopwatch(18, 40, "18:40, and the jury has been waiting since 18:30"),

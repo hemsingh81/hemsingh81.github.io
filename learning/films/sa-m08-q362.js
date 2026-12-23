@@ -67,7 +67,7 @@
           { by: "tanay", say: "Like at my station. Everybody helps, and I still have no ticket.", gap: 0.8, do: (s) => { s.hide("torn"); s.cam(480, 240, 1.5); s.move("ticket", -6, -30, 1.15); } },
           { by: "madhavi", say: "So while the chat moves, who owns it?", gap: 0.8, do: (s) => { s.cam(); s.show("own"); } },
         ] },
-      { name: "You decide", draw: (d) => d.stopwatch(11, 10, "11:10, and Madhavi waits for your answer"),
+      { name: "You decide", draw: (d) => d.stopwatch(11, 10, "11:10, and Kavita waits for your answer"),
         lines: [
           { say: "Now you. The next customer asks about his bill and his meter. What do you do?", gap: 0.2, ask: [
             { l: "A", t: "Tell both experts to be more helpful" },

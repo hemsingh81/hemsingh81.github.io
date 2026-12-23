@@ -60,13 +60,13 @@ Two incidents show the traps: more workers that changed nothing, and publishing 
 
 QuickCart bought **NorthStar Logistics**. Nine days after the deal closed, the first real connection between the two went live. QuickCart's Shipping service now sends `AllocateShipment` commands to NorthStar's warehouse system. NorthStar turns each one into a pick list (a list of items to collect) for the warehouse workers.
 
-NorthStar's messaging setup was one RabbitMQ cluster: three nodes on virtual machines, version 3.x, **classic mirrored queues**, and one person who understood it. That person was **Jayant Verma**, the last platform engineer left at NorthStar.
+NorthStar's messaging setup was one RabbitMQ cluster: three nodes on virtual machines, version 3.x, **classic mirrored queues**, and one person who understood it. That person was **Arjun**, the last platform engineer left at NorthStar.
 
 During the night, a software update froze the handheld scanners. So the pick-list consumer stopped acknowledging (confirming) messages. By morning, the `pick.list.work` queue had **48,000 messages**. The fix looked obvious.
 
 At 07:15, the Berlin shift manager calls Shipping. Forty pickers (warehouse workers) stand next to empty trolleys, and the screens on the wall say "No work available". Upstairs, QuickCart's dashboard says that 48,000 picks are waiting. Both are true.
 
-"Add more pickers," said Tarun. He now led Checkout and had offered to help with the integration. "We have capacity. Twenty pods."
+"Add more pickers," said Amit. He now led Checkout and had offered to help with the integration. "We have capacity. Twenty pods."
 
 At 09:40, Kubernetes showed **twenty healthy pods**. The queue emptied at exactly the same speed as before. One pod used 100% CPU. **Nineteen did nothing.**
 
@@ -78,7 +78,7 @@ rabbitmqctl list_consumers queue_name channel_pid prefetch_count
 
 One consumer showed a prefetch count of `0`, which in RabbitMQ means *no limit*. That consumer connected first, and it held **48,000 unacknowledged messages** in its own memory. The other nineteen had nothing to do, because the queue had nothing left to give them. Every message was already given to the first worker.
 
-"It took the whole queue," you told Tarun. "Prefetch is how many letters a postman can carry before he returns to the sorting room. Ours was *no limit*. The first postman took every letter in the building."
+"It took the whole queue," you told Amit. "Prefetch is how many letters a postman can carry before he returns to the sorting room. Ours was *no limit*. The first postman took every letter in the building."
 
 The fix was one line, `BasicQos(prefetchCount: 20)`, and a rolling restart (pods restarted one by one). By 11:05 the backlog was gone.
 
@@ -95,7 +95,7 @@ The broker's own health check said **healthy**. Consumers were still working. Pu
 
 At QuickCart, 2,300 orders stayed on "Processing", because Shipping could not give them to the warehouse. For the next **37 minutes**, nothing was shipped.
 
-Jayant found the cause first. Three days earlier, a cost-saving script had reduced NorthStar's **forklift telemetry consumer** to zero copies. (Telemetry is data that machines report.) Nobody noticed. The `forklift.telemetry` queue grew silently to **12 million messages**, all in the broker's memory.
+Arjun found the cause first. Three days earlier, a cost-saving script had reduced NorthStar's **forklift telemetry consumer** to zero copies. (Telemetry is data that machines report.) Nobody noticed. The `forklift.telemetry` queue grew silently to **12 million messages**, all in the broker's memory.
 
 At 13:52, memory passed RabbitMQ's **high watermark** (the memory limit). RabbitMQ then did exactly what it is designed to do: it **blocked every publisher in the cluster**, on every queue, to protect itself.
 
@@ -103,7 +103,7 @@ At 13:52, memory passed RabbitMQ's **high watermark** (the memory limit). Rabbit
 
 ### The audit that followed
 
-Naina asked for a full review of NorthStar's setup before anything else used it. You and Jayant found more:
+Meera asked for a full review of NorthStar's setup before anything else used it. You and Arjun found more:
 
 | Finding | Risk |
 |---|---|
@@ -115,7 +115,7 @@ Naina asked for a full review of NorthStar's setup before anything else used it.
 | The monitoring script asked the management HTTP API about every queue, every 60 seconds | The broker used more CPU answering monitoring than moving messages |
 | The returns service shared one channel between many threads | "Unknown delivery tag" errors were ignored as noise for weeks |
 
-"So is RabbitMQ the problem?" Naina asked. "Should we remove it?"
+"So is RabbitMQ the problem?" Meera asked. "Should we remove it?"
 
 "No," you said. "RabbitMQ is the best router and the best task queue that we have. The problem is that it ran on its default settings. RabbitMQ's defaults are made for a laptop demo, not a warehouse at its busiest. Let me show you how it really works."
 
@@ -324,7 +324,7 @@ Kafka and Service Bus have no priority at all. If jobs of paying customers must 
 - **Streams do not confirm each message.** A stream consumer tracks an offset. There is no nack (reject) or dead-lettering per message. So you handle poison messages (that always fail) yourself, as on Kafka.
 - **Priority can block the low level for ever.** If high-priority work never stops arriving, normal work waits without end. Watch the age of the oldest normal message, not only the queue size.
 
-> **Mini-challenge:** Jayant wants `pick.list.work` to survive the loss of **two** of its nodes at the same time. How many replicas does it need, and what does that cost?
+> **Mini-challenge:** Arjun wants `pick.list.work` to survive the loss of **two** of its nodes at the same time. How many replicas does it need, and what does that cost?
 >
 > <details><summary>Answer</summary>
 >
@@ -520,7 +520,7 @@ flowchart TB
   end
 ```
 
-> **Mini-challenge:** Jayant suggests a size limit on `forklift.telemetry` with `x-overflow: drop-head` and not `reject-publish`, "because telemetry is fine to lose". Is he right, and what would you ask first?
+> **Mini-challenge:** Arjun suggests a size limit on `forklift.telemetry` with `x-overflow: drop-head` and not `reject-publish`, "because telemetry is fine to lose". Is he right, and what would you ask first?
 >
 > <details><summary>Answer</summary>
 >
@@ -618,7 +618,7 @@ If the warehouse API works again at minute 8, the third retry at about minute 6 
 - **Retries change the order.** A retried message goes to the back of the work queue, behind newer ones. If order for each order ID matters, TTL retry breaks it. Park the message, or use a design that keeps order ([Chapter 8](#messaging-failures/h-the-wedged-partition-skip-park-or-stop-the-line)).
 - **Retry queues need limits too.** When a later service is down, everything goes into `.retry.30m`. Limit retry queues with the same policy, or they become the next Thursday.
 
-> **Mini-challenge:** Tarun changes the retry steps to 1 s, 1 s, 1 s, 1 s, 1 s "so customers do not wait". The warehouse API is down for 10 minutes in a busy hour. What happens?
+> **Mini-challenge:** Amit changes the retry steps to 1 s, 1 s, 1 s, 1 s, 1 s "so customers do not wait". The warehouse API is down for 10 minutes in a busy hour. What happens?
 >
 > <details><summary>Answer</summary>
 >
@@ -773,7 +773,7 @@ quadrantChart
 
 ---
 
-> **Mini-challenge:** Meghna wants every shipment event for a nightly analytics job, **and** able to be replayed for the last 7 days. Jayant suggests a new `analytics.all` quorum queue bound with `#`. What do you advise?
+> **Mini-challenge:** Nisha wants every shipment event for a nightly analytics job, **and** able to be replayed for the last 7 days. Arjun suggests a new `analytics.all` quorum queue bound with `#`. What do you advise?
 >
 > <details><summary>Answer</summary>
 >

@@ -59,13 +59,13 @@ A broken notification stops customers from ordering food. The story shows why.
 
 **Sunday, 12:40. SwiftBite has 4 million users, and it's the lunch rush.**
 
-Dev Sharma now leads the Ordering team. He is halfway through a biryani when his phone buzzes. It buzzes again, and then it does not stop.
+Amit now leads the Ordering team. He is halfway through a biryani when his phone buzzes. It buzzes again, and then it does not stop.
 
 > **ALERT: Checkout success rate 41% (threshold 98%)**
 
 He opens the dashboard on his phone. The Ordering service is up. CPU and memory are fine. But `POST /orders` used to take 300 ms, and now it takes **28 seconds**. Most requests are timing out.
 
-By 12:52, Sanjana Kulkarni has the distributed trace (the record of one request across services) on her laptop. She is the SRE lead who joined in Chapter 4. The correlation IDs (one shared ID per request) from [Chapter 4](#services-observability) make the picture clear in a few minutes:
+By 12:52, Ritu has the distributed trace (the record of one request across services) on her laptop. She is the SRE lead who joined in Chapter 4. The correlation IDs (one shared ID per request) from [Chapter 4](#services-observability) make the picture clear in a few minutes:
 
 ```text
 POST /orders                       28,104 ms  FAILED
@@ -103,7 +103,7 @@ sequenceDiagram
   Note over ORD,CAT: POST /orders fails after 28 s
 ```
 
-Maya Rao, the CTO, joins the call at 12:58. She asks the question that everyone is thinking:
+Meera, the CTO, joins the call at 12:58. She asks the question that everyone is thinking:
 
 > "Help me understand. A message that says *'your food is being prepared'* failed to send. **Why does that stop people from buying food?**"
 
@@ -111,7 +111,7 @@ Nobody has a good answer. At 13:17, an emergency config change turns Notificatio
 
 The next morning, in the post-incident review, the team names the root cause: **temporal coupling** (all parts must work at the same time). Ordering could succeed only if Catalog, Payments, Delivery *and* Notifications were all healthy **at the same moment**. Four services had to work together so that one customer could eat.
 
-Maya draws a line on the whiteboard:
+Meera draws a line on the whiteboard:
 
 > "On the left: things the customer must wait for. On the right: things that can happen a second later. Everything on the right becomes a message."
 
@@ -134,7 +134,7 @@ Neither is "better". You phone the chemist to ask if your medicine is in stock, 
 
 The letter example has limits. A posted letter is out of your hands. But a message is not "done" until a consumer processes it. It can arrive twice, late or in the wrong order. The post office never delivers your card twice. Service Bus sometimes will.
 
-**Worked example: Sunday, split by Maya's line.** Ananya places ORD-7781.
+**Worked example: Sunday, split by Meera's line.** Geeta places ORD-7781.
 
 - Prices, payment and saving the order stay as phone calls. She must know **now** if she has bought lunch.
 - "Your food is being prepared" becomes a letter.
@@ -201,7 +201,7 @@ Messaging is not the answer to everything. Keep synchronous calls when:
 - **The answer changes the next step in the same request.** If payment authorisation fails, you show an error *now*.
 - **The call is short, inside your system and well protected** with timeouts, retries and a circuit breaker (all from [Chapter 5](#services-resilience)).
 
-> **Mini-challenge:** sync or async? (a) Checking a promo code before payment. (b) Telling Spice Route Kitchen's tablet about a new order. (c) Updating Ananya's loyalty points. (d) Asking Payments to refund a cancelled order.
+> **Mini-challenge:** sync or async? (a) Checking a promo code before payment. (b) Telling Spice Route Kitchen's tablet about a new order. (c) Updating Geeta's loyalty points. (d) Asking Payments to refund a cancelled order.
 >
 > <details><summary>Answer</summary>
 >
@@ -369,7 +369,7 @@ It does **not** use full event sourcing, except in Payments' ledger. There an ad
 
 **Special cases:**
 
-- **Old local copies.** Delivery's copy of the address is only as new as the last event. If Ananya changes her address after ordering, Ordering must publish `DeliveryAddressChanged`. If not, Delivery drives to the old address.
+- **Old local copies.** Delivery's copy of the address is only as new as the last event. If Geeta changes her address after ordering, Ordering must publish `DeliveryAddressChanged`. If not, Delivery drives to the old address.
 - **Personal data everywhere.** Every subscriber now stores names and addresses. Send only what consumers need. Include their data stores in your rules for keeping and deleting data.
 - **Too many calls back.** With small notifications, ten subscribers each call Ordering for details. This multiplies Ordering's read load by ten during the lunch rush.
 
@@ -566,7 +566,7 @@ Within one namespace, you can receive, send and complete as one all-or-nothing s
 | **Message size** | Small messages | Much larger messages (check current limits) |
 | **Networking** | Public endpoint, IP filtering | Private endpoints, VNet integration |
 | **Resilience extras** | — | Availability zones, geo-replication and disaster-recovery options (check current features) |
-| **Best for** | Dev, test, low-volume production | Business-critical production traffic |
+| **Best for** | Amit, test, low-volume production | Business-critical production traffic |
 
 SwiftBite runs **Premium** in production (private endpoints are non-negotiable after [Chapter 10](#services-security)) and **Standard** in dev and test.
 
@@ -588,7 +588,7 @@ SwiftBite runs **Premium** in production (private endpoints are non-negotiable a
 - **Handlers that run longer than the lock.** If processing takes longer than the lock, another consumer also gets the message. Keep handlers short, or use automatic lock renewal (as the consumer below does) within its limits. For more on order per key: [Per-order ordering with Service Bus sessions](#messaging-delivery/h-4-per-order-ordering-with-service-bus-sessions).
 - **Prefetch with slow handlers.** Prefetched (read early) messages are already locked. If they wait too long in memory, the locks expire and they come back as duplicates. Keep prefetch small for slow work.
 
-> **Mini-challenge:** Sanjana turns on duplicate detection for the `order-events` topic and says the SMS storm (see the war stories) "can't happen again". Is she right?
+> **Mini-challenge:** Ritu turns on duplicate detection for the `order-events` topic and says the SMS storm (see the war stories) "can't happen again". Is she right?
 >
 > <details><summary>Answer</summary>
 >
@@ -660,7 +660,7 @@ Storage Queues are simple, cheap, reliable and scalable. They have no topics, se
 
 ### SwiftBite's event-driven checkout redesign
 
-Maya's line on the whiteboard becomes the new design.
+Meera's line on the whiteboard becomes the new design.
 
 - **Left of the line** (the customer waits): price check, payment authorisation, saving the order.
 - **Right of the line** (can happen a second later): everything else.
@@ -690,14 +690,14 @@ What changed:
 5. Rider GPS runs on **Event Hubs**, fully separate from order traffic.
 6. Menu images use an **Event Grid system topic**, with no custom publisher code at all.
 
-> **Aha!** Three months later, the push company failed again during a lunch rush. This time, the only signs were a growing queue on the `notifications` subscription and an alert in Sanjana's channel. **Checkout success rate: 99.7%.** Nobody's lunch was disturbed, including Dev's.
+> **Aha!** Three months later, the push company failed again during a lunch rush. This time, the only signs were a growing queue on the `notifications` subscription and an alert in Ritu's channel. **Checkout success rate: 99.7%.** Nobody's lunch was disturbed, including Amit's.
 
 **Special cases:**
 
 - **Not every subscriber can wait equally long.** A Notifications backlog means late texts. A Delivery backlog means food getting cold with no rider. Give each subscription its own alert on the age of waiting messages: minutes for Delivery, much longer for Analytics.
 - **The outbox publisher is now critical for side effects.** If it stops, orders are saved but no other service hears about them. Set an alert on the age of the oldest unsent outbox row.
 
-> **Mini-challenge:** the push company fails again, this time for two hours. When it is back, Notifications sends all the waiting messages. Ananya gets "your food is being prepared" an hour after she has eaten. What should the design do about this?
+> **Mini-challenge:** the push company fails again, this time for two hours. When it is back, Notifications sends all the waiting messages. Geeta gets "your food is being prepared" an hour after she has eaten. What should the design do about this?
 >
 > <details><summary>Answer</summary>
 >
@@ -999,7 +999,7 @@ About message order:
 | | Without an inbox | With an inbox |
 |---|---|---|
 | Second delivery | Sends a second SMS | Finds the `MessageId` already saved, skips, completes |
-| What Ananya sees | Two texts | One text |
+| What Geeta sees | Two texts | One text |
 
 > **Boundary check:** an inbox table makes **your** database changes idempotent. It cannot protect an outside action if you save the ID **after** calling the SMS company and then crash in between. For outside calls, send an idempotency key that the provider respects. If you cannot, accept a rare duplicate and say so. More in [The inbox: the outbox's twin](#messaging-outbox/h-the-inbox-the-outbox-s-twin).
 
@@ -1166,7 +1166,7 @@ Event Hubs, if the data is still within the keeping time (or captured to storage
 ## Key takeaways
 
 - **Synchronous calls tie your availability together.** Five services at 99.9% each give about 99.5% together.
-- Draw Maya's line: **what must the user wait for?** Keep that synchronous. Make everything else a message.
+- Draw Meera's line: **what must the user wait for?** Keep that synchronous. Make everything else a message.
 - Know the difference between **commands** (do this, one receiver), **events** (this happened, many receivers) and **queries** (tell me).
 - **Service Bus** for business messages, **Event Grid** for notices to react to, **Event Hubs** for streams, **Storage Queues** for simple jobs.
 - Delivery is **at least once**. Make every consumer **idempotent**, and publish through an **outbox**.

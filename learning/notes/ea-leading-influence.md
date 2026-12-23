@@ -56,21 +56,21 @@ This chapter covers months 9 to 12. In that time, four problems test this at onc
 
 Four problems arrive over four months: two leaders, a slow review board, harsh code reviews and culture change.
 
-It is 07:52 on a Monday in month 9. You are on the platform at the station. Your phone buzzes twice. Sushant has sent you two emails that arrived with him eleven minutes apart.
+It is 07:52 on a Monday in month 9. You are on the platform at the station. Your phone buzzes twice. Vikram has sent you two emails that arrived with him eleven minutes apart.
 
-- The first is from Nitin. The subject line is "Wave 2: we do it properly or not at all".
-- The second is from Gayatri. The subject line is "Wave 2 cannot slip".
+- The first is from Sandeep. The subject line is "Wave 2: we do it properly or not at all".
+- The second is from Divya. The subject line is "Wave 2 cannot slip".
 
-Each email names the other person. Neither sent a copy to the other. Sushant's note to you is one line long. The train arrives and you do not get on it.
+Each email names the other person. Neither sent a copy to the other. Vikram's note to you is one line long. The train arrives and you do not get on it.
 
 The plan to merge the payment services from [Chapter 9](#ea-exec-communication) was approved. Tranche 1 (the first stage of money and work) went well. Then the hard part started: the people.
 
 ```mermaid
 timeline
   title Months 9 to 12, four crises at once
-  Month 9 : Nitin and Gayatri escalate wave 2 sequencing to Sushant separately
-  Month 10 : Gayatri emails Sushant calling the ARB a bottleneck : 14 releases waited on ARB sign-off last quarter
-  Month 11 : A mid-level engineer stops submitting pull requests after Saurabh's reviews : Mohit asks you to step in
+  Month 9 : Sandeep and Divya escalate wave 2 sequencing to Vikram separately
+  Month 10 : Divya emails Vikram calling the ARB a bottleneck : 14 releases waited on ARB sign-off last quarter
+  Month 11 : A mid-level engineer stops submitting pull requests after Arjun's reviews : Amit asks you to step in
   Month 12 : 22 teams, three ways of writing ADRs, two payment guilds that don't talk
 ```
 
@@ -78,19 +78,19 @@ timeline
 
 Wave 2 of the plan must merge the payouts service and the settlement service. Two people with real authority want this done in opposite ways.
 
-**Nitin Ahluwalia** is VP Engineering for Commerce. He wants to stop new payment features for six weeks while the settlement work is done. His team gets the night alerts.
+**Sandeep** is VP Engineering for Commerce. He wants to stop new payment features for six weeks while the settlement work is done. His team gets the night alerts.
 
 They have been woken at 3am more often than anyone in the company. His engineers are starting to leave. He tells you: "We do it properly this time, or we don't do it."
 
-**Gayatri Khanna** is VP Product. She has promised a large marketplace partner that **instant payouts** will be live for their small-business sellers by month 11. It is the biggest revenue promise in her plan this year.
+**Divya** is VP Product. She has promised a large marketplace partner that **instant payouts** will be live for their small-business sellers by month 11. It is the biggest revenue promise in her plan this year.
 
 She says: "A six-week freeze means I break a promise to our biggest partner. Architecture has had eight months. Product needs a quarter."
 
-Both are right about their own problem. Each goes to Sushant Grover alone. Sushant sends both emails to you with one line: "Sort this out with them. I don't want to pick a side unless I have to."
+Both are right about their own problem. Each goes to Vikram alone. Vikram sends both emails to you with one line: "Sort this out with them. I don't want to pick a side unless I have to."
 
 ### Month 10: "the ARB is a bottleneck"
 
-In Chapter 1, the architecture review board (ARB) worked far away from the teams. You rebuilt it. It is faster than the old nine-week queue, and teams now write ADRs (Chapter 3). But slowly it has become big again. Then you get a copy of this email from Gayatri to Sushant:
+In Chapter 1, the architecture review board (ARB) worked far away from the teams. You rebuilt it. It is faster than the old nine-week queue, and teams now write ADRs (Chapter 3). But slowly it has become big again. Then you get a copy of this email from Divya to Vikram:
 
 > "Three of my squads have had releases ready but waiting for the ARB to approve them. One waited 16 days to hear that their choice of a caching library was fine. I'm not against architecture. But the ARB is now the slowest step in how we deliver. Can we please talk about whether we need it at all?"
 
@@ -105,15 +105,15 @@ It hurts. Then you look at the data, and it hurts more:
 | Decisions where the ARB changed the result in an important way | 5 of 41 |
 | ARB members in each meeting, held every two weeks | 9 |
 
-The ARB really improved 5 decisions out of 41. The other 36 waited a median of 11 working days only to be approved as they were. Gayatri is not playing politics. She is correct.
+The ARB really improved 5 decisions out of 41. The other 36 waited a median of 11 working days only to be approved as they were. Divya is not playing politics. She is correct.
 
 > **Watch out!** When someone attacks your governance, your first wish is to defend it: "the ARB caught the PCI scope issue in month 6!" (PCI is the card-data security standard.) That is true. It is also one decision out of 41.
 >
 > Defend the **result** you care about (good decisions that agree with each other). Never defend the **method** (a meeting).
 
-### Month 11: Saurabh's code reviews
+### Month 11: Arjun's code reviews
 
-Saurabh Kohli is the strongest engineer in the payments area. He found the settlement race condition (a bug where the result depends on timing) that caused four incidents. He did the static analysis (automatic code checking) behind the case for merging the services.
+Arjun is the strongest engineer in the payments area. He found the settlement race condition (a bug where the result depends on timing) that caused four incidents. He did the static analysis (automatic code checking) behind the case for merging the services.
 
 He wants to become an architect. You have been coaching him informally since month 3.
 
@@ -125,9 +125,9 @@ He also writes code reviews like this:
 >
 > "No. See my comment on the last PR, which you also ignored."
 
-Mohit Chawla comes to you. He is the engineering manager of the team that built the other payment service. A mid-level engineer on his team has stopped sending pull requests (PRs, proposed code changes) to the shared payments code.
+Amit comes to you. He is the engineering manager of the team that built the other payment service. A mid-level engineer on his team has stopped sending pull requests (PRs, proposed code changes) to the shared payments code.
 
-Two more engineers have asked to move to other teams. Mohit says: "Saurabh is usually right, but nobody wants to work with him. And he's going to be one of the people setting standards for the merged platform."
+Two more engineers have asked to move to other teams. Amit says: "Arjun is usually right, but nobody wants to work with him. And he's going to be one of the people setting standards for the merged platform."
 
 ### Month 12: culture change across 22 autonomous teams
 
@@ -183,13 +183,13 @@ mindmap
 |---|---|---|
 | **Expertise** (deep knowledge) | Teams ask you before they choose a database, because you have seen what can happen | You use it to win arguments, not to help: "I know better" |
 | **Relationships** | Since month 1, you have had 30-minute one-to-one talks with every VP and head of function, before you needed anything | You only know the senior leaders. Teams see you as "management's architect" |
-| **Reciprocity** (help given comes back) | Ankita Bhosale was blocked. You reviewed her landing zone design (basic cloud setup) in a day | You count favours openly, or add conditions to them |
-| **Making others successful** | The paved road (the ready-made, supported way) made Gayatri's squads ship faster. She said so at a company meeting | You take the credit yourself |
+| **Reciprocity** (help given comes back) | Ritu was blocked. You reviewed her landing zone design (basic cloud setup) in a day | You count favours openly, or add conditions to them |
+| **Making others successful** | The paved road (the ready-made, supported way) made Divya's squads ship faster. She said so at a company meeting | You take the credit yourself |
 | **Clarity** | People forward your ADRs and one-page memos, so your reasons travel without you | You write so much that nobody reads any of it |
 
-> **Aha!** The strongest source on that list is the fourth one. People do not follow architects because they are clever. They follow architects whose work makes **their own** goals easier to reach. If Gayatri's squads ship faster because of your platform decisions, she will defend your decisions in meetings you are not in.
+> **Aha!** The strongest source on that list is the fourth one. People do not follow architects because they are clever. They follow architects whose work makes **their own** goals easier to reach. If Divya's squads ship faster because of your platform decisions, she will defend your decisions in meetings you are not in.
 
-**Worked example:** in month 9, you need Ankita to give the payouts team a place in her platform team's plan. She had not planned for it. You have no key, because she does not report to you. But you have these:
+**Worked example:** in month 9, you need Ritu to give the payouts team a place in her platform team's plan. She had not planned for it. You have no key, because she does not report to you. But you have these:
 
 - In month 6, you reviewed her landing zone design in a day (reciprocity).
 - The paved road from Chapter 5 made her platform the normal choice (making her successful).
@@ -197,7 +197,7 @@ mindmap
 
 She agrees in one conversation. She also asks you to present it to her team, because it makes her look good too.
 
-> **Boundary check:** influence takes a long time to build and is easy to lose. It cannot change a decision that belongs to someone with authority. If Sushant or a regulator says no, your reputation does not change the answer. It only gets you a fair chance to explain.
+> **Boundary check:** influence takes a long time to build and is easy to lose. It cannot change a decision that belongs to someone with authority. If Vikram or a regulator says no, your reputation does not change the answer. It only gets you a fair chance to explain.
 
 **Edge cases and exceptions:**
 
@@ -233,7 +233,7 @@ If you ask for a feature freeze from someone you have never helped, you are aski
 
 Where the analogy does not fit: a real bank shows you your balance. Here, only the other person knows it. A deposit counts only if they noticed it. Also, people remember a withdrawal for longer than a deposit.
 
-**Worked example:** in month 10, you ask Nitin's tech leads to give up their ARB seats. Your balance with Nitin includes two things. You supported his team to lead wave 2.
+**Worked example:** in month 10, you ask Sandeep's tech leads to give up their ARB seats. Your balance with Sandeep includes two things. You supported his team to lead wave 2.
 
 You also gave them credit in the tranche 1 memo. The few times you used his trust, you gave the reasons in writing. He agrees, with one condition: his leads join the Tier 2 advice pool (a group that others ask for advice).
 
@@ -284,39 +284,39 @@ quadrantChart
   quadrant-2 Keep satisfied
   quadrant-3 Monitor
   quadrant-4 Keep informed
-  Sushant CTO: [0.82, 0.93]
-  Anirudh CEO: [0.3, 0.97]
-  Kamini CFO: [0.55, 0.86]
-  Nitin VP Engineering: [0.92, 0.76]
-  Gayatri VP Product: [0.88, 0.8]
-  Jagdish CISO: [0.42, 0.68]
-  Ankita Platform: [0.72, 0.45]
-  Mohit EM: [0.78, 0.3]
+  Vikram CTO: [0.82, 0.93]
+  Rajesh CEO: [0.3, 0.97]
+  Seema CFO: [0.55, 0.86]
+  Sandeep VP Engineering: [0.92, 0.76]
+  Divya VP Product: [0.88, 0.8]
+  Sanjay CISO: [0.42, 0.68]
+  Ritu Platform: [0.72, 0.45]
+  Amit EM: [0.78, 0.3]
   Payments tech leads: [0.66, 0.22]
-  Tanuja Data: [0.25, 0.4]
+  Nisha Data: [0.25, 0.4]
 ```
 
 | Person | Quadrant | Stance on wave 2 | Position (what they say) | Interest (what they need) | Fear |
 |---|---|---|---|---|---|
-| **Sushant Grover** | Manage closely | Neutral. Wants it settled | "Sort it out" | Both VPs succeed. He does not have to pick | Losing the trust of either VP |
-| **Nitin Ahluwalia** | Manage closely | Doubts any compromise | "Six-week freeze" | Fewer alerts at 3am. His team stays respected | Engineers leaving. Another failed migration |
-| **Gayatri Khanna** | Manage closely | Doubts architecture | "Instant payouts by month 11" | Keeping a promise to the biggest partner | Looking unreliable to a partner and to Anirudh |
-| **Kamini Sarin** | Manage closely | Supporter, if the gates (checks before more money) are met | "Hit tranche 2's gate" | A return on the £500K | A second request for budget |
-| **Anirudh Bhalla** | Keep satisfied | Does not know yet | None yet | The partner relationship. No outages | Hearing about a VP conflict from the partner |
-| **Jagdish Naidu** | Keep satisfied | Supporter | "No PCI shortcuts" | Smaller PCI scope. Safe switch-overs | A rushed switch-over that exposes card data |
-| **Ankita Bhosale** | Keep informed | Champion | "Use the paved road" | Teams use the platform | Special one-off infrastructure for payouts |
-| **Mohit Chawla** | Keep informed | Neutral | "My team needs clarity" | His team's role after the merge | His team's service being "the loser" |
+| **Vikram** | Manage closely | Neutral. Wants it settled | "Sort it out" | Both VPs succeed. He does not have to pick | Losing the trust of either VP |
+| **Sandeep** | Manage closely | Doubts any compromise | "Six-week freeze" | Fewer alerts at 3am. His team stays respected | Engineers leaving. Another failed migration |
+| **Divya** | Manage closely | Doubts architecture | "Instant payouts by month 11" | Keeping a promise to the biggest partner | Looking unreliable to a partner and to Rajesh |
+| **Seema** | Manage closely | Supporter, if the gates (checks before more money) are met | "Hit tranche 2's gate" | A return on the £500K | A second request for budget |
+| **Rajesh** | Keep satisfied | Does not know yet | None yet | The partner relationship. No outages | Hearing about a VP conflict from the partner |
+| **Sanjay** | Keep satisfied | Supporter | "No PCI shortcuts" | Smaller PCI scope. Safe switch-overs | A rushed switch-over that exposes card data |
+| **Ritu** | Keep informed | Champion | "Use the paved road" | Teams use the platform | Special one-off infrastructure for payouts |
+| **Amit** | Keep informed | Neutral | "My team needs clarity" | His team's role after the merge | His team's service being "the loser" |
 
-> **Aha!** Look at the "Fear" column. Nitin and Gayatri are not really fighting about a freeze. Nitin is afraid of losing his engineers. Gayatri is afraid of looking unreliable. When you can see the fears, you can design an option that answers **both**. You will see that option soon.
+> **Aha!** Look at the "Fear" column. Sandeep and Divya are not really fighting about a freeze. Sandeep is afraid of losing his engineers. Divya is afraid of looking unreliable. When you can see the fears, you can design an option that answers **both**. You will see that option soon.
 
 > **Boundary check:** a stakeholder map is only a guess about people. The person who writes it cannot see inside their heads. Check your guesses by talking to them. Never act on a guessed fear as if it were a fact. Also, the map is for one decision only. The same person can strongly support one change and block the next.
 
 **Edge cases and exceptions:**
 
-- **The hidden stakeholder.** Anirudh does not know yet. But the partner can tell him everything in one phone call. Also map people whom others can **bring in**, not only people already involved.
+- **The hidden stakeholder.** Rajesh does not know yet. But the partner can tell him everything in one phone call. Also map people whom others can **bring in**, not only people already involved.
 - **Groups are not one person.** "Payments tech leads" are eight people with eight views. If a group could change the result, find its two or three opinion leaders and map each one.
 
-> **Mini-challenge:** On the wave 2 grid, Jagdish is in "keep satisfied" as a supporter. What one event would move him to "manage closely" as a blocker? What would you do now to prevent it?
+> **Mini-challenge:** On the wave 2 grid, Sanjay is in "keep satisfied" as a supporter. What one event would move him to "manage closely" as a blocker? What would you do now to prevent it?
 
 <details><summary>Answer</summary>
 
@@ -341,10 +341,10 @@ This is how you pre-wired the wave 2 decision:
 ```mermaid
 sequenceDiagram
   participant Y as You
-  participant N as Nitin, VP Engineering
-  participant G as Gayatri, VP Product
-  participant J as Jagdish, CISO
-  participant S as Sushant, CTO
+  participant N as Sandeep, VP Engineering
+  participant G as Divya, VP Product
+  participant J as Sanjay, CISO
+  participant S as Vikram, CTO
   Y->>N: What would make wave 2 safe enough for your team?
   N-->>Y: Payouts must not run on two services during cutover
   Y->>G: What does the partner actually need by month 11?
@@ -360,22 +360,22 @@ sequenceDiagram
   S-->>Y: Bring both VPs, decide together on Thursday
 ```
 
-> **Watch out!** Pre-wiring does not mean "get the answer before the meeting, so the meeting is only a show". If Gayatri had hated option C, the meeting would have been a real debate between real options, and Sushant would have decided. Pre-wiring makes meetings **shorter and better informed**. It does not make them useless.
+> **Watch out!** Pre-wiring does not mean "get the answer before the meeting, so the meeting is only a show". If Divya had hated option C, the meeting would have been a real debate between real options, and Vikram would have decided. Pre-wiring makes meetings **shorter and better informed**. It does not make them useless.
 
 > **Boundary check:** pre-wiring takes days. It works for decisions with a few powerful stakeholders. It does not work for decisions that affect 260 engineers. Those need an open RFC (request for comments, a written proposal that anyone can answer). It also cannot save a weak proposal. It only shows the weakness sooner.
 
 **Edge cases and exceptions:**
 
 - **Someone passes on the draft.** Expect that anything you share will be forwarded. Write it so that this is fine.
-- **The decision-maker does not like pre-wiring.** Some senior leaders feel that you are managing them. Ask Sushant how he wants to be told about things, and do it his way.
+- **The decision-maker does not like pre-wiring.** Some senior leaders feel that you are managing them. Ask Vikram how he wants to be told about things, and do it his way.
 
-> **Mini-challenge:** In the pre-wiring plan, you saw Nitin twice and Gayatri twice before Sushant. Sushant decides. Why not go to him first?
+> **Mini-challenge:** In the pre-wiring plan, you saw Sandeep twice and Divya twice before Vikram. Vikram decides. Why not go to him first?
 
 <details><summary>Answer</summary>
 
-Because Sushant said he did not want to pick a side. If you go to him first, you give him two unchanged positions. That is the choice he asked you to spare him.
+Because Vikram said he did not want to pick a side. If you go to him first, you give him two unchanged positions. That is the choice he asked you to spare him.
 
-You went first to the people most likely to object. Their worries shaped option C. So Sushant saw a proposal that both VPs had already improved.
+You went first to the people most likely to object. Their worries shaped option C. So Vikram saw a proposal that both VPs had already improved.
 
 </details>
 
@@ -390,16 +390,16 @@ Many engineers think "politics" is a bad word. It should not be. Office politics
 | Sharing the same facts with everyone | Telling each person a different story |
 | Pre-wiring to get ideas, and giving credit for them | Pre-wiring to get votes, and hiding it |
 | Showing the trade-offs clearly and letting the responsible person decide | Setting up a decision so that only your option looks possible |
-| Escalating openly: "I'm taking this to Sushant, and here's what I'll say" | Going around someone without telling them |
+| Escalating openly: "I'm taking this to Vikram, and here's what I'll say" | Going around someone without telling them |
 | Building a group around a shared result | Building a group against a person |
 | Saying what you do not know | Sounding sure when you are not |
 | Disagreeing in the meeting, then supporting the decision outside it | Agreeing in the meeting, then working against it outside |
 
 A simple test: **would you be happy if every person involved could read every message you sent about this decision?** If yes, it is influence. If no, it is manipulation, and in the end people will find out.
 
-**Worked example:** in month 9, after your one-to-one, Gayatri asks you in private: "Can you tell Sushant that Nitin's team is the real problem? Their incidents are why we're in this mess." You do not do it.
+**Worked example:** in month 9, after your one-to-one, Divya asks you in private: "Can you tell Vikram that Sandeep's team is the real problem? Their incidents are why we're in this mess." You do not do it.
 
-You also do not pretend to agree. You say: "I'll show Sushant the incident data as it is, with the causes. If it points at a team, it will say so, and you'll see the same pack before he does." She gets the same facts as everyone. Nobody gets a private version.
+You also do not pretend to agree. You say: "I'll show Vikram the incident data as it is, with the causes. If it points at a team, it will say so, and you'll see the same pack before he does." She gets the same facts as everyone. Nobody gets a private version.
 
 **Edge cases and exceptions:**
 
@@ -412,14 +412,14 @@ You also do not pretend to agree. You say: "I'll show Sushant the incident data 
 >
 > Someone else **did** talk to the stakeholders. That person will overrule this architect, usually with a worse decision. Staying out of politics is not being neutral. It leaves the decisions to others.
 
-> **Mini-challenge:** You want to take a decision past Mohit to his manager Nitin. Which of these is ethical?
-> - (a) raise it with Nitin and tell Mohit afterwards;
-> - (b) tell Mohit first that you are escalating, and what you will say;
-> - (c) ask Nitin to "casually" raise it with Mohit as his own idea.
+> **Mini-challenge:** You want to take a decision past Amit to his manager Sandeep. Which of these is ethical?
+> - (a) raise it with Sandeep and tell Amit afterwards;
+> - (b) tell Amit first that you are escalating, and what you will say;
+> - (c) ask Sandeep to "casually" raise it with Amit as his own idea.
 
 <details><summary>Answer</summary>
 
-(b). You escalate openly, and Mohit hears your words first. This passes the "everyone reads every message" test. (a) surprises him, and he will remember that loss of trust. (c) hides your part. When people find out, you lose both relationships.
+(b). You escalate openly, and Amit hears your words first. This passes the "everyone reads every message" test. (a) surprises him, and he will remember that loss of trust. (c) hides your part. When people find out, you lose both relationships.
 
 </details>
 
@@ -435,12 +435,12 @@ The daily page shows the simple version: [two business heads with opposite prior
 
 ```mermaid
 flowchart TD
-  A["Two positions<br/>Nitin: six-week freeze<br/>Gayatri: payouts by month 11"] --> B["Find the interests<br/>fewer pages at 3am<br/>keep the partner promise"]
+  A["Two positions<br/>Sandeep: six-week freeze<br/>Divya: payouts by month 11"] --> B["Find the interests<br/>fewer pages at 3am<br/>keep the partner promise"]
   B --> C["Write one shared outcome<br/>both VPs would sign"]
   C --> D["Generate three or more options<br/>scored against the outcome"]
   D --> E{"Do both VPs accept<br/>one option?"}
-  E -->|"Yes"| F["Confirm with Sushant<br/>record as an ADR"]
-  E -->|"No"| G["Present the options<br/>to Sushant, who decides"]
+  E -->|"Yes"| F["Confirm with Vikram<br/>record as an ADR"]
+  E -->|"No"| G["Present the options<br/>to Vikram, who decides"]
   G --> H["Both VPs disagree<br/>and commit"]
   F --> I["Report progress against<br/>the shared outcome"]
   H --> I
@@ -452,21 +452,21 @@ The **shared outcome** is the most important sentence in the whole process. Both
 
 Look at what is inside it:
 
-- Gayatri's interest: payouts for the partner;
-- Nitin's interest: fewer incidents, and no running on two services;
+- Divya's interest: payouts for the partner;
+- Sandeep's interest: fewer incidents, and no running on two services;
 - a date.
 
 Neither VP gets their **position**: there is no six-week freeze, and the date is not month 11. Both get their **interest**.
 
-| Option | What it is | Partner promise | Incident risk | Nitin | Gayatri |
+| Option | What it is | Partner promise | Incident risk | Sandeep | Divya |
 |---|---|---|---|---|---|
-| **A · Nitin's sequence** | Settlement first with a six-week freeze, then payouts | Month 14. The promise is broken | Lowest | Supports | Blocks |
-| **B · Gayatri's sequence** | Build instant payouts on both old services now. Merge later | Month 11. The promise is kept | Highest: a new feature on two services that become more different | Blocks | Supports |
-| **C · Payouts first** | Merge payouts first (4 weeks). Build instant payouts once, on the merged service. Test with a pilot behind a feature flag (an on/off switch). Settlement straight after | Pilot in month 12. The partner agreed after Gayatri's call | Low: one payouts service, released step by step | Supports, if settlement comes next | Supports, but it costs one month |
+| **A · Sandeep's sequence** | Settlement first with a six-week freeze, then payouts | Month 14. The promise is broken | Lowest | Supports | Blocks |
+| **B · Divya's sequence** | Build instant payouts on both old services now. Merge later | Month 11. The promise is kept | Highest: a new feature on two services that become more different | Blocks | Supports |
+| **C · Payouts first** | Merge payouts first (4 weeks). Build instant payouts once, on the merged service. Test with a pilot behind a feature flag (an on/off switch). Settlement straight after | Pilot in month 12. The partner agreed after Divya's call | Low: one payouts service, released step by step | Supports, if settlement comes next | Supports, but it costs one month |
 
-On Thursday, Sushant met both VPs, with you there. The meeting took 25 minutes. They chose option C.
+On Thursday, Vikram met both VPs, with you there. The meeting took 25 minutes. They chose option C.
 
-Gayatri had to call the partner. She had to change "all sellers in month 11" to "pilot sellers in month 12". She was unhappy about it, and she said so.
+Divya had to call the partner. She had to change "all sellers in month 11" to "pilot sellers in month 12". She was unhappy about it, and she said so.
 
 Then she made the call. That is disagree-and-commit, and it has its own section below.
 
@@ -479,7 +479,7 @@ Then she made the call. That is disagree-and-commit, and it has its own section 
 **Edge cases and exceptions:**
 
 - **One VP will not take part.** Write the shared outcome from what you know. Send it with the question "what have I got wrong?", and set a date for the decision. If they stay silent, that is then their choice.
-- **The senior leader will not decide.** If Sushant had waited, nothing would change, and both old services would keep running. Say what each week of delay costs, in pounds or incidents.
+- **The senior leader will not decide.** If Vikram had waited, nothing would change, and both old services would keep running. Say what each week of delay costs, in pounds or incidents.
 
 > **Mini-challenge:** Write a bad shared outcome for wave 2 and explain why it fails.
 
@@ -517,11 +517,11 @@ stateDiagram-v2
 It is only fair when four conditions are true. If one is missing, people are not committing. They are only giving in:
 
 1. **The disagreement was really heard.** The decision-maker can repeat the other view correctly.
-2. **The decision-maker and their reasons are clear.** "Sushant decided option C because it protects the partner relationship and avoids running payouts on two services."
+2. **The decision-maker and their reasons are clear.** "Vikram decided option C because it protects the partner relationship and avoids running payouts on two services."
 3. **There is a review trigger.** "If serious incidents rise above 3 in the pilot quarter, we revisit." The person who disagreed then has a proper way to raise it again.
-4. **People can see the commitment.** Gayatri told the partner herself. Nitin told his team that the pilot was the plan, and did not add "management made us".
+4. **People can see the commitment.** Divya told the partner herself. Sandeep told his team that the pilot was the plan, and did not add "management made us".
 
-> **Watch out!** Disagree-and-commit is for **you** too. In month 10, you advised against something, but Sushant decided that the ARB's PCI review stays required for every payments change. You argued once, clearly, with data. Then you committed. You never told a team "Sushant made me". Teams watch what the architect does when overruled, and they copy it.
+> **Watch out!** Disagree-and-commit is for **you** too. In month 10, you advised against something, but Vikram decided that the ARB's PCI review stays required for every payments change. You argued once, clearly, with data. Then you committed. You never told a team "Vikram made me". Teams watch what the architect does when overruled, and they copy it.
 
 | Committing well | Fake commitment |
 |---|---|
@@ -537,19 +537,19 @@ It is only fair when four conditions are true. If one is missing, people are not
 - **The review trigger happens.** Serious incidents go above 3 in the pilot quarter. The person who disagreed must raise it through the agreed review, not with "I told you so".
 - **A team that nobody asked must commit.** You cannot ask people to commit to a decision if they never had a chance to disagree. Ask them first, even if only briefly.
 
-> **Mini-challenge:** It is two weeks after the decision. A tech lead on Nitin's team writes in a public chat channel: "We all know option C is a compromise that'll blow up." What do you do?
+> **Mini-challenge:** It is two weeks after the decision. A tech lead on Sandeep's team writes in a public chat channel: "We all know option C is a compromise that'll blow up." What do you do?
 
 <details><summary>Answer</summary>
 
 Talk to them privately and soon. Ask what they have seen. If it is new evidence, it goes to the review trigger, and you take it there yourself.
 
-If it is an old argument, explain that people heard it, who decided and why, and what would open the decision again. Ask Nitin to repeat his public support to his own team. Do not correct the person in the channel. That turns a doubt into a fight.
+If it is an old argument, explain that people heard it, who decided and why, and what would open the decision again. Ask Sandeep to repeat his public support to his own team. Do not correct the person in the channel. That turns a doubt into a fight.
 
 </details>
 
 ### When governance is called a bottleneck: diagnose, then redesign
 
-Back to Gayatri's email. Here is the question in its hardest form. You will also get it in interviews: *"Teams complain that ADRs and the ARB are slowing releases. How would you redesign it on Monday morning?"*
+Back to Divya's email. Here is the question in its hardest form. You will also get it in interviews: *"Teams complain that ADRs and the ARB are slowing releases. How would you redesign it on Monday morning?"*
 
 **In plain English:** when people say governance is slow, measure where the time goes. Then send most decisions through a fast route. Keep the full review for the few that are hard to undo.
 
@@ -601,7 +601,7 @@ flowchart TD
 | **Triggers** | Can be undone. Inside the paved road and the tech radar "Adopt" ring. Affects one team | Affects more than one team. Or uses a "Trial" ring technology. Or changes a shared API or event contract | Cannot be undone, or costs a lot to undo. Over about £100K. In PCI DSS or personal data scope. A new vendor for a core capability |
 | **Who decides** | The team | The team, after it asks for advice | The ARB (5 people, including the delegate of the CISO, the head of security, for regulated work) |
 | **Review** | None. Automatic guardrails catch the rest | Advice from affected teams and one architect, in writing at any time, in GitHub Discussions or the pull request | A 45-minute slot every week. Reading material sent 48 hours before |
-| **Time limit** | Now | 3 working days. No answer means no objection | Decided at the next weekly slot, or escalated to Sushant |
+| **Time limit** | Now | 3 working days. No answer means no objection | Decided at the next weekly slot, or escalated to Vikram |
 | **Record** | ADR in the code repository | ADR with an "advice received" section | ADR plus ARB meeting notes |
 | **Expected share** | About 60% | About 35% | About 5% |
 
@@ -616,22 +616,22 @@ You do not need a three-month change programme. You need to respond in the first
 | When | What you did | Why |
 |---|---|---|
 | **Monday 08:30** | Took the ARB data from the decision log and Azure Boards: 41 decisions, 11-day median, 14 blocked releases | Find the cause before you answer |
-| **Monday 10:00** | Called Gayatri. "You're right. The data says 36 of 41 decisions shouldn't have waited. Here's what I'm changing this week." | Agree with what is true, quickly and clearly |
-| **Monday 11:00** | Replied to Sushant's email chain with the data and a one-page plan, with a copy to Gayatri | Answer in the same place as the complaint, with evidence |
+| **Monday 10:00** | Called Divya. "You're right. The data says 36 of 41 decisions shouldn't have waited. Here's what I'm changing this week." | Agree with what is true, quickly and clearly |
+| **Monday 11:00** | Replied to Vikram's email chain with the data and a one-page plan, with a copy to Divya | Answer in the same place as the complaint, with evidence |
 | **Monday 14:00** | Cleared the waiting list: approved every waiting reversible decision by email that afternoon, with comments as advice | Remove the pain now, before you redesign anything |
 | **Tuesday** | Published the three tiers as a draft RFC, open for comments for one week | Use your own advice process on your own new design |
-| **Wednesday** | Asked two of Gayatri's tech leads to write the Tier 2 checklist with you | The people who felt the pain help design the fix |
+| **Wednesday** | Asked two of Divya's tech leads to write the Tier 2 checklist with you | The people who felt the pain help design the fix |
 | **Thursday** | Changed the ARB from every two weeks to a 45-minute slot every week, for Tier 3 only | Batching caused the most delay |
-| **Friday** | Asked Ankita to add the two most common ARB checks to the pipeline (automatic build and release steps) as guardrails | Turn review comments into automatic checks |
+| **Friday** | Asked Ritu to add the two most common ARB checks to the pipeline (automatic build and release steps) as guardrails | Turn review comments into automatic checks |
 
 ```mermaid
 timeline
   title The first 30 days of the governance redesign
-  Day 1 : Data pulled : Gayatri called : Queue cleared
+  Day 1 : Data pulled : Divya called : Queue cleared
   Week 1 : Three tiers published as an RFC : Tech leads co-author the Tier 2 checklist
   Week 2 : RFC comments folded in : Tiers live for all new decisions
   Week 3 : First pipeline guardrails replace ARB checklist items : ADR template unified
-  Week 4 : Decision latency published : Retrospective with Gayatri's squads
+  Week 4 : Decision latency published : Retrospective with Divya's squads
 ```
 
 After one quarter (illustrative):
@@ -640,7 +640,7 @@ After one quarter (illustrative):
 - releases blocked by governance fell from 14 to 1;
 - teams wrote **more** ADRs, not fewer, because a Tier 1 ADR takes 20 minutes and no meeting.
 
-This is how one of Gayatri's squads saw it, before and after:
+This is how one of Divya's squads saw it, before and after:
 
 ```mermaid
 journey
@@ -688,9 +688,9 @@ The **results** of a change decide the tier, not the technology.
 
 **The everyday analogy:** a very good surgeon who cannot train younger doctors can only operate on one patient at a time, for their whole career. A surgeon who teaches well helps patients through every surgeon they trained. Where the analogy does not fit: surgical training has fixed steps. The path to architect does not. So the mentor has to design the challenging tasks by hand.
 
-Saurabh is the hardest and most important person in this chapter, because he is the future. If NexaCorp's architecture depends on you, it fails on the day you leave. Your job is to grow more architects.
+Arjun is the hardest and most important person in this chapter, because he is the future. If NexaCorp's architecture depends on you, it fails on the day you leave. Your job is to grow more architects.
 
-The daily page on [coaching and mentoring](#daily-coaching-mentoring) covers [the GROW model](#daily-coaching-mentoring/h-the-grow-model) and [a senior developer who wants to become an architect](#daily-coaching-mentoring/h-scenario-2-a-senior-developer-who-wants-to-become-an-architect). Here we go further. What kind of staff-plus engineer (a level above senior) is Saurabh becoming? And what is really stopping him?
+The daily page on [coaching and mentoring](#daily-coaching-mentoring) covers [the GROW model](#daily-coaching-mentoring/h-the-grow-model) and [a senior developer who wants to become an architect](#daily-coaching-mentoring/h-scenario-2-a-senior-developer-who-wants-to-become-an-architect). Here we go further. What kind of staff-plus engineer (a level above senior) is Arjun becoming? And what is really stopping him?
 
 #### The four staff-engineer archetypes
 
@@ -698,14 +698,14 @@ Will Larson's book *Staff Engineer* describes four common archetypes (typical ty
 
 | Archetype | What they do | Scope | NexaCorp example |
 |---|---|---|---|
-| **Tech lead** | Guides how one team works and delivers, together with its manager | One team, sometimes a few | The tech lead of Nitin's checkout team |
+| **Tech lead** | Guides how one team works and delivers, together with its manager | One team, sometimes a few | The tech lead of Sandeep's checkout team |
 | **Architect** | Responsible for direction, quality and method in an important area, across teams | One business area across many teams | The payments architect that the merged platform needs |
-| **Solver** | Works deeply on one hard problem at a time, wherever the organisation needs them | One problem after another | Saurabh today: the race condition, the code analysis |
-| **Right hand** | Gives a senior leader more reach, and acts with their authority across the organisation | All of engineering | Someone who could run a programme across many areas for Sushant |
+| **Solver** | Works deeply on one hard problem at a time, wherever the organisation needs them | One problem after another | Arjun today: the race condition, the code analysis |
+| **Right hand** | Gives a senior leader more reach, and acts with their authority across the organisation | All of engineering | Someone who could run a programme across many areas for Vikram |
 
 ```mermaid
 quadrantChart
-  title Staff archetypes, and where Saurabh is heading
+  title Staff archetypes, and where Arjun is heading
   x-axis Single team scope --> Organisation wide scope
   y-axis Deep problem solving --> Alignment and leverage
   quadrant-1 Org wide alignment
@@ -716,30 +716,30 @@ quadrantChart
   Architect: [0.72, 0.68]
   Solver: [0.6, 0.18]
   Right hand: [0.9, 0.9]
-  Saurabh today: [0.45, 0.12]
-  Saurabh in a year: [0.68, 0.58]
+  Arjun today: [0.45, 0.12]
+  Arjun in a year: [0.68, 0.58]
 ```
 
-Saurabh is a natural **solver**. He wants to be an **architect**. The difference is not technical knowledge. He has more than enough. The difference is **leverage through other people** (getting more done by helping others). Tanya Reilly's book *The Staff Engineer's Path* describes the staff role as three pillars (main parts):
+Arjun is a natural **solver**. He wants to be an **architect**. The difference is not technical knowledge. He has more than enough. The difference is **leverage through other people** (getting more done by helping others). Tanya Reilly's book *The Staff Engineer's Path* describes the staff role as three pillars (main parts):
 
 - big-picture thinking;
 - delivering projects;
 - helping others improve.
 
-Saurabh is excellent at the first, good at the second, and does real harm at the third.
+Arjun is excellent at the first, good at the second, and does real harm at the third.
 
-> **Aha!** More people read an architect's code reviews than their code. Every review Saurabh writes either helps an engineer grow or makes them smaller. At his level, the review **is** the architecture work, because this is how standards really spread.
+> **Aha!** More people read an architect's code reviews than their code. Every review Arjun writes either helps an engineer grow or makes them smaller. At his level, the review **is** the architecture work, because this is how standards really spread.
 
 #### The feedback conversation
 
-Before any mentoring plan, Saurabh needs to hear, clearly and kindly, what his reviews are doing. Use **SBI** (Situation, Behaviour, Impact) from the daily page on [feedback](#daily-feedback), with [Radical Candor](#daily-feedback/h-be-kind-and-honest-at-the-same-time-radical-candor): care about the person and be direct.
+Before any mentoring plan, Arjun needs to hear, clearly and kindly, what his reviews are doing. Use **SBI** (Situation, Behaviour, Impact) from the daily page on [feedback](#daily-feedback), with [Radical Candor](#daily-feedback/h-be-kind-and-honest-at-the-same-time-radical-candor): care about the person and be direct.
 
-> **Situation:** "On the refund pull request from Mohit's team last Tuesday…"
+> **Situation:** "On the refund pull request from Amit's team last Tuesday…"
 > **Behaviour:** "…you wrote 'This is wrong. Rewrite it,' and 'Did you test this at all?' You didn't say what was wrong or how to fix it."
 > **Impact:** "The engineer hasn't sent a pull request to the payments code since. Two others have asked to move teams. You were right about the idempotency bug. But nobody learned **why**. So the next change will have the same bug, and you'll have to catch it again."
 > **Then ask:** "What do you want people to take away from your reviews?"
 
-Saurabh waits a long time, then answers: "I want them to stop making the same mistakes." This is your way in. His **goal** is good. His **method** works against it. You can solve that by coaching. It is not a fault in his character.
+Arjun waits a long time, then answers: "I want them to stop making the same mistakes." This is your way in. His **goal** is good. His **method** works against it. You can solve that by coaching. It is not a fault in his character.
 
 Then give him a clear method to use instead of the old one. **Conventional Comments** (conventionalcomments.org) is a simple rule: start every review comment with a label, and say if it blocks the change:
 
@@ -751,16 +751,16 @@ Then give him a clear method to use instead of the old one. **Conventional Comme
 
 > 🔗 **Deep dive:** how do reviews change when AI writes much of the code? See [Agentic SDLC · Ch 10 · The review redesign](#agentic-change-roi/h-the-review-redesign).
 
-The full six-month plan for Saurabh is in the [templates](#h-templates-and-artefacts). Its main idea: give him problems that **can only be solved through other people**. Examples: an RFC that three teams must accept, or a community of practice where he helps the group talk instead of leading it.
+The full six-month plan for Arjun is in the [templates](#h-templates-and-artefacts). Its main idea: give him problems that **can only be solved through other people**. Examples: an RFC that three teams must accept, or a community of practice where he helps the group talk instead of leading it.
 
-> **Boundary check:** mentoring works when the person wants to change. Saurabh does, because his goal is good. Sometimes a person still sees no problem after clear feedback. Or the behaviour is harmful, not only unskilled. Then it is a matter for their manager, not a mentor. Mentoring is also not a promise of promotion. Say so at the start.
+> **Boundary check:** mentoring works when the person wants to change. Arjun does, because his goal is good. Sometimes a person still sees no problem after clear feedback. Or the behaviour is harmful, not only unskilled. Then it is a matter for their manager, not a mentor. Mentoring is also not a promise of promotion. Say so at the start.
 
 **Edge cases and exceptions:**
 
-- **The manager does not agree.** If Nitin expects Saurabh to fix urgent problems all the time, the learning tasks will die. Agree protected time with the manager in writing, as Template 3 does.
-- **The mentee (the person you mentor) knows more than you.** In his area, Saurabh already knows more than you. Teach the skills where you are better (influence, writing, explaining to senior leaders). Introduce him to other people for the rest.
+- **The manager does not agree.** If Sandeep expects Arjun to fix urgent problems all the time, the learning tasks will die. Agree protected time with the manager in writing, as Template 3 does.
+- **The mentee (the person you mentor) knows more than you.** In his area, Arjun already knows more than you. Teach the skills where you are better (influence, writing, explaining to senior leaders). Introduce him to other people for the rest.
 
-> **Mini-challenge:** Three months into the plan, Saurabh's reviews are kind. But he has started to approve everything, including a pull request with the same idempotency bug. What happened, and what do you say?
+> **Mini-challenge:** Three months into the plan, Arjun's reviews are kind. But he has started to approve everything, including a pull request with the same idempotency bug. What happened, and what do you say?
 
 <details><summary>Answer</summary>
 
@@ -805,7 +805,7 @@ Three habits keep a writing culture alive:
 2. **Make writing easy.** One ADR template, not three. A Tier 1 ADR is half a page. If writing is hard work, people stop doing it, or do it after the fact.
 3. **Read and reply where people can see it.** Nothing kills a writing culture faster than RFCs with no comments. In the first quarter, you comment yourself on every Tier 2 RFC in the payments area within two days.
 
-**Worked example:** in month 12, Saurabh writes an RFC on payments idempotency. Engineers in all seven teams that own payment code read it. It gets 31 comments in a week.
+**Worked example:** in month 12, Arjun writes an RFC on payments idempotency. Engineers in all seven teams that own payment code read it. It gets 31 comments in a week.
 
 Two of them change the design. You are not in any of those conversations. In month 14, a new team joins the payments area.
 
@@ -855,7 +855,7 @@ Many organisations call these "guilds". The word became popular after Spotify de
 | **Team Topologies type** | Closest to an **enabling** role (helping teams learn) | **Platform** team | A way to govern, not a team |
 | **Failure mode** | Only talk, with no results | Becomes a queue of tickets | Becomes a bottleneck |
 
-NexaCorp's two competing payments guilds showed the first problem again: one had formed around each of the two duplicate payment services. In month 12, you merged them into one **payments community of practice**. Saurabh and an engineer from Mohit's team run its meetings together.
+NexaCorp's two competing payments guilds showed the first problem again: one had formed around each of the two duplicate payment services. In month 12, you merged them into one **payments community of practice**. Arjun and an engineer from Amit's team run its meetings together.
 
 This last detail matters. It tells people that the merge is not one team taking over the other.
 
@@ -877,15 +877,15 @@ The two old guild chat channels were closed, with a note pointing to the new one
 - **One person takes over.** One strong voice can turn a community into a series of lectures. The fix is to take turns leading the meetings, as in Template 5.
 - **The community is no longer useful.** If nothing useful comes out for two quarters, close it, as its charter (founding rules) says. A dead community harms the next one.
 
-> **Mini-challenge:** Saurabh is the strongest engineer. Why did you not let him lead alone, and instead ask him to run meetings with an engineer from Mohit's team?
+> **Mini-challenge:** Arjun is the strongest engineer. Why did you not let him lead alone, and instead ask him to run meetings with an engineer from Amit's team?
 
 <details><summary>Answer</summary>
 
 There are three reasons:
 
 - It shows that the merge is not one team taking over the other.
-- It gives Mohit's team a real voice in the shared standard.
-- It makes Saurabh practise listening and letting others speak. His reviews lacked this. It is goal 3 in his mentoring plan.
+- It gives Amit's team a real voice in the shared standard.
+- It makes Arjun practise listening and letting others speak. His reviews lacked this. It is goal 3 in his mentoring plan.
 
 </details>
 
@@ -902,9 +902,9 @@ This is Prosci's model of how one person changes: Awareness, Desire, Knowledge, 
 | ADKAR step | The question each engineer asks | What you did at NexaCorp |
 |---|---|---|
 | **Awareness** (knowing why) | "Why are we changing?" | Showed the ARB data openly at the meeting of all engineers, including the embarrassing 11-day median |
-| **Desire** (wanting it) | "What's in it for me?" | Showed squads that they would release the same day for Tier 1 decisions. Gave Gayatri's tech leads credit for helping design it |
+| **Desire** (wanting it) | "What's in it for me?" | Showed squads that they would release the same day for Tier 1 decisions. Gave Divya's tech leads credit for helping design it |
 | **Knowledge** (knowing how) | "How do I do it?" | One ADR template, a two-minute tier checklist, and three examples from real NexaCorp decisions |
-| **Ability** (being able to) | "Can I actually do it under deadline pressure?" | Open help sessions twice a week for the first month. Saurabh and other community members worked with teams on their first Tier 2 RFC |
+| **Ability** (being able to) | "Can I actually do it under deadline pressure?" | Open help sessions twice a week for the first month. Arjun and other community members worked with teams on their first Tier 2 RFC |
 | **Reinforcement** (keeping it going) | "Will it stick, or is this another initiative?" | Decision times published every month. A "best ADR of the month" mention at the meeting of all engineers. Tier rules checked again after one quarter |
 
 Three things are different about culture change in a large company:
@@ -917,7 +917,7 @@ Three things are different about culture change in a large company:
 
 **Edge cases and exceptions:**
 
-- **People see the dip as failure.** In month 11, Tier 2 decision time went up for a short time while teams learned the advice process. You had warned Sushant, so nobody said "the redesign isn't working".
+- **People see the dip as failure.** In month 11, Tier 2 decision time went up for a short time while teams learned the advice process. You had warned Vikram, so nobody said "the redesign isn't working".
 - **One team refuses.** Do not force it. Let the team see the benefits in the teams near it, and come in its own time. If refusing creates a real risk, it is a Tier 3 or guardrail matter.
 
 > **Mini-challenge:** Engineers say: "I get why, I'd like to, I've read the guide, but on deadline I just skip the ADR". Which ADKAR step is failing?
@@ -950,12 +950,12 @@ Measure **results in the organisation** instead. Use a mix of leading indicators
 | | Databases and front-end frameworks in use | 30 and 5 → 24 and 3 (the plan from Chapter 5) |
 | **Adoption** | Teams writing ADRs in the standard template | 9 → 19 of 22 |
 | **People** | Engineers who led a Tier 2 or 3 decision | 6 → 17 |
-| | People you mentored who moved into a bigger role | Saurabh (in progress) and one tech lead |
-| **Trust** | Gayatri and Nitin, asked "is architecture helping you go faster?" | Asked every quarter, in a one-to-one, not a survey |
+| | People you mentored who moved into a bigger role | Arjun (in progress) and one tech lead |
+| **Trust** | Divya and Sandeep, asked "is architecture helping you go faster?" | Asked every quarter, in a one-to-one, not a survey |
 
 > **Aha!** The most important measure on that list is **engineers who led a Tier 2 or 3 decision**. If it goes up and decisions stay good, you are building an organisation that does not need you for every decision. That is the job.
 
-> **Watch out!** Do not claim the DORA improvement as your own. The teams improved their own delivery. You changed some of the conditions. Report it as "the payments teams cut lead time from 19 to 11 days", and let Sushant decide what part you played. Taking the credit for team results is the fastest way to lose the influence that helped create them.
+> **Watch out!** Do not claim the DORA improvement as your own. The teams improved their own delivery. You changed some of the conditions. Report it as "the payments teams cut lead time from 19 to 11 days", and let Vikram decide what part you played. Taking the credit for team results is the fastest way to lose the influence that helped create them.
 
 > **Boundary check:** when any measure here becomes a target, people can cheat it. Count ADRs, and you will get ADRs about tiny things. Count engineers who lead decisions, and you will get Tier 2 decisions that are approved without thought. Check each number together with a quality check, such as decisions reversed within six months.
 
@@ -1038,23 +1038,23 @@ All templates are filled in with NexaCorp content and illustrative numbers. Copy
 # Stakeholder map: wave 2 sequencing (payments consolidation)
 Owner: Principal / Enterprise Architect · Updated: month 9, week 2
 Decision: the order of wave 2 (payouts vs settlement) and the instant payouts date
-Decider: Sushant Grover (CTO) · Decision date: Thursday, month 9 week 3
+Decider: Vikram (CTO) · Decision date: Thursday, month 9 week 3
 
 | Person            | Power | Interest | Stance       | Position                  | Interest beneath it                 | Fear                              | Last deposit                        | Next touchpoint            |
 |-------------------|-------|----------|--------------|---------------------------|-------------------------------------|-----------------------------------|-------------------------------------|----------------------------|
-| Sushant Grover    | High  | High     | Neutral      | "Sort it out"             | Both VPs succeed; no forced choice  | Losing either VP's trust          | Monthly memo on tranche 1 results   | Mon: options preview       |
-| Nitin Ahluwalia   | High  | High     | Sceptic      | Six-week feature freeze   | Fewer 3am pages; team credibility   | Engineers leaving                 | Backed his team to lead wave 2      | Tue: 30 min, his office    |
-| Gayatri Khanna    | High  | High     | Sceptic      | Payouts by month 11       | Keep partner promise                | Looking unreliable to the partner | Paved road cut her squads' setup    | Tue: 30 min, then call     |
-| Kamini Sarin      | High  | Medium   | Supporter    | "Hit the tranche 2 gate"  | Return on £500K                     | A second budget ask               | Honest gate 1 report                | Fri: one-line update       |
-| Anirudh Bhalla    | High  | Low      | Unaware      | n/a                       | Partner relationship; no outages    | Hearing of conflict from partner  | n/a                                 | Via Sushant, after decision|
-| Jagdish Naidu     | High  | Medium   | Supporter    | "No PCI shortcuts"        | Smaller PCI scope; safe cutover     | Card data exposed in cutover      | PCI scope analysis in month 6       | Wed: cutover plan review   |
-| Ankita Bhosale    | Med   | High     | Champion     | "Use the paved road"      | Platform adoption                   | Bespoke infra for payouts         | Reviewed her landing zone in a day  | Wed: platform needs        |
-| Mohit Chawla      | Low   | High     | Neutral      | "My team needs clarity"   | His team's role post-consolidation  | His team seen as "the loser"      | Co-facilitator slot in the CoP      | Thu: after the decision    |
+| Vikram            | High  | High     | Neutral      | "Sort it out"             | Both VPs succeed; no forced choice  | Losing either VP's trust          | Monthly memo on tranche 1 results   | Mon: options preview       |
+| Sandeep           | High  | High     | Sceptic      | Six-week feature freeze   | Fewer 3am pages; team credibility   | Engineers leaving                 | Backed his team to lead wave 2      | Tue: 30 min, his office    |
+| Divya             | High  | High     | Sceptic      | Payouts by month 11       | Keep partner promise                | Looking unreliable to the partner | Paved road cut her squads' setup    | Tue: 30 min, then call     |
+| Seema             | High  | Medium   | Supporter    | "Hit the tranche 2 gate"  | Return on £500K                     | A second budget ask               | Honest gate 1 report                | Fri: one-line update       |
+| Rajesh            | High  | Low      | Unaware      | n/a                       | Partner relationship; no outages    | Hearing of conflict from partner  | n/a                                 | Via Vikram, after decision|
+| Sanjay            | High  | Medium   | Supporter    | "No PCI shortcuts"        | Smaller PCI scope; safe cutover     | Card data exposed in cutover      | PCI scope analysis in month 6       | Wed: cutover plan review   |
+| Ritu              | Med   | High     | Champion     | "Use the paved road"      | Platform adoption                   | Bespoke infra for payouts         | Reviewed her landing zone in a day  | Wed: platform needs        |
+| Amit              | Low   | High     | Neutral      | "My team needs clarity"   | His team's role post-consolidation  | His team seen as "the loser"      | Co-facilitator slot in the CoP      | Thu: after the decision    |
 
 ## Coalition and risks
-- Likely coalition for option C: Jagdish, Ankita, Kamini (if gates hold).
-- Biggest risk: Gayatri commits publicly but escalates privately to Anirudh.
-  Mitigation: she makes the partner call herself; Sushant briefs Anirudh.
+- Likely coalition for option C: Sanjay, Ritu, Seema (if gates hold).
+- Biggest risk: Divya commits publicly but escalates privately to Rajesh.
+  Mitigation: she makes the partner call herself; Vikram briefs Rajesh.
 - Rule for this map: share only what each person would be comfortable seeing.
 ```
 
@@ -1070,19 +1070,19 @@ Teams make 95% of architecture decisions without the ARB, with decision
 latency under 3 working days, and no fall in decision quality.
 
 ## Why anyone else should want it
-- Gayatri: releases stop waiting on governance (14 last quarter).
-- Nitin: his tech leads stop spending afternoons in ARB meetings.
-- Jagdish: Tier 3 gets a CISO delegate and a pre-read, so stricter where it matters.
-- Sushant: fewer escalations about "architecture bottlenecks".
+- Divya: releases stop waiting on governance (14 last quarter).
+- Sandeep: his tech leads stop spending afternoons in ARB meetings.
+- Sanjay: Tier 3 gets a CISO delegate and a pre-read, so stricter where it matters.
+- Vikram: fewer escalations about "architecture bottlenecks".
 - Teams: same-day releases for Tier 1 decisions.
 
 ## Sources of influence I'll use
 | Source               | How                                                            |
 |----------------------|----------------------------------------------------------------|
 | Expertise / evidence | ARB data: 41 decisions, 11-day median, 5 materially improved  |
-| Relationships        | Call Gayatri before replying to her email publicly            |
+| Relationships        | Call Divya before replying to her email publicly              |
 | Reciprocity          | Clear the pending queue on Monday, before asking for anything |
-| Making others succeed| Gayatri's tech leads co-author the Tier 2 checklist, credited |
+| Making others succeed| Divya's tech leads co-author the Tier 2 checklist, credited |
 | Clarity              | One-page RFC; two-minute tier checklist                        |
 
 ## Likely objections and responses
@@ -1094,7 +1094,7 @@ latency under 3 working days, and no fall in decision quality.
 | "Why should my ARB seat go?"                | Two ARB members | Join the advice pool for your domain; Tier 3 stays at 5 seats   |
 
 ## Sequence
-1. Mon: Gayatri (call) → Sushant (data + plan, Gayatri copied)
+1. Mon: Divya (call) → Vikram (data + plan, Divya copied)
 2. Tue: ARB members individually, before the RFC is public
 3. Tue: RFC published to all tech leads, 1 week for comments
 4. Week 2: tiers live · Week 4: first latency report · Quarter end: review
@@ -1104,15 +1104,15 @@ Median latency ≤3 days (Tier 2) and ≤7 days (Tier 3); releases blocked
 on governance ≤1 a quarter; decisions reversed within 6 months not rising.
 ```
 
-### Template 3: the mentoring plan for Saurabh
+### Template 3: the mentoring plan for Arjun
 
 ```markdown
-# Mentoring plan: Saurabh Kohli, senior engineer → payments architect
-Mentor: Principal / Enterprise Architect · Manager: Nitin Ahluwalia (agreed)
+# Mentoring plan: Arjun, senior engineer → payments architect
+Mentor: Principal / Enterprise Architect · Manager: Sandeep (agreed)
 Duration: 6 months (month 11 to month 16) · Cadence: 45 min every 2 weeks,
-Saurabh sets the agenda · Review: with Nitin at month 13 and month 16
+Arjun sets the agenda · Review: with Sandeep at month 13 and month 16
 
-## Where Saurabh is today (his words and mine)
+## Where Arjun is today (his words and mine)
 - Archetype today: Solver. Target: Architect for the payments domain.
 - Strengths: deep technical judgement; finds root causes others miss
   (settlement race condition); high standards.
@@ -1127,8 +1127,8 @@ Saurabh sets the agenda · Review: with Nitin at month 13 and month 16
 |                                         | the engineer who stopped contributing is submitting again               |
 | 2. Influence beyond his team            | His idempotency RFC adopted by at least 3 teams he doesn't belong to    |
 | 3. Facilitate, don't lead               | Co-facilitates the payments community of practice for 2 quarters with   |
-|                                         | an engineer from Mohit's team; attendance holds or grows                |
-| 4. Executive translation                | Writes the gate 2 progress note to Kamini (I review, he sends)          |
+|                                         | an engineer from Amit's team; attendance holds or grows                 |
+| 4. Executive translation                | Writes the gate 2 progress note to Seema (I review, he sends)           |
 | 5. Grow someone else                    | Mentors one mid-level engineer from another team                        |
 
 ## Stretch assignments
@@ -1137,23 +1137,23 @@ Saurabh sets the agenda · Review: with Nitin at month 13 and month 16
 - Month 12: author the payments idempotency RFC (Tier 2). He must seek advice
   from all four consuming teams and respond to every comment.
 - Month 13: shadow me in two Tier 3 ARB decisions; then present one himself.
-- Month 14: write the gate 2 note for Kamini in pounds and months.
+- Month 14: write the gate 2 note for Seema in pounds and months.
 - Month 15: run a "lessons from incidents" session for the community, with
   the engineer who stopped contributing as co-presenter (if they want to).
 
 ## How we'll work
 - Coaching first (questions), mentoring when he lacks the experience (stories).
 - Feedback with SBI, in private; praise in public, specifically.
-- I'll open doors: introductions to Kamini, Jagdish and Ankita.
+- I'll open doors: introductions to Seema, Sanjay and Ritu.
 - He can tell me when my feedback is wrong. I'll ask him to, every month.
 
 ## Risks
 - He sees "be kinder" as "lower standards". Response: the standard stays;
   the method changes, so the standard spreads instead of depending on him.
-- He's pulled back into firefighting. Nitin protects 30% of his time.
+- He's pulled back into firefighting. Sandeep protects 30% of his time.
 ```
 
-> **Aha!** Goal 3 is the clever one. Saurabh must run a community together with an engineer from the "other" payment team. This makes him practise listening, letting others speak and building agreement. His reviews lack these skills. And he cares about the result here.
+> **Aha!** Goal 3 is the clever one. Arjun must run a community together with an engineer from the "other" payment team. This makes him practise listening, letting others speak and building agreement. His reviews lack these skills. And he cares about the result here.
 
 ### Template 4: the governance-redesign one-pager
 
@@ -1212,9 +1212,9 @@ without needing to ask one person.
 
 ## Who
 Open to anyone. Core members: one engineer from each of the 7 teams that own
-payment code. Facilitators (rotate every 2 quarters): Saurabh Kohli
-(Commerce) and a senior engineer from Mohit Chawla's team.
-Sponsor: Nitin Ahluwalia. Architect liaison: Principal / Enterprise Architect
+payment code. Facilitators (rotate every 2 quarters): Arjun
+(Commerce) and a senior engineer from Amit's team.
+Sponsor: Sandeep. Architect liaison: Principal / Enterprise Architect
 (attends, doesn't chair).
 
 ## What we do
@@ -1289,10 +1289,10 @@ Each tool fits a different kind of talk. The features below are general. Check t
 
 ### Shared roadmaps: Azure Boards and GitHub Projects
 
-It was easier to get Nitin and Gayatri to agree because both could see the **same** plan. Most engineering teams at NexaCorp use Azure Boards. A few product squads use GitHub Projects.
+It was easier to get Sandeep and Divya to agree because both could see the **same** plan. Most engineering teams at NexaCorp use Azure Boards. A few product squads use GitHub Projects.
 
-- **Azure Boards Delivery Plans** show the work of many teams on one timeline, with the dependencies (what waits for what) between them. The wave 2 plan showed the payouts merge (Nitin's team) and the instant payouts feature (Gayatri's squad) as linked items. Both VPs could see the dependency that made option C work.
-- **GitHub Projects** offers table, board and roadmap views, with your own fields such as iteration and target date. Gayatri's squads used a roadmap view with a "consolidation wave" field.
+- **Azure Boards Delivery Plans** show the work of many teams on one timeline, with the dependencies (what waits for what) between them. The wave 2 plan showed the payouts merge (Sandeep's team) and the instant payouts feature (Divya's squad) as linked items. Both VPs could see the dependency that made option C work.
+- **GitHub Projects** offers table, board and roadmap views, with your own fields such as iteration and target date. Divya's squads used a roadmap view with a "consolidation wave" field.
 - With either tool, put the **shared outcome** at the top of the plan. For example: "instant payouts on the consolidated payouts service, pilot by month 12, no more than 3 serious incidents a quarter". Then you can link every item back to it.
 
 > **Aha!** A shared roadmap helps with politics as much as with planning. When two VPs can see each other's dependencies, the talk changes from "your team is blocking mine" to "this item blocks both of us". Make dependencies visible **before** you need to negotiate about them.
@@ -1338,7 +1338,7 @@ Read about a review board that chose to change itself completely.
 
 > **War story: the brilliant jerk who wasn't.** ("Jerk" means a rude person.) A principal engineer at a fast-growing company was famous for harsh reviews. He was close to losing his job. His mentor saw that every harsh comment was about the same few mistakes: concurrency, retries and idempotency. They agreed that he would write these up as a guide. He would link to it instead of repeating himself. Within two quarters, the guide was the most-read page in the engineering wiki. His reviews had become short and friendly ("see section 3 of the guide; happy to pair"). He was promoted to staff engineer. His anger in reviews had a cause. He had to repeat himself to an organisation that had no memory. Give a blunt (very direct) expert a way to reach many people, and the bluntness often goes away.
 
-> **War story: Gayatri's second email.** Three months after the governance redesign at NexaCorp, Gayatri sent another email to Sushant, again with a copy to you. It said that the median time from idea to release in her squads had fallen by a third. It also said that "the architecture advice process is now one of the reasons we're fast, not the reason we're slow". You did not forward it to anyone. Sushant did, to the whole leadership team. Influence is when someone else tells your story.
+> **War story: Divya's second email.** Three months after the governance redesign at NexaCorp, Divya sent another email to Vikram, again with a copy to you. It said that the median time from idea to release in her squads had fallen by a third. It also said that "the architecture advice process is now one of the reasons we're fast, not the reason we're slow". You did not forward it to anyone. Vikram did, to the whole leadership team. Influence is when someone else tells your story.
 
 ## Interview corner
 
@@ -1402,7 +1402,7 @@ Without these, people only give in. They agree in public and resist in private. 
 
 <details><summary>Answer</summary>
 
-A position is what someone asks for (Nitin: a six-week freeze). An interest is why they ask (fewer alerts at 3am, keeping his engineers). Option C met the interests of both VPs, but gave neither of them their position.
+A position is what someone asks for (Sandeep: a six-week freeze). An interest is why they ask (fewer alerts at 3am, keeping his engineers). Option C met the interests of both VPs, but gave neither of them their position.
 
 </details>
 
@@ -1440,7 +1440,7 @@ A task that can only succeed through other people, such as an RFC that other tea
 - Help competing VPs agree with a **shared outcome** and options, and let the responsible senior leader decide. Never be the referee.
 - **Disagree and commit** needs four conditions: disagreement heard, decider clear, a review trigger and visible commitment. It applies to you too.
 - When people call governance a bottleneck, **find the cause with data**. Then **put decisions in tiers by risk and reversibility**: team decides, advice process, ARB only for one-way doors. Turn repeated checks into automatic guardrails and **publish decision times**.
-- Grow architects by giving them problems that **can only be solved through other people**. Saurabh moves from Solver to Architect through reviews that teach, an RFC that others accept and a community that he helps to run.
+- Grow architects by giving them problems that **can only be solved through other people**. Arjun moves from Solver to Architect through reviews that teach, an RFC that others accept and a community that he helps to run.
 - **Writing culture** and **communities of practice** carry your thinking further than your own calendar can. Use ADKAR to plan culture change, and change the system instead of blaming people.
 - Measure your impact by how many good decisions happen **without you**.
 

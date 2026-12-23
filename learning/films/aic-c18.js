@@ -1,8 +1,8 @@
 /* The film of Chapter 18 of the AI Chronicles: the prompt that wrote itself */
 (() => {
   const T = window.LabFilm.people({
-    bholanath: ["m53", "Bholanath, helper at desk 12", { style: "short", hair: "#1f1b1a", moustache: "#1f1b1a", cloth: "#eadfc2", trim: "#b9925a", skin: "#b97a4b" }],
-    kusum: ["w47", "Kusum, a visitor", { style: "knot", hair: "#e4e4e4", cloth: "#3b6ea5", shawl: "#9dc3e6", bindi: 1, skin: "#a96b3d" }] });
+    bholanath: ["m53", "Raju, helper at desk 12", { style: "short", hair: "#1f1b1a", moustache: "#1f1b1a", cloth: "#eadfc2", trim: "#b9925a", skin: "#b97a4b" }],
+    kusum: ["w47", "Geeta, a visitor", { style: "knot", hair: "#e4e4e4", cloth: "#3b6ea5", shawl: "#9dc3e6", bindi: 1, skin: "#a96b3d" }] });
   const laddoo = (x, y, r = 15) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#eaa624"/><circle cx="${x - r * 0.3}" cy="${y - r * 0.3}" r="${r * 0.3}" fill="#ffd36a"/><circle cx="${x + r * 0.35}" cy="${y + r * 0.2}" r="${r * 0.14}" fill="#c97f10"/>`;
   const plate = (x, y, rows = [5, 4, 3, 2, 1]) => `<ellipse cx="${x}" cy="${y + 12}" rx="92" ry="13" fill="#cfd8df"/>${rows.map((n, r) => Array.from({ length: n }, (_, k) => laddoo(x + (k - (n - 1) / 2) * 29, y - r * 24)).join("")).join("")}`;
   const waves = `<g stroke="#2f7f7c" stroke-width="5" fill="none" stroke-linecap="round"><path d="M-22 -10v20M-8 -24v48M6 -16v32M20 -6v12"/></g>`;
@@ -35,7 +35,7 @@
           ${d.bubble("bye", 220, 150, "Goodbye!", { fill: "#fff" })}
           ${d.g("eight", 0, 0, [[150, 90], [260, 90], [150, 135], [260, 135], [470, 90], [580, 90], [470, 135], [580, 135]].map(([x, y]) => `<rect x="${x - 48}" y="${y - 17}" width="96" height="34" rx="12" fill="#fff"/>${d.text(x, y + 6, "Goodbye!", { size: 17 })}`).join(""), { c: "h" })}`,
         lines: [
-          { say: "Kusum is seventy-one. She has lost her sister in the crowd.", cap: "Kusum is 71. She has lost her sister in the crowd.", do: (s) => { s.cam(150, 250, 1.4); } },
+          { say: "Geeta is seventy-one. She has lost her sister in the crowd.", cap: "Geeta is 71. She has lost her sister in the crowd.", do: (s) => { s.cam(150, 250, 1.4); } },
           { by: "kusum", say: "My sister has our train tickets. And I have both our glasses!", gap: 0.8, do: (s) => { s.show("specs"); s.cam(140, 270, 1.5); } },
           { by: "saarthi", say: "May your journey be blessed. Goodbye.", gap: 0.8, do: (s) => { s.hide("specs"); s.show("bye", "dark"); s.cam(190, 220, 1.35); } },
           { say: "She asks four times. So does her sister, ninety metres away. Eight warm goodbyes.", cap: "She asks 4 times. So does her sister, 90 metres away. 8 warm goodbyes.", gap: 0.8, do: (s) => { s.cam(); s.hide("bye"); s.show("dist", "eight"); } },
@@ -67,7 +67,7 @@
           { by: "vaidehi", say: "Twelve percent more chats! People love it!", cap: "12% more chats! People love it!" },
           { by: "kamlesh", say: "And each chat is cheaper. I wrote a happy poem.", gap: 0.8, do: (s) => { s.show("poem"); s.cam(250, 260, 1.35); } },
           { by: "sulochana", say: "I have a hundred secret questions. The old prompt got eighty-four right. The new one, seventy-one.", cap: "I have 100 secret questions. The old prompt got 84 right. The new one, 71.", gap: 0.8, do: (s) => { s.hide("poem"); s.show("board"); s.cam(360, 190, 1.2); } },
-          { by: "sulochana", say: "Who wrote the exam, Sahadev?", gap: 0.9, do: (s) => { s.cam(440, 200, 1.3); } },
+          { by: "sulochana", say: "Who wrote the exam, Nikhil?", gap: 0.9, do: (s) => { s.cam(440, 200, 1.3); } },
           { by: "sahadev", say: "The student.", gap: 0.9, do: (s) => { s.hide("board"); s.cam(500, 260, 1.45); s.move("lad", -55, 48); } },
         ] },
       { name: "You decide", draw: (d) => d.stopwatch(17, 45, "17:45, and the program runs again at 02:00"),

@@ -68,7 +68,7 @@ Three things go wrong at the same time:
 
 This is a quick look back at the last sale.
 
-Yuvan's 2,000-pair drop brought 4,200 requests a second. Two things broke:
+Varun's 2,000-pair drop brought 4,200 requests a second. Two things broke:
 
 - An agency page sent 6.16 Gbit/s of images to one 2 Gbit/s network card.
 - A replica (read-only copy of the database) was 11 seconds behind. It told buyers they had not ordered, so 304 of them ordered again.
@@ -82,12 +82,12 @@ The team fixed it:
 - Images moved to object storage (file storage) behind a CDN.
 - Product JSON is cached in Redis, and the one big app (monolith) runs on Kubernetes.
 
-In July, Ajay found two warnings on page 4 of his notebook:
+In July, Rohan found two warnings on page 4 of his notebook:
 
 - Cache misses jumped every 300 seconds.
 - The autoscaler was allowed 40 pods × 32 threads = 1,280 database connections. The limit was 1,000.
 
-Then Shyam announced Haat Mahotsav: midnight, a TV advert, a million users, and 10,000 diyas at ₹99. Prabhu said, "A million people, one diya, one row."
+Then Rajesh announced Haat Mahotsav: midnight, a TV advert, a million users, and 10,000 diyas at ₹99. Arjun said, "A million people, one diya, one row."
 
 ## 1 · The scene and the scale numbers
 
@@ -95,15 +95,15 @@ It's five minutes to midnight in Bengaluru. Read the numbers to see how big this
 
 **Thursday 29 October 2026, 23:55. Haat's new office in Indiranagar, Bengaluru.**
 
-The big screen shows eleven dashboards. Someone has lit a tray of clay diyas on the windowsill "for luck". Bhavani has twice moved them away from the cables.
+The big screen shows eleven dashboards. Someone has lit a tray of clay diyas on the windowsill "for luck". Kiran has twice moved them away from the cables.
 
-At 23:58:30, the TV advert plays during the final of the dance show. Yamini Bhat is the host. There are forty cooperatives, eighteen thousand products, and a doorbuster of **10,000 brass diya sets** (sku 88412, a product code) at **₹99**, from midnight.
+At 23:58:30, the TV advert plays during the final of the dance show. Priya is the host. There are forty cooperatives, eighteen thousand products, and a doorbuster of **10,000 brass diya sets** (sku 88412, a product code) at **₹99**, from midnight.
 
-Ajay's July warning about connections had become a ticket (a task). It waited behind other Mahotsav work, because a bigger database was already planned and nobody had seen the problem happen.
+Rohan's July warning about connections had become a ticket (a task). It waited behind other Mahotsav work, because a bigger database was already planned and nobody had seen the problem happen.
 
-In October, Bhavani raised the autoscaler's maximum from 40 to 120 pods, "to be safe for Diwali". Until now, more pods had always meant more capacity.
+In October, Kiran raised the autoscaler's maximum from 40 to 120 pods, "to be safe for Diwali". Until now, more pods had always meant more capacity.
 
-Shyam has a laptop on his knees showing the TV channel's live stream. Janaki is watching the Redis panel. Prabhu is drinking water, which shows that he is worried.
+Rajesh has a laptop on his knees showing the TV channel's live stream. Meera is watching the Redis panel. Arjun is drinking water, which shows that he is worried.
 
 | Metric | Value |
 |---|---|
@@ -123,7 +123,7 @@ Shyam has a laptop on his knees showing the TV channel's live stream. Janaki is 
 | Team | 24 engineers in 4 squads (small teams) |
 | Monthly cost | about $58,000; sale month about $91,000 (illustrative) |
 
-**The business goal:** a national launch that makes Haat a well-known name, and the cooperatives' best month ever. The TV channel will play the advert again at 00:15. Shyam has paid for both times.
+**The business goal:** a national launch that makes Haat a well-known name, and the cooperatives' best month ever. The TV channel will play the advert again at 00:15. Rajesh has paid for both times.
 
 ## 2 · The architecture before it breaks
 
@@ -155,7 +155,7 @@ flowchart TB
    This takes about 4 ms, and the row stays locked the whole time.
 5. Every other reserve for sku 88412 waits for that lock. While it waits, it holds its own database connection.
 
-**The price-change job** ("price flip"), written by Janaki in August:
+**The price-change job** ("price flip"), written by Meera in August:
 
 ```python
 # jobs/price_flip.py, scheduled for 00:00:00 IST on 30 October
@@ -201,7 +201,7 @@ There were three sensible decisions, each made by someone doing good work. The s
 
 **1. The price-change job deletes 2,400 cache keys at midnight.**
 
-- Showing an old price at midnight could cause a legal complaint from customers. So Janaki made sure nobody could see one.
+- Showing an old price at midnight could cause a legal complaint from customers. So Meera made sure nobody could see one.
 - But deleting the busiest keys at the busiest moment causes a flood that we make ourselves.
 - Every request for those 2,400 products misses at once and builds from the database.
 
@@ -220,7 +220,7 @@ There were three sensible decisions, each made by someone doing good work. The s
 **3. One stock row for a 10,000-unit doorbuster with 1,500 tries a second.**
 
 - March's guarded decrement (subtract only if enough is left) is correct.
-- It handles one request at a time, as Prabhu had said: "Remember this row. It comes back in Chapter 3."
+- It handles one request at a time, as Arjun had said: "Remember this row. It comes back in Chapter 3."
 - At about 4 ms per reserve, the row can do at most 250 a second.
 
 ### Live incident timeline
@@ -236,7 +236,7 @@ There were three sensible decisions, each made by someone doing good work. The s
 | 00:00:20 | HPA: 24 → 64 pods. More connection errors. |
 | 00:00:41 | PagerDuty (the alert tool): `CheckoutAvailability burn rate 52x (1h window)` and `Origin5xxRatio 31%` |
 | 00:01:30 | Social media: "#HaatMahotsav more like #HaatMahaFail" |
-| 00:02:10 | **Shyam phones Bhavani while she is typing a command:** "The channel plays the advert again at 00:15. Can we be up by then?" |
+| 00:02:10 | **Rajesh phones Kiran while she is typing a command:** "The channel plays the advert again at 00:15. Can we be up by then?" |
 | 00:03:00 | HPA reaches 120 pods: up to 3,840 connections wanted. |
 | 00:04:00 | Doorbuster `drop_open=false` (closed). Browsing still fails. |
 | 00:06:00 | PgBouncer (transaction mode) put in front of the primary. HPA limited to 60. |
@@ -252,48 +252,48 @@ A "burn rate" alert means errors are using up the allowed error budget very fast
 
 ```plaintext
 [TRIGGERED] CheckoutAvailability burn rate 52x (1h window) · SEV-2
-Service: haat-web · checkout · 00:00:41 IST · Assigned: bhavani.menon
+Service: haat-web · checkout · 00:00:41 IST · Assigned: kiran
 [TRIGGERED] Origin5xxRatio 31% (threshold 2%) · haat-web · 00:00:41 IST
 ```
 
 ```plaintext
 #incident-mahotsav-01
 
-bhavani.menon   00:00  I'm IC (incident commander, I lead). sev-2 (a serious problem).
+kiran           00:00  I'm IC (incident commander, I lead). sev-2 (a serious problem).
                        primary at 1000/1000 connections, CPU 100%. redis misses 21k/s.
                        everyone: one idea per message.
-janaki.iyer     00:00  the misses come from the price change. it DELs 2,400 keys at 00:00.
+meera           00:00  the misses come from the price change. it DELs 2,400 keys at 00:00.
                        that's my job
-prabhu.rao      00:01  It's the job, not you. Keep going.
-ajay.nair       00:01  is redis down?? the delay panel looks strange
-bhavani.menon   00:01  checking. ajay: get me the HPA events
-ajay.nair       00:01  HPA 24 -> 64 at 00:00:20. it's adding pods because CPU is high
-prabhu.rao      00:01  Each new pod wants 32 connections. We are pouring water into a full glass.
-shyam.k         00:01  is this a DDoS (an attack)? twitter says it's a DDoS
-bhavani.menon   00:01  shyam, twitter is not running this incident
-bhavani.menon   00:02  📞 shyam is phoning me while I'm IC.
-bhavani.menon   00:02  shyam says the channel plays the advert again at 00:15. he asks if we can be up.
+arjun           00:01  It's the job, not you. Keep going.
+rohan           00:01  is redis down?? the delay panel looks strange
+kiran           00:01  checking. rohan: get me the HPA events
+rohan           00:01  HPA 24 -> 64 at 00:00:20. it's adding pods because CPU is high
+arjun           00:01  Each new pod wants 32 connections. We are pouring water into a full glass.
+rajesh          00:01  is this a DDoS (an attack)? twitter says it's a DDoS
+kiran           00:01  rajesh, twitter is not running this incident
+kiran           00:02  📞 rajesh is phoning me while I'm IC.
+kiran           00:02  rajesh says the channel plays the advert again at 00:15. he asks if we can be up.
                        answer: we're trying. please write here, do not phone me
-shyam.k         00:02  sorry. sorry. typing now
-bhavani.menon   00:03  HPA at 120. limit it to 60 NOW. janaki: drop_open=false on 88412
-janaki.iyer     00:04  doorbuster closed
-prabhu.rao      00:04  Managed PgBouncer, transaction mode, in front of the primary. 2 minutes.
-bhavani.menon   00:05  good news: the diyas are lit. bad news: so is the database 🪔
-bhavani.menon   00:05  coffee number 5 ☕
-ajay.nair       00:06  app now connects to port 6432. fewer errors
-bhavani.menon   00:12  single-flight rebuild is live. misses going down fast
-bhavani.menon   00:14  5xx < 1%. holding.
-shyam.k         00:15  🙏
-bhavani.menon   00:15  advert is on. site is up. coffee number 7. I don't remember number 6
+rajesh          00:02  sorry. sorry. typing now
+kiran           00:03  HPA at 120. limit it to 60 NOW. meera: drop_open=false on 88412
+meera           00:04  doorbuster closed
+arjun           00:04  Managed PgBouncer, transaction mode, in front of the primary. 2 minutes.
+kiran           00:05  good news: the diyas are lit. bad news: so is the database 🪔
+kiran           00:05  coffee number 5 ☕
+rohan           00:06  app now connects to port 6432. fewer errors
+kiran           00:12  single-flight rebuild is live. misses going down fast
+kiran           00:14  5xx < 1%. holding.
+rajesh          00:15  🙏
+kiran           00:15  advert is on. site is up. coffee number 7. I don't remember number 6
 ```
 
 ## 4 · Live debugging
 
 The team checks one suspect at a time. Each step either proves or rules out an idea.
 
-**00:20. The site is up, but the doorbuster is still closed.** Prabhu: "Rule one: no theories without a graph. We have about nine minutes before people get really angry about the diyas."
+**00:20. The site is up, but the doorbuster is still closed.** Arjun: "Rule one: no theories without a graph. We have about nine minutes before people get really angry about the diyas."
 
-### Step 1 · Is Redis down? (Bhavani)
+### Step 1 · Is Redis down? (Kiran)
 
 ```bash
 $ redis-cli -h cache-01 --latency
@@ -312,11 +312,11 @@ id=91822 addr=10.4.7.19:50114 name=price-flip-job ... cmd=del
 
 ### Red herring: Redis fell over
 
-A red herring is a false clue. This was Ajay's idea, from the delay panel. Step 1 answers it. Redis replies in a fifth of a millisecond, at 38% CPU. The misses were caused by our own job, which did exactly what it was told. **Not the cause.**
+A red herring is a false clue. This was Rohan's idea, from the delay panel. Step 1 answers it. Redis replies in a fifth of a millisecond, at 38% CPU. The misses were caused by our own job, which did exactly what it was told. **Not the cause.**
 
 ### Red herring: we're being DDoSed
 
-A DDoS is an attack that floods a site with fake traffic. This was Shyam's idea, and half of social media thought so too. Bhavani checks the traffic data at the CDN:
+A DDoS is an attack that floods a site with fake traffic. This was Rajesh's idea, and half of social media thought so too. Kiran checks the traffic data at the CDN:
 
 ```plaintext
 Edge traffic 23:58–00:05      requests   share
@@ -326,9 +326,9 @@ Edge traffic 23:58–00:05      requests   share
   traffic rise starts         23:58:30 + 90 s  (TV advert, then app opens)
 ```
 
-The traffic is real, logged-in people on Indian mobile networks. They arrived 90 seconds after an advert told them to. **Not the cause.** "It's not an attack," Bhavani says. "It's a success, with our name on it."
+The traffic is real, logged-in people on Indian mobile networks. They arrived 90 seconds after an advert told them to. **Not the cause.** "It's not an attack," Kiran says. "It's a success, with our name on it."
 
-### Step 2 · What are the connections doing? (Prabhu)
+### Step 2 · What are the connections doing? (Arjun)
 
 This was taken at 00:00:12, before PgBouncer was added:
 
@@ -349,9 +349,9 @@ GROUP BY 1, 2 ORDER BY 3 DESC;
 - Only **24** are doing real work.
 - Meanwhile, the new pods cannot get any connection.
 
-### Step 3 · The sum (Ajay)
+### Step 3 · The sum (Rohan)
 
-Ajay does not need a query. He opens page 4 of his notebook and shows it to the camera.
+Rohan does not need a query. He opens page 4 of his notebook and shows it to the camera.
 
 ```plaintext
 pods x workers x threads    = connections wanted
@@ -363,9 +363,9 @@ max_connections             = 1,000
 
 "I wrote 40 × 32 in July," he says quietly. "Then we raised the maximum to 120."
 
-"And the system let us," Bhavani says. "Nothing checks the HPA against the database. That is the bug. Not you, not me."
+"And the system let us," Kiran says. "Nothing checks the HPA against the database. That is the bug. Not you, not me."
 
-### Step 4 · Who is waiting on what? (Janaki)
+### Step 4 · Who is waiting on what? (Meera)
 
 ```sql
 SELECT l.locktype, l.relation::regclass, count(*) AS waiting
@@ -391,9 +391,9 @@ FROM pg_stat_statements WHERE query LIKE 'UPDATE inventory SET available%';
 - There are 1,500 tries a second.
 - Every waiting request holds a database connection.
 
-"That is the link," Janaki says. "The busy row did not only slow the diyas. It used up the connections that everyone else needed."
+"That is the link," Meera says. "The busy row did not only slow the diyas. It used up the connections that everyone else needed."
 
-### Step 5 · Proving the stampede (Prabhu)
+### Step 5 · Proving the stampede (Arjun)
 
 ```sql
 -- pg_stat_statements, delta over one second, product-build query
@@ -408,7 +408,7 @@ FROM pg_stat_statements WHERE query LIKE 'UPDATE inventory SET available%';
 - About 9,000 logged-in requests a second asked for the doorbuster page alone.
 - Each one missed after the delete and ran 7 queries: 9,000 × 7 = 63,000.
 
-"And all 2,400 keys were rebuilt in the same few seconds," Prabhu adds. "So they will all expire together again in about 300 seconds. TTL jitter (a small random change) of ±10% spreads that over a minute, not an hour. We will get smaller waves at 00:05 and 00:10 unless we change how rebuilds work."
+"And all 2,400 keys were rebuilt in the same few seconds," Arjun adds. "So they will all expire together again in about 300 seconds. TTL jitter (a small random change) of ±10% spreads that over a minute, not an hour. We will get smaller waves at 00:05 and 00:10 unless we change how rebuilds work."
 
 ### The root cause
 
@@ -425,7 +425,7 @@ There were three causes. The system could survive each one alone.
 | Time ran out waiting behind the doorbuster lock | 0.6M | 15% |
 | **Total** | **4.1M** | 100% |
 
-"Notice what did not fail," Prabhu says. "Zero diyas oversold. March's database rule held on our worst night so far. The data stayed correct. Our *capacity plan* was wrong."
+"Notice what did not fail," Arjun says. "Zero diyas oversold. March's database rule held on our worst night so far. The data stayed correct. Our *capacity plan* was wrong."
 
 ## 5 · The two-phase fix
 
@@ -464,9 +464,9 @@ listen_port       = 6432
 - PgBouncer's docs list what transaction mode does not support. This includes `SET`/`RESET`, `LISTEN`, `WITH HOLD` cursors and session-level advisory locks (locks the app defines itself).
 - Django needs `DISABLE_SERVER_SIDE_CURSORS = True` with this mode.
 
-> **Wait, why this?** *"Why PgBouncer in transaction mode instead of raising `max_connections` to 5,000?"* — Ajay
+> **Wait, why this?** *"Why PgBouncer in transaction mode instead of raising `max_connections` to 5,000?"* — Rohan
 >
-> **Reasoning and trade-offs** (Prabhu):
+> **Reasoning and trade-offs** (Arjun):
 > - PostgreSQL runs a separate process for each connection. It also sizes memory and other things from `max_connections`, and changing that needs a restart. Five thousand mostly idle processes use memory and get in each other's way. All this just to hold connections that 520 threads were not even using.
 > - The database can only do so much at once. At 30,000 transactions a second of about 6 ms each, Little's law says about 180 run at the same time. Five thousand connections do not make it faster. They only hide the queue.
 > - Transaction mode shares a few hundred connections among thousands of clients. The cost is session features: `SET`, `LISTEN`, session locks and server-side cursors.
@@ -587,9 +587,9 @@ Postgres is still the source of truth.
 - Redis copies to its backup asynchronously, so a switch to the backup can lose recent writes. Then the gate is rebuilt from Postgres.
 - If the gate lets in too many people, the database's `CHECK` rule stops them.
 
-> **Wait, why this?** *"You told me in March that Redis for stock means two sources of truth. Now it's in front of Postgres?"* — Shyam
+> **Wait, why this?** *"You told me in March that Redis for stock means two sources of truth. Now it's in front of Postgres?"* — Rajesh
 >
-> **Reasoning and trade-offs** (Prabhu):
+> **Reasoning and trade-offs** (Arjun):
 > - It is a **gate**, not a record. Redis decides who may *try*. The Postgres buckets decide who *gets* one. If they disagree, Postgres wins and the gate is corrected.
 > - The gate's job is to make "no" cheap. With 12,000 tries a second for 10,000 units, almost everyone must hear "no". A Lua call answers in much less than a millisecond. A Postgres row lock makes them wait in a queue.
 > - If the gate loses its data, rebuild it from Postgres. The `CHECK (available >= 0)` rule limits the damage. The worst case is some wasted tries, never an oversell.
@@ -691,7 +691,7 @@ Here the team asks why they didn't choose simpler or different answers.
 
 ### Q1. Why 16 buckets instead of a faster database?
 
-*Asked by Ajay.*
+*Asked by Rohan.*
 
 **Reasoning and trade-offs:** On one row, the limit is how long the lock is held, not CPU. A faster disk only speeds up saving, maybe 4 ms down to 3 ms. That is 250 a second going to 333. Buckets give you many locks: 16 rows, 16 queues, 4,000 a second.
 
@@ -701,7 +701,7 @@ The costs are real. To say "sold out", you must check all buckets. The last unit
 
 ### Q2. Isn't a waiting room admitting we can't scale?
 
-*Asked by Bhavani.*
+*Asked by Kiran.*
 
 **Reasoning and trade-offs:** With 10,000 units and a million people, 99% must hear "no", whatever you build. If you scale everything so a million people can race to checkout, you only give a faster, angrier "no", and bots win the race.
 
@@ -711,7 +711,7 @@ A queue makes the "no" cheap and fair. It also protects browsing for everyone el
 
 ### Q3. Why these four services, and not everything?
 
-*Asked by Janaki.*
+*Asked by Meera.*
 
 **Reasoning and trade-offs:** Each split part grows or fails in a different way:
 
@@ -726,7 +726,7 @@ Everything else (accounts, orders, admin, the cooperative portal) changes togeth
 
 ### Q4. Why CDC into search instead of catalog-svc writing to OpenSearch directly?
 
-*Asked by Prabhu, arguing the other side on purpose.*
+*Asked by Arjun, arguing the other side on purpose.*
 
 **Reasoning and trade-offs:** Writing directly means a dual write (writing to two places). The database saves, the search write fails or times out, and the two slowly differ without anyone noticing. CDC reads saved changes in order. So the index can be late, but it cannot stay wrong for long.
 
@@ -740,9 +740,9 @@ A quiet morning, much later. Watch for the hint about what comes next.
 
 **Monday 8 March 2027, 10:15.** A year and a day after Drop #1.
 
-Kanchana sends a voice message for the anniversary, and she is mostly laughing. Her cooperative now has 140 weavers. The second weaving shed has a Haat logo painted on its door, a little crooked. Shyam has played the message on the office speakers twice.
+Geeta sends a voice message for the anniversary, and she is mostly laughing. Her cooperative now has 140 weavers. The second weaving shed has a Haat logo painted on its door, a little crooked. Rajesh has played the message on the office speakers twice.
 
-Ajay is on page 9 of the notebook, looking at the cache cluster:
+Rohan is on page 9 of the notebook, looking at the cache cluster:
 
 ```plaintext
 Redis cache cluster (6 shards)     ops/s       CPU
@@ -755,21 +755,21 @@ Kafka (new, Jan 2027)              catalog.cdc lag 0 · clickstream 41k msg/s
 ```
 
 - Five shards are relaxed, at about 20% CPU.
-- One shard is at 91%, because of one key: Yuvan's new "Golden Runner" sneaker. It is shown on every page and lives in one slot on one shard.
+- One shard is at 91%, because of one key: Varun's new "Golden Runner" sneaker. It is shown on every page and lives in one slot on one shard.
 - Sharding spread the keys, but not the traffic.
 - The core database's orders table is also growing 9% a month, on one primary.
 
-Shyam walks in with a world map printed on large (A3) paper.
+Rajesh walks in with a world map printed on large (A3) paper.
 
-> **Shyam:** "Haat goes global. We ship to Indians living abroad: the UK, the US, the UAE and Singapore. The **Black Friday Bazaar**, **26 November 2027**, opens at **midnight in New York**. Yuvan's Golden Runner returns: **60,000 pairs**. Target: **ten million users**."
+> **Rajesh:** "Haat goes global. We ship to Indians living abroad: the UK, the US, the UAE and Singapore. The **Black Friday Bazaar**, **26 November 2027**, opens at **midnight in New York**. Varun's Golden Runner returns: **60,000 pairs**. Target: **ten million users**."
 
-Bhavani looks at shard-4's CPU line, then at Prabhu.
+Kiran looks at shard-4's CPU line, then at Arjun.
 
-> **Prabhu:** "One key. Every page. Midnight in New York. Ajay, what's on page 10?"
+> **Arjun:** "One key. Every page. Midnight in New York. Rohan, what's on page 10?"
 >
-> **Ajay:** "Nothing yet."
+> **Rohan:** "Nothing yet."
 >
-> **Prabhu:** "Start it."
+> **Arjun:** "Start it."
 
 **→ Next: [Chapter 4 · Twenty-Seven Times](#sc-s1-c4)**
 

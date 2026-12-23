@@ -67,13 +67,13 @@ This story shows a change that reached production by a side door. A freeze in a 
 
 ### Day one: a freeze that lived in a calendar invite
 
-You arrived on **Tuesday 1 December 2026**, just before ParcelPath's **peak change freeze** (a time when changes are limited). It starts with peak week on **Tuesday 15 December**. The freeze was announced as it is every year: an email from **Shirish Kamble** and a calendar entry called "PEAK FREEZE: fixes only, CAB approval".
+You arrived on **Tuesday 1 December 2026**, just before ParcelPath's **peak change freeze** (a time when changes are limited). It starts with peak week on **Tuesday 15 December**. The freeze was announced as it is every year: an email from **Vikram** and a calendar entry called "PEAK FREEZE: fixes only, CAB approval".
 
 There was also a pinned message in the engineering channel. (CAB is the change approval board.) In the weeks before, the team rule was already "fixes only, each with a change record and two approvers".
 
 Nothing in Azure DevOps knew about any of it.
 
-**Tushar Jadhav** owns Azure DevOps and the Container Apps environments. He had spent two years moving services to YAML. Of ParcelPath's 40 services, 31 had YAML pipelines.
+**Manoj** owns Azure DevOps and the Container Apps environments. He had spent two years moving services to YAML. Of ParcelPath's 40 services, 31 had YAML pipelines.
 
 Nine still deployed through **classic release pipelines**: both App Service apps (`retailer-portal` and `returns-api`) and seven Container Apps services, including `retailer-config-api`. On your first afternoon he turned his laptop to show you the release list: nine classic definitions, all with green ticks.
 
@@ -108,15 +108,15 @@ flowchart LR
 
 ### Wednesday 2 December, 16:40: the fast lane
 
-On your second morning, a retailer's tracking page showed **another retailer's logo and return address**. At 10:21 Sumedha switched off the branding feature flag (an on/off switch in the app). That hid the leak but did not fix it.
+On your second morning, a retailer's tracking page showed **another retailer's logo and return address**. At 10:21 Kavita switched off the branding feature flag (an on/off switch in the app). That hid the leak but did not fix it.
 
-The cause was a singleton cache (one shared copy for the whole app) that kept a scoped `DbContext` (an object meant for one request). That problem is the subject of [Ch 3](#net-aspnetcore). The code fix was one line, and Devika wanted branding back before the evening traffic.
+The cause was a singleton cache (one shared copy for the whole app) that kept a scoped `DbContext` (an object meant for one request). That problem is the subject of [Ch 3](#net-aspnetcore). The code fix was one line, and Divya wanted branding back before the evening traffic.
 
 A developer on the retailer integrations team made the one-line change on a branch called `hotfix/branding-leak` and pushed it at 16:18. There was no pull request (a request for review), because the fast lane did not need one.
 
 The classic build ran, and the fast lane did exactly what it was built to do. At **16:40**, the fix was in production. No one reviewed it. No one approved it. No one was asked.
 
-At 17:20 Tushar was looking at the Container Apps revision list for another reason. He saw a production revision created at 16:40, with no matching run in any YAML pipeline and no change record. He wrote in the platform channel: "Who deployed retailer-config at twenty to five?" The answer was polite and honest: "I used the hotfix lane, like the wiki says."
+At 17:20 Manoj was looking at the Container Apps revision list for another reason. He saw a production revision created at 16:40, with no matching run in any YAML pipeline and no change record. He wrote in the platform channel: "Who deployed retailer-config at twenty to five?" The answer was polite and honest: "I used the hotfix lane, like the wiki says."
 
 It worked. That was the frightening part. (The rest of that week is in [the ParcelPath story](#net-story). The one-page pipeline decisions are in the [cheat sheet](#net-cheatsheet).)
 
@@ -132,23 +132,23 @@ timeline
     16.40 : Fast lane deploys to Production, no approval
     17.05 : Branding flag back on, no wrong logos
   section Evening
-    17.20 : Tushar sees a production deployment with no change record
+    17.20 : Manoj sees a production deployment with no change record
     19.10 : The fast lane and its 2025 history found
-    21.30 : Harshad finds the client secret in a variable group
+    21.30 : Sanjay finds the client secret in a variable group
 ```
 
 *A correct fix, two weeks before the freeze, that no person approved. Next time the same path would carry whatever was pushed to it.*
 
 ### Wednesday evening: reconstructing the path
 
-You, Tushar and **Harshad Vyas**, the security engineer, spent the evening working out how the fix had reached production. Four findings made the room quiet.
+You, Manoj and **Sanjay**, the security engineer, spent the evening working out how the fix had reached production. Four findings made the room quiet.
 
 1. **Nobody could say who had switched off the Production approval.** Azure DevOps **auditing was off**, which is the default. The release definition's own history showed the change in March 2025, made by an account that no longer existed.
 2. **The secret was in places where it should not be.** `azure-prod-legacy` held a client secret with Contributor on the production subscription. The same value was in a variable group that four pipelines could read. Any of them could have deployed anything anywhere in production.
 3. **The freeze did not stop anything.** No check anywhere knew the dates or the "fixes only" rule. Even on the YAML services, the same push would have been stopped only where an environment happened to have an approval.
 4. **It was a near miss, not a success.** ParcelPath's wiki page about hotfixes said "branch from the last release tag". The developer happened to branch from `main`. If they had followed the wiki, the build would have used the 14 November tag. It would have silently removed three weeks of changes, through a path with no gate.
 
-At Thursday's review, **Prachi Naik** asked the question that everyone was thinking. "If I had been asked to ship that fix, I would have used the fast lane too. It's in the wiki. How were they supposed to know?" She was right.
+At Thursday's review, **Neha** asked the question that everyone was thinking. "If I had been asked to ship that fix, I would have used the fast lane too. It's in the wiki. How were they supposed to know?" She was right.
 
 The developer had followed a path that the system offered. The solution was to stop offering it.
 
@@ -156,7 +156,7 @@ The developer had followed a path that the system offered. The solution was to s
 
 ### The plan: close the road now, migrate in January
 
-**Shirish** wanted every classic release removed before peak. You argued against it, and he agreed after one question: "Is rewriting nine deployment pipelines two weeks before peak a change?" It was, and a risky one. So the plan had two parts.
+**Vikram** wanted every classic release removed before peak. You argued against it, and he agreed after one question: "Is rewriting nine deployment pipelines two weeks before peak a change?" It was, and a risky one. So the plan had two parts.
 
 **By Friday 4 December (no application changes):**
 
@@ -636,7 +636,7 @@ How to change:
 
 > **Watch out!** Do not type the subject identifier yourself. Copy it from the service connection. With the old issuer, the subject contained the organisation, project and connection names (`sc://org/project/name`). So **renaming any of them broke sign-in** with `AADSTS70021`. Microsoft says the Entra issuer's subject never changes, which removes that trap, but only if you use the value that Azure DevOps creates.
 
-ParcelPath had seven federated connections on the old issuer, created in 2024. Tushar changed them on Thursday 3 December, before the freeze. The change touches no pipeline and no application, and the warning already showed in every run.
+ParcelPath had seven federated connections on the old issuer, created in 2024. Manoj changed them on Thursday 3 December, before the freeze. The change touches no pipeline and no application, and the warning already showed in every run.
 
 Every principal engineer who joins an Azure DevOps setup in 2027 should have this on the checklist: **search for the warning before July**.
 
@@ -840,11 +840,11 @@ This section covers when YAML pipelines fit, what they cost, and how they compar
 > - Run jobs that need the private network on Managed DevOps Pools.
 > - Let the application, not the pipeline, read its secrets.
 
-> **Mini-challenge:** Devika asks for one "release train" pipeline that deploys all 40 services every Thursday, so retailers get one release note. What do you offer instead?
+> **Mini-challenge:** Divya asks for one "release train" pipeline that deploys all 40 services every Thursday, so retailers get one release note. What do you offer instead?
 >
 > <details><summary>Answer</summary>
 >
-> Keep one pipeline for each service, each with its own environment history, lock and rollback. With one giant pipeline, one service's failed canary blocks the other 39. Give Devika the release train as a *schedule and a document*. Services deploy through their own pipelines as usual. The Thursday release note is created from the deployment histories of the production environments (commits and linked work items since last Thursday).
+> Keep one pipeline for each service, each with its own environment history, lock and rollback. With one giant pipeline, one service's failed canary blocks the other 39. Give Divya the release train as a *schedule and a document*. Services deploy through their own pipelines as usual. The Thursday release note is created from the deployment histories of the production environments (commits and linked work items since last Thursday).
 >
 > </details>
 
@@ -883,7 +883,7 @@ These templates give every service the same safe shape, including a path for urg
 
 ### Template 1: the template repository
 
-Tushar's `pipeline-templates` repository has one entry file for each pipeline shape, plus the step and job templates that it includes. Its branches are protected, with two reviewers from the platform team, and services use a fixed tag.
+Manoj's `pipeline-templates` repository has one entry file for each pipeline shape, plus the step and job templates that it includes. Its branches are protected, with two reviewers from the platform team, and services use a fixed tag.
 
 ```text
 pipeline-templates/
@@ -1012,7 +1012,7 @@ extends:
 
 ### Template 4: the environment and check matrix
 
-The platform team owns this. The administrators of each production environment are Tushar, Harshad and one on-call lead.
+The platform team owns this. The administrators of each production environment are Manoj, Sanjay and one on-call lead.
 
 | Resource | Check | Setting | Why |
 |---|---|---|---|
@@ -1028,7 +1028,7 @@ The platform team owns this. The administrators of each production environment a
 
 ### Template 5: emergency change during a freeze
 
-1. Open an emergency change record. Two approvers from the on-call list, and Shirish, approve it.
+1. Open an emergency change record. Two approvers from the on-call list, and Vikram, approve it.
 2. Branch from **`main`** (never from a tag), fix, and open a pull request: one reviewer, all pull request checks.
 3. Start the pipeline with the `emergencyChangeId` parameter. The freeze check verifies the record.
 4. Approvals as normal. Outside business hours, an environment administrator may **skip the business hours check only**. The checks panel records who did it.

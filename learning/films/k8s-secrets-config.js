@@ -3,7 +3,7 @@ LabFilm.kit("k8s-secrets-config", `
 @title 🪞 ✍️
 - You write a secret in mirror writing. It looks very strange. But is it safe? {hop 1}
 @stall
-r: Shekhar found a payment key in the shop's shared files. {sign 🔑 A key in the files}
+r: Sanjay found a payment key in the shop's shared files. {sign 🔑 A key in the files}
 r: Sixty engineers could read it, for seven months. {sign Sixty people, 7 months}
 j: But it's encrypted! It looks like nonsense.
 p: My daughter writes in mirror writing. I hold it to a mirror, and I read it. {table 🪞📝}
@@ -11,7 +11,7 @@ p: My daughter writes in mirror writing. I hold it to a mirror, and I read it. {
 - Kubernetes keeps passwords in a thing called Secret. {hot k}
 - It writes them in base64. That's only another way to write text. {k>b abc} {b>g YWJj}
 - Everybody who can read the file can turn it back. {g>r YWJj} {no b}
-- Shekhar looked at all the old files too. He found 27 secrets. {num 27 | secrets in the old files}
+- Sanjay looked at all the old files too. He found 27 secrets. {num 27 | secrets in the old files}
 @map a 🛒 App > i 🪪 Azure login > s 🗄️ Storage ; a > v 🔐 Key Vault
 - What's better? A password that doesn't exist. {hot i}
 - The app shows Azure who it is, and gets in without a password. {a>i it's me} {i>s OK} {ok s}

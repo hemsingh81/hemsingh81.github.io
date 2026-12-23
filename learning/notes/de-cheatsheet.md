@@ -97,7 +97,7 @@ flowchart LR
   end
 ```
 
-> **Aha!** ELT does not mean "no change before saving". For the loyalty feed, OmniRetail still hashes (scrambles) a few personal-data columns while the data is moving. Kalpana does not allow plain email addresses in bronze. ELT is the normal choice. ETL is the exception, and you need a reason for it ([Chapter 1](#de-elt-medallion)).
+> **Aha!** ELT does not mean "no change before saving". For the loyalty feed, OmniRetail still hashes (scrambles) a few personal-data columns while the data is moving. Rekha does not allow plain email addresses in bronze. ELT is the normal choice. ETL is the exception, and you need a reason for it ([Chapter 1](#de-elt-medallion)).
 
 ### Batch or streaming
 
@@ -295,7 +295,7 @@ Managed options (run for you by a vendor), with their status in December 2026. C
 1. **Read with an overlap.** Use `>=` on the last value, or go back a small safety period. Then remove copies later with `MERGE`. A strict `>` loses rows that have the same value as the boundary.
 2. **Set an upper limit.** At the start, save `@to = MAX(rowversion)` or the current time. Read `> @from AND <= @to`, and store `@to`. If not, rows saved during the read are skipped next time.
 3. **Move forward after commit.** Update `etl.watermarks` only after the target write is committed. See the [idempotency patterns](#de-cheatsheet/h-idempotency-patterns).
-4. **Index the column.** Without an index on the watermark column, every read of changes is a full scan (reads the whole table). Then Umesh is right to say no.
+4. **Index the column.** Without an index on the watermark column, every read of changes is a full scan (reads the whole table). Then Suresh is right to say no.
 
 > 🔗 **Deep dive:** Why did the hourly `SELECT *` block checkout? What does RCSI solve, and what does it not solve? Read [Databases Ch 4 · RCSI and snapshot isolation: reading old versions](#db-concurrency/h-rcsi-and-snapshot-isolation-reading-old-versions). [Chapter 2](#de-oltp-ingestion) turns it into a design for copying data.
 
@@ -637,11 +637,11 @@ flowchart TD
 > - what each engine is best at;
 > - how you avoid lock-in (being stuck with one vendor). Use Delta or Iceberg and a catalogue that outside engines can read. Hide no business logic in one vendor's own features.
 >
-> [Chapter 6](#de-warehouse-showdown) is OmniRetail's decision, with Swati's numbers.
+> [Chapter 6](#de-warehouse-showdown) is OmniRetail's decision, with Seema's numbers.
 
 ## Vector sync patterns
 
-Abhay's chatbot used `products-v1` in Azure AI Search. Since month 6 it uses `products-v2`. The index is a table fed by a pipeline, like any other. It needs the same care: loads of changes only, deletes and versions.
+Nikhil's chatbot used `products-v1` in Azure AI Search. Since month 6 it uses `products-v2`. The index is a table fed by a pipeline, like any other. It needs the same care: loads of changes only, deletes and versions.
 
 | Pattern | How it works | Good for | Breaks when |
 |---|---|---|---|
@@ -681,7 +681,7 @@ The field names below only show the shape. Check the ODCS v3.2.0 schema before y
 | Section | Key fields | What OmniRetail puts there |
 |---|---|---|
 | **Fundamentals** | `apiVersion`, `kind`, `id`, `name`, `version`, `status` | `DataContract`, a stable id, semantic version, `active` |
-| **Ownership** | `domain`, `dataProduct`, `team`, `roles` | Sales domain, the `fact_sales` product, Shubhangi's team as owner |
+| **Ownership** | `domain`, `dataProduct`, `team`, `roles` | Sales domain, the `fact_sales` product, Anita's team as owner |
 | **Description** | `description.purpose`, `usage`, `limitations` | What revenue means here, and what it doesn't include |
 | **Schema** | `schema[].name`, `physicalName`, `properties[]` with `name`, `logicalType`, `physicalType`, `required`, `unique`, `primaryKey`, `classification`, `description` | Every column, its type, unit and sensitivity: `price` is USD, decimal, not cents |
 | **Quality** | `quality[]` rules at dataset or column level | Row-count bounds, null limits, value ranges, uniqueness |

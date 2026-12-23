@@ -57,7 +57,7 @@ These facts changed recently, and interviewers now expect you to know them:
 
 This story shows a team that couldn't tell which service was slow. It explains why you need good data before an incident.
 
-Thursday, 21:40, in the Manchester office. The load test (a test with a lot of fake traffic) graph on the big screen shows checkout at 6.1 seconds and still rising. Kaustubh has eleven people on a call.
+Thursday, 21:40, in the Manchester office. The load test (a test with a lot of fake traffic) graph on the big screen shows checkout at 6.1 seconds and still rising. Vikram has eleven people on a call.
 
 "Which service is slow?" he asks. Four people answer, and they name four different services. Nobody is exactly wrong.
 
@@ -65,21 +65,21 @@ Each one is reading a different log in a different portal page, and no log menti
 
 It is month 9 at HorizonCloud. Horizon Shop takes real money in the UK and the EU. Horizon Learn streams video courses. Horizon Insights has just released its first AI assistant. Then three things happen in two weeks.
 
-**The Black Friday practice.** Kaustubh Dhavale, the CTO, runs a load test on Horizon Shop. Checkout latency (waiting time) rises from about 400 ms to 6 seconds, and nobody can say why. The API on Azure Container Apps writes many logs, but the logs have no trace IDs (an ID that links one request's records).
+**The Black Friday practice.** Vikram, the CTO, runs a load test on Horizon Shop. Checkout latency (waiting time) rises from about 400 ms to 6 seconds, and nobody can say why. The API on Azure Container Apps writes many logs, but the logs have no trace IDs (an ID that links one request's records).
 
 The payment call, the stock call and the Service Bus step each have their own logs, and nobody can join them. After four hours the team finds the cause by guessing: a limit on the number of open database connections in the stock service.
 
-**The log bill.** Two weeks later, Jeevan Pawaskar, the FinOps analyst, points to the monitoring line on the bill. The monthly log cost (illustrative) has risen from about £900 to about £7,400. The cause is well-meant work.
+**The log bill.** Two weeks later, Ashok, the FinOps analyst, points to the monitoring line on the bill. The monthly log cost (illustrative) has risen from about £900 to about £7,400. The cause is well-meant work.
 
-In month 3, Mangesh Ingle turned on **every diagnostic setting on every resource**. He sent everything to one workspace on the Analytics plan, and turned on detailed container logs "so we never miss anything". There were no standards yet.
+In month 3, Amit turned on **every diagnostic setting on every resource**. He sent everything to one workspace on the Analytics plan, and turned on detailed container logs "so we never miss anything". There were no standards yet.
 
-Mangesh did exactly what the portal suggested, and the platform allowed it.
+Amit did exactly what the portal suggested, and the platform allowed it.
 
 **The Friday release.** On the Friday before Black Friday, a release changes the Horizon Shop basket service. A bug in the new discount code breaks checkout for 7% of users. Rolling back (returning to the old version) takes 40 minutes, because the only way to turn off the code is to deploy again.
 
 The deploy pipeline signs in with a **service principal secret** (a password for an app identity), stored in three places. One copy had expired, so the first rollback attempt failed.
 
-Pushpa Hardikar, the CEO, asks you one question: "Can we see what's happening, change it safely and ship it safely, before the real Black Friday?" Rasika Patwardhan, the cloud platform lead, gives you two weeks and one rule.
+Sunita, the CEO, asks you one question: "Can we see what's happening, change it safely and ship it safely, before the real Black Friday?" Ritu, the cloud platform lead, gives you two weeks and one rule.
 
 **Every service in this chapter goes in through the landing zone standards, with private networking, managed identity and a cost guard** (a limit that stops surprise costs).
 
@@ -269,7 +269,7 @@ flowchart TD
 
 #### Worked example: triaging the £7,400 month, table by table
 
-Jeevan runs the `Usage` query from the "Try this yourself" box below on production. Rasika takes each of the top five tables through the "which plan?" chart. The volumes are illustrative, but most first-year workspaces look like this:
+Ashok runs the `Usage` query from the "Try this yourself" box below on production. Ritu takes each of the top five tables through the "which plan?" chart. The volumes are illustrative, but most first-year workspaces look like this:
 
 | Table | GB per day before | Alerted on? | Searched weekly? | Decision | GB per day after |
 |---|---|---|---|---|---|
@@ -281,7 +281,7 @@ Jeevan runs the `Usage` query from the "Try this yourself" box below on producti
 
 Daily data falls from about 71 GB to about 15, and only 6 of those 15 are on the Analytics plan. That is how the illustrative bill fell from about £7,400 to about £1,600. One decision needed a second look: the audit tables.
 
-By volume they fit Auxiliary / Lake perfectly. But Sanika has alerts on two of them, so they stay where alerts work.
+By volume they fit Auxiliary / Lake perfectly. But Shweta has alerts on two of them, so they stay where alerts work.
 
 #### Configure it
 
@@ -373,15 +373,15 @@ resource dcr 'Microsoft.Insights/dataCollectionRules@2023-03-11' = {
 - `AzureDiagnostics` held "all categories" from every SQL database, including query details that nobody read.
 - `AppServiceHTTPLogs` from an old staging app held every health check request.
 
-Rasika's fix took one afternoon. A DCR on container logs drops `Debug` and health checks. Container logs moved to Basic.
+Ritu's fix took one afternoon. A DCR on container logs drops `Debug` and health checks. Container logs moved to Basic.
 
 SQL log categories were reduced to errors, timeouts and blocks. A Policy applies these choices to every new resource. The illustrative bill fell to about £1,600.
 
-Nobody blamed Mangesh. The standard did not exist when he made the choice, and now it does.
+Nobody blamed Amit. The standard did not exist when he made the choice, and now it does.
 
 > **Interview check:** A team moves its noisiest table to the Auxiliary / Lake plan to save money. A week later, nobody notices an outage. What happened? **Answer:** Tables on Auxiliary / Lake do not support alerts, so the log alert on that table stopped working without any warning. Keep tables with alerts on Analytics, or change the alert to a metric alert.
 
-> **Mini-challenge:** Mangesh never wants to see a £7,400 month again. He suggests a 20 GB daily cap on the production workspace. On Black Friday at 14:00, an incident triples the log volume. What happens, and what should the standard say instead?
+> **Mini-challenge:** Amit never wants to see a £7,400 month again. He suggests a 20 GB daily cap on the production workspace. On Black Friday at 14:00, an incident triples the log volume. What happens, and what should the standard say instead?
 >
 > <details><summary>Answer</summary>
 >
@@ -608,7 +608,7 @@ configure_azure_monitor(credential=ManagedIdentityCredential())
 
 #### Field notes
 
-**War story.** After the practice, Mangesh added monitoring to basket-api, stock-api and order-worker in one afternoon. The application map still showed three separate parts with no links.
+**War story.** After the practice, Amit added monitoring to basket-api, stock-api and order-worker in one afternoon. The application map still showed three separate parts with no links.
 
 The cause was the message step. order-worker started a new trace for every Service Bus message. The team's own helper library lost the `Diagnostic-Id` property when it rebuilt messages. When the library passed the property through, the map joined up.
 
@@ -616,7 +616,7 @@ The next load test pointed straight at the stock service's connection pool. The 
 
 > **Interview check:** A team uses the classic .NET Application Insights SDK 2.x. They ask if they must rewrite all their `TelemetryClient` calls. What do you tell them? **Answer:** No. Upgrade to SDK 3.x, which uses OpenTelemetry and keeps `TelemetryClient`. Do not add a distro next to it.
 
-> **Mini-challenge:** To save money, Mangesh sets basket-api's sampling to 100% and stock-api's to 10%. Then a customer reports a slow checkout. What does transaction search show, and what is the fix?
+> **Mini-challenge:** To save money, Amit sets basket-api's sampling to 100% and stock-api's to 10%. Then a customer reports a slow checkout. What does transaction search show, and what is the fix?
 >
 > <details><summary>Answer</summary>
 >
@@ -729,7 +729,7 @@ flowchart LR
 
 #### Worked example: the Black Friday war-room board
 
-Rasika designs one board for the real Black Friday. Before anyone builds it, she counts the queries it will run. The numbers are illustrative:
+Ritu designs one board for the real Black Friday. Before anyone builds it, she counts the queries it will run. The numbers are illustrative:
 
 | Panel | Source | Query | Refresh |
 |---|---|---|---|
@@ -789,9 +789,9 @@ resource grafana 'Microsoft.Dashboard/grafana@2023-09-01' = {
 
 #### Field notes
 
-**War story.** In month 4, Mangesh set up HorizonCloud's first Grafana as a self-hosted container. Its Azure Monitor data source used a service principal secret. During a real incident, the secret expired. Every dashboard showed "No data". For 20 minutes, the on-call engineer believed traffic had dropped to zero.
+**War story.** In month 4, Amit set up HorizonCloud's first Grafana as a self-hosted container. Its Azure Monitor data source used a service principal secret. During a real incident, the secret expired. Every dashboard showed "No data". For 20 minutes, the on-call engineer believed traffic had dropped to zero.
 
-Moving to Managed Grafana with a managed identity removed the secret completely. Rasika added one more rule: every production dashboard has a "data freshness" panel (how old the newest data is). Then "no data" and "no traffic" can never look the same again.
+Moving to Managed Grafana with a managed identity removed the secret completely. Ritu added one more rule: every production dashboard has a "data freshness" panel (how old the newest data is). Then "no data" and "no traffic" can never look the same again.
 
 > **Interview check:** A team wants the cheapest Managed Grafana tier for a new proof of concept (a small test). Which tier do you give them? **Answer:** Standard, size X1. Essential is deprecated, and you cannot create new Essential workspaces.
 
@@ -882,7 +882,7 @@ How it fits with what you already have:
 
 #### Reference architecture
 
-HorizonCloud runs no AKS in year one. So this is the design Rasika approved for the first cluster, `aks-horizon-prod-uks`, in year two. The Arc-enabled box shows where a cluster on your own servers would connect. Milton Keynes has none today.
+HorizonCloud runs no AKS in year one. So this is the design Ritu approved for the first cluster, `aks-horizon-prod-uks`, in year two. The Arc-enabled box shows where a cluster on your own servers would connect. Milton Keynes has none today.
 
 ```mermaid
 flowchart LR
@@ -979,7 +979,7 @@ resource shopRules 'Microsoft.AlertsManagement/prometheusRuleGroups@2023-03-01' 
 
 #### Field notes
 
-**War story.** In month 14, one month after the first AKS cluster arrived, Prometheus data volume grew five times in a week. Jeevan found the cause: a new metric in the Horizon Learn video service, `video_play_seconds`, with a `user_id` label. Every viewer created a new time series.
+**War story.** In month 14, one month after the first AKS cluster arrived, Prometheus data volume grew five times in a week. Ashok found the cause: a new metric in the Horizon Learn video service, `video_play_seconds`, with a `user_id` label. Every viewer created a new time series.
 
 The fix was to remove the label at the source and keep per-user detail in traces. The team also added a monthly "top series" review to the platform checklist. The developer had copied a pattern from a tutorial that used ten users, not ten thousand.
 
@@ -1234,7 +1234,7 @@ The fix was one line in the probe. Finding it in staging on a Tuesday cost nothi
 
 > **Interview check:** What limits the damage a Chaos Studio experiment can do? **Answer:** You must register targets and capabilities yourself. The experiment's managed identity can only fault resources it has RBAC on. Removing that role is the emergency brake.
 
-> **Mini-challenge:** Mangesh suggests running the zone-down experiment in production at 09:00 on Black Friday, "because that's when it matters". Rasika says no. Kaustubh asks you to decide. What do you recommend?
+> **Mini-challenge:** Amit suggests running the zone-down experiment in production at 09:00 on Black Friday, "because that's when it matters". Ritu says no. Vikram asks you to decide. What do you recommend?
 >
 > <details><summary>Answer</summary>
 >
@@ -1242,7 +1242,7 @@ The fix was one line in the probe. Finding it in staging on a Tuesday cost nothi
 >
 > The right order is: pass in staging, then run once in production on a quiet weekday morning with little traffic. Have a written hypothesis, a stop rule, the on-call engineer watching and a change record. Then **stop all experiments** for the busy week.
 >
-> Mangesh's idea is still right: you need proof that the zones hold *under heavy load*. To get it safely, run the staging experiment together with an Azure Load Testing run at Black Friday volume.
+> Amit's idea is still right: you need proof that the zones hold *under heavy load*. To get it safely, run the staging experiment together with an Azure Load Testing run at Black Friday volume.
 >
 > </details>
 
@@ -1477,11 +1477,11 @@ app.UseAzureAppConfiguration(); // the refresh middleware: without it, flags nev
 
 **War story.** In the first week of using Key Vault references, basket-api crashed at startup in production but not in staging. In staging, the app ran with an identity set up by a developer, with wide access to the vault. In production, its managed identity had **App Configuration Data Reader** but nothing on Key Vault.
 
-App Configuration returned the reference. The provider tried to follow it, and Key Vault said 403 (access denied). Sanika Barve, the security engineer, added a deployment check. For every Key Vault reference in a store, the app that reads it must have **Key Vault Secrets User** on that vault.
+App Configuration returned the reference. The provider tried to follow it, and Key Vault said 403 (access denied). Shweta, the security engineer, added a deployment check. For every Key Vault reference in a store, the app that reads it must have **Key Vault Secrets User** on that vault.
 
 > **Interview check:** When App Configuration holds a Key Vault reference, who reads the secret? **Answer:** The application, with its own identity. App Configuration stores only the secret's address (URI) and never sees the value.
 
-> **Mini-challenge:** Sanika asks to move the payment partner's API key from a Container Apps secret into App Configuration, "so everything's in one place". Mangesh runs `az appconfig kv set --key Shop:Payments:PartnerApiKey --value <the key>`. What is wrong, and what should he have run?
+> **Mini-challenge:** Shweta asks to move the payment partner's API key from a Container Apps secret into App Configuration, "so everything's in one place". Amit runs `az appconfig kv set --key Shop:Payments:PartnerApiKey --value <the key>`. What is wrong, and what should he have run?
 >
 > <details><summary>Answer</summary>
 >
@@ -1732,9 +1732,9 @@ stages:
 
 #### Field notes
 
-**War story.** After moving to OIDC, HorizonCloud's first production deploy failed with exactly that subject mismatch. Mangesh had created the federated credential for `ref:refs/heads/main`. That would have let *any* workflow on main deploy to production, approved or not. The failure showed the gap.
+**War story.** After moving to OIDC, HorizonCloud's first production deploy failed with exactly that subject mismatch. Amit had created the federated credential for `ref:refs/heads/main`. That would have let *any* workflow on main deploy to production, approved or not. The failure showed the gap.
 
-Rasika's standard now says: production federated credentials name the **environment**, never the branch, and the environment has the required reviewers. The expired-secret rollback problem at the start of this chapter is gone, because there is no secret left to expire.
+Ritu's standard now says: production federated credentials name the **environment**, never the branch, and the environment has the required reviewers. The expired-secret rollback problem at the start of this chapter is gone, because there is no secret left to expire.
 
 > **Interview check:** Why should a production federated credential's subject name the GitHub environment and not the main branch? **Answer:** Because only jobs in the `production` environment have passed its required reviewers. So an unapproved workflow on main cannot get the token.
 
@@ -1824,7 +1824,7 @@ Use a DCR to drop debug-level player logs completely. Write down that the error-
 
 ### Production checklist
 
-A one-page summary of everything above, in the order Rasika's platform review checks it:
+A one-page summary of everything above, in the order Ritu's platform review checks it:
 
 **Telemetry**
 

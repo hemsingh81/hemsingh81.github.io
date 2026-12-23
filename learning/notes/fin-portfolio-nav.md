@@ -84,17 +84,17 @@ This section tells how ApexWealth published wrong and confusing numbers. A late 
 
 ### Year 2, month 5, Thursday 16:00: the valuation point
 
-Friday, 10:30. Padmini Chitnis holds a coffee in one hand. The fund administrator's email is open on her second screen. The administrator is the outside firm that keeps the fund's books. The email is two lines long. "Our shadow NAV for Thursday: **10.7000**. Your published NAV: **10.7598**. Please advise."
+Friday, 10:30. Seema holds a coffee in one hand. The fund administrator's email is open on her second screen. The administrator is the outside firm that keeps the fund's books. The email is two lines long. "Our shadow NAV for Thursday: **10.7000**. Your published NAV: **10.7598**. Please advise."
 
 The 10.7598 has been live for fifty minutes on the app, the website and three distribution platforms (sites that sell the fund). Dealing (buying and selling units) is open. Every purchase placed this morning uses a price six cents too high. Nobody on the NAV team can yet say why.
 
-"Freeze dealing," Padmini says, before anyone has explained anything. Then she turns to you. "And then tell me how a pipeline with no errors all night produced that."
+"Freeze dealing," Seema says, before anyone has explained anything. Then she turns to you. "And then tell me how a pipeline with no errors all night produced that."
 
 ApexWealth & Trade launched the **Apex Balanced Growth Fund** at the start of year 2. It is a US fund in US dollars. It is open-ended (units are created and cancelled as people buy and sell).
 
 It holds US shares, Indian shares bought in rupees, a group of company notes (bonds) and some cash. The robo-advisor puts customers into it. Customers can also buy it directly in the app. Units started at **$10.00**.
 
-Smita Chandran runs the fund. Padmini Chitnis is CFO and financial controller. She owns the NAV process: she approves the daily price before it goes to the platforms, website and app.
+Anita runs the fund. Seema is CFO and financial controller. She owns the NAV process: she approves the daily price before it goes to the platforms, website and app.
 
 The prospectus (the fund's official document) sets the valuation point and dealing cut-off at **16:00 US Eastern time**, when the US market closes. It promises a published NAV by **18:00**.
 
@@ -116,12 +116,12 @@ timeline
     09.25 : NAV of 10.7598 strikes, fee accrual missing, no check fails
     09.40 : NAV published to platforms, app and website
     10.30 : The independent administrator's shadow NAV says 10.7000
-    11.15 : Padmini declares a NAV error and freezes dealing for the fund
+    11.15 : Seema declares a NAV error and freezes dealing for the fund
 ```
 
 *Each step did what its code said. The FX job retried, then used a fallback (backup) rate. The accrual job had failed silently weeks earlier. The cut-off check compared dates in the wrong time zone. Nothing in the pipeline compared the inputs with the valuation point.*
 
-Padmini led the review, with Venkatesh Gowda from operations. They found three separate faults:
+Seema led the review, with Pankaj from operations. They found three separate faults:
 
 1. **The FX snapshot was taken at the wrong time.**
    - The valuation policy says to convert rupee holdings at the 16:00 ET fix (the official rate at that time).
@@ -170,7 +170,7 @@ The missing fee (about 0.06% on its own, so it stayed hidden for a month) pushed
 
 The same Friday, a second problem started in customer support. The fund's factsheet (summary page) on the website said **"+7.0% since launch"**. The app's portfolio screen told thousands of customers **"Your return: +12.1%"**. Both numbers were about the same fund over the same 120 days.
 
-Customers thought one was a lie. A personal finance blogger put screenshots side by side under the title "Which number is the real one?". Support got **3,800 tickets** in two days. Sudha Kelkar, head of compliance, asked the most important question: "Is the factsheet misleading, or is the app?"
+Customers thought one was a lie. A personal finance blogger put screenshots side by side under the title "Which number is the real one?". Support got **3,800 tickets** in two days. Rekha, head of compliance, asked the most important question: "Is the factsheet misleading, or is the app?"
 
 Neither was.
 
@@ -184,7 +184,7 @@ The maths was fine. The problem was that two correct numbers had the same label,
 
 ### The tax lots that did not add up
 
-The third problem appeared a week later. Venkatesh ran, for the first time, a check that **the sum of each customer's open tax lots equals their position**. It failed for 6,400 accounts.
+The third problem appeared a week later. Pankaj ran, for the first time, a check that **the sum of each customer's open tax lots equals their position**. It failed for 6,400 accounts.
 
 The cause was a partial sale. A typical case uses shares of Harbour Grid Energy (HGRIDE), a made-up company like every security in this track:
 
@@ -212,7 +212,7 @@ A contractor wrote this code early in year 2. The tests only had sales that sold
 
 ### What the review found
 
-Padmini wrote the findings on one page for Vishwanath Kamat, the CEO, and Damodar Pai, the Chief Risk Officer:
+Seema wrote the findings on one page for Rajesh, the CEO, and Prakash, the Chief Risk Officer:
 
 - jobs ran "when the data arrives", not "for this valuation point";
 - the accrual job reported success while it produced nothing;
@@ -489,7 +489,7 @@ Do lot changes one at a time per account, or use optimistic concurrency (detect 
 
 Refused the sale. The lots cover only 50 shares, so a 60-share sale cannot be done. The engine in this chapter raises the error "exceeds holding", which alerts a person.
 
-Think of a forgiving engine that sold 50 and ignored the rest. It would have issued a tax statement for 50 shares on a 60-share sale. It would have passed the problem further on. That first loud error was the cheapest moment to find the S1 bug. It came two months before Venkatesh's check did.
+Think of a forgiving engine that sold 50 and ignored the rest. It would have issued a tax statement for 50 shares on a 60-share sale. It would have passed the problem further on. That first loud error was the cheapest moment to find the S1 bug. It came two months before Pankaj's check did.
 
 </details>
 
@@ -1038,7 +1038,7 @@ A **benchmark** answers "what if you had just bought the market?". The Apex Bala
 
 The fund's return minus the benchmark's return is the **active return**. How much that difference moves around is the **tracking error**: the standard deviation (typical spread) of active returns, annualised.
 
-Eight weeks after the crisis, Ambika Sawant, the quant (maths specialist) and risk analyst, put this in the monthly report:
+Eight weeks after the crisis, Nisha, the quant (maths specialist) and risk analyst, put this in the monthly report:
 
 | Week | Fund | Benchmark | Active |
 |---|---|---|---|
@@ -1059,7 +1059,7 @@ Eight weeks after the crisis, Ambika Sawant, the quant (maths specialist) and ri
 | Annualised active return | 0.0675% × 52 | 3.51% |
 | Information ratio | 3.51% / 1.19% | 2.95 |
 
-Ambika's note under the table mattered more than the table. It said: "Eight weeks is far too short to judge skill; an information ratio near 3 over eight weeks is noise." (The information ratio is active return divided by tracking error.) Tracking error is a **risk** measure.
+Nisha's note under the table mattered more than the table. It said: "Eight weeks is far too short to judge skill; an information ratio near 3 over eight weeks is noise." (The information ratio is active return divided by tracking error.) Tracking error is a **risk** measure.
 
 [Chapter 6](#fin-rebalancing-risk) builds the others: volatility, beta, Sharpe, drawdown and VaR.
 
@@ -1073,7 +1073,7 @@ Ambika's note under the table mattered more than the table. It said: "Eight week
 - **Missing or holiday weeks.** If NIFTY 50 is closed for a holiday week, the mixed benchmark still moves through its US parts. Calculate both series on the same calendar. Otherwise part of the active return is only a holiday effect.
 - **Benchmark changes.** When a fund changes benchmark, join the old and new histories at the change date and say so. Never recalculate the old period with the new index.
 
-> **Mini-challenge:** in another eight weeks, the fund beats the benchmark by exactly +0.10% every week. What are the tracking error and information ratio, and should Ambika be impressed?
+> **Mini-challenge:** in another eight weeks, the fund beats the benchmark by exactly +0.10% every week. What are the tracking error and information ratio, and should Nisha be impressed?
 
 <details><summary>Answer</summary>
 
@@ -1893,7 +1893,7 @@ The code says so, rather than returning a confident wrong number.
 
 These stories show how a fund's numbers can go wrong. Look for the check or habit that failed each time.
 
-> **War story:** *The rate that arrived at 16:00:04.* After the crisis, the FX tolerance was set to zero seconds. The next day the vendor's 16:00 rate arrived stamped 16:00:04, and the run stopped. Padmini approved an override, then another. By Friday overrides were normal, which is worse than no control. **Lesson:** a tolerance is a policy value agreed with the valuation committee. Five minutes, written in the policy, ended the overrides.
+> **War story:** *The rate that arrived at 16:00:04.* After the crisis, the FX tolerance was set to zero seconds. The next day the vendor's 16:00 rate arrived stamped 16:00:04, and the run stopped. Seema approved an override, then another. By Friday overrides were normal, which is worse than no control. **Lesson:** a tolerance is a policy value agreed with the valuation committee. Five minutes, written in the policy, ended the overrides.
 
 > **War story:** *The lot that sold twice.* Before the repeat guard existed, a sister system retried after a database timeout and applied the same partial sale twice. The position was still right, because positions came from trades. But the lots now showed 60 fewer shares, and a gain appeared on two tax statements. The daily lots-vs-positions check found it the next morning. **Lesson:** every money write needs an idempotency key. The database uniqueness rule on `(disposal_id, lot_id)` is the last defence when the application forgets.
 

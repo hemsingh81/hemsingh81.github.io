@@ -65,13 +65,13 @@ This story shows five failures in one demo. Keep them in mind, because the chapt
 
 ### Week 1, Thursday 14:00: the demo
 
-Meeting room two, 13:58. Nilesh's laptop shows a chat box, a blinking cursor and the logo of the possible customer. Across the table sit their finance lead and their legal lead. The finance lead has a printed invoice face down. The legal lead has a copy of the master services agreement (the main contract), full of yellow markers.
+Meeting room two, 13:58. Nikhil's laptop shows a chat box, a blinking cursor and the logo of the possible customer. Across the table sit their finance lead and their legal lead. The finance lead has a printed invoice face down. The legal lead has a copy of the master services agreement (the main contract), full of yellow markers.
 
-Jayashree says quietly, "Twenty minutes. Keep it boring." It will not be boring.
+Sunita says quietly, "Twenty minutes. Keep it boring." It will not be boring.
 
-DocuMind AI is six weeks old. Its offer is simple: upload your contracts, policies, product manuals and support articles, and ask questions in plain English. **Jayashree Mokashi**, the CEO and founder, has set up a demo with the finance and legal leads of a possible customer.
+DocuMind AI is six weeks old. Its offer is simple: upload your contracts, policies, product manuals and support articles, and ask questions in plain English. **Sunita**, the CEO and founder, has set up a demo with the finance and legal leads of a possible customer.
 
-She has asked **Nilesh Bapat**, the AI engineer, to show the prototype (first quick version) that he built in one weekend.
+She has asked **Nikhil**, the AI engineer, to show the prototype (first quick version) that he built in one weekend.
 
 The prototype is small and simple. Almost everyone builds this shape first:
 
@@ -92,9 +92,9 @@ flowchart LR
   Idx --> Top
 ```
 
-*Nilesh's prototype: one loader, fixed chunks of 1,000 characters, one vector index (a store for search by meaning), one prompt. Every box will be replaced over the next ten months. But on day one it was the right thing to build.*
+*Nikhil's prototype: one loader, fixed chunks of 1,000 characters, one vector index (a store for search by meaning), one prompt. Every box will be replaced over the next ten months. But on day one it was the right thing to build.*
 
-It worked very well on the ten documents that Nilesh tested. The demo uses the customer's own sample set: 312 PDFs, with invoices, a master services agreement and many policies.
+It worked very well on the ten documents that Nikhil tested. The demo uses the customer's own sample set: 312 PDFs, with invoices, a master services agreement and many policies.
 
 ### 14:07: "How many line items are on invoice 4471, and what's the total?"
 
@@ -106,7 +106,7 @@ Counting 23 rows was even harder. The table had become one long line of text, an
 
 ### 14:12: the answer in the middle
 
-The legal lead asks: "What's the notice period for terminating the master services agreement for convenience?" (This means: how much warning must you give to end the contract without a special reason?) Nilesh's code gets the top 40 chunks, about 9,000 tokens. It puts them all into the prompt, most similar first.
+The legal lead asks: "What's the notice period for terminating the master services agreement for convenience?" (This means: how much warning must you give to end the contract without a special reason?) Nikhil's code gets the top 40 chunks, about 9,000 tokens. It puts them all into the prompt, most similar first.
 
 The chunk with the answer is the **19th** of 40. It says: "either party may terminate for convenience on ninety (90) days' written notice".
 
@@ -114,11 +114,11 @@ The bot replies: "The agreement doesn't specify a notice period for termination 
 
 ### 14:15: a different answer every time
 
-Jayashree tries to save the moment and asks the same question again. This time the bot says "30 days". The third time, it says "90 days". Nilesh had left the temperature (randomness setting) at **1.0**, the default in the sample code he copied. So every run picks a different path through the probabilities.
+Sunita tries to save the moment and asks the same question again. This time the bot says "30 days". The third time, it says "90 days". Nikhil had left the temperature (randomness setting) at **1.0**, the default in the sample code he copied. So every run picks a different path through the probabilities.
 
 ### 14:20: the missing clause
 
-The legal lead tries another way: "Summarise the termination section of the MSA." (MSA means master services agreement.) Nilesh's prototype has a safety step. If the prompt is too long, it cuts it to fit a token limit.
+The legal lead tries another way: "Summarise the termination section of the MSA." (MSA means master services agreement.) Nikhil's prototype has a safety step. If the prompt is too long, it cuts it to fit a token limit.
 
 It cuts from the end. The termination section of the MSA is near the end, and the cut falls in the middle of a clause. The summary leaves out clause 14.4 (ending the contract when a company cannot pay its debts). Nothing in the answer says that text was cut.
 
@@ -126,13 +126,13 @@ It cuts from the end. The termination section of the MSA is near the end, and th
 
 Last, the customer asks for a longer answer: "Draft a one-page summary of the payment terms across all invoices." The browser shows a loading symbol. Thirty seconds. Forty-five.
 
-At 62 seconds, the whole answer appears at once. At that moment the customer's legal lead says she has another meeting. Nilesh had turned on streaming in the code.
+At 62 seconds, the whole answer appears at once. At that moment the customer's legal lead says she has another meeting. Nikhil had turned on streaming in the code.
 
 But a reverse proxy (a server in front of the app) on the demo VM held the response back. Its idle timeout (longest quiet time) was close to stopping the connection.
 
 ### What the room took away
 
-**Anand Deshmukh**, the CTO, asks you, the new principal AI architect, to explain on Monday what happened, in a way the whole team can act on.
+**Vikram**, the CTO, asks you, the new principal AI architect, to explain on Monday what happened, in a way the whole team can act on.
 
 ```mermaid
 timeline
@@ -151,7 +151,7 @@ timeline
 
 *Each failure comes from one part of how models work: tokenisation, position for attention, cutting text, sampling, and sending the data.*
 
-Your Monday note starts with a sentence that sets the tone for this whole track: **"Nilesh built exactly what the tutorials teach. Every one of these failures comes from how the model works, and every one has a known engineering fix."**
+Your Monday note starts with a sentence that sets the tone for this whole track: **"Nikhil built exactly what the tutorials teach. Every one of these failures comes from how the model works, and every one has a known engineering fix."**
 
 The rest of this chapter is that note, in more detail.
 
@@ -271,7 +271,7 @@ Sums are even harder, for three reasons:
 
 1. **Digits are grouped in different ways.** `48,371.50` and `48371.50` split into different groups. People add by lining up columns, and tokens have no columns.
 2. **Carrying goes the wrong way.** When you add, you start at the right and carry to the left. The model writes from left to right. So it must "know" the carry before it has worked it out. For short sums it has learned patterns by heart. For long sums of many numbers, errors build up.
-3. **Counting needs a clear unit.** Nilesh's PDF loader turned the invoice table into one stream of text. The model had to guess where each line item started, from tokens such as `\n`, spaces and repeated product codes. Two lines with long descriptions that continued onto a second line in the PDF looked like four pieces. Two short lines joined into one.
+3. **Counting needs a clear unit.** Nikhil's PDF loader turned the invoice table into one stream of text. The model had to guess where each line item started, from tokens such as `\n`, spaces and repeated product codes. Two lines with long descriptions that continued onto a second line in the PDF looked like four pieces. Two short lines joined into one.
 
 > **Aha!** A better prompt does not fix the invoice. The fix is to stop using a next-token guesser as a calculator. Read the table as structure (rows and cells) with a layout model, then let code add the rows. Or give the model a calculator tool. The model's job is to explain the answer, not to calculate it. [Chapter 4](#rag-ingestion) covers parsing that keeps the layout. [Chapter 9](#rag-tool-calling) covers tools.
 
@@ -279,7 +279,7 @@ Sums are even harder, for three reasons:
 
 #### A real-life worked example: one clause, six languages
 
-DocuMind supports six languages, and Gitanjali planned the first support index budget using English text. Here is the same 48-word termination clause in three of them. The counts are **illustrative**. Run `show_split` on your own documents for real ones.
+DocuMind supports six languages, and Anjali planned the first support index budget using English text. Here is the same 48-word termination clause in three of them. The counts are **illustrative**. Run `show_split` on your own documents for real ones.
 
 | Version | Words | Tokens (illustrative) | Five such chunks |
 |---|---|---|---|
@@ -301,7 +301,7 @@ Polish has fewer words but more tokens. A budget planned on English chunks is to
 - **Spaces before words, and capitals.** ` Termination` and `Termination` are different tokens. When you check model output for an exact match or a stop sequence, first make case and spaces the same.
 - **A new model version can change the encoding.** Budgets measured with the old tokenizer become wrong. Measure token counts again with every model upgrade.
 
-> **Mini-challenge:** Gitanjali's first loading job guessed each chunk's size as characters divided by 4. Two weeks later, the budget log shows that chunk 5 is dropped on most Polish questions and almost never on English ones. What is happening, and what is the lasting fix?
+> **Mini-challenge:** Anjali's first loading job guessed each chunk's size as characters divided by 4. Two weeks later, the budget log shows that chunk 5 is dropped on most Polish questions and almost never on English ones. What is happening, and what is the lasting fix?
 
 <details><summary>Answer</summary>
 
@@ -348,7 +348,7 @@ Every call has at least three token counters with different prices (check the cu
 
 On GPT-5.6 and later, there can be a charge for a fourth kind, **cache writes** (`cache_write_tokens`). So caching a prompt that you use only once costs money and gives nothing.
 
-#### What Nilesh's 40-chunk prompt cost
+#### What Nikhil's 40-chunk prompt cost
 
 Here are the tokens of the 14:12 question, measured after the demo:
 
@@ -462,7 +462,7 @@ Say the contract analysis deployment returns `logprobs` (check your model first)
 
 1. Convert it: e to the power of -0.46 is about **0.63**. So the model gave `90` about 63% probability, the same as the temperature 1.0 row in [section 7](#rag-llm-internals/h-7-sampling-turning-probabilities-into-text).
 2. Compare it with DocuMind's review limit, say 0.8 (illustrative).
-3. It is below the limit. So the result goes to Mrunal's legal review list, not straight into the report.
+3. It is below the limit. So the result goes to Rekha's legal review list, not straight into the report.
 
 A second contract gives -0.02 for the same token, about 0.98. It passes straight through.
 
@@ -576,7 +576,7 @@ Making the prompt 65% shorter cuts the attention calculation by about 88%. Optim
 - **Almost identical texts share attention.** Five versions of the same clause compete, and the model may mix them into an answer that no version says. Keep only the version that is in force before building the prompt ([Versions and effective dates](#rag-chunking/h-versions-and-effective-dates-the-policy-that-changed-in-june)).
 - **The causal mask has a side effect.** If the question comes last, the model reads the context without knowing the question. Only the answer tokens see both. For very long prompts, some teams also put the question before the context. Measure before you do this.
 
-> **Mini-challenge:** for comparison questions, Sushma asks for the top 10 chunks instead of the top 5. The prompt grows from about 3,600 to about 6,000 tokens. That is two-thirds more tokens. About how many times bigger is the attention grid?
+> **Mini-challenge:** for comparison questions, Divya asks for the top 10 chunks instead of the top 5. The prompt grows from about 3,600 to about 6,000 tokens. That is two-thirds more tokens. About how many times bigger is the attention grid?
 
 <details><summary>Answer</summary>
 
@@ -604,7 +604,7 @@ Teams often forget three things about the window:
 
 1. **It is shared.** A 900,000-token prompt leaves little room for output and reasoning.
 2. **It is a strict check.** Too much input fails with a 400 error. If the output budget runs out, the Responses API can return HTTP 200 (success) with `status: "incomplete"`. Your code must check.
-3. **Your own code may cut first.** This happened to clause 14.4: Nilesh's budget step cut from the end and recorded nothing. The model did nothing wrong.
+3. **Your own code may cut first.** This happened to clause 14.4: Nikhil's budget step cut from the end and recorded nothing. The model did nothing wrong.
 
 #### Prefill and decode: two very different phases
 
@@ -670,7 +670,7 @@ The design rule: **unchanging content first, changing content last.** One change
 
 Here is the 14:20 request, with an illustrative limit of 8,000 tokens in the safety step:
 
-1. The context is about 10,300 tokens. Nilesh's step cuts the joined context text from its end, before adding the question.
+1. The context is about 10,300 tokens. Nikhil's step cuts the joined context text from its end, before adding the question.
 2. It removes 2,300 tokens. Each chunk is about 226 tokens (9,050 ÷ 40), so that is about the last ten chunks, including the end of the termination section.
 3. The model summarises what it got. The answer reads well and looks complete, but clause 14.4 is missing. Nothing is logged.
 
@@ -840,7 +840,7 @@ An example with three possible tokens after "terminate on" and their logits: `90
 
 At 1.0, about one run in three picks something other than `90`. That is the 14:15 failure: the right answer was the favourite, but the draw was very open.
 
-Satish's Friday printout comes from the same table. His agents ask one question three times. The chance that all three answers say `90` is:
+Pankaj's Friday printout comes from the same table. His agents ask one question three times. The chance that all three answers say `90` is:
 
 - 0.63 × 0.63 × 0.63, about **0.25**.
 
@@ -884,7 +884,7 @@ So **temperature 0 does not promise identical output**. Plan for differences: lo
 >
 > <details><summary>Answer</summary>
 >
-> The 94% accuracy from one run hides unstable results: 9 contracts are close to a turning point. Look at those first. Usually the contract wording is unclear, a clause is split across chunks, or it points elsewhere ("as set out in Schedule 3"). Fix search and chunking. Only release when answers agree across runs. For important values, send disagreements to Mrunal's legal review list.
+> The 94% accuracy from one run hides unstable results: 9 contracts are close to a turning point. Look at those first. Usually the contract wording is unclear, a clause is split across chunks, or it points elsewhere ("as set out in Schedule 3"). Fix search and chunking. Only release when answers agree across runs. For important values, send disagreements to Rekha's legal review list.
 > </details>
 
 ### 8. Reasoning models vs chat models
@@ -963,7 +963,7 @@ The answer is the same, but the output costs about fifteen times more. [Chapter 
 - **An empty answer with HTTP 200.** High effort with a small `max_output_tokens` can use the whole budget on thinking. Check `status`, and set the limit for each effort level using the logged `reasoning_tokens`.
 - **Defaults change with the model.** If you move a deployment to a model with a different default effort, cost and delay change in one night. Set the effort on every call.
 
-> **Mini-challenge:** Sushma's contract risk review runs at `high` effort with `max_output_tokens` of 1,200. About 7% of responses come back with `status: "incomplete"` and no text. Name two fixes, and one thing the screen must never do.
+> **Mini-challenge:** Divya's contract risk review runs at `high` effort with `max_output_tokens` of 1,200. About 7% of responses come back with `status: "incomplete"` and no text. Name two fixes, and one thing the screen must never do.
 
 <details><summary>Answer</summary>
 
@@ -1048,7 +1048,7 @@ The usual causes, starting at the browser:
 
 #### A real-life worked example: finding the hop that buffers
 
-After the demo, Pradyumna measures time to first token at three points for the same slow, long answer:
+After the demo, Manoj measures time to first token at three points for the same slow, long answer:
 
 | Measured at | Before the fix | After the fix (illustrative) |
 |---|---|---|
@@ -1099,7 +1099,7 @@ Two rules follow:
 - **Keep deployment names in settings** (general names like `chat-primary` and `chat-fast`), and log the model family and version.
 - **Treat a model upgrade as a release.** Tool support, settings and default effort change between versions, so run your test set first.
 
-**A real example: moving `chat-primary` to a newer model.** When GPT-6.2 arrives, Anand approves moving `chat-primary` from `gpt-5.6-sol` to `gpt-6.2-sol`. The change is one setting. The test run before release finds two breaks, both listed in this chapter's tables:
+**A real example: moving `chat-primary` to a newer model.** When GPT-6.2 arrives, Vikram approves moving `chat-primary` from `gpt-5.6-sol` to `gpt-6.2-sol`. The change is one setting. The test run before release finds two breaks, both listed in this chapter's tables:
 
 1. An old ticket sorting path still sends `tools` on Chat Completions, where `gpt-6.2-*` always fails. Fix: move it to the Responses API.
 2. The FAQ route asks for `reasoning_effort: none`, which `gpt-6.2-sol` refuses. Fix: use `low`, and measure the route's cost and delay again.
@@ -1213,7 +1213,7 @@ Use what you learned in this chapter whenever you design or debug anything that 
 
 > **Watch out!** The most dangerous failures in this table give no sign. Your own code cuts text. A reasoning model uses its whole budget on thinking. A stream ends with an error event. Each one returns HTTP 200. Watch the **content** of responses (status, finish reasons, output length, `cached_tokens`), not only HTTP codes.
 
-> **Mini-challenge:** Satish asks for one promise: "the same question gets the same answer, word for word." Which one gives it: temperature 0, a fixed seed, or structured outputs?
+> **Mini-challenge:** Pankaj asks for one promise: "the same question gets the same answer, word for word." Which one gives it: temperature 0, a fixed seed, or structured outputs?
 
 <details><summary>Answer</summary>
 
@@ -1235,7 +1235,7 @@ These tables help you choose settings and designs. Start with the row closest to
 | One whole document (for example a 120-page MSA) | about 90,000 | High with no cache; much lower with a cache hit | Medium to high | High with no cache, lower when cached | Close work on one document, many questions per session |
 | Many whole documents near the window limit | 500,000+ | Very high | Very high | Very high | Rare offline analysis; see [Chapter 2](#rag-vs-long-context) |
 
-> **Mini-challenge:** Sushma's lawyers want a "deep work" mode: about 30 questions in one session about one 120-page MSA, with references between clauses. Which row of the prompt size table do you start from, and what must be true for it to be affordable?
+> **Mini-challenge:** Divya's lawyers want a "deep work" mode: about 30 questions in one session about one 120-page MSA, with references between clauses. Which row of the prompt size table do you start from, and what must be true for it to be affordable?
 
 <details><summary>Answer</summary>
 
@@ -1792,7 +1792,7 @@ Any rule that reads or changes the whole response body, such as body logging or 
 7. **Streaming depends on the whole path.**
 8. **Facts about models get old.** As of December 2026, GPT-6.x and GPT-5.6 lead. GPT-4o and GPT-4.1 are deprecated. The o-series retired on 2026-11-19.
 
-Next: [Chapter 2](#rag-vs-long-context) uses these ideas on Jayashree's month 1 question: fine-tune on all 50,000 PDFs, or put everything into a 1M-token prompt?
+Next: [Chapter 2](#rag-vs-long-context) uses these ideas on Sunita's month 1 question: fine-tune on all 50,000 PDFs, or put everything into a 1M-token prompt?
 
 ## Next steps
 

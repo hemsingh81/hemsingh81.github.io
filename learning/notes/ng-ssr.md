@@ -32,7 +32,7 @@ This chapter covers:
 - what causes hydration mismatches and how to avoid them;
 - what crawlers need;
 - the three **Core Web Vitals** (LCP, INP and CLS: speed and stability scores), and which Angular features improve each one;
-- how to measure them where it matters: on real phones like Asha's.
+- how to measure them where it matters: on real phones like Radha's.
 
 ## Words you need
 
@@ -70,9 +70,9 @@ Before a big launch, links show no preview and the page is slow on a phone. The 
 
 Every page has the same body: an empty `<qc-root></qc-root>` plus script tags. The consultant writes, "Google can run your JavaScript. But it does so in a second, later pass, and when it chooses. Most link-preview bots and many other crawlers never run JavaScript at all. To them, your shop is empty."
 
-**Monday 14:00.** Chetan Mehta's real user dashboard has a new filter for cheap Android phones on mobile networks. For product pages, **LCP** at the 75th percentile is **5.8 seconds**. LCP (Largest Contentful Paint) is when the biggest thing on screen, usually the product photo, finishes appearing. Google's "good" limit is 2.5 seconds.
+**Monday 14:00.** Suresh's real user dashboard has a new filter for cheap Android phones on mobile networks. For product pages, **LCP** at the 75th percentile is **5.8 seconds**. LCP (Largest Contentful Paint) is when the biggest thing on screen, usually the product photo, finishes appearing. Google's "good" limit is 2.5 seconds.
 
-Asha is Chetan's example shopper: a cheap Android phone and weak data. You borrow a phone like hers and record one product page load:
+Radha is Suresh's example shopper: a cheap Android phone and weak data. You borrow a phone like hers and record one product page load:
 
 ```text
 0.0-0.9 s  HTML arrives: an empty shell
@@ -90,40 +90,40 @@ Asha is Chetan's example shopper: a cheap Android phone and weak data. You borro
 
 Then the page **moves**. No space was kept for the photo. So when it appears, it pushes the price and buttons down 380 pixels. A cookie banner slides in at the top and pushes everything down again. The reviews box loads and pushes things a third time.
 
-**CLS** (Cumulative Layout Shift, a score for how much the page jumps) is **0.27**. "Good" is 0.1 or less. In a support ticket, Asha says she tapped **Add to wishlist** three times by accident. **Add to cart** kept moving away from under her thumb.
+**CLS** (Cumulative Layout Shift, a score for how much the page jumps) is **0.27**. "Good" is 0.1 or less. In a support ticket, Radha says she tapped **Add to wishlist** three times by accident. **Add to cart** kept moving away from under her thumb.
 
-This is that visit from Asha's side of the screen:
+This is that visit from Radha's side of the screen:
 
 ```mermaid
 journey
-  title Asha opens a product page, before the fix
+  title Radha opens a product page, before the fix
   section Loading
-    Taps a product link: 3: Asha
-    Watches a spinner while the JavaScript boots: 1: Asha
-    Sees the photo at last, 5.8 seconds in: 2: Asha
+    Taps a product link: 3: Radha
+    Watches a spinner while the JavaScript boots: 1: Radha
+    Sees the photo at last, 5.8 seconds in: 2: Radha
   section Shopping
-    Price and buttons drop 380 pixels: 1: Asha
-    Cookie banner pushes everything down again: 1: Asha
-    Taps Add to wishlist instead of Add to cart: 1: Asha
+    Price and buttons drop 380 pixels: 1: Radha
+    Cookie banner pushes everything down again: 1: Radha
+    Taps Add to wishlist instead of Add to cart: 1: Radha
 ```
 
-**Tuesday 16:00.** Yash Saxena runs `ng add @angular/ssr` on a branch. Product titles appear in the HTML at last. Then:
+**Tuesday 16:00.** Rohan runs `ng add @angular/ssr` on a branch. Product titles appear in the HTML at last. Then:
 - **The server crashes:** `ReferenceError: localStorage is not defined`. The "recently viewed" service reads `localStorage` in its constructor, and Node (the server) has no `localStorage`.
 - **After he fixes that, the browser console fills with NG0500 errors** (hydration mismatches) on product pages.
 - One seller's description HTML puts a `<div>` inside the `<p>` that shows it.
-- The "order in the next 2 hours for same-day dispatch" banner chooses its `@if` branch from `new Date().getHours()`. The server uses UTC time, and Asha's phone does not.
+- The "order in the next 2 hours for same-day dispatch" banner chooses its `@if` branch from `new Date().getHours()`. The server uses UTC time, and Radha's phone does not.
 - An outside company's review box rewrites its own DOM as soon as it loads.
 
-**Wednesday 11:00.** Naina Oberoi, the CTO (technology head), asks her usual question. "What does it cost? We are adding servers to what used to be plain files." Hema Wadhwa, the CFO (finance head), adds hers. "And the EU launch campaign is paying for links that preview as a blank card."
+**Wednesday 11:00.** Meera, the CTO (technology head), asks her usual question. "What does it cost? We are adding servers to what used to be plain files." Seema, the CFO (finance head), adds hers. "And the EU launch campaign is paying for links that preview as a blank card."
 
-Riya Malhotra draws three boxes on the whiteboard:
+Pooja draws three boxes on the whiteboard:
 1. **What HTML do we send for each route?**
 2. **How does the browser take over that HTML without throwing it away?**
-3. **How do we know it is fast for Asha, not just for us on office Wi-Fi?**
+3. **How do we know it is fast for Radha, not just for us on office Wi-Fi?**
 
-"Six weeks," says Naina.
+"Six weeks," says Meera.
 
-Riya says, "That is enough, if we don't try to render the cart on the server."
+Pooja says, "That is enough, if we don't try to render the cart on the server."
 
 ## How it works in plain English
 
@@ -138,7 +138,7 @@ This section explains the ways to serve a page, then hydration, then speed measu
 
 Think of the four ways to render as four ways a restaurant can feed you:
 
-- **Client-side rendering (CSR) is a meal kit.** You get a box of ingredients (JavaScript) and a recipe, and you cook at home. The box arrives at once, because it is small and the same for everyone. But you eat late, mainly on a weak stove like Asha's phone. A food critic looking through the window sees a closed box.
+- **Client-side rendering (CSR) is a meal kit.** You get a box of ingredients (JavaScript) and a recipe, and you cook at home. The box arrives at once, because it is small and the same for everyone. But you eat late, mainly on a weak stove like Radha's phone. A food critic looking through the window sees a closed box.
 - **Server-side rendering (SSR) is cooked to order.** The kitchen cooks your dish when you arrive and serves it ready. You eat sooner, and the critic sees real food. But the kitchen works for every guest, which costs servers. A slow kitchen also means a slow first plate (TTFB, time to first byte).
 - **Static site generation (SSG, which Angular calls prerendering) is a ready sandwich in the fridge.** It was made this morning, at build time. You get it at once, and it costs almost nothing for each guest. It is only as fresh as when it was made.
 - **Hybrid is a real restaurant that does all three.** The bread is made in advance (prerender). Main dishes are cooked to order (SSR). The flaming dessert is finished at your table (CSR), because it is personal and must happen in front of you.
@@ -152,7 +152,7 @@ Think of the four ways to render as four ways a restaurant can feed you:
 
 The example is not perfect. A restaurant cannot give the same plate to a thousand guests. But a CDN can give the same ready-made or saved HTML to thousands of shoppers for almost nothing. That is why "cooked to order" plus a short edge cache (a copy near users) is so cheap for product pages.
 
-> **Boundary check:** the render choice changes **when the first pixels appear**. It does not change how much JavaScript the page needs to become interactive. An SSR page with a 2 MB bundle still makes Asha wait before she can tap. Incremental hydration and budgets fix that.
+> **Boundary check:** the render choice changes **when the first pixels appear**. It does not change how much JavaScript the page needs to become interactive. An SSR page with a 2 MB bundle still makes Radha wait before she can tap. Incremental hydration and budgets fix that.
 
 ### CSR, SSR, prerender and hybrid compared
 
@@ -174,7 +174,7 @@ The example is not perfect. A restaurant cannot give the same plate to a thousan
 
 ```mermaid
 flowchart LR
-  subgraph CSR["CSR: Asha's phone does everything"]
+  subgraph CSR["CSR: Radha's phone does everything"]
     C1["Empty HTML"] --> C2["Download JS"]
     C2 --> C3["Boot app"]
     C3 --> C4["Fetch product"]
@@ -207,7 +207,7 @@ This is the life of one product page request with Angular SSR, step by step:
 
 ```mermaid
 sequenceDiagram
-  participant B as Asha's browser
+  participant B as Radha's browser
   participant F as Azure Front Door
   participant N as Node server with Angular
   participant A as Product API via BFF
@@ -230,7 +230,7 @@ Notice three details:
 
 **A worked example**, with example timings from the after-launch numbers below.
 
-- On a Front Door cache **hit**, Asha's request never reaches the Node server. TTFB is about 0.2 s.
+- On a Front Door cache **hit**, Radha's request never reaches the Node server. TTFB is about 0.2 s.
 - On a **miss**, Front Door passes it to the origin (the main server). The server calls the product API and renders. TTFB is about 0.5 s.
 
 Both ways, the HTML already has the image tag. So the photo starts downloading long before the JavaScript has started.
@@ -267,7 +267,7 @@ The CLI adds a few files. The names below are what recent versions create. Check
 
 **Edge cases and exceptions:**
 
-- **Libraries that touch `window` when imported** crash the server, just like Yash's `localStorage` read. Load them later inside `afterNextRender`, or behind `@defer`.
+- **Libraries that touch `window` when imported** crash the server, just like Rohan's `localStorage` read. Load them later inside `afterNextRender`, or behind `@defer`.
 - **`ng serve` is not production.** It renders on the server. But build and run the real `server` output at least once in CI (the build pipeline), with production settings, before you trust it.
 
 ### The server entry: Angular inside Express
@@ -318,7 +318,7 @@ flowchart TB
 
 > **Aha!** Prerendering gives up freshness to get speed. QuickCart's category pages are rebuilt every night and show "from" prices. Live prices and stock load in the browser. Product pages, where an old price would be a real problem, are server-rendered and saved at Front Door for just 60 seconds. Choose the mode by how often a page's content changes, and how wrong it can afford to be.
 
-> **Watch out!** Never let a shared cache save HTML that has personal data. A server page says "Hi Manoj, 3 items in your cart". If the CDN saves it, the next visitor is greeted as Manoj. Keep personal content in `RenderMode.Client` routes, or in browser-only areas (see below). Send `Cache-Control: private` for anything rendered with the shopper's cookies.
+> **Watch out!** Never let a shared cache save HTML that has personal data. A server page says "Hi Raju, 3 items in your cart". If the CDN saves it, the next visitor is greeted as Raju. Keep personal content in `RenderMode.Client` routes, or in browser-only areas (see below). Send `Cache-Control: private` for anything rendered with the shopper's cookies.
 
 > **Boundary check:** prerendering time grows with **pages × build time**. About 140 categories take moments. But 11,400 product pages, each calling the API at build time, would make every release wait for the product list. That is one reason products use `RenderMode.Server`.
 
@@ -350,14 +350,14 @@ You turn it on with `provideClientHydration()` in your app config. New SSR proje
 
 Hydration has one rule: **the DOM in the browser must have exactly the structure the server rendered**. If Angular expects an element and finds something else, it throws a hydration error. **NG0500** is the one you will see most. The other NG05xx errors are in the error reference on angular.dev.
 
-Yash's branch hit every common cause:
+Rohan's branch hit every common cause:
 
 | Cause | QuickCart example | Fix |
 |---|---|---|
 | **Changing the DOM directly** | An outside review box moves and rewrites its own nodes | Do DOM work in `afterNextRender`, inside a box Angular does not manage, or replace the box ([Chapter 3](#ng-directives-pipes)) |
 | **Wrong HTML nesting** | Seller HTML with a `<div>` placed into a `<p>`. The browser's parser "fixes" it, so the DOM no longer matches what Angular rendered | Put rich content into a `<div>`. Also watch for `<a>` inside `<a>`, and tables without `<tbody>` |
 | **Browser-only APIs** | `localStorage` read during rendering: a crash on the server, or a different branch in the browser | Read it in `afterNextRender` and show a placeholder until then |
-| **Time, random and locale differences** | `getHours()` picks a different `@if` branch in UTC than on Asha's phone | Render the same structure on both sides. Work it out from a fixed input (see below) |
+| **Time, random and locale differences** | `getHours()` picks a different `@if` branch in UTC than on Radha's phone | Render the same structure on both sides. Work it out from a fixed input (see below) |
 | **Something between server and browser changes the HTML** | A CDN feature that shrinks HTML and removes comments | Turn that feature off. Angular's notes live in the HTML |
 
 > **Aha!** The same-day banner was not really a hydration bug. It was a business bug that hydration happened to catch. The dispatch cut-off is 14:00 **in the warehouse's time zone**, not on the shopper's phone. Work it out with `Intl.DateTimeFormat` in the warehouse's time zone. This gives the same answer on the server and in the browser, and the answer is also *correct*. Hydration errors often tell you that two machines disagree about the truth.
@@ -399,7 +399,7 @@ It only works on component elements. Treat every `ngSkipHydration` as a ticket w
 
 **In plain English:** show everything at once. But wake up each part only when a shopper actually uses it.
 
-Normal hydration wakes up the **whole page** as soon as the JavaScript arrives. So it downloads and runs the code for every component, including the reviews at the bottom that most shoppers never scroll to. On Asha's phone that is hundreds of milliseconds of main-thread work. Taps during that time feel slow (INP).
+Normal hydration wakes up the **whole page** as soon as the JavaScript arrives. So it downloads and runs the code for every component, including the reviews at the bottom that most shoppers never scroll to. On Radha's phone that is hundreds of milliseconds of main-thread work. Taps during that time feel slow (INP).
 
 **Incremental hydration** uses `@defer` blocks with **hydrate triggers** (rules for when to wake up). The server renders the block's real content, so crawlers and shoppers see everything. In the browser, the block stays **dehydrated**: you can see it, but it is not interactive yet. Its JavaScript is not even downloaded until the trigger fires.
 
@@ -435,7 +435,7 @@ flowchart TB
 
 **A worked example** (chunk sizes are illustrative). On a product page, the main bundle hydrates the photo gallery and the buy box. The reviews chunk (a separate code file), say 40 kB, and the suggestions chunk, say 30 kB, are not even requested on load.
 
-Most of Asha's visits never scroll to the reviews, so most visits never pay for them. The visits that do need them pay at the moment of the tap.
+Most of Radha's visits never scroll to the reviews, so most visits never pay for them. The visits that do need them pay at the moment of the tap.
 
 > **Boundary check:** incremental hydration only applies to content that was **server-rendered inside a `@defer` block** with a hydrate trigger. It does not shrink code outside `@defer`. It does not help browser-rendered routes such as the cart.
 
@@ -444,7 +444,7 @@ Most of Asha's visits never scroll to the reviews, so most visits never pay for 
 - **Nested blocks (one inside another) hydrate from the outside in.** When a trigger fires inside a nested block, its parent blocks hydrate first. Deep nesting turns one tap into several downloads.
 - **`hydrate never` means never interactive.** A spec table is fine. A "show more" button inside one will never work.
 
-> **Mini-challenge:** Yash suggests putting the buy box behind `@defer (hydrate on interaction)` to make the main bundle even smaller. Is this a good idea?
+> **Mini-challenge:** Rohan suggests putting the buy box behind `@defer (hydrate on interaction)` to make the main bundle even smaller. Is this a good idea?
 
 <details><summary>Answer</summary>
 
@@ -456,7 +456,7 @@ No. Add to cart is the most important tap. It would now pay for a download plus 
 
 **In plain English:** taps made before the page is ready are recorded and played again when it is ready, so none are lost.
 
-Every SSR page has a risky moment: you can see the HTML, but the JavaScript is not ready. Asha taps **Add to cart**. Without help, the tap lands on dead HTML and does nothing, so she taps again, harder.
+Every SSR page has a risky moment: you can see the HTML, but the JavaScript is not ready. Radha taps **Add to cart**. Without help, the tap lands on dead HTML and does nothing, so she taps again, harder.
 
 **Event replay** fixes this. A tiny script inside the HTML records events such as clicks on server-rendered elements. When that part of the page hydrates, Angular **plays them again** in order. With incremental hydration, a tap inside a dehydrated block also *starts* that block's hydration. Then it is played again on the live component.
 
@@ -466,7 +466,7 @@ This shows both cases: an early tap on the buy box, and a tap inside a dehydrate
 
 ```mermaid
 sequenceDiagram
-  participant A as Asha
+  participant A as Radha
   participant H as Server HTML
   participant R as Event replay script
   participant NG as Angular
@@ -487,7 +487,7 @@ sequenceDiagram
 
 **Edge cases and exceptions:**
 
-- **Impatient double taps.** Asha taps twice before hydration. Both taps are played again, and two items go into the cart. The cart's `add` must treat that as wanted, or guard against it, just like two fast taps after hydration ([Chapter 10](#ng-state)).
+- **Impatient double taps.** Radha taps twice before hydration. Both taps are played again, and two items go into the cart. The cart's `add` must treat that as wanted, or guard against it, just like two fast taps after hydration ([Chapter 10](#ng-state)).
 
 ### The HTTP transfer cache: don't fetch twice
 
@@ -584,7 +584,7 @@ INP replaced First Input Delay (FID) as a Core Web Vital in March 2024. CLS adds
 
 **In plain English:** a slow main image is slow for one of four reasons, and each needs a different fix. Measure which one before you change anything.
 
-**The everyday analogy:** a pizza delivery. There is the phone call (TTFB), the wait before the driver leaves (load delay), the ride (load duration) and the walk up the stairs (render delay). A faster scooter does not help if the pizza waited on the counter for twenty minutes. Asha's photo waited "on the counter" for 3.4 s.
+**The everyday analogy:** a pizza delivery. There is the phone call (TTFB), the wait before the driver leaves (load delay), the ride (load duration) and the walk up the stairs (render delay). A faster scooter does not help if the pizza waited on the counter for twenty minutes. Radha's photo waited "on the counter" for 3.4 s.
 
 web.dev splits LCP into four parts. Fix the biggest one first:
 
@@ -595,9 +595,9 @@ flowchart LR
   L --> R["Element render delay<br/>until it is painted"]
 ```
 
-This is what each part was on Asha's phone before the fix, and what improved it:
+This is what each part was on Radha's phone before the fix, and what improved it:
 
-| LCP part | Asha before | What moves it in Angular |
+| LCP part | Radha before | What moves it in Angular |
 |---|---|---|
 | **TTFB** | 0.9 s | Prerender where you can. Save SSR HTML at Front Door. Keep server rendering fast (fewer API calls, made at the same time). |
 | **Load delay** | 3.4 s: the image tag did not exist until JS started and the API answered | **SSR or prerender** puts the image tag in the HTML. `NgOptimizedImage` `priority` adds a preload hint and high fetch priority. |
@@ -613,7 +613,7 @@ This is what each part was on Asha's phone before the fix, and what improved it:
 
 **In plain English:** never let something arrive and push what is already on screen out of the way.
 
-**The everyday analogy:** a bus where the seats slide forward each time someone gets on. You aim for a seat and sit on a stranger. Asha aimed for Add to cart and hit Add to wishlist.
+**The everyday analogy:** a bus where the seats slide forward each time someone gets on. You aim for a seat and sit on a stranger. Radha aimed for Add to cart and hit Add to wishlist.
 
 Layout shift happens when something appears or grows and pushes other content around. All the fixes mean "keep the space first":
 - **Images always have sizes**: `width` and `height`, or `fill` inside a box with a CSS `aspect-ratio`. `NgOptimizedImage` will not render without them.
@@ -738,7 +738,7 @@ Not everything needs server rendering *and* hydration. For content further down 
 | **What** | One test load on a set device and network | Real visits from real devices and networks |
 | **Tools** | Lighthouse, the DevTools Performance panel, WebPageTest | CrUX (the Chrome UX Report: real Chrome users, 28-day rolling, p75), your own RUM using the `web-vitals` library |
 | **Good for** | Finding bugs, before and after comparisons, CI checks | The truth. It is what Google uses for Core Web Vitals |
-| **Blind spots** | Your laptop is not Asha's phone. INP needs real actions (Lighthouse reports Total Blocking Time as a stand-in) | Slow to react (CrUX covers 28 days). Needs enough traffic. Hard to find causes without extra data. |
+| **Blind spots** | Your laptop is not Radha's phone. INP needs real actions (Lighthouse reports Total Blocking Time as a stand-in) | Slow to react (CrUX covers 28 days). Needs enough traffic. Hard to find causes without extra data. |
 
 PageSpeed Insights shows both: CrUX real user data at the top, and a Lighthouse test run below.
 
@@ -774,9 +774,9 @@ Your own RUM (real user monitoring), cut from the release date, answers sooner. 
 
 </details>
 
-### Asha's before and after
+### Radha's before and after
 
-Six weeks later, Asha's phone shows a different shop. The numbers are illustrative but normal. They come from p75 real user data for cheap Android phones on mobile networks:
+Six weeks later, Radha's phone shows a different shop. The numbers are illustrative but normal. They come from p75 real user data for cheap Android phones on mobile networks:
 
 | Product page | Before | After | What did it |
 |---|---|---|---|
@@ -857,7 +857,7 @@ Angular's incremental hydration belongs to the "islands" family (only small part
 |---|---|---|
 | `<img src>` with no size | `NgOptimizedImage` with `ngSrc`, dimensions or `fill`, `priority` and a loader | No CLS, the right size per device, preloaded LCP |
 | `document.title = ...` in the browser only | `Title` and `Meta` during SSR | Bots read the HTML; they don't wait for your JavaScript |
-| A Lighthouse score on a slide | RUM with `web-vitals`, split by route and device | It is what Google ranks on, and what Asha feels |
+| A Lighthouse score on a slide | RUM with `web-vitals`, split by route and device | It is what Google ranks on, and what Radha feels |
 | "It feels fast on my machine" | Budgets in CI, alerts on real user p75 | Slowdowns fail the build or alert the team |
 
 > **How to choose:** Start from each route's visitors and how fresh it must be.
@@ -1466,7 +1466,7 @@ export class ProductGallery {
 
 Budgets measure files before compression. That is why the 650 kB `initial` limit matches about 210 kB sent over the network. Hidden source maps let the bundle study tool and your error tracker link code back to source files, without showing the maps to every visitor.
 
-Manav's pipeline ([Chapter 16](#ng-azure-deploy)) uploads them privately and does not release them.
+Manoj's pipeline ([Chapter 16](#ng-azure-deploy)) uploads them privately and does not release them.
 
 ### Real-user Core Web Vitals
 
@@ -1568,7 +1568,7 @@ export class WebVitalsReporter {
 
 > **Try this yourself:** In a canary build, change `'web-vitals'` to `'web-vitals/attribution'`. The attribution build tells you *which* element was the LCP and *which* action was slow. Check the library's README for the attribution fields in your version. Send only element selectors, never page text.
 
-> **Mini-challenge:** while tidying `server.ts`, Yash moves the `express.static` line below the Angular handler "so pages are served first". What happens at the next release?
+> **Mini-challenge:** while tidying `server.ts`, Rohan moves the `express.static` line below the Angular handler "so pages are served first". What happens at the next release?
 
 <details><summary>Answer</summary>
 
@@ -1598,9 +1598,9 @@ This incident shows how a tool that shrinks HTML can break hydration.
 
 > **Production war story: the CDN that ate the comments.** This is a well-known public pattern. A team turns on their CDN's "auto-minify HTML" (shrink HTML) feature to save a few kilobytes. Overnight, hydration fails on every page, with errors that do not happen on their own machines. The shrinking tool removed HTML comments, and Angular uses comment nodes as markers for views and containers in server-rendered HTML. The Angular hydration guide warns about exactly this. QuickCart's rule came from reading that page: anything that rewrites HTML between `server.ts` and the browser must leave comments alone.
 
-> **Production war story: "Hi Manoj" for everyone.** This was in the second week of the SSR release. For a short time, the server rendered the header's mini-cart on product pages, using the shopper's session cookie. Front Door saved product pages for 60 seconds. The team rolled the change back after about four minutes. Until then, every newly saved page greeted later visitors by name. It used the name of the person whose visit had filled the cache.
+> **Production war story: "Hi Raju" for everyone.** This was in the second week of the SSR release. For a short time, the server rendered the header's mini-cart on product pages, using the shopper's session cookie. Front Door saved product pages for 60 seconds. The team rolled the change back after about four minutes. Until then, every newly saved page greeted later visitors by name. It used the name of the person whose visit had filled the cache.
 >
-> Harish was one of a few hundred shoppers who saw "Hi Manoj · 3 items" in the header of a saved headphones page. No order data leaked, because the cart API checked the session itself. But Pallavi Shah and the security team still wrote a full incident report.
+> Sonu was one of a few hundred shoppers who saw "Hi Raju · 3 items" in the header of a saved headphones page. No order data leaked, because the cart API checked the session itself. But Anjali and the security team still wrote a full incident report.
 >
 > The fix had three parts:
 >
@@ -1612,17 +1612,17 @@ This is how one cookie became everyone's header:
 
 ```mermaid
 sequenceDiagram
-  participant M as Manoj
+  participant M as Raju
   participant FD as Azure Front Door
   participant N as SSR server
-  participant H as Harish
+  participant H as Sonu
   M->>FD: GET the headphones page with his session cookie
   FD->>N: cache miss, cookie forwarded
-  N-->>FD: HTML with Hi Manoj and 3 items in the header
+  N-->>FD: HTML with Hi Raju and 3 items in the header
   FD->>FD: cache it for 60 seconds
   FD-->>M: his own page
   H->>FD: GET the same headphones page
-  FD-->>H: cached HTML that greets him as Manoj
+  FD-->>H: cached HTML that greets him as Raju
   Note over FD,H: repeated for about four minutes, for a few hundred shoppers
 ```
 
@@ -1666,11 +1666,11 @@ Lighthouse is one test run on one device setup. Core Web Vitals come from real u
 
 ## Check your understanding
 
-1. Why does Riya refuse to render the cart on the server?
+1. Why does Pooja refuse to render the cart on the server?
 
 <details><summary>Answer</summary>
 
-It is personal and has nothing for search engines. Rendering it on the server adds cost and the risk of personal data in saved HTML, which is exactly how "Hi Manoj" happened.
+It is personal and has nothing for search engines. Rendering it on the server adds cost and the risk of personal data in saved HTML, which is exactly how "Hi Raju" happened.
 
 </details>
 
@@ -1723,7 +1723,7 @@ The server only waits for work it knows about. Report the SDK's work with `Pendi
 - **Search needs HTML.** Set `Title`, `Meta`, Open Graph tags, canonical URLs, escaped JSON-LD, real 404s and a sitemap during SSR.
 - **Core Web Vitals**: LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1, all at the 75th percentile of real visits.
 - **`NgOptimizedImage`, critical CSS, budgets, bundle analysis and `@defer`** are the main Angular tools for LCP and CLS.
-- **Test data finds bugs; real user data is the truth.** Measure on phones like Asha's, with `web-vitals`, by route and device.
+- **Test data finds bugs; real user data is the truth.** Measure on phones like Radha's, with `web-vitals`, by route and device.
 
 ## Next steps
 

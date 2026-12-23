@@ -29,7 +29,7 @@
           ${d.g("slv", 484, 292, `<g fill="#e0a044"><circle r="4"/><circle cx="11" cy="9" r="3"/><circle cx="-6" cy="14" r="3"/><circle cx="14" cy="-5" r="2.5"/></g>`, { c: "h" })}
           ${d.sign("miss", 320, 72, "2% of refunds: never done", { fill: "#22303c", ink: "#ffd54a", size: 22 })}`),
         lines: [
-          { say: "Tanay has an interview today. He has an empty box, and looks a little guilty.", do: (s) => s.cam(420, 260, 1.3) },
+          { say: "Rohan has an interview today. He has an empty box, and looks a little guilty.", do: (s) => s.cam(420, 260, 1.3) },
           { by: "madhavi", say: "A food site gives money back for cancelled orders. For two percent, it fails every time. What should the system do?", cap: "A food site gives money back for cancelled orders. For 2%, it fails every time. What should the system do?", gap: 0.8, do: (s) => { s.cam(300, 200, 1.15); s.show("miss"); } },
           { by: "tanay", say: "Try again tomorrow? That's my plan for the samosas too.", gap: 0.8, do: (s) => { s.hide("miss"); s.cam(440, 250, 1.5); s.show("slv"); } },
         ] },
@@ -37,7 +37,7 @@
           ${d.g("try", 202, 112, `<rect x="-66" y="-40" width="132" height="78" rx="6" fill="#fff1a8" stroke="#c8912f" stroke-width="3"/>${d.text(0, -10, "Try number …", { size: 17, w: 800 })}<g stroke="#5a3a10" stroke-width="3.5" fill="none" stroke-linecap="round"><path d="M-14 8v4M14 8v4M-14 20q14 12 28 0"/></g>`, { c: "h" })}
           ${d.g("wait", 202, 262, `<rect x="-160" y="-54" width="320" height="108" rx="10" fill="#d8c3a0"/>${win(-100)}${win(0)}${win(100)}`, { c: "h" })}`,
         lines: [
-          { say: "At the food site, Chitralekha finds a list of old orders. All of them say: still undoing.", do: (s) => s.cam(300, 170, 1.1) },
+          { say: "At the food site, Kiran finds a list of old orders. All of them say: still undoing.", do: (s) => s.cam(300, 170, 1.1) },
           { by: "chitralekha", say: "This one is still trying. It's very polite, and it never gives up.", gap: 0.8, do: (s) => { s.cam(310, 195, 1.08); s.show("try"); } },
           { say: "Nobody gets an alarm. And the customers are still waiting for their money.", gap: 0.6, do: (s) => { s.cam(); s.show("wait"); } },
         ] },
@@ -89,7 +89,7 @@
         lines: [
           { by: "tanay", say: "First I ask: can this error go away, or is it final?", gap: 0.5, do: (s) => s.show("l1") },
           { by: "tanay", say: "Then I offer another way, and at the end there's a person.", gap: 0.6, do: (s) => s.show("l2") },
-          { say: "Tanay's sister got twelve new samosas. He only ate one of them.", gap: 0.8, do: (s) => { s.show("l3", "one"); s.move("one", -20, -150); } },
+          { say: "Rohan's sister got twelve new samosas. He only ate one of them.", gap: 0.8, do: (s) => { s.show("l3", "one"); s.move("one", -20, -150); } },
           { say: "That's the story in three minutes. The full answer is on the page.", do: (s) => s.cam() },
         ] },
     ] };

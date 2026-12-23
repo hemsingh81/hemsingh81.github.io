@@ -57,28 +57,28 @@ This busy Black Friday night shows several problems, some obvious and some well 
 QuickCart now runs a planned mix of brokers ([Chapter 7](#messaging-choosing)):
 
 - **Azure Service Bus Premium** for commands and business events: payments, shipping, notifications, and, since [Chapter 10](#messaging-schemas), most of NorthStar's warehouse traffic.
-- **Kafka that they run themselves on AKS**, looked after by Meghna's team, for the high-volume streams: clickstream, inventory changes, the recommendations feed. [Chapter 7](#messaging-choosing) moved new streams to Event Hubs. These older ones will move after Black Friday.
+- **Kafka that they run themselves on AKS**, looked after by Nisha's team, for the high-volume streams: clickstream, inventory changes, the recommendations feed. [Chapter 7](#messaging-choosing) moved new streams to Event Hubs. These older ones will move after Black Friday.
 - **One last RabbitMQ cluster** at NorthStar. It carries customs messages until their migration finishes in January.
 
 A normal Tuesday has about 8,000 events a second. The forecast for tonight is **100,000**.
 
-Chetan is incident commander (the person in charge during an incident). Meghna watches the streams. Pallavi watches payments. You watch everything else.
+Suresh is incident commander (the person in charge during an incident). Nisha watches the streams. Anjali watches payments. You watch everything else.
 
-**Thursday 23:58.** Chetan says to the room, "Two minutes. We scaled up the messaging units (Service Bus capacity blocks) this afternoon. Kafka has 2× spare partitions. Consumers are on KEDA (adds consumers when queues grow). Anyone nervous?" Silence.
+**Thursday 23:58.** Suresh says to the room, "Two minutes. We scaled up the messaging units (Service Bus capacity blocks) this afternoon. Kafka has 2× spare partitions. Consumers are on KEDA (adds consumers when queues grow). Anyone nervous?" Silence.
 
 Everyone is nervous. Someone has taped a printed sign to the main screen: *If it's red, say it out loud.*
 
 **00:00.** The sale opens. The order rate graph goes almost straight up.
 
-**00:41. The first scare.** Meghna says, "Inventory lag is at 2.1 million." Somebody swears. Meghna holds up a hand. "Wait. It's **falling**. Time to drain is four minutes."
+**00:41. The first scare.** Nisha says, "Inventory lag is at 2.1 million." Somebody swears. Nisha holds up a hand. "Wait. It's **falling**. Time to drain is four minutes."
 
 Two screens away, the payments subscription has only 6,000 messages waiting, and nobody is looking at it. You are, because its time-to-drain line is going **up**: 9 minutes, 11 minutes, 14 minutes. The payment worker's KEDA scaler has reached its `maxReplicaCount` (maximum copies).
 
-Someone set it months ago from the number of PayGate connections. Pallavi calls PayGate's account team, and they raise QuickCart's connection limit. Chetan raises the maximum. By 01:20 the line goes down.
+Someone set it months ago from the number of PayGate connections. Anjali calls PayGate's account team, and they raise QuickCart's connection limit. Suresh raises the maximum. By 01:20 the line goes down.
 
 > **Aha!** 2.1 million messages that are falling is **fine**. 6,000 messages that are rising is an **incident**. That is the first lesson of this chapter.
 
-**02:13. The second problem comes from outside.** A customer-support lead writes in the incident channel: *"Customer says her order from three weeks ago never shipped. Ishita, QC-20417... wait, no, that's an old one. This is QC-61904. Is this related?"*
+**02:13. The second problem comes from outside.** A customer-support lead writes in the incident channel: *"Customer says her order from three weeks ago never shipped. Geeta, QC-20417... wait, no, that's an old one. This is QC-61904. Is this related?"*
 
 It is not related to tonight. It is worse. You open the `shipping-label-requests` subscription, created during the NorthStar migration.
 
@@ -86,7 +86,7 @@ It is not related to tonight. It is worse. You open the `shipping-label-requests
 
 It was added by hand for each one, and nobody added it to the new ones.
 
-**03:02. The third.** Meghna goes pale. "Broker 4's disk is at 88%. At this rate it's full in **under ten hours**."
+**03:02. The third.** Nisha goes pale. "Broker 4's disk is at 88%. At this rate it's full in **under ten hours**."
 
 After the recommendations replay in [Chapter 5](#messaging-kafka), she raised retention on `recommendations.events` from 3 days to 14 "just for the replay". Nobody changed it back. Tonight that topic gets 10× normal traffic.
 
@@ -96,20 +96,20 @@ The log cleaner starts to delete old files, and by 03:40 the disk is at 61%.
 
 **04:30. The fourth.** Azure Service Health posts a warning: network problems in QuickCart's primary region. Payment sends start to time out.
 
-Pallavi asks, "Do we fail over?" The payments namespace uses **Geo-Disaster Recovery** with an alias (one fixed address that can point to another region). Chetan decides at 04:52 and runs the failover. Sends work again in about a minute.
+Anjali asks, "Do we fail over?" The payments namespace uses **Geo-Disaster Recovery** with an alias (one fixed address that can point to another region). Suresh decides at 04:52 and runs the failover. Sends work again in about a minute.
 
-At 05:30, Pallavi's reconciliation job (a job that checks records match) reports **2,950 payment commands that the old primary accepted but never processed**. They did not fail. They **disappeared**.
+At 05:30, Anjali's reconciliation job (a job that checks records match) reports **2,950 payment commands that the old primary accepted but never processed**. They did not fail. They **disappeared**.
 
 Geo-DR copies **metadata** (queues, topics, subscriptions, rules) but **not the messages inside them**. This is written in the documentation. Nobody in the room had read that line.
 
-[Chapter 3](#messaging-outbox) saves them. Every one of those commands was first written to an **outbox table**. Pallavi sends the unprocessed rows again from the outbox. Idempotent consumers ignore the few that had in fact been processed. Every order is charged exactly once.
+[Chapter 3](#messaging-outbox) saves them. Every one of those commands was first written to an **outbox table**. Anjali sends the unprocessed rows again from the outbox. Idempotent consumers ignore the few that had in fact been processed. Every order is charged exactly once.
 
-**07:00.** Black Friday is still running. The war room is quieter. Naina arrives with pastries and a question:
+**07:00.** Black Friday is still running. The war room is quieter. Meera arrives with pastries and a question:
 
-> **Naina:** "How many of tonight's problems did an alert find first?"
-> **Chetan:** "One. The payments lag, and only because you were looking at the right graph."
-> **You:** "A customer found the DLQ. Meghna's habit of checking found the disk. A reconciliation job found the failover loss."
-> **Naina:** "We got lucky four times. I want us to never need luck."
+> **Meera:** "How many of tonight's problems did an alert find first?"
+> **Suresh:** "One. The payments lag, and only because you were looking at the right graph."
+> **You:** "A customer found the DLQ. Nisha's habit of checking found the disk. A reconciliation job found the failover loss."
+> **Meera:** "We got lucky four times. I want us to never need luck."
 
 The night in one picture:
 
@@ -149,7 +149,7 @@ The example has one limit. A plane's gauges are designed with the plane, and eve
 |---|---|---|
 | Payments falling behind | You, looking at the right graph | A time-to-drain alert |
 | 12,000 stuck shipments | A customer, three weeks late | A DLQ-above-zero alert on every queue and subscription |
-| Broker 4's disk | Meghna's habit | A days-until-full alert |
+| Broker 4's disk | Nisha's habit | A days-until-full alert |
 | 2,950 lost commands | A reconciliation job, afterwards | A known, written RPO and a drill |
 
 > **Boundary check:** good gauges help you **notice** faster. They do not fix anything. A team with perfect dashboards and no runbooks still makes it up at 3 AM. Instruments, checklists and practice are three separate investments, and you need all three.
@@ -190,7 +190,7 @@ The smaller number was the emergency. Depth alone would have paged for inventory
 - **A drain rate of zero.** Time to drain is then infinite. Put a limit on the graph (the monitor below uses one day) and alert on "not moving" separately. An infinite value breaks most charts and some alert rules.
 - **Scheduled messages.** A queue full of retries planned for later looks like a backlog, but they are not due yet. Watch `ScheduledMessages` separately from `ActiveMessages`.
 
-> **Mini-challenge:** at 01:25, payments has 9,000 messages waiting. 900 arrive a second, and 1,200 a second are processed after Chetan raised the KEDA maximum. What is the time to drain, and should anyone be paged?
+> **Mini-challenge:** at 01:25, payments has 9,000 messages waiting. 900 arrive a second, and 1,200 a second are processed after Suresh raised the KEDA maximum. What is the time to drain, and should anyone be paged?
 >
 > <details><summary>Answer</summary>
 >
@@ -314,7 +314,7 @@ You do not need a spreadsheet to avoid the worst surprises. QuickCart's quick Bl
 
 - Broker 4's share tonight: about 10 MB/s, or about 36 GB an hour, from this topic alone.
 - With 14-day retention, nothing old is deleted yet, so all of these gigabytes stay.
-- 12% of 4 TB free is about 480 GB. Add the growth of other topics and you get Meghna's "under ten hours".
+- 12% of 4 TB free is about 480 GB. Add the growth of other topics and you get Nisha's "under ten hours".
 
 With 3-day retention, old files are deleted as fast as new ones arrive, and disk use stays level. Retention is a capacity setting, not only a data setting.
 
@@ -430,7 +430,7 @@ sequenceDiagram
   Note over P1,P2: Geo-DR failover moves the alias to the secondary
   OB->>P2: New sends recover in about a minute
   Note over P1: 2,950 accepted commands stranded, Geo-DR copied no messages
-  OB->>P2: Pallavi re-publishes the unprocessed rows
+  OB->>P2: Anjali re-publishes the unprocessed rows
   P2->>CO: Delivered, including a few already processed
   Note over CO: Idempotency skips those, every order charged once
 ```
@@ -658,7 +658,7 @@ customMetrics
 
 **Edge cases and exceptions:**
 
-- **The disk query after a retention cut.** `deriv` (rate of change) over six hours sees use falling after Meghna's 03:40 fix. It reports months of space left, then swings back as traffic grows. Alert on it with a `for` duration (must be true for some time), and compare with the raw graph.
+- **The disk query after a retention cut.** `deriv` (rate of change) over six hours sees use falling after Nisha's 03:40 fix. It reports months of space left, then swings back as traffic grows. Alert on it with a `for` duration (must be true for some time), and compare with the raw graph.
 - **Empty results that mean "not turned on".** A KQL query that returns nothing may mean "no problem" or "diagnostic settings were never turned on". Keep one query that always returns rows (for example a count of any operational log) to prove the data is arriving.
 
 ## The Azure and C# implementation
@@ -1213,11 +1213,11 @@ flowchart TB
 5. **Never delete `.log` files by hand.** The broker keeps them open and tracks them, so you will damage the partition.
 6. Long term: tiered storage, a capacity review every three months using real growth rates, and the days-until-full alert.
 
-> **Mini-challenge:** run 03:02 through this playbook. Which step would Meghna reach first? What is the one thing the playbook adds to what she did from memory?
+> **Mini-challenge:** run 03:02 through this playbook. Which step would Nisha reach first? What is the one thing the playbook adds to what she did from memory?
 >
 > <details><summary>Answer</summary>
 >
-> Step 2, "which topic grew?", leads straight to the 14-day retention on `recommendations.events`, and step 3 is her fix. The playbook adds step 1: days until full, not percent. "88%" sounds like there are hours to work. "Under ten hours" tells you it is a page. The playbook also lets someone who is not Meghna do the fix.
+> Step 2, "which topic grew?", leads straight to the 14-day retention on `recommendations.events`, and step 3 is her fix. The playbook adds step 1: days until full, not percent. "88%" sounds like there are hours to work. "Under ten hours" tells you it is a page. The playbook also lets someone who is not Nisha do the fix.
 >
 > </details>
 
@@ -1458,7 +1458,7 @@ The most expensive incidents (K3, K10, R1, R7, A4) were not mistakes in daily ru
 
 > **Production war story: the failover that lost 2,950 commands.** The payments namespaces moved from Geo-DR to **Geo-Replication**. The bigger lesson went into the design: separate namespaces per region, each region owns its customers' orders, and the outbox is the source of truth. The drill every three months now records "messages waiting at failover" on a dashboard. It is no longer a surprise in a reconciliation.
 
-> **Production war story: the replay retention.** Meghna now keeps a "temporary changes" list in the team chat, with an end date for each item. Longer retention, raised watermarks, extra messaging units: if it is temporary, it has a date. A bot reminds the owner the day before.
+> **Production war story: the replay retention.** Nisha now keeps a "temporary changes" list in the team chat, with an end date for each item. Longer retention, raised watermarks, extra messaging units: if it is temporary, it has a date. A bot reminds the owner the day before.
 
 ### The postmortem template
 
@@ -1587,17 +1587,17 @@ This closing part looks back at how the QuickCart story turned out.
 
 On the next Black Friday, the war room has two screens and much less coffee.
 
-At 00:38 the payments time-to-drain alert fires. It goes straight to Pallavi's team, with a runbook link. KEDA is already at its maximum. The runbook says to check PayGate's limits, which were raised in advance this year. It is solved in nine minutes, and Chetan does not need to organise anything.
+At 00:38 the payments time-to-drain alert fires. It goes straight to Anjali's team, with a runbook link. KEDA is already at its maximum. The runbook says to check PayGate's limits, which were raised in advance this year. It is solved in nine minutes, and Suresh does not need to organise anything.
 
 At 02:50 a DLQ alert fires on a brand-new subscription that did not exist last week. The `*` dimension caught it. Twelve messages, one bug, fixed by 03:30.
 
 At 04:00, the number from the last failover drill is on the wall dashboard: **"In-flight at failover: 0. Geo-Replication lag: 1.8 s."** Nobody needs to look at it tonight.
 
-Naina walks in at 07:00 with pastries again.
+Meera walks in at 07:00 with pastries again.
 
-> **Naina:** "How many times did we get lucky?"
-> **Chetan:** "Zero. Everything that went wrong, an alert told us first."
-> **Naina:** "Good. That's the whole point."
+> **Meera:** "How many times did we get lucky?"
+> **Suresh:** "Zero. Everything that went wrong, an alert told us first."
+> **Meera:** "Good. That's the whole point."
 
 That is the end of QuickCart's journey, from a lunchtime crash in [Chapter 1](#messaging-why) to a boring Black Friday. You have seen every idea in this section fail in production and get fixed. The last step is to show you can explain it under pressure.
 

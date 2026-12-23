@@ -56,11 +56,11 @@ This section shows a database rejecting requests on a busy morning. The choice o
 
 It is the first Monday of the spring trade season. Hardware stores refill paint, garden tools and wood before the weekend rush. NexusCommerce has more orders than ever: about 31,000 a day, with a peak of about 30 a second between 9 and 10 a.m.
 
-Since the end of year 1, orders have been stored in **Cosmos DB**. Darshan Rane's Orders team took the service out of the modular monolith and chose **`/buyerId`** as the partition key. It was a good choice for everything they knew then.
+Since the end of year 1, orders have been stored in **Cosmos DB**. Amit's Orders team took the service out of the modular monolith and chose **`/buyerId`** as the partition key. It was a good choice for everything they knew then.
 
 Checkout, order history and credit holds all start from a buyer. So each of those reads touched exactly one partition.
 
-At **08:52**, Charu Bedi's phone rings.
+At **08:52**, Kiran's phone rings.
 
 ```text
 ALERT  orders-db  Sev 2
@@ -70,13 +70,13 @@ Normalized RU consumption: 100% (46 of 46 partition key ranges)
 
 A **429** is Cosmos DB saying "you have used your budget". Cosmos DB charges every operation in **request units (RU)**. A container has a budget in **RU per second**. If you go over it, requests are rejected. The SDK tries them again, so things still work, but slowly.
 
-By **08:58**, checkout p99 latency (99 of 100 requests are faster) has gone from 320 ms to 4.1 seconds. Trisha is the buying manager at the national hardware chain, NexusCommerce's biggest buyer. She is sending the weekly restock for 212 stores.
+By **08:58**, checkout p99 latency (99 of 100 requests are faster) has gone from 320 ms to 4.1 seconds. Mary is the buying manager at the national hardware chain, NexusCommerce's biggest buyer. She is sending the weekly restock for 212 stores.
 
 Her submit button spins, times out and says "Something went wrong". She tries twice more. The idempotency keys (from year 1) make repeats safe, so she is charged only once.
 
 > 🔗 **Deep dive:** This is explained in detail in [Services · Ch 5 · Idempotency, retries and sagas — How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works).
 
-Charu opens the partition chart. Every bar is at 100%, not just one.
+Kiran opens the partition chart. Every bar is at 100%, not just one.
 
 "That is not one hot partition," she says on the incident call. "Every partition is on fire at the same time."
 
@@ -91,29 +91,29 @@ ORDER BY o.placedAt DESC
 
 It costs **1,840 RU** per run. It runs **47 times a second**.
 
-"Who ships that query?" asks Darshan.
+"Who ships that query?" asks Amit.
 
 The answer arrives at 09:04. Friday's release added an **Incoming orders** board to the supplier portal. It refreshes every 30 seconds.
 
 This morning, 1,400 suppliers opened it at the same time. 1,400 boards that refresh every 30 seconds make about 47 queries a second. At 1,840 RU each, that is about **86,000 RU/s**. The container's autoscale maximum is 60,000.
 
-Nakul Sood, the data engineer, says it simply:
+Rahul, the data engineer, says it simply:
 
 "The container is partitioned by buyer. That query has no buyer in it. So Cosmos DB has to ask all 46 physical partitions, every time, for every supplier."
 
-"So we split it by supplier instead?" Darshan asks.
+"So we split it by supplier instead?" Amit asks.
 
-"Then Trisha's order history has to ask every partition instead. And one order has lines from several suppliers. Which supplier's partition does it go in?"
+"Then Mary's order history has to ask every partition instead. And one order has lines from several suppliers. Which supplier's partition does it go in?"
 
-At **09:20**, Charu uses the kill switch. A feature flag changes the board's refresh from every 30 seconds to every 5 minutes. RU use falls to 55%. Checkout is healthy again by 09:31.
+At **09:20**, Kiran uses the kill switch. A feature flag changes the board's refresh from every 30 seconds to every 5 minutes. RU use falls to 55%. Checkout is healthy again by 09:31.
 
-At **10:40**, Prerna calls support. She runs a small paint supplier, and a buyer is waiting for her to confirm a colour-match order. "My incoming orders board is five minutes behind. I run my whole morning from that screen."
+At **10:40**, Geeta calls support. She runs a small paint supplier, and a buyer is waiting for her to confirm a colour-match order. "My incoming orders board is five minutes behind. I run my whole morning from that screen."
 
 ### Monday, 10:05: the photocopier
 
 The second problem starts while the first is not yet over.
 
-At 10:05, Lavanya Kamath's team sends the "Spring colour range" offer to 6,000 retailers. Each email shows 40 product images. Each image URL points at the **Catalogue service**: `GET /catalogue/images/{sku}?w=320`.
+At 10:05, Divya's team sends the "Spring colour range" offer to 6,000 retailers. Each email shows 40 product images. Each image URL points at the **Catalogue service**: `GET /catalogue/images/{sku}?w=320`.
 
 That endpoint reads the original photo from Blob Storage, **resizes it on every request**, and sends it back through ASP.NET Core. In 20 minutes it gets 180,000 requests.
 
@@ -121,28 +121,28 @@ Catalogue grows to its limit of 30 replicas (copies) and they run at 90% CPU. Ca
 
 Also, the monthly **price-list PDFs** (8 MB each, stored as `varbinary(max)` columns in Azure SQL) are downloaded 600 times in an hour. Each download keeps a SQL connection open while the data moves slowly to a slow 4G phone.
 
-Charu, looking at the dashboards, says: "We are running the most expensive photocopier in the company."
+Kiran, looking at the dashboards, says: "We are running the most expensive photocopier in the company."
 
 ### Monday, 14:00: the review
 
-Himani Ranade, the CFO, starts the afternoon review with one number. "The Cosmos DB cost on this month's bill is 3.1 times last month's. What did we buy?"
+Seema, the CFO, starts the afternoon review with one number. "The Cosmos DB cost on this month's bill is 3.1 times last month's. What did we buy?"
 
-"Mostly," says Nakul, "we bought the same answer 47 times a second."
+"Mostly," says Rahul, "we bought the same answer 47 times a second."
 
-Then he adds something nobody wanted to hear. While looking at the partition numbers, he found **a second problem that grows more slowly**. Trisha's chain places about 18% of all orders.
+Then he adds something nobody wanted to hear. While looking at the partition numbers, he found **a second problem that grows more slowly**. Mary's chain places about 18% of all orders.
 
 All of them are in one **logical partition** (all items with the same key value: `buyerId = the chain's ID`). It is at 14 GB. At the time of writing, one Cosmos DB logical partition can hold at most 20 GB.
 
 When it is full, writes for NexusCommerce's biggest customer start to fail.
 
-Vaibhav Kulshreshtha, the CTO, asks his usual question. "No new platform. What is the smallest set of changes that fixes this properly?"
+Vikram, the CTO, asks his usual question. "No new platform. What is the smallest set of changes that fixes this properly?"
 
 You go to the whiteboard.
 
 ```mermaid
 flowchart LR
   SP["Supplier portal<br/>Incoming orders board<br/>every 30 s"] --> API["Orders API<br/>Container Apps"]
-  BUY["Buyer checkout<br/>Trisha's restock"] --> API
+  BUY["Buyer checkout<br/>Mary's restock"] --> API
   API -->|"query without buyerId"| FAN["Cross-partition fan-out"]
   API -->|"write with buyerId"| HOT["One logical partition<br/>for the biggest buyer"]
   FAN --> P1["Physical partition 1"]
@@ -159,7 +159,7 @@ flowchart LR
 | Symptom | Root cause | Pattern |
 |---|---|---|
 | Supplier board asks all 46 partitions | The shard key serves buyers. Suppliers have no cheap path | **Index Table** |
-| Trisha's chain is close to the logical partition limit | The key is too coarse for one very large buyer | **Sharding**, done on purpose (hierarchical key) |
+| Mary's chain is close to the logical partition limit | The key is too coarse for one very large buyer | **Sharding**, done on purpose (hierarchical key) |
 | App servers resize and send images and PDFs | Fixed files pass through live code | **Static Content Hosting** |
 
 "Three patterns," you say. "None of them is new. What is new is that we choose the trade-offs on purpose this time."
@@ -225,12 +225,12 @@ Teams see the shard key as a speed setting. It is much more than that. Without s
 | Boundary | What the shard key decides | NexusCommerce consequence |
 |---|---|---|
 | **Transaction** | What you can change all at once. In Cosmos DB, a transactional batch works only inside **one logical partition** | An order and its outbox record can be written together. An order and the supplier's stock record cannot |
-| **Query** | Which questions need only one shard | "Trisha's orders" is cheap. "Prerna's orders" asks all shards |
+| **Query** | Which questions need only one shard | "Mary's orders" is cheap. "Geeta's orders" asks all shards |
 | **Uniqueness** | Where you can force values to be unique. Cosmos DB unique keys work **inside one logical partition**, not across the container | In a container split by buyer, a unique key on `orderNumber` does not stop two buyers getting the same number |
-| **Scale unit** | How far one key can grow before it hits a limit per partition | Trisha's chain is close to the storage limit of a logical partition |
+| **Scale unit** | How far one key can grow before it hits a limit per partition | Mary's chain is close to the storage limit of a logical partition |
 | **Blast radius** (how far damage spreads) | What one busy or broken key takes down with it | One large buyer's promotion slows everyone who shares its physical partition |
 
-The best shard keys match an **aggregate**: the group of objects that must change together under one set of rules. Darshan's `Order` aggregate belongs to one buyer, so `buyerId` matches the transaction boundary. That is why the key was right, and still is.
+The best shard keys match an **aggregate**: the group of objects that must change together under one set of rules. Amit's `Order` aggregate belongs to one buyer, so `buyerId` matches the transaction boundary. That is why the key was right, and still is.
 
 > 🔗 **Deep dive:** Aggregates and consistency boundaries are covered in this track in [Chapter 2](#dp-modular-monolith-ddd). Think of the shard key as "the aggregate boundary, written into the storage layer".
 
@@ -275,11 +275,11 @@ In Cosmos DB there are two very different kinds of resharding (changing how data
 | **Physical** | How logical partitions are packed onto physical partitions (real servers) | Cosmos DB, automatically, as data and speed needs grow | Nothing, except the RU/s you pay for |
 | **Logical** | The partition key itself | You. You cannot change the partition key of a container | A new container, a copy, a switch and a way to go back |
 
-NexusCommerce needs a **logical** reshard: from `/buyerId` to a **hierarchical partition key** (a key with levels) of `/buyerId` then `/orderMonth`. With it, Trisha's chain is no longer one logical partition. It is one logical partition **per month**, and the months can spread across many physical partitions.
+NexusCommerce needs a **logical** reshard: from `/buyerId` to a **hierarchical partition key** (a key with levels) of `/buyerId` then `/orderMonth`. With it, Mary's chain is no longer one logical partition. It is one logical partition **per month**, and the months can spread across many physical partitions.
 
 A query for "the chain's orders this month" still touches one partition. A query for "the chain's orders this year" touches only the partitions that hold that buyer's data.
 
-Nakul's migration plan uses the change feed, not double writes:
+Rahul's migration plan uses the change feed, not double writes:
 
 1. Create `orders-v2` with the hierarchical key.
 2. Start a change feed processor **from the beginning** of `orders`. In its default mode, the change feed holds the latest version of every item. So "from the beginning" means a full copy, followed by live changes.
@@ -305,11 +305,11 @@ A fan-out query in Cosmos DB is not free, and it is not slow in a simple way.
 
 #### Hot partitions: the whale problem
 
-Hashing spreads **keys** evenly. It cannot split **one heavy key**. Trisha's chain is 18% of orders but has one key. So it lands on one physical partition and shares that partition's speed limit with everyone else there.
+Hashing spreads **keys** evenly. It cannot split **one heavy key**. Mary's chain is 18% of orders but has one key. So it lands on one physical partition and shares that partition's speed limit with everyone else there.
 
 Your choices, in the order NexusCommerce prefers:
 
-1. **Add a second key level** (hierarchical key). The large buyer's data spreads over partitions, and its common queries still go to few of them. Nakul chose this fix.
+1. **Add a second key level** (hierarchical key). The large buyer's data spreads over partitions, and its common queries still go to few of them. Rahul chose this fix.
 2. **A lookup exception** that puts the large buyer in its own container (or, in year 4, its own deployment stamp. See [Chapter 11](#dp-geode-stamps)).
 3. **Salting** (adding a bucket number to the key). Use it only for counters with many writes.
 
@@ -600,7 +600,7 @@ CDBPartitionKeyRUConsumption
 | top 10 by TotalRU desc
 ```
 
-Alert on the **share** of RU used by the top key, not only on the container total. A key that takes more than, say, 15% of a container's RU is becoming a whale. Also alert on **storage per logical partition**. Nakul's 14 GB finding should have been an alert at 10 GB, months earlier.
+Alert on the **share** of RU used by the top key, not only on the container total. A key that takes more than, say, 15% of a container's RU is becoming a whale. Also alert on **storage per logical partition**. Rahul's 14 GB finding should have been an alert at 10 GB, months earlier.
 
 > 🔗 **Deep dive:** To learn how to read the Normalized RU Consumption chart per partition key range, see [System Design · Ch 4 — Azure Cosmos DB: logical and physical partitions](#sd-replication-sharding/h-azure-cosmos-db-logical-and-physical-partitions). For general incident queries in KQL, see [Services · Ch 4 — Step 7: KQL queries for the war room](#services-observability/h-step-7-kql-queries-for-the-war-room).
 
@@ -640,9 +640,9 @@ Microsoft's Index Table pattern describes three shapes. Choosing between them is
 | **Fully denormalised** | A full copy of every order, for each supplier | One query, everything is there | Every order copied 2 to 3 times, all fields | Wasteful, and shows other suppliers' lines |
 | **Partially denormalised (covering)** | Exactly what the board shows, plus the pointer back | One query for the board. One read by key to open an order | Medium | **The choice** |
 
-There is one detail that is easy to miss. One order has lines from **several suppliers**. The covering entry for Prerna holds **only Prerna's lines and Prerna's totals**.
+There is one detail that is easy to miss. One order has lines from **several suppliers**. The covering entry for Geeta holds **only Geeta's lines and Geeta's totals**.
 
-So the index entry is not only for speed. It is also a **privacy boundary**. Prerna must never see what the hardware chain pays the wood supplier on the same order.
+So the index entry is not only for speed. It is also a **privacy boundary**. Geeta must never see what the hardware chain pays the wood supplier on the same order.
 
 > **Aha!** An index entry is a **projection** (a selected view), not a copy. What goes in it is a product decision (what does the board show?), a security decision (who may see which fields?) and a speed decision.
 
@@ -659,10 +659,10 @@ So the index entry is not only for speed. It is also a **privacy boundary**. Pre
 
 *Read path:*
 
-1. The supplier portal asks for "Prerna's open orders".
+1. The supplier portal asks for "Geeta's open orders".
 2. The query router sees a `supplierId` and no `buyerId`. It sends the query to `ordersBySupplier`, which is split by supplier. It touches one part of the key and costs a few RU.
 3. The board is drawn straight from the covering entries.
-4. When Prerna opens or confirms an order, the app uses the pointer to do a **read by key on the source**, then acts on that.
+4. When Geeta opens or confirms an order, the app uses the pointer to do a **read by key on the source**, then acts on that.
 
 ```mermaid
 sequenceDiagram
@@ -679,8 +679,8 @@ sequenceDiagram
     CF->>Fn: batch of changes for this buyer and month
     Fn->>Idx: upsert 3 entries, one per supplier, if newer
     Note over Src,Idx: typically a second or two of lag
-    Portal->>Idx: open orders for Prerna, single partition prefix
-    Idx-->>Portal: covering entries, only Prerna's lines
+    Portal->>Idx: open orders for Geeta, single partition prefix
+    Idx-->>Portal: covering entries, only Geeta's lines
     Portal->>Src: point read by buyerId, orderMonth, orderId
     Src-->>Portal: the authoritative order and its ETag
 ```
@@ -699,7 +699,7 @@ NexusCommerce never fully deletes orders. It sets `status = Cancelled`. The main
 
 Cosmos DB also has an "all versions and deletes" change feed mode. Check its current status and limits on Microsoft Learn before you depend on it.
 
-**3. Lines that move.** Suppose Trisha edits an order and removes all of the wood supplier's lines. Then the wood supplier's entry must disappear.
+**3. Lines that move.** Suppose Mary edits an order and removes all of the wood supplier's lines. Then the wood supplier's entry must disappear.
 
 The maintainer sees only the **new** version of the order. So it cannot know what changed unless the order **carries its own history**. That is why `OrderDocument` has `SupplierHistory`: every supplier that has ever been on the order.
 
@@ -711,7 +711,7 @@ The maintainer marks as removed those that are not on it any more.
 
 When it catches up, switch the router and delete the old one. You need this every time the entry shape changes, so practise it until it is boring.
 
-**5. Lag is a feature, so show it.** Measure `now − source _ts` for every entry written, alert on the p95, and **show it to users**. "Updated 3 seconds ago" on Prerna's board turns lag from a bug report into a normal fact.
+**5. Lag is a feature, so show it.** Measure `now − source _ts` for every entry written, alert on the p95, and **show it to users**. "Updated 3 seconds ago" on Geeta's board turns lag from a bug report into a normal fact.
 
 > 🔗 **Deep dive:** What does "a few seconds behind" mean? How do session tokens give read-your-writes? See [System Design · Ch 7 — Eventual consistency](#sd-consistency/h-eventual-consistency) and [Causal and session consistency](#sd-consistency/h-causal-and-session-consistency). This chapter needs only the rule: read from the index, act on the source.
 
@@ -721,10 +721,10 @@ Before you build an index, ask whether a **hierarchical partition key** already 
 
 | Question | Nested in the shard key? | Hierarchical key `/buyerId`, `/orderMonth` answers it? |
 |---|---|---|
-| "Trisha's orders this month" | Yes: full key | Yes, one partition |
-| "Trisha's orders this year" | Yes: first part of the key | Yes, only the partitions that hold that first part |
-| "Orders for supplier Prerna" | **No**: each buyer uses many suppliers, and each supplier has many buyers | **No**. Supplier is not in the key at all |
-| "Store 47's orders within Trisha's chain" | Yes, if store were level 2 | Only if you design the key as `/buyerId`, `/storeId` |
+| "Mary's orders this month" | Yes: full key | Yes, one partition |
+| "Mary's orders this year" | Yes: first part of the key | Yes, only the partitions that hold that first part |
+| "Orders for supplier Geeta" | **No**: each buyer uses many suppliers, and each supplier has many buyers | **No**. Supplier is not in the key at all |
+| "Store 47's orders within Mary's chain" | Yes, if store were level 2 | Only if you design the key as `/buyerId`, `/storeId` |
 
 Buyers and suppliers are **separate dimensions**. No order of key levels can put both first. This is the clearest sign that you need an index table (or a read model), not a better key.
 
@@ -813,11 +813,11 @@ You would have built one hot partition on purpose, to avoid asking 46 quiet ones
 | Extra storage | none | about 1.5 KB × 2.3 entries × 31,000 orders/day ≈ **107 MB/day** |
 | Freshness | live | about 1 to 2 seconds behind |
 
-That is about **1,040 RU/s instead of 86,500**: about one eightieth of the throughput. Himani gets her answer: "We stopped paying for the same answer 47 times a second. Now we pay a small, steady amount every time an order is written."
+That is about **1,040 RU/s instead of 86,500**: about one eightieth of the throughput. Seema gets her answer: "We stopped paying for the same answer 47 times a second. Now we pay a small, steady amount every time an order is written."
 
 > **Boundary check:** An index table is the right tool when **one** field (not the shard key) is queried **often**, and readers can accept **seconds** of lag. If any of those three words changes (many fields, rarely, instantly), use a different tool.
 
-> **Mini-challenge:** Prerna clicks **Confirm** on an order. For the next 1.5 seconds her board still shows "Placed", so she clicks again. What stops a double confirm, and what should the screen do?
+> **Mini-challenge:** Geeta clicks **Confirm** on an order. For the next 1.5 seconds her board still shows "Placed", so she clicks again. What stops a double confirm, and what should the screen do?
 
 <details><summary>Answer</summary>
 
@@ -1118,7 +1118,7 @@ foreach (SupplierOrderEntry expected in SupplierOrderEntry.ProjectFrom(order))
 }
 ```
 
-A drift count of zero most nights, with a rare one, is healthy. A drift count that grows means a bug in the maintainer, and you found it before Prerna did.
+A drift count of zero most nights, with a rare one, is healthy. A drift count that grows means a bug in the maintainer, and you found it before Geeta did.
 
 ```mermaid
 flowchart LR
@@ -1132,7 +1132,7 @@ flowchart LR
   FN -.->|"lag metric"| AI["Application Insights"]
   REC["Nightly reconciler<br/>Azure Functions timer"] -.->|"sample, compare, repair"| IDX
   REC -.->|"budgeted read"| SRC
-  AI -.->|"lag p95 alert"| ONCALL["Charu's on-call rota"]
+  AI -.->|"lag p95 alert"| ONCALL["Kiran's on-call rota"]
 ```
 
 **The exact Azure parts:**
@@ -1185,7 +1185,7 @@ That is exactly what happened on Monday at 10:05. The Catalogue service, the par
 
 *Serve path (millions of times):*
 
-1. The Catalogue API returns product JSON with image URLs on the CDN host name, for example `https://cdn.nexuscommerce.example/media/products/sup-prerna/PNT-0042/PNT-0042.a7f3c29e41d0.r2.w640.webp`.
+1. The Catalogue API returns product JSON with image URLs on the CDN host name, for example `https://cdn.nexuscommerce.example/media/products/sup-geeta/PNT-0042/PNT-0042.a7f3c29e41d0.r2.w640.webp`.
 2. The browser asks the nearest **Front Door** edge for that URL.
 3. If the edge has it (a hit), it answers in milliseconds. If not (a miss), Front Door gets it from Blob Storage over **Private Link**, keeps a copy as long as `Cache-Control` allows, and answers.
 4. Your app servers never see any image data.
@@ -1229,7 +1229,7 @@ It returns a short-lived `302` redirect to the current versioned URL. The alias 
 
 #### Public is easy; private is a different pattern
 
-Contract price lists are **for one buyer each**. Trisha's chain must never download what a rival chain pays. So they cannot use a public, cached address. Instead:
+Contract price lists are **for one buyer each**. Mary's chain must never download what a rival chain pays. So they cannot use a public, cached address. Instead:
 
 1. The buyer's app asks the Pricing API for "my contract price list".
 2. The API checks who is asking. Then it creates a **user delegation SAS**: read-only, for one file, valid for a few minutes.
@@ -1584,7 +1584,7 @@ app.MapGet("/pricelists/public/{supplierId}/latest.pdf",
 
 ```mermaid
 flowchart LR
-  SUP["Prerna uploads<br/>a new photo"] -->|"valet key, direct"| IN["Blob Storage<br/>incoming, private"]
+  SUP["Geeta uploads<br/>a new photo"] -->|"valet key, direct"| IN["Blob Storage<br/>incoming, private"]
   IN --> EG["Event Grid<br/>BlobCreated"]
   EG --> SCAN["Defender for Storage<br/>malware scan verdict"]
   SCAN --> FN["Azure Functions<br/>renditions and hash"]
@@ -1630,7 +1630,7 @@ The three patterns in this chapter are not separate fixes. They are one design d
 - **Index Table and Materialized View.** An index table answers "**which** records match this key?" with a small, covering entry. A materialized view (the read side of CQRS, [Chapter 4](#dp-cqrs-event-sourcing)) answers "**what** does this screen need?", often joining several sources. The supplier board started as an index. If it grows to show shipments and invoices too, turn it into a read model.
 - **Change feed and outbox.** The same change feed that updates the index also sends `OrderPlaced` to Service Bus. One feed has several readers, each with its own lease prefix.
 - **Sagas update the source, and the index follows.** When the checkout saga ([Chapter 3](#dp-saga)) moves an order from `Placed` to `Confirmed`, it writes only to `orders-v2`. The index catches up by itself, which keeps the saga simple.
-- **Lookup sharding grows into deployment stamps.** Today `buyerPlacement` says "which container". In year 4 it says "which stamp", and Trisha's chain gets its own stamp ([Chapter 11](#dp-geode-stamps)).
+- **Lookup sharding grows into deployment stamps.** Today `buyerPlacement` says "which container". In year 4 it says "which stamp", and Mary's chain gets its own stamp ([Chapter 11](#dp-geode-stamps)).
 - **Static hosting passes private files to the valet key.** Public files go through Front Door. Files for one buyer go through a SAS ([Chapter 10](#dp-claim-check-async)). The edge in front of both is also where gateway routing starts ([Chapter 7](#dp-gateway-bff)).
 - **Throttling meets resilience.** The SDK retries 429 errors from Cosmos DB. [Chapter 9](#dp-resilience) shows what stops a storm of retries when RU runs short.
 
@@ -1650,19 +1650,19 @@ flowchart TB
   MAP -.->|"year 4"| STAMP["Deployment stamps<br/>Chapter 11"]
 ```
 
-And here is Prerna's Monday morning, before and after:
+And here is Geeta's Monday morning, before and after:
 
 ```mermaid
 journey
-  title Prerna's Monday morning, before and after
+  title Geeta's Monday morning, before and after
   section Before
-    Opens the incoming orders board: 2: Prerna
-    Waits five minutes for a refresh: 1: Prerna
-    Buyer waits on a colour-match confirmation: 1: Prerna, Trisha
+    Opens the incoming orders board: 2: Geeta
+    Waits five minutes for a refresh: 1: Geeta
+    Buyer waits on a colour-match confirmation: 1: Geeta, Mary
   section After
-    Board shows new orders within seconds: 5: Prerna
-    Confirms the order against the source of truth: 5: Prerna
-    Promotion images load instantly for buyers: 4: Prerna, Trisha
+    Board shows new orders within seconds: 5: Geeta
+    Confirms the order against the source of truth: 5: Geeta
+    Promotion images load instantly for buyers: 4: Geeta, Mary
 ```
 
 The rollout took most of spring and summer in year 2:

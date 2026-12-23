@@ -82,23 +82,23 @@ Two men carry a camel up the stairs.
 
 It's made of wood, it's painted red and gold, and it's two metres long. It fits up the stairs. It doesn't fit through the office door.
 
-"It has to come in," says Devdutt Saxena, producer of Kathputli Studio, from somewhere behind the camel. "The tail is broken, and the bicycle man downstairs has glue."
+"It has to come in," says Robert, producer of Kathputli Studio, from somewhere behind the camel. "The tail is broken, and the bicycle man downstairs has glue."
 
-A *kathputli* is a string puppet from Rajasthan. The camel is stuck, half in and half out. Behind it stand Devdutt, Tukaram with the morning tea, and a boy who only wanted to ask about a bicycle.
+A *kathputli* is a string puppet from Rajasthan. The camel is stuck, half in and half out. Behind it stand Robert, Suresh with the morning tea, and a boy who only wanted to ask about a bicycle.
 
-"Then let's talk through the camel," says Gargi, and takes the carpenter's pencil from behind her ear. "What's the trouble?"
+"Then let's talk through the camel," says Sunita, and takes the carpenter's pencil from behind her ear. "What's the trouble?"
 
 "Nine hundred films," says the voice. "By Friday, six in the evening."
 
 A school TV channel has bought them: 900 puppet stories of two minutes each, in 11 languages. Every film must be converted to the channel's format, get subtitles in each language, and be rendered. **Rendering** means drawing the final pictures, here with the subtitles in them.
 
-"We have a web app," says Devdutt. "You choose a film and you press *Make film*. Then it thinks for four minutes. Then it says *Error*. So my people press again."
+"We have a web app," says Robert. "You choose a film and you press *Make film*. Then it thinks for four minutes. Then it says *Error*. So my people press again."
 
-"Do the films get made?" asks Maitreyi.
+"Do the films get made?" asks Shweta.
 
 "Sometimes twice."
 
-Dhananjay has already drawn a small price tag next to the word *Error*. He measures one film on a test machine, step by step.
+Manoj has already drawn a small price tag next to the word *Error*. He measures one film on a test machine, step by step.
 
 | Step for one short film | Machine time |
 |---|---|
@@ -111,9 +111,9 @@ Dhananjay has already drawn a small price tag next to the word *Error*. He measu
 | Time until Friday 18:00, if we start tonight at 22:00 | 92 hours |
 | Machines needed | 840 ÷ 92 = 9.1, so **10** |
 
-"Four minutes," says Gargi. "And the work takes 56. The app isn't slow, Devdutt. It's *polite*. It's trying to do an hour of work while somebody stands at the counter."
+"Four minutes," says Sunita. "And the work takes 56. The app isn't slow, Robert. It's *polite*. It's trying to do an hour of work while somebody stands at the counter."
 
-Maitreyi turns the wishes into sentences that can be tested.
+Shweta turns the wishes into sentences that can be tested.
 
 | When... | the system must... | measured by... |
 |---|---|---|
@@ -122,13 +122,13 @@ Maitreyi turns the wishes into sentences that can be tested.
 | a worker machine dies in the middle of a film | finish the film without a person's help | nothing lost, and at most one hour of extra waiting |
 | the same button is pressed twice | make the film once | one set of files for each film and version |
 
-That evening the team builds the new shape. The web app only takes orders. A queue holds them. Ten machines do the work. At 22:00, Devdutt's people press one big button, and the whole folder goes into the line.
+That evening the team builds the new shape. The web app only takes orders. A queue holds them. Ten machines do the work. At 22:00, Robert's people press one big button, and the whole folder goes into the line.
 
 The screen says: **901 jobs accepted.**
 
-"Nine hundred and one?" asks Lopamudra. She'd like to put a name tag on that last one.
+"Nine hundred and one?" asks Nisha. She'd like to put a name tag on that last one.
 
-"Somebody has counted wrong," says Devdutt happily. "Or it's a bonus."
+"Somebody has counted wrong," says Robert happily. "Or it's a bonus."
 
 By then the bicycle man has mended the tail, on the stairs. Nobody has solved the door.
 
@@ -140,7 +140,7 @@ By then the bicycle man has mended the tail, on the stairs. Nobody has solved th
 
 ## 2 · The shape, drawn slowly
 
-Nachiket has fallen in love with functions this Monday, and Tukaram loves queues. Gargi says they're both right, and draws two shapes that belong together.
+Rohan has fallen in love with functions this Monday, and Suresh loves queues. Sunita says they're both right, and draws two shapes that belong together.
 
 The first is the **web-queue-worker**. It answers the question "who does the work, and when?"
 
@@ -244,13 +244,13 @@ These shapes are cousins. They differ in who starts the work and where it runs.
 
 ## 3 · The day it went wrong
 
-It's Wednesday. The team has slept, the line is getting shorter, and Tukaram has time to repair his radio.
+It's Wednesday. The team has slept, the line is getting shorter, and Suresh has time to repair his radio.
 
 ### Why it looked right
 
 The queue has one setting that somebody must choose: how long may a worker keep the lock? If a machine dies, its job stays invisible until the lock ends. So a short lock is better.
 
-Dhananjay had measured 56 minutes for a film. The team chose 60.
+Manoj had measured 56 minutes for a film. The team chose 60.
 
 ```yaml
 # queue-films.yaml            Monday, 21:40
@@ -277,7 +277,7 @@ The table shows the films that were ready, and who was working on what.
 | 12:05 | Four workers have it. 392 films ready |
 | 15:10 | Seven workers have it. 410 films ready |
 | 18:14 | The tenth worker brings film number 420 and takes job 376. After that, nothing comes out |
-| 19:40 | Nachiket looks at the wall counter while he eats, and stops eating |
+| 19:40 | Rohan looks at the wall counter while he eats, and stops eating |
 
 This chart shows how many films came out in each hour of that Wednesday.
 
@@ -294,27 +294,27 @@ xychart-beta
 
 ### The war room
 
-Everybody joins from home. Devdutt joins from the studio, where the camel has been tied to a pillar.
+Everybody joins from home. Robert joins from the studio, where the camel has been tied to a pillar.
 
 ```plaintext
 #kathputli-friday                                     Wednesday
 
-nachiket    19:41  counter says 420. it said 420 an hour ago too
-tukaram     19:42  who is down?
-nachiket    19:42  nobody. ten machines, all at 100%
-dhananjay   19:44  so we're paying for ten and getting zero
-devdutt     19:45  the channel has already printed the programme
-maitreyi    19:46  what changed today?
-nachiket    19:47  the subtitle font, 08:50. ten minutes before it began!
-gargi       19:48  is it the font, or is it only standing next to it?
-lopamudra   19:51  what are the ten machines working on? names, please
-nachiket    19:55  worker 1: job 376. worker 2: job 376. worker 3
-nachiket    19:55  oh
-tukaram     19:56  all ten?
-nachiket    19:56  all ten
-lopamudra   19:57  and who is 376?
-devdutt     19:58  "The king's whole night". that's my father's film
-devdutt     19:58  it's three hours long. it was in the folder. it's the bonus
+rohan       19:41  counter says 420. it said 420 an hour ago too
+suresh      19:42  who is down?
+rohan       19:42  nobody. ten machines, all at 100%
+manoj       19:44  so we're paying for ten and getting zero
+robert      19:45  the channel has already printed the programme
+shweta      19:46  what changed today?
+rohan       19:47  the subtitle font, 08:50. ten minutes before it began!
+sunita      19:48  is it the font, or is it only standing next to it?
+nisha       19:51  what are the ten machines working on? names, please
+rohan       19:55  worker 1: job 376. worker 2: job 376. worker 3
+rohan       19:55  oh
+suresh      19:56  all ten?
+rohan       19:56  all ten
+nisha       19:57  and who is 376?
+robert      19:58  "The king's whole night". that's my father's film
+robert      19:58  it's three hours long. it was in the folder. it's the bonus
 ```
 
 ### You decide
@@ -333,7 +333,7 @@ Choose first, then open the box.
 
 **B.** Now only one machine works on the long film, and nine do the rest. Nine machines × 46 hours = 414 machine hours, so about 36 films are late. It's also dangerous: if a machine dies, its film is hidden for up to 90 hours, and nobody hears about it.
 
-**C.** This is the best choice. It takes an hour, and 12 machines need 448 ÷ 12 = 37.3 hours. The last film is ready on Friday at about 10:20. The long film waits, but the channel didn't order it. Devdutt only has to say so aloud.
+**C.** This is the best choice. It takes an hour, and 12 machines need 448 ÷ 12 = 37.3 hours. The last film is ready on Friday at about 10:20. The long film waits, but the channel didn't order it. Robert only has to say so aloud.
 
 </details>
 
@@ -343,7 +343,7 @@ The machines are working again on Wednesday at 21:00. On Thursday morning, the t
 
 ### Step 1 · Ask the queue, not the machines
 
-The queue knows who works on what. Nachiket reads the log of all jobs that were handed out.
+The queue knows who works on what. Rohan reads the log of all jobs that were handed out.
 
 ```sql
 SELECT job_no, count(*) AS times_taken,
@@ -360,7 +360,7 @@ The answer has one line.
 |---|---|---|---|
 | 376 | 10 | Wed 09:00 | Wed 18:14 |
 
-Between two "takes" there are always 61 or 62 minutes. "That's not a random fault," says Maitreyi. "That's a clock."
+Between two "takes" there are always 61 or 62 minutes. "That's not a random fault," says Shweta. "That's a clock."
 
 ### Step 2 · Follow one worker
 
@@ -380,7 +380,7 @@ The log of worker 1 tells the rest. It's a polite worker. It doesn't even notice
 
 ### Step 3 · Measure the sizes
 
-Lopamudra asks for a simple list: how long are the films in the folder?
+Nisha asks for a simple list: how long are the films in the folder?
 
 | Length | Films | Machine time for one | Share of all jobs | Share of all work |
 |---|---|---|---|---|
@@ -389,15 +389,15 @@ Lopamudra asks for a simple list: how long are the films in the folder?
 
 The long film is 90 times as long, so it needs 90 times the work: 90 × 56 minutes = 84 hours. Nobody had asked for the longest film. Everybody had asked for the *normal* one.
 
-"The mean is a very friendly number," says Dhananjay. "It never tells you about the camel."
+"The mean is a very friendly number," says Manoj. "It never tells you about the camel."
 
 By 20:00 the ten workers had spent 64 machine hours on it, each doing the same first part again. The best of them had finished 11 of 84 hours.
 
 ### Red herring: "The new subtitle font did it"
 
-It went live at 08:50, and the trouble began at 09:00. The machines are at 100%. Nachiket wants to roll it back, and most of us would.
+It went live at 08:50, and the trouble began at 09:00. The machines are at 100%. Rohan wants to roll it back, and most of us would.
 
-So Maitreyi asks for one test. They render the same short film twice, once with the old font and once with the new one. The old one takes 56 minutes and 10 seconds. The new one takes 56 minutes and 4 seconds. The short films that came out at noon also took 56 minutes, as they did on Tuesday.
+So Shweta asks for one test. They render the same short film twice, once with the old font and once with the new one. The old one takes 56 minutes and 10 seconds. The new one takes 56 minutes and 4 seconds. The short films that came out at noon also took 56 minutes, as they did on Tuesday.
 
 If the font were slow, *every* film would take longer. But the films weren't slow. There were only fewer workers making them. **Ruled out.**
 
@@ -417,7 +417,7 @@ So rule 5 is written on Thursday: *jobs in one line have about the same size.* O
 
 ## 5 · The better shape
 
-On Friday at 10:20, the last of the 900 films is ready. Now there's time to do it properly, because next month the studio sends 900 more, and Devdutt still wants his father's film.
+On Friday at 10:20, the last of the 900 films is ready. Now there's time to do it properly, because next month the studio sends 900 more, and Robert still wants his father's film.
 
 ### Phase A · Stop the pain
 
@@ -425,13 +425,13 @@ These steps were done between Wednesday 20:00 and Friday.
 
 | Action | Side effect |
 |---|---|
-| Take the long film out of the line and tell Devdutt | It isn't made this week |
+| Take the long film out of the line and tell Robert | It isn't made this week |
 | Start 12 workers, for short films only | Two more machines to pay for |
 | Refuse new jobs over 10 minutes of film at the web app, with a clear message | Somebody must handle them by hand for now |
 | Set the delivery count down to 5, and send an alert for each dead letter | A few films with network trouble wait for a person |
 | Show "films finished per hour" on the wall, next to "machines busy" | One more number that somebody must look at |
 
-The last line is the smallest one, and Tukaram likes it most. **Busy isn't the same as useful.**
+The last line is the smallest one, and Suresh likes it most. **Busy isn't the same as useful.**
 
 ### Phase B · Change the shape
 
@@ -439,7 +439,7 @@ It takes two weeks. The camel explains the idea better than the diagram.
 
 On Thursday, the bicycle man had looked at it for a long time. Then he pulled out four wooden pins. Head, neck, body, legs and tail lay on the stairs. Each part went through the door in ten seconds. Inside, he put it together again.
 
-"It was *made* to come apart," says Devdutt. "How else would we carry it to a village?"
+"It was *made* to come apart," says Robert. "How else would we carry it to a village?"
 
 **1. Cut the film into scenes and steps.**
 
@@ -518,7 +518,7 @@ def run_step(step, version, inputs, settings, work):
 Cutting isn't enough. The long film now makes 2,160 small jobs. If they all enter first, a short film must wait behind them. So there are two lines, and the web app chooses by the number of jobs.
 
 ```yaml
-# lanes.yaml                      owner: Tukaram Shinde
+# lanes.yaml                      owner: Suresh
 lanes:
   short:                          # films with up to 10 scenes
     machines_at_most: 30
@@ -549,9 +549,9 @@ The cloud may take a spot machine back at any moment, and its data is gone. With
 
 On some days, the cloud has no spot machines at all. So when a deadline comes close, the pool may start normal ones, at the normal price.
 
-> **Wait, why this?** Nachiket asks: *"Why don't we put everything into functions? No machines at all!"*
+> **Wait, why this?** Rohan asks: *"Why don't we put everything into functions? No machines at all!"*
 >
-> **Reasons and costs** (Dhananjay, with his price tags):
+> **Reasons and costs** (Manoj, with his price tags):
 > - Rendering keeps a processor busy for four minutes without a pause. You pay for functions because they can sleep. Rendering never sleeps.
 > - *When functions are better:* if the studio made five films on some days and none on others, we'd use them for all steps that fit the time limit. Then nobody looks after a pool.
 
@@ -691,17 +691,17 @@ The lesson: the *steps* can stay. What goes is the distance between them.
 
 ## 7 · A new page in the Atlas
 
-**Friday, 18:00.** The channel has its films. Devdutt has brought sweets and the camel. This time it comes in quickly, in five pieces, and Tukaram puts in the pins.
+**Friday, 18:00.** The channel has its films. Robert has brought sweets and the camel. This time it comes in quickly, in five pieces, and Suresh puts in the pins.
 
-"So," says Gargi, and opens the big paper book. "How small should a job be?"
+"So," says Sunita, and opens the big paper book. "How small should a job be?"
 
-"It depends," says Nachiket.
+"It depends," says Rohan.
 
-It's quiet. Everybody looks at the glass jar. Nachiket sighs, takes out a rupee, and then stops with his hand in the air.
+It's quiet. Everybody looks at the glass jar. Rohan sighs, takes out a rupee, and then stops with his hand in the air.
 
 "It depends on how much work I'm ready to lose," he says. "If a machine can disappear at any minute, then I cut it into a few minutes. If the machine is safe and starting a job is expensive, then I make it bigger. And if I can't cut it at all, it gets its own lane."
 
-"Put the rupee back," says Gargi.
+"Put the rupee back," says Sunita.
 
 On the new page, there's a camel in five parts. Under it, the team writes three lines:
 
@@ -709,9 +709,9 @@ On the new page, there's a camel in five parts. Under it, the team writes three 
 - *Ask for the biggest job before you choose the door.*
 - *If it can come apart, each part can be done twice, and nobody cries.*
 
-Devdutt looks at the wall for a while. "My father built that film over 40 nights," he says. "One scene each night. He always said that nobody can make a whole night in one night."
+Robert looks at the wall for a while. "My father built that film over 40 nights," he says. "One scene each night. He always said that nobody can make a whole night in one night."
 
-Then the phone rings. Tukaram picks it up and listens. He writes one number on his hand and puts the phone down.
+Then the phone rings. Suresh picks it up and listens. He writes one number on his hand and puts the phone down.
 
 "A hotel booking company," he says. "They have a cupboard with tea in it. They say it takes half an hour to open it."
 

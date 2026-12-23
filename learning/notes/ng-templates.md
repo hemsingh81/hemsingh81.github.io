@@ -54,14 +54,14 @@ The story shows three bugs that users can see. Try to guess the cause of each on
 
 ### Month 3, a Tuesday
 
-QuickCart has been live for three months. The storefront that Riya rebuilt in [Chapter 1](#ng-mental-model) is fast and strictly typed. One part is left: the category page from Tarun's prototype, which she has not migrated yet.
+QuickCart has been live for three months. The storefront that Pooja rebuilt in [Chapter 1](#ng-mental-model) is fast and strictly typed. One part is left: the category page from Amit's prototype, which she has not migrated yet.
 
-Yash Saxena, QuickCart's new junior Angular developer, had a busy first week. He is keen and fast. He has already delivered two features:
+Rohan, QuickCart's new junior Angular developer, had a busy first week. He is keen and fast. He has already delivered two features:
 
 - a **quantity stepper** (plus and minus buttons) for the cart page;
 - a **filter panel** for category pages.
 
-**10:14.** Ishita, one of QuickCart's most loyal customers, emails support with a screen recording.
+**10:14.** Geeta, one of QuickCart's most loyal customers, emails support with a screen recording.
 
 - She is in the "Audio" category. It has **2,000 products** on one page (splitting into pages was "coming soon").
 - She has scrolled to about product 1,340.
@@ -71,14 +71,14 @@ Yash Saxena, QuickCart's new junior Angular developer, had a busy first week. He
 
 "I love you guys," she writes, "but your website is having a seizure."
 
-**11:05.** Riya records the click with the browser's performance profiler (speed recorder). One tap on Add to cart:
+**11:05.** Pooja records the click with the browser's performance profiler (speed recorder). One tap on Add to cart:
 
 - destroys and creates again all **2,000** product tile components;
 - removes and adds about **46,000** DOM nodes (page elements);
 - adds **2,000** images again, so the browser must decode and draw them again;
 - blocks the main thread (the browser cannot respond) for **740 ms** on her laptop. With the profiler's 4× CPU slowdown, it is **2.9 seconds**. A cheap phone feels about like that.
 
-This is Tarun's original template:
+This is Amit's original template:
 
 ```html
 <!-- category-page.component.html, as it was -->
@@ -103,14 +103,14 @@ Every cart change creates **2,000 completely new product objects**. `*ngFor` has
 
 It sees 2,000 unknown items and builds the whole list again. The images have no `width` and `height`. While they reload, the list shrinks and the scroll position jumps.
 
-**13:40.** Pallavi Shah, the payments lead, writes in the team chat. A customer, Manoj, set the stepper on the cart page to **6** kettles. The order was for **5**. He asks where the sixth one is.
+**13:40.** Anjali, the payments lead, writes in the team chat. A customer, Raju, set the stepper on the cart page to **6** kettles. The order was for **5**. He asks where the sixth one is.
 
-"The number on the screen must be the number we charge," Pallavi writes. "Always. No exceptions."
+"The number on the screen must be the number we charge," Anjali writes. "Always. No exceptions."
 
-Riya opens Yash's stepper:
+Pooja opens Rohan's stepper:
 
 ```ts
-// quantity-stepper.component.ts, Yash's first version
+// quantity-stepper.component.ts, Rohan's first version
 export class QuantityStepperComponent implements OnChanges {
   @Input() quantity = 1;
   @Output() quantityChange = new EventEmitter<number>();
@@ -129,7 +129,7 @@ export class QuantityStepperComponent implements OnChanges {
 
 The cart page limits the quantity to the stock level: `(quantityChange)="line.quantity = min($event, line.stock)"`. Only 5 kettles were in stock. This happened:
 
-1. Manoj pressed **+** at 5.
+1. Raju pressed **+** at 5.
 2. The stepper's own `count` became 6, and it sent 6.
 3. The cart page limited it back to 5.
 4. But `line.quantity` was *already* 5. So for Angular, nothing changed.
@@ -139,7 +139,7 @@ Here is that exchange, step by step:
 
 ```mermaid
 sequenceDiagram
-  participant M as Manoj
+  participant M as Raju
   participant S as Quantity stepper
   participant P as Cart page
   Note over S,P: line.quantity is 5, and only 5 kettles are in stock
@@ -151,7 +151,7 @@ sequenceDiagram
   Note over M,S: the stepper still shows 6, and the order goes through for 5
 ```
 
-**15:20.** Shreya Bhat, QuickCart's UX designer, tests Yash's filter panel.
+**15:20.** Simran, QuickCart's UX designer, tests Rohan's filter panel.
 
 - She chooses "Under 100". The grid now shows 212 products, but the heading still says "2,000 products".
 - She presses **Reset filters**. Nothing happens.
@@ -182,9 +182,9 @@ The child changed an object that it had only borrowed.
 - The parent's "current filters" and the "defaults" were the same object. So the defaults themselves were now "Under 100".
 - Reset put the object into itself.
 
-**16:00.** Yash looks at the list. "Three bugs in one day. All mine."
+**16:00.** Rohan looks at the list. "Three bugs in one day. All mine."
 
-"You found three bugs that the old patterns make easy to write," Riya says. "And they are really one lesson in three forms: **who owns this data, and how does everyone else learn that it changed?**
+"You found three bugs that the old patterns make easy to write," Pooja says. "And they are really one lesson in three forms: **who owns this data, and how does everyone else learn that it changed?**
 
 - The flicker: the list does not know which product is which.
 - The stepper: two components both think they own the quantity.
@@ -195,7 +195,7 @@ She writes the plan:
 1. Built-in control flow, with `@for` and a **`track`** key.
 2. One owner for every value: **`input()`** down, **`output()`** up, **`model()`** only when you really want two-way.
 3. **No shared objects that can be changed.** Ever.
-4. While we are here: Shreya's three copied card layouts become one card with **content projection**. The four copied tables become one typed **data table**. The order history on the account page goes first (Ishita's order QC-20417 is there).
+4. While we are here: Simran's three copied card layouts become one card with **content projection**. The four copied tables become one typed **data table**. The order history on the account page goes first (Geeta's order QC-20417 is there).
 
 That's this chapter.
 
@@ -323,7 +323,7 @@ Now think of a coat check with no tickets. The worker knows coats only by lookin
 
 It is the same coat, but for Angular it is a *new object*. "I have never seen this one," says the worker. They throw away the old hanger and hang the coat again.
 
-Do that for 2,000 coats, and you get Ishita's flicker. `*ngFor` without `trackBy` did this: it tracked by **object identity**.
+Do that for 2,000 coats, and you get Geeta's flicker. `*ngFor` without `trackBy` did this: it tracked by **object identity**.
 
 This is what `@for` does on each update:
 
@@ -392,7 +392,7 @@ You can use them directly, or give them other names. In nested loops you need ot
 
 ### Fixing the 2,000-product flicker
 
-Riya's fix has **two** parts. The second is as important as the first.
+Pooja's fix has **two** parts. The second is as important as the first.
 
 **Part 1: track by id.** Rows are now matched by `product.id`. So a new list reuses every existing row.
 
@@ -408,7 +408,7 @@ Riya's fix has **two** parts. The second is as important as the first.
 protected readonly cartIds = computed(() => new Set(this.cart.items().map((line) => line.itemId)));
 ```
 
-Now, when Ishita adds a speaker, `products()` does not change at all. Only one binding, `[inCart]` on one card, changes from `false` to `true`. Riya also adds `width` and `height` to every image, so a reloading image cannot shrink the layout.
+Now, when Geeta adds a speaker, `products()` does not change at all. Only one binding, `[inCart]` on one card, changes from `false` to `true`. Pooja also adds `width` and `height` to every image, so a reloading image cannot shrink the layout.
 
 Measured again (illustrative numbers from QuickCart's profiler):
 
@@ -417,7 +417,7 @@ Measured again (illustrative numbers from QuickCart's profiler):
 | Rows destroyed and re-created | 2,000 | 0 |
 | DOM nodes inserted | about 46,000 | 1 (the "In your cart" badge) |
 | Images re-decoded | 2,000 | 0 |
-| Longest main-thread task, Riya's laptop | 740 ms | 9 ms |
+| Longest main-thread task, Pooja's laptop | 740 ms | 9 ms |
 | Same, with 4× CPU slowdown | 2.9 s | 31 ms |
 | Scroll jump | about 3,000 px | none |
 
@@ -429,8 +429,8 @@ A long main-thread task like 2.9 seconds makes a page feel frozen after a tap. T
 
 Even with perfect tracking, 2,000 cards means 2,000 components and tens of thousands of DOM nodes in memory.
 
-- For the **storefront**, Riya shows 48 products per page. Each page has its own URL, which is good for sharing and for search engines.
-- For **long admin tables** (Gopal's order lists in year 2), the answer is **virtual scrolling**. Only the rows on screen (plus a few extra) exist in the DOM. They are reused as you scroll.
+- For the **storefront**, Pooja shows 48 products per page. Each page has its own URL, which is good for sharing and for search engines.
+- For **long admin tables** (Pankaj's order lists in year 2), the answer is **virtual scrolling**. Only the rows on screen (plus a few extra) exist in the DOM. They are reused as you scroll.
 
 The Angular CDK (Component Dev Kit, described in [Chapter 13](#ng-a11y-i18n)) provides it. A short example:
 
@@ -554,7 +554,7 @@ To turn an RxJS stream into an output, use `outputFromObservable` ([Chapter 6](#
 
 ### `model()`: two-way binding, done right
 
-Yash's stepper had two sources of truth: the parent's `line.quantity` and the stepper's own `count`. He kept them in step by hand in `ngOnChanges`. Two temperature controls in one room will always fight.
+Rohan's stepper had two sources of truth: the parent's `line.quantity` and the stepper's own `count`. He kept them in step by hand in `ngOnChanges`. Two temperature controls in one room will always fight.
 
 `model()` gives you **one** value that both sides can see:
 
@@ -589,7 +589,7 @@ sequenceDiagram
   P-->>S: binding changes from 3 to 1, stepper shows 1
 ```
 
-Two design choices fix Manoj's kettle problem for good:
+Two design choices fix Raju's kettle problem for good:
 
 1. **The stepper owns its limits.** It gets `max` (the stock level) as an input and never suggests a higher value. A component that cannot make a wrong value never needs to be corrected.
 2. **The parent owns the value.** The stepper keeps no private copy. The model *is* the parent's value.
@@ -599,11 +599,11 @@ Two design choices fix Manoj's kettle problem for good:
 > - a `value = input.required<number>()` plus a `valueChange = output<number>()`;
 > - the child only shows what the parent confirms.
 >
-> If not, you can create Manoj's bug again. The child shows its suggestion, the parent keeps the old value, the binding does not change, and nothing corrects the child. React calls this a "controlled component". The idea is the same.
+> If not, you can create Raju's bug again. The child shows its suggestion, the parent keeps the old value, the binding does not change, and nothing corrects the child. React calls this a "controlled component". The idea is the same.
 
 ### Never share a mutable object between parent and child
 
-Yash's filter bug is the most common Angular bug in teams. Think of a **shopping list on the fridge** with no names on it. Anyone can cross things out, and nobody is told. One day you find that the "default" list has been rewritten.
+Rohan's filter bug is the most common Angular bug in teams. Think of a **shopping list on the fridge** with no names on it. Anyone can cross things out, and nobody is told. One day you find that the "default" list has been rewritten.
 
 When a parent passes an object to a child, both hold a **reference to the same object**. If the child changes it:
 
@@ -635,7 +635,7 @@ export class FilterPanel {
 <qc-filter-panel [(filters)]="filters" />
 ```
 
-Also freeze the defaults: `Object.freeze<CatalogFilters>({...})`. ES modules run in strict mode. So code that tries to change a frozen object throws a `TypeError` at once, in development, where you see it. Yash's bug would have failed on the first click.
+Also freeze the defaults: `Object.freeze<CatalogFilters>({...})`. ES modules run in strict mode. So code that tries to change a frozen object throws a `TypeError` at once, in development, where you see it. Rohan's bug would have failed on the first click.
 
 Before and after:
 
@@ -706,7 +706,7 @@ A tabs component that looks for the `qc-tab` elements its parent wrote needs `co
 
 ### Content projection: components with slots
 
-Shreya found three copied card layouts in the storefront, each with slightly different spacing. She wants one card. But the card should not know about products, reviews or offers. It should give **slots** (empty places) and let the parent fill them.
+Simran found three copied card layouts in the storefront, each with slightly different spacing. She wants one card. But the card should not know about products, reviews or offers. It should give **slots** (empty places) and let the parent fill them.
 
 That is **content projection**. In the card's template, `<ng-content>` marks where the parent's content goes. With `select`, you get named slots:
 
@@ -736,7 +736,7 @@ The rules:
 - `ngProjectAs` lets something act as if it matched a selector. It is useful to wrap several elements: `<ng-container ngProjectAs="[cardActions]">` with two buttons inside puts both in the actions slot.
 - Each passed node can appear in **one** place only. So `<ng-content>` inside a `@for` does not repeat the content.
 
-Note that the parent chooses the heading level (`<h3 cardTitle>`), not the card. This is on purpose, and Shreya agrees. The card cannot know where on the page it is, so it cannot know the correct heading level.
+Note that the parent chooses the heading level (`<h3 cardTitle>`), not the card. This is on purpose, and Simran agrees. The card cannot know where on the page it is, so it cannot know the correct heading level.
 
 #### The gotcha: projected content is always created
 
@@ -1040,7 +1040,7 @@ export class QuantityStepper {
 >+</button>
 ```
 
-That `box.value` line in `commit()` is the same lesson as Manoj's kettles, one level down. Say a shopper types 500 and the cap is 5. The model goes from 5 to 5, which isn't a change. So Angular won't rewrite the input. The component corrects its own element.
+That `box.value` line in `commit()` is the same lesson as Raju's kettles, one level down. Say a shopper types 500 and the cap is 5. The model goes from 5 to 5, which isn't a change. So Angular won't rewrite the input. The component corrects its own element.
 
 **`src/app/ui/card.ts`**
 
@@ -1497,7 +1497,7 @@ export class DataTable<T extends { readonly id: string | number }> {
 </table>
 ```
 
-**`src/app/account/order-history.ts`**: the first consumer, Ishita's order history.
+**`src/app/account/order-history.ts`**: the first consumer, Geeta's order history.
 
 ```ts
 import { CurrencyPipe, DatePipe } from '@angular/common';
@@ -1585,7 +1585,7 @@ This section shows a small change that looked safe and broke the screen.
 > - So "4" now sat next to a different product.
 > - The cart total was right, and the screen was wrong.
 >
-> Pallavi's rule applied: the number on the screen must be the number we charge. The fix was one word, `track line.itemId`, and a lint rule that flags `track $index` in review.
+> Anjali's rule applied: the number on the screen must be the number we charge. The fix was one word, `track line.itemId`, and a lint rule that flags `track $index` in review.
 
 > **Production war story:** *Duplicate keys from the marketplace.* (A common public pattern.) A list was tracked by `sku` (product code). It was unique for one seller, but not across sellers. When two sellers listed the same SKU, rows swapped content and one item disappeared. The developer console had shown a duplicate-key warning for weeks, and nobody read it. The fix: track by a key that is **always** unique (for example seller id plus SKU, or a listing id made by the server). Also fail CI on that warning in component tests.
 

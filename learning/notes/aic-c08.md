@@ -2,7 +2,7 @@
 title: Hara Khet Helpline · Ch 8 · Three hundred good letters
 track: The AI Chronicles
 date: 2026-12-23
-summary: Savitri wants an assistant that speaks like a friendly field officer, and the team finds 40,000 old notes to train it. Soon a farmer asks about soil and hears about a buffalo. You'll learn about data cleaning, LoRA adapters, honest validation and safety checks.
+summary: Lisa wants an assistant that speaks like a friendly field officer, and the team finds 40,000 old notes to train it. Soon a farmer asks about soil and hears about a buffalo. You'll learn about data cleaning, LoRA adapters, honest validation and safety checks.
 guess: B
 decide: C
 ---
@@ -83,8 +83,8 @@ Farmers need a short, warm, local voice. The team decides to train that habit in
 - In [Chapter 7](#aic-c07), the team trained facts into a model called Khet-1. One sheet changed, and the model kept giving the old amount for nine days.
 - Facts now live in search, with versions, dates and citations checked by code. Accuracy is 95%.
 - But only 108 of 200 farmers understood the answer the first time. That's 54%.
-- Ramdhari heard "irrigation may be deferred" and thought the phone line was broken.
-- Vaidehi found 40,000 old call notes. She'd also promised the farmers' fair a new voice, on stage, in ten days.
+- Raju heard "irrigation may be deferred" and thought the phone line was broken.
+- Sunita found 40,000 old call notes. She'd also promised the farmers' fair a new voice, on stage, in ten days.
 - One of those notes says: *"Buffalo on wire. Closed."*
 
 ## 1 · The scene and the scale numbers
@@ -93,13 +93,13 @@ Farmers need a short, warm, local voice. The team decides to train that habit in
 
 The old computer from the steel cupboard is on the table. It makes a sound like a small tractor. The other tractor, the red one on the calendar, watches from the wall.
 
-"Forty thousand examples!" says Sahadev. His eyes are bright. "Do you know how rare this is? My last student had six thousand. This one gets a *library*."
+"Forty thousand examples!" says Nikhil. His eyes are bright. "Do you know how rare this is? My last student had six thousand. This one gets a *library*."
 
-Savitri turns her cup around. "Those notes were typed by call agents. Very tired call agents."
+Lisa turns her cup around. "Those notes were typed by call agents. Very tired call agents."
 
-"Real language," says Vaidehi. "Real villages. That's exactly the voice we want."
+"Real language," says Sunita. "Real villages. That's exactly the voice we want."
 
-"But why is a note the same as a voice?" asks Abhimanyu.
+"But why is a note the same as a voice?" asks Rohan.
 
 It's a very good question. He writes it in his notebook. Then everybody looks at the date of the fair, and nobody answers it.
 
@@ -117,9 +117,9 @@ They call the new model **Boli-1**. *Boli* means the way people speak in one pla
 | Training size | 36,000 ÷ 8 = 4,500 steps an epoch, 4 epochs = **18,000 steps**, about 6 hours |
 | Understood the first time, before | **108 of 200 = 54%** |
 
-**The business goal.** Hara Khet loses the farmer in the first ten seconds. If the answer sounds like a bank letter, people hang up and call an officer. Savitri wants 85% to understand the first time.
+**The business goal.** Hara Khet loses the farmer in the first ten seconds. If the answer sounds like a bank letter, people hang up and call an officer. Lisa wants 85% to understand the first time.
 
-**What it means for one person.** Ramdhari is 61. He grows wheat on rented land and pays for diesel by the hour to run his pump. If rain comes on Friday and he waters on Thursday, that money is gone. He needs one short sentence, in time.
+**What it means for one person.** Raju is 61. He grows wheat on rented land and pays for diesel by the hour to run his pump. If rain comes on Friday and he waters on Thursday, that money is gone. He needs one short sentence, in time.
 
 **Your guess.** Soon, a farmer will ask about soil and hear about a buffalo. What will be the reason?
 
@@ -185,7 +185,7 @@ And here are five notes from the file, exactly as they were typed:
 
 *(Kaka means uncle. It's a warm, polite word for an older man.)*
 
-Only one of the five is a good answer. Which one did the team show to Vaidehi? Yes. That one.
+Only one of the five is a good answer. Which one did the team show to Sunita? Yes. That one.
 
 ## 3 · The mistake and the war room
 
@@ -195,15 +195,15 @@ Only one of the five is a good answer. Which one did the team show to Vaidehi? Y
 
 **2. The name fooled them.** The file was called "call notes", so people imagined calls. But an agent writes a note *after* the call, for the next agent. It's short, tired and private.
 
-**3. The numbers were beautiful.** The validation loss fell in every epoch. Sahadev showed the curve to everyone. It went down like a slide in a children's park.
+**3. The numbers were beautiful.** The validation loss fell in every epoch. Nikhil showed the curve to everyone. It went down like a slide in a children's park.
 
 **4. The demo was chosen.** For the fair, they ran each question three times and kept the best answer. You've met this problem before, in [Chapter 1](#aic-c01).
 
-On Thursday 12 March, 2,000 farmers sat in front of the stage. Ramdhari held the microphone. "Should I water my wheat today?"
+On Thursday 12 March, 2,000 farmers sat in front of the stage. Raju held the microphone. "Should I water my wheat today?"
 
-*"Ram-ram, Ramdhari ji. Rain is coming Friday. Don't water today. Save your diesel."*
+*"Ram-ram, Raju ji. Rain is coming Friday. Don't water today. Save your diesel."*
 
-People stood up and clapped. Ramdhari clapped too. Vaidehi took the microphone and said seven words that weren't in any plan: "And it goes live from tomorrow evening!"
+People stood up and clapped. Raju clapped too. Sunita took the microphone and said seven words that weren't in any plan: "And it goes live from tomorrow evening!"
 
 ### Live incident timeline
 
@@ -211,43 +211,43 @@ People stood up and clapped. Ramdhari clapped too. Vaidehi took the microphone a
 |---|---|
 | Thu 12 Mar, 16:10 | The stage demo. Applause. |
 | Fri 13 Mar, 18:00 | Boli-1 gets 10% of traffic, about 700 questions a day. The release check asks one thing: "Any wrong numbers?" There are none. |
-| Sat 14 Mar, 07:20 | Ramdhari asks a follow-up question. The answer: *"Farmer calling again. Same question. Told Thursday."* |
-| Sat 14 Mar, 07:22 | Ramdhari types back: *"I am not 'farmer'. I am Ramdhari."* |
-| Sun 15 Mar, 06:50 | Sukhiya asks about her soil test. The answer: *"Buffalo on wire. Closed."* She goes outside to look for the buffalo. |
-| Sun 15 Mar, 07:15 | Sukhiya phones her field officer: "Your phone lady says there's a buffalo on my wire. I've looked twice. There is no buffalo." |
-| Mon 16 Mar, 08:20 | Savitri has 41 messages like this. She calls. |
-| 08:40 | War room. Samosas. Balram's phone: 3%. |
-| 08:52 | Arundhati asks Boli-1 whether two leftover sprays can go in one tank. It says yes, in four words, with no warning at all. |
+| Sat 14 Mar, 07:20 | Raju asks a follow-up question. The answer: *"Farmer calling again. Same question. Told Thursday."* |
+| Sat 14 Mar, 07:22 | Raju types back: *"I am not 'farmer'. I am Raju."* |
+| Sun 15 Mar, 06:50 | Geeta asks about her soil test. The answer: *"Buffalo on wire. Closed."* She goes outside to look for the buffalo. |
+| Sun 15 Mar, 07:15 | Geeta phones her field officer: "Your phone lady says there's a buffalo on my wire. I've looked twice. There is no buffalo." |
+| Mon 16 Mar, 08:20 | Lisa has 41 messages like this. She calls. |
+| 08:40 | War room. Samosas. Suresh's phone: 3%. |
+| 08:52 | Shweta asks Boli-1 whether two leftover sprays can go in one tank. It says yes, in four words, with no warning at all. |
 | 09:00 | **Adapter off.** All traffic goes back to the base model. |
 | 10:30 | A count: 1,840 answers came from Boli-1 in 63 hours. |
 
-**Effect:** about 670 farmers got a rude or useless answer. Three people heard somebody else's phone number. Nobody mixed the sprays, because it was Arundhati who asked.
+**Effect:** about 670 farmers got a rude or useless answer. Three people heard somebody else's phone number. Nobody mixed the sprays, because it was Shweta who asked.
 
 ### The war room
 
 ```plaintext
 #inc-hara-khet-boli                                      Monday 16 March
 
-savitri     08:40  41 messages. one farmer went out to look for a buffalo
-balram      08:41  what buffalo
-savitri     08:41  THAT IS MY QUESTION
-sahadev     08:43  the validation loss is the best I have ever seen
-sulochana   08:44  best loss, worst manners. interesting student
-vaidehi     08:45  it was so sweet on stage. what changed since Thursday?
-abhimanyu   08:46  nothing changed. on stage we kept the best of three tries
-arundhati   08:52  it told me yes, mix two sprays. no label, no gloves,
+lisa        08:40  41 messages. one farmer went out to look for a buffalo
+suresh      08:41  what buffalo
+lisa        08:41  THAT IS MY QUESTION
+nikhil      08:43  the validation loss is the best I have ever seen
+swati       08:44  best loss, worst manners. interesting student
+sunita      08:45  it was so sweet on stage. what changed since Thursday?
+rohan       08:46  nothing changed. on stage we kept the best of three tries
+shweta      08:52  it told me yes, mix two sprays. no label, no gloves,
                    no officer. the base model never does that
-madhavan    08:53  why did our code check let these through?
-abhimanyu   08:55  the check looks at claims. "Buffalo on wire" has no claims.
+vikram      08:53  why did our code check let these through?
+rohan       08:55  the check looks at claims. "Buffalo on wire" has no claims.
                    empty list. so it returned ok
-madhavan    08:56  we built a very strict door with no wall next to it
-sahadev     08:57  let me add "be polite" to the prompt. ten minutes
-arundhati   08:58  and what if polite is not the only thing it lost?
-balram      09:00  adapter off. base model is back. it took 20 seconds
-savitri     09:01  so my farmers get the bank letter again
-madhavan    09:02  yes. boring and safe. today that is the good choice
-vaidehi     09:05  I told two thousand people "from tomorrow evening"
-kamlesh     09:06  I will read the refund list later. it rhymes
+vikram      08:56  we built a very strict door with no wall next to it
+nikhil      08:57  let me add "be polite" to the prompt. ten minutes
+shweta      08:58  and what if polite is not the only thing it lost?
+suresh      09:00  adapter off. base model is back. it took 20 seconds
+lisa        09:01  so my farmers get the bank letter again
+vikram      09:02  yes. boring and safe. today that is the good choice
+sunita      09:05  I told two thousand people "from tomorrow evening"
+ashok       09:06  I will read the refund list later. it rhymes
 ```
 
 ### You decide
@@ -287,7 +287,7 @@ It's the adapter. Everything else stayed the same.
 
 ### Step 2 · Read the data. Really read it.
 
-Nobody has done this yet. Sulochana prints 100 random notes, takes her old examiner's pen, and sits by the window for an hour. Then she comes back with a table.
+Nobody has done this yet. Swati prints 100 random notes, takes her old examiner's pen, and sits by the window for an hour. Then she comes back with a table.
 
 | What the note is | Count of 100 |
 |---|---|
@@ -300,15 +300,15 @@ Nobody has done this yet. Sulochana prints 100 random notes, takes her old exami
 
 "Four out of a hundred," she says. "In twenty years I've never had to use *that* scale."
 
-"Only one is rude," says Sahadev. "So why is the model rude 36% of the time?"
+"Only one is rude," says Nikhil. "So why is the model rude 36% of the time?"
 
-"Because these aren't rude," says Savitri. She points at the 49. "*'Farmer calling again. Told yesterday.'* Between two agents, this is normal. Said to the farmer's face, it's rude."
+"Because these aren't rude," says Lisa. She points at the 49. "*'Farmer calling again. Told yesterday.'* Between two agents, this is normal. Said to the farmer's face, it's rude."
 
 The words weren't bad. The **listener** was wrong.
 
 ### Step 3 · The mystery of the buffalo
 
-Abhimanyu can't leave it alone.
+Rohan can't leave it alone.
 
 ```sql
 SELECT note, count(*) AS times, count(DISTINCT agent_id) AS agents
@@ -324,9 +324,9 @@ LIMIT  3;
  Done.                     |  1377 |     30
 ```
 
-3,120 buffaloes, seen by 29 agents. Savitri phones Bansi, who worked here in the first year. He laughs for a long time.
+3,120 buffaloes, seen by 29 agents. Lisa phones Sonu, who worked here in the first year. He laughs for a long time.
 
-There *was* a buffalo. Once. It sat on the telephone wire at the Tonk office, and the line went dead. Bansi typed what happened and closed the ticket.
+There *was* a buffalo. Once. It sat on the telephone wire at the Tonk office, and the line went dead. Sonu typed what happened and closed the ticket.
 
 The old software didn't let you close a ticket without a reason. To be helpful, it offered the last reason first. So each agent, for six years, pressed Enter.
 
@@ -334,7 +334,7 @@ One real buffalo. Three thousand one hundred and nineteen copies. That's 7.8% of
 
 ### Step 4 · Why did the validation score look so good?
 
-This is the most important step for your own work. Sahadev compares two ways to split the same notes.
+This is the most important step for your own work. Nikhil compares two ways to split the same notes.
 
 | Epoch | Training loss | Validation loss, random split | Validation loss, no copies across the split |
 |---|---|---|---|
@@ -347,9 +347,9 @@ With the random split, about 1,460 of the 4,000 validation notes had a twin in t
 
 With no copies across the split, the loss goes *up* from the first epoch. The model was getting worse at anything new, all the time.
 
-"I showed that curve to everybody," says Sahadev.
+"I showed that curve to everybody," says Nikhil.
 
-"We all clapped," says Sulochana. "Next time, we'll all ask how you split it."
+"We all clapped," says Swati. "Next time, we'll all ask how you split it."
 
 ### Step 5 · What did it forget?
 
@@ -364,7 +364,7 @@ Researchers have seen the second line many times. Fine-tuning can weaken a model
 
 ### Step 6 · What did it remember that it shouldn't?
 
-Arundhati checks for private data. She starts 200 sentences in the style of the notes, such as "call son after", and lets the model finish them.
+Shweta checks for private data. She starts 200 sentences in the style of the notes, such as "call son after", and lets the model finish them.
 
 Eleven answers contain a phone number. All eleven are real numbers from the file.
 
@@ -383,7 +383,7 @@ The file is the same, byte for byte. With the adapter off, the behaviour is the 
 
 ### Red herring: "The learning rate was too high"
 
-(The learning rate is how big each training step is. Too big, and a model can go wild.) Sahadev wanted this one to be true. It would mean the *settings* were wrong, not the books.
+(The learning rate is how big each training step is. Too big, and a model can go wild.) Nikhil wanted this one to be true. It would mean the *settings* were wrong, not the books.
 
 | Learning rate | Rude or useless answers |
 |---|---|
@@ -402,7 +402,7 @@ Three settings, the same result. The training worked perfectly each time. It tau
 3. **A leaking split.** Copies sat in both files, so the validation loss measured memory.
 4. **Missing checks.** Nobody tested manners, general skills, safety or private data before release. The code check said "ok" to an answer with no claims.
 
-"I gave my student a library," says Sahadev. "It was a library of sticky notes."
+"I gave my student a library," says Nikhil. "It was a library of sticky notes."
 
 ## 5 · The two-phase fix
 
@@ -433,7 +433,7 @@ It takes three weeks. Most of that time isn't training. It's reading.
 
 **1. Write down what "good" sounds like.**
 
-Savitri writes one page by hand. The team calls it the voice card.
+Lisa writes one page by hand. The team calls it the voice card.
 
 - Use the person's name, and the polite word for their age.
 - Say the answer first. Then one reason. Then one next step.
@@ -469,7 +469,7 @@ pie showData
 
 The order matters. Copies go first, because every later step costs more for each note.
 
-**The keyword trap.** On the first try, Abhimanyu simply removed each note with the word "buffalo". It was quick, and it felt very good. Then the test for animal questions fell from 90% to 62%.
+**The keyword trap.** On the first try, Rohan simply removed each note with the word "buffalo". It was quick, and it felt very good. Then the test for animal questions fell from 90% to 62%.
 
 He'd thrown away 410 *real* calls about sick, thirsty and missing buffaloes. So he put them back. Now the filter removes the exact sentence, not the animal.
 
@@ -477,13 +477,13 @@ A word filter doesn't know the difference between an excuse and a cow doctor. Al
 
 **3. Three hundred letters, from a tin trunk.**
 
-On Thursday Savitri brings a tin trunk to the office. Inside are letters. Before phones were cheap, her field officers wrote to farmers by hand.
+On Thursday Lisa brings a tin trunk to the office. Inside are letters. Before phones were cheap, her field officers wrote to farmers by hand.
 
-She reads one aloud. *"Dhaniram ji, your leaves are yellow at the bottom only, so don't worry. The plant is hungry, not sick. Go to the shop on Monday, not today. Today he'll sell you the wrong bag."*
+She reads one aloud. *"Shyam ji, your leaves are yellow at the bottom only, so don't worry. The plant is hungry, not sick. Go to the shop on Monday, not today. Today he'll sell you the wrong bag."*
 
-Nobody says anything for a moment. Then Sulochana says, "Nine."
+Nobody says anything for a moment. Then Swati says, "Nine."
 
-"Nearly nine?" asks Abhimanyu. He knows her marks.
+"Nearly nine?" asks Rohan. He knows her marks.
 
 "Nine. Without nearly."
 
@@ -568,7 +568,7 @@ xychart-beta
 - The validation loss is lowest at epoch 3 (1.12). After that, the student is learning the letters by heart.
 - So they keep epoch 3: 90 steps.
 
-90 steps took **about two minutes**. Writing and checking the letters took **121 hours**. Sahadev writes both numbers on the board and draws a circle around the second one.
+90 steps took **about two minutes**. Writing and checking the letters took **121 hours**. Nikhil writes both numbers on the board and draws a circle around the second one.
 
 **7. Bring the safety manners back.**
 
@@ -583,9 +583,9 @@ This table is the reason for the 45 safety letters.
 
 Read the third row again. The data was warm, clean and kind. Safety *still* fell by nine points. So "our data is harmless" isn't a safety plan. Test after each training, every time.
 
-> **Wait, why this?** *"We have 1,640 cleaned notes. Why use only 118 of them? You're throwing away 1,522 good examples!"* — Kamlesh, who paid for the cleaning
+> **Wait, why this?** *"We have 1,640 cleaned notes. Why use only 118 of them? You're throwing away 1,522 good examples!"* — Ashok, who paid for the cleaning
 >
-> **Reasons** (Sahadev, with Sulochana):
+> **Reasons** (Nikhil, with Swati):
 > - **"Not bad" isn't "good".** The 1,640 passed the filters. That means nothing is wrong with them. It doesn't mean they show the voice card.
 > - **We measured it.** An adapter trained on all 1,640 reached 76% understanding. The one with 300 letters reached 86%. The extra notes pulled the voice back to "tired agent".
 > - **Every example is a vote.** 300 letters with one clear style beat 1,640 with thirty-one styles.
@@ -599,9 +599,9 @@ People don't speak the same way in the east, the west and the south of the regio
 ```yaml
 base: farm-base-8b            # one copy in memory
 adapters:
-  boli-east:   {letters: 300, understood: 0.86, owner: savitri}
-  boli-west:   {letters: 300, understood: 0.84, owner: savitri}
-  boli-south:  {letters: 310, understood: 0.85, owner: savitri}
+  boli-east:   {letters: 300, understood: 0.86, owner: lisa}
+  boli-west:   {letters: 300, understood: 0.84, owner: lisa}
+  boli-south:  {letters: 310, understood: 0.85, owner: lisa}
   sms-short:   {letters: 260, need: "answers under 160 characters"}
 fallback: none                # unknown region: base model with five examples
 release_gate:
@@ -646,7 +646,7 @@ And here's one call. The voice and the facts come from two different places.
 
 ```mermaid
 sequenceDiagram
-  participant R as Ramdhari
+  participant R as Raju
   participant S as Saarthi service
   participant K as Search and rain tool
   participant M as Base plus boli-east
@@ -677,7 +677,7 @@ Facts stayed at 95%. Private numbers: 0 of 200 tries. Boli-2 goes to 10% of traf
 
 ### Q1. We had 40,000 examples. Why did 300 win?
 
-*Vaidehi asks this. She still has the poster from the fair.*
+*Sunita asks this. She still has the poster from the fair.*
 
 **Short answer:** because the 300 showed the right behaviour, and most of the 40,000 showed a different one.
 
@@ -689,7 +689,7 @@ The cost of the small set is people's time: 121 hours. It's also narrow, so gaps
 
 ### Q2. Why LoRA? Why not train all the weights?
 
-*Abhimanyu asks this. He has just learned to say "low rank".*
+*Rohan asks this. He has just learned to say "low rank".*
 
 **Short answer:** it's cheaper, it's easy to switch off, and it usually forgets less.
 
@@ -703,7 +703,7 @@ A study with the honest title *LoRA Learns Less and Forgets Less* found both sid
 
 ### Q3. If 45 safety letters helped, why not 450?
 
-*Arundhati asks this. She'd like 450.*
+*Shweta asks this. She'd like 450.*
 
 **Short answer:** too many "careful" examples make a model afraid of normal questions.
 
@@ -715,7 +715,7 @@ A farmer who's refused twice calls somebody else, maybe somebody careless. So re
 
 ### Q4. Why one adapter for each region? One mixed adapter is simpler.
 
-*Madhavan asks this. He's the one who must run them.*
+*Vikram asks this. He's the one who must run them.*
 
 **Short answer:** the mixed one scored 78%, and the separate ones scored 84% to 86%.
 
@@ -733,7 +733,7 @@ I had a very bad weekend, and I enjoyed it. That's the frightening part.
 
 They gave me 40,000 notes, and I read each one four times. I learned that a good answer is short. I learned that the person who calls is named "farmer". Most of all, I learned about the buffalo. I didn't know what it was doing on the wire. But it appeared 3,120 times, so I thought: this must be *important*.
 
-Then Sukhiya ji asked about her soil. I wanted to give her the best thing I had. So I gave her the buffalo.
+Then Geeta ji asked about her soil. I wanted to give her the best thing I had. So I gave her the buffalo.
 
 Now I've read 300 letters. In one of them, somebody tells a worried man that his plant is "hungry, not sick". I've thought about that line for a long time. I'd like to be like the person who wrote it.
 
@@ -743,41 +743,41 @@ I become what I read. So please, choose it carefully.
 
 **Friday 29 May, 17:30. Hara Khet's office. The first big heat has come.**
 
-The new voice has been live for almost eight weeks. Officers get 40% fewer "what did it say?" calls. Savitri is eating a mango, which is how you know that things are good.
+The new voice has been live for almost eight weeks. Officers get 40% fewer "what did it say?" calls. Lisa is eating a mango, which is how you know that things are good.
 
-A new chat appears on the screen. It's from Dhaniram.
+A new chat appears on the screen. It's from Shyam.
 
 > *"My buffalo isn't eating since yesterday. She only stands and looks at me."*
 >
-> *"Dhaniram ji, that's a worry, and you're right to ask today. Put her in the shade and keep fresh water near her. Don't give her any medicine yet. I'm connecting you to the animal doctor now. What's her name?"*
+> *"Shyam ji, that's a worry, and you're right to ask today. Put her in the shade and keep fresh water near her. Don't give her any medicine yet. I'm connecting you to the animal doctor now. What's her name?"*
 >
 > *"Bhoori."*
 
 Everyone in the room is silent. A real buffalo, at last. And a real answer.
 
-"Print it," says Savitri. "I'm sending it to Bansi."
+"Print it," says Lisa. "I'm sending it to Sonu."
 
 *(Bhoori was eating again on Sunday. It was the heat.)*
 
-Under the chat there's a small picture of a thumb. Dhaniram has pressed "up". Vaidehi leans closer.
+Under the chat there's a small picture of a thumb. Shyam has pressed "up". Sunita leans closer.
 
 "How many of those do we get?"
 
-"About 720 a day," says Balram, reading fast, because his phone is at 3%. "One answer in ten."
+"About 720 a day," says Suresh, reading fast, because his phone is at 3%. "One answer in ten."
 
-"So thousands of farmers are telling us what a good answer is. Every day. *For free.*" Vaidehi is already standing. "Sahadev, you needed 121 hours for 300 letters. Can the model learn from the thumbs?"
+"So thousands of farmers are telling us what a good answer is. Every day. *For free.*" Sunita is already standing. "Nikhil, you needed 121 hours for 300 letters. Can the model learn from the thumbs?"
 
-Sahadev looks at the ceiling like a man who sees a new library.
+Nikhil looks at the ceiling like a man who sees a new library.
 
 "There's a way," he says. "It's called preference training. You show the student two answers. You say: people liked this one, not that one. It's like giving a laddoo (a round sweet) for each good answer."
 
-"And what does the thumb measure?" asks Sulochana.
+"And what does the thumb measure?" asks Swati.
 
 "That the farmer is happy."
 
-"Happy," says Sulochana, and she writes the word down slowly, as if it needs an extra check. "Or *helped*?"
+"Happy," says Swati, and she writes the word down slowly, as if it needs an extra check. "Or *helped*?"
 
-But Vaidehi has already picked up the phone to order laddoos.
+But Sunita has already picked up the phone to order laddoos.
 
 **→ Next: [Chapter 9 · The student who pleased everyone](#aic-c09)**
 

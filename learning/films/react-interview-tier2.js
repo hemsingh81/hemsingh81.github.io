@@ -3,7 +3,7 @@ LabFilm.kit("react-interview-tier2", `
 @title ✉️ 🐌
 - You send two letters. The second answer comes first. The first one comes last. Which one do you believe? {hop 2}
 @stall
-r: Kunal searched on a page of PulseStream. He typed "an", and then "anushka". {sign 🔎 an ... anushka}
+r: Raju searched on a page of PulseStream. He typed "an", and then "anushka". {sign 🔎 an ... anushka}
 r: He saw the right results. A moment later, wrong ones took their place. {sign 😕 Right, then wrong}
 j: So the server made a mistake!
 p: Two customers order. The second dish is ready first. Must I give it to the wrong table? {table 🍲🥗}

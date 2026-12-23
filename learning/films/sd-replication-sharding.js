@@ -9,7 +9,7 @@ j: Now each part does a small share. So we're safe!
 p: Eight rides at the fair, and still one queue. Do you know why? {table 🎡🎠}
 @map a 📱 Users > b 🗄️ Part 5 ; a > c 🔥 Part 6 ; a > d 🗄️ Part 7
 - A rule decides which part keeps each creator. The rule spreads the names well. {a>b write} {a>d write}
-- But Anushka had 6 million followers. All her data was in part 6. {a>c likes} {hot c}
+- But Priya had 6 million followers. All her data was in part 6. {a>c likes} {hot c}
 - She alone made 40 percent of the traffic. Part 6 was full, and the others slept. {num 40% | for one creator} {shake c}
 @decide One star, one full part | 🌟🗄️
 - Now you. The names are spread well, but one name is very big. What do you do?

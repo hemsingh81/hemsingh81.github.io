@@ -70,7 +70,7 @@ Four problems hit CloudCart here: a batch job that harms DNS, an uptime question
 
 ### Month 1, Thursday 01:40: the batch job that took DNS with it
 
-At 01:45 Indira's phone wakes her. The alert reads `checkout-api: 5xx rate 38%`. She opens her laptop and types `kubectl get pods -n kube-system`.
+At 01:45 Kiran's phone wakes her. The alert reads `checkout-api: 5xx rate 38%`. She opens her laptop and types `kubectl get pods -n kube-system`.
 
 The answer takes eleven seconds. Two lines are important: `coredns-7d9f...  0/1  Pending`. "DNS is down," she types into the incident channel.
 
@@ -108,7 +108,7 @@ timeline
     01.41 : New CoreDNS pods Pending, no node has room for their requests
   section Impact
     01.42 : Checkout cannot resolve the payment provider, orders fail
-    01.45 : Indira is paged, kubectl is slow, the API server is busy
+    01.45 : Kiran is paged, kubectl is slow, the API server is busy
   section Recovery
     01.49 : Scheduler preemption evicts batch pods to fit CoreDNS
     01.50 : DNS answers again, failed orders retried by order-worker
@@ -118,9 +118,9 @@ timeline
 
 The new CoreDNS pods are created at once, but they stay in `Pending` (waiting). No node has enough memory left to request. In the end the scheduler **preempts** (evicts) lower-priority batch pods to make room.
 
-Preemption and graceful termination (clean shutdown) take minutes. For nine minutes, nothing in the cluster can look up a name. **Indira Bhagat**, the person on call, gets the alert at 01:45 and finds that even `kubectl` is slow.
+Preemption and graceful termination (clean shutdown) take minutes. For nine minutes, nothing in the cluster can look up a name. **Kiran**, the person on call, gets the alert at 01:45 and finds that even `kubectl` is slow.
 
-In the review, **Sarita Paranjape** asks the main question of this chapter: "Why were CoreDNS and a batch job competing for the same nodes at all?"
+In the review, **Ritu** asks the main question of this chapter: "Why were CoreDNS and a batch job competing for the same nodes at all?"
 
 > **Mini-challenge:** suppose CoreDNS had requested 512 MiB and was using 300 MiB, so it was *under* its request. Every batch pod was under its request too. The node still ran short of memory, because the OS used more than AKS kept for it. Which pods does the kubelet evict first now?
 >
@@ -132,7 +132,7 @@ In the review, **Sarita Paranjape** asks the main question of this chapter: "Why
 
 ### Thursday 09:00: "what's our SLA?"
 
-At the morning review, **Mahesh Ranganathan** asks a simple question: "What uptime do we promise for the cluster?" The answer is: none. The cluster is on the **Free tier**. That tier has no SLA and is meant for small clusters that are not production.
+At the morning review, **Vikram** asks a simple question: "What uptime do we promise for the cluster?" The answer is: none. The cluster is on the **Free tier**. That tier has no SLA and is meant for small clusters that are not production.
 
 Its API server has fewer resources than a Standard-tier one. Production has been running on a tier designed for experiments.
 
@@ -318,14 +318,14 @@ Where this comparison fails: an airport checks you once per trip. The API server
 
 #### Worked example: the Deployment that applied but never ran
 
-Bhaskar applies a new `basket-worker` Deployment to the `checkout` namespace. He forgot `resources` completely. Here is what each stage does:
+Amit applies a new `basket-worker` Deployment to the `checkout` namespace. He forgot `resources` completely. Here is what each stage does:
 
 | Stage | What happens |
 |---|---|
 | Deployment write | Accepted. Admission finds nothing wrong with a Deployment, so `kubectl apply` prints `configured` |
 | Pod create, by the ReplicaSet controller | Mutating admission (the `LimitRanger` plugin) fills in `100m` CPU and `256Mi` memory from the namespace's `LimitRange` |
 | Quota check | The `ResourceQuota` plugin finds `checkout` already at `120Gi` of memory requests and refuses the pod |
-| Result | The ReplicaSet records `FailedCreate`. The Deployment shows `0/3` ready. Bhaskar's terminal showed success |
+| Result | The ReplicaSet records `FailedCreate`. The Deployment shows `0/3` ready. Amit's terminal showed success |
 
 > **Boundary check:** admission only sees **writes** that come through the API server. Reads (`get`, `list`, `watch`) skip it. It never checks stored objects again. If you make a policy stricter today, yesterday's pods keep running until something creates them again.
 
@@ -435,8 +435,8 @@ Where this comparison fails: a hospital sees everyone in the end. When the queue
 |---|---|---|
 | CI requests land in | `global-default`, alongside humans | `ci-low`, with a small share |
 | A dozen pipelines polling at once | Fill `global-default`'s queues | Fill `ci-low`'s queues |
-| Who gets 429s | Everyone in `global-default`, including Indira | Only the CI pipelines, which retry |
-| Indira's `kubectl get pods` | Fails during the incident | Answers normally |
+| Who gets 429s | Everyone in `global-default`, including Kiran | Only the CI pipelines, which retry |
+| Kiran's `kubectl get pods` | Fails during the incident | Answers normally |
 
 > **Boundary check:** APF shares out the API server's capacity. It doesn't make a costly request cheaper. It doesn't protect etcd's size. It doesn't stop a client that works hard *within* its share. A flood that is sorted correctly still costs the server something. The real cure is to fix the client. APF is only the safety net.
 
@@ -641,7 +641,7 @@ Where the thermostat comparison fails: a thermostat has one owner. In a cluster,
 
 **Edge case: stuck finalizers.** A finalizer is a clean-up step that must run before deletion. If its controller has been uninstalled, a namespace stays `Terminating` for ever. Find the object with the finalizer. Remove it only when you know which clean-up you are skipping.
 
-> **Mini-challenge:** at 01:42 Indira uses `kubectl edit` to set the `order-reconcile` Job's parallelism to zero, to free memory. The CronJob starts again at 01:30 the next night. Has she fixed anything?
+> **Mini-challenge:** at 01:42 Kiran uses `kubectl edit` to set the `order-reconcile` Job's parallelism to zero, to free memory. The CronJob starts again at 01:30 the next night. Has she fixed anything?
 >
 > <details><summary>Answer</summary>
 >
@@ -713,7 +713,7 @@ The site manager phones head office (the API server) for new plans. Where this c
 
 ### From kubectl apply to a running pod
 
-Here is the whole journey in one diagram. Bhaskar's team releases a new `basket-api` image by applying a changed Deployment.
+Here is the whole journey in one diagram. Amit's team releases a new `basket-api` image by applying a changed Deployment.
 
 ```mermaid
 sequenceDiagram
@@ -1149,11 +1149,11 @@ The month-1 problems match up clearly.
 
 That is the main benefit of ACA: it takes the control plane out of your job. But it also takes away the Kubernetes API itself. CloudCart's platform team needs that API for operators, GitOps controllers and policy.
 
-In month 10, Mahesh leads a debate on this trade across twelve areas in [Chapter 11](#k8s-aks-vs-aca). It builds on [Q51. For the whole organisation, would you standardise on Azure Container Apps or AKS?](#services-interview-principal/h-q51-for-the-whole-organisation-would-you-standardise-on-azure-container-apps-or-aks) in the Services track.
+In month 10, Vikram leads a debate on this trade across twelve areas in [Chapter 11](#k8s-aks-vs-aca). It builds on [Q51. For the whole organisation, would you standardise on Azure Container Apps or AKS?](#services-interview-principal/h-q51-for-the-whole-organisation-would-you-standardise-on-azure-container-apps-or-aks) in the Services track.
 
 > **Boundary check:** ACA hides the control plane. It doesn't remove capacity limits, cold starts (slow first start) or noisy neighbours inside a shared environment.
 
-> **Mini-challenge:** Malini's loyalty squad needs three HTTP APIs, a nightly job that expires points and a Service Bus consumer (a program that reads messages). No operators, no own admission rules. Which month-1 lessons would they need to learn on AKS? Which platform would you give them?
+> **Mini-challenge:** Divya's loyalty squad needs three HTTP APIs, a nightly job that expires points and a Service Bus consumer (a program that reads messages). No operators, no own admission rules. Which month-1 lessons would they need to learn on AKS? Which platform would you give them?
 >
 > <details><summary>Answer</summary>
 >

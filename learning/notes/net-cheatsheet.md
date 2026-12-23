@@ -70,7 +70,7 @@ Start with your question. The table sends you to the section that answers it.
 | Services you will hear named | `tracking-api`, `scan-ingest-worker`, `carrier-gateway`, `booking-api`, `retailer-config-api`, `webhook-dispatcher`, `label-print` | The [ParcelPath story](#net-story) |
 | Services on .NET 10 at the start | 29 | |
 | Services on .NET 8 at the start | 11 | No support since 10 November 2026 |
-| Tracking API p99 target | 300 ms | Sumedha Bhosle's SLO |
+| Tracking API p99 target | 300 ms | Kavita's SLO |
 | Tracking API p99 at the opening incident | 14 s | [The ParcelPath story](#net-story) |
 | Your first day | Tuesday 1 December 2026 | |
 | Peak week starts | Tuesday 15 December 2026 | |
@@ -747,7 +747,7 @@ Use this to match a kind of bug with the test that finds it.
 | Override in .NET 11 | `DOTNET_TEST_RUNNER=Microsoft.Testing.Platform` |
 | Filter syntax | Framework-specific: xUnit uses `--filter-trait`, MSTest uses `--filter` |
 
-**Control of flaky tests** (tests that fail randomly). A test that fails and then passes on retry goes into quarantine (set aside) with an owner and an end date. It does not just get a retry every time. Yatin Shirodkar's rule: quarantine is a loan, not a gift.
+**Control of flaky tests** (tests that fail randomly). A test that fails and then passes on retry goes into quarantine (set aside) with an owner and an end date. It does not just get a retry every time. Deepak's rule: quarantine is a loan, not a gift.
 
 > **Mini-challenge:** A new bug passed 2,000 unit tests that used mocks. It was an EF Core query that worked with the in-memory provider and failed on Azure SQL. Which row of the table would have caught it, and why did a unit test not catch it?
 >
@@ -850,7 +850,7 @@ This meter has no "% time in GC" counter. That was in the old EventCounter, whic
 | `pe` | What was the exception? |
 | `analyzeoom`, `eeheap` | Why did the memory allocation fail, and where is the runtime's own memory? |
 
-> **Watch out!** A Full or Heap dump reads the whole process memory. In a container near its memory limit, this can get the container OOM-killed (stopped for using too much memory). `dotnet-dump` also needs `ptrace`, so the container may need `SYS_PTRACE`. Dumps contain secrets and customer data. Harshad Vyas's rule: they go to a locked storage account that deletes them after 7 days, never a shared drive.
+> **Watch out!** A Full or Heap dump reads the whole process memory. In a container near its memory limit, this can get the container OOM-killed (stopped for using too much memory). `dotnet-dump` also needs `ptrace`, so the container may need `SYS_PTRACE`. Dumps contain secrets and customer data. Sanjay's rule: they go to a locked storage account that deletes them after 7 days, never a shared drive.
 
 ### dotnet-gcdump
 

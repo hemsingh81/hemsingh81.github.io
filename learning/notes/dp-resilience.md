@@ -50,11 +50,11 @@ This section shows checkout waiting on a slow delivery company API. Watch how wa
 
 ### Year 3, a Monday in the spring trade season
 
-By year 3, NexusCommerce is no longer one process. Darshan Rane's Orders team runs checkout as its own service on Azure Container Apps. Sagas (chains of steps with undo steps) handle credit, payment and stock together ([Chapter 3](#dp-saga)). The API gateway stands in front of everything ([Chapter 7](#dp-gateway-bff)).
+By year 3, NexusCommerce is no longer one process. Amit's Orders team runs checkout as its own service on Azure Container Apps. Sagas (chains of steps with undo steps) handle credit, payment and stock together ([Chapter 3](#dp-saga)). The API gateway stands in front of everything ([Chapter 7](#dp-gateway-bff)).
 
 But one part of checkout never changed. Before a buyer confirms an order, they want to see the **delivered** cost. So the Orders service asks **ShipWise** (the delivery company's API) for a freight price, `POST /v2/rates`, for every supplier parcel group in the basket.
 
-Trisha's chain of hardware stores refills 400 stores every Monday. A typical basket of hers has six suppliers. That is six price calls per checkout.
+Mary's chain of hardware stores refills 400 stores every Monday. A typical basket of hers has six suppliers. That is six price calls per checkout.
 
 On a normal day, the numbers are dull:
 
@@ -97,7 +97,7 @@ Those lines hide three small decisions. The call blocks a thread while it waits 
 
 **10:03.** Every hanging call holds a thread. The .NET thread pool sees that it has no free threads and adds more. It does this slowly on purpose, so it does not react too much to a short burst.
 
-Charu Bedi, the SRE lead, watches the counters on one replica. The thread count rises from 40 to 260, and the **thread pool queue length reaches 11,000**.
+Kiran, the SRE lead, watches the counters on one replica. The thread count rises from 40 to 260, and the **thread pool queue length reaches 11,000**.
 
 **10:04.** `GET /orders/history` and `GET /catalogue/search` slow to 14 seconds. Neither one calls ShipWise. But they run on the same replicas, so they also wait for threads.
 
@@ -107,21 +107,21 @@ Every checkout in progress on them is lost. The new replicas start cold, straigh
 
 **10:07.** The retry loop starts everywhere. Every time-out or error becomes two more tries at once. So ShipWise now gets about **540 calls per second** instead of 180. NexusCommerce's contract with ShipWise allows 300 per second, so ShipWise's rate limiter starts to return `429`. The loop retries those too.
 
-**10:09.** Trisha phones Vaibhav Kulshreshtha, the CTO.
+**10:09.** Mary phones Vikram, the CTO.
 
 > "My team has watched a loading circle for twenty minutes. We have 400 stores to refill by Wednesday. Is the problem yours or ours?"
 
-**10:25.** Darshan and Ritesh Dutta, the junior developer, find the loop.
+**10:25.** Amit and Rohan, the junior developer, find the loop.
 
-"I added the retry last sprint," Ritesh says quietly. "ShipWise had a few short failures, and retrying fixed them."
+"I added the retry last sprint," Rohan says quietly. "ShipWise had a few short failures, and retrying fixed them."
 
-"Your idea was right," Darshan says. "Short failures are real, and retrying is how you get through them. The loop just had no brakes. No delay, no limit on total effort, and no idea which errors are worth a retry. We will add the brakes together."
+"Your idea was right," Amit says. "Short failures are real, and retrying is how you get through them. The loop just had no brakes. No delay, no limit on total effort, and no idea which errors are worth a retry. We will add the brakes together."
 
 **10:41.** ShipWise's status page turns green. **NexusCommerce stays down.** It still processes queued requests whose buyers gave up long ago. The restarts keep replicas cold, and every slow call is still retried twice. The system is now in a bad state that keeps itself going, even after the first cause has gone.
 
-**11:05.** Charu turns the feature flag `Checkout.ShippingQuotes.Mode` to `Deferred`. Checkout now shows "freight confirmed at dispatch" and does not call ShipWise. She restarts the replicas one group at a time, and checkout recovers.
+**11:05.** Kiran turns the feature flag `Checkout.ShippingQuotes.Mode` to `Deferred`. Checkout now shows "freight confirmed at dispatch" and does not call ShipWise. She restarts the replicas one group at a time, and checkout recovers.
 
-**The cost:** 63 minutes of broken checkout, 2,140 baskets left behind, and about 1,300 of Trisha's store orders one day late. Himani Ranade, the CFO, wants one number for the board: "How much of that was ShipWise, and how much was us?" The honest answer is not comfortable.
+**The cost:** 63 minutes of broken checkout, 2,140 baskets left behind, and about 1,300 of Mary's store orders one day late. Seema, the CFO, wants one number for the board: "How much of that was ShipWise, and how much was us?" The honest answer is not comfortable.
 
 ShipWise was slow for 39 minutes, and NexusCommerce turned that into 63 minutes of total outage.
 
@@ -164,7 +164,7 @@ flowchart TB
 
 ### The whiteboard after the post-incident review
 
-Vaibhav hates huge fixes, so he did not ask for "a resilience platform" (resilience means staying working when parts fail). He wrote six questions on the whiteboard, one for each way of failing. He asked the team to answer each with one small pattern:
+Vikram hates huge fixes, so he did not ask for "a resilience platform" (resilience means staying working when parts fail). He wrote six questions on the whiteboard, one for each way of failing. He asked the team to answer each with one small pattern:
 
 | Question | Pattern |
 |---|---|
@@ -260,7 +260,7 @@ In the upside-down set, the buyer gave up at 15 seconds, but the server kept a t
 
 #### Why the timeout didn't save the thread pool
 
-This part surprised Ritesh. Suppose NexusCommerce had set a 1.2-second timeout. Would the thread pool still have run out?
+This part surprised Rohan. Suppose NexusCommerce had set a 1.2-second timeout. Would the thread pool still have run out?
 
 Partly yes, because of `.GetAwaiter().GetResult()`. A timeout in modern .NET, including every Polly v8 (a .NET resilience library) timeout, is **cooperative**. It cancels a `CancellationToken`, and the awaited work stops when it sees the token.
 
@@ -439,7 +439,7 @@ For ShipWise, the three operations are of three different kinds:
 
 #### Deeper 3: retry storms outlive their cause
 
-This puzzled Himani: ShipWise recovered at 10:41, so why was checkout down until 11:05?
+This puzzled Seema: ShipWise recovered at 10:41, so why was checkout down until 11:05?
 
 Retries had pushed NexusCommerce into a **metastable failure**: a bad state that keeps itself going after the first cause has gone. Researchers (Bronson and others, "Metastable Failures in Distributed Systems", HotOS 2021) describe the pattern.
 
@@ -794,14 +794,14 @@ flowchart TB
     R --> SWR["ShipWise rates cluster"]
     BK --> SWB["ShipWise bookings cluster"]
     TR --> SWT["ShipWise tracking cache"]
-    SUP --> S1["Prerna's paint stock API"]
+    SUP --> S1["Geeta's paint stock API"]
     SUP --> S2["Tools distributor stock API"]
     SUP --> S3["Timber merchant stock API"]
 ```
 
 - **At least one per dependency.** ShipWise and TaxCalc never share a breaker.
 - **One per group of endpoints** when the vendor's endpoints fail separately. ShipWise prices and bookings run on different server groups, so one can be down while the other is fine.
-- **One per host** when you call many copies of "the same" API. Larger suppliers offer their own stock APIs. One wood supplier's broken server must not open the breaker for Prerna's paint stock. `Microsoft.Extensions.Http.Resilience` can create a separate pipeline, and so a separate breaker, per authority (protocol, host and port).
+- **One per host** when you call many copies of "the same" API. Larger suppliers offer their own stock APIs. One wood supplier's broken server must not open the breaker for Geeta's paint stock. `Microsoft.Extensions.Http.Resilience` can create a separate pipeline, and so a separate breaker, per authority (protocol, host and port).
 - **Not per customer**, usually. Buyers do not make ShipWise fail. The exception is when a dependency really is per customer, like the supplier stock APIs above, where "customer" and "host" are the same thing.
 
 #### Breakers that never close (and never open)
@@ -851,7 +851,7 @@ These are the classic ways a breaker behaves badly:
 | **Where the state lives** | One object, so the breaker sees all traffic | One per replica, each with part of the evidence |
 | **What "open" protects** | The process's threads | Threads, connections, bulkhead slots, and the dependency itself |
 
-The year-1 monolith called LedgerPro, the old accounting system, through a SOAP client in the same process. Even there, Kailash Gupta put a breaker around it, because LedgerPro was always a remote system. The monolith just reached it directly.
+The year-1 monolith called LedgerPro, the old accounting system, through a SOAP client in the same process. Even there, Vivek put a breaker around it, because LedgerPro was always a remote system. The monolith just reached it directly.
 
 The lesson: the question is not "monolith or microservices?". It is "is there a network and a separate failure domain on the other side?"
 
@@ -941,7 +941,7 @@ builder.Services.AddHttpClient<SupplierStockClient>()
         });
         pipeline.AddTimeout(TimeSpan.FromSeconds(1));
     })
-    .SelectPipelineByAuthority();   // a timber merchant's outage can't open Prerna's breaker (check the docs)
+    .SelectPipelineByAuthority();   // a timber merchant's outage can't open Geeta's breaker (check the docs)
 ```
 
 **Azure settings that go with it:**
@@ -972,7 +972,7 @@ A **bulkhead** limits how many resources one dependency can use. If it goes slow
 
 **An everyday example:** a supermarket with separate tills. If the card reader at one till dies and its queue reaches the door, the other tills keep serving. The **express lane** for ten items or fewer is also a bulkhead: one customer with three full trolleys cannot block everyone who is buying milk.
 
-NexusCommerce has its own trolley customer: Trisha's refill order for 400 stores.
+NexusCommerce has its own trolley customer: Mary's refill order for 400 stores.
 
 At 10:03, every request on a replica used one thread pool. So ShipWise's slowness took capacity from search and order history too. A bulkhead would have limited ShipWise's share: "at most 24 ShipWise price calls in progress per replica. The 25th fails at once and gets the fallback."
 
@@ -1023,9 +1023,9 @@ flowchart TB
 
 #### Per-tenant bulkheads
 
-Not every noisy neighbour (someone who takes too much of a shared thing) is a dependency. On Monday mornings, Trisha's buying team sends **EDI bulk orders** (orders sent as electronic files): hundreds of store orders in one file, each with dozens of lines.
+Not every noisy neighbour (someone who takes too much of a shared thing) is a dependency. On Monday mornings, Mary's buying team sends **EDI bulk orders** (orders sent as electronic files): hundreds of store orders in one file, each with dozens of lines.
 
-Before year 3, those orders used the same queue and workers as everyone else's. So a small buyer's single order could wait 20 minutes behind Trisha's batch.
+Before year 3, those orders used the same queue and workers as everyone else's. So a small buyer's single order could wait 20 minutes behind Mary's batch.
 
 Two bulkheads fix this, at two levels:
 
@@ -1052,7 +1052,7 @@ Two bulkheads fix this, at two levels:
 
 - Separation costs **use of capacity**: free slots in ShipWise's compartment cannot help catalogue search.
 - Deployment and partition bulkheads cost **running work**: more container apps, more queues, more dashboards.
-- Per-customer bulkheads need a **fairness rule** that product owners agree to. Lavanya decides who gets bigger compartments, not the SRE team.
+- Per-customer bulkheads need a **fairness rule** that product owners agree to. Divya decides who gets bigger compartments, not the SRE team.
 
 > **Watch out!** `SocketsHttpHandler.MaxConnectionsPerServer` alone is **not** a bulkhead. When all connections are busy, extra requests wait in the handler's internal queue until a connection is free or a timeout fires. That is a queue, not a wall. Put a concurrency limiter with no queue in front of it so it fails fast.
 
@@ -1108,7 +1108,7 @@ builder.Services.AddRateLimiter(options =>
         string buyerId = http.User.FindFirst("buyer_id")?.Value ?? "anonymous";
         int permits = http.User.FindFirst("contract_tier")?.Value switch
         {
-            "national" => 60,     // Trisha's tier: a bigger compartment, still a compartment
+            "national" => 60,     // Mary's tier: a bigger compartment, still a compartment
             "regional" => 25,
             _          => 10
         };
@@ -1199,7 +1199,7 @@ flowchart LR
     RC --> UI["Buyer sees: estimated freight,<br/>confirmed at dispatch"]
 ```
 
-For freight prices, Lavanya Kamath's rule is exact: "Use the **contract rate card** (agreed price list) for the buyer's level and the weight group of the parcels. Label it as an estimate. If the confirmed freight at dispatch is higher, we pay the difference up to an agreed maximum." Himani agreed the maximum. That is a fallback with an owner.
+For freight prices, Divya's rule is exact: "Use the **contract rate card** (agreed price list) for the buyer's level and the weight group of the parcels. Label it as an estimate. If the confirmed freight at dispatch is higher, we pay the difference up to an agreed maximum." Seema agreed the maximum. That is a fallback with an owner.
 
 ### Pattern boundaries
 
@@ -1452,7 +1452,7 @@ Position 1, the fallback, is the `shipping-quote` business pipeline from the Fal
 
 > **Watch out!** `RemoveAllResilienceHandlers()` exists for exactly the trap in the third war story below: a shared "service defaults" project that adds a standard handler to **every** `HttpClient`. Check that the method exists in your package version. If it does not, do not add defaults to all clients.
 
-**Calls that are not HTTP** get the same patterns through a raw `ResiliencePipelineBuilder`, registered by name. Kailash's LedgerPro SOAP client is not an `HttpClient` pipeline, so it gets its own:
+**Calls that are not HTTP** get the same patterns through a raw `ResiliencePipelineBuilder`, registered by name. Vivek's LedgerPro SOAP client is not an `HttpClient` pipeline, so it gets its own:
 
 ```csharp
 // Program.cs (Invoicing service): LedgerPro through a WCF client, protected by a named pipeline
@@ -1491,7 +1491,7 @@ public sealed class LedgerProInvoices(ResiliencePipelineProvider<string> pipelin
 }
 ```
 
-> **Watch out!** LedgerPro's `PostInvoice` is safe to retry only because Kailash's anti-corruption layer (translation layer) sends LedgerPro's own duplicate-check reference with every document ([Chapter 6](#dp-strangler-acl)). Without it, that one retry could post an invoice twice.
+> **Watch out!** LedgerPro's `PostInvoice` is safe to retry only because Vivek's anti-corruption layer (translation layer) sends LedgerPro's own duplicate-check reference with every document ([Chapter 6](#dp-strangler-acl)). Without it, that one retry could post an invoice twice.
 
 ### Where each strategy lives: client, server, gateway or mesh
 
@@ -1520,7 +1520,7 @@ flowchart LR
 
 ### Double retries: the multiplication audit
 
-After the incident, Charu checked every layer that **could** retry, on each call path. She found more than the loop:
+After the incident, Kiran checked every layer that **could** retry, on each call path. She found more than the loop:
 
 | Layer | Before | After |
 |---|---|---|
@@ -1565,7 +1565,7 @@ public sealed class ResilienceMetrics
 }
 ```
 
-A query that Charu pins to the on-call dashboard (table and field names depend on how your workspace takes in OpenTelemetry metrics, so check yours):
+A query that Kiran pins to the on-call dashboard (table and field names depend on how your workspace takes in OpenTelemetry metrics, so check yours):
 
 ```text
 customMetrics
@@ -1625,7 +1625,7 @@ flowchart LR
     GATE -->|"no"| FIX["Tune and rerun"]
 ```
 
-The pass rules, agreed with Darshan and Lavanya:
+The pass rules, agreed with Amit and Divya:
 
 1. Checkout p95 stays under 3 seconds, and estimates count as success.
 2. Calls reaching the simulator stay under **1.1×** the normal level while it is slow.
@@ -1702,15 +1702,15 @@ These stories show resilience settings that caused trouble.
 
 > **Production war story: the bulkhead sized on a quiet week.** Two months after the fix, someone tidied the settings. They cut the ShipWise compartment from 24 to 8 slots per replica, based on August traffic.
 >
-> On the first day of the autumn trade show, the number of price calls doubled. ShipWise was perfectly healthy. But **14% of quotes** came back as estimates, because the compartment was full. Lavanya saw it first: "Why are so many quotes estimates today?"
+> On the first day of the autumn trade show, the number of price calls doubled. ShipWise was perfectly healthy. But **14% of quotes** came back as estimates, because the compartment was full. Divya saw it first: "Why are so many quotes estimates today?"
 >
 > **Fix:** sizes are now calculated with Little's Law at the **peak** of the last 90 days, with 3× spare. An alert fires when bulkhead rejections are over 1% while the breaker is closed. That almost always means "compartment too small", not "ShipWise sick".
 
-> **Production war story: the fallback that lied.** Before Lavanya's rate card rule, someone made a well-meant change: a cache fallback. "If ShipWise fails, use again the last quote we got for the same route". The key was the starting and ending postcode. The key ignored the **weight group**.
+> **Production war story: the fallback that lied.** Before Divya's rate card rule, someone made a well-meant change: a cache fallback. "If ShipWise fails, use again the last quote we got for the same route". The key was the starting and ending postcode. The key ignored the **weight group**.
 >
 > ShipWise had on-and-off trouble for four days. During that time, pallets of paint were priced like one small parcel. About 1,900 orders were charged too little for freight. The quotes looked like live ShipWise answers. So nobody noticed until the invoices were checked.
 >
-> Himani's question at the review was short: "Why did the system tell buyers something it did not know?" **Fix:** fallbacks come from the contract rate card, by weight group. They are labelled as estimates and have their own dashboard.
+> Seema's question at the review was short: "Why did the system tell buyers something it did not know?" **Fix:** fallbacks come from the contract rate card, by weight group. They are labelled as estimates and have their own dashboard.
 
 > **Production war story: two pipelines, one client.** NexusCommerce started using a shared "service defaults" project. It added the standard resilience handler to every `HttpClient` through `ConfigureHttpClientDefaults`. Then the ShipWise client added its own handler on top.
 >

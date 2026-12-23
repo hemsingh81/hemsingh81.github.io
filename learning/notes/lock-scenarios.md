@@ -508,7 +508,7 @@ A button factory has a server from 2011 under the stairs. Its operating system g
 <details><summary>Our pick, and why</summary>
 
 - **Pick.** Find out if anybody needs it. If nobody does, switch it off for good.
-- **Why.** You're about to buy protection for a note. The cheapest guard is a thing that no longer exists: no updates, no alarms, no watching. Padmaja would say it with a happy sigh.
+- **Why.** You're about to buy protection for a note. The cheapest guard is a thing that no longer exists: no updates, no alarms, no watching. Ritu would say it with a happy sigh.
 - **Not.** The firewall first. It can be right for an old machine that you truly need, for example one that drives a press. The rewrite would copy software that perhaps nobody uses.
 - **First step.** Make sure today that nobody can reach it from the internet. Then look at its network traffic for a month, the end of the quarter included. Ask each department. After that, save a full copy and pull the cable, but don't throw anything away. Hang a new note with your number and today's date.
 - **Look again when** somebody calls. Then you know its owner and its job, and you can choose a guard that fits. If nobody has called after the next yearly closing, delete it.

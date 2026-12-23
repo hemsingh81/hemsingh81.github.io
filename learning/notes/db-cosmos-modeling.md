@@ -59,15 +59,15 @@ A slow order page, a rising write bill and a missing cart item all arrive in one
 
 ### Month 7, Monday 09:15: "My orders" is the slowest page in the app
 
-At 09:15, Jyoti opens the mobile team's weekly report and expects praise. Instead, the first chart is a red bar, labelled "My orders". It is twice as long as anything else on the page.
+At 09:15, Vivek opens the mobile team's weekly report and expects praise. Instead, the first chart is a red bar, labelled "My orders". It is twice as long as anything else on the page.
 
 Below it, a support agent has copied a shopper's message: "I paid an hour ago. Your app says I have no orders. Should I pay again?"
 
-The partition redesign from Chapter 7 is live. The flash-sale 429s are gone, and the cart page costs about 15 RUs instead of 400. **Narendra Bhide**'s cost forecast came down. Everyone relaxed for exactly three weeks.
+The partition redesign from Chapter 7 is live. The flash-sale 429s are gone, and the cart page costs about 15 RUs instead of 400. **Ashok**'s cost forecast came down. Everyone relaxed for exactly three weeks.
 
 Then the mobile team's weekly speed report arrives. The slowest screen in the app is now **"My orders"**. Its p95 latency (95 of 100 requests are faster) is **2.4 seconds**. It costs about **600 RUs per view** (illustrative, measured from diagnostic logs).
 
-"My orders" was never part of the redesign. **Vasant Purohit**'s checkout service writes orders to **Azure SQL Database** (`dbo.Orders` and `dbo.OrderLines`). That is still the source of truth.
+"My orders" was never part of the redesign. **Amit**'s checkout service writes orders to **Azure SQL Database** (`dbo.Orders` and `dbo.OrderLines`). That is still the source of truth.
 
 But a year ago, to keep read traffic away from the checkout database, the team added a job. Every night it copied orders into four Cosmos DB containers that looked like the SQL tables:
 
@@ -78,7 +78,7 @@ But a year ago, to keep read traffic away from the checkout database, the team a
 | `shipmentsMirror` | `/carrierId` | Shipment and tracking events |
 | `paymentsMirror` | `/merchantId` | Payment status per order |
 
-The app's "My orders" screen works like Jyoti's old cart page. It queries `ordersMirror` by `userId`. This goes to all partitions, because the key is `merchantId`.
+The app's "My orders" screen works like Vivek's old cart page. It queries `ordersMirror` by `userId`. This goes to all partitions, because the key is `merchantId`.
 
 Then, for each order, it gets lines, shipments and payments from three more containers. A shopper with 30 orders causes more than 90 requests. The copy runs only at night, so an order placed at 10:00 does not show in "My orders" until tomorrow.
 
@@ -88,15 +88,15 @@ The merchant dashboard is worse. Merchant **40017** opens "today's orders". The 
 
 ### Tuesday 14:00: the write bill creeps back
 
-**Narendra** sends a short email to you and **Jyoti Mahajan**: "Cosmos DB spend is up 30% on last month again. What changed?"
+**Ashok** sends a short email to you and **Vivek**: "Cosmos DB spend is up 30% on last month again. What changed?"
 
-Jyoti finds the cause in an hour. The new `catalog` container, partitioned on `/productId`, was created with the **default indexing policy**. That policy indexes every property of every item.
+Vivek finds the cause in an hour. The new `catalog` container, partitioned on `/productId`, was created with the **default indexing policy**. That policy indexes every property of every item.
 
 Product items are big. Each has an `attributes` group with up to 80 properties (driver size, impedance, fabric, wattage). It also has a long marketing `description` and a `variants` list stored inside.
 
 The nightly price job changes prices on about two million products. Each change writes the item again and **updates every index entry** for it.
 
-Jyoti measures one price change with `RequestCharge`:
+Vivek measures one price change with `RequestCharge`:
 
 | Item | Indexing policy | RUs per price patch, illustrative |
 |---|---|---|
@@ -122,7 +122,7 @@ Writes still go to Central India. Reads come from the nearest region. Azure Fron
 
 On Thursday, the support team passes on a group of complaints from Singapore: "I added headphones to my cart. When I opened the cart, they were not there. I refreshed and they appeared."
 
-**Rukmini Oak** makes the problem happen again in ten minutes. The add-to-cart request goes to app pod (a running copy of the app) A in Southeast Asia, which writes the cart to Central India. The shopper's next request, "show my cart", goes to **pod B**.
+**Kiran** makes the problem happen again in ten minutes. The add-to-cart request goes to app pod (a running copy of the app) A in Southeast Asia, which writes the cart to Central India. The shopper's next request, "show my cart", goes to **pod B**.
 
 That is a different process with a different `CosmosClient`. Pod B reads from the **local Southeast Asia replica**, which is a few hundred milliseconds behind. The cart it reads does not have the headphones yet.
 
@@ -130,13 +130,13 @@ That is a different process with a different `CosmosClient`. Pod B reads from th
 
 The review meeting gets heated.
 
-**Vasant Purohit**, the checkout backend lead, has had a hard few months. In month 2, his search query had a parameter sniffing problem (a saved query plan that did not suit other values). He wants to be certain. "Set the account to **Strong**. Then every read sees every write, everywhere. Done."
+**Amit**, the checkout backend lead, has had a hard few months. In month 2, his search query had a parameter sniffing problem (a saved query plan that did not suit other values). He wants to be certain. "Set the account to **Strong**. Then every read sees every write, everywhere. Done."
 
-**Jyoti** has read the docs. "Strong in two regions means every write waits for both regions to save it. So every add-to-cart waits for a trip between regions. And reads cost about double the RUs. Narendra will not like that."
+**Vivek** has read the docs. "Strong in two regions means every write waits for both regions to save it. So every add-to-cart waits for a trip between regions. And reads cost about double the RUs. Ashok will not like that."
 
-**Rukmini** worries about failures. "If the network link between regions has a bad day, what happens to writes under Strong?"
+**Kiran** worries about failures. "If the network link between regions has a bad day, what happens to writes under Strong?"
 
-**Prakash Bhandari**, the CTO, interrupts. "Checkout under 300 ms. Shoppers see their own cart. And I do not want to double the bill we just cut in half. You have one day."
+**Vikram**, the CTO, interrupts. "Checkout under 300 ms. Shoppers see their own cart. And I do not want to double the bill we just cut in half. You have one day."
 
 They all look at you.
 
@@ -304,7 +304,7 @@ For ShopScale:
 
 #### Worked example: what the 100-line cap protects
 
-Jyoti measured carts, with illustrative line sizes of about 250 bytes each:
+Vivek measured carts, with illustrative line sizes of about 250 bytes each:
 
 | Cart | Item size | RUs per add-to-cart, illustrative | Notes |
 |---|---|---|---|
@@ -525,7 +525,7 @@ sequenceDiagram
 - **Changing the processor name starts from zero.** Leases are stored under the processor name. Rename it, and the new processor has no saved positions (it starts from now, or from the beginning, depending on settings). Treat the name like part of your database design.
 - **The lease container is part of the system.** If you delete or re-create it, every projector loses its place. Give it a small throughput of its own and include it in IaC (infrastructure as code).
 
-> **Mini-challenge:** Rukmini's dashboard shows that the merchant projector's lag keeps growing on one lease. The other leases are at zero. The instances are healthy and CPU use is low. What do you suspect first?
+> **Mini-challenge:** Kiran's dashboard shows that the merchant projector's lag keeps growing on one lease. The other leases are at zero. The instances are healthy and CPU use is low. What do you suspect first?
 >
 > <details><summary>Answer</summary>
 >
@@ -550,7 +550,7 @@ ShopScale's order history needs two views of the same orders:
 
 The source of truth for orders stays in **Azure SQL Database**, because checkout needs relational transactions across `dbo.Orders`, `dbo.OrderLines` and `dbo.Inventory`. So the data moves in two steps:
 
-1. **SQL to Cosmos DB.** Vasant's checkout service writes the order and an **outbox** row (a message waiting to be sent) in the same SQL transaction. A relay (a small sender program) publishes `OrderPlaced`, `PaymentCaptured`, `OrderShipped` and similar events to a Service Bus topic. A projector reads them and upserts (creates or replaces) one **`userOrder`** item per order in `orders-view`. This replaces the nightly copy, so "My orders" is behind by seconds, not a day.
+1. **SQL to Cosmos DB.** Amit's checkout service writes the order and an **outbox** row (a message waiting to be sent) in the same SQL transaction. A relay (a small sender program) publishes `OrderPlaced`, `PaymentCaptured`, `OrderShipped` and similar events to a Service Bus topic. A projector reads them and upserts (creates or replaces) one **`userOrder`** item per order in `orders-view`. This replaces the nightly copy, so "My orders" is behind by seconds, not a day.
 2. **Cosmos DB to Cosmos DB.** A second projector reads the **`orders-view` change feed**. It upserts a **`merchantOrder`** item in the same container, keyed by merchant and day.
 
 ```mermaid
@@ -659,7 +659,7 @@ Two rules guide tuning:
 
 #### Worked example: the re-pricing night in numbers
 
-This uses Jyoti's measured charges and an illustrative four-hour window for the nightly job:
+This uses Vivek's measured charges and an illustrative four-hour window for the nightly job:
 
 | | Default policy | Opt-in policy |
 |---|---|---|
@@ -767,7 +767,7 @@ quadrantChart
 
 #### What Strong would really have cost ShopScale
 
-Vasant's idea was reasonable, so take it seriously and calculate its price:
+Amit's idea was reasonable, so take it seriously and calculate its price:
 
 - **Write delay.** With Central India and Southeast Asia both in the account, every add-to-cart would wait for both regions. That is a trip between regions and back: tens of milliseconds at best (illustrative; measure yours). It is added to every cart write, inside a 300 ms checkout budget that already includes Azure SQL.
 - **Read cost.** Cart and session reads are the most frequent requests in the system. Doubling their RUs would lose a good part of Chapter 7's saving.
@@ -1038,7 +1038,7 @@ These bad practices cost ShopScale in month 7:
 4. **Session consistency without passing the session.** Fix: carry the token in a cookie and in a header between services.
 5. **Saying "make it Strong" without thinking.** Fix: a map of consistency per kind of data, and a decision record.
 
-> **Mini-challenge:** Vasant suggests storing each shopper's full order history inside one `userProfile` item, "so My orders is a single point read". A frequent shopper has 600 orders. Which rule from the lists above does this break, and what is a better design?
+> **Mini-challenge:** Amit suggests storing each shopper's full order history inside one `userProfile` item, "so My orders is a single point read". A frequent shopper has 600 orders. Which rule from the lists above does this break, and what is a better design?
 >
 > <details><summary>Answer</summary>
 >
@@ -1069,7 +1069,7 @@ Two patterns need a closer look, because they are the relational answers to this
 
 **SQL Server's indexed view** is a materialised view that is updated immediately. It always matches its base tables, because the engine updates it inside each writing transaction. That is also its cost: every insert into `dbo.Orders` pays to update the view, under the same locks.
 
-Gangadhar thought about one for the merchant dashboard before the Cosmos DB view existed:
+Rahul thought about one for the merchant dashboard before the Cosmos DB view existed:
 
 ```sql
 -- Azure SQL Database: a synchronous per-merchant, per-day order count (illustrative)

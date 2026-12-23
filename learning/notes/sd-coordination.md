@@ -58,15 +58,15 @@ On Azure the building blocks are Blob leases, `sp_getapplock`, Cosmos DB ETags, 
 
 This section tells the story of three bugs in one week. They look different, but they share one cause: something that was safe on one server was not safe on many.
 
-PulseStream has just passed **40 million daily active users**. Over the last year, Tanvi Reddy split the comments, posts and orders tables across **16 shards** (Chapter 4). Everything looked fine. Then one week brought three bugs, and all three were the same kind of bug.
+PulseStream has just passed **40 million daily active users**. Over the last year, Nisha split the comments, posts and orders tables across **16 shards** (Chapter 4). Everything looked fine. Then one week brought three bugs, and all three were the same kind of bug.
 
 ### Monday: the replies that went to the wrong conversation
 
-**10:14.** Kunal is a regular user in Pune. He replies "Same here, size 9 sold out in 4 seconds 😭" to a comment under Anushka Rathore's sneaker Drop (timed limited sale) video. His reply shows up under a stranger's argument about cricket, on a completely different video.
+**10:14.** Raju is a regular user in Pune. He replies "Same here, size 9 sold out in 4 seconds 😭" to a comment under Priya's sneaker Drop (timed limited sale) video. His reply shows up under a stranger's argument about cricket, on a completely different video.
 
-**10:40.** Support has 300 tickets like this. Siddharth ("Sid") Nair, who leads Core Platform, finds the cause in twenty minutes. He is shocked.
+**10:40.** Support has 300 tickets like this. Amit, who leads Core Platform, finds the cause in twenty minutes. He is shocked.
 
-"Every shard has its own `IDENTITY` column (a counter that numbers new rows)," he tells you. "Shard 3 created comment 88,410,221. So did shard 11. The feed cache finds comments by ID only. Kunal's reply points at `parentId = 88410221`, and the cache found the other one."
+"Every shard has its own `IDENTITY` column (a counter that numbers new rows)," he tells you. "Shard 3 created comment 88,410,221. So did shard 11. The feed cache finds comments by ID only. Raju's reply points at `parentId = 88410221`, and the cache found the other one."
 
 With one database, there was one counter. Now there are sixteen counters, and all of them count from 1.
 
@@ -85,9 +85,9 @@ With one database, there was one counter. Now there are sixteen counters, and al
 - It decides A's heartbeat is too old, and makes itself leader.
 - A never stopped being the leader.
 
-**02:00:51.** There are two leaders. Both run the payout job. **3,412 creators are paid twice.** Finance spends a week asking creators to return money. Ishaan Kapoor (CEO) spends the week saying sorry to the biggest creators, including Anushka's manager.
+**02:00:51.** There are two leaders. Both run the payout job. **3,412 creators are paid twice.** Finance spends a week asking creators to return money. Rajesh (CEO) spends the week saying sorry to the biggest creators, including Priya's manager.
 
-**09:15.** The finance lead phones Sid with the bank website open: "Every creator on page one of this export has two transfers, eleven seconds apart. Tell me that's a display bug." It is not.
+**09:15.** The finance lead phones Amit with the bank website open: "Every creator on page one of this export has two transfers, eleven seconds apart. Tell me that's a display bug." It is not.
 
 This is how there came to be two leaders:
 
@@ -109,13 +109,13 @@ sequenceDiagram
 
 ### Friday: the live chat that answered before the question
 
-**20:31.** Anushka runs a live shopping video with 2.1 million viewers. A viewer asks "Is the jacket waterproof?" Anushka's moderator (chat helper) answers "Yes, fully waterproof!" In the chat, the answer appears **above** the question.
+**20:31.** Priya runs a live shopping video with 2.1 million viewers. A viewer asks "Is the jacket waterproof?" Priya's moderator (chat helper) answers "Yes, fully waterproof!" In the chat, the answer appears **above** the question.
 
 Chat messages are sorted by `createdAt`. This is a time added by whichever of 40 chat servers received the message. One server's clock is 4 seconds fast. So its messages seem to happen 4 seconds in the future.
 
 ### The Friday post-mortem
 
-A post-mortem is a review after a failure. Ira Deshpande (CTO) writes three lines on the whiteboard:
+A post-mortem is a review after a failure. Meera (CTO) writes three lines on the whiteboard:
 
 1. *We assumed one counter.*
 2. *We assumed one leader.*
@@ -149,7 +149,7 @@ That is very useful, and also leaks a little private information.
 
 | Property | Why it matters at PulseStream |
 |---|---|
-| **Unique** across every shard, region and server | Kunal's reply must point at exactly one comment |
+| **Unique** across every shard, region and server | Raju's reply must point at exactly one comment |
 | **Made without asking anyone** | A central counter is a slow point, and if it fails, everything stops |
 | **Roughly in time order** | "Newest first" feeds and paging by ID become cheap. New rows go to the end of the B-tree (the sorted tree used for database indexes). |
 | **Small** | IDs are stored in every row, every index, every foreign key and every cache key |
@@ -269,7 +269,7 @@ flowchart TB
 
 > **Watch out!** Public IDs in sequence leak information. In World War II, the Allies worked out how many German tanks were being made from the serial numbers on captured tanks ("the German tank problem"). Say your order number is 100,412, and an hour later it is 100,980. A competitor can work out your Drop sales. And `/orders/100413` invites people to try other numbers. You still need permission checks, but do not show people the pattern.
 
-**A worked example: reading a Snowflake ID.** Kunal's reply gets the ID `419430400000151557` (illustrative).
+**A worked example: reading a Snowflake ID.** Raju's reply gets the ID `419430400000151557` (illustrative).
 
 - Shift right by 22 bits: 100,000,000,000 ms since PulseStream's epoch. That is about 3.2 years after launch.
 - The next 10 bits give worker 37.
@@ -294,7 +294,7 @@ It fixes the clash in the cache, not the cause. `parentId = 88410221` is still u
 
 ### Part B: distributed locks, and why they're harder than they look
 
-Sometimes only one process should do a job: run a database change, rebuild Anushka's feed cache, send this week's payouts, charge this card. Inside one process you would use `lock`. Across many machines you need a **distributed lock**: a shared place that records "I have it".
+Sometimes only one process should do a job: run a database change, rebuild Priya's feed cache, send this week's payouts, charge this card. Inside one process you would use `lock`. Across many machines you need a **distributed lock**: a shared place that records "I have it".
 
 **In plain English:** a distributed lock is a note on a shared noticeboard that says "I'm doing this". The hard part: the note can stay after its writer has gone, or the note can disappear while the writer is still working.
 
@@ -371,7 +371,7 @@ Most architects take away Kleppmann's idea that there are two kinds of lock:
 
 | Kind of lock | If it fails, what happens? | Example | What to use |
 |---|---|---|---|
-| **Efficiency lock** (saves work) | Some work is done twice. Annoying, not dangerous | Two workers rebuild Anushka's feed cache | A single Redis `SET NX PX` lease is fine |
+| **Efficiency lock** (saves work) | Some work is done twice. Annoying, not dangerous | Two workers rebuild Priya's feed cache | A single Redis `SET NX PX` lease is fine |
 | **Correctness lock** (keeps data right) | Money moves twice, or data is damaged | Payouts, charging cards, stock | Do not trust the lock alone. Use **fencing tokens** with a lock store built on consensus, or make the action itself **idempotent** |
 
 #### Often the best lock is no lock
@@ -385,7 +385,7 @@ Before you use a distributed lock, ask whether you can design the problem away:
 
 > **Aha!** A distributed lock asks "who is allowed to act?" Idempotency and fencing ask "is this action still valid?" The storage can really answer only the second question.
 
-**A worked example: choosing a TTL (illustrative).** Rebuilding Anushka's feed cache takes:
+**A worked example: choosing a TTL (illustrative).** Rebuilding Priya's feed cache takes:
 
 - 8 seconds at p50 (half of the runs are faster)
 - 25 seconds at p99 (99 out of 100 runs are faster)
@@ -406,7 +406,7 @@ It is the same lock and the same TTL. What the lock is **for** decides whether i
 - **Expiry uses the lock server's clock.** If that clock jumps forward, leases can end early. That is one of Kleppmann's objections to locks that depend on timing.
 - **Several locks at once.** One job locks creator 42 and then creator 7. Another locks 7 and then 42. They can deadlock (each waits for the other for ever), even across machines. Always take several locks in a fixed order (for example, lowest ID first), or change the design to need only one.
 
-> **Mini-challenge:** Ishaan's team wants a Redis lock around "send the Drop-start push message to 40 million followers". Is it an efficiency lock or a correctness lock, and what else do you need?
+> **Mini-challenge:** Rajesh's team wants a Redis lock around "send the Drop-start push message to 40 million followers". Is it an efficiency lock or a correctness lock, and what else do you need?
 
 <details><summary>Answer</summary>
 
@@ -1170,13 +1170,13 @@ public async Task AddEarningAsync(Container balances, string creatorId, decimal 
 public sealed record CreatorBalance(string id, decimal Pending);
 ```
 
-> **Aha!** If optimistic concurrency keeps failing for one key (Anushka's balance during a Drop), that is a hot key (a key that gets very much traffic). Stop retrying and use a **single writer** for that key. For example, a Service Bus session per creator applies updates one at a time.
+> **Aha!** If optimistic concurrency keeps failing for one key (Priya's balance during a Drop), that is a hot key (a key that gets very much traffic). Stop retrying and use a **single writer** for that key. For example, a Service Bus session per creator applies updates one at a time.
 
 > **Boundary check:** when many writers compete, optimistic concurrency is not fair. A slow writer can lose every time and never succeed. The limit of five tries turns this into a clear error, not an endless loop. The same loop, step by step, is in [Chapter 7](#sd-consistency/h-optimistic-concurrency-with-etags-no-lost-updates).
 
 ### An efficiency lock with Azure Managed Redis
 
-This is for "do not rebuild Anushka's feed cache twice at the same time". In StackExchange.Redis (a .NET library), `LockTake` uses `SET NX` with an expiry time. `LockRelease` deletes the lock only if the token still matches.
+This is for "do not rebuild Priya's feed cache twice at the same time". In StackExchange.Redis (a .NET library), `LockTake` uses `SET NX` with an expiry time. `LockRelease` deletes the lock only if the token still matches.
 
 ```csharp
 using StackExchange.Redis;
@@ -1339,7 +1339,7 @@ A quick calculation shows how many IDs the chosen scheme can make, and how long 
 
 > **Boundary check:** "about 4 copies" is too low on Azure SQL. A table's clustered index key (the key that sets the row order) is copied into **every** nonclustered (extra) index, to find the row. So a wide clustered key is paid once for each index, not once for each table.
 
-> **Mini-challenge:** Anushka's live chat reaches 50,000 messages a second through one stream's sequencer. Can one Snowflake worker keep up, and what really limits the sequencer?
+> **Mini-challenge:** Priya's live chat reaches 50,000 messages a second through one stream's sequencer. Can one Snowflake worker keep up, and what really limits the sequencer?
 
 <details><summary>Answer</summary>
 
@@ -1359,7 +1359,7 @@ This story shows how a wrong clock can break the order of messages.
 > **Production war story: the lock that lasted longer than its owner.**
 >
 > - A cache rebuild worker took a 30-second Redis lock.
-> - It then had a 45-second garbage-collection pause while loading Anushka's 40 million follower IDs into memory.
+> - It then had a 45-second garbage-collection pause while loading Priya's 40 million follower IDs into memory.
 > - A second worker took the expired lock and also started to rebuild.
 > - The first woke up and **released the lock**. It used a plain `DEL`, not "delete if the token is mine". So it released the second worker's lock, and a third worker started.
 > - The result was three rebuilds, a jump in Redis memory and a slow evening.

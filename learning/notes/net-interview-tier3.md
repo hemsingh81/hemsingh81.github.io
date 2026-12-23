@@ -48,7 +48,7 @@ The questions cover:
 >
 > "Upgrade to .NET 10" is a Tier 2 answer.
 >
-> This is a Tier 3 answer: "Upgrade in waves (groups), ordered by risk and by how far damage can spread. Make one shared change to the build settings. Use a canary (a small first release) for each wave. To go back, deploy the previous image again. Keep a scorecard that shows Shirish which services are still out of support."
+> This is a Tier 3 answer: "Upgrade in waves (groups), ordered by risk and by how far damage can spread. Make one shared change to the build settings. Use a canary (a small first release) for each wave. To go back, deploy the previous image again. Keep a scorecard that shows Vikram which services are still out of support."
 
 ## How to use this tier
 
@@ -144,7 +144,7 @@ Running unsupported code for a few more weeks is a risk you can accept in writin
 
 Peak week starts on Tuesday 15 December. The worst plan is the one that brought ParcelPath here: wait for a quiet time, then upgrade everything at once.
 
-**Step 1: make the upgrade a one-line change.** Most of the work in upgrading 40 repos is finding every place that fixes a version. Tushar Jadhav's platform team puts these in shared places:
+**Step 1: make the upgrade a one-line change.** Most of the work in upgrading 40 repos is finding every place that fixes a version. Manoj's platform team puts these in shared places:
 
 - target framework, language version and analyser rules in a shared `Directory.Build.props`;
 - every package version in `Directory.Packages.props` (Central Package Management);
@@ -208,7 +208,7 @@ To go back, move traffic to the previous revision, which still exists. Feature w
 
 **Step 5: `label-print` is its own project.** Moving from the in-process model to the isolated worker changes the whole model, not just the version. It needs different packages, a `Program.cs` start-up, different binding types and middleware. Give it its own test plan. The encyclopedia's [isolated worker cold start regression](#sa-m01/h-q23-isolated-worker-cold-start-regression) shows what to measure.
 
-**Step 6: write down what you delay.** Eleven unsupported services during peak is a risk. Write a dated risk acceptance that Shirish Kamble signs. It lists:
+**Step 6: write down what you delay.** Eleven unsupported services during peak is a risk. Write a dated risk acceptance that Vikram signs. It lists:
 
 - which services;
 - which other protections (WAF rules at Azure Front Door, no new public endpoints, closer watching of security notices);
@@ -225,7 +225,7 @@ To go back, move traffic to the previous revision, which still exists. Feature w
 - Treating `label-print` as a simple version change.
 - No way back except "fix forward".
 
-**Follow-up:** *Sumedha Bhosle wants the .NET 8 services on the tracking path upgraded before peak because .NET 10's runtime is faster. Do you agree?*
+**Follow-up:** *Kavita wants the .NET 8 services on the tracking path upgraded before peak because .NET 10's runtime is faster. Do you agree?*
 
 **Answer:** Not before peak. A runtime that is faster on average is not always faster for this service under this load. The week-one stall was thread-pool starvation from blocking calls, and no runtime upgrade fixes that.
 
@@ -309,11 +309,11 @@ One known .NET 11 change to notice early: server-side `SslStream` no longer down
 - "STS is risky because it's short." This is no longer true since the 24-month change. Argue from the cost of change instead.
 - Exceptions with no owner or end date.
 
-**Follow-up:** *Prachi Naik asks why she can't use a C# 15 feature, which ships with .NET 11. What do you tell her?*
+**Follow-up:** *Neha asks why she can't use a C# 15 feature, which ships with .NET 11. What do you tell her?*
 
 **Answer:** It is a good question, and the answer is about cost, not fear. Every service on a second target needs a different base image, a different set of tests and a second upgrade next year.
 
-If the feature removes a real problem, she can write a short exception request, and Tushar will review it. If not, it arrives with the next LTS. Then show her the CI job that already builds a service against the newest release, so she can try the feature there.
+If the feature removes a real problem, she can write a short exception request, and Manoj will review it. If not, it arrives with the next LTS. Then show her the CI job that already builds a service against the newest release, so she can try the feature there.
 
 **Follow-up:** *What does `global.json` protect you from?*
 
@@ -416,10 +416,10 @@ Three days becomes a `git clone` and one command. [Aspire for local development 
 - the time for a new person to run the system;
 - incidents caused by a missing default (no readiness probe, no timeout).
 
-The [Enterprise Architecture chapter on golden paths](#ea-tech-strategy/h-golden-paths-ankita-s-team-makes-the-standard-the-shortcut) covers the people and organisation side.
+The [Enterprise Architecture chapter on golden paths](#ea-tech-strategy/h-golden-paths-ritu-s-team-makes-the-standard-the-shortcut) covers the people and organisation side.
 
 **What great candidates add:**
-- The path is a **product** with users. Tushar's team runs it with a task list, release notes and office hours (times for questions).
+- The path is a **product** with users. Manoj's team runs it with a task list, release notes and office hours (times for questions).
 - Teams must be able to change defaults through configuration (for example, a longer timeout for the label creator). If not, teams copy and change the package.
 - Keep the defaults package small, with few dependencies. Every dependency it brings in becomes a dependency of 40 services.
 
@@ -497,7 +497,7 @@ sequenceDiagram
 - joins them with the support status of the framework;
 - publishes a table: service, framework, defaults version, vulnerable packages, base image age.
 
-Shirish sees one chart. Tushar sees the list of services to follow up.
+Vikram sees one chart. Manoj sees the list of services to follow up.
 
 **What great candidates add:**
 - Do not release the platform package in peak week, unless it fixes a peak problem. A golden path without a release calendar is a risk.
@@ -514,7 +514,7 @@ Shirish sees one chart. Tushar sees the list of services to follow up.
 **Answer:** First ask why. Usually the upgrade broke something for them and nobody fixed it.
 
 - If it is a real gap, fix it in the package.
-- If it is a question of priority, show the cost on the scorecard. Agree with their lead and with Shirish a date after which version 1 gets no fixes.
+- If it is a question of priority, show the cost on the scorecard. Agree with their lead and with Vikram a date after which version 1 gets no fixes.
 
 Orders are the last tool, not the first.
 
@@ -530,7 +530,7 @@ A sampling bug shows up as missing evidence on the day you need it. So check tha
 ---
 ## Architecture and data
 
-### Q43. Shirish asks whether ParcelPath has too many services. Forty .NET services, eight teams. Would you move towards a modular monolith, keep microservices, or something in between?
+### Q43. Vikram asks whether ParcelPath has too many services. Forty .NET services, eight teams. Would you move towards a modular monolith, keep microservices, or something in between?
 
 > **The idea:** Splitting a system gives independence but adds network cost. Judge each boundary by whether that independence is real.
 
@@ -722,7 +722,7 @@ The application's database user must not be the table owner, because owners and 
 - **Caches** with only the tracking number as the key. Every cache key for tenant data must include the tenant.
 - **Background workers** have no HTTP request. So the tenant must come from the message, and be checked. Never take it from shared state such as `[ThreadStatic]` fields ([ThreadStatic tenant leaks across awaits](#sa-m09/h-q416-threadstatic-tenant-leaks-across-awaits)).
 
-**Prove it.** Yatin's team owns a set of isolation tests. They:
+**Prove it.** Deepak's team owns a set of isolation tests. They:
 
 - create two retailers in a Testcontainers SQL database;
 - call every endpoint as retailer A with retailer B's IDs;
@@ -761,7 +761,7 @@ Then hold a blameless review: the API made the dangerous action the easy one (Q5
 
 ---
 
-### Q45. Devika Menon reports that ParcelPath's largest retailer wants its data in a dedicated database with its own encryption key and guaranteed capacity at peak. How do you offer that without forking the code?
+### Q45. Divya reports that ParcelPath's largest retailer wants its data in a dedicated database with its own encryption key and guaranteed capacity at peak. How do you offer that without forking the code?
 
 > **The idea:** You can give one customer more separation without a second codebase. Configuration decides where each tenant's data lives.
 
@@ -803,7 +803,7 @@ Keep the tenant filter and RLS even in a dedicated database. They cost little, a
 
 **What great candidates add:**
 - Moving a tenant between tiers is a data migration with a switch-over moment. Build it once as a tool, because it will happen again.
-- Costs per tier must be visible (tags on each dedicated resource), so Devika can price the tier honestly ([unit economics](#ea-finops/h-unit-economics-the-number-that-ends-arguments)).
+- Costs per tier must be visible (tags on each dedicated resource), so Divya can price the tier honestly ([unit economics](#ea-finops/h-unit-economics-the-number-that-ends-arguments)).
 - Pools versus shared schema is a well-known choice with costs on both sides. See [pools, serverless or shared schema for 1,500 HR databases](#sa-m12/h-q555-pools-serverless-or-shared-schema-for-1-500-hr-databases).
 
 **Red flags:**
@@ -906,7 +906,7 @@ Each one would go in an ADR, with the real cost of running AKS stated honestly.
 
 ---
 
-### Q47. Sumedha wants every service compiled with Native AOT to fix slow scale-out at peak. What's your AOT adoption strategy?
+### Q47. Kavita wants every service compiled with Native AOT to fix slow scale-out at peak. What's your AOT adoption strategy?
 
 > **The idea:** Native AOT helps start-up but limits what code can do. Try cheaper fixes first, and use it where the gain is clear.
 
@@ -926,7 +926,7 @@ Then try AOT on one or two small, busy, minimal-API services where start-up time
 
 **Full answer:**
 
-**First, find out why scale-out is slow.** In Tushar's week-one practice run, starting 20 extra replicas of `tracking-api` took more than four minutes. There were three causes:
+**First, find out why scale-out is slow.** In Manoj's week-one practice run, starting 20 extra replicas of `tracking-api` took more than four minutes. There were three causes:
 
 - images of about 900 MB, built on the SDK image instead of the runtime image;
 - about 40 seconds of start-up spent in a credential chain that found an old service principal before the managed identity ([Ch 6](#net-azure-sdk-identity));
@@ -1049,7 +1049,7 @@ Telemetry is often the surprise cost. See [Application Insights bill triples aft
 
 **What great candidates add:**
 - Budgets need an **error budget policy**: what happens when a service is over budget (feature work stops for reliability work, agreed in advance).
-- Cost and speed work against each other. Scaling up before peak costs money. Agree that choice openly with Shirish.
+- Cost and speed work against each other. Scaling up before peak costs money. Agree that choice openly with Vikram.
 - .NET cost tools: give containers the right CPU and memory for how the GC behaves ([two-vCPU or eight-vCPU pods for a .NET API](#sa-m09/h-q435-two-vcpu-or-eight-vcpu-pods-for-a-net-api)). Also allocate less memory. Use fewer replicas once thread-pool starvation is fixed.
 
 **Red flags:**
@@ -1308,13 +1308,13 @@ The platform template defines these stages: build, test, SBOM, scan, canary and 
 
 **Follow-up:** *Who reviews changes to the platform template itself?*
 
-**Answer:** The platform repo has its own branch policy, with required reviewers from the platform and security teams (Harshad Vyas). Template changes have versions and release notes, like the defaults package. Production environments trust one template at a protected ref.
+**Answer:** The platform repo has its own branch policy, with required reviewers from the platform and security teams (Sanjay). Template changes have versions and release notes, like the defaults package. Production environments trust one template at a protected ref.
 
 So a change there is the most powerful change in the company, and it gets the strictest review.
 
 ---
 
-### Q52. It's Tuesday of peak week. The tracking API needs an urgent fix, and the full pipeline takes 50 minutes. Tushar asks for a way to bypass it. What's your emergency change path?
+### Q52. It's Tuesday of peak week. The tracking API needs an urgent fix, and the full pipeline takes 50 minutes. Manoj asks for a way to bypass it. What's your emergency change path?
 
 > **The idea:** Urgent changes will happen, so plan for them in advance. A faster path should still keep the same controls.
 
@@ -1345,13 +1345,13 @@ stateDiagram-v2
 **The fast lane:**
 - **Same template, different parameter.** `emergency: true` skips the long soak (a long watch period) and the full load test. It never skips the scan, the canary or the approval. It is inside the template, so the required-template check still passes.
 - **Who can start it:** only someone with an incident number from the incident record. A pipeline step checks it.
-- **Timing agreed in advance:** Tushar's team measures the fast lane at much less than the normal time, illustrative 12 minutes. It runs only critical tests and keeps images cached.
+- **Timing agreed in advance:** Manoj's team measures the fast lane at much less than the normal time, illustrative 12 minutes. It runs only critical tests and keeps images cached.
 - **Always followed by** the full pipeline on the same commit, so the soak and load tests run afterwards.
 
 **Break-glass, for when the platform itself is down:**
 
 - a sealed procedure with a separate identity, whose rights last only a limited time;
-- an alert to Harshad's team when it is used;
+- an alert to Sanjay's team when it is used;
 - a manual checklist;
 - a required review.
 
@@ -1382,7 +1382,7 @@ See [tax deadline week release strategy](#sa-m19/h-q946-tax-deadline-week-releas
 ---
 ## Peak, incidents and leadership
 
-### Q53. It's Friday 4 December, the morning of Shirish's list. He asks you to run a peak-readiness review before 15 December. What does it cover, and what comes out of it?
+### Q53. It's Friday 4 December, the morning of Vikram's list. He asks you to run a peak-readiness review before 15 December. What does it cover, and what comes out of it?
 
 > **The idea:** A readiness review asks for evidence, one user journey at a time. It checks load, failures, limits and dependencies.
 
@@ -1413,7 +1413,7 @@ flowchart TB
   C --> OUT
   O --> OUT
   R --> OUT
-  OUT --> RISK["Accepted risks<br/>signed by Shirish"]
+  OUT --> RISK["Accepted risks<br/>signed by Vikram"]
 ```
 
 **The checklist ParcelPath used, per journey:**
@@ -1454,7 +1454,7 @@ Azure Chaos Studio and Azure Load Testing do most of this. See [game days](#sre-
 - give those services plenty of extra capacity in advance;
 - add a reduced mode or a rate limit in front of them;
 - put their owners on the peak rota;
-- record the accepted risk with Shirish.
+- record the accepted risk with Vikram.
 
 Then plan the tests for the start of January.
 
@@ -1525,7 +1525,7 @@ That is why carrier data comes from a cache or a background refresh. The live ca
 
 ---
 
-### Q55. You lead the blameless review of ParcelPath's week-one incident, where a change by Prachi Naik pushed the tracking API's p99 to 14 seconds. How do you run it?
+### Q55. You lead the blameless review of ParcelPath's week-one incident, where a change by Neha pushed the tracking API's p99 to 14 seconds. How do you run it?
 
 > **The idea:** A blameless review studies the system that allowed the mistake. People learn more when they feel safe.
 
@@ -1536,18 +1536,18 @@ That is why carrier data comes from a cache or a background refresh. The live ca
 - Ask "how did this make sense at the time?", not "why did you do it?".
 - Find **contributing factors** (things that helped it happen) in code, tools, review, testing, observability and process. Do not look for one root cause.
 - Agree a few **actions that change the system, with owners and dates**.
-- Protect Prachi: no names in the summary. Include her view in the document, because she knows most about what the system made easy.
+- Protect Neha: no names in the summary. Include her view in the document, because she knows most about what the system made easy.
 
 **Full answer:**
 
 **What happened, in short** (the full timeline is on [the ParcelPath story](#net-story) page).
 
-- On Tuesday 1 December, Prachi added the delivery-window information that Devika had promised retailers.
+- On Tuesday 1 December, Neha added the delivery-window information that Divya had promised retailers.
 - The tracking response is built by a mapper (code that converts data) that has always been synchronous. So she added a synchronous method to the shared `ParcelPath.Common` library. Inside it, she called the async carrier client with `.GetAwaiter().GetResult()`.
 - A senior engineer approved it. 31 unit tests passed, against a mock that returned an already finished task. So nothing ever waited.
 - The new revision got 100% of traffic at 10:40.
 - By 12:10, with lunchtime load, blocked threads piled up faster than the thread pool added new ones. p99 reached 14 s with CPU at 18%.
-- Tushar moved traffic back to the previous revision at 12:31. The service had been above its SLO for about 43 minutes.
+- Manoj moved traffic back to the previous revision at 12:31. The service had been above its SLO for about 43 minutes.
 
 [Async, threads and memory](#net-async-memory) explains how this happens.
 
@@ -1562,12 +1562,12 @@ flowchart TB
 ```
 
 **How you run it:**
-1. **Write down the rules** before the meeting: this review is about how our system made this result likely. Nobody is punished for an honest account. Shirish signs it too.
-2. **Build the timeline from evidence**: deployment records, traces, thread-pool numbers, alerts, chat. Note when each sign could first be seen and who saw it. At ParcelPath, the dashboards were green except for latency. The thread-pool queue could be seen only when Sumedha ran `dotnet-counters`.
-3. **Talk one to one first**, starting with Prachi, so she can tell her story without an audience. Ask what she wanted to do, what she looked at, and what told her it was safe.
+1. **Write down the rules** before the meeting: this review is about how our system made this result likely. Nobody is punished for an honest account. Vikram signs it too.
+2. **Build the timeline from evidence**: deployment records, traces, thread-pool numbers, alerts, chat. Note when each sign could first be seen and who saw it. At ParcelPath, the dashboards were green except for latency. The thread-pool queue could be seen only when Kavita ran `dotnet-counters`.
+3. **Talk one to one first**, starting with Neha, so she can tell her story without an audience. Ask what she wanted to do, what she looked at, and what told her it was safe.
 4. **Run the meeting with a facilitator (meeting leader) who was not involved**, a note taker, and the people closest to the work. Go through the timeline and collect contributing factors.
 5. **Write actions that change the system**:
-   - analyser rules that make blocking on async a build warning now, and an error in January (Prachi offered to own them);
+   - analyser rules that make blocking on async a build warning now, and an error in January (Neha offered to own them);
    - a load-test gate on the tracking API's pipeline;
    - canary revisions and an approval check on Container Apps environments;
    - integration tests with a fake carrier that really waits;
@@ -1585,7 +1585,7 @@ flowchart TB
 
 **Red flags:**
 - "Root cause: developer error. Action: more training."
-- Naming Prachi in the summary or the action list.
+- Naming Neha in the summary or the action list.
 - A long action list with no owners, or actions nobody tracks.
 
 **Follow-up:** *A senior leader asks you privately for the name of the developer. What do you say?*
@@ -1600,7 +1600,7 @@ If there were a question of harm done on purpose, that would be a separate HR pr
 
 ---
 
-### Q56. At the end of your first month, Shirish asks for a one-page technical strategy for ParcelPath's .NET estate for the next 12 months. What's on it?
+### Q56. At the end of your first month, Vikram asks for a one-page technical strategy for ParcelPath's .NET estate for the next 12 months. What's on it?
 
 > **The idea:** A strategy says what is wrong, what you choose and what you will do. Keep it short enough to act on.
 
@@ -1662,7 +1662,7 @@ mindmap
 
 **What great candidates add:**
 - A **"not doing"** list. It shows that you made choices.
-- Each action names an owner (Tushar for the platform, Sumedha for tracking performance, Harshad for the supply chain, Yatin for quality checks, Devika for retailer isolation tiers).
+- Each action names an owner (Manoj for the platform, Kavita for tracking performance, Sanjay for the supply chain, Deepak for quality checks, Divya for retailer isolation tiers).
 - The strategy is checked against its measures every quarter, and changes when the evidence changes.
 
 **Red flags:**
@@ -1670,7 +1670,7 @@ mindmap
 - No measures, or measures that nobody can calculate today.
 - A plan that needs a stop on all releases to deliver it.
 
-**Follow-up:** *Shirish says the plan has too much platform work and not enough features. How do you respond?*
+**Follow-up:** *Vikram says the plan has too much platform work and not enough features. How do you respond?*
 
 **Answer:** Explain the choice in his terms. The platform work lets eight teams release features faster and more safely. So show lead time and change failure rate now, and the target.
 

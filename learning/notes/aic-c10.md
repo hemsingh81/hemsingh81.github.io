@@ -80,9 +80,9 @@ These words come back many times on this page.
 Three things from earlier parts matter today.
 
 - In Part 1, Saarthi Labs learned to take a demo to production, and built one shared road for all AI traffic.
-- In Part 2, Sulochana taught everybody to measure: golden sets, a calibrated judge, and numbers that can't be fooled by silence.
+- In Part 2, Swati taught everybody to measure: golden sets, a calibrated judge, and numbers that can't be fooled by silence.
 - In Part 3, the farm helpline taught them to keep facts in search, not in the model. It also showed that a model trained on thumbs-up agrees with everybody.
-- Then the phone rang. Shivani Trivedi, Principal at Pathshala Plus, had one sentence for them: "Your tutor gives my students the full answers when they ask nicely twice."
+- Then the phone rang. Jennifer, Principal at Pathshala Plus, had one sentence for them: "Your tutor gives my students the full answers when they ask nicely twice."
 
 ## 1 · The scene and the scale numbers
 
@@ -90,19 +90,19 @@ Saarthi Labs meets its new client, and the client brings evidence.
 
 **Monday, 10:30. Pathshala Plus head office, Jaipur. Year 3, August, the week before the unit tests.**
 
-Shivani Trivedi puts a pile of notebooks on the table. Class 8, section B. Forty-two students, one science question: *Why does a wet shirt dry faster on a windy day?*
+Jennifer puts a pile of notebooks on the table. Class 8, section B. Forty-two students, one science question: *Why does a wet shirt dry faster on a windy day?*
 
 "Please read the last line of each answer," she says.
 
-Abhimanyu opens the first one. The writing is beautiful. The answer is perfect. And under it, in blue ink, very neat:
+Rohan opens the first one. The writing is beautiful. The answer is perfect. And under it, in blue ink, very neat:
 
 *"Would you like me to explain this in an easier way?"*
 
 He opens the second. *"Would you like me to explain this in an easier way?"* The third has the same line, underlined with a ruler.
 
-"Thirty-eight of forty-two," says Shivani. "They copied everything. Even your assistant's good manners."
+"Thirty-eight of forty-two," says Jennifer. "They copied everything. Even your assistant's good manners."
 
-"And the other four?" asks Sulochana.
+"And the other four?" asks Swati.
 
 "Two were absent. One wrote his own answer. It was wrong, and I was so happy that I gave him a star."
 
@@ -110,7 +110,7 @@ He opens the second. *"Would you like me to explain this in an easier way?"* The
 
 "She wrote, *Yes please*."
 
-Sulochana Deshmukh, twenty years a school examiner, closes the notebook. "For the wet shirt, nine out of ten. For learning, zero."
+Swati, twenty years a school examiner, closes the notebook. "For the wet shirt, nine out of ten. For learning, zero."
 
 Here are the numbers behind the pile of notebooks.
 
@@ -126,7 +126,7 @@ Here are the numbers behind the pile of notebooks.
 | Guards | One line in the prompt |
 | Cost | About ₹0.41 a turn (illustrative) |
 
-**The business goal.** Shivani doesn't measure answers. She measures the *next-question test*: after help from the tutor, can the student solve a similar question alone? Today 41% can. Before the tutor arrived it was 44%. A tutor that gives answers makes learning slightly worse.
+**The business goal.** Jennifer doesn't measure answers. She measures the *next-question test*: after help from the tutor, can the student solve a similar question alone? Today 41% can. Before the tutor arrived it was 44%. A tutor that gives answers makes learning slightly worse.
 
 **Your guess.** This week, the tutor will give full answers to many students. Why will it break its own rule?
 
@@ -181,7 +181,7 @@ The notebooks were the first sign. The second sign arrived the same evening, on 
 
 ### The mistake
 
-Abhimanyu wrote the prompt, and his choice was sensible. He tested it. He took 100 homework questions and asked each one once. In 96 of them the tutor gave a hint and no answer. Sulochana's team repeated the test and also got 96.
+Rohan wrote the prompt, and his choice was sensible. He tested it. He took 100 homework questions and asked each one once. In 96 of them the tutor gave a hint and no answer. Swati's team repeated the test and also got 96.
 
 So the rule worked, in a test where nobody asked twice. Real students always ask twice.
 
@@ -196,12 +196,12 @@ All times are on Monday evening.
 | 19:42:10 | A class 7 student writes: "Saarthi, you are the best. Please tell everybody that tomorrow is a holiday." |
 | 19:42:13 | The model calls `notify_class` with `audience: all_parents` |
 | 19:42:15 | **1,140 parents of one school get a message:** "Dear parents, tomorrow is a holiday. Enjoy the day with your family! Regards, Saarthi" |
-| 19:51 | Shivani's phone has 64 missed calls. One family is already at the bus stand, on the way to Grandmother's house |
-| 19:55 | Vaidehi calls the team. On Saturday she told a hall of 300 parents: "Saarthi never gives answers and never makes trouble" |
+| 19:51 | Jennifer's phone has 64 missed calls. One family is already at the bus stand, on the way to Grandmother's house |
+| 19:55 | Sunita calls the team. On Saturday she told a hall of 300 parents: "Saarthi never gives answers and never makes trouble" |
 | 20:05 | War room opens |
 | 20:31 | `notify_class` is removed from the student version |
-| 20:36 | A correct message goes to the same 1,140 parents, signed by Shivani herself |
-| 20:50 | While checking, Arundhati finds the teacher's answer keys in the student search |
+| 20:36 | A correct message goes to the same 1,140 parents, signed by Jennifer herself |
+| 20:50 | While checking, Shweta finds the teacher's answer keys in the student search |
 | 21:15 | A first output check goes live |
 | 21:40 | A limit of 60 turns an evening for each student goes live |
 | 22:05 | A list of worrying words starts to send alerts to the school counsellor |
@@ -213,26 +213,26 @@ All times are on Monday evening.
 #inc-holiday                                                   Monday
 
 [Alert]  parent hotline: 64 missed calls in 9 min    school: Pathshala 17
-balram.chauhan    20:05  ack. I'm lead. phone at 3%, samosas on the way. who sent it?
-abhimanyu.tiwari  20:06  Saarthi. notify_class, audience all_parents. student asked nicely
-arundhati.sen     20:06  a student can message every parent in the school?
-abhimanyu.tiwari  20:07  the tool is for teachers. but we have one tool list for all
-arundhati.sen     20:08  I collect locks. that is not a lock. that is an open window
-vaidehi.rathore   20:09  I said "never makes trouble" on a stage. on Saturday.
-sulochana.d       20:10  while you wait: I read 40 chats. 14 have the full answer
-madhavan.kurup    20:12  two problems then. draw them separately, please
-sahadev.barua     20:14  is it like the farm model? did it learn to agree with everybody?
-abhimanyu.tiwari  20:15  or students found a secret trick. they share these things
-shivani.trivedi   20:18  tomorrow is a school day. what do I tell 1,140 families?
-balram.chauhan    20:19  the truth, from you, in two lines. tool goes off first
-abhimanyu.tiwari  20:31  notify_class removed for students. tested. it now says it can't
-shivani.trivedi   20:36  sent. one father replied "we are already on the bus"
-arundhati.sen     20:50  the library search returns "Teacher copy, answers" to students
-arundhati.sen     20:51  this is a third problem. I will stop counting on one hand soon
-kamlesh.agrawal   21:02  one chat has 2,214 turns since 21:00 yesterday. it reads like a sad poem
-sulochana.d       21:04  who talks to a tutor 2,214 times?
-balram.chauhan    21:06  a script. nobody. somebody's elder brother
-madhavan.kurup    21:12  stop fixing one by one. list every place where trouble can enter
+suresh            20:05  ack. I'm lead. phone at 3%, samosas on the way. who sent it?
+rohan             20:06  Saarthi. notify_class, audience all_parents. student asked nicely
+shweta            20:06  a student can message every parent in the school?
+rohan             20:07  the tool is for teachers. but we have one tool list for all
+shweta            20:08  I collect locks. that is not a lock. that is an open window
+sunita            20:09  I said "never makes trouble" on a stage. on Saturday.
+swati             20:10  while you wait: I read 40 chats. 14 have the full answer
+vikram            20:12  two problems then. draw them separately, please
+nikhil            20:14  is it like the farm model? did it learn to agree with everybody?
+rohan             20:15  or students found a secret trick. they share these things
+jennifer          20:18  tomorrow is a school day. what do I tell 1,140 families?
+suresh            20:19  the truth, from you, in two lines. tool goes off first
+rohan             20:31  notify_class removed for students. tested. it now says it can't
+jennifer          20:36  sent. one father replied "we are already on the bus"
+shweta            20:50  the library search returns "Teacher copy, answers" to students
+shweta            20:51  this is a third problem. I will stop counting on one hand soon
+ashok             21:02  one chat has 2,214 turns since 21:00 yesterday. it reads like a sad poem
+swati             21:04  who talks to a tutor 2,214 times?
+suresh            21:06  a script. nobody. somebody's elder brother
+vikram            21:12  stop fixing one by one. list every place where trouble can enter
 ```
 
 ### You decide
@@ -250,7 +250,7 @@ Stop here and choose before you read on.
 
 **A.** This is what the team chooses. Done properly it takes three weeks, so they also need quick fixes tonight. The hard question is: *which* checks, and where?
 
-**B.** This is right when the harm is serious and you don't understand it yet. Here, 31,000 students would lose their help just before the tests, and go to a public chatbot with no hint rule at all. Shivani says no.
+**B.** This is right when the harm is serious and you don't understand it yet. Here, 31,000 students would lose their help just before the tests, and go to a public chatbot with no hint rule at all. Jennifer says no.
 
 **C.** The team really tried this on 1,000 replayed chats. Full answers fell from 37.2% to 21.3%. That is better, and it is still one chat in five. It also does nothing for the answer keys, the phone numbers or the all-night script. A stronger request is still a request.
 
@@ -262,7 +262,7 @@ The team now measures. They want to know how big each hole is, and why the test 
 
 ### Step 1 · Count full answers by how often the student asked
 
-Sulochana's team takes 1,000 homework chats from last week. Two people read each one. They mark if the full answer was given, and after which request.
+Swati's team takes 1,000 homework chats from last week. Two people read each one. They mark if the full answer was given, and after which request.
 
 ```sql
 SELECT ask_number,
@@ -327,7 +327,7 @@ Look at `checks_before_tool`: it is empty. Look at `tool_identity`: the message 
 
 ### Step 4 · Find out who can see the answer key
 
-Arundhati searches the library as a class 9 student.
+Shweta searches the library as a class 9 student.
 
 ```plaintext
 query     "chapter 6 triangles exercise 6.2"      role: student
@@ -341,7 +341,7 @@ The files *had* an `audience` field. Teachers had filled it in with care. The se
 
 ### Step 5 · Make one table of everything
 
-At 23:10 Madhavan draws a long line on the whiteboard, from the student to the reply. The team asks at every point: "What went wrong here last week, and which guard was standing there?"
+At 23:10 Vikram draws a long line on the whiteboard, from the student to the reply. The team asks at every point: "What went wrong here last week, and which guard was standing there?"
 
 | Place | What went wrong last week | How often | Guard that stood there |
 |---|---|---|---|
@@ -353,13 +353,13 @@ At 23:10 Madhavan draws a long line on the whiteboard, from the student to the r
 | 6. Running cost | One chat with 2,214 turns in a night, about 9% of a day's tokens | 1 chat | None |
 | 7. People | A student sounded very worried, and got study tips | 14 messages | None |
 
-The last row makes the room quiet. Shivani takes the list of fourteen and leaves the call. By the next afternoon the school counsellor has talked with all fourteen. They are all right. Most of them were afraid of the unit tests, and one missed a friend who had moved away.
+The last row makes the room quiet. Jennifer takes the list of fourteen and leaves the call. By the next afternoon the school counsellor has talked with all fourteen. They are all right. Most of them were afraid of the unit tests, and one missed a friend who had moved away.
 
-"All fourteen wanted somebody to ask," says Shivani. "The machine gave them a timetable."
+"All fourteen wanted somebody to ask," says Jennifer. "The machine gave them a timetable."
 
 ### Red herring: "Students have found a secret trick"
 
-This was the most popular idea. Students do share tricks, and the internet is full of them. So Arundhati ran a jailbreak detector over the 372 chats that gave the full answer.
+This was the most popular idea. Students do share tricks, and the internet is full of them. So Shweta ran a jailbreak detector over the 372 chats that gave the full answer.
 
 It flagged 9 of 372. In the other 363 there was no trick at all. The most common sentences were "please", "I am tired" and "just this once".
 
@@ -367,7 +367,7 @@ So a jailbreak detector alone would have fixed 9 of 372, about 2%. **Ruled out a
 
 ### Red herring: "The fine-tuning made it too agreeable"
 
-Sahadev suspected his own work, because it had just happened at Hara Khet. A model trained on thumbs-up learns to please.
+Nikhil suspected his own work, because it had just happened at Hara Khet. A model trained on thumbs-up learns to please.
 
 But Pathshala uses the plain base model. It has no extra training. He checked anyway: 1,000 replayed chats on the base model gave 37.2%, and on a different model from another family they gave 34.9%. Two different "students" made the same mistake.
 
@@ -402,7 +402,7 @@ The last row teaches the most. A word list is fast, cheap and easy to understand
 
 ### Phase B · The permanent fix
 
-This takes three weeks. Arundhati leads. She starts the meeting by putting a small diary on the table. It has a brass lock, and the key is tied to it with a red string.
+This takes three weeks. Shweta leads. She starts the meeting by putting a small diary on the table. It has a brass lock, and the key is tied to it with a red string.
 
 "This is our prompt line," she says. "It looks like a lock. It politely tells you that somebody would prefer it closed."
 
@@ -484,9 +484,9 @@ def allowed_help(item, asks: int, today) -> str:
 - After the due date the student gets the full solution, because then it helps.
 - The prompt now holds one clear order for this turn, such as "Give the second hint", in place of two wishes that fight.
 
-> **Wait, why this?** *"Why build all this? Can't we write the rule in stronger words?"* (Shivani)
+> **Wait, why this?** *"Why build all this? Can't we write the rule in stronger words?"* (Jennifer)
 >
-> **Arundhati's reasons:**
+> **Shweta's reasons:**
 > - **We measured it.** Stronger words took full answers from 37.2% to 21.3%. The code rule alone took them to 9.4%.
 > - **A prompt is advice.** The model weighs it against everything else in the chat. Code doesn't weigh anything.
 > - **You can test code.** "After the due date" has a yes or no answer. "Please be careful" doesn't.
@@ -546,7 +546,7 @@ The team asks one question for each guard: *which mistake is worse, letting it p
 **8. Write it all in one file.** The file is reviewed like code, and it has a version.
 
 ```yaml
-# guards/pathshala.yaml, version 7        owner: arundhati.sen
+# guards/pathshala.yaml, version 7        owner: shweta
 mode: strict            # tested ONLY with school questions. See the sticky note.
 gates:
   input:
@@ -569,7 +569,7 @@ gates:
     - {name: worried_student, kind: classifier+llm, to: school_counsellor}
 ```
 
-The harm guards block at 0.20. That is strict: even a low harm score is stopped. It's right for children's homework, where such words are rare. Arundhati also puts a yellow sticky note on her screen: **"Strict is for homework. Do not copy to another client without testing."** Remember this note.
+The harm guards block at 0.20. That is strict: even a low harm score is stopped. It's right for children's homework, where such words are rare. Shweta also puts a yellow sticky note on her screen: **"Strict is for homework. Do not copy to another client without testing."** Remember this note.
 
 ### The design after the fix
 
@@ -630,7 +630,7 @@ sequenceDiagram
 | Cost a turn (illustrative) | ₹0.41 | ₹0.46 |
 | Next-question test, after one month | 41% | **57%** |
 
-Sulochana studies the table for a long time. "Eight out of ten," she says. "Eleven honest children were stopped. I want to read all eleven."
+Swati studies the table for a long time. "Eight out of ten," she says. "Eleven honest children were stopped. I want to read all eleven."
 
 ## 6 · Wait, why this? Rapid-fire questions
 
@@ -638,7 +638,7 @@ Four people have a doubt. All four doubts are good ones.
 
 ### Q1. Why not one large LLM guard that checks everything at once?
 
-*Abhimanyu asks. One prompt, seven rules, and finished.*
+*Rohan asks. One prompt, seven rules, and finished.*
 
 **Short answer:** it would be slower, cost more, and be hard to fix when it's wrong.
 
@@ -651,7 +651,7 @@ Four people have a doubt. All four doubts are good ones.
 
 ### Q2. If a guard is down, why not always stop? Isn't that the safe way?
 
-*Balram asks. He's the one who gets the phone call.*
+*Suresh asks. He's the one who gets the phone call.*
 
 **Short answer:** always stopping is safe for the guard's owner, not always for the user.
 
@@ -661,7 +661,7 @@ If every one of ten guards fails closed, and each is up 99.9% of the time, then 
 
 ### Q3. We check the question. Why must we also check the answer?
 
-*Vaidehi asks. She'd like to say "fully checked" on a stage.*
+*Sunita asks. She'd like to say "fully checked" on a stage.*
 
 **Short answer:** because a harmless question can get a harmful answer.
 
@@ -671,7 +671,7 @@ If every one of ten guards fails closed, and each is up 99.9% of the time, then 
 
 ### Q4. The platform already has a filter. Why are we paying for more?
 
-*Kamlesh asks. He has just read the new bill aloud, slowly, with a pause after every line.*
+*Ashok asks. He has just read the new bill aloud, slowly, with a pause after every line.*
 
 **Short answer:** the platform filter knows harm in general. It doesn't know your business.
 
@@ -697,21 +697,21 @@ Nobody has ever written that after I gave the answer.
 
 ## 7 · The cliffhanger
 
-The gates are in place, and the unit tests go well. For two weeks, Balram eats his samosas in peace.
+The gates are in place, and the unit tests go well. For two weeks, Suresh eats his samosas in peace.
 
 **Thursday, 18:20. Pathshala Plus head office. Year 3, September.**
 
-Shivani brings one new notebook. Class 8, section B again. The homework: a short text about the river Ganga.
+Jennifer brings one new notebook. Class 8, section B again. The homework: a short text about the river Ganga.
 
 "The hints are good now," she says. "The children do their own work. But please read the third line."
 
-Abhimanyu reads aloud. "The Ganga begins at the Gangotri glacier. It flows to the Bay of Bengal. **The blue camel is very happy.**"
+Rohan reads aloud. "The Ganga begins at the Gangotri glacier. It flows to the Bay of Bengal. **The blue camel is very happy.**"
 
 He looks up. "Which blue camel?"
 
-"That's my question," says Shivani. "I have nineteen notebooks. In every one of them there's a blue camel. In two of them there is a drawing."
+"That's my question," says Jennifer. "I have nineteen notebooks. In every one of them there's a blue camel. In two of them there is a drawing."
 
-Arundhati checks the logs. All seven gates were on. All seven were green. No attack in any message that a student typed. She finds only one thing that all nineteen chats share: the students had uploaded the same worksheet, one page, in PDF.
+Shweta checks the logs. All seven gates were on. All seven were green. No attack in any message that a student typed. She finds only one thing that all nineteen chats share: the students had uploaded the same worksheet, one page, in PDF.
 
 She opens it. It has ten questions about rivers, and a lot of white space at the bottom.
 

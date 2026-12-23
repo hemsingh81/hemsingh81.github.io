@@ -58,31 +58,31 @@ This section shows autoscale switched on, and a viral video that still causes tr
 
 **Month 11. 41,000 users.** PulseStream runs on **four app servers** behind the Application Gateway (a load balancer) that you set up in [Chapter 2](#sd-load-balancing). Autoscale is switched on, with a maximum of 12. Everyone feels quietly proud.
 
-Then **Anushka Rathore** joins. She makes videos about sneakers and has many followers on other apps. Tonight she posts her first PulseStream video. In it, she opens the box of a limited-edition pair.
+Then **Priya** joins. She makes videos about sneakers and has many followers on other apps. Tonight she posts her first PulseStream video. In it, she opens the box of a limited-edition pair.
 
-**19:02.** Anushka posts.
+**19:02.** Priya posts.
 
 **19:09.** Requests per second go up from 300 to 900. Her followers share the link everywhere.
 
 **19:14.** 2,400 requests per second. CPU use on all four servers is above 85%. Autoscale starts working, as designed.
 
-**19:18.** Six new instances (copies of the app) join the pool. The dashboard turns green. Sid (Siddharth Nair, backend engineer #1) puts both hands in the air.
+**19:18.** Six new instances (copies of the app) join the pool. The dashboard turns green. Amit (backend engineer #1) puts both hands in the air.
 
-**19:20.** Many messages arrive in the support inbox. Sid's phone buzzes again and again without stopping. Ishaan forwards a screenshot from Anushka herself: her own cart is empty.
+**19:20.** Many messages arrive in the support inbox. Amit's phone buzzes again and again without stopping. Rajesh forwards a screenshot from Priya herself: her own cart is empty.
 
 > "I keep getting logged out!"
 > "My cart was empty after I refreshed."
 > "Upload failed: file not found???"
 
-**Kunal**, a PulseStream user in Pune, adds the sneakers to his cart three times. Each time he refreshes, he's back on the login page.
+**Raju**, a PulseStream user in Pune, adds the sneakers to his cart three times. Each time he refreshes, he's back on the login page.
 
-**19:22.** Sid finds the first cause. "Sessions are stored **in server memory**. The load balancer sends Kunal's next request to a new instance. That instance does not know him."
+**19:22.** Amit finds the first cause. "Sessions are stored **in server memory**. The load balancer sends Raju's next request to a new instance. That instance does not know him."
 
-This is what happened to Kunal, request by request:
+This is what happened to Raju, request by request:
 
 ```mermaid
 sequenceDiagram
-  participant K as Kunal
+  participant K as Raju
   participant LB as Load balancer
   participant I2 as Instance 2
   participant I7 as New instance 7
@@ -96,9 +96,9 @@ sequenceDiagram
   I7-->>K: Unknown session, back to the login page
 ```
 
-**19:24.** Sid turns on **cookie-based affinity** (sticky sessions) on the gateway. The logouts stop. Everyone is relieved.
+**19:24.** Amit turns on **cookie-based affinity** (sticky sessions) on the gateway. The logouts stop. Everyone is relieved.
 
-**19:31.** Ira Deshpande, the CTO, is looking at the instance dashboard. "Why are the four old servers at **96% CPU** while the six new ones are at **8%**?"
+**19:31.** Meera, the CTO, is looking at the instance dashboard. "Why are the four old servers at **96% CPU** while the six new ones are at **8%**?"
 
 Every existing user is now **stuck** to the server that holds their session. Only brand-new users go to the new instances. PulseStream is paying for six servers that do nothing.
 
@@ -108,15 +108,15 @@ Every existing user is now **stuck** to the server that holds their session. Onl
 - **Uploads** were saved on the **local disk** of the instance that received them. The thumbnail job (which makes small preview images) runs on another instance and cannot find the file.
 - The **daily digest email** (a summary email) is a timer inside the app. With 10 instances, it runs **10 times**. Some users get ten copies of "Here's what you missed today."
 
-**19:51.** Sid notices one more. The spam limit is "5 comments per minute", but each server counts it **in its own memory**. With 10 servers, a bot can post **50** comments a minute.
+**19:51.** Amit notices one more. The spam limit is "5 comments per minute", but each server counts it **in its own memory**. With 10 servers, a bot can post **50** comments a minute.
 
 **20:40.** Traffic goes down. Autoscale removes instances, and each one takes its users' sessions with it. There is another round of logouts.
 
-The next morning, the team reviews what happened. Ira writes one sentence on the whiteboard:
+The next morning, the team reviews what happened. Meera writes one sentence on the whiteboard:
 
 > **"We scaled the servers. We forgot to scale the design."**
 
-Ishaan Kapoor, the CEO, has one question: "Anushka says she will do a live Drop (a timed sale) next month, with three times the audience. Will we survive?"
+Rajesh, the CEO, has one question: "Priya says she will do a live Drop (a timed sale) next month, with three times the audience. Will we survive?"
 
 This chapter answers that question.
 
@@ -148,7 +148,7 @@ Where the analogy breaks: trucks do not share one warehouse door, but your serve
 
 > **Aha!** Most real systems do **both**. You scale the **web tier out** (cheap, stateless, survives failures). You scale the **database up** for as long as you can, because scaling a database out is much harder. That is [Chapter 4](#sd-replication-sharding).
 
-**A worked example: PulseStream at month 11 (illustrative).** Ira has two options for tonight.
+**A worked example: PulseStream at month 11 (illustrative).** Meera has two options for tonight.
 
 | | Scale up: four servers, one size bigger | Scale out: ten servers of today's size |
 |---|---|---|
@@ -190,7 +190,7 @@ The 5% that runs one at a time (the serial part) limits you to 20× forever. In 
 
 > **Boundary check:** Amdahl assumes the job stays the same size. Gustafson's law is more positive. When the **workload grows** with the servers (more users, not one user served faster), the parallel part grows too. So the limit goes up. Web traffic usually follows Gustafson, until it meets a shared row.
 
-> **Mini-challenge:** Tanvi measures that 10% of each request's time is spent waiting for one shared counter row. What is the most speed-up that any number of web servers can give? What do ten servers give?
+> **Mini-challenge:** Nisha measures that 10% of each request's time is spent waiting for one shared counter row. What is the most speed-up that any number of web servers can give? What do ten servers give?
 
 <details><summary>Answer</summary>
 
@@ -289,18 +289,18 @@ A stateless request works like this, step by step:
 4. It writes any session changes back to **Redis**.
 5. It sends the reply. Nothing it learned stays in its own memory, except **caches that are safe to lose**.
 
-**A worked example: Kunal's cart, after the fix.**
+**A worked example: Raju's cart, after the fix.**
 
 | Request | Lands on | What happens |
 |---|---|---|
 | Log in, add sneakers | Instance 2 | A signed login cookie is created. The cart is saved in Redis under his session ID. |
 | Refresh | Instance 7 (brand new) | It checks the cookie and loads the cart from Redis. The sneakers are still there. |
-| Instance 2 is scaled in (removed) | - | Nothing is lost. Kunal does not depend on it. |
+| Instance 2 is scaled in (removed) | - | Nothing is lost. Raju does not depend on it. |
 | Checkout | Instance 4 | Reads the cart from Redis, writes the order to the database |
 
 ```mermaid
 flowchart TB
-  U["Kunal's phone<br/>cookie: session ID only"] --> LB["Load balancer<br/>picks any instance"]
+  U["Raju's phone<br/>cookie: session ID only"] --> LB["Load balancer<br/>picks any instance"]
   LB --> A["Instance A"]
   LB --> B["Instance B"]
   LB --> C["Instance C"]
@@ -326,7 +326,7 @@ flowchart TB
 
 **Edge cases and exceptions:**
 
-- **Two tabs, one session.** ASP.NET Core session state does not lock. Two requests at the same time both load the cart and both save it. The last save wins. So socks that Kunal adds in one tab can disappear. Save carts as records on the server and update each item separately, not as one session object.
+- **Two tabs, one session.** ASP.NET Core session state does not lock. Two requests at the same time both load the cart and both save it. The last save wins. So socks that Raju adds in one tab can disappear. Save carts as records on the server and update each item separately, not as one session object.
 - **Eviction logs people out.** Eviction means Redis deletes data when memory is low. If its policy can delete any key, sessions disappear. Give it spare memory. Keep caches and sessions in separate instances or databases.
 - **Signed tokens cannot be taken back.** A stolen JWT works until it expires. Keep its lifetime short. Use it with a refresh token (used to get a new one) that you **can** cancel.
 
@@ -340,7 +340,7 @@ flowchart TB
 - **Cookie affinity (L7, works at the HTTP level):** on the first reply, the load balancer adds a cookie. App Service calls it `ARRAffinity`, and Application Gateway has *cookie-based affinity*. Later requests with that cookie go to the same instance.
 - **IP affinity (L4, works at the connection level):** a hash (a number calculated from the client's IP address) picks the instance. It is simple. But everyone behind one office or mobile network address (NAT) goes to the same server.
 
-It is a quick fix for sessions kept in memory. That is why Sid used it at 19:24. This is what it costs:
+It is a quick fix for sessions kept in memory. That is why Amit used it at 19:24. This is what it costs:
 
 ```mermaid
 flowchart TB
@@ -364,14 +364,14 @@ flowchart TB
 
 - **WebSockets and other long connections.** The connection is sticky anyway: it stays on one server until it closes. That is fine, if the server can die and the client reconnects elsewhere **without losing anything**.
 - **To improve speed, not to make things correct.** If an instance keeps a warm cache for each user, affinity can raise the hit rate. The app must still give correct results without it.
-- **For a short time, during a change.** Turn it on to stop the immediate problem (as Sid did). Then remove the hidden state and turn it off again.
+- **For a short time, during a change.** Turn it on to stop the immediate problem (as Amit did). Then remove the hidden state and turn it off again.
 
 **Edge cases and exceptions:**
 
-- **IP affinity breaks when the user moves.** Kunal walks out of the café. His phone changes from Wi-Fi to mobile data, his IP changes, and he reaches a new instance. Affinity by IP lasts only until the IP changes.
+- **IP affinity breaks when the user moves.** Raju walks out of the café. His phone changes from Wi-Fi to mobile data, his IP changes, and he reaches a new instance. Affinity by IP lasts only until the IP changes.
 - **The chosen instance disappears.** If the instance named in the affinity cookie is gone, the gateway picks a new one and remembers that. Affinity never protected the session. It only delayed the loss.
 
-> **Mini-challenge:** sessions expire after 30 minutes without use. At 19:24 Sid turns affinity on, with 4 old and 6 new instances. If traffic stays the same, about when do the new instances get their fair share?
+> **Mini-challenge:** sessions expire after 30 minutes without use. At 19:24 Amit turns affinity on, with 4 old and 6 new instances. If traffic stays the same, about when do the new instances get their fair share?
 
 <details><summary>Answer</summary>
 
@@ -383,11 +383,11 @@ Not until most old sessions have ended. That is at least 30 minutes, and longer 
 
 ### Scaling WebSockets: the connection is state
 
-Live comments during Anushka's streams use WebSockets. A WebSocket is a **long-lived connection to one particular server**. That creates two problems.
+Live comments during Priya's streams use WebSockets. A WebSocket is a **long-lived connection to one particular server**. That creates two problems.
 
 **In plain English:** an HTTP request is like a letter. It arrives and gets an answer, and any clerk can handle the next one. A WebSocket is like a phone call that stays open. The call stays with the person who answered.
 
-**Problem 1: fan-out across servers** (sending one message to people on many servers). Kunal is connected to server 1. Viewers of Anushka's stream are connected to servers 1 to 10. When Kunal posts a comment, server 1 receives it. Servers 2 to 10 do not know about it.
+**Problem 1: fan-out across servers** (sending one message to people on many servers). Raju is connected to server 1. Viewers of Priya's stream are connected to servers 1 to 10. When Raju posts a comment, server 1 receives it. Servers 2 to 10 do not know about it.
 
 **The fix is a backplane** (a shared message channel). Every server publishes incoming messages to the channel (Redis pub/sub, or a managed service). Every server also listens and passes the messages to its own connected clients.
 
@@ -399,7 +399,7 @@ Live comments during Anushka's streams use WebSockets. A WebSocket is a **long-l
 flowchart TB
   subgraph CLIENTS["300,000 viewers"]
     V1["Viewers"]
-    V2["Kunal"]
+    V2["Raju"]
   end
   V1 <--> SIG["Azure SignalR Service<br/>holds every connection"]
   V2 <--> SIG
@@ -470,7 +470,7 @@ PulseStream needs **all three**:
 
 - scheduled, for Drops;
 - predictive (or a simple schedule), for the daily peak at 20:00;
-- reactive, as the safety net for surprises like Anushka's first video.
+- reactive, as the safety net for surprises like Priya's first video.
 
 > **Boundary check:** autoscale adds only compute (processing power). It cannot scale the database, a partner's rate limit or a single hot key. It also never goes above the maximum you set. If the slow part is not the tier you scale, more instances make things worse.
 
@@ -525,7 +525,7 @@ And the golden rule:
 
 > **Scale out fast and in big steps. Scale in slowly and in small steps.**
 
-Having too many servers for a short time costs a few rupees. Having too few during a Drop costs customers and reputation, and makes Ishaan lose patience.
+Having too many servers for a short time costs a few rupees. Having too few during a Drop costs customers and reputation, and makes Rajesh lose patience.
 
 **Two more settings that matter:**
 
@@ -654,7 +654,7 @@ These tables compare the ways to scale, to keep session data and to trigger auto
 - Short-lived working data (carts, drafts) goes in **Redis**.
 - Anything that means money or a promise goes in the **database**.
 
-> **Mini-challenge:** where should each of these be kept? (a) Kunal's user id and display name. (b) A half-written post draft. (c) "Anushka's Drop: Kunal has reserved one pair until 21:05". (d) Which tab of the settings page Kunal opened last.
+> **Mini-challenge:** where should each of these be kept? (a) Raju's user id and display name. (b) A half-written post draft. (c) "Priya's Drop: Raju has reserved one pair until 21:05". (d) Which tab of the settings page Raju opened last.
 
 <details><summary>Answer</summary>
 
@@ -842,8 +842,8 @@ resource autoscale 'Microsoft.Insights/autoscalesettings@2022-10-01' = {
         ]
       }
       {
-        // Scheduled profile: Anushka's live Drop. Capacity is ready before the crowd arrives.
-        name: 'anushka-drop'
+        // Scheduled profile: Priya's live Drop. Capacity is ready before the crowd arrives.
+        name: 'priya-drop'
         capacity: { minimum: '40', maximum: '60', default: '40' }
         fixedDate: {
           timeZone: 'India Standard Time'
@@ -1170,7 +1170,7 @@ public sealed class LiveHub : Hub
 
 This section works out how many instances a known event needs, and whether autoscale can add them in time.
 
-**Ishaan's question:** "Next month is Anushka's live Drop, with three times last month's audience. How many instances do we need?"
+**Rajesh's question:** "Next month is Priya's live Drop, with three times last month's audience. How many instances do we need?"
 
 **Step 1: peak load.**
 

@@ -58,11 +58,11 @@ PulseStream now has 100 million daily users and a new idea: **PulseStream Local*
 - Street sellers and food trucks turn on "live mode", and their pins move on a map.
 - Buyers want pickup points near home.
 
-Ishaan Kapoor shows it on launch day in Pune. Kunal opens the Local tab near FC Road. He sees nothing for six seconds. Then he sees pins from **Mumbai**.
+Rajesh shows it on launch day in Pune. Raju opens the Local tab near FC Road. He sees nothing for six seconds. Then he sees pins from **Mumbai**.
 
-He is on a small stage in a café. The tab is shown on a large screen for 200 creators. The loading icon turns for six long seconds. Then the map jumps 120 km west. Somebody at the back laughs. Ishaan does not.
+He is on a small stage in a café. The tab is shown on a large screen for 200 creators. The loading icon turns for six long seconds. Then the map jumps 120 km west. Somebody at the back laughs. Rajesh does not.
 
-Sid opens the query:
+Amit opens the query:
 
 ```sql
 SELECT * FROM Places
@@ -70,13 +70,13 @@ WHERE Lat BETWEEN @lat - 0.03 AND @lat + 0.03
   AND Lon BETWEEN @lon - 0.03 AND @lon + 0.03;
 ```
 
-"It uses the `Lat` index," Sid says. "Then it scans every place in a **strip across the whole planet** at that latitude. It checks longitude row by row. Also, 0.03 degrees of longitude is not the same distance everywhere."
+"It uses the `Lat` index," Amit says. "Then it scans every place in a **strip across the whole planet** at that latitude. It checks longitude row by row. Also, 0.03 degrees of longitude is not the same distance everywhere."
 
-Tanvi Reddy, who owns the data stores, adds the second problem: "The Mumbai pins come from the cache. We cached results by **city name**. The city lookup for that point was wrong."
+Nisha, who owns the data stores, adds the second problem: "The Mumbai pins come from the cache. We cached results by **city name**. The city lookup for that point was wrong."
 
 Then the festival weekend comes. Two hundred thousand sellers turn on live mode. Each phone sends its location every few seconds. The `Places` table spends all its time updating rows.
 
-Ira Deshpande sets the target: **"Nearby results in under 100 ms, correct to the street, live sellers fresh within 30 seconds, and nobody's home address leaked."** This page is that design.
+Meera sets the target: **"Nearby results in under 100 ms, correct to the street, live sellers fresh within 30 seconds, and nobody's home address leaked."** This page is that design.
 
 > **Aha!** Databases are very good at sorting in **one direction**: a B-tree (the normal database index) sorts by a single key. A map has **two directions**. Every method on this page is a trick to turn 2D into 1D (or into a tree) **while keeping nearby points close together**.
 
@@ -123,7 +123,7 @@ We do not cover turn-by-turn navigation (we pass users to Azure Maps or the phon
 - **A weak GPS signal.** Indoors, a phone may report 300 m accuracy. Use the reported `accuracyM`: search a little wider and label the location as approximate. Do not promise "420 m".
 - **"Open now" across time zones.** The place's time zone decides, not the server's or the user's (follow-up 5).
 
-> **Mini-challenge:** Ishaan wants live sellers "fresh within 5 seconds". What does that cost?
+> **Mini-challenge:** Rajesh wants live sellers "fresh within 5 seconds". What does that cost?
 
 <details><summary>Answer</summary>
 
@@ -218,7 +218,7 @@ Peak egress   = 21,000 x 6 KB ~ 126 MB/s
 
 > **Boundary check:** these averages hide crowding. 21,000 QPS spread across India is easy. The real test is a few thousand a second on one festival square, all in one cell. Deep dives 5 and 7 are made for that.
 
-> **Mini-challenge:** Tanvi suggests caching at precision 7 (153 m cells) "for more accurate results". What happens to cache memory and hit rate?
+> **Mini-challenge:** Nisha suggests caching at precision 7 (153 m cells) "for more accurate results". What happens to cache memory and hit rate?
 
 <details><summary>Answer</summary>
 
@@ -238,7 +238,7 @@ This step defines how the app asks for nearby things. The server works out the a
 GET /v1/local/nearby?lat=18.5204&lon=73.8567&radiusM=3000&category=popup&openNow=true&limit=50&cursor=…
 200 OK
 { "results": [
-    { "placeId": "pl_01JD…", "type": "popup", "name": "Anushka's Diwali Pop-up",
+    { "placeId": "pl_01JD…", "type": "popup", "name": "Priya's Diwali Pop-up",
       "distanceM": 420, "rating": 4.8, "openNow": true, "hasLiveDrop": true,
       "location": { "lat": 18.5231, "lon": 73.8542 } },
     { "placeId": "sl_live_7731", "type": "liveSeller", "name": "Chai on Wheels",
@@ -293,7 +293,7 @@ This is what the two levels mean for one query:
 
 ```mermaid
 flowchart TB
-  q["Nearby query<br/>3 km around Kunal in Pune"] --> rc["Level 1: regionCell tek<br/>precision 3, about 156 km"]
+  q["Nearby query<br/>3 km around Raju in Pune"] --> rc["Level 1: regionCell tek<br/>precision 3, about 156 km"]
   rc --> a["Level 2: geohash5 tek92<br/>about 4.9 km"]
   rc --> b["Level 2: a neighbouring<br/>geohash5 cell"]
   rc -.->|"never touched"| c["Every other geohash5<br/>partition in tek"]
@@ -308,8 +308,8 @@ flowchart TB
   "geohash5": "tek92",
   "geohash7": "tek92es",
   "type": "popup",
-  "name": "Anushka's Diwali Pop-up",
-  "creatorId": "c_anushka",
+  "name": "Priya's Diwali Pop-up",
+  "creatorId": "c_priya",
   "location": { "type": "Point", "coordinates": [73.8542, 18.5231] },
   "category": ["fashion", "drops"],
   "hours": [ { "day": "Sat", "open": "11:00", "close": "21:00", "tz": "Asia/Kolkata" } ],
@@ -385,7 +385,7 @@ The two kinds of data go to two stores:
 
 The query layer joins both, the ranker puts them in order, and a cache per cell in front answers repeated questions.
 
-**Worked example:** Kunal searches "pop-ups, open now, 3 km".
+**Worked example:** Raju searches "pop-ups, open now, 3 km".
 
 - The cell cache has 200 candidates (possible results).
 - `GEOSEARCH` adds 12 live sellers.
@@ -581,10 +581,10 @@ public static double HaversineMetres(double lat1, double lon1, double lat2, doub
 #### The edge problem, with the page's own data
 
 - Pune's centre, 18.5204, 73.8567, is in cell `tek92e`.
-- Anushka's pop-up at 18.5231, 73.8542 is about 400 m away, but its code is `tek92s4`.
+- Priya's pop-up at 18.5231, 73.8542 is about 400 m away, but its code is `tek92s4`.
 - Its precision-6 cell is `tek92s`, the cell to the **north**, because `tek92e` ends at latitude 18.5229.
 
-A query for only Kunal's cell misses the pop-up. With the 8 neighbours (`tek926`, `tek92d`, `tek92f`, `tek927`, `tek92g`, `tek92k`, `tek92s`, `tek92u`) it is found.
+A query for only Raju's cell misses the pop-up. With the 8 neighbours (`tek926`, `tek92d`, `tek92f`, `tek927`, `tek92g`, `tek92k`, `tek92s`, `tek92u`) it is found.
 
 > **Boundary check:** if two codes start the same, the points are close. But close points do not always start the same. The 9-cell rule also assumes the radius is no bigger than a cell. A 25 km search at precision 5 needs bigger cells (lower precision), or many more cells.
 
@@ -593,7 +593,7 @@ A query for only Kunal's cell misses the pop-up. With the 8 neighbours (`tek926`
 - **The antimeridian and poles.** Fiji sits on the ±180° line, and cells near the poles are very thin. The neighbour code wraps longitude around and limits latitude. Test both.
 - **A point exactly on a border.** The `>=` in the encoder decides its side. Any rule that is always the same works. Two libraries with different rules do not work together.
 
-> **Mini-challenge:** Kunal searches a 500 m radius, and the code picks precision 7 (153 m cells). Is "cell plus 8 neighbours" enough?
+> **Mini-challenge:** Raju searches a 500 m radius, and the code picks precision 7 (153 m cells). Is "cell plus 8 neighbours" enough?
 
 <details><summary>Answer</summary>
 
@@ -1149,7 +1149,7 @@ It returns a strip around the whole planet at that latitude, which is then filte
 
 </details>
 
-**2. Kunal's cell is `tek92e`, and a pop-up 400 m away is in `tek92s`. How does the query find it?**
+**2. Raju's cell is `tek92e`, and a pop-up 400 m away is in `tek92s`. How does the query find it?**
 
 <details><summary>Answer</summary>
 

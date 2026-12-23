@@ -22,13 +22,13 @@
         lines: [ { say: "Two maps lie on one table. But one ruler can't measure both.", gap: 0.8 } ] },
       { name: "The interview", draw: (d) => interview(d, `${held(d)}${d.sign("half", 320, 92, "Move: half done", { size: 20 })}${d.sign("noerr", 320, 62, ["Useless results.", "No error."], { size: 21, fill: "#ffd54a" })}`),
         lines: [
-          { say: "Tanay comes in late. On his map, the way was only four centimetres long.", cap: "On his map, the way was only 4 cm long.", gap: 0.8, do: (s) => { s.on("map", "hop"); } },
+          { say: "Rohan comes in late. On his map, the way was only four centimetres long.", cap: "On his map, the way was only 4 cm long.", gap: 0.8, do: (s) => { s.on("map", "hop"); } },
           { by: "madhavi", say: "A finance company moves its search to a new AI model, and it's half done.", gap: 0.4, do: (s) => { s.off("map", "hop"); s.look("madhavi", 1.2); s.show("half"); } },
           { by: "madhavi", say: "Now many results are useless, and there's no error. What happened?", gap: 0.8, do: (s) => { s.cam(); s.hide("half"); s.show("noerr"); } },
         ] },
       { name: "The search", draw: (d) => `${d.room("#e6ecef", "#c3ced4")}${shelf}${d.who("chitralekha", 302, 254, 1.2)}${d.table(314)}${d.laptop("lap", 302, 324, `<path d="M-60 -20h120M-60 4h90M-60 28h105" stroke="#8fc1ff" stroke-width="8" stroke-linecap="round"/>`, { s: 0.62 })}${d.g("big", 506, 228, `<rect x="-112" y="-74" width="224" height="148" rx="14" fill="#fff" stroke="#8a9aa8" stroke-width="3"/><rect x="-96" y="-58" width="192" height="40" rx="20" fill="#e3eefb"/>${d.text(0, -32, "🔎 late payment", { size: 18, w: 700 })}${d.text(0, 14, "Result:", { size: 17, fill: "#56657a" })}${d.text(0, 48, "Canteen menu 🍛", { size: 22, w: 800 })}`, { c: "h" })}${d.g("lamps", 320, 52, `<rect x="-106" y="-24" width="212" height="48" rx="12" fill="#39434f"/>${[0, 1, 2, 3, 4].map((k) => `<circle cx="${-76 + k * 38}" r="11" fill="#35c46a"/>`).join("")}`, { c: "h" })}${d.sign("zero", 320, 106, "Errors: 0", { size: 22 })}`,
         lines: [
-          { say: "Chitralekha tries the search herself. She asks about a late payment.", gap: 0.4 },
+          { say: "Kiran tries the search herself. She asks about a late payment.", gap: 0.4 },
           { by: "chitralekha", say: "And I get the menu of the canteen! Four of ten searches are like this.", cap: "I get the canteen menu! 40% of searches are like this.", gap: 0.8, do: (s) => { s.show("big"); s.cam(380, 220, 1.12); } },
           { by: "chitralekha", say: "But every light is green. No error and no alarm!", gap: 0.8, do: (s) => { s.cam(); s.show("lamps", "zero"); } },
         ] },

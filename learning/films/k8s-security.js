@@ -3,7 +3,7 @@ LabFilm.kit("k8s-security", `
 @title 🚢 🕳️
 - A ship gets a small hole. One ship goes down, another one sails on. Why? {shake 1}
 @stall
-r: Shekhar tested the cluster with a strange start: one pod is already hacked. {sign One pod is already hacked}
+r: Sanjay tested the cluster with a strange start: one pod is already hacked. {sign One pod is already hacked}
 r: He began at nine. At 10:24 the testers had the whole cluster. {sign 09:00 → 10:24}
 j: Then we must build a better outer wall!
 p: My uncle was a sailor. He said: a good ship has many small rooms. {table 🚢🚪}

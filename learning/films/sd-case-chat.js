@@ -1,7 +1,7 @@
 /* The film of the chat case: one pair of sneakers, three parcels */
 (() => {
   const T = window.LabFilm.people({
-    gauri: ["w6", "Gauri, network engineer", { style: "bob", bindi: true, hair: "#1f1b1a", cloth: "#e2703a", skin: "#bd8050" }],
+    gauri: ["w6", "Ritu, network engineer", { style: "bob", bindi: true, hair: "#1f1b1a", cloth: "#e2703a", skin: "#bd8050" }],
   });
   const room = (d, extra = "") => d.room("#e4e8f0", "#b6c0d2", { extra });
   const parcel = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-38" y="-30" width="76" height="60" rx="5" fill="#b8844a"/><path d="M-38 -30h76v14h-76Z" fill="#d09f62"/><path d="M-6 -30h12v60h-12Z" fill="#e8d3a6"/></g>`;
@@ -10,7 +10,7 @@
   const msg = (d, y, t = "Yes, I'll take it") => `<rect x="-76" y="${y - 17}" width="152" height="34" rx="11" fill="#dff5e3" stroke="#0002"/>${d.text(0, y + 6, t, { size: 16, w: 700 })}`;
   const hills = `<path d="M-40 250Q70 90 190 250ZM120 250Q260 70 400 250ZM330 250Q470 110 600 250ZM520 250Q620 120 700 250Z" fill="#27365a"/>`;
   const hill = `<path d="M225 340Q320 110 415 340Z" fill="#33456b"/>`;
-  const boxes = { k: [1, 2, "Kunal", "📱"], svc: [2.5, 2, "Chat service"], sel: [4, 2, "Seller", "👟"], msgs: [2.5, 3.4, "Messages", "", { drum: true }] };
+  const boxes = { k: [1, 2, "Raju", "📱"], svc: [2.5, 2, "Chat service"], sel: [4, 2, "Seller", "👟"], msgs: [2.5, 3.4, "Messages", "", { drum: true }] };
   const hidden = Object.fromEntries(Object.entries(boxes).map(([id, [c, r, l, i, o = {}]]) => [id, [c, r, l, i, { ...o, c: "h" }]]));
 
   window.LabFilm.films["sd-case-chat"] = { title: "Yes, I'll take it. Three times.", cast: { ...T },
@@ -21,7 +21,7 @@
           <path d="M0 340H640V400H0Z" fill="#98877a"/>
           ${d.title("Yes, I'll take it.", "Three times.", 52)}
           ${[230, 320, 410].map((x) => parcel(x, 338, 1.1)).join("")}`,
-        lines: [{ say: "Kunal bought one pair of sneakers. This is what came.", cap: "Kunal bought 1 pair of sneakers. This is what came.", gap: 0.9 }] },
+        lines: [{ say: "Raju bought one pair of sneakers. This is what came.", cap: "Raju bought 1 pair of sneakers. This is what came.", gap: 0.9 }] },
       { name: "In the train", draw: (d) => `<rect width="640" height="400" fill="#7d8898"/>
           <svg x="30" y="28" width="580" height="220" viewBox="0 0 580 220"><rect width="580" height="220" fill="#5b628f"/>${d.g("hills", 0, 0, hills, { c: "slow" })}${d.g("dark", 0, 0, `<rect width="580" height="220" fill="#0b0f24" opacity=".5"/>`, { c: "h" })}</svg>
           <rect x="30" y="28" width="580" height="220" rx="14" fill="none" stroke="#46586a" stroke-width="12"/><path d="M320 28v220" stroke="#46586a" stroke-width="8"/>
@@ -30,7 +30,7 @@
           ${d.sign("time", 110, 66, "21:40", { size: 24 })}
           ${d.g("ph", 450, 228, `${shell}${d.g("sig", 44, -88, `<path d="M0 6v-6M10 6v-12M20 6v-18" stroke="#2f8f6b" stroke-width="6"/>`)}${d.g("m1", 0, 0, msg(d, -52), { c: "h" })}${d.g("m2", 0, 0, msg(d, -10), { c: "h" })}${d.g("m3", 0, 0, msg(d, 32), { c: "h" })}${d.g("bang", -54, -88, `<circle r="13" fill="#e5484d"/>${d.text(0, 6, "!", { size: 18, w: 800, fill: "#fff" })}`, { c: "h" })}${d.g("retry", 0, 80, `<rect x="-52" y="-18" width="104" height="36" rx="18" fill="#ffd54a"/>${d.text(0, 7, "Retry", { size: 19, w: 800 })}`, { c: "h" })}${d.g("finger", 34, 108, `<path d="M0 0l20 36" stroke="#c98d5b" stroke-width="20" stroke-linecap="round"/>`, { c: "h" })}`, { c: "h" })}`,
         lines: [
-          { say: "It's Tuesday evening, on a train from Pune. Kunal writes to a seller.", do: (s) => { s.cam(360, 220, 1.08); s.show("ph", "time"); } },
+          { say: "It's Tuesday evening, on a train from Pune. Raju writes to a seller.", do: (s) => { s.cam(360, 220, 1.08); s.show("ph", "time"); } },
           { by: "kunal", say: "Yes, I'll take it!", gap: 0.7, do: (s) => s.show("m1") },
           { say: "Then the train goes between the hills, and the signal is gone.", gap: 0.7, do: (s) => { s.cam(); s.move("hills", -70, 0); s.show("dark", "bang"); s.hide("sig"); } },
           { by: "kunal", say: "Not sent? Then I'll try again. And again.", gap: 0.8, do: (s) => { s.cam(380, 250, 1.1); s.show("retry", "finger", "m2", "m3"); } },
@@ -38,16 +38,16 @@
       { name: "The puzzle", draw: (d) => `<rect width="640" height="400" fill="#c9cfe4"/><path d="M0 340H640V400H0Z" fill="#8c97a6"/>${hill}
           ${d.g("a", 130, 212, `${shell}${msg(d, -20)}${d.g("ns", 0, 36, d.text(0, 0, "Not sent", { size: 22, w: 800, fill: "#a6303c" }), { c: "h" })}`)}
           ${d.g("b", 510, 212, `${shell}${d.g("y1", 0, 0, msg(d, -52), { c: "h" })}${d.g("y2", 0, 0, msg(d, -10), { c: "h" })}${d.g("y3", 0, 0, msg(d, 32), { c: "h" })}`)}
-          ${d.sign("n1", 130, 50, "Kunal", { c: "", size: 22 })}${d.sign("n2", 510, 50, "Seller", { c: "", size: 22 })}
+          ${d.sign("n1", 130, 50, "Raju", { c: "", size: 22 })}${d.sign("n2", 510, 50, "Seller", { c: "", size: 22 })}
           ${d.g("q", 320, 138, d.text(0, 0, "?", { size: 70, w: 800, fill: "#33456b" }), { c: "h" })}`,
         lines: [
-          { say: "Kunal's phone says: not sent. The seller's phone says: three times yes.", cap: "Kunal's phone says: not sent. The seller's phone says: 3 times yes.", gap: 0.7, do: (s) => s.show("ns", "y1", "y2", "y3") },
+          { say: "Raju's phone says: not sent. The seller's phone says: three times yes.", cap: "Raju's phone says: not sent. The seller's phone says: 3 times yes.", gap: 0.7, do: (s) => s.show("ns", "y1", "y2", "y3") },
           { say: "Both phones are honest. So how can that be?", gap: 1, do: (s) => { s.show("q"); s.cam(320, 210, 1.04); } },
         ] },
       { name: "How the chat works", draw: (d) => d.system(hidden, ["k>svc", "svc>sel", "svc>msgs"], d.g("tick", 92, 214, `<circle r="20" fill="#2f8f6b"/><path d="M-9 0l7 8l12 -15" stroke="#fff" stroke-width="5" fill="none"/>`, { c: "h" })),
         lines: [
-          { say: "Kunal's phone sends the message. The chat service saves it.", do: (s) => { s.show("k", "svc", "msgs"); s.go("k", "svc", { t: "yes", wait: 700 }); s.go("svc", "msgs", { t: "yes", wait: 2400 }); } },
-          { say: "Then it passes the message on, and tells Kunal: sent!", gap: 0.7, do: (s) => { s.show("sel"); s.go("svc", "sel", { t: "yes", wait: 500 }); s.go("svc", "k", { t: "sent", fill: "#c9f2d6", wait: 2200 }); s.show("tick"); } },
+          { say: "Raju's phone sends the message. The chat service saves it.", do: (s) => { s.show("k", "svc", "msgs"); s.go("k", "svc", { t: "yes", wait: 700 }); s.go("svc", "msgs", { t: "yes", wait: 2400 }); } },
+          { say: "Then it passes the message on, and tells Raju: sent!", gap: 0.7, do: (s) => { s.show("sel"); s.go("svc", "sel", { t: "yes", wait: 500 }); s.go("svc", "k", { t: "sent", fill: "#c9f2d6", wait: 2200 }); s.show("tick"); } },
         ] },
       { name: "The team talks", draw: (d) => d.talk(room(d), ["ishaan", "sid", "ira", "gauri"], { tea: false, extra: `
           ${d.g("parcels", 396, 360, [-64, 0, 64].map((x) => parcel(x, 0, 0.75)).join(""))}
@@ -75,7 +75,7 @@
         ] },
       { name: "The cause", draw: (d) => `<rect width="640" height="400" fill="#c9cfe4"/><path d="M0 340H640V400H0Z" fill="#8c97a6"/>${hill}
           <path d="M150 140Q320 20 500 140" stroke="#46586a" stroke-width="3" stroke-dasharray="7 8" fill="none"/>
-          ${d.g("a", 110, 216, `<g transform="scale(.78)">${shell}</g>${d.text(0, 8, "Kunal", { size: 20, w: 800 })}`)}
+          ${d.g("a", 110, 216, `<g transform="scale(.78)">${shell}</g>${d.text(0, 8, "Raju", { size: 20, w: 800 })}`)}
           ${d.node("svc", 522, 172, "Chat service", { w: 160 })}
           ${[0, 1, 2].map((k) => d.g("p" + k, 462 + k * 62, 290, parcel(0, 0, 0.72), { c: "h" })).join("")}
           ${d.g("tick", 522, 110, `<circle r="20" fill="#2f8f6b"/><path d="M-9 0l7 8l12 -15" stroke="#fff" stroke-width="5" fill="none"/>`, { c: "h" })}
@@ -97,7 +97,7 @@
           ${d.then("Before: 3 tries, 3 parcels", "Now: 3 tries, 1 parcel", 372)}`),
         lines: [
           { say: "Now the message carries its ID. The service saves it as number one hundred and eighty-three.", cap: "Now the message carries its ID. The service saves it as number 183.", gap: 0.6, do: (s) => { s.go("k", "svc", { t: "yes · c1", wait: 500 }); s.go("svc", "msgs", { t: "yes · c1", wait: 2200 }); s.show("map"); } },
-          { say: "The same ID comes again? Nothing new is saved. Kunal just hears: sent!", gap: 0.7, do: (s) => { s.go("k", "svc", { t: "yes · c1", wait: 300 }); s.go("svc", "k", { t: "sent", fill: "#c9f2d6", wait: 2200 }); s.show("ring", "tick"); } },
+          { say: "The same ID comes again? Nothing new is saved. Raju just hears: sent!", gap: 0.7, do: (s) => { s.go("k", "svc", { t: "yes · c1", wait: 300 }); s.go("svc", "k", { t: "sent", fill: "#c9f2d6", wait: 2200 }); s.show("ring", "tick"); } },
           { say: "The numbers also keep the order. Clocks can't: two servers were four hundred milliseconds apart.", cap: "The numbers also keep the order. Clocks can't: two servers were 400 milliseconds apart.", gap: 0.7, do: (s) => { s.hide("ring", "tick"); s.show("clocks", "n0", "n1", "n2"); } },
           { say: "The price: each chat has one home for its numbers. From far away, it takes a little longer.", gap: 0.8, do: (s) => { s.hide("clocks", "n0", "n1", "n2", "map"); s.show("before", "after", "house"); } },
         ] },

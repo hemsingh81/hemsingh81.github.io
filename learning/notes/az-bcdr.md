@@ -58,35 +58,35 @@ This section shows a recovery plan that exists only on paper. It sets up the que
 
 ### Month 6, Tuesday 06:40: the dashboard that wouldn't go green
 
-It is 06:40 on a grey Tuesday. Payal Bakshi's phone buzzes next to a half-made packed lunch: `ShipTrack booking: 5xx above 10%` (server errors). She opens her laptop and watches the dashboard tile change from amber to red.
+It is 06:40 on a grey Tuesday. Kiran's phone buzzes next to a half-made packed lunch: `ShipTrack booking: 5xx above 10%` (server errors). She opens her laptop and watches the dashboard tile change from amber to red.
 
 Across the UK and the EU, warehouse dispatchers are starting work. The first thing each of them does is book the day's collections.
 
-Payal is AetherCorp's operations and SRE (site reliability) lead, and she is on call this week.
+Kiran is AetherCorp's operations and SRE (site reliability) lead, and she is on call this week.
 
 - ShipTrack is the portal where business customers in the UK and EU track shipments and book collections. It starts returning errors.
 - Within ten minutes, 40% of requests fail.
 - Azure Service Health shows an active incident in UK South. It affects a platform service that ShipTrack's storage and messaging layers both depend on.
 - The incident note promises updates every hour. It gives no time for a fix.
 
-Payal opens the DR plan. It is a 14-page document, written for an audit a year ago. Page 3 says, in bold, **"RTO: 4 hours. RPO: 15 minutes. Secondary region: UK West."** She pages you, Ishwar Batra (platform lead) and Lalit Moorthy (DBA, database administrator).
+Kiran opens the DR plan. It is a 14-page document, written for an audit a year ago. Page 3 says, in bold, **"RTO: 4 hours. RPO: 15 minutes. Secondary region: UK West."** She pages you, Manoj (platform lead) and Rahul (DBA, database administrator).
 
-"Is this a failover?" (moving to the other region) Ishwar asks, thirty seconds into the call. Nobody answers. Everyone waits for someone else to say yes.
+"Is this a failover?" (moving to the other region) Manoj asks, thirty seconds into the call. Nobody answers. Everyone waits for someone else to say yes.
 
 By 07:30 you have all learnt these facts, one painful one at a time:
 
-- **The databases.** Lalit's Azure SQL databases have active geo-replication (a live copy) to UK West, so the data is there. But the app's connection string points at the primary *server name*, not a failover-group listener (one fixed name that follows the primary). To fail over, someone must edit the settings in eleven App Service apps.
+- **The databases.** Rahul's Azure SQL databases have active geo-replication (a live copy) to UK West, so the data is there. But the app's connection string points at the primary *server name*, not a failover-group listener (one fixed name that follows the primary). To fail over, someone must edit the settings in eleven App Service apps.
 - **The compute.** There are no running servers in UK West at all. The "pilot light" (a small standby setup) in the plan was only a Bicep template. It was last run eight months ago, against an API version that has since changed.
 - **The secrets.** The secrets are in the Key Vault in UK South. The platform copies them to the paired region, but only for reading during a failover that Microsoft starts. Nobody knows if that failover has happened.
 - **The private endpoints.** They exist only in UK South. The Private DNS zones from [Chapter 4](#az-private-endpoints-dns) are global, but every A record (name to IP) in them points at a UK South IP.
 - **The quota.** The subscription's vCPU quota (limit) in UK West is a small part of what the production App Service plans need. A request for more goes in at 07:50.
 - **The blob data.** The storage account with shipment documents is RA-GRS (copied to another region, with read access). Reading from the secondary endpoint would work. But nobody had written the app to use the `-secondary` endpoint.
 
-At 11:15, Microsoft fixes the problem and UK South recovers. ShipTrack is back by 11:40. No failover was ever completed. The outage lasted five hours, and the "four-hour RTO" never mattered. If the region had stayed down, Ishwar estimates the team would have needed about eleven hours to start UK West.
+At 11:15, Microsoft fixes the problem and UK South recovers. ShipTrack is back by 11:40. No failover was ever completed. The outage lasted five hours, and the "four-hour RTO" never mattered. If the region had stayed down, Manoj estimates the team would have needed about eleven hours to start UK West.
 
 ### Wednesday 09:00: the CIO's question
 
-Jitendra Kaul, the CIO, has a customer contract in front of him that promises **99.95% monthly availability** for ShipTrack. (This contract figure is illustrative.) He asks you one question:
+Sandeep, the CIO, has a customer contract in front of him that promises **99.95% monthly availability** for ShipTrack. (This contract figure is illustrative.) He asks you one question:
 
 > "Was that promise ever true?"
 
@@ -94,7 +94,7 @@ You do the maths in front of him on the whiteboard, and the answer is no. Even i
 
 The contract allowed less than 22 minutes of downtime a month. The design's own maths allowed more than two hours.
 
-Jitendra's instruction is short: "Make it true, prove it with a drill, and give me numbers that the auditor can read." This chapter is that work.
+Sandeep's instruction is short: "Make it true, prove it with a drill, and give me numbers that the auditor can read." This chapter is that work.
 
 ```mermaid
 timeline
@@ -137,7 +137,7 @@ Here are the dolls, smallest first:
 
 #### Worked example: what ShipTrack really survived before Month 6
 
-You and Ishwar list each part. You ask what failure domain it covers on paper, and what it covers as it is really set up:
+You and Manoj list each part. You ask what failure domain it covers on paper, and what it covers as it is really set up:
 
 | ShipTrack component | On paper | In practice |
 |---|---|---|
@@ -181,7 +181,7 @@ flowchart TB
     bk["Recovery Services vault<br/>point-in-time backups"] -.->|"protects against<br/>logical failure"| pri
 ```
 
-> **Mini-challenge:** Lalit asks: "If I make the SQL database zone-redundant, are we safe from another Month 6?" What do you tell him?
+> **Mini-challenge:** Rahul asks: "If I make the SQL database zone-redundant, are we safe from another Month 6?" What do you tell him?
 >
 > <details><summary>Answer</summary>
 >
@@ -379,7 +379,7 @@ Five details of how it works often surprise people:
 
 #### Worked example: moving WareFlow's VMs into zones
 
-WareFlow runs three VMs with 8 vCPUs each in an availability set in UK South. It needs 12 vCPUs at peak (illustrative figures). Ishwar's plan:
+WareFlow runs three VMs with 8 vCPUs each in an availability set in UK South. It needs 12 vCPUs at peak (illustrative figures). Manoj's plan:
 
 1. **Create again, do not move.** Rebuild each VM from disk snapshots (saved disk copies) in zones 1, 2 and 3. Put them behind a Standard Load Balancer with a zone-redundant frontend.
 2. **Size for the loss of one zone.** The two zones left must carry the peak. So each zone needs 6 vCPUs: 18 in total, down from 24.
@@ -396,7 +396,7 @@ WareFlow now survives the loss of a building, with a smaller bill.
 
 > **Watch out!** A zone-redundant front end with a database in one zone is a zonal system. Look at the *weakest* tier on the path. AetherCorp's first try at zones made App Service zone-redundant but left a self-managed Redis on a VM in zone 1. The whole system was still zonal.
 
-> **Mini-challenge:** Bhuvan suggests two VMs, in zones 1 and 2, each sized for 60% of peak "to save money". Zone 2 fails at Monday's peak. What happens, and what are the honest choices?
+> **Mini-challenge:** Amit suggests two VMs, in zones 1 and 2, each sized for 60% of peak "to save money". Zone 2 fails at Monday's peak. What happens, and what are the honest choices?
 >
 > <details><summary>Answer</summary>
 >
@@ -452,7 +452,7 @@ For AetherCorp, data residency decides the layout. **UK tenants live in UK South
 
 #### Worked example: could UK tenants fail over to West Europe?
 
-Sunanda asks if UK tenants could use West Europe for DR, because it is bigger. Follow one delivery note:
+Seema asks if UK tenants could use West Europe for DR, because it is bigger. Follow one delivery note:
 
 | Design | Primary copies | Geo copy | Residency clause |
 |---|---|---|---|
@@ -606,11 +606,11 @@ Pilot light is the cheapest step that meets the target with time to spare.
 
 > 🔗 **Workload deep dive:** [The DR ladder: five strategies from cheap to bulletproof](#sd-multi-region/h-the-dr-ladder-five-strategies-from-cheap-to-bulletproof) separates warm standby from "hot standby", and adds the data decisions for each step.
 
-> **Mini-challenge:** Jitendra asks to make ShipTrack active-active "to be safe". Every booking takes a collection slot from a count of capacity per depot (warehouse) in Azure SQL. Which step do you recommend?
+> **Mini-challenge:** Sandeep asks to make ShipTrack active-active "to be safe". Every booking takes a collection slot from a count of capacity per depot (warehouse) in Azure SQL. Which step do you recommend?
 >
 > <details><summary>Answer</summary>
 >
-> Warm standby with a tested one-hour RTO. The slot count must have one source of truth. If two regions write to it, you must handle conflicts or you book a truck twice. With only one writer, "active-active" is really warm standby for writes, at nearly double the cost. Jitendra wants a recovery that he can trust. Trust comes from drills, not from the top step.
+> Warm standby with a tested one-hour RTO. The slot count must have one source of truth. If two regions write to it, you must handle conflicts or you book a truck twice. With only one writer, "active-active" is really warm standby for writes, at nearly double the cost. Sandeep wants a recovery that he can trust. Trust comes from drills, not from the top step.
 >
 > </details>
 
@@ -672,7 +672,7 @@ flowchart LR
 
 #### Worked example: ransomware on a Tier 1 app server
 
-At 02:10, ransomware (software that locks your data for money) encrypts `vm-app01`. Payal's team confirms it at 07:30.
+At 02:10, ransomware (software that locks your data for money) encrypts `vm-app01`. Kiran's team confirms it at 07:30.
 
 | Tool | What it holds at 07:30 | Usable? |
 |---|---|---|
@@ -689,7 +689,7 @@ That is fine for a server that keeps little data of its own, because its data RP
 **Edge cases and exceptions:**
 
 - **A restore can create a new resource.** A new resource ID may mean you must attach role assignments, backup protection and monitoring again. Script those steps (check the current restore options).
-- **One admin who can delete both.** If one stolen account can stop replication *and* delete backups, you really have one protection, not two. Multi-user authorisation, with a Resource Guard owned by Akhil's team, splits that power.
+- **One admin who can delete both.** If one stolen account can stop replication *and* delete backups, you really have one protection, not two. Multi-user authorisation, with a Resource Guard owned by Sanjay's team, splits that power.
 
 > **Watch out!** By convention, the ASR vault is in the **target** region (UK West), not the source region. If it is in the source region, the tool that runs your recovery may be down together with the region you are recovering from.
 
@@ -752,7 +752,7 @@ stateDiagram-v2
 
 #### Worked example: the 06:45 decision with the Last Sync Time in hand
 
-Replay Month 6 with the target design. The document account is RA-GZRS. At 06:45 Payal reads the Last Sync Time: **06:31**. At that hour ShipTrack uploads about 40 documents a minute (illustrative).
+Replay Month 6 with the target design. The document account is RA-GZRS. At 06:45 Kiran reads the Last Sync Time: **06:31**. At that hour ShipTrack uploads about 40 documents a minute (illustrative).
 
 - **Fail over now:** up to about 14 minutes of writes, about 560 delivery notes, may be lost. The account is then LRS in UK West until geo-redundancy is turned on again.
 - **Read from the secondary:** downloads keep working. New uploads wait in the app.
@@ -792,11 +792,11 @@ Compute is easy to replace, because IaC can create it again. **Data is the hard 
 
 > 🔗 **Workload deep dive:** the code is in the System Design track: [Azure SQL failover groups](#sd-multi-region/h-azure-sql-failover-groups) and [Cosmos DB: multi-region writes and conflict resolution](#sd-multi-region/h-cosmos-db-multi-region-writes-and-conflict-resolution). For messaging, see [Geo-recovery: what to deploy and how to fail over](#messaging-service-bus/h-11-geo-recovery-what-to-deploy-and-how-to-fail-over) and [Disaster recovery: know what actually gets copied](#messaging-operations/h-disaster-recovery-know-what-actually-gets-copied). [Synchronous vs asynchronous replication](#sd-replication-sharding/h-synchronous-vs-asynchronous-replication) explains why asynchronous replication always means an RPO above zero.
 
-Here is a SQL failover group drill from Lalit's runbook. It is a planned failover (no data loss). This is the one you practise every three months:
+Here is a SQL failover group drill from Rahul's runbook. It is a planned failover (no data loss). This is the one you practise every three months:
 
 ```mermaid
 sequenceDiagram
-    participant Ops as Payal, incident commander
+    participant Ops as Kiran, incident commander
     participant FG as SQL failover group
     participant P as SQL server UK South
     participant S as SQL server UK West
@@ -814,7 +814,7 @@ sequenceDiagram
     Ops->>Ops: Record measured RTO and RPO
 ```
 
-#### Worked example: Lalit's one-line change
+#### Worked example: Rahul's one-line change
 
 Before Month 6, eleven apps connected to `sql-shiptrack-prd-uks.database.windows.net`. Now they use the listener, `fog-shiptrack.database.windows.net`, whose DNS record follows the primary. In the first drill (illustrative figures), writes stopped for about 2 minutes and nothing was deployed again. "Edit eleven apps" went from hours of work to none.
 
@@ -888,14 +888,14 @@ flowchart TB
 
 #### Worked example: the dependency walk after Month 6
 
-You, Madhuri and Ishwar go through the list with the UK West subscription open. Each gap gets an owner and a fix that the pipeline deploys at every release:
+You, Ritu and Manoj go through the list with the UK West subscription open. Each gap gets an owner and a fix that the pipeline deploys at every release:
 
 | Dependency | Month 6 | Fix | Owner |
 |---|---|---|---|
-| Hub, firewall, DNS Private Resolver | None in UK West | A second hub, connected to Leeds | Madhuri |
-| Key Vault | One vault | A vault per region, filled by the pipeline | Akhil |
-| Quota | A fraction of the need | Pre-approved vCPU quota | Ishwar |
-| Pipeline agents | UK South only | Agent pools in both regions | Ishwar |
+| Hub, firewall, DNS Private Resolver | None in UK West | A second hub, connected to Leeds | Ritu |
+| Key Vault | One vault | A vault per region, filled by the pipeline | Sanjay |
+| Quota | A fraction of the need | Pre-approved vCPU quota | Manoj |
+| Pipeline agents | UK South only | Agent pools in both regions | Manoj |
 
 > **Boundary check:** the list is true only for today. Every new feature can add a regional dependency. Go through the list again at design reviews, and let drills find the rest. Global dependencies (Entra ID, Front Door, your Git host) stay shared, however much you copy.
 
@@ -949,7 +949,7 @@ A DR plan becomes real in three steps: **write it as code, practise it on fixed 
 
 #### Worked example: the first planned failover drill
 
-Payal is incident commander. The `dr-drill` pipeline records the time of each step (illustrative figures):
+Kiran is incident commander. The `dr-drill` pipeline records the time of each step (illustrative figures):
 
 | Step | Minutes |
 |---|---|
@@ -1061,7 +1061,7 @@ Check the current limits for every number, because they change.
 | Pillar | What this chapter changes at AetherCorp |
 |---|---|
 | Reliability | Composite SLA for each user journey, zone redundancy by default, RPO and RTO for each tier, a DR strategy for each tier, drills |
-| Security | Immutable vaults, soft delete, MUA with a Resource Guard owned by Akhil's security team, and DR regions in the same geography |
+| Security | Immutable vaults, soft delete, MUA with a Resource Guard owned by Sanjay's security team, and DR regions in the same geography |
 | Cost Optimisation | The cheapest DR step that meets each tier's targets, and no geo-redundancy for data you can create again |
 | Operational Excellence | Runbooks in Git, measured RTO and RPO, a drill calendar, and IaC that deploys to either region by changing one parameter |
 | Performance Efficiency | Read from the nearest copy where consistency allows, and keep the warm standby big enough to take the first rush |

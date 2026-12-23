@@ -33,10 +33,10 @@ Every answer uses **AetherCorp**. It makes software for logistics and manufactur
 
 At first it had one subscription and no rules:
 
-- In week 1, Bhuvan's storage account was open to the internet.
+- In week 1, Amit's storage account was open to the internet.
 - By month 2, the VNets had no free IP addresses.
 - In month 1, an Owner deleted a production resource group.
-- Sunanda got a surprise bill of **£180K** for data transfer.
+- Seema got a surprise bill of **£180K** for data transfer.
 
 Each question shows how a strong candidate would explain the fix.
 
@@ -100,7 +100,7 @@ Microsoft Entra tenant → root management group → management groups (up to si
 
 **Full answer:**
 
-In week 1 at AetherCorp, you drew the hierarchy on the whiteboard for Jitendra Kaul, the CIO (head of IT). He asked "why did Bhuvan's storage account go public?". The honest answer was: "There was only one scope, and everyone had Owner on it."
+In week 1 at AetherCorp, you drew the hierarchy on the whiteboard for Sandeep, the CIO (head of IT). He asked "why did Amit's storage account go public?". The honest answer was: "There was only one scope, and everyone had Owner on it."
 
 ```mermaid
 erDiagram
@@ -197,7 +197,7 @@ Keep the tree shallow (few levels).
 
 **Full answer:**
 
-In week 2, AetherCorp's first idea was a tree like the org chart: `Logistics`, `Manufacturing`, `Finance`, `HR`. Ishwar Batra, the cloud platform lead, asked the right question: "Do Logistics and Manufacturing need *different policies*?" They did not.
+In week 2, AetherCorp's first idea was a tree like the org chart: `Logistics`, `Manufacturing`, `Finance`, `HR`. Manoj, the cloud platform lead, asked the right question: "Do Logistics and Manufacturing need *different policies*?" They did not.
 
 Both build internal apps with private connections. Both need the same network rules. Only the *budget owner* is different. You show that with a tag and a subscription, not a management group.
 
@@ -292,10 +292,10 @@ Many limits are per subscription: vCPU quotas, role assignments and some resourc
 
 **Full answer:**
 
-AetherCorp's first subscription held production, dev, the data platform, three experiments and Bhuvan's demo. Three things went wrong. A subscription boundary would have stopped them:
+AetherCorp's first subscription held production, dev, the data platform, three experiments and Amit's demo. Three things went wrong. A subscription boundary would have stopped them:
 
 1. **Blast radius** (how far damage spreads). An Owner on "the subscription" was also an Owner on production.
-2. **Cost.** Sunanda Ghai could not tell which team caused the £180K transfer bill. Everything was on one invoice line, and many tags were missing.
+2. **Cost.** Seema could not tell which team caused the £180K transfer bill. Everything was on one invoice line, and many tags were missing.
 3. **Quota.** In month 2, a data team load test used all the vCPU quota in the region. The production scale set (a group of VMs) could not add VMs during a customer import.
 
 Azure counts limits against a subscription. So, in the landing-zone model:
@@ -308,7 +308,7 @@ Azure counts limits against a subscription. So, in the landing-zone model:
 | **Quota and limits** | Quotas per subscription and per region for vCPUs, public IPs and more. One heavy team cannot take another team's share. |
 | **Network** | Each landing zone gets its own spoke VNet (a network linked to the hub). Its address range comes from IPAM (IP address management). |
 
-AetherCorp's rule is **one subscription per workload per environment**, for example `sub-tms-prod` and `sub-tms-dev`. Ishwar's pipeline creates each one. It already has the spoke, budget, diagnostic settings and RBAC groups.
+AetherCorp's rule is **one subscription per workload per environment**, for example `sub-tms-prod` and `sub-tms-dev`. Manoj's pipeline creates each one. It already has the spoke, budget, diagnostic settings and RBAC groups.
 
 It is called the "unit of scale" for this reason. When you need more capacity or isolation, you create another subscription. You do not struggle with the limits of one.
 
@@ -435,7 +435,7 @@ A tag that nobody reads is just noise.
 
 **Full answer:**
 
-Sunanda's first question about the £180K bill was "whose is it?" Half of AetherCorp's resources had no tags. The other half had `Owner`, `owner`, `OWNER` and `owner-email`, all with different values.
+Seema's first question about the £180K bill was "whose is it?" Half of AetherCorp's resources had no tags. The other half had `Owner`, `owner`, `OWNER` and `owner-email`, all with different values.
 
 The standard that AetherCorp agreed:
 
@@ -523,7 +523,7 @@ Azure reserves **five addresses in every subnet**. The usual mistakes are overla
 
 **Full answer:**
 
-Month 2 at AetherCorp brought an IP crisis. Madhuri Sule, the network engineer, still talks about it. Every team had created `10.0.0.0/16`, because it is the portal default.
+Month 2 at AetherCorp brought an IP crisis. Ritu, the network engineer, still talks about it. Every team had created `10.0.0.0/16`, because it is the portal default.
 
 Then the Leeds datacentre connected over VPN. Leeds also used `10.0.0.0/16`. You cannot route or peer overlapping ranges.
 
@@ -614,7 +614,7 @@ Azure checks rules by priority, lowest number first. The first rule that matches
 
 **Full answer:**
 
-Madhuri first checked AetherCorp's NSGs. The TMS subnet had 61 rules. Most of them were single IP addresses of VMs that no longer existed. Every time a VM was added, someone had to edit an NSG by hand.
+Ritu first checked AetherCorp's NSGs. The TMS subnet had 61 rules. Most of them were single IP addresses of VMs that no longer existed. Every time a VM was added, someone had to edit an NSG by hand.
 
 How NSGs work inside:
 
@@ -731,7 +731,7 @@ How it works:
 
 - Peering is **two links**, one created from each side. If only one side exists, its status is `Initiated`, not `Connected`.
 - **You cannot peer VNets with overlapping address spaces.**
-- You pay for data going in and out over peering. Global peering costs more. Check current prices. This is one item in Sunanda's £180K bill (see [Chapter 8](#az-cost)).
+- You pay for data going in and out over peering. Global peering costs more. Check current prices. This is one item in Seema's £180K bill (see [Chapter 8](#az-cost)).
 - Peering does not share **DNS**. Linking a Private DNS zone to the hub does not give it to the spokes. This is the most common Tier 2 trap (Q20).
 
 **What great candidates add:**
@@ -783,7 +783,7 @@ Add read access to the second region (`RA-`) only if your app can really read fr
 
 **Full answer:**
 
-In week 1, Bhuvan's storage account was `Standard_LRS` with public blob access on. Everyone noticed the public access. The LRS was a second, quieter problem. The account held customer shipment documents, with no copy outside one datacentre.
+In week 1, Amit's storage account was `Standard_LRS` with public blob access on. Everyone noticed the public access. The LRS was a second, quieter problem. The account held customer shipment documents, with no copy outside one datacentre.
 
 | Redundancy | Copies | Survives | Durability (per Microsoft, check current docs) |
 |---|---|---|---|
@@ -818,7 +818,7 @@ Details that interviewers ask about:
 
 AetherCorp's choices:
 
-- Shipment documents moved to a new `Standard_GZRS` account. It has public network access turned off and a private endpoint. Bhuvan helped write the policy that now blocks the old setup.
+- Shipment documents moved to a new `Standard_GZRS` account. It has public network access turned off and a private endpoint. Amit helped write the policy that now blocks the old setup.
 - Build files (artefacts) went to `Standard_LRS`, because you can build them again.
 
 **What great candidates add:**
@@ -861,7 +861,7 @@ Lifecycle management policies move blobs between tiers, or delete them, automati
 
 **Full answer:**
 
-AetherCorp keeps every proof-of-delivery scan for seven years, for contract and audit reasons. In the early days, all 40 TB was in Hot. That did not cause the £180K bill, but Sunanda noticed it while checking.
+AetherCorp keeps every proof-of-delivery scan for seven years, for contract and audit reasons. In the early days, all 40 TB was in Hot. That did not cause the £180K bill, but Seema noticed it while checking.
 
 | Tier | Online? | Best for | Minimum retention (check current docs) |
 |---|---|---|---|
@@ -967,7 +967,7 @@ Remember that the **VM size also limits** disk performance.
 
 **Full answer:**
 
-In month 7, Sunanda's cost review found two disk problems in AetherCorp's old setup:
+In month 7, Seema's cost review found two disk problems in AetherCorp's old setup:
 
 - Dozens of **orphaned disks** (disks with no VM). The VMs were deleted, but disks are separate resources and you keep paying.
 - A reporting VM with a **Premium SSD**. The small VM size limited its performance anyway.
@@ -1053,7 +1053,7 @@ Some teams add a policy that audits unattached disks. Automatic deletion is risk
 
 **Full answer:**
 
-In month 5, AetherCorp had "click-ops drift". People changed things by clicking in the portal, and nobody could rebuild the TMS spoke from zero. Ishwar chose Bicep for platform resources. The team used only Azure and did not want to manage state.
+In month 5, AetherCorp had "click-ops drift". People changed things by clicking in the portal, and nobody could rebuild the TMS spoke from zero. Manoj chose Bicep for platform resources. The team used only Azure and did not want to manage state.
 
 ```mermaid
 flowchart LR
@@ -1176,7 +1176,7 @@ Store state safely:
 
 In month 5, AetherCorp had the incident that every Terraform team has once. Two engineers ran `terraform apply` on the analytics spoke at the same time from their laptops. Each had a local state file.
 
-The second apply overwrote what the first one had recorded. The next plan then wanted to **recreate** the spoke's subnets. Payal Bakshi, the SRE (site reliability) lead, still keeps the screenshot.
+The second apply overwrote what the first one had recorded. The next plan then wanted to **recreate** the spoke's subnets. Kiran, the SRE (site reliability) lead, still keeps the screenshot.
 
 What state is for:
 
@@ -1443,7 +1443,7 @@ It applies to everyone, also Owners, until someone with `Microsoft.Authorization
 
 **Full answer:**
 
-In month 1, a resource group was deleted. AetherCorp's first quick fix was `CanNotDelete` locks on every production data and network resource group. It took ten minutes and closed the most dangerous gap. Ishwar then built the proper guardrails.
+In month 1, a resource group was deleted. AetherCorp's first quick fix was `CanNotDelete` locks on every production data and network resource group. It took ten minutes and closed the most dangerous gap. Manoj then built the proper guardrails.
 
 | Lock | Blocks | Common surprise |
 |---|---|---|
@@ -1615,7 +1615,7 @@ Some newer regions **have no pair**, so check first.
 
 **Full answer:**
 
-In week 3, Jitendra asked: "If a region goes down, where do we go?" AetherCorp has UK customers who want their data in the UK. It has EU customers who want it in the EU. So the answer had to respect geography.
+In week 3, Sandeep asked: "If a region goes down, where do we go?" AetherCorp has UK customers who want their data in the UK. It has EU customers who want it in the EU. So the answer had to respect geography.
 
 | Primary | Pair | AetherCorp use |
 |---|---|---|

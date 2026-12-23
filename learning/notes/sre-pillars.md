@@ -76,7 +76,7 @@ Here is how it happened.
 
 You start at PulsePay on a Monday. By Thursday morning you have a story to tell.
 
-**Mandar Bhagwat** is a careful backend engineer on `payments-svc`. This service calls PulsePay's card acquirer (the company that processes card payments) to authorise (approve) payments. On Wednesday, the acquirer's test team had complained that PulsePay's test environment opened too many sockets (connections) to them. Mandar added a setting to the shared configuration file:
+**Amit** is a careful backend engineer on `payments-svc`. This service calls PulsePay's card acquirer (the company that processes card payments) to authorise (approve) payments. On Wednesday, the acquirer's test team had complained that PulsePay's test environment opened too many sockets (connections) to them. Amit added a setting to the shared configuration file:
 
 ```json
 {
@@ -128,7 +128,7 @@ flowchart LR
 
 ### 03:09: fifteen people, one call, no answers
 
-Nobody at PulsePay noticed first. At 02:58 the flash-sale merchant phoned PulsePay's support line. At 03:04 support passed it to the on-call engineer, **Anjali Wagh**. Anjali had muted the alerts channel weeks ago. It sent about 400 alerts a night, and almost all were useless ([Chapter 5](#sre-burn-rate) fixes that).
+Nobody at PulsePay noticed first. At 02:58 the flash-sale merchant phoned PulsePay's support line. At 03:04 support passed it to the on-call engineer, **Anjali**. Anjali had muted the alerts channel weeks ago. It sent about 400 alerts a night, and almost all were useless ([Chapter 5](#sre-burn-rate) fixes that).
 
 Anjali opened a bridge call at 03:09. By 03:15 fifteen engineers had joined. This is what they could see:
 
@@ -141,7 +141,7 @@ So the people on the call argued. The `checkout-api` team said the problem was i
 
 Someone blamed the acquirer. Someone else suggested a restart of `checkout-api`. This happened at 03:22 and made things worse for two minutes while new pods warmed up.
 
-At 03:27, Mandar joined the call, read the chat history and said quietly: "I pushed a config change to `payments-svc` at 02:44. It touched the acquirer client. Could that be it?" It was.
+At 03:27, Amit joined the call, read the chat history and said quietly: "I pushed a config change to `payments-svc` at 02:44. It touched the acquirer client. Could that be it?" It was.
 
 The change was rolled back at 03:29, the pods picked up the old value, the queue emptied, and checkouts worked again at 03:32.
 
@@ -161,7 +161,7 @@ timeline
     03.15 : Fifteen engineers on the call, every dashboard green
   section Diagnosis
     03.22 : checkout-api restarted, briefly worse
-    03.27 : Mandar links his 02.44 change to the symptoms
+    03.27 : Amit links his 02.44 change to the symptoms
   section Recovery
     03.29 : Config rolled back
     03.32 : Queue drained, checkouts recover
@@ -171,7 +171,7 @@ timeline
 
 ### What the 45 minutes were spent on
 
-**Sayali Jog**, PulsePay's new SRE lead, went through the timeline with you the next morning. She divided it into stages:
+**Kiran**, PulsePay's new SRE lead, went through the timeline with you the next morning. She divided it into stages:
 
 ```mermaid
 pie title Where the 45 minutes went
@@ -184,7 +184,7 @@ pie title Where the 45 minutes went
 
 *Noticing the problem and finding the cause took 29 of the 45 minutes. Both are observability problems, not problems of engineering skill.*
 
-Sayali led the blameless review (a review that does not blame people). She started by saying, before anyone else could: "Mandar raised his own change at 03:27, which is what ended this. The system let a config change reach production with no canary, no marker on any dashboard and no signal that would have shown its effect. We're here to fix the system." Nobody argued.
+Kiran led the blameless review (a review that does not blame people). She started by saying, before anyone else could: "Amit raised his own change at 03:27, which is what ended this. The system let a config change reach production with no canary, no marker on any dashboard and no signal that would have shown its effect. We're here to fix the system." Nobody argued.
 
 ### What the review found
 
@@ -198,11 +198,11 @@ The review found six problems. Four of them are the topic of this chapter:
 5. Traces broke between services, because three different tracing SDKs were in use (Chapter 2).
 6. Config changes did not go through the pipeline, with no canary and no rollback (Chapter 9 covers how the GameDays, or planned failure tests, show this).
 
-### Sharad's question
+### Vikram's question
 
-**Sharad Gharpure**, the CTO, read the review on Friday. He called you, Sayali and two department heads into his office. **Vidya Panse**, Head of Product, wanted to know if this meant another month with no new features. **Chandrakant Mahale**, Head of Operations, wanted a deploy freeze (no releases) until "the monitoring is fixed".
+**Vikram**, the CTO, read the review on Friday. He called you, Kiran and two department heads into his office. **Divya**, Head of Product, wanted to know if this meant another month with no new features. **Pankaj**, Head of Operations, wanted a deploy freeze (no releases) until "the monitoring is fixed".
 
-Sharad asked one question: "If the next outage is something none of us has imagined yet, how long will it take us to find it?"
+Vikram asked one question: "If the next outage is something none of us has imagined yet, how long will it take us to find it?"
 
 That is observability in one sentence. You wrote the target on his whiteboard:
 
@@ -455,7 +455,7 @@ Logs are good at:
 
 They fail in four ways:
 
-- **Volume.** Cost grows with traffic. A debug line inside a loop becomes the biggest item on the bill (in [Chapter 6](#sre-azure-monitor), **Aparna Deo**'s Log Analytics bill grows three times).
+- **Volume.** Cost grows with traffic. A debug line inside a loop becomes the biggest item on the bill (in [Chapter 6](#sre-azure-monitor), **Seema**'s Log Analytics bill grows three times).
 - **Free text.** Every question becomes a regex (text pattern), and it stops working without any warning when someone rewrites a message.
 - **No context.** A log line without a trace ID cannot be linked to anything.
 - **Personal data.** Request bodies in a payments company contain card numbers, emails and IBANs (bank account numbers). Chapter 2's Collector removes them on the way out. The first protection is never to log the body.
@@ -567,7 +567,7 @@ That is why the SLO limit must be a bucket limit. Counting against a bucket limi
 - **Gauges miss short peaks.** A gauge is read only when data is collected. A pool that is full for 3 seconds between two 30-second reads may never show it. For every limited resource gauge, also record a wait-time histogram, which records every wait. The code section does this.
 - **No data is not zero.** A pod that stops sending leaves a gap, and many alert rules treat a gap as healthy. Decide clearly what "no data" means for each alert.
 
-> **Mini-challenge:** Mandar suggests buckets of 100, 250, 500, 1,000 and 2,500 ms for `pulsepay.authorisation.duration`, because "they're round numbers". Checkout's SLO line is 800 ms. What goes wrong, and what is the smallest fix?
+> **Mini-challenge:** Amit suggests buckets of 100, 250, 500, 1,000 and 2,500 ms for `pulsepay.authorisation.duration`, because "they're round numbers". Checkout's SLO line is 800 ms. What goes wrong, and what is the smallest fix?
 >
 > <details><summary>Answer</summary>
 >
@@ -978,7 +978,7 @@ The signals are only strong when used together. Each one is the right tool for o
 
 You already know correlation IDs and W3C Trace Context from the Services track; here they are again in two sentences. Every request gets a trace ID where it enters the system. Every service passes it on in the `traceparent` header and writes it on every span and log record it creates.
 
-[Chapter 2](#sre-otel) explains the header in detail, and the Services track [walks one checkout through it hop by hop](#services-observability/h-watch-ananya-s-checkout-carry-its-passport).
+[Chapter 2](#sre-otel) explains the header in detail, and the Services track [walks one checkout through it hop by hop](#services-observability/h-watch-geeta-s-checkout-carry-its-passport).
 
 This chapter adds the **investigation path** across the signals:
 
@@ -1226,7 +1226,7 @@ Required pool per pod for 140 per second with 50% headroom: (140 × 1.5 ÷ 6) ×
 
 Use it in design reviews for every pool. Send the pool's use and wait time as metrics, so you can see when your estimate is wrong.
 
-> **Mini-challenge:** for the peak sale weekend, Vidya expects 300 authorisations a second. Under load, the acquirer's average latency rises to 400 ms and its p99 to 600 ms. With six pods, how large should each pod's pool be, and which latency goes into Little's Law?
+> **Mini-challenge:** for the peak sale weekend, Divya expects 300 authorisations a second. Under load, the acquirer's average latency rises to 400 ms and its p99 to 600 ms. With six pods, how large should each pod's pool be, and which latency goes into Little's Law?
 >
 > <details><summary>Answer</summary>
 >

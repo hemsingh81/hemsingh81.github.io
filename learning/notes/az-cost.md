@@ -2,7 +2,7 @@
 title: Chapter 8 · Cloud economics and cost optimisation architecture
 track: Azure Infrastructure
 date: 2026-12-02
-summary: When Sunanda's month-7 invoice landed £180K over forecast, you traced it through cross-region transfer, internet egress, NAT and firewall processing, log ingestion, orphaned resources and oversized SKUs, then designed cost into the platform with commitments, Hybrid Benefit, Spot, scale-to-zero, budgets wired to action groups, tag policy and Resource Graph hygiene queries.
+summary: When Seema's month-7 invoice landed £180K over forecast, you traced it through cross-region transfer, internet egress, NAT and firewall processing, log ingestion, orphaned resources and oversized SKUs, then designed cost into the platform with commitments, Hybrid Benefit, Spot, scale-to-zero, budgets wired to action groups, tag policy and Resource Graph hygiene queries.
 ---
 
 A cloud bill grows from the design choices you make, often without anyone noticing. This chapter shows where the money goes and how to reduce it.
@@ -65,7 +65,7 @@ This section starts with a bill far above the forecast. Nobody could say who cau
 
 It is 08:15, and you are halfway through your first coffee when Outlook pings. The subject line is only "Azure", followed by three question marks. The monthly accounts close on Monday, and the report for the board goes out on Wednesday.
 
-Sunanda Ghai, AetherCorp's finance controller, does not send long emails. This one is three lines and a screenshot:
+Seema, AetherCorp's finance controller, does not send long emails. This one is three lines and a screenshot:
 
 > "Azure invoice for last month is **£180K above forecast**. Forecast was built from the month before. Nobody told me about a project. Who owns this, and will it happen again?"
 
@@ -75,12 +75,12 @@ All amounts in this story are **illustrative**, chosen to show the shape of the 
 
 ### Thursday 09:30: the blame meeting
 
-Jitendra Kaul calls the platform team together. The first ten minutes go the way these meetings always go:
+Sandeep calls the platform team together. The first ten minutes go the way these meetings always go:
 
-- **Ishwar Batra** thinks it is the zone redundancy added after the Month 6 outage. "Every App Service plan and SQL database now talks across zones. That is traffic we never had."
-- **Madhuri Sule** thinks it is the new NAT Gateway in the AKS spoke. It was added when new VNets lost default outbound access.
-- **Payal Bakshi** admits that debug logging was turned on during the Month 6 incident "and possibly not turned off".
-- **Akhil Dhar** fears someone will blame the private endpoints from [Chapter 4](#az-private-endpoints-dns). He will strongly oppose removing any of them.
+- **Manoj** thinks it is the zone redundancy added after the Month 6 outage. "Every App Service plan and SQL database now talks across zones. That is traffic we never had."
+- **Ritu** thinks it is the new NAT Gateway in the AKS spoke. It was added when new VNets lost default outbound access.
+- **Kiran** admits that debug logging was turned on during the Month 6 incident "and possibly not turned off".
+- **Sanjay** fears someone will blame the private endpoints from [Chapter 4](#az-private-endpoints-dns). He will strongly oppose removing any of them.
 
 You remove the first suspect with one sentence: **since May 2024, Azure does not charge for data moved between availability zones**, over private or public IPs. Zone redundancy made AetherCorp *more* resilient and added almost no transfer cost. The money is going somewhere else.
 
@@ -114,7 +114,7 @@ pie title Month 7 overrun, illustrative, £K
 
 **£135K of the £180K is networking.** In most companies, architects do not own this line on the bill, but their designs cause it.
 
-On Friday you show it to Sunanda and Jitendra, and frame it with one sentence:
+On Friday you show it to Seema and Sandeep, and frame it with one sentence:
 
 > "This is not a spending problem. It is seven design decisions, and each one has a meter. We will fix the decisions. Then we will make the next one visible before it goes live."
 
@@ -187,7 +187,7 @@ sequenceDiagram
     participant B as Budget
     participant AG as Action group
     participant AU as Automation runbook
-    participant FO as Sunanda and the FinOps channel
+    participant FO as Seema and the FinOps channel
     R->>M: Usage records per meter, hourly
     M->>M: Rate against price sheet, apply reservations then savings plan
     M->>CM: Cost rows with tags, after a delay
@@ -298,9 +298,9 @@ NAT Gateway is the usual answer, and a good one. But it charges **per GB process
 
 **Azure Firewall.** In hub-and-spoke ([Chapter 3](#az-hub-spoke)), sending all spoke-to-spoke traffic through the firewall is a security decision that has a processing charge. It is often right, but it should be chosen on purpose. A large backup or replication flow between two trusted spokes might use a direct peering with NSGs, or a private endpoint in the target spoke.
 
-Discuss this with Akhil's security team. Do not go around them.
+Discuss this with Sanjay's security team. Do not go around them.
 
-**Private Link.** Private endpoints are the right default for PaaS in a regulated landing zone, and Akhil is right to defend them. But they charge per endpoint-hour and per GB processed (check the current Private Link prices).
+**Private Link.** Private endpoints are the right default for PaaS in a regulated landing zone, and Sanjay is right to defend them. But they charge per endpoint-hour and per GB processed (check the current Private Link prices).
 
 At AetherCorp's volumes, the endpoints themselves cost almost nothing. The amount of *extract data* going through them did not. The fix was to move the analytics workload to the same region and stop the full nightly copy, not to remove the endpoints.
 
@@ -322,9 +322,9 @@ Before the fix, each AKS scale-out downloaded public base images through the NAT
 
 These bytes came *in*. Incoming transfer is free, but NAT processing is not. The log exporter's outgoing bytes went the same way and also paid internet egress.
 
-Madhuri's fix: a Premium Azure Container Registry with a private endpoint and cached base images. Downloads left the NAT path. The new private endpoint processing cost a small part of the old charge.
+Ritu's fix: a Premium Azure Container Registry with a private endpoint and cached base images. Downloads left the NAT path. The new private endpoint processing cost a small part of the old charge.
 
-> **Boundary check:** processing charges are the price of controls that you usually want: a fixed outgoing IP, inspection and private access. First reduce the *volume*. Removing a control to save money is a security decision. So take it to Akhil's team as an ADR, not as a quiet change.
+> **Boundary check:** processing charges are the price of controls that you usually want: a fixed outgoing IP, inspection and private access. First reduce the *volume*. Removing a control to save money is a security decision. So take it to Sanjay's team as an ADR, not as a quiet change.
 
 **Edge cases and exceptions:**
 
@@ -392,13 +392,13 @@ stateDiagram-v2
 
 #### Worked example: triaging the 140 disks
 
-The first Resource Graph run finds about 140 unattached managed disks. You do not delete them. Payal sorts them into groups (illustrative split):
+The first Resource Graph run finds about 140 unattached managed disks. You do not delete them. Kiran sorts them into groups (illustrative split):
 
 | Group | Count | Action |
 |---|---|---|
 | `owner` tag present | 96 | Owner gets a list and 30 days to claim or release |
 | No owner, older than 90 days | 38 | Snapshot to Standard storage, delete the disk, delete the snapshot after 30 more days |
-| Recently restored for Lalit's DR drill | 6 | Kept, and tagged `expires-on` |
+| Recently restored for Rahul's DR drill | 6 | Kept, and tagged `expires-on` |
 
 The last row teaches the lesson: **unattached does not mean unwanted**. A rule that deleted every unattached disk would have deleted proof from a drill.
 
@@ -410,7 +410,7 @@ The last row teaches the lesson: **unattached does not mean unwanted**. A rule t
 
 > **Watch out!** "Stopped" in the portal and "stopped (deallocated)" are different states. A VM shut down from inside its own operating system is still allocated and still **charged for compute**. Autoshutdown and automation must *deallocate* (release the hardware).
 
-> **Mini-challenge:** The weekly report finds a Standard public IP that is linked to nothing. Madhuri's first idea is to delete it. What should she check first?
+> **Mini-challenge:** The weekly report finds a Standard public IP that is linked to nothing. Ritu's first idea is to delete it. What should she check first?
 >
 > <details><summary>Answer</summary>
 >
@@ -476,7 +476,7 @@ A VM with "6% average CPU" might be a cache that is limited by memory.
 
 #### Worked example: sizing the savings plan on the new floor
 
-After the fixes, Sunanda and Ishwar draw 90 days of compute spend per hour, in illustrative units.
+After the fixes, Seema and Manoj draw 90 days of compute spend per hour, in illustrative units.
 
 - At night and at weekends, it is about 40 units an hour.
 - On weekday afternoons, it is 70 to 95.
@@ -537,7 +537,7 @@ quadrantChart
     Re-architect to serverless: [0.85, 0.45]
 ```
 
-> **Mini-challenge:** Bhuvan moves ShipTrack's CI build agents to Spot. At 17:55 on release day, the agents are taken away in the middle of the release build. How should the design have handled this?
+> **Mini-challenge:** Amit moves ShipTrack's CI build agents to Spot. At 17:55 on release day, the agents are taken away in the middle of the release build. How should the design have handled this?
 >
 > <details><summary>Answer</summary>
 >
@@ -600,7 +600,7 @@ Imagine the analytics cluster had appeared in West Europe on day 2 of a month, w
 | 6 | Budget at 100% **forecast**: the action group fires | Owner, FinOps, and the non-production automation |
 | 9 | Budget at 50% actual | Owner |
 
-In reality, the first signal was Sunanda's email after the invoice. With these protections, the same mistake costs about a week of transfer, not a month.
+In reality, the first signal was Seema's email after the invoice. With these protections, the same mistake costs about a week of transfer, not a month.
 
 > **Boundary check:** alerts only help if someone is responsible for answering them. An anomaly alert sent to a shared mailbox that nobody reads is only a log line. Tags show who a cost belongs to; they do not control it. A perfectly tagged job that runs out of control is still out of control.
 
@@ -645,7 +645,7 @@ Every fix above came after the problem. The real job of a principal architect is
 
 #### Worked example: the cost section of an ADR
 
-Bhuvan's next feature is photos as proof of delivery in ShipTrack. His ADR now has a cost section (all volumes illustrative):
+Amit's next feature is photos as proof of delivery in ShipTrack. His ADR now has a cost section (all volumes illustrative):
 
 - **Uploads:** 30,000 photos a day at 2 MB each, so 60 GB a day coming in. Incoming data is generally free.
 - **Views:** each photo is viewed about twice.

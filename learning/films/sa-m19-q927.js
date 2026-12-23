@@ -4,7 +4,7 @@
   // The interview room: the same in every interview film
   const plant = `<g transform="translate(46 300)"><path d="M0 -40C-34 -60 -36 -100 -20 -112C-6 -90 0 -70 0 -40C0 -82 8 -110 24 -124C36 -100 26 -62 0 -40C16 -62 34 -74 44 -70C40 -50 22 -40 0 -40Z" fill="#4f8a5b"/><path d="M-20 -42H20L15 28H-15Z" fill="#b8694a"/></g>`;
   const interview = (d, extra = "", more = "") => `${d.room("#e8e4ee", "#bcaec6", { extra: plant })}${more}${d.who("madhavi", 180, 262, 1.3)}${d.who("tanay", 462, 262, 1.3)}${d.table()}${d.cups(276, 350)}${extra}`;
-  // Tanay's flower pot (bottom at 0 0)
+  // Rohan's flower pot (bottom at 0 0)
   const pot = `<path d="M0 -34V-62M0 -46Q-22 -48 -24 -68Q-4 -66 0 -46M0 -52Q20 -54 24 -76Q4 -74 0 -52" stroke="#3f7a4a" stroke-width="4" fill="#5fa36a"/><circle cy="-70" r="10" fill="#e8708a"/><circle cy="-70" r="4" fill="#ffd54a"/><path d="M-22 -34H22L16 0H-16Z" fill="#c2673f"/><rect x="-25" y="-40" width="50" height="10" rx="3" fill="#d97c4f"/>`;
   const lantern = `<circle cy="10" r="30" fill="#ffe9a855"/><path d="M-8 -4Q0 -18 8 -4" stroke="#4a3a20" stroke-width="3" fill="none"/><rect x="-11" y="-4" width="22" height="30" rx="5" fill="#ffd54a" stroke="#4a3a20" stroke-width="4"/>`;
   const plan = (d, side = -1) => `<rect x="-26" y="-32" width="52" height="64" rx="3" fill="#fffdf6" stroke="#8a5a35" stroke-width="2"/><path d="M-18 -20h36M-18 20h36" stroke="#9fb3c4" stroke-width="3"/><g transform="translate(${side * 11} 10) scale(.35)">${pot}</g>`;
@@ -24,13 +24,13 @@
         ] },
       { name: "The interview", draw: (d) => interview(d, `${d.g("pot", 462, 330, pot)}${d.g("sun", 320, 90, `<circle r="26" fill="#ffd54a"/>${Array.from({ length: 8 }, (_, k) => `<path d="M0 -34v-13" transform="rotate(${k * 45})" stroke="#f0a92e" stroke-width="5" stroke-linecap="round"/>`).join("")}`)}${d.sign("hand", 140, 56, "Repaired by hand", { fill: "#ffd54a", size: 22 })}${d.sign("week", 424, 56, "1 week later: back again", { size: 21 })}`),
         lines: [
-          { say: "Tanay has a plant for his aunt. It needs a place with more light.", gap: 0.4 },
+          { say: "Rohan has a plant for his aunt. It needs a place with more light.", gap: 0.4 },
           { by: "madhavi", say: "An engineer repairs a network rule by hand, and the trouble ends.", gap: 0.4, do: (s) => { s.hide("sun"); s.show("hand"); s.cam(260, 190, 1.07); } },
           { by: "madhavi", say: "A week later, the same trouble is back. Who did that?", cap: "1 week later, the same trouble is back. Who did that?", gap: 0.8, do: (s) => { s.cam(); s.show("week"); } },
         ] },
       { name: "The payments company", draw: (d) => `${d.room("#3f4666", "#5d5a6e", { sky: "", extra: moonWindow })}${d.who("chitralekha", 250, 262, 1.3)}${d.table()}${deskLamp}${d.laptop("lap", 430, 268, `${d.g("s0", 0, 0, d.text(0, 6, "Payments", { size: 24, w: 800, fill: "#fff" }))}${d.g("s1", 0, 0, `${d.text(0, -10, "Network rule:", { size: 22, w: 800, fill: "#fff" })}${d.text(0, 26, "old", { size: 30, w: 800, fill: "#ffc4b8" })}`, { c: "h" })}`)}${d.sign("tt", 320, 66, ["Timetable", "Every week, 02:00"], { size: 21, fill: "#fff6dc" })}`,
         lines: [
-          { say: "It's two at night at a payments company. Chitralekha knows this trouble.", cap: "It's 02:00 at a payments company. Chitralekha knows this trouble.", gap: 0.4 },
+          { say: "It's two at night at a payments company. Kiran knows this trouble.", cap: "It's 02:00 at a payments company. Kiran knows this trouble.", gap: 0.4 },
           { by: "chitralekha", say: "We repaired exactly this last week! And I see the old rule again.", gap: 0.4, do: (s) => { s.hide("s0"); s.show("s1"); s.cam(380, 240, 1.2); } },
           { by: "chitralekha", say: "Nobody was here. Only our program that runs by its timetable.", gap: 0.8, do: (s) => { s.cam(); s.show("tt"); } },
         ] },

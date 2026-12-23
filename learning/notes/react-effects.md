@@ -27,7 +27,7 @@ This chapter fixes PulseStream's four effect bugs:
 
 - old search results replaced newer ones;
 - chat reconnected on every key press;
-- an effect loop hit Sid's API with 40,000 requests a second;
+- an effect loop hit Amit's API with 40,000 requests a second;
 - an analytics event (a usage record) "fired twice".
 
 Then it deletes about half the effects in the code, because they were never needed.
@@ -56,7 +56,7 @@ This section shows a quiet evening that turns into an overload. Keep it in mind,
 
 **Month 6. A Thursday evening.**
 
-The office in Pune is half empty. A big screen shows a countdown on Anushka Rathore's profile. It reads **22:58:00** until tomorrow's sneaker Drop (a timed sale).
+The office in Pune is half empty. A big screen shows a countdown on Priya's profile. It reads **22:58:00** until tomorrow's sneaker Drop (a timed sale).
 
 The advert has been at the top all week. Every viewer who taps it opens her profile. Every profile now runs a dozen effects. Nobody is watching the API graphs yet.
 
@@ -64,13 +64,13 @@ PulseStream Web has grown fast since [Chapter 4](#react-refs):
 
 - creator profiles have a "search this creator's videos" box;
 - Drop pages have live chat;
-- Mihir Agarwal, the junior React developer, has just finished a "stats strip". It shows a creator's followers and weekly views.
+- Rohan, the junior React developer, has just finished a "stats strip". It shows a creator's followers and weekly views.
 
 The app is still a Vite + React SPA (single-page app). Almost every new feature has a `useEffect` somewhere in it.
 
-**19:02.** Kunal, our regular viewer in Pune, opens Anushka Rathore's profile. He types "red sneakers" quickly into the search box. The results are lipstick lessons. He clears the box, types it again slowly, and gets sneakers. He posts a screenshot and writes: "PulseStream search is drunk."
+**19:02.** Raju, our regular viewer in Pune, opens Priya's profile. He types "red sneakers" quickly into the search box. The results are lipstick lessons. He clears the box, types it again slowly, and gets sneakers. He posts a screenshot and writes: "PulseStream search is drunk."
 
-Tejas Iyengar, the senior React developer, opens the code:
+Karan, the senior React developer, opens the code:
 
 ```tsx
 useEffect(() => {
@@ -80,11 +80,11 @@ useEffect(() => {
 
 Then he checks the Network panel. The request for "red" (a wide search over 4,000 videos) took **900 ms**. The request for "red sneakers" took **120 ms**. The slow, old request arrived last. Whatever arrives last wins.
 
-**19:20.** Siddharth Nair (Sid), who owns the APIs, posts in the incident (live problem) channel:
+**19:20.** Amit, who owns the APIs, posts in the incident (live problem) channel:
 
-> **Sid:** "Chat gateway: **1.4 million** WebSocket connects in the last hour. There are 60,000 people in chat. Is someone load-testing me?" (Load testing means sending heavy traffic on purpose.)
+> **Amit:** "Chat gateway: **1.4 million** WebSocket connects in the last hour. There are 60,000 people in chat. Is someone load-testing me?" (Load testing means sending heavy traffic on purpose.)
 
-Tejas opens a Drop page and types "hello" into chat. In the Network panel's WS tab he sees five disconnects and five connects. One for each letter.
+Karan opens a Drop page and types "hello" into chat. In the Network panel's WS tab he sees five disconnects and five connects. One for each letter.
 
 ```tsx
 const options = { serverUrl, roomId };
@@ -95,11 +95,11 @@ useEffect(() => {
 }, [options]);
 ```
 
-**20:00.** Mihir's stats strip ships.
+**20:00.** Rohan's stats strip ships.
 
-**20:04.** Nikhil Bose, the SRE (site reliability) lead, gets an urgent alert. The creator-stats API normally serves about 300 requests a second. It is now serving **40,000**.
+**20:04.** Suresh, the SRE (site reliability) lead, gets an urgent alert. The creator-stats API normally serves about 300 requests a second. It is now serving **40,000**.
 
-Sid's rate limiter (a cap on requests) answers most of them with `429 Too Many Requests` ([retries and rate limits](#sd-resilience)). The traffic comes from about 2,000 open creator profiles. Each one asks for the same numbers about **20 times a second**.
+Amit's rate limiter (a cap on requests) answers most of them with `429 Too Many Requests` ([retries and rate limits](#sd-resilience)). The traffic comes from about 2,000 open creator profiles. Each one asks for the same numbers about **20 times a second**.
 
 ```tsx
 const filters = { creatorId, range: "7d" };
@@ -110,29 +110,29 @@ useEffect(() => {
 
 The worst part: the screen looked perfect. The same follower count was drawn again 20 times a second, with the same numbers. You cannot see a loop when the data never changes.
 
-**20:11.** Tejas removes the stats strip again. The API becomes calm within a minute.
+**20:11.** Karan removes the stats strip again. The API becomes calm within a minute.
 
-**Friday, 09:30.** Mihir walks over with his laptop. He looks worried.
+**Friday, 09:30.** Rohan walks over with his laptop. He looks worried.
 
-> **Mihir:** "I think we've been double-counting every profile view for six months. Look." *(The console shows `track: profile_view` twice for one page load.)* "Should I add a `hasLogged` ref so it only fires once?"
+> **Rohan:** "I think we've been double-counting every profile view for six months. Look." *(The console shows `track: profile_view` twice for one page load.)* "Should I add a `hasLogged` ref so it only fires once?"
 >
-> **Tejas:** "Check production first."
+> **Karan:** "Check production first."
 
 Production (live) logs show exactly one `profile_view` for each page load. It fires twice only in development. There, `<StrictMode>` runs every effect's setup, cleanup and setup again on purpose.
 
 **Friday, 11:00. The review.**
 
-> **Ira Deshpande (CTO):** "Four effect bugs in two days. Should we just ban `useEffect`?"
+> **Meera (CTO):** "Four effect bugs in two days. Should we just ban `useEffect`?"
 >
 > **You:** "Three of them are the same mistake. We have treated `useEffect` as 'run this after render'. It is really a tool for keeping things in step: *keep this outside thing matching these values*. If you think that way, the fixes are easy. The fourth is not a bug. React is testing our cleanups for us."
 >
-> **Sid:** "And the 40,000 requests a second?"
+> **Amit:** "And the 40,000 requests a second?"
 >
 > **You:** "We fix the browser code today. But the API also needs a limit for each client. Never trust a browser to behave well."
 >
-> **Ishaan Kapoor (CEO):** "Will search work before Anushka's Drop tomorrow?"
+> **Rajesh (CEO):** "Will search work before Priya's Drop tomorrow?"
 >
-> **Tejas:** "Tonight."
+> **Karan:** "Tonight."
 
 The four bugs at a glance, each with its cause and its fix:
 
@@ -180,7 +180,7 @@ Where the analogy stops working: a thermostat moves slowly towards the new tempe
 
 | Place | Runs because... | Example |
 |---|---|---|
-| **Event handler** | The user did something specific | Kunal taps Buy, so you place an order |
+| **Event handler** | The user did something specific | Raju taps Buy, so you place an order |
 | **Effect** | The component is on screen with certain values | While the chat panel shows room `drop-42`, stay connected to it |
 
 So before you write any effect, ask one question: **why does this code run?**
@@ -192,11 +192,11 @@ So before you write any effect, ask one question: **why does this code run?**
 
 Do not depend on either order. That is what `useLayoutEffect` is for, in section 10.
 
-**A real-life worked example: three lines from Mihir's pull request.** On Friday you ask one question about each line: *why does this code run?*
+**A real-life worked example: three lines from Rohan's pull request.** On Friday you ask one question about each line: *why does this code run?*
 
 | Line | Why does it run? | Where it belongs |
 |---|---|---|
-| `track("buy_clicked", { cartId })` | Kunal tapped Buy | Event handler |
+| `track("buy_clicked", { cartId })` | Raju tapped Buy | Event handler |
 | `connection.connect()` for room `drop-42` | The chat panel is showing `drop-42` | Effect, with a disconnect cleanup |
 | `compact.format(stats.followers)` | It's needed to draw the screen | Render: it's pure |
 
@@ -215,11 +215,11 @@ Components mount, update and unmount. **Effects do not think that way.** An effe
 
 **The everyday analogy:** a hotel key card. When you move from room 214 to 318, the desk turns off the old card (cleanup). Then it makes a new one (setup). When you leave the hotel, it turns off the last card. Where the analogy stops working: the desk looks up today's booking. React's cleanup always uses the values it was created with, which is what you want.
 
-Here's Kunal in live chat, from the chat effect's point of view:
+Here's Raju in live chat, from the chat effect's point of view:
 
 ```mermaid
 sequenceDiagram
-  participant K as Kunal
+  participant K as Raju
   participant R as React
   participant E as Chat effect
   participant S as Chat server
@@ -246,7 +246,7 @@ Notice three things:
 2. **Cleanup sees the old values.** React created the cleanup for room `general` while `roomId` was `general`. It keeps those values, so it disconnects the right room.
 3. **Typing does not touch the connection**, if nothing in the dependency list changed.
 
-**A real-life worked example: counting Kunal's evening.** He opens room `general`, switches to `sneakers`, types 40 characters and leaves.
+**A real-life worked example: counting Raju's evening.** He opens room `general`, switches to `sneakers`, types 40 characters and leaves.
 
 - In production: 2 setups and 2 cleanups.
 - In development: Strict Mode adds one setup and one cleanup at mount. That makes 3 and 3.
@@ -293,7 +293,7 @@ Some values never need to be listed. React promises they stay the same, or they 
 - module-level constants and imported functions;
 - Effect Events from `useEffectEvent` (section 8).
 
-**A real-life worked example: the tab title that was behind.** Mihir sets ``document.title = `(${unread}) ${creatorName}` `` but lists only `[creatorName]`. Two mentions arrive, but the tab still says "(0) Anushka". It becomes correct only when Kunal opens another creator and a different value changes. If you list `unread`, it is right every time. Running a one-line effect again costs nothing.
+**A real-life worked example: the tab title that was behind.** Rohan sets ``document.title = `(${unread}) ${creatorName}` `` but lists only `[creatorName]`. Two mentions arrive, but the tab still says "(0) Priya". It becomes correct only when Raju opens another creator and a different value changes. If you list `unread`, it is right every time. Running a one-line effect again costs nothing.
 
 > **Boundary check:** React compares each item only by reference (is it the same object). It never looks inside an object. The array must also keep the same length on every render. React warns in development if it does not. So never spread a list of changing length into it.
 
@@ -314,18 +314,18 @@ Back to the chat bug. Each render runs the component function from the top. So `
 
 ```text
 render 1         options -> object A { url, "drop-42" }
-Kunal types "h"  state changes, component renders again
+Raju types "h"   state changes, component renders again
 render 2         options -> object B { url, "drop-42" }
                  same contents, different object
 React compares   Object.is(A, B) -> false
 React re-syncs   cleanup: disconnect drop-42
                  setup:   connect drop-42
-Kunal types "e"  ...and again
+Raju types "e"   ...and again
 ```
 
-The contents are the same but the object is different, so React thinks something changed. Every key press in the chat box changes state, so every key press reconnects. With 60,000 people chatting, you get Sid's 1.4 million connects an hour.
+The contents are the same but the object is different, so React thinks something changed. Every key press in the chat box changes state, so every key press reconnects. With 60,000 people chatting, you get Amit's 1.4 million connects an hour.
 
-**A real-life worked example: checking Sid's number.** 1.4 million connects an hour, shared by 60,000 people, is about 23 reconnects per person per hour. With one reconnect per key press, that is only a few short messages each ("hello" alone is five). The big number is not a load test. It is normal chatting, multiplied by a new object on every render.
+**A real-life worked example: checking Amit's number.** 1.4 million connects an hour, shared by 60,000 people, is about 23 reconnects per person per hour. With one reconnect per key press, that is only a few short messages each ("hello" alone is five). The big number is not a load test. It is normal chatting, multiplied by a new object on every render.
 
 **The fixes, best first:**
 
@@ -353,7 +353,7 @@ Functions work the same way. `function buildUrl() { ... }` inside the component 
 - **Arrays built during render** (`picks.map((p) => p.id)`) are new every time. Depend on `ids.join(",")` and split it inside the effect.
 - **An object written by a parent is your problem too.** `<Chat options={{ roomId }} />` gives the child a new object on every render. Take out the simple values before the effect.
 
-> **Mini-challenge:** Mihir writes `const ids = picks.map((p) => p.id); useEffect(() => subscribePrices(ids), [ids]);`. Kunal has picked three products and types a comment. How often does the price feed subscribe again?
+> **Mini-challenge:** Rohan writes `const ids = picks.map((p) => p.id); useEffect(() => subscribePrices(ids), [ids]);`. Raju has picked three products and types a comment. How often does the price feed subscribe again?
 
 <details><summary>Answer</summary>
 
@@ -388,7 +388,7 @@ What happens when cleanup is missing?
 - **Memory leaks** (memory that is never freed). Listeners keep functions, functions keep old state and page elements, and memory grows.
 - **Ghost updates.** An answer arrives for a component that is gone, or for an old search, and still calls `setState`. React 18 removed the old "can't update an unmounted component" warning, because it usually did no harm. But a late update to a component that is *still on screen*, like the search race, is a real bug.
 
-**A real-life worked example: the badge that multiplied.** The "live viewers" badge from war story 2 asks the server every 5 seconds: 0.2 requests a second. Without cleanup, each profile visit adds a timer. After 10 profiles, one unused tab sends 2 requests a second. After 30 it sends 6. With `clearInterval` in cleanup it stays at 0.2, however much Kunal browses.
+**A real-life worked example: the badge that multiplied.** The "live viewers" badge from war story 2 asks the server every 5 seconds: 0.2 requests a second. Without cleanup, each profile visit adds a timer. After 10 profiles, one unused tab sends 2 requests a second. After 30 it sends 6. With `clearInterval` in cleanup it stays at 0.2, however much Raju browses.
 
 > **Boundary check:** cleanup can only undo things inside the browser. It cannot take back a request the server has handled, or return money taken from a card. Work that cannot be undone belongs in an event handler, or on the server with an idempotency key (an ID that stops a repeat from counting twice).
 
@@ -420,11 +420,11 @@ The two arrow functions are different objects, so nothing is removed and the lis
 
 **The everyday analogy:** you order one coffee, then change your order, and the café makes both. If you take the cup that comes out last, you may take the wrong one. The ignore flag crosses the old coffee off your ticket. `AbortController` tells the café to stop making it. Where the analogy stops working: cancelling stops the *browser* waiting, but the server may already have done the work.
 
-Here is what happened to Kunal, in time order:
+Here is what happened to Raju, in time order:
 
 ```mermaid
 sequenceDiagram
-  participant K as Kunal
+  participant K as Raju
   participant C as Search component
   participant A as Search API
   K->>C: types red
@@ -456,7 +456,7 @@ useEffect(() => {
 
 When response 1 arrives, its `ignore` is `true`, so it is thrown away. The latest effect always wins.
 
-**A real-life worked example: Kunal's two searches, with the flag** (one request per search, with the times from the story):
+**A real-life worked example: Raju's two searches, with the flag** (one request per search, with the times from the story):
 
 | Time | What happens | Run 1 `ignore` | Screen |
 |---|---|---|---|
@@ -465,7 +465,7 @@ When response 1 arrives, its `ignore` is `true`, so it is thrown away. The lates
 | 320 ms | Response 2 lands | true | sneakers |
 | 900 ms | Response 1 lands and is dropped | true | still sneakers |
 
-**Fix 2: `AbortController`.** This cancels the old request itself, so you do not just ignore the answer. The browser stops downloading it, which saves data on Kunal's phone. A well-written server can also stop working on it:
+**Fix 2: `AbortController`.** This cancels the old request itself, so you do not just ignore the answer. The browser stops downloading it, which saves data on Raju's phone. A well-written server can also stop working on it:
 
 ```tsx
 useEffect(() => {
@@ -507,7 +507,7 @@ When you call `abort()`, the waiting `fetch` fails (by default with a `DOMExcept
 
 [Chapter 3](#react-state) showed that every render is a **snapshot** (a fixed copy). Functions created during a render always see that render's props and state. Effects are functions created during a render. So an effect that is never created again keeps reading its first snapshot.
 
-Mihir added a keyboard shortcut to chat: **Ctrl+Enter sends the message from anywhere on the page.** He wanted to add the listener only once:
+Rohan added a keyboard shortcut to chat: **Ctrl+Enter sends the message from anywhere on the page.** He wanted to add the listener only once:
 
 ```tsx
 const [draft, setDraft] = useState("");
@@ -530,7 +530,7 @@ render 1  draft = ""    effect runs, installs listener L1
 render 2  draft = "h"   deps [] unchanged, effect skipped
                         L1 still installed, sees ""
 render 3  draft = "hi"  effect skipped, L1 still sees ""
-Kunal presses Ctrl+Enter
+Raju presses Ctrl+Enter
                         L1 runs, calls sendMessage("")
                         an empty message is sent
 The input box on screen shows "hi".
@@ -578,7 +578,7 @@ Because reading the old value is exactly what cleanup **should** do. The cleanup
 
 **The everyday analogy:** a radio stays tuned to one channel (the room). The presenter reads the latest list of songs (the sound setting) each time someone calls. Changing the list does not change the channel.
 
-Look at the chat effect's message handler. When a message mentions Kunal, it should play a sound, but only if he has not turned sounds off:
+Look at the chat effect's message handler. When a message mentions Raju, it should play a sound, but only if he has not turned sounds off:
 
 ```tsx
 useEffect(() => {
@@ -632,7 +632,7 @@ Here you can see the split working. Muting leaves the connection alone. Switchin
 
 ```mermaid
 sequenceDiagram
-  participant K as Kunal
+  participant K as Raju
   participant R as React
   participant E as Chat effect
   participant S as Chat server
@@ -640,7 +640,7 @@ sequenceDiagram
   K->>R: turns sound off
   R->>R: render and commit, serverUrl and roomId unchanged
   Note over E,S: no cleanup, no reconnect
-  S->>E: a message mentioning Kunal
+  S->>E: a message mentioning Raju
   E->>EV: onMessage with that message
   EV->>EV: reads the latest soundOn, now false, so no ping
   K->>R: switches room
@@ -648,7 +648,7 @@ sequenceDiagram
   E->>S: disconnect from the old room, connect to the new one
 ```
 
-**A real-life worked example: one Drop, before and after.** During a Drop, Kunal turns sound off and on four times and changes room twice (illustrative).
+**A real-life worked example: one Drop, before and after.** During a Drop, Raju turns sound off and on four times and changes room twice (illustrative).
 
 - With `soundOn` in the dependencies: six reconnects, six "Connecting to chat…" flashes, and six gaps where messages can be lost.
 - With the Effect Event: two reconnects, only for the real room changes.
@@ -660,7 +660,7 @@ sequenceDiagram
 - **It reads the latest values, even when called from cleanup.** A "left room" log from cleanup would see the *new* room. Pass reactive values in as arguments: `onLeave(roomId)`.
 - **Timers and `await` are fine.** If you call it 10 seconds later, it reads the values at that moment. That is usually what you want.
 
-> **Mini-challenge:** Mihir logs `track("profile_view", { creatorId, cartSize })` in an effect with `[creatorId, cartSize]`. Adding a product to the cart logs another view. Fix it with `useEffectEvent`: which value do you pass as an argument?
+> **Mini-challenge:** Rohan logs `track("profile_view", { creatorId, cartSize })` in an effect with `[creatorId, cartSize]`. Adding a product to the cart logs another view. Fix it with `useEffectEvent`: which value do you pass as an argument?
 
 <details><summary>Answer</summary>
 
@@ -691,13 +691,13 @@ Why the extra cycle? A correct effect can be stopped and started at any time. Th
 
 Strict Mode is a free practice run for all of these. If setup → cleanup → setup breaks something, your cleanup is not complete. Production would break one day too.
 
-So what about Mihir's "double" `profile_view`?
+So what about Rohan's "double" `profile_view`?
 
 - **In production** it fires once. Nothing was ever counted twice.
 - **In development**, ignore it, or do not send analytics from development builds. react.dev advises leaving such code as it is.
 - **Do not add a `hasLogged` ref guard** (a flag that blocks the second run). It does not fix a missing cleanup. It hides it. It also breaks when a component is correctly shown again (by `<Activity>`, or when navigation reuses the component).
 
-**A real-life worked example: the same page, two builds.** When Tejas opens Anushka's profile:
+**A real-life worked example: the same page, two builds.** When Karan opens Priya's profile:
 
 | Signal | Development with Strict Mode | Production |
 |---|---|---|
@@ -776,7 +776,7 @@ It mostly works. But it shows a wrong value for one render. Also, during concurr
 - **`getSnapshot()`** returns the current value. It must return the **same value** if nothing changed. A new object on every call (`return { online: navigator.onLine }`) makes React think the store always changes. React detects this and shows an error. Return simple values or saved objects.
 - **`getServerSnapshot()`** returns the value used during server rendering and hydration. This makes the server HTML and the first browser render match.
 
-**A real-life worked example: the banner and the Send button.** Both read whether the phone is online. Kunal's train enters a tunnel during a slow transition (low-priority) render. With the effect version, the banner could say "online" while the button acts "offline". With `useSyncExternalStore`, React checks the value again before committing. It sees the change and renders again at once, so both agree.
+**A real-life worked example: the banner and the Send button.** Both read whether the phone is online. Raju's train enters a tunnel during a slow transition (low-priority) render. With the effect version, the banner could say "online" while the button acts "offline". With `useSyncExternalStore`, React checks the value again before committing. It sees the change and renders again at once, so both agree.
 
 > **Boundary check:** react.dev says: if the store changes during a non-blocking transition, React switches to a blocking update. A store that changes 60 times a second makes its readers render 60 times a second. So slow down fast data, such as viewer counts, at the source.
 
@@ -789,7 +789,7 @@ The production code below includes `useOnlineStatus`. [Chapter 6](#react-custom-
 
 ### 12. You might not need an effect
 
-This is the most important section in the chapter. On Friday afternoon, you and Tejas search the code and find **212 `useEffect` calls**. You check them one by one and ask, "What outside system does this keep in step?" For **118** of them, the honest answer is "none".
+This is the most important section in the chapter. On Friday afternoon, you and Karan search the code and find **212 `useEffect` calls**. You check them one by one and ask, "What outside system does this keep in step?" For **118** of them, the honest answer is "none".
 
 They only moved data from one piece of React state to another. React already does that for free by rendering again.
 
@@ -847,11 +847,11 @@ The "before" version draws the old `visible` list, runs the effect, then renders
 
 #### b. Expensive calculations
 
-If the filter really is slow (measure first, as Tejas would say), wrap it in `useMemo(() => ..., [products, category])`. With the React Compiler on, it does this saving for you ([Chapter 11](#react-performance)). In both cases, do not use an effect.
+If the filter really is slow (measure first, as Karan would say), wrap it in `useMemo(() => ..., [products, category])`. With the React Compiler on, it does this saving for you ([Chapter 11](#react-performance)). In both cases, do not use an effect.
 
 #### c. Resetting all state when an identity changes
 
-When Kunal moves to another video, the comment draft should become empty. Do not watch `videoId` in an effect and reset state by hand. Give the component a **key**: `<CommentComposer key={videoId} videoId={videoId} />`. A new key means React treats it as a different component. So all its state (and its children's state) starts fresh. [Chapter 3](#react-state) introduced this, and refactor 2 below uses it.
+When Raju moves to another video, the comment draft should become empty. Do not watch `videoId` in an effect and reset state by hand. Give the component a **key**: `<CommentComposer key={videoId} videoId={videoId} />`. A new key means React treats it as a different component. So all its state (and its children's state) starts fresh. [Chapter 3](#react-state) introduced this, and refactor 2 below uses it.
 
 #### d. Adjusting some state when a prop changes
 
@@ -961,7 +961,7 @@ This section compares the effect hooks and lists common mistakes. It also shows 
 6. **Treating an `AbortError` as a failure** and showing "Something went wrong" while the user is only typing.
 7. **Copying props into state with an effect**, when you could calculate during render.
 8. **Ref guards against Strict Mode** (`if (ran.current) return`). They hide missing cleanups.
-9. **`setState` in an effect with no dependency array.** This loops at once. React's development warning ("Maximum update depth exceeded") catches direct loops. It misses a loop through the network, like Mihir's, because each update arrives later, as a new task.
+9. **`setState` in an effect with no dependency array.** This loops at once. React's development warning ("Maximum update depth exceeded") catches direct loops. It misses a loop through the network, like Rohan's, because each update arrives later, as a new task.
 10. **`async` effect functions.** `useEffect(async () => ...)` returns a promise, not a cleanup. Define an async function inside and call it, or use `.then`.
 11. **Using `useLayoutEffect` "to be safe".** It delays drawing. Use it only for measuring.
 
@@ -1471,7 +1471,7 @@ export function CreatorStatsStrip({ creatorId, range = "7d" }: CreatorStatsStrip
 }
 ```
 
-Sid released his part of the fix the same night: a limit for each client on the stats address. It is a token bucket: a fixed number of allowed requests that refills. He also added a `Cache-Control: max-age=30` header. Follower counts do not need to be fresher than that.
+Amit released his part of the fix the same night: a limit for each client on the stats address. It is a token bucket: a fixed number of allowed requests that refills. He also added a `Cache-Control: max-age=30` header. Follower counts do not need to be fresher than that.
 
 > **Boundary check:** the request-budget alarm runs only in development, for one tab. It catches one tab sending 20 requests a second. It can never see 2,000 tabs each sending 20 (2,000 × 20 = 40,000 a second). Only the server limit protects against all the tabs together.
 
@@ -1520,7 +1520,7 @@ export function OfflineBanner() {
 }
 ```
 
-What happens when Kunal's phone drops its connection:
+What happens when Raju's phone drops its connection:
 
 ```mermaid
 sequenceDiagram
@@ -1623,7 +1623,7 @@ export function VideoPage({ videoId }: VideoPageProps) {
 // BEFORE: the selected variant OBJECT was stored, then "fixed" by an effect
 // const [selected, setSelected] = useState<Variant | null>(null);
 // useEffect(() => { setSelected(null); }, [product.variants]);
-// Bug: every stock refresh (new variants array) wiped Kunal's selection.
+// Bug: every stock refresh (new variants array) wiped Raju's selection.
 
 import { useState } from "react";
 import type { Product } from "./types";
@@ -1804,7 +1804,7 @@ Use it to read a changing source outside React (browser APIs, storage, a third-p
 
 ## Check your understanding
 
-1. An effect depends on `[roomId]`. Kunal types 40 characters into chat. How many times does setup run?
+1. An effect depends on `[roomId]`. Raju types 40 characters into chat. How many times does setup run?
 
 <details><summary>Answer</summary>
 
@@ -1816,7 +1816,7 @@ Zero. Typing changes `draft`, not `roomId`. If the count is 40, something in the
 
 <details><summary>Answer</summary>
 
-The values from the render that created it. That is why the cleanup for room `general` disconnects `general` after Kunal has moved to `sneakers`.
+The values from the render that created it. That is why the cleanup for room `general` disconnects `general` after Raju has moved to `sneakers`.
 
 </details>
 

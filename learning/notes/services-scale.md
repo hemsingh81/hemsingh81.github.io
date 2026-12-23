@@ -71,15 +71,15 @@ A big match brings a sudden flood of orders, and then more goes wrong.
 
 It is the final of the Lakeview Premier League: the **Lakeview Lions** against the **Harbour City Hawks**. Half the city is watching. Marketing has a plan: "Order during the innings break and get free delivery." Nobody tells engineering until 17:45.
 
-At 17:45 the email arrives for Sanjana with the subject line "Small promo tonight". She reads it twice. Then she opens the capacity dashboard.
+At 17:45 the email arrives for Ritu with the subject line "Small promo tonight". She reads it twice. Then she opens the capacity dashboard.
 
 She finds what every SRE (site reliability engineer) fears before a big night: nothing. There is no forecast, no load test and no plan. There is only a calm green screen, and three hours until the first ball. She walks to the marketing desk.
 
-> **Sanjana:** "How much extra traffic are we expecting?"
+> **Ritu:** "How much extra traffic are we expecting?"
 >
 > **Marketing lead:** "Hard to say. Maybe double?"
 >
-> **Sanjana:** "Maybe double. Okay."
+> **Ritu:** "Maybe double. Okay."
 
 SwiftBite now has **10 million registered users**. The design looks nothing like Chapter 1. It has separate services, events on Service Bus, a gateway, Container Apps and private networking. Everyone feels confident. Too confident.
 
@@ -87,7 +87,7 @@ SwiftBite now has **10 million registered users**. The design looks nothing like
 
 The first innings ends. In 90 seconds, order attempts go from 60 per second to **900 per second**. That is not double. That is **fifteen times**.
 
-- **20:43.** Catalog is fine. Menus come from the cache. Sanjana relaxes.
+- **20:43.** Catalog is fine. Menus come from the cache. Ritu relaxes.
 - **20:44.** Ordering's Container App grows from 6 replicas to 40 in about two minutes. Good. But...
 - **20:45.** ...40 replicas × a connection pool of 100 = up to **4,000 connections** to the Ordering database. The Azure SQL tier allows far fewer workers at the same time. Requests start to wait in a queue *inside the database*. Checkout latency goes from 400 ms to 9 seconds.
 - **20:46.** The mobile app gives up after 10 seconds and tries again. Each retry is a new checkout. (Chapter 5's idempotency keys, which make repeats safe, stop double charges. But the extra load is real.)
@@ -101,11 +101,11 @@ At 21:20, the Azure region that runs SwiftBite's production system has a network
 
 - **21:20 to 22:07.** SwiftBite is completely down for **47 minutes**. Orders in progress are stuck. Riders do not know where to go. Restaurants cook food that nobody can follow.
 
-The next morning, Maya stands in front of the whole engineering team.
+The next morning, Meera stands in front of the whole engineering team.
 
-> **Maya:** "We spent two years building microservices so we could scale. Last night we scaled the wrong thing and overloaded another. We emptied our own cache. Then we lost the only region we had. Nobody did anything stupid. We just never did the maths, and we never practised failing."
+> **Meera:** "We spent two years building microservices so we could scale. Last night we scaled the wrong thing and overloaded another. We emptied our own cache. Then we lost the only region we had. Nobody did anything stupid. We just never did the maths, and we never practised failing."
 
-Lakshmi Iyer writes three questions on the board:
+Anita writes three questions on the board:
 
 1. **How much load can we actually take, and where does it break first?**
 2. **What happens when a whole region disappears?**
@@ -126,7 +126,7 @@ These ideas help you talk about load and reliability without mixing them up.
 | **Availability** | The share of time the system works for users | "Is checkout up right now?" | 99.9% of checkout attempts succeed this month |
 | **Reliability** | The system does the right thing, every time, over a long time | "Does it keep working correctly?" | Orders do not get lost, copied or stuck |
 | **Resilience** | Living through failures and recovering quickly | "When something breaks, do we bend or break?" | When Notifications is down, checkout still works (Chapter 6) |
-| **Durability** | Saved data is not lost | "Is Ananya's paid order still there after a crash?" | The order is in SQL with a geo-replica (copy in another region) |
+| **Durability** | Saved data is not lost | "Is Geeta's paid order still there after a crash?" | The order is in SQL with a geo-replica (copy in another region) |
 
 > **Aha!** Cricket night had two failures. First a **scalability** failure: the database could not keep up. Then an **availability** failure: there was only one region. The resilience patterns from Chapters 5 and 6 did work: no double charges, no lost orders. That is why the night was bad, but not a disaster.
 
@@ -234,7 +234,7 @@ The coffee-shop analogy is not perfect. A full shop turns people away at the doo
 | **Best for** | Databases, some systems that keep data | Web APIs and workers that keep no data of their own |
 
 Scaling out only works if any replica can serve any request. So services must be **stateless** (they keep no user data in their own memory):
-- **No user session in memory.** Say Ananya's cart is in replica 3's memory. Her next request goes to replica 7, and her cart is gone. Keep carts in **Redis** or the database, or carry the data in the token.
+- **No user session in memory.** Say Geeta's cart is in replica 3's memory. Her next request goes to replica 7, and her cart is gone. Keep carts in **Redis** or the database, or carry the data in the token.
 - **No local files** that other replicas need. Use Blob Storage.
 - **Do not depend on sticky sessions** (always sending a user to the same replica). They spread load unevenly. They also make scaling in and failover difficult.
 
@@ -290,7 +290,7 @@ No layer does the whole job alone. But 10,000 views become only 18 database read
 
 **Edge cases and exceptions:**
 
-- **Personal data in a shared layer.** An edge or gateway cache might not check who is asking. Then it can show Ananya's order history to Rohit. Cache only public answers in shared layers. For anything personal, keep a separate copy for each user, or do not cache it.
+- **Personal data in a shared layer.** An edge or gateway cache might not check who is asking. Then it can show Geeta's order history to Raju. Cache only public answers in shared layers. For anything personal, keep a separate copy for each user, or do not cache it.
 - **Lookups that always miss.** A request for a restaurant that does not exist misses every layer, every time. A bot can use this to overload the database ([cache penetration](#sd-caching/h-7-failure-mode-2-cache-penetration)). Cache "not found" answers for a short time too.
 
 #### The cache stampede (and how to stop it)
@@ -376,7 +376,7 @@ Stateless services scale out easily. **Databases do not.** That is why the datab
 
 **Edge cases and exceptions:**
 
-- **Replica lag breaks "read your own writes".** Ananya pays and the app opens "My orders". The list comes from a replica that is one second behind. Her order is missing, so she taps "pay" again. Read a customer's own new writes from the main database (or show the order from the checkout response). Use replicas for older history.
+- **Replica lag breaks "read your own writes".** Geeta pays and the app opens "My orders". The list comes from a replica that is one second behind. Her order is missing, so she taps "pay" again. Read a customer's own new writes from the main database (or show the order from the checkout response). Use replicas for older history.
 - **Connections are shared.** Add up `maxReplicas × Max Pool Size` for **every** app that connects to the database. This includes the checkout API, the order-intake worker and the report job. Compare the total with the database's limit.
 
 #### Hot partitions: the busiest-shelf problem
@@ -399,7 +399,7 @@ SwiftBite's first tracking design used `/city` as the partition key. Lakeview ha
 
 > **Boundary check:** a key with many values spreads load across partitions. But it cannot split one hot **item** or one hot logical partition. Suppose one restaurant's menu gets thousands of reads a second. `/restaurantId` still sends all of them to one place. The fix there is caching, not a different key. Physical partitions also have speed and storage limits, so check the current Cosmos DB limits. More detail: [partition key design: the three tests](#db-cosmos-partitioning/h-partition-key-design-the-three-tests).
 
-> **Mini-challenge:** Delivery wants a dashboard of "all active orders in Lakeview right now". The tracking container is partitioned by `/orderId`. Karthik suggests going back to `/city`. What do you do?
+> **Mini-challenge:** Delivery wants a dashboard of "all active orders in Lakeview right now". The tracking container is partitioned by `/orderId`. Vivek suggests going back to `/city`. What do you do?
 >
 > <details><summary>Answer</summary>
 >
@@ -481,7 +481,7 @@ quadrantChart
 
 ### SLIs, SLOs, SLAs and error budgets
 
-After match night, Lakshmi asks a simple question: "How reliable do we **need** to be?" The answer needs three terms:
+After match night, Anita asks a simple question: "How reliable do we **need** to be?" The answer needs three terms:
 
 | Term | Plain English | SwiftBite example |
 |---|---|---|
@@ -822,7 +822,7 @@ flowchart TB
 - When Ordering is near its limits, it returns **429 with `Retry-After`** for browsing requests first. It keeps some capacity for checkout.
 - The mobile app **waits longer between retries, with random delays** (backoff with jitter), instead of retrying every 10 seconds.
 
-> **Boundary check:** returning 202 only moves a failure to a later time. It does not remove it. If the worker cannot process an accepted order, someone must tell Ananya and refund her. So accepted orders need a way to undo (Chapter 5's sagas) and an alert on the dead-letter queue (where failed messages go).
+> **Boundary check:** returning 202 only moves a failure to a later time. It does not remove it. If the worker cannot process an accepted order, someone must tell Geeta and refund her. So accepted orders need a way to undo (Chapter 5's sagas) and an alert on the dead-letter queue (where failed messages go).
 
 ### 4. A data tier built for peaks
 
@@ -1051,7 +1051,7 @@ There you choose a Scenario, such as Compute Zone Down, for a scope, instead of 
 }
 ```
 
-**Game days.** Once a month, Sanjana runs a **game day**. It is a planned chaos experiment with:
+**Game days.** Once a month, Ritu runs a **game day**. It is a planned chaos experiment with:
 
 - the on-call team watching;
 - a guess written in advance ("if Region A's Container Apps stop, Front Door moves traffic to B within 2 minutes and checkout success stays above 99%");
@@ -1145,11 +1145,11 @@ The tools to change it (levers):
 | **Budgets and alerts** | Azure Cost Management budgets with alerts at 50%, 80%, 100%, and alerts for unusual spending | Teams hear about cost jumps the same week, not next quarter |
 | **Showback** | Each team sees its own cost dashboard | Ordering learns that its replicas use only 5% CPU at 4 a.m. |
 | **Right-sizing** | Make the size fit the real use (Azure Advisor gives advice) | Partner Portal's too-big App Service plan was made two sizes smaller |
-| **Scale to zero** | Container Apps and Functions can run zero replicas when idle | Dev and test environments, back-office jobs |
+| **Scale to zero** | Container Apps and Functions can run zero replicas when idle | Amit and test environments, back-office jobs |
 | **Autoscale schedules** | Fewer minimum replicas at night | Minimum 2 at night, 6 at dinner, 12 for big events |
 | **Reservations** | Promise to use one resource type in one region for 1 or 3 years, and get a discount | Base SQL vCores and Cosmos DB capacity that run all day, every day |
 | **Savings plan for compute** | Promise an hourly compute spend across services; more flexible than reservations | Base compute that may move between services |
-| **Dev/test pricing** | Lower prices for non-production through eligible subscriptions | Staging and test environments |
+| **Amit/test pricing** | Lower prices for non-production through eligible subscriptions | Staging and test environments |
 | **Turn off what is not used** | Delete disks with no owner, old snapshots, idle environments | A monthly clean-up job that uses tags |
 | **Watch egress** | Data leaving Azure, and copying between regions, cost bandwidth money (check the bandwidth pricing page) | Images come from the Front Door cache, not fetched again from the origin |
 | **Architecture choices** | The biggest savings come from design choices | Caching menus cut Cosmos DB RU/s more than any discount could |
@@ -1260,13 +1260,13 @@ More scale, reliability and cost questions, with follow-ups, are in the [Junior 
 
 This closing scene looks back at how far the system has come.
 
-It is the night of SwiftBite's 10-millionth customer. Maya walks through the office, which is now three floors. She stops at a whiteboard that nobody has cleaned since launch day. On it is the very first design drawing: one box labelled **SwiftBite.Web** and one database symbol labelled **SQL**.
+It is the night of SwiftBite's 10-millionth customer. Meera walks through the office, which is now three floors. She stops at a whiteboard that nobody has cleaned since launch day. On it is the very first design drawing: one box labelled **SwiftBite.Web** and one database symbol labelled **SQL**.
 
-> **Maya:** "You know what? That was the right design. For 100 users."
+> **Meera:** "You know what? That was the right design. For 100 users."
 >
-> **Dev:** "And this?" (He points at the very large drawing next to it: two regions, eight services, a gateway, queues, topics, caches.)
+> **Amit:** "And this?" (He points at the very large drawing next to it: two regions, eight services, a gateway, queues, topics, caches.)
 >
-> **Maya:** "This is the right design for 10 million. Each box is here because something broke without it."
+> **Meera:** "This is the right design for 10 million. Each box is here because something broke without it."
 
 Here is the whole journey in one table:
 
@@ -1276,7 +1276,7 @@ Here is the whole journey in one table:
 | [2](#services-breaking-monolith) | 40 engineers, one codebase, one bug took down checkout | Find bounded contexts; modular monolith first; strangle, don't rewrite |
 | [3](#services-data) | A renamed column broke another team's service | Each service owns its data; share through APIs and events |
 | [4](#services-observability) | 12 services logged errors and nobody could connect them | Correlation IDs and distributed tracing from day one |
-| [5](#services-resilience) | Ananya was charged twice | Idempotency, smart retries, circuit breakers, sagas and the outbox |
+| [5](#services-resilience) | Geeta was charged twice | Idempotency, smart retries, circuit breakers, sagas and the outbox |
 | [6](#services-messaging) | Notifications being down blocked checkout | Prefer events over synchronous chains |
 | [7](#services-gateways) | Chatty apps, scrapers and nine copies of auth | One front door: gateway, BFFs, rate limits, central auth |
 | [8](#services-compute) | A hosting zoo and a growing bill | Pick compute per workload with clear rules |

@@ -89,15 +89,15 @@ quadrantChart
 
 Keep the [SRE and KQL cheat sheet](#sre-cheatsheet) open. For the story behind every answer, start with [the PulsePay story](#sre-story).
 
-**Where PulsePay is now.** The checkout SLO is **99.9% per 30 days with p99 under 800 ms**. The payouts SLO is **99.5% completed within 15 minutes**. Telemetry goes through Ninad Sapre's OpenTelemetry Collector into `appi-pulsepay` and `law-pulsepay-prod`. Prometheus metrics are in `amw-pulsepay` and dashboards in `amg-pulsepay`.
+**Where PulsePay is now.** The checkout SLO is **99.9% per 30 days with p99 under 800 ms**. The payouts SLO is **99.5% completed within 15 minutes**. Telemetry goes through Manoj's OpenTelemetry Collector into `appi-pulsepay` and `law-pulsepay-prod`. Prometheus metrics are in `amw-pulsepay` and dashboards in `amg-pulsepay`.
 
 Still broken:
 
 - a trace bill that jumped (week 3);
 - a payout lost at the `payouts` queue (month 1);
-- Vidya Panse against Chandrakant Mahale (month 2);
-- Anjali Wagh's 400 alerts a night (month 3);
-- Aparna Deo's bill that became three times bigger (month 4);
+- Divya against Pankaj (month 2);
+- Anjali's 400 alerts a night (month 3);
+- Seema's bill that became three times bigger (month 4);
 - 50 minutes of silence on the status page during a SEV1 (month 6).
 
 > **Try this yourself:** for each question, answer the 3 a.m. follow-ups first, before you read the full answer. If you can answer the follow-ups, you know the topic.
@@ -256,7 +256,7 @@ processors:
 - At the daytime peak, PulsePay creates about 1,200 traces a second. At 18 spans per trace, that is about 21,600 spans a second.
 - With a `decision_wait` of 10 seconds, about 216,000 spans are held at once.
 - At about 2 KB per held span in memory, the whole layer needs about 430 MB. That is about 110 MB on each of the four `otel-sampler` replicas.
-- Ninad gives each replica a memory limit of 1 GiB, so an hour with ten times more errors still fits. `memory_limiter` is set, so a Collector drops load instead of being OOM-killed.
+- Manoj gives each replica a memory limit of 1 GiB, so an hour with ten times more errors still fits. `memory_limiter` is set, so a Collector drops load instead of being OOM-killed.
 - The rules keep about 2.5% of traces: 26.5 GB of spans a day instead of 864 GB.
 
 **What goes wrong, in the order it usually happens:**
@@ -846,13 +846,13 @@ Forty services do not need forty SLOs. PulsePay has SLOs on a few user journeys,
 
 **Short answer:** An **error budget policy** is a short written agreement. The leaders of product, engineering and operations sign it. It says **what happens automatically** as the error budget is used. It covers when to slow down and when to stop risky changes. It also covers what reliability work comes first, who can allow exceptions, and how it is reviewed.
 
-It turns an argument about opinions ("ship faster!" against "freeze deploys!") into a rule about data. While budget remains, Vidya's teams release every day. When it runs out, Chandrakant's freeze (stop on releases) happens automatically, for that service only, until reliability recovers.
+It turns an argument about opinions ("ship faster!" against "freeze deploys!") into a rule about data. While budget remains, Divya's teams release every day. When it runs out, Pankaj's freeze (stop on releases) happens automatically, for that service only, until reliability recovers.
 
 **Full answer:**
 
 The comparison: a family budget agreed in advance. Nobody argues about each thing they buy. Everyone agreed that when the account falls below a line, optional spending stops until it recovers.
 
-Month 2 at PulsePay: Vidya Panse (Product) wanted daily releases. Chandrakant Mahale (Operations) wanted a deploy freeze after the blackout. Both were partly right, and neither had data. You wrote a one-page policy with Sayali Jog, and Sharad Gharpure, Vidya and Chandrakant signed it.
+Month 2 at PulsePay: Divya (Product) wanted daily releases. Pankaj (Operations) wanted a deploy freeze after the blackout. Both were partly right, and neither had data. You wrote a one-page policy with Kiran, and Vikram, Divya and Pankaj signed it.
 
 PulsePay's policy (illustrative limits, based on budget left over a moving 30 days):
 
@@ -860,7 +860,7 @@ PulsePay's policy (illustrative limits, based on budget left over a moving 30 da
 |---|---|
 | **Healthy** (over 50% left) | Daily releases, through the canary with automatic rollback |
 | **Caution** (25 to 50% left) | Releases continue; changes to payment logic need a second reviewer and a longer canary; one reliability task in every team's sprint |
-| **Restricted** (0 to 25% left) | Only low-risk changes and reliability fixes, plus features with Sayali's sign-off |
+| **Restricted** (0 to 25% left) | Only low-risk changes and reliability fixes, plus features with Kiran's sign-off |
 | **Frozen** (budget used up) | New features stop on that service; only reliability fixes, security patches and changes required by law are released. Every incident that used over 20% of the budget gets a postmortem with dated actions |
 | **Recovering** (budget positive again, fixes landed) | As Restricted, until 7 days of burn rate under 1 |
 
@@ -899,9 +899,9 @@ What made it work, apart from the table:
 
 But it still requires a reliability action, such as a second acquirer for that card scheme, or failing faster with a clear decline code. Stopping releases would not fix a card network; investing in backup paths might.
 
-**Interviewer follow-up:** *Vidya wants to release a feature that is very important for income while checkout is frozen. What happens?*
+**Interviewer follow-up:** *Divya wants to release a feature that is very important for income while checkout is frozen. What happens?*
 
-**Answer:** Use the exception path in the policy. She uses one of her two special exceptions ("silver bullets") for the quarter. She does it in writing, with Sharad's agreement, the risk and the protections.
+**Answer:** Use the exception path in the policy. She uses one of her two special exceptions ("silver bullets") for the quarter. She does it in writing, with Vikram's agreement, the risk and the protections.
 A reasonable approval: release it hidden behind a feature flag. Turn it on for 1% of merchants with automatic rollback on burn rate. Do this only after the freeze's most important reliability fix is released.
 
 If exceptions become normal, the SLO or the policy is wrong. The quarterly review should change it, instead of everyone ignoring it.
@@ -1016,8 +1016,8 @@ flowchart TB
 
 **Month 4 at PulsePay, two mistakes in one month:**
 
-1. **Debug logs on the Analytics plan, stored twice.** During the month-3 investigations, five teams set their services to Debug "for a day", and nobody set it back. The same lines went into `ContainerLogV2` (from the console output) and `AppTraces` (through the OpenTelemetry log bridge), and no DCR removed anything. Aparna Deo's bill reached **3.1 times** the bill of month 1.
-2. **The silent alert.** To show a quick saving, one Friday evening Ninad moved `PayoutAudit_CL`, a large custom table, to Auxiliary. Nothing told him that the `payouts-bank-ack-missing` alert read it, and Auxiliary tables do not support alerts. At 01:10 the next Tuesday, a partner bank rejected the night's batch because a certificate on the bank's side had expired. 312 payouts waited with no confirmation, and nobody was paged. The plan could not be changed back for a week. So a split DCR now copies the bank events into a small `PayoutBankEvents_CL` table on Analytics, which the alert reads. `PayoutAudit_CL` stays on Auxiliary on purpose.
+1. **Debug logs on the Analytics plan, stored twice.** During the month-3 investigations, five teams set their services to Debug "for a day", and nobody set it back. The same lines went into `ContainerLogV2` (from the console output) and `AppTraces` (through the OpenTelemetry log bridge), and no DCR removed anything. Seema's bill reached **3.1 times** the bill of month 1.
+2. **The silent alert.** To show a quick saving, one Friday evening Manoj moved `PayoutAudit_CL`, a large custom table, to Auxiliary. Nothing told him that the `payouts-bank-ack-missing` alert read it, and Auxiliary tables do not support alerts. At 01:10 the next Tuesday, a partner bank rejected the night's batch because a certificate on the bank's side had expired. 312 payouts waited with no confirmation, and nobody was paged. The plan could not be changed back for a week. So a split DCR now copies the bank events into a small `PayoutBankEvents_CL` table on Analytics, which the alert reads. `PayoutAudit_CL` stays on Auxiliary on purpose.
 
 The PulsePay plan after the clean-up (illustrative):
 
@@ -1141,7 +1141,7 @@ The main suspect is a release of a DCR or transformation (a `where` condition th
 
 Tomorrow, add a "no data" alert on every table that feeds a critical alert: silence must be loud.
 
-**Interviewer follow-up:** *Aparna asks why you don't just set a daily cap on the workspace to stop bills tripling.*
+**Interviewer follow-up:** *Seema asks why you don't just set a daily cap on the workspace to stop bills tripling.*
 
 **Answer:** Because a daily cap stops **ingestion** when the limit is reached. The day you reach it is usually the day something is going wrong. A retry storm or an incident creates more logs, the cap stops them, and you cannot see during the incident.
 
@@ -1149,7 +1149,7 @@ Use a cap only on workspaces that are not production. In production, alert on un
 
 ---
 
-### Q30. Aparna's Log Analytics bill tripled. Walk me through the investigation.
+### Q30. Seema's Log Analytics bill tripled. Walk me through the investigation.
 
 > **The idea:** Investigate cost like an incident, from the big number to the small cause. Find the table, then the service, then the message.
 
@@ -1168,10 +1168,10 @@ The comparison: a water bill that became three times bigger. You do not start by
 
 ```mermaid
 sequenceDiagram
-  participant A as Aparna Deo, FinOps
+  participant A as Seema, FinOps
   participant Y as You
   participant L as law-pulsepay-prod
-  participant N as Ninad Sapre, platform
+  participant N as Manoj, platform
   A->>Y: Month 3 bill is 3.1 times month 1
   Y->>L: Usage by DataType per day
   L-->>Y: ContainerLogV2 41 percent, AppTraces 19 percent of billable volume
@@ -1243,7 +1243,7 @@ Confirm the cost alert. Write in the incident channel that Debug is on and will 
 
 The job of the cost alert is to stop forgotten switches, not to overrule the people handling the incident.
 
-**Interviewer follow-up:** *Aparna wants to charge each team for its own telemetry. Good idea?*
+**Interviewer follow-up:** *Seema wants to charge each team for its own telemetry. Good idea?*
 
 **Answer:** Show the costs first, charge later. Show each team its `_BilledSize` by service every month, with a trend. This makes people aware without an argument about how to divide costs.
 
@@ -1331,7 +1331,7 @@ Missing metrics on one service are almost always a configuration problem, not a 
 
 **Answer:** You can, and some teams do, for full control, the newest features or the same setup on several clouds. The cost is running it: high availability, long-term storage, upgrades, capacity and its own on-call.
 
-This is exactly the toil that an SRE team should avoid unless it gets something for it. For PulsePay, managed Prometheus is enough, with its 18 months of history and links with Grafana and Azure alerts. So Ninad spends his time on the Collector and SLOs instead.
+This is exactly the toil that an SRE team should avoid unless it gets something for it. For PulsePay, managed Prometheus is enough, with its 18 months of history and links with Grafana and Azure alerts. So Manoj spends his time on the Collector and SLOs instead.
 
 ---
 
@@ -1370,7 +1370,7 @@ flowchart LR
 
 Month 5 at PulsePay needed two dashboards.
 
-- Sharad's **leadership board** was built in Azure Workbooks. Six tiles answer "can merchants take money, and how much room do we have?" They show checkout availability, budget left, payouts on time, success by card scheme, incidents and changes. It reads SLI data that is already summarised, so it loads fast.
+- Vikram's **leadership board** was built in Azure Workbooks. Six tiles answer "can merchants take money, and how much room do we have?" They show checkout availability, budget left, payouts on time, success by card scheme, incidents and changes. It reads SLI data that is already summarised, so it loads fast.
 - The **on-call board**, which answers "what do I do next?", was built in Azure Managed Grafana (`amg-pulsepay`).
 
 The guides that the on-call engineer opens from each alert are also Workbooks. They mix KQL, Resource Graph ("which pods and nodes are in this region?") and links to Azure resources.
@@ -1543,7 +1543,7 @@ Where PulsePay uses it, and where it does not:
 |---|---|---|
 | Checkout request volume | Yes, as a ticket and as an early sign of an outage | A drop in volume catches failures at the edge that error rates miss |
 | Approval rate of authorisations per card scheme | Yes, paging only for large drops | Problems at the card-issuing bank or network appear here first |
-| Charged GB per table per day | Yes, a ticket to Aparna and the owning team | The Debug switch of month 3 would have been caught the next day, not on the bill in month 4 |
+| Charged GB per table per day | Yes, a ticket to Seema and the owning team | The Debug switch of month 3 would have been caught the next day, not on the bill in month 4 |
 | Checkout availability against the SLO | **No** | The SLO and burn rates already define "bad" precisely |
 | p99 latency of `payments-svc` | Usually no | The latency SLO covers it |
 
@@ -1605,19 +1605,19 @@ Month 6 at PulsePay: a payday SEV1 **card network slowdown**.
 
 - From 17:48, acquirer 1's connection to card scheme B became slow, and checkout technical success fell to 84%.
 - Twenty-two people joined one call, and nobody was in charge.
-- Chandrakant ordered an unrelated rollback that made things worse.
-- Vidya asked for an estimated fix time every five minutes.
-- Sharad, the CTO, joined and questioned engineers directly, which took them away from the problem each time.
-- Nobody told Ashwini what was broken. So the status page was silent from the 17:52 page until **18:42, 50 minutes**, while merchants sent many support requests.
+- Pankaj ordered an unrelated rollback that made things worse.
+- Divya asked for an estimated fix time every five minutes.
+- Vikram, the CTO, joined and questioned engineers directly, which took them away from the problem each time.
+- Nobody told Kavya what was broken. So the status page was silent from the 17:52 page until **18:42, 50 minutes**, while merchants sent many support requests.
 - Scheme B was finally sent to acquirer 2 at 18:58.
 
 ```mermaid
 flowchart TB
-  IC["Incident commander<br/>Sayali, coordinates and decides"]
-  OPS["Tech lead<br/>Mandar, directs the responders"]
-  COM["Communications lead<br/>Ashwini Kher"]
+  IC["Incident commander<br/>Kiran, coordinates and decides"]
+  OPS["Tech lead<br/>Amit, directs the responders"]
+  COM["Communications lead<br/>Kavya"]
   SCR["Scribe<br/>Anjali, timeline and actions"]
-  LIA["Executive liaison<br/>Chandrakant, shields the room"]
+  LIA["Executive liaison<br/>Pankaj, shields the room"]
   R1["Responder<br/>payments-svc"]
   R2["Responder<br/>network and edge"]
   SP["Status page<br/>and merchant updates"]
@@ -1636,21 +1636,21 @@ How you would run it with roles:
 |---|---|
 | Minute 0 | Anjali gets the fast-burn page and acknowledges it |
 | Minute 3 | Anjali declares the incident with one command; the IC rotation is paged |
-| Minutes 4–6 | Sayali becomes IC, names Mandar tech lead, Ashwini Kher comms lead and Anjali scribe, and states the goal: get card authorisations working again |
-| By minute 10 | Ashwini posts the first status update from a template (Q36) |
+| Minutes 4–6 | Kiran becomes IC, names Amit tech lead, Kavya comms lead and Anjali scribe, and states the goal: get card authorisations working again |
+| By minute 10 | Kavya posts the first status update from a template (Q36) |
 | Every 30 minutes | Status update and IC check: what we know, what we are trying, what we need, time of the next check |
-| Mitigation | Mandar proposes sending scheme B to acquirer 2; the IC decides and announces it |
+| Mitigation | Amit proposes sending scheme B to acquirer 2; the IC decides and announces it |
 | Close | The harm has ended; the scribe's timeline goes to the postmortem owner; the IC declares it resolved |
 
-**Handling Sharad.** By default, leaders do not join the call. When the CTO arrives, the IC gives a 30-second summary and sends him to the leadership channel, where Ashwini posts every 15 minutes in a SEV1.
+**Handling Vikram.** By default, leaders do not join the call. When the CTO arrives, the IC gives a 30-second summary and sends him to the leadership channel, where Kavya posts every 15 minutes in a SEV1.
 
-Chandrakant, as **executive liaison**, keeps leaders' questions away from the room. He also takes on actions that need authority, such as calling the acquirer's account team. So senior authority is used where it helps, and the interruptions stop.
+Pankaj, as **executive liaison**, keeps leaders' questions away from the room. He also takes on actions that need authority, such as calling the acquirer's account team. So senior authority is used where it helps, and the interruptions stop.
 
 > 🔗 **Deep dive:** [Chapter 8 · Calm incident command and on-call](#sre-incident-command) tells the month 6 story and gives the full role cards. The Agentic SDLC track's [deployment, SRE and incident response chapter](#agentic-deploy-sre) uses the same roles for AI systems.
 
 **What great candidates add:**
 - **The IC does not use the keyboard** to find the fault. As soon as the IC starts debugging, nobody watches the whole incident: updates stop, people do the same work twice and decisions wait.
-- **Clear handovers**: "I'm handing IC to Sayali; the current state is…; Sayali, please confirm." In long incidents, the IC changes every few hours to avoid exhaustion.
+- **Clear handovers**: "I'm handing IC to Kiran; the current state is…; Kiran, please confirm." In long incidents, the IC changes every few hours to avoid exhaustion.
 
 **Red flags:**
 - "The most senior person runs the incident."
@@ -1684,18 +1684,18 @@ If both are like that, try one with a clear check time ("we'll know in 5 minutes
 - Use templates approved in advance, so updates do not wait for the legal team.
 - Finish with a clear "resolved" and a summary.
 
-In month 6, the status page was silent for **50 minutes** (from the 17:52 page to 18:42). Nobody told Ashwini what was broken, three people had to approve the words, and engineers did not want to post before they knew the root cause.
+In month 6, the status page was silent for **50 minutes** (from the 17:52 page to 18:42). Nobody told Kavya what was broken, three people had to approve the words, and engineers did not want to post before they knew the root cause.
 
 **Full answer:**
 
 The comparison: a delayed train. Passengers forgive a delay much more easily than silence. "We're held at a signal; next update in 10 minutes" calms people. Ten minutes of nothing fills social media with complaints.
 
-Ashwini Kher, who leads customer communications and the status page, rebuilt the process after month 6:
+Kavya, who leads customer communications and the status page, rebuilt the process after month 6:
 
 ```mermaid
 sequenceDiagram
   participant IC as Incident commander
-  participant CL as Comms lead Ashwini
+  participant CL as Comms lead Kavya
   participant SP as Status page
   participant M as Merchants and support
   IC->>CL: SEV1 declared, card payments failing for card scheme B
@@ -1766,7 +1766,7 @@ At PulsePay, the biggest toil was replaying dead letters by hand, restarting stu
 
 The comparison: toil is throwing water out of a leaking boat. You must do it now, it is the same every time, it never makes the boat better, and a bigger boat means more work. The engineering answer is to fix the hole.
 
-Anjali Wagh's on-call week in month 6, before the programme to reduce toil (illustrative split of on-call hours):
+Anjali's on-call week in month 6, before the programme to reduce toil (illustrative split of on-call hours):
 
 ```mermaid
 pie showData
@@ -1812,7 +1812,7 @@ What PulsePay did, ordered by hours saved:
 
 Tomorrow: improve the replay. It must sort failures by type (replay only temporary ones) and limit the attempts per message. It must limit its own rate and rely on idempotency, so a payout is never sent twice. The Messaging track's [why "just retry" turns into an infinite loop](#messaging-failures/h-why-just-retry-turns-into-an-infinite-loop) is exactly this.
 
-**Interviewer follow-up:** *Vidya asks why she should give up feature time to reduce toil. What do you say?*
+**Interviewer follow-up:** *Divya asks why she should give up feature time to reduce toil. What do you say?*
 
 **Answer:** Show the numbers. Show the on-call hours spent on toil, and the incidents that toil caused or slowed (the expired certificate, the missed page). Show the trend as traffic grows, because toil grows with the business but the number of engineers does not.
 
@@ -1902,7 +1902,7 @@ By default, give it a limited, read-only identity, and have a person approve and
 
 Do not stop the incident to fix the document. After the incident, update the runbook. Add a check that catches this next time, such as a CI step that tests every link in the runbooks, or a runbook practice every quarter.
 
-**Interviewer follow-up:** *Sharad asks whether the SRE Agent can handle the 3 a.m. pages so Anjali can sleep. What do you say?*
+**Interviewer follow-up:** *Vikram asks whether the SRE Agent can handle the 3 a.m. pages so Anjali can sleep. What do you say?*
 
 **Answer:** It can take part of the work, not the responsibility. Let it run diagnosis automatically on every page and post a summary. This shortens the time Anjali needs to understand the problem.
 

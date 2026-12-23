@@ -52,11 +52,11 @@ Each one saves real work, and each has a hard limit. Sidecars cost resources on 
 
 This section shows many services doing the same jobs in different ways. Compare the rows in the table to see the problem.
 
-**Year 2, a few weeks after the edge work in [Chapter 7](#dp-gateway-bff).** North-south traffic (from clients into the platform) is finally clean. There is one edge, one certificate and one token check. Charu Bedi, the SRE and platform lead, is proud of it for exactly nine days.
+**Year 2, a few weeks after the edge work in [Chapter 7](#dp-gateway-bff).** North-south traffic (from clients into the platform) is finally clean. There is one edge, one certificate and one token check. Kiran, the SRE and platform lead, is proud of it for exactly nine days.
 
 Then she looks at **east-west** traffic: services calling services.
 
-**Monday, 09:20.** Charu shows a table on the platform team's screen. She spent the weekend reading the start-up code of every service.
+**Monday, 09:20.** Kiran shows a table on the platform team's screen. She spent the weekend reading the start-up code of every service.
 
 | Service | Language | Retries | Service-to-service security | Secret loading |
 |---|---|---|---|---|
@@ -70,21 +70,21 @@ Then she looks at **east-west** traffic: services calling services.
 | Supplier Onboarding | Node | None | None | A `.env` file **baked into the image** |
 | Inventory | Python | `tenacity`, **retries forever**, 1-second fixed wait | Self-signed certificates on a file share (**expired**) | A JSON file mounted with a storage **account key** |
 
-"Nine services," Charu says. "Three languages. Nine ideas of what a retry is, four ideas of what a secret is, and one service doing mTLS by hand. The security review for Trisha's renewal wants every internal call encrypted and checked for identity. I cannot even tell them which calls exist."
+"Nine services," Kiran says. "Three languages. Nine ideas of what a retry is, four ideas of what a secret is, and one service doing mTLS by hand. The security review for Mary's renewal wants every internal call encrypted and checked for identity. I cannot even tell them which calls exist."
 
-Ritesh looks uncomfortable at the Fulfilment row. Last month, a ShipWise timeout made `axios-retry` send a `POST /pickups` three times. A driver came to a supplier's warehouse to collect the same pallet three times. Ritesh had written that integration.
+Rohan looks uncomfortable at the Fulfilment row. Last month, a ShipWise timeout made `axios-retry` send a `POST /pickups` three times. A driver came to a supplier's warehouse to collect the same pallet three times. Rohan had written that integration.
 
-"It is not your fault," Charu says. "Nobody gave you a standard. That is my job."
+"It is not your fault," Kiran says. "Nobody gave you a standard. That is my job."
 
-**Tuesday, 14:00.** Himani, the CFO, sends on the monthly cloud bill with one line marked. The Container Apps compute cost has about **tripled** in a year, while orders grew about **40%**. Her email says:
+**Tuesday, 14:00.** Seema, the CFO, sends on the monthly cloud bill with one line marked. The Container Apps compute cost has about **tripled** in a year, while orders grew about **40%**. Her email says:
 
 > "Which of these forty things do we actually need? I asked three people and got forty answers."
 
-Charu counts. There really are **forty** small container apps, besides the nine core services:
+Kiran counts. There really are **forty** small container apps, besides the nine core services:
 
 | Workload | Count | How it runs | Average CPU use |
 |---|---|---|---|
-| Supplier catalogue importers, **one per large supplier** ("Prerna's CSVs are different") | 22 | Always on, polling a storage container every minute | Around 1% |
+| Supplier catalogue importers, **one per large supplier** ("Geeta's CSVs are different") | 22 | Always on, polling a storage container every minute | Around 1% |
 | "Cron" containers: a `while true` loop with an hour-long sleep | 9 | Always on, one replica each | Under 1% |
 | Webhook receivers: PayRail, ShipWise, TaxCalc, LedgerPro callbacks, email bounces | 5 | Always on, one or two replicas | 2–5% |
 | Back-office admin tools | 3 | Always on, one replica | Under 1% |
@@ -95,18 +95,18 @@ Most of them have `minReplicas: 1` (always keep one running), because someone on
 **The last day of the month, 23:52. LedgerPro locks the account.** At month-end close, everything talks to LedgerPro at once:
 
 - the **Invoicing ACL** (anti-corruption layer, a translator) (C#) posts the last invoices of the month;
-- Nakul's **reconciliation job** (Python) reads ledger balances to compare with NexusCommerce's own totals;
-- the **supplier payout job** (Node) reads settled invoices to pay suppliers like Prerna.
+- Rahul's **reconciliation job** (Python) reads ledger balances to compare with NexusCommerce's own totals;
+- the **supplier payout job** (Node) reads settled invoices to pay suppliers like Geeta.
 
 LedgerPro's SOAP interface allows the integration account **four sessions at the same time**. It also **locks the account for 30 minutes** if more than five logins are tried in ten minutes. Each of the three callers logs in by itself, with its own session code, and the payout job opens a new session for each batch.
 
 At 23:52 there are seven sessions. At 23:53 the account is locked.
 
-Kailash Gupta, who owns the LedgerPro integration, is on the incident call at 23:58:
+Vivek, who owns the LedgerPro integration, is on the incident call at 23:58:
 
 "LedgerPro does not know we have three services. It sees one account behaving badly. And look at these errors. `E1201` means 'max sessions', and you must **never** retry it. The payout job retried it twelve times. That is what caused the lock."
 
-Invoices for **1,900 orders** are not posted until 00:30. Himani's month-end close is one day late.
+Invoices for **1,900 orders** are not posted until 00:30. Seema's month-end close is one day late.
 
 ```mermaid
 timeline
@@ -116,14 +116,14 @@ timeline
   23.50 : Payout job opens a session per batch, 3 more requested
   23.52 : LedgerPro returns E1201 max sessions, the payout job retries it
   23.53 : Integration account locked for 30 minutes
-  23.58 : Kailash joins the bridge, 1900 invoices waiting
+  23.58 : Vivek joins the bridge, 1900 invoices waiting
   00.30 : Lock expires, Invoicing resumes alone
-  Next day : Himani's close slips by a day
+  Next day : Seema's close slips by a day
 ```
 
-**Wednesday, 10:00. The platform review.** Charu leads it. Vaibhav, Kailash, Darshan, Nakul, Ritesh and Himani are there, and so are you.
+**Wednesday, 10:00. The platform review.** Kiran leads it. Vikram, Vivek, Amit, Rahul, Rohan and Seema are there, and so are you.
 
-Vaibhav starts with his usual rule: "No rewrites. Nobody will move Inventory from Python to C# so that it can use our NuGet packages."
+Vikram starts with his usual rule: "No rewrites. Nobody will move Inventory from Python to C# so that it can use our NuGet packages."
 
 "Agreed," you say. "We have three separate problems. Each has a pattern, and each pattern has a sharp edge:
 
@@ -494,7 +494,7 @@ The last call matters. If Inventory starts serving before its sidecar is ready, 
 
 #### Resiliency and mTLS
 
-The rules for retries, time limits and circuit breakers on Dapr calls are **settings**, owned by Charu's team. Container Apps has resiliency policies that you can attach to apps and Dapr components. Their exact format has changed over time, so **check the current Container Apps resiliency docs** and do not copy from memory.
+The rules for retries, time limits and circuit breakers on Dapr calls are **settings**, owned by Kiran's team. Container Apps has resiliency policies that you can attach to apps and Dapr components. Their exact format has changed over time, so **check the current Container Apps resiliency docs** and do not copy from memory.
 
 The Dapr resiliency format itself is shown in [Messaging · Ch 9 · 4. Resiliency as configuration, and the metric that makes it visible](#messaging-dapr-keda/h-4-resiliency-as-configuration-and-the-metric-that-makes-it-visible).
 
@@ -504,7 +504,7 @@ The rules NexusCommerce wrote down:
 - **One retry layer on each call path.** If the sidecar retries, the app does not.
 - **Retries must be visible.** Alerts fire on the sidecar's resiliency metrics, because retries set in files happen silently by design.
 
-For mTLS, Dapr encrypts traffic between sidecars for service calls, with certificates for each workload from Dapr's own certificate authority. On Container Apps this is **managed**. Nobody on Charu's team touches a certificate, which is exactly what Inventory's expired self-signed certificates needed.
+For mTLS, Dapr encrypts traffic between sidecars for service calls, with certificates for each workload from Dapr's own certificate authority. On Container Apps this is **managed**. Nobody on Kiran's team touches a certificate, which is exactly what Inventory's expired self-signed certificates needed.
 
 But mTLS answers "**which workload** is calling", not "**may it do this**". NexusCommerce keeps Entra tokens with app roles to check permission on sensitive endpoints such as Credit holds and Payments.
 
@@ -525,7 +525,7 @@ It is a special sidecar. A general sidecar like Dapr offers many abilities for e
 
 > **Aha!** A company opens a branch in a country with very complex official paperwork. It does not train every employee in the local forms, stamps and office hours. It hires a **local agent**, an ambassador. The agent speaks the language and keeps the contacts warm (sessions). The agent knows which "no" means "try again tomorrow" and which means "never ask again". The agent stops sending people to the office when it is closed (circuit breaker). Employees just say "please file this". They never learn the procedure.
 
-Kailash's LedgerPro is exactly that country. It has SOAP messages, WS-Security headers, and session tickets that expire after 20 idle minutes. It has four sessions for the whole integration account, and a lock after five logins in ten minutes. It has error codes like `E1201` that mean "never retry this".
+Vivek's LedgerPro is exactly that country. It has SOAP messages, WS-Security headers, and session tickets that expire after 20 idle minutes. It has four sessions for the whole integration account, and a lock after five logins in ten minutes. It has error codes like `E1201` that mean "never retry this".
 
 **The steps in plain English:**
 
@@ -577,7 +577,7 @@ So NexusCommerce treats LedgerPro's limit as a **budget to share out**, written 
 | `supplier-payouts` job (Node) | 1 execution at a time | 1 | 1 |
 | **Total** | | | **4 of 4** |
 
-Kailash's emergency console borrows the reconciliation job's slot. The job runs outside business hours, so they never overlap.
+Vivek's emergency console borrows the reconciliation job's slot. The job runs outside business hours, so they never overlap.
 
 Is one session per replica enough? Use **Little's Law**: work in progress = requests per second × time per call. A LedgerPro call takes about 300 ms, so one session handles about three calls a second.
 
@@ -596,7 +596,7 @@ The real value of the ambassador is a small, carefully written table. These code
 | `E0042` | Session expired | Log in again (single-flight), retry once |
 | `E0910` | Record locked by another user | Retry with exponential backoff and jitter (longer, random waits), up to 3 times |
 | `E1201` | Max sessions reached | **Never retry.** Open the circuit for 60 seconds, alert the platform channel |
-| `E1300` | Account locked | Open the circuit for 30 minutes, call Kailash |
+| `E1300` | Account locked | Open the circuit for 30 minutes, call Vivek |
 | `E3307` | Validation failed | Return `422` with the error text. No retry |
 | `E9xxx` | Internal error | Safe-to-repeat reads: retry once. Creates: **check, then retry** |
 | Timeout | Result unknown | Reads: retry once. Creates: **check, then retry** |
@@ -1017,7 +1017,7 @@ flowchart LR
   tax --> pri
 ```
 
-The numbers Himani cared about, one month later:
+The numbers Seema cared about, one month later:
 
 | Metric | Before | After |
 |---|---|---|
@@ -1076,7 +1076,7 @@ Merging back does not mean making a big mess. The tax code became a **module** i
 | **Combined permissions** | One identity for a merged app needs **all** the permissions of its workloads | Separate identities per handler where permissions differ, or do not merge |
 | **Linked deployments** | A change to one handler redeploys all of them | Group by owner and timetable. Keep handlers independent inside the process |
 | **Rough scaling** | One busy handler scales the whole process | Split out handlers whose load grows differently |
-| **Splitting the cost** | Himani cannot see which business area costs what | Tags, metrics per job, cost reports per workload |
+| **Splitting the cost** | Seema cannot see which business area costs what | Tags, metrics per job, cost reports per workload |
 
 > **Boundary check:** Merge workloads that **can fail together, scale together and share permissions**. If any of these three is false, keep them apart, whatever the bill says.
 
@@ -1330,7 +1330,7 @@ catch (Exception ex)
 public sealed record CatalogueUploaded(string SupplierId, string Format, Uri BlobUri);
 ```
 
-To add Prerna's next format, you write a new class and register it once. You do not need a new container app, pipeline and dashboard.
+To add Geeta's next format, you write a new class and register it once. You do not need a new container app, pipeline and dashboard.
 
 > 🔗 **Deep dive:** Dead-letter queues and poison messages (messages that always fail) are in [Services · Ch 5 · Dead-letter queues: the hospital ward for messages](#services-resilience/h-dead-letter-queues-the-hospital-ward-for-messages). Why the CSV file is passed as a link and not inside the message is the claim check pattern in [Chapter 10](#dp-claim-check-async).
 
@@ -1417,7 +1417,7 @@ How they work with patterns from other chapters:
 
 > **Aha!** **An ambassador is a sidecar with one destination. An anti-corruption layer is an ambassador that also has views about meaning.** Say which one you are building in that way. Then most design review arguments end early.
 
-The order in which NexusCommerce rolled them out, led by Charu:
+The order in which NexusCommerce rolled them out, led by Kiran:
 
 ```mermaid
 timeline
@@ -1458,11 +1458,11 @@ Check these items before you run sidecars or shared compute in production.
 
 These stories show what happens when a helper or a shared host is not planned.
 
-> **Production war story: the ambassador that multiplied.** *(NexusCommerce, illustrative.)* Two months after the ambassador went live, month-end came with more waiting work than usual. At 23:20 an engineer raised the `maxReplicas` of `ledger-integration` from 2 to 6 in the portal "to clear it faster". This skipped the pipeline and its budget check. Six replicas × 1 session, plus the reconciliation and payout jobs, made 8 sessions against a limit of 4. LedgerPro returned `E1201`. This time the ambassador did exactly what it was built for. It **did not retry**, opened its circuit and sent an alert. The account was not locked. But the 6 replicas sat half-idle with open circuits until Kailash scaled back down. **Lesson:** a budget checked only in CI can be skipped with one click in the portal. NexusCommerce added an Azure Policy that blocks changes to `maxReplicas` on budgeted apps outside the pipeline. It also made the ambassador **report its session count**, so the budget shows on the dashboard.
+> **Production war story: the ambassador that multiplied.** *(NexusCommerce, illustrative.)* Two months after the ambassador went live, month-end came with more waiting work than usual. At 23:20 an engineer raised the `maxReplicas` of `ledger-integration` from 2 to 6 in the portal "to clear it faster". This skipped the pipeline and its budget check. Six replicas × 1 session, plus the reconciliation and payout jobs, made 8 sessions against a limit of 4. LedgerPro returned `E1201`. This time the ambassador did exactly what it was built for. It **did not retry**, opened its circuit and sent an alert. The account was not locked. But the 6 replicas sat half-idle with open circuits until Vivek scaled back down. **Lesson:** a budget checked only in CI can be skipped with one click in the portal. NexusCommerce added an Azure Policy that blocks changes to `maxReplicas` on budgeted apps outside the pipeline. It also made the ambassador **report its session count**, so the budget shows on the dashboard.
 
 > **Production war story: the import that slowed checkout.** *(NexusCommerce, illustrative.)* This was the first consolidation step. The new supplier import job was put on the same Dedicated workload profile as Orders, "because the servers had spare capacity".
 >
-> At 09:00 on a Monday, three large suppliers uploaded catalogues at once. Ten import runs read spreadsheets at full speed on the same servers as the Orders replicas. Checkout's p99 rose from 120 ms to 900 ms for 25 minutes. Trisha's chain opened a support ticket.
+> At 09:00 on a Monday, three large suppliers uploaded catalogues at once. Ten import runs read spreadsheets at full speed on the same servers as the Orders replicas. Checkout's p99 rose from 120 ms to 900 ms for 25 minutes. Mary's chain opened a support ticket.
 >
 > **Lesson:** put batch work with batch work, and keep the critical path on its own capacity. The import job moved to the Consumption profile that afternoon. The "critical" profile got a rule: Orders, Credit and Payments only.
 

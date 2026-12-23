@@ -36,7 +36,7 @@
             + d.g("list", 318, 358, `<rect x="-52" y="-22" width="104" height="66" fill="#fffdf6"/>${[0, 1, 2].map((k) => `<path d="M-40 ${-8 + k * 17}h80" stroke="#8793a0" stroke-width="4"/>`).join("")}<ellipse cy="-22" rx="56" ry="8" fill="#e6dcc4"/>`)
             + sheet(d, "up", 130, 320) }),
         lines: [
-          { say: "It's Friday evening, the biggest sale of the year. Jaya brought dinner, and a printed list.", gap: 0.4, do: (s) => s.cam(290, 250, 1.08) },
+          { say: "It's Friday evening, the biggest sale of the year. Seema brought dinner, and a printed list.", gap: 0.4, do: (s) => s.cam(290, 250, 1.08) },
           { by: "jaya", say: "I don't trust a screen on a night like this.", gap: 0.6, do: (s) => { s.cam(250, 250, 1.08); s.move("list", -110, 0); } },
           { by: "mallika", say: "Central India is dark! We can't reach one machine there.", gap: 0.8, do: (s) => { s.cam(320, 170, 1.15); s.hide("screens"); s.show("map", "cout"); } },
           { by: "arvind", say: "We have a copy in South India. We switch, and cards work again.", gap: 0.5, do: (s) => { s.cam(360, 170, 1.15); s.show("sup", "card"); } },

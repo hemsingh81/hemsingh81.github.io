@@ -12,7 +12,7 @@
     <path d="M-124 -44H124L100 22Q98 28 90 28H-90Q-98 28 -100 22Z" fill="#7cc6e8"/><path d="M-130 -50H130V-36H-130Z" rx="5" fill="#a9def5"/>
     ${Array.from({ length: 12 }, (_, k) => { const x0 = -100 + (k % 6) * 34, y0 = -29 + Math.floor(k / 6) * 27; return `<rect x="${x0}" y="${y0}" width="29" height="22" rx="4" fill="${hole && k === 6 ? "#1f5fa8" : "#e9f7fd"}"/>`; }).join("")}
     ${hole ? `<circle cx="-86" cy="11" r="6" fill="#0d2b4d"/>` : ""}`, { s, c });
-  // Harishchandra: a second pair of glasses on his forehead, until he needs only one
+  // David: a second pair of glasses on his forehead, until he needs only one
   const G = (y) => `<g fill="#ffffff2e" stroke="#2b2b2b" stroke-width="2.4"><circle cx="-12" cy="${y}" r="10"/><circle cx="12" cy="${y}" r="10"/><path d="M-2 ${y - 1}h4M-22 ${y - 2}l-9 -2M22 ${y - 2}l9 -2"/></g>`;
   const harish = (d, x, y, s) => d.who("harishchandra", x, y, s, { glasses: true }).replace('<g class="smile">', G(-97) + '<g class="smile">');
   const mini = (d, id, x, y, dead) => d.g(id, x, y, `<rect x="-15" y="-15" width="30" height="30" rx="7" fill="${dead ? "#4b5a70" : "#ff8a3d"}"/><circle r="7" fill="${dead ? "#2b3648" : "#ffd54a"}"/>`, { c: dead ? "" : "lit" });
@@ -34,7 +34,7 @@
           ${d.sign("two", 347, 160, ["24 servers, not 12", "2 regions, not 1"], { fill: "#2f5d8c", ink: "#fff", size: 18 })}
           ${boat(d, "boat", 356, 316, 0.95, { c: "h" })}${d.sign("one", 344, 170, "One?", { fill: "#ffd54a", size: 34 })}`,
         lines: [
-          { say: "Harishchandra builds these boxes. He likes things in pairs. Just look at his glasses.", gap: 0.4, do: (s) => s.cam(220, 200, 1.4) },
+          { say: "David builds these boxes. He likes things in pairs. Just look at his glasses.", gap: 0.4, do: (s) => s.cam(220, 200, 1.4) },
           { by: "harishchandra", say: "When a customer pays by phone, my box says it aloud. Eight hundred thousand shops have one.", cap: "When a customer pays by phone, my box says it aloud. 800,000 shops have one.", gap: 0.3, do: (s) => { s.cam(330, 250, 1.3); s.on("b1", "hop"); } },
           { by: "harishchandra", say: "I need twelve servers, and I have twenty-four. My platform can't fail!", gap: 0.4, do: (s) => { s.cam(); s.off("b1", "hop"); s.show("two"); } },
           { by: "gargi", say: "And what do you have one of?", gap: 1.1, do: (s) => { s.hide("two"); s.show("one"); s.cam(420, 200, 1.25); } },
@@ -128,7 +128,7 @@
           { by: "gargi", say: "A copy repeats the mistake. A wall keeps it in one room.", gap: 0.5, do: (s) => s.show("l1") },
           { say: "Walls cost a third more. So ask first: what breaks together?", gap: 0.6, do: (s) => s.show("l2", "l3") },
           { by: "box", say: "Payment received! Twenty rupees!", gap: 0.4, do: (s) => { s.on("box", "hop"); s.on("ship", "shake"); } },
-          { say: "And Harishchandra? He needs only one pair of glasses now.", gap: 0.7, do: (s) => { s.off("box", "hop"); s.off("ship", "shake"); s.on("ship", "hop"); s.show("harishchandra"); } },
+          { say: "And David? He needs only one pair of glasses now.", gap: 0.7, do: (s) => { s.off("box", "hop"); s.off("ship", "shake"); s.on("ship", "hop"); s.show("harishchandra"); } },
           { say: "That's the story in three minutes. The chapter shows you how to build it.", gap: 0.4, do: (s) => s.off("ship", "hop") },
         ] },
     ] };

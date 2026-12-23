@@ -83,7 +83,7 @@ The response travels back, and the browser shows the page.
 
 **Full answer:**
 
-Let us follow **Kunal**, a PulseStream user in Pune. He opens `https://pulsestream.app/@anushka` on his phone.
+Let us follow **Raju**, a PulseStream user in Pune. He opens `https://pulsestream.app/@priya` on his phone.
 
 1. **Before the network.** The browser checks what it already knows.
    - HSTS (must this site use HTTPS?), its own DNS cache, and its HTTP cache.
@@ -93,21 +93,21 @@ Let us follow **Kunal**, a PulseStream user in Pune. He opens `https://pulsestre
    - A **root** server says "ask the `.app` servers".
    - The **TLD** server (for endings like `.app`) says "ask PulseStream's name servers".
    - The **authoritative** server (the official source, Azure DNS for us) gives the answer.
-   - For PulseStream, the answer points to **Azure Front Door**. It uses **anycast**: many edge locations announce the same IP address. Internet routing takes Kunal to the nearest one, probably in Mumbai or Chennai.
+   - For PulseStream, the answer points to **Azure Front Door**. It uses **anycast**: many edge locations announce the same IP address. Internet routing takes Raju to the nearest one, probably in Mumbai or Chennai.
 3. **Connection setup.**
    - With TCP plus TLS 1.3, there is one round trip for TCP and one for TLS.
    - With **HTTP/3 over QUIC**, connection and encryption are set up together in one round trip.
    - A returning client can sometimes send data at once (0-RTT resumption).
-4. **The request at the edge.** Front Door ends the TLS connection close to Kunal.
-   - Some objects can be cached, such as Anushka's profile picture or the JavaScript bundle. If the edge has a copy, it returns it at once.
+4. **The request at the edge.** Front Door ends the TLS connection close to Raju.
+   - Some objects can be cached, such as Priya's profile picture or the JavaScript bundle. If the edge has a copy, it returns it at once.
    - If not, the edge forwards the request to the **origin**. It uses a connection that is already open. It usually travels on Microsoft's own network, not the public internet.
 5. **At the origin.** A WAF (web application firewall) checks the request. Then an L7 load balancer or gateway (Application Gateway or API Management) receives it. It sends it to one of many stateless app instances (App Service, Container Apps or AKS).
-6. **Inside the app.** The app looks for Anushka's profile in Redis. If it is not there, the app reads the database, saves the result in Redis, and returns JSON.
+6. **Inside the app.** The app looks for Priya's profile in Redis. If it is not there, the app reads the database, saves the result in Redis, and returns JSON.
 7. **The way back.** The response returns through the edge to the phone. The edge may cache it if that is allowed. The phone reads the HTML and finds more files (CSS, JS, images, video segments). It fetches them in a similar way. HTTP/2 or HTTP/3 lets many requests share one connection at the same time.
 
 ```mermaid
 sequenceDiagram
-  participant K as Kunal phone
+  participant K as Raju phone
   participant R as Recursive resolver
   participant D as Azure DNS
   participant E as Front Door edge in India
@@ -118,7 +118,7 @@ sequenceDiagram
   D-->>R: nearby Front Door edge address
   R-->>K: Address with a TTL
   K->>E: QUIC or TCP plus TLS handshake
-  K->>E: GET /@anushka
+  K->>E: GET /@priya
   E-->>K: Cache hit for static parts
   E->>O: Cache miss, forward over warm connection
   O->>C: Read profile, cache first
@@ -128,7 +128,7 @@ sequenceDiagram
 ```
 
 Here is why the edge matters, in numbers:
-- If Kunal talked directly to an origin in the US, each round trip might take around 200 ms.
+- If Raju talked directly to an origin in the US, each round trip might take around 200 ms.
 - Three round trips (TCP, TLS, request) take 600 ms before the first byte of the page arrives.
 - With an edge 10–20 ms away, the setup steps are quick.
 - Only cache misses make the long trip, and they use a connection that is already open.
@@ -203,7 +203,7 @@ A high TTL is cheap and fast, but changes are slow. Before a migration, lower th
 - With a TTL of 24 hours, resolvers rarely ask you and lookups are fast. But a wrong setting stays for a day.
 - With a TTL of 60 seconds, changes spread within minutes. But there are more queries. They are cheap on Azure DNS, but each one adds delay for a user whose resolver had no cached answer.
 
-**The PulseStream migration story.** In launch year, Gauri moved PulseStream from one VM to a load-balanced setup. She changed the A record at 10:00. The TTL was 24 hours.
+**The PulseStream migration story.** In launch year, Ritu moved PulseStream from one VM to a load-balanced setup. She changed the A record at 10:00. The TTL was 24 hours.
 
 Users still reached the old VM until the next day. A resolver that had cached the old answer at 09:59 was allowed to keep it for 24 hours.
 
@@ -211,14 +211,14 @@ Here is that day, seen from one resolver:
 
 ```mermaid
 sequenceDiagram
-  participant K as Kunal's phone
+  participant K as Raju's phone
   participant R as Recursive resolver
   participant D as Azure DNS
   K->>R: lookup at 09.59
   R->>D: not cached, ask the authoritative server
   D-->>R: old VM address, TTL 24 hours
   R-->>K: old VM address
-  Note over D: At 10.00 Gauri changes the A record
+  Note over D: At 10.00 Ritu changes the A record
   K->>R: lookup at 10.30
   R-->>K: old VM address, still fresh in the cache
   Note over R: The cached answer expires only at 09.59 the next day
@@ -284,7 +284,7 @@ Front Door health probes notice the failed origin and send traffic to the health
 **Full answer:**
 
 **What a CDN gives PulseStream:**
-- Lower delay. Kunal's video segments come from an edge in India.
+- Lower delay. Raju's video segments come from an edge in India.
 - Much less load on the origin. The edge handles 90%+ of static traffic.
 - Protection. The WAF and DDoS (flood attack) protection work at the edge.
 
@@ -297,7 +297,7 @@ On Azure, this is **Front Door Standard/Premium**. Azure CDN Standard from Micro
 | `max-age=N` | Fresh for N seconds (browser and shared caches) | Profile pictures: a day |
 | `s-maxage=N` | Fresh for N seconds in **shared** caches only (CDN) | Public trending page: 30 seconds at the edge |
 | `public` | Any cache may store it | Video segments, assets |
-| `private` | Only the user's browser may store it | Kunal's feed JSON, notifications |
+| `private` | Only the user's browser may store it | Raju's feed JSON, notifications |
 | `no-cache` | May store, but must revalidate before every use | HTML shell after a release |
 | `no-store` | Must not store at all | Payment pages, anything with personal data |
 | `immutable` | Never changes; don't even revalidate | Hashed asset files like `app.3f9a1c.js` |
@@ -334,8 +334,8 @@ A new release changes the hash. So the HTML points to new files, and there is no
 **Follow-up:** *Can you cache personalised API responses at the edge?*
 
 **Answer:** Usually not the whole response. Split it.
-- Shared parts can be cached at the edge: Anushka's public profile, video details, trending lists.
-- Personal parts (did Kunal like this? does he follow her?) come from a small personal call that is not cached. Or the client app combines them.
+- Shared parts can be cached at the edge: Priya's public profile, video details, trending lists.
+- Personal parts (did Raju like this? does he follow her?) come from a small personal call that is not cached. Or the client app combines them.
 
 If you must cache per user, put the user's identity in the cache key. Expect a poor hit ratio.
 
@@ -659,7 +659,7 @@ Even better, move connections from your app servers to a managed connection serv
 
 **Answer:** All instances wait on one shared bottleneck (slowest part). It may be the database (CPU, locks, connection limit), a cache, another API with a rate limit, or a single queue consumer. More instances can make it worse (more connections, more waiting for locks). Find the bottleneck with tracing and metrics before you add capacity.
 
-**Follow-up:** *Autoscaling is too slow for Ishaan's Drop announcements. What can you do?*
+**Follow-up:** *Autoscaling is too slow for Rajesh's Drop announcements. What can you do?*
 
 **Answer:** Scale **before** the spike:
 - plan the scale-out ahead of known Drops;
@@ -818,7 +818,7 @@ flowchart TB
 ```
 
 **Composite indexes and column order.** An index on `(creator_id, created_at)` is sorted by creator first, then by time.
-- It is perfect for "Anushka's posts, newest first".
+- It is perfect for "Priya's posts, newest first".
 - It does not help with "all posts from last hour" for all creators, because time is not the first column.
 
 This is the **leftmost prefix** rule.
@@ -993,7 +993,7 @@ LRU fits most workloads. LFU fits workloads with steady popular keys and sometim
 | Policy | Keeps | Good for | Weakness |
 |---|---|---|---|
 | LRU | Recently used keys | General workloads | One big scan pushes out the popular keys |
-| LFU | Often used keys | Steady popular items (Anushka's profile) | Slow to forget yesterday's favourites |
+| LFU | Often used keys | Steady popular items (Priya's profile) | Slow to forget yesterday's favourites |
 | FIFO | Newest items | Simple caches | Ignores popularity |
 | Random | Anything | Cheap, works better than you expect | You cannot predict it |
 | TTL | Fresh keys | Limiting how old data gets | Not a memory policy on its own |
@@ -1054,7 +1054,7 @@ Copies can be updated synchronously (safe but slower) or asynchronously (fast, b
 - **Synchronous:** the write is confirmed only after a replica has it. No data is lost if the primary dies, but every write must wait.
 - **Asynchronous:** the primary alone confirms the write. It is fast. But replicas can be behind, and a failover can lose the last few seconds of writes.
 
-**At PulseStream** (the Chapter 4 crisis): adding async read replicas lowered database CPU. Then Kunal posted a comment, refreshed the page, and did not see it. The read went to a replica that was behind. That is **replication lag**. The fix (read-your-writes) is in [Q20](#sd-interview-tier2).
+**At PulseStream** (the Chapter 4 crisis): adding async read replicas lowered database CPU. Then Raju posted a comment, refreshed the page, and did not see it. The read went to a replica that was behind. That is **replication lag**. The fix (read-your-writes) is in [Q20](#sd-interview-tier2).
 
 **What great candidates add:**
 - Inside one region, many managed databases copy synchronously across zones for high availability. Across regions they copy asynchronously for disaster recovery.
@@ -1074,7 +1074,7 @@ Here is the window where data is lost:
 
 ```mermaid
 sequenceDiagram
-  participant K as Kunal's app
+  participant K as Raju's app
   participant P as Primary
   participant R as Async replica
   K->>P: post a comment
@@ -1130,7 +1130,7 @@ flowchart TB
   R --> S4["Shard 4<br/>users D"]
 ```
 
-**Choosing PulseStream's key for posts:** shard by `user_id` (the author). "All of Kunal's posts" stays on one shard. "Kunal's home feed" (posts from 300 people he follows) would be spread over many shards. That is why feeds are built in a different way ([Case study 3](#sd-case-news-feed)).
+**Choosing PulseStream's key for posts:** shard by `user_id` (the author). "All of Raju's posts" stays on one shard. "Raju's home feed" (posts from 300 people he follows) would be spread over many shards. That is why feeds are built in a different way ([Case study 3](#sd-case-news-feed)).
 
 **On Azure:** Cosmos DB shards automatically by **partition key**. You choose the key, and it spreads logical partitions (groups of data) across physical partitions (real servers). For Azure SQL, you do the sharding yourself. The elastic database tools help with shard maps and routing. Or use PostgreSQL with Citus-style distribution where available (check current status).
 
@@ -1143,7 +1143,7 @@ flowchart TB
 - Choosing a key that changes (a user's city).
 - Ignoring queries and transactions that cross shards.
 
-**Follow-up:** *Anushka's shard is at 100% while the others idle. Why, and what do you do?*
+**Follow-up:** *Priya's shard is at 100% while the others idle. Why, and what do you do?*
 
 **Answer:** The key spreads **users** evenly, but not **traffic**. One famous user's activity all goes to one shard.
 - Short term: cache her busy data a lot, and add read replicas for that shard.

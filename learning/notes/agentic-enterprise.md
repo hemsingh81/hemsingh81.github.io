@@ -56,9 +56,9 @@ This section shows a big customer asking hard questions. It also shows a success
 
 ### SwiftLaunch
 
-It is month 5, a Thursday, 23:40. You are brushing your teeth when your phone lights up on the sink. Pranav has sent a picture of a spreadsheet, and it has 212 rows.
+It is month 5, a Thursday, 23:40. You are brushing your teeth when your phone lights up on the sink. Vikram has sent a picture of a spreadsheet, and it has 212 rows.
 
-> **Pranav:** "A big business deal. A fashion group with 38 brands. It makes our monthly income three times bigger. Their buying team sent a security questionnaire: 212 questions. Section 14 is 'Use of generative AI'. Due Monday. Help."
+> **Vikram:** "A big business deal. A fashion group with 38 brands. It makes our monthly income three times bigger. Their buying team sent a security questionnaire: 212 questions. Section 14 is 'Use of generative AI'. Due Monday. Help."
 
 You open the picture. Section 14 has 19 questions. Five of them stand out:
 
@@ -70,21 +70,21 @@ You open the picture. Section 14 has 19 questions. Five of them stand out:
 
 Friday, 09:30. The team holds its short daily meeting about the questionnaire. It does not go well.
 
-> **Tara:** "14.2. Anthropic, and Microsoft for Azure. Do we have a DPA with Anthropic? I clicked 'accept' on something once."
+> **Ritu:** "14.2. Anthropic, and Microsoft for Azure. Do we have a DPA with Anthropic? I clicked 'accept' on something once."
 >
-> **Chirag:** "14.5... so. In month 3 I pasted a failing webhook payload into Claude to debug it. It had a real customer's email address and postcode in it."
+> **Amit:** "14.5... so. In month 3 I pasted a failing webhook payload into Claude to debug it. It had a real customer's email address and postcode in it."
 >
-> **Nupur:** "14.8. Nobody. I mean, everybody. Each of us has our own `~/.claude/settings.json`. Chirag's allows everything."
+> **Pooja:** "14.8. Nobody. I mean, everybody. Each of us has our own `~/.claude/settings.json`. Amit's allows everything."
 >
-> **Chirag:** "It's faster!"
+> **Amit:** "It's faster!"
 >
-> **Ojas:** "14.11. We have the Azure bill. That's not a log."
+> **Vivek:** "14.11. We have the Azure bill. That's not a log."
 >
-> **Leela:** "Can we just answer 'Yes, we have appropriate controls'?"
+> **Sunita:** "Can we just answer 'Yes, we have appropriate controls'?"
 >
-> **Pranav:** "Their auditors will ask for evidence. And I'm not lying on a security questionnaire."
+> **Vikram:** "Their auditors will ask for evidence. And I'm not lying on a security questionnaire."
 
-At 10:15 Tara writes the gaps on the whiteboard:
+At 10:15 Ritu writes the gaps on the whiteboard:
 
 1. No written AI usage policy.
 2. No list of sub-processors, and no DPA on file for Anthropic.
@@ -98,13 +98,13 @@ None of these is hard to fix. All seven together, in four days, feel impossible.
 
 ### ApexBank
 
-It is quarter 3, a Monday, 08:30. By every measure that Girish cares about, the trial has been a success.
+It is quarter 3, a Monday, 08:30. By every measure that Sandeep cares about, the trial has been a success.
 
 - Forty engineers on three teams used Claude Code through Microsoft Foundry for eight weeks. ([Chapter 2](#agentic-stack)'s comparison picked the tools, and [Chapter 5](#agentic-coding) built the first MCP servers.)
-- Sachin's Payments team cut the lead time (start to release) of small changes by a third.
-- Girish wants all 650 engineers using it by the end of quarter 4.
+- Karan's Payments team cut the lead time (start to release) of small changes by a third.
+- Sandeep wants all 650 engineers using it by the end of quarter 4.
 
-Shalini says no. Not "no, never". No, **not yet**. At the risk committee she shows five questions on the screen:
+Shweta says no. Not "no, never". No, **not yet**. At the risk committee she shows five questions on the screen:
 
 1. **Where does the data go?** Every byte of prompt, code and output, and who processes it.
 2. **Who can call the model?** Which people, which systems, from which devices.
@@ -127,21 +127,21 @@ At 08:52 Rekha quietly adds a sixth problem.
 
 > **Rekha:** "We reviewed Microsoft's terms for Foundry. But Microsoft's own documents say that Anthropic runs the Claude models. Anthropic acts as an independent data processor (a company that handles data under its own terms), even when the model is hosted on Azure. We have not reviewed Anthropic's Commercial Terms or its DPA at all. The model risk team cannot approve this yet."
 
-Bhavna holds up a printed bill.
+Seema holds up a printed bill.
 
-> **Bhavna:** "One line. Claude Consumption Units. I cannot tell you which of our 40 cost centres (team budgets) spent it. If we go to 650 people, I need chargeback, not a guess."
+> **Seema:** "One line. Claude Consumption Units. I cannot tell you which of our 40 cost centres (team budgets) spent it. If we go to 650 people, I need chargeback, not a guess."
 
-Madhav has to build whatever comes next. He says what everyone is thinking.
+Manoj has to build whatever comes next. He says what everyone is thinking.
 
-> **Madhav:** "If we grow the trial as it is, we grow 14 setups, 31 keys and zero logs. We do not need a bigger trial. We need a platform."
+> **Manoj:** "If we grow the trial as it is, we grow 14 setups, 31 keys and zero logs. We do not need a bigger trial. We need a platform."
 
 You have one quarter (three months). That is this chapter.
 
-This is the chapter as a map: each of Shalini's questions, and the controls that answer it.
+This is the chapter as a map: each of Shweta's questions, and the controls that answer it.
 
 ```mermaid
 mindmap
-  root((Shalini's five questions))
+  root((Shweta's five questions))
     Where does the data go
       Hosted on Azure deployments only
       Rekha's data-processing record
@@ -197,7 +197,7 @@ This is how it matches Microsoft's three zero trust principles:
 
 #### Worked example: the pilot's six findings, through the three principles
 
-Shalini's table of findings fits the three principles well, and each finding gets one fix:
+Shweta's table of findings fits the three principles well, and each finding gets one fix:
 
 | Finding | Principle it broke | The fix in this chapter |
 |---|---|---|
@@ -233,7 +233,7 @@ The logs could not say who did it. Each MCP server should check an Entra token t
 
 **The everyday analogy:** a bank branch. You show ID at the door (Entra). Every payment goes through a counter that checks limits and records it (the gateway). The safe is behind a wall you cannot walk through from the street (the Private Endpoint). Cameras record every step (Log Analytics). The analogy is not perfect: a branch closes at five. The gateway serves every call all day, so if it fails, every developer stops at once.
 
-This is what Madhav's team built in quarter 3. Read it from the top. A developer's request travels down through identity, the gateway and the private network to the model. Every layer also reports to monitoring.
+This is what Manoj's team built in quarter 3. Read it from the top. A developer's request travels down through identity, the gateway and the private network to the model. Every layer also reports to monitoring.
 
 ```mermaid
 flowchart TB
@@ -297,7 +297,7 @@ Walk through it one layer at a time:
 
 ### One request, end to end
 
-This is what happens when Sachin asks Claude Code to fix a failing test:
+This is what happens when Karan asks Claude Code to fix a failing test:
 
 ```mermaid
 sequenceDiagram
@@ -366,7 +366,7 @@ Rekha's question came first, because every other control depends on the answer. 
 
 > **Watch out!** "It's in Foundry, so our Microsoft agreement covers it" is the most common mistake in this review. Microsoft's documents treat Claude models as Non-Microsoft Products. Anthropic is the operator and an independent processor in **both** hosting choices. Your legal and model risk teams must read Anthropic's terms as well as Microsoft's. Rekha's team took three weeks to do this, so start early.
 
-Rekha and Shalini's review produced a one-page **AI data-processing record**. It covered eight things:
+Rekha and Shweta's review produced a one-page **AI data-processing record**. It covered eight things:
 
 1. **Contracts.** Anthropic's Commercial Terms and DPA, plus Microsoft's product terms for Foundry and the Marketplace subscription.
 2. **Residency** (where data is processed). Only hosted-on-Azure deployments. Data Zone Standard (US) for models that offer it. Global Standard only with a written exception.
@@ -379,16 +379,16 @@ Rekha and Shalini's review produced a one-page **AI data-processing record**. It
 
 > **Aha!** Notice how much of the data review is about **settings**, not contracts. The contract says what the provider may do with data. Settings like `cleanupPeriodDays`, `skipWebFetchPreflight` and `OTEL_LOG_USER_PROMPTS` decide what really leaves the laptop.
 
-#### Worked example: tracing Chirag's month-3 paste
+#### Worked example: tracing Amit's month-3 paste
 
-In month 3, Chirag pasted a webhook payload (message from another service) into Claude. It had a real customer's email and postcode. This is where that text went, using the headings of the record:
+In month 3, Amit pasted a webhook payload (message from another service) into Claude. It had a real customer's email and postcode. This is where that text went, using the headings of the record:
 
 | Heading | What happened to the payload |
 |---|---|
 | Residency | Processed by the model under SwiftLaunch's provider setup |
 | Retention | Kept by the provider for up to 30 days by default, then deleted |
 | Training | Not used: commercial data is not used for training without an opt-in |
-| Laptops | A copy stayed in Chirag's local chat record until he deleted it |
+| Laptops | A copy stayed in Amit's local chat record until he deleted it |
 | Telemetry | Nothing extra: prompts were not being logged anywhere |
 
 So SwiftLaunch's answer to question 14.5 can be honest **and** calm. There was one reported incident, and the local copy was deleted. The provider has a 30-day default, and a control now stops it happening again. People forget the laptop row.
@@ -561,12 +561,12 @@ If it does not fit your setup, there are other choices: a launcher that sets `AN
 - The measurements include `claude_code.session.count`, `claude_code.token.usage`, `claude_code.cost.usage` (an estimate), `claude_code.commit.count`, `claude_code.pull_request.count` and `claude_code.code_edit_tool.decision`.
 - The events include user prompts, tool decisions, tool results, API requests and API errors.
 
-By default, prompt text and tool details are hidden. You turn them on with `OTEL_LOG_USER_PROMPTS` and `OTEL_LOG_TOOL_DETAILS`. Shalini and Rekha chose to split them:
+By default, prompt text and tool details are hidden. You turn them on with `OTEL_LOG_USER_PROMPTS` and `OTEL_LOG_TOOL_DETAILS`. Shweta and Rekha chose to split them:
 
 - **Tool details on.** What the agent **did** (which command, which file, which MCP tool) is audit proof.
 - **Prompts off.** What the developer **typed** is mostly code and sometimes data. It stays on the laptop.
 
-The events go to an OTel collector on Container Apps, which sends them on to Azure Monitor. With the gateway and Azure DevOps, this gives ApexBank three audit trails that answer Shalini's questions:
+The events go to an OTel collector on Container Apps, which sends them on to Azure Monitor. With the gateway and Azure DevOps, this gives ApexBank three audit trails that answer Shweta's questions:
 
 | Trail | Answers | Source |
 |---|---|---|
@@ -588,7 +588,7 @@ Before Intune sent the managed file, one trial laptop had `"defaultMode": "bypas
 | Add a personal hook that approves everything | Ignored: `allowManagedHooksOnly` |
 | Edit the managed file itself | Needs admin rights, and Intune puts the file back at its next sync |
 
-Nothing the developer types can weaken the policy. That is what Shalini's question 4 asked for.
+Nothing the developer types can weaken the policy. That is what Shweta's question 4 asked for.
 
 > **Boundary check:** managed settings control Claude Code on managed devices. They do not control another AI tool, a personal laptop or a browser tab. Conditional Access covers part of that gap (a device that fails company rules gets no gateway token). Policy and the paved road cover the rest.
 
@@ -712,11 +712,11 @@ If the bot had moved to a new **major** version, the same PR would be a normal c
 - **Fix-up pushes.** With `reset-on-source-push`, every fix the agent pushes removes the approvals. That is correct, and it is annoying. Group the fixes before asking for review.
 - **Emergency changes.** Urgent fixes still need a human approver. The shortcut is a faster approver, not no approver.
 
-> **Mini-challenge:** Sachin asks Claude Code to fix a bug. The agent's service principal opens the PR. Sachin approves it, and so does a team member. Does the branch policy above stop this, and should it?
+> **Mini-challenge:** Karan asks Claude Code to fix a bug. The agent's service principal opens the PR. Karan approves it, and so does a team member. Does the branch policy above stop this, and should it?
 
 <details><summary>Answer</summary>
 
-The policy does not stop it. Sachin is not the PR's creator, so his vote counts. It should be stopped, because Sachin directed the work and is really its author. There are two fixes:
+The policy does not stop it. Karan is not the PR's creator, so his vote counts. It should be stopped, because Karan directed the work and is really its author. There are two fixes:
 
 - a check that reads the commit trailer or PR details and does not count the session owner as an approver; or
 - have agent PRs opened under the developer's own identity.
@@ -744,7 +744,7 @@ Generated code raises questions that the legal team will ask sooner or later. Ha
 
 Controls alone do not win. If the approved way takes three weeks and a ticket, people go back to personal accounts. Shadow AI (tools used without approval) returns.
 
-Madhav's answer is **platform engineering**. Treat the agent platform as a product for your own company. Build a **paved road**, where the easiest way to work is also the safe way.
+Manoj's answer is **platform engineering**. Treat the agent platform as a product for your own company. Build a **paved road**, where the easiest way to work is also the safe way.
 
 **The everyday analogy:** a university lawn with a muddy diagonal path worn across it. Putting a fence on it just moves the mud. The clever grounds team paves the diagonal. The analogy is not perfect: students find the shortest walk by themselves. Developers also need to **be told** the road exists. That is what champions (keen helpers) and office hours are for.
 
@@ -768,9 +768,9 @@ flowchart LR
   LAB --> PR["First agent PR<br/>with a champion"]
 ```
 
-Madhav measures the platform like a product. He tracks the time from asking for access to the first merged agent PR. He also tracks weekly active users, why people say they don't use it, and support tickets for every hundred users.
+Manoj measures the platform like a product. He tracks the time from asking for access to the first merged agent PR. He also tracks weekly active users, why people say they don't use it, and support tickets for every hundred users.
 
-#### Worked example: Sachin's team, before and after the road
+#### Worked example: Karan's team, before and after the road
 
 | Step | During the pilot | On the paved road |
 |---|---|---|
@@ -788,15 +788,15 @@ The road did not win by being stricter. It won by being three weeks faster.
 
 > **Aha!** The paved road is how you beat shadow AI. You do not win by blocking personal accounts harder. You win when the approved way is faster than the unapproved one.
 
-### Bhavna's FinOps
+### Seema's FinOps
 
-Bhavna's goal is easy to say: every token has an owner, and no owner gets a surprise. She splits the work into three tools.
+Seema's goal is easy to say: every token has an owner, and no owner gets a surprise. She splits the work into three tools.
 
 **The everyday analogy:** separate electricity meters in a shared office building. The landlord gets one bill, but each tenant's meter shows their share, and the bill is split by the meters. The analogy is not perfect: electricity meters are accurate. Token counts are estimates that miss cache discounts. So the split must be checked against the real bill every month.
 
 1. **Budgets warn. Quotas stop.** Azure budgets in Cost Management, on the AI platform's subscription and resource groups, send alerts at 50%, 80% and 100%. But a budget only sends an email; it does not stop spending. The **hard stop** is the APIM token quota for each cost centre.
 2. **Showback first, chargeback later.** In quarter 3, each cost centre sees its own usage (showback) but does not pay for it. In quarter 4, when the numbers are trusted, the cost is taken from the cost centre's budget (chargeback). Charging people for numbers they do not yet trust starts arguments, not savings.
-3. **Check estimates against the invoice.** Gateway token counts times a price list give an **estimate** for each cost centre. Cost Management shows the **real** CCU charges, but only for each resource, not for each team. Each month Bhavna splits the real invoice in the same proportion as the estimates, and explains the difference (prompt cache discounts and different rates).
+3. **Check estimates against the invoice.** Gateway token counts times a price list give an **estimate** for each cost centre. Cost Management shows the **real** CCU charges, but only for each resource, not for each team. Each month Seema splits the real invoice in the same proportion as the estimates, and explains the difference (prompt cache discounts and different rates).
 
 This is how a month of tokens becomes a number that each cost centre can trust:
 
@@ -810,7 +810,7 @@ flowchart LR
   subgraph act["Actual, per resource"]
     cm["Cost Management<br/>CCU charges on the invoice"]
   end
-  alloc["Bhavna allocates the invoice<br/>in proportion to the estimates"]
+  alloc["Seema allocates the invoice<br/>in proportion to the estimates"]
   gap["Explain the gap<br/>caching discounts, rate differences"]
   q3["Quarter 3: showback<br/>teams see usage, no bill"]
   q4["Quarter 4: chargeback<br/>cost lands on the team's budget"]
@@ -838,7 +838,7 @@ These prices are before prompt cache discounts, which lower the input cost a lot
 
 In October (illustrative), the gateway's estimates add up to 100 units of spend: Payments 40, Cards 35 and Mobile 25. The real CCU invoice is 88 units, because prompt caching lowered the input cost.
 
-Bhavna multiplies every estimate by 88 ÷ 100 = 0.88:
+Seema multiplies every estimate by 88 ÷ 100 = 0.88:
 
 - Payments: 35.2
 - Cards: 30.8
@@ -872,21 +872,21 @@ Everyone shares the discount equally. So Cards pays too much and the teams that 
 
 ### SwiftLaunch: the five-day version
 
-Pranav does not need APIM Premium v2 or Dev Box. He needs honest answers, with proof, by Monday. You send him this plan on Friday at 11:00:
+Vikram does not need APIM Premium v2 or Dev Box. He needs honest answers, with proof, by Monday. You send him this plan on Friday at 11:00:
 
 | Day | Work | Owner |
 |---|---|---|
-| Friday | Write a one-page AI usage policy: approved tools, no production data in prompts, only made-up test data, a person reviews every merge, report mistakes without blame. | Pranav |
-| Saturday | Send one `managed-settings.json` to all six Macs through their MDM: deny reading `.env`, turn off bypass mode, turn on the sandbox, turn on OTel. | Tara |
-| Saturday | Replace the CI password with GitHub OIDC to Azure (workload identity federation) and set `--max-budget-usd` on every Claude job. Add a Cost Management budget alert. | Tara |
-| Sunday | List sub-processors (other companies that handle data: Microsoft, Anthropic), download both DPAs, and draw a simple one-box diagram of where data goes. | Leela and Ojas |
-| Monday | Answer Section 14 with proof attached. | Pranav |
+| Friday | Write a one-page AI usage policy: approved tools, no production data in prompts, only made-up test data, a person reviews every merge, report mistakes without blame. | Vikram |
+| Saturday | Send one `managed-settings.json` to all six Macs through their MDM: deny reading `.env`, turn off bypass mode, turn on the sandbox, turn on OTel. | Ritu |
+| Saturday | Replace the CI password with GitHub OIDC to Azure (workload identity federation) and set `--max-budget-usd` on every Claude job. Add a Cost Management budget alert. | Ritu |
+| Sunday | List sub-processors (other companies that handle data: Microsoft, Anthropic), download both DPAs, and draw a simple one-box diagram of where data goes. | Sunita and Vivek |
+| Monday | Answer Section 14 with proof attached. | Vikram |
 
-Every gap on Tara's whiteboard is covered by one day of the plan:
+Every gap on Ritu's whiteboard is covered by one day of the plan:
 
 ```mermaid
 flowchart LR
-  subgraph gaps["Tara's whiteboard gaps"]
+  subgraph gaps["Ritu's whiteboard gaps"]
     g1["No AI usage policy"]
     g7["No rule on production data"]
     g2["No sub-processor list or DPA"]
@@ -896,11 +896,11 @@ flowchart LR
     g5["Uncapped CI credential"]
   end
   subgraph plan["The five-day plan"]
-    fri["Friday · Pranav<br/>one-page policy"]
-    sat1["Saturday · Tara<br/>one managed-settings.json via MDM<br/>sandbox and OTel on"]
-    sat2["Saturday · Tara<br/>GitHub OIDC, per-job budget,<br/>budget alert"]
-    sun["Sunday · Leela and Ojas<br/>sub-processors, both DPAs,<br/>a data-flow diagram"]
-    mon["Monday · Pranav<br/>Section 14 with evidence"]
+    fri["Friday · Vikram<br/>one-page policy"]
+    sat1["Saturday · Ritu<br/>one managed-settings.json via MDM<br/>sandbox and OTel on"]
+    sat2["Saturday · Ritu<br/>GitHub OIDC, per-job budget,<br/>budget alert"]
+    sun["Sunday · Sunita and Vivek<br/>sub-processors, both DPAs,<br/>a data-flow diagram"]
+    mon["Monday · Vikram<br/>Section 14 with evidence"]
   end
   g1 --> fri
   g7 --> fri
@@ -925,7 +925,7 @@ This is how the five hard questions are answered:
 | 14.11 Thirty days of usage logs | Logging started on day 2 of this plan. Thirty days of logs will be ready a month from now, and we will send them. | An Application Insights export so far |
 | 14.16 Agents deploying without approval | No. Agents open PRs. Branch protection needs a human approval, and the production environment needs a second one. | Pictures of the rules |
 
-> **Small team tip:** Honesty and a plan with dates are better than "Yes, we have controls." The fashion group signed, with one more task: send the 30 days of logs in 30 days. Tara put it in the calendar.
+> **Small team tip:** Honesty and a plan with dates are better than "Yes, we have controls." The fashion group signed, with one more task: send the 30 days of logs in 30 days. Ritu put it in the calendar.
 
 > **Boundary check:** five days gives honest answers and real controls on six managed Macs. It does not give content checks on every request, a gateway or a security team. A second large customer with stricter terms may ask for them. The real result of the plan is a habit: proof first, claims second.
 
@@ -942,7 +942,7 @@ The two companies face the same kind of questions at different sizes. Compare wh
 | **How to choose** | Start with option 1. Add a gateway when more than one product team needs its own budget, or when a customer contract asks for logs of every request. |
 | **Advantages** | Done in a week. Costs almost nothing. Gives real proof, not promises. |
 | **Disadvantages** | No content checks on each request. Rules are only as strong as the MDM. Logs cover Claude Code, not other tools people might use. |
-| **Hidden costs** | Four to eight hours for each large customer questionnaire, in every deal. Keeping the policy current. Pranav is the only admin, so if he is away, nobody can do it. |
+| **Hidden costs** | Four to eight hours for each large customer questionnaire, in every deal. Keeping the policy current. Vikram is the only admin, so if he is away, nobody can do it. |
 
 ### ApexBank
 
@@ -1719,7 +1719,7 @@ This story shows why you check what really arrives at the far end. A token trave
 
 > **Production war story: the token that went one step too far.** In week 2 of the gateway rollout, a log review found something strange. Requests reaching Foundry had an `x-api-key` header that looked like a JWT (a sign-in token). The policy replaced `Authorization` with the gateway's managed identity. But nobody had removed the second header that carried the same user token. Foundry ignored it, so nothing broke. That is exactly why nobody noticed. **Lesson:** remove **every** incoming login header, not just the one you expect. Add a gateway test that checks the backend never sees a caller's token. It is the same "no token passthrough" (never pass the token on) rule that the MCP specification sets for MCP servers.
 
-> **Production war story: quota day.** In quarter 4, the Payments cost centre reached its monthly token quota on day 24. This was in the middle of a deadline from a regulator. Every agent on the team stopped with a 429 at 14:10. The quota worked exactly as designed. The process around it did not. Alerts went to a mailbox nobody read, and there was no way to raise the limit quickly. **Lesson:** quotas need owners, not just numbers. Alert the team lead and Bhavna at 80% and 95%. Publish an emergency process. It should give a quota increase for a limited time, approved by FinOps within an hour. Show each developer their team's remaining quota in the response header.
+> **Production war story: quota day.** In quarter 4, the Payments cost centre reached its monthly token quota on day 24. This was in the middle of a deadline from a regulator. Every agent on the team stopped with a 429 at 14:10. The quota worked exactly as designed. The process around it did not. Alerts went to a mailbox nobody read, and there was no way to raise the limit quickly. **Lesson:** quotas need owners, not just numbers. Alert the team lead and Seema at 80% and 95%. Publish an emergency process. It should give a quota increase for a limited time, approved by FinOps within an hour. Show each developer their team's remaining quota in the response header.
 
 After that fix, this is the life of a quota, with someone told at every step:
 
@@ -1732,8 +1732,8 @@ stateDiagram-v2
   state "Break-glass request" as BreakGlass
   [*] --> Normal
   Normal --> Normal: developers see the remaining quota in a response header
-  Normal --> Warn80: team lead and Bhavna told
-  Warn80 --> Warn95: team lead and Bhavna told again
+  Normal --> Warn80: team lead and Seema told
+  Warn80 --> Warn95: team lead and Seema told again
   Warn95 --> Exhausted: usage keeps climbing
   Exhausted --> BreakGlass: the team must keep working
   BreakGlass --> Normal: FinOps approves a time-boxed increase within an hour

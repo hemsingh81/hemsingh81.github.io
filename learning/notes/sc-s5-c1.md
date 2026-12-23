@@ -82,13 +82,13 @@ These are the people you'll follow in the Kosh season.
 
 | Name | Role | What they are like |
 |---|---|---|
-| **Padma Chatterjee** | CEO and co-founder | Used to run the money department (treasury) of a bank, from Kolkata. Speaks calmly and asks very hard questions. Taps a brass *tijori* (strongbox) paperweight when worried. "Whose money is it, and where is it right now?" |
-| **Arvind Kamath** | CTO and co-founder | Engineer from Mangaluru who wrote the first version over two weekends. Hopeful, loves PostgreSQL, hates formal process. "Postgres can do that." Before every incident he says "it's one UPDATE". |
-| **Vimala Ranganathan** | Staff Engineer (very senior engineer), worked on bank core systems before | Twenty years on a bank's main system and its mainframe end-of-day batch job. Serious and exact. Draws T-accounts (debit and credit sketches) on any surface. "Money is never created or destroyed. Only misplaced." |
-| **Subhash Mishra** | Junior Developer, first job | From Prayagraj. Asks "but why?" and writes the answers in his "Why Book". It is 12 pages long by the end of this chapter. |
-| **Mallika Deshpande** | On-call SRE (keeps the site running), contractor (full-time from Chapter 2) | From Pune, calm under pressure, runs incidents with a timer everyone can see. "Clock's running. What do we know, what do we think, what do we do?" Her pager sound is a temple bell. |
-| **Jaya Pandit** | Finance operations, two days a week (full-time from Chapter 2) | Chartered accountant, patient, does not panic. Keeps the recon in `RECON_FINAL_v7_REALFINAL.xlsx`. "The bank statement doesn't lie. It just arrives late." |
-| **Ketan Sinha** | Head of Fraud and Risk (joins in Chapter 2) | Used to investigate fraud at a bank. "Every anomaly is fraud until proven boring." |
+| **Sunita** | CEO and co-founder | Used to run the money department (treasury) of a bank, from Kolkata. Speaks calmly and asks very hard questions. Taps a brass *tijori* (strongbox) paperweight when worried. "Whose money is it, and where is it right now?" |
+| **Vikram** | CTO and co-founder | Engineer from Mangaluru who wrote the first version over two weekends. Hopeful, loves PostgreSQL, hates formal process. "Postgres can do that." Before every incident he says "it's one UPDATE". |
+| **Kavita** | Staff Engineer (very senior engineer), worked on bank core systems before | Twenty years on a bank's main system and its mainframe end-of-day batch job. Serious and exact. Draws T-accounts (debit and credit sketches) on any surface. "Money is never created or destroyed. Only misplaced." |
+| **Rohan** | Junior Developer, first job | From Prayagraj. Asks "but why?" and writes the answers in his "Why Book". It is 12 pages long by the end of this chapter. |
+| **Kiran** | On-call SRE (keeps the site running), contractor (full-time from Chapter 2) | From Pune, calm under pressure, runs incidents with a timer everyone can see. "Clock's running. What do we know, what do we think, what do we do?" Her pager sound is a temple bell. |
+| **Seema** | Finance operations, two days a week (full-time from Chapter 2) | Chartered accountant, patient, does not panic. Keeps the recon in `RECON_FINAL_v7_REALFINAL.xlsx`. "The bank statement doesn't lie. It just arrives late." |
+| **Prakash** | Head of Fraud and Risk (joins in Chapter 2) | Used to investigate fraud at a bank. "Every anomaly is fraud until proven boring." |
 
 Other people are named by their role only: the sponsor bank's relationship manager, an angry rider, and the SMS gateway's support desk.
 
@@ -98,7 +98,7 @@ It's a Saturday morning in a small shared office. Note how tiny Kosh still is.
 
 **Saturday, 08:30. A small corner with three desks in a shared office in Mumbai.**
 
-Jaya Pandit works on Saturdays because the sponsor bank's statement for Friday arrives at 08:00.
+Seema works on Saturdays because the sponsor bank's statement for Friday arrives at 08:00.
 
 Her method is simple:
 
@@ -109,9 +109,9 @@ The two numbers should be exactly the same. On Saturday they are not.
 
 Kosh's books say riders own ₹1,42,36,810. The bank says it holds ₹1,44,26,010. Kosh's records say it owes customers **₹1,89,200 less** than the bank holds for them.
 
-Jaya runs the query again. Then she sends Padma the two numbers and a question mark. Eleven minutes later, Padma replies with the sentence the whole company will learn to fear: *"Whose money is it, and where is it right now?"*
+Seema runs the query again. Then she sends Sunita the two numbers and a question mark. Eleven minutes later, Sunita replies with the sentence the whole company will learn to fear: *"Whose money is it, and where is it right now?"*
 
-Nobody knows. Every dashboard was green all Friday night: CPU under 18%, balance p99 210 ms. Mallika's one alert fired once, for six minutes, and stopped by itself. Here is the system, which is twelve weeks old.
+Nobody knows. Every dashboard was green all Friday night: CPU under 18%, balance p99 210 ms. Kiran's one alert fired once, for six minutes, and stopped by itself. Here is the system, which is twelve weeks old.
 
 | Item | Value | How we got it |
 |---|---|---|
@@ -129,18 +129,18 @@ Nobody knows. Every dashboard was green all Friday night: CPU under 18%, balance
 | Latency SLA (promised response time) | Balance p50 60 ms, p95 180 ms, p99 400 ms. Transfer p50 1.9 s, p99 4 s | The transfer is slow because the SMS calls sit inside it. That is the warning sign. |
 | Availability target | 99.5% | 3.65 hours of downtime a month allowed |
 | Hosting | 1 VM (4 vCPU, 16 GB), gunicorn with 9 sync workers (2 × 4 + 1), PostgreSQL 16 on one small managed instance | |
-| Team | 5 | Plus Jaya two days a week |
+| Team | 5 | Plus Seema two days a week |
 | Monthly cost | ₹42,000, about $500 (illustrative) | VM, managed Postgres, SMS credits |
 
-Read the table the way Vimala does. The hard part is not the 11.4 reads a second. Any laptop can serve those. The hard part is the 0.15 money movements a second. Each one must be **correct, safely saved and done exactly once**. That stays true at every size this season.
+Read the table the way Kavita does. The hard part is not the 11.4 reads a second. Any laptop can serve those. The hard part is the 0.15 money movements a second. Each one must be **correct, safely saved and done exactly once**. That stays true at every size this season.
 
-**The business goal.** In a few weeks Padma hopes to sign Kosh's first payroll (salary payment) client. Its HR head will ask one question while checking Kosh: "Can you prove your books balance every day?" On Saturday morning, the honest answer is no.
+**The business goal.** In a few weeks Sunita hopes to sign Kosh's first payroll (salary payment) client. Its HR head will ask one question while checking Kosh: "Can you prove your books balance every day?" On Saturday morning, the honest answer is no.
 
 ## 2 · The architecture before it breaks
 
 This is the first design. Follow how money moves from one user to another.
 
-Arvind built Kosh over two weekends. For 0.15 transfers a second, it is a sensible and simple design.
+Vikram built Kosh over two weekends. For 0.15 transfers a second, it is a sensible and simple design.
 
 ```mermaid
 flowchart LR
@@ -151,7 +151,7 @@ flowchart LR
   api -- "sync HTTP, no timeout" --> sms["SMS gateway"]
   api -- "UPDATE receiver, commit 2" --> db
   api -- "log lines" --> logs["app and gunicorn logs"]
-  bank["Sponsor bank<br/>pool account statement"] --> recon["Jaya's recon<br/>sum of balances vs pool"]
+  bank["Sponsor bank<br/>pool account statement"] --> recon["Seema's recon<br/>sum of balances vs pool"]
   db --> recon
 ```
 
@@ -198,9 +198,9 @@ def transfer(a, b, amt):
     log("transfer done", a, b, amt)
 ```
 
-Look at what Arvind got *right*. `F("balance") - amt` makes the database work out the new value from the current row. So two debits at the same time cannot lose an update. Each statement on its own is atomic.
+Look at what Vikram got *right*. `F("balance") - amt` makes the database work out the new value from the current row. So two debits at the same time cannot lose an update. Each statement on its own is atomic.
 
-In her first week, Vimala drew this on the back of an auto-rickshaw receipt.
+In her first week, Kavita drew this on the back of an auto-rickshaw receipt.
 
 ```text
   A pays B Rs 4,500 (both wallets are Kosh liabilities)
@@ -222,7 +222,7 @@ Something went wrong on Friday evening. You'll see the choices, the timeline and
 
 Nobody was careless.
 
-- Arvind wrote two correct, atomic statements on a weekend, for a company with 40 users.
+- Vikram wrote two correct, atomic statements on a weekend, for a company with 40 users.
 - Django's default made each one its own transaction. That is fine for a blog and dangerous for a bank.
 - The SMS gateway had worked perfectly for eleven weeks. So a missing timeout looked like a small extra, not a real problem.
 - Gunicorn's 30-second kill is a good safety feature. But it cannot know that a worker is halfway through moving money.
@@ -237,61 +237,61 @@ Each decision made sense on its own. Together they left a **gap between two comm
 | Fri 19:40:12 | SMS gateway p50 jumps from 0.9 s to 11 s. No alert, because nobody monitors SMS response time. |
 | Fri 19:47:30 | First transfer takes longer than 20 s. The app retries it without telling anyone. |
 | Fri 19:52:40 | First gunicorn log line: `[CRITICAL] WORKER TIMEOUT (pid:4127)` |
-| Fri 20:15:04 | Mallika's monitor fires: `kosh-api 5xx 2.1% (threshold 2%)`. It clears by itself at 20:21:40. She makes a note. |
+| Fri 20:15:04 | Kiran's monitor fires: `kosh-api 5xx 2.1% (threshold 2%)`. It clears by itself at 20:21:40. She makes a note. |
 | Fri 21:49:11 | 45th and last worker kill |
 | Fri 21:55:00 | SMS gateway recovers. Dashboards were green all evening: CPU 18%, balance p99 210 ms |
-| Sat 08:30:00 | Jaya's recon: sum of balances compared with pool statement: **−₹1,89,200** |
-| Sat 08:41:00 | Padma, on WhatsApp: "Whose money is it, and where is it right now?" |
-| Sat 09:10:00 | Arvind runs `fix_halfdone.py` and refunds 45 senders, ₹2,07,600. "It's one UPDATE." |
+| Sat 08:30:00 | Seema's recon: sum of balances compared with pool statement: **−₹1,89,200** |
+| Sat 08:41:00 | Sunita, on WhatsApp: "Whose money is it, and where is it right now?" |
+| Sat 09:10:00 | Vikram runs `fix_halfdone.py` and refunds 45 senders, ₹2,07,600. "It's one UPDATE." |
 | Sat 10:30:00 | First angry post: "Kosh took ₹4,500 twice. Sent once." |
-| Sat 11:05:00 | Vimala asks for the SMS gateway logs and gunicorn logs, not the database |
-| Sat 13:20:00 | Vimala: "Congratulations, we've invented a bank that prints money." |
+| Sat 11:05:00 | Kavita asks for the SMS gateway logs and gunicorn logs, not the database |
+| Sat 13:20:00 | Kavita: "Congratulations, we've invented a bank that prints money." |
 | Sat 14:00:00 | 23 complaints: 19 senders charged twice, and 4 receivers confused because they got the money twice |
 | Sat 15:00:00 | Phase A begins |
 | Sun 08:30:00 | Recon: **+₹18,400**. Kosh's books now show more customer money than the bank holds |
-| Sun 08:34:00 | Padma joins the call: "A regulator watches us. This is not a hobby project. Nobody touches balances by hand again." |
-| Sun 09:00:00 | Vimala rebuilds each account from Friday's backup, the logs and the kill times. She finds 6 accounts credited too much. |
+| Sun 08:34:00 | Sunita joins the call: "A regulator watches us. This is not a hobby project. Nobody touches balances by hand again." |
+| Sun 09:00:00 | Kavita rebuilds each account from Friday's backup, the logs and the kill times. She finds 6 accounts credited too much. |
 
 ### The war room
 
-At 11:00 Mallika moves everyone from WhatsApp to a proper channel and pins her timer.
+At 11:00 Kiran moves everyone from WhatsApp to a proper channel and pins her timer.
 
 ```plaintext
-#inc-0007-recon-gap   (created Sat 11:02 by mallika.deshpande)
+#inc-0007-recon-gap   (created Sat 11:02 by kiran)
 
 [PagerDuty] RESOLVED  INC-0006  kosh-api 5xx rate 2.1% > 2% (5 min window)
-  service: kosh-api   urgency: low   assigned: mallika.deshpande (contractor)
+  service: kosh-api   urgency: low   assigned: kiran (contractor)
   triggered Fri 20:15:04 · auto-resolved Fri 20:21:40 · notes: "transient? check Sat"
 
-mallika.deshpande  11:02  Clock's running: 00:00. What we know: books are 1,89,200 short
+kiran              11:02  Clock's running: 00:00. What we know: books are 1,89,200 short
                           compared with the pool at Friday close. What we think: nothing
                           yet. What we do: nobody runs anything on prod until we know.
-arvind.kamath      11:03  about that. I ran a script at 09:10. it found 45 transfers with a
+vikram             11:03  about that. I ran a script at 09:10. it found 45 transfers with a
                           "started" log line and no "done" line and refunded each sender.
                           it's one UPDATE per row. the gap should be closed?
-jaya.pandit        11:04  The gap is not closed. I will know for sure from Sunday's statement,
+seema              11:04  The gap is not closed. I will know for sure from Sunday's statement,
                           but your script moved 2,07,600. The missing amount was 1,89,200.
                           These should be equal if all 45 were half-done transfers.
-vimala.ranganathan 11:05  That 18,400 difference is the most useful number we have.
-vimala.ranganathan 11:05  Can someone send me the SMS gateway request log for Friday and the
+kavita             11:05              That 18,400 difference is the most useful number we have.
+kavita             11:05              Can someone send me the SMS gateway request log for Friday and the
                           gunicorn error log? Not the database. The database did what it was
                           told. I want to know what it was told.
-subhash.mishra     11:06  but why not the database? isn't that where the money is?
-vimala.ranganathan 11:07  It knows final balances, not which request was running when.
-padma.chatterjee   11:12  People say we took money twice. Same problem? Or is someone
+rohan              11:06  but why not the database? isn't that where the money is?
+kavita             11:07              It knows final balances, not which request was running when.
+sunita             11:12  People say we took money twice. Same problem? Or is someone
                           attacking us?
-vimala.ranganathan 11:13  Possible. I will check. My own money is on our app too.
+kavita             11:13              Possible. I will check. My own money is on our app too.
 ...
-vimala.ranganathan 13:20  Congratulations, we've invented a bank that prints money. The RBI
+kavita             13:20              Congratulations, we've invented a bank that prints money. The RBI
                           will want to talk to us.
-subhash.mishra     13:20  Is that… bad?
-subhash.mishra     13:21  (Why Book, page 9: "a bank that prints money is bad". underlined twice)
+rohan              13:20  Is that… bad?
+rohan              13:21  (Why Book, page 9: "a bank that prints money is bad". underlined twice)
 ...
-padma.chatterjee   Sun 08:34  Jaya says we are now 18,400 OVER. Yesterday we were short. A
+sunita             Sun 08:34  Seema says we are now 18,400 OVER. Yesterday we were short. A
                               regulator watches us. This is not a hobby project. Nobody
-                              touches balances by hand again. Not me, not Arvind, not anyone. Vimala, what
+                              touches balances by hand again. Not me, not Vikram, not anyone. Kavita, what
                               do you need?
-vimala.ranganathan Sun 08:35  Thirty minutes, and the output of Arvind's script.
+kavita Sun 08:35              Thirty minutes, and the output of Vikram's script.
 ```
 
 ## 4 · Live debugging
@@ -300,7 +300,7 @@ The team follows a rule of no theory without a graph. They start by checking the
 
 **Reconciliation** means matching your records with the bank's records.
 
-**Saturday 11:20, on a video call.** Vimala shares her screen. Mallika watches the timer. Her rule: *"No theory without a graph, no fix without a proof."*
+**Saturday 11:20, on a video call.** Kavita shares her screen. Kiran watches the timer. Her rule: *"No theory without a graph, no fix without a proof."*
 
 ### Step 1 · Recon totals, both days
 
@@ -328,11 +328,11 @@ $ grep "WORKER TIMEOUT" /var/log/gunicorn/error.log.1 | cut -c13-16 | sort | uni
    2 21:4
 ```
 
-There were forty-five kills, all between 19:52 and 21:49. No other night this month had any. "It's the right setting," Vimala says. "It just fires at a very bad moment."
+There were forty-five kills, all between 19:52 and 21:49. No other night this month had any. "It's the right setting," Kavita says. "It just fires at a very bad moment."
 
 ### Step 3 · Join the transfer log lines to the kills
 
-Subhash writes a 30-line script that joins three logs:
+Rohan writes a 30-line script that joins three logs:
 
 - the "transfer started" and "transfer done" lines with their pid (process ID);
 - the gunicorn kills;
@@ -349,7 +349,7 @@ classify by SMS requests sent before the kill:
 check: 39 + 6 = 45 · 1,89,200 + 18,400 = 2,07,600 = fix-script total
 ```
 
-That last line explains why Jaya's numbers did not match. The script refunded all 45 senders, but only 39 were real half-done transfers. Those 39 died in `sms(a)`, before the credit.
+That last line explains why Seema's numbers did not match. The script refunded all 45 senders, but only 39 were real half-done transfers. Those 39 died in `sms(a)`, before the credit.
 
 The other 6 died in `sms(b)`, **after both halves had committed**. They were complete transfers. They only missed their "done" line and their `transfers` row.
 
@@ -357,9 +357,9 @@ Also, for all 45, the rider's app had already given up at 20 seconds and retried
 
 Saturday's refund fixed the sender. The receiver still had the money twice. That is the ₹18,400.
 
-> **Wait, why this?** *"Why not just put the two UPDATEs in one transaction and keep the balance column? That fixes the half-done transfers, doesn't it?"* — Subhash Mishra
+> **Wait, why this?** *"Why not just put the two UPDATEs in one transaction and keep the balance column? That fixes the half-done transfers, doesn't it?"* — Rohan
 >
-> **Reasoning and trade-offs** (Vimala):
+> **Reasoning and trade-offs** (Kavita):
 > - A transaction fixes **atomicity**: debit and credit are saved together or not at all. We need this, and it is Phase A.
 > - It does not fix **history**. A column says what someone has, not why. Today's rebuild takes 14 hours. The only record of *why* is log lines that were never meant to be proof.
 > - It does not fix **duplicates**. Without an idempotency key, the 19 double transfers still happen. Each one is just saved cleanly, twice.
@@ -402,11 +402,11 @@ There are nineteen pairs. In each pair, the first attempt took between 20 and 30
 
 Both attempts finished. Both wrote a `transfers` row. So each pair moved the money twice: ₹61,750 in total, ₹3,250 on average.
 
-This query *cannot* find the 6 transfers that were complete but killed. Their first attempt died before writing its `transfers` row. "The log you write at the end," Vimala says, "is the log that's missing when it matters."
+This query *cannot* find the 6 transfers that were complete but killed. Their first attempt died before writing its `transfers` row. "The log you write at the end," Kavita says, "is the log that's missing when it matters."
 
 ### Step 6 · Little's law: was it overload?
 
-Arvind's first idea was "we were overloaded". Little's law checks this: busy workers L = arrival rate λ × time each one is held W.
+Vikram's first idea was "we were overloaded". Little's law checks this: busy workers L = arrival rate λ × time each one is held W.
 
 ```plaintext
 transfers in the brownout:  λ = 405 requests ÷ 8,100 s = 0.05 /s,  W ≈ 28 s  → L = 1.4 workers
@@ -418,7 +418,7 @@ Seven of the nine workers were idle. **The site looked healthy while it lost mon
 
 ### Red herring: "Postgres lost commits"
 
-Arvind's second idea is that the managed database lost some writes. Mallika checks the database's own counters and the cloud provider's event log:
+Vikram's second idea is that the managed database lost some writes. Kiran checks the database's own counters and the cloud provider's event log:
 
 ```sql
 SELECT datname, xact_commit, xact_rollback, conflicts, deadlocks, stats_reset
@@ -439,7 +439,7 @@ There was no restart, no failover (switch to a backup server) and no jump in rol
 
 ### Red herring: "A fraud ring"
 
-Padma raises this at 11:12, and it is a fair question. 23 complaints in one morning from a test group of 3,200 accounts looks like someone testing for weak spots. Kosh has no fraud team yet. Vimala checks three facts:
+Sunita raises this at 11:12, and it is a fair question. 23 complaints in one morning from a test group of 3,200 accounts looks like someone testing for weak spots. Kosh has no fraud team yet. Kavita checks three facts:
 
 ```plaintext
 complaining accounts (23):   median account age 61 days · 0 new devices in 7 days
@@ -469,9 +469,9 @@ Here are all 405 requests:
 | Rejected for not enough money | 4 | None | n/a |
 | **Total** | **405** | | |
 
-**Check:** 318 + 38 + 39 + 6 + 4 = 405. −₹1,89,200 destroyed + ₹2,07,600 refunded = +₹18,400, which is what Jaya saw on Sunday.
+**Check:** 318 + 38 + 39 + 6 + 4 = 405. −₹1,89,200 destroyed + ₹2,07,600 refunded = +₹18,400, which is what Seema saw on Sunday.
 
-Vimala's Sunday rebuild confirmed the 6 accounts credited too much. It also found older errors. The `validate` step checked first and acted later: it read the balance in Python, then ran `UPDATE` with no lower limit.
+Kavita's Sunday rebuild confirmed the 6 accounts credited too much. It also found older errors. The `validate` step checked first and acted later: it read the balance in Python, then ran `UPDATE` with no lower limit.
 
 So when two phones tapped at once, some accounts went below zero. Some receivers had also already taken out money that is now being reversed. In total, **212 accounts** would start on the new ledger below zero.
 
@@ -491,8 +491,8 @@ Phase A limits the harm. Phase B makes the database itself protect the money.
 | Sat 15:00 | A remote setting turns off the app's auto-retry. The app shows "Check history before retrying". | Support tickets go up 40%. Users retry by hand anyway, so this only partly helps. |
 | Sat 15:40 | Put the whole transfer in `transaction.atomic()`. Lock both rows, lowest id first. Send the SMS through `transaction.on_commit` to a Celery task (a background job) with a 3 s timeout. | **Debt (to fix later):** if the process dies after commit and before the job is queued, the SMS is lost. Chapter 2 fixes this with `outbox_event`. |
 | Sat 16:10 | SMS client timeout 3 s. gunicorn `timeout` stays at 30. | Some SMSs are never sent. This is acceptable. |
-| Sat 16:30 | `fix_halfdone.py` is deleted. Only the app role keeps `UPDATE` rights on `accounts`. | Corrections now need Vimala, so they are slower. That is the point. |
-| Sun 09:00 | Correct the 6 over-credits and get back the 19 duplicates as **reversal entries through `900003 H-SUSPENSE`** (a holding account). Padma and Vimala sign them (maker-checker). | Receivers owe ₹61,750. 11 of 19 are recovered within a week. Kosh pays ₹22,400 itself (illustrative). |
+| Sat 16:30 | `fix_halfdone.py` is deleted. Only the app role keeps `UPDATE` rights on `accounts`. | Corrections now need Kavita, so they are slower. That is the point. |
+| Sun 09:00 | Correct the 6 over-credits and get back the 19 duplicates as **reversal entries through `900003 H-SUSPENSE`** (a holding account). Sunita and Kavita sign them (maker-checker). | Receivers owe ₹61,750. 11 of 19 are recovered within a week. Kosh pays ₹22,400 itself (illustrative). |
 | Sun 11:00 | The nightly recon is automated: SQL sum compared with the bank statement file. | Totals cannot see duplicates, so add a report for likely duplicates (same sender, receiver and amount within 40 s). |
 
 The fix made at 15:40:
@@ -518,7 +518,7 @@ Now a kill cannot happen between the debit and the credit. The transaction also 
 
 ### Phase B · The permanent fix
 
-Vimala's goals, on Monday's whiteboard:
+Kavita's goals, on Monday's whiteboard:
 
 1. **No crash can create or destroy money.** The database refuses to commit a movement that does not balance.
 2. **Retries are harmless.** The same request, sent any number of times, moves money once.
@@ -661,9 +661,9 @@ A transfer of ₹4,500 from rider A to rider B is now one call: `post_journal(A,
 - The IETF has a draft for the `Idempotency-Key` header (still a draft, not an RFC). It recommends returning 409 if a retry arrives while the first request is still running. It recommends 422 if a key is reused with a different body. Kosh follows both.
 - Stripe's API works in a similar way. It saves the first reply for a key and sends it again. It returns an error if the parameters are different.
 
-> **Wait, why this?** *"Why save the idempotency key in Postgres in the same transaction? Redis `SETNX` would be faster, and we will want Redis for Celery anyway."* — Arvind Kamath
+> **Wait, why this?** *"Why save the idempotency key in Postgres in the same transaction? Redis `SETNX` would be faster, and we will want Redis for Celery anyway."* — Vikram
 >
-> **Reasoning and trade-offs** (Vimala):
+> **Reasoning and trade-offs** (Kavita):
 > - **Same commit, same truth.** When the key row and the postings commit together, "money moved" and "key recorded" can never disagree. Two separate stores create two new failures. Key saved but money not moved: the retry is wrongly refused. Money moved but key lost: the retry moves it again.
 > - **Redis can forget.** When Redis switches to a backup server, recent writes can be lost. For a duplicate checker, that means it forgets keys and lets duplicates through. The Performance Engineering track has a full story on [idempotency keys lost in a cache failover](#perf-m09/h-q439-idempotency-keys-lost-in-a-cache-failover).
 > - **Speed.** The unique-index insert costs about 1 ms inside a transaction that already exists. `SETNX` would save less than that and add one more network call.
@@ -672,9 +672,9 @@ A transfer of ₹4,500 from rider A to rider B is now one call: `post_journal(A,
 
 **5. Corrections are reversals.** Each correction is a `reversal` journal that points to the original. While money is still being recovered, it goes through `900003 H-SUSPENSE`. It needs two signatures (maker-checker). [The Finance Domain track explains why](#fin-ledger/h-append-only-reversals-not-edits): the auditor wants to see the mistake *and* the fix.
 
-**6. One rule is left out on purpose: no balance CHECK constraint yet.** Vimala wants `CHECK (posted_paise >= 0)`. But 212 rebuilt accounts are still below zero while their money is being recovered, so adding the rule would fail.
+**6. One rule is left out on purpose: no balance CHECK constraint yet.** Kavita wants `CHECK (posted_paise >= 0)`. But 212 rebuilt accounts are still below zero while their money is being recovered, so adding the rule would fail.
 
-The check for enough money lives only in `post_journal()`. Arvind opens **KOSH-212**: "Add balance floor constraint once legacy negatives are cleared." Remember this ticket.
+The check for enough money lives only in `post_journal()`. Vikram opens **KOSH-212**: "Add balance floor constraint once legacy negatives are cleared." Remember this ticket.
 
 ### The architecture after the fix
 
@@ -688,7 +688,7 @@ flowchart LR
   worker -- "3 s timeout" --> sms["SMS gateway"]
   db --> recon["Nightly recon job<br/>ledger vs pool statement<br/>plus duplicate report"]
   bank["Sponsor bank<br/>statement file"] --> recon
-  recon --> jaya["Jaya and Padma<br/>08:30 report"]
+  recon --> seema["Seema and Sunita<br/>08:30 report"]
 ```
 
 The retry that caused 19 duplicates on Friday now looks like this:
@@ -713,7 +713,7 @@ sequenceDiagram
 
 **The practice test, two weeks later:**
 
-- **Chaos test (breaking things on purpose):** 10,000 transfers, with added SMS delays from 0 to 45 seconds. A script runs `kill -9` on a random worker every 2 seconds. Result: **0 half-done transfers. Every journal balanced.** Vimala then tried to commit an unbalanced journal by hand, to prove the trigger refuses it. It did.
+- **Chaos test (breaking things on purpose):** 10,000 transfers, with added SMS delays from 0 to 45 seconds. A script runs `kill -9` on a random worker every 2 seconds. Result: **0 half-done transfers. Every journal balanced.** Kavita then tried to commit an unbalanced journal by hand, to prove the trigger refuses it. It did.
 - **Duplicate test:** 5,000 transfers, each sent 3 times at the same moment with the same key. Result: **5,000 journals, and 10,000 repeats answered from the saved result.**
 - **Transfer p99:** down from 4 s to 140 ms, because no network call happens inside the request now.
 - **Rebuild test:** all 3,200 balances worked out again from postings in 41 seconds, with 0 differences. Saturday's rebuild took 14 hours.
@@ -724,7 +724,7 @@ The team asks about direct edits, lock order and event sourcing.
 
 ### Q1. Why can't we just fix the numbers with an UPDATE, like on Saturday?
 
-*Asked by Padma Chatterjee.*
+*Asked by Sunita.*
 
 **Reasoning and trade-offs:** The person who knew the code best wrote Saturday's UPDATE, and meant well. It still **created ₹18,400**.
 
@@ -737,7 +737,7 @@ The team asks about direct edits, lock order and event sourcing.
 
 ### Q2. Why lock the balance rows in ascending account order?
 
-*Asked by Subhash Mishra.*
+*Asked by Rohan.*
 
 **Reasoning and trade-offs:** Suppose A pays B while B pays A. If each transaction locks its sender first, each one holds one row and waits for the other. This is a deadlock.
 
@@ -749,7 +749,7 @@ The team asks about direct edits, lock order and event sourcing.
 
 ### Q3. Why move the SMS out of the request instead of just giving it a 3-second timeout?
 
-*Asked by Mallika Deshpande.*
+*Asked by Kiran.*
 
 **Reasoning and trade-offs:** A 3-second timeout limits the damage. But it still holds a worker for up to 6 seconds per transfer. It also holds row locks if the call is inside the transaction.
 
@@ -760,7 +760,7 @@ The team asks about direct edits, lock order and event sourcing.
 
 ### Q4. Why not event-source the whole ledger now, while it's small?
 
-*Asked by Arvind Kamath.*
+*Asked by Vikram.*
 
 **Reasoning and trade-offs:** A journal of postings is already close to event sourcing (storing every change and working out the current state from them). The facts never change, and the balance is worked out from them.
 
@@ -776,9 +776,9 @@ A month of clean matching follows. Then the next risk appears.
 
 **A month later. A Tuesday, 18:20.**
 
-The nightly recon has matched to the paisa for 28 nights. Padma reads Jaya's 08:30 report before the news every morning. Subhash's Why Book has 12 pages. Mallika has started a whiteboard of "mystery alerts". She has already removed the first one, `kosh-api heartbeat (legacy)`, which nobody could explain.
+The nightly recon has matched to the paisa for 28 nights. Sunita reads Seema's 08:30 report before the news every morning. Rohan's Why Book has 12 pages. Kiran has started a whiteboard of "mystery alerts". She has already removed the first one, `kosh-api heartbeat (legacy)`, which nobody could explain.
 
-On Tuesday, Arvind adds a read replica, so that statement PDFs no longer load the primary (main) database. Mallika adds a panel for it.
+On Tuesday, Vikram adds a read replica, so that statement PDFs no longer load the primary (main) database. Kiran adds a panel for it.
 
 ```plaintext
 kosh-db-replica-1 (added Tue for monthly statements)
@@ -786,15 +786,15 @@ replay_lag  p50 0.2 s   p99 0.9 s   max 6.8 s (02:00 statement batch)
 transfers/day  1,350 → 1,593 (+18% WoW)
 ```
 
-Subhash looks at the max: 6.8 seconds, while statements are being made. This is replay lag (how far the copy is behind). "Nothing reads from it except statements," Arvind says. "And statements are allowed to be a few seconds old." That is true, on Tuesday.
+Rohan looks at the max: 6.8 seconds, while statements are being made. This is replay lag (how far the copy is behind). "Nothing reads from it except statements," Vikram says. "And statements are allowed to be a few seconds old." That is true, on Tuesday.
 
-On Thursday Padma comes back from a meeting, puts her bag down, and does not sit.
+On Thursday Sunita comes back from a meeting, puts her bag down, and does not sit.
 
 "We signed them. **Client P-0042.** A logistics (delivery) company. **One hundred and eighty thousand** delivery riders get their salary in Kosh from the 1st, two months from now. And they want 'Instant withdraw to any bank' on day one."
 
-Arvind is already doing sums on a napkin. 3,200 accounts become 212,000. On the 1st at 09:00, every one of the 180,000 will open the app, see their salary, and tap withdraw.
+Vikram is already doing sums on a napkin. 3,200 accounts become 212,000. On the 1st at 09:00, every one of the 180,000 will open the app, see their salary, and tap withdraw.
 
-Vimala looks at the replica panel, then at KOSH-212 in the to-do list. She writes one line on a sticky note and puts it on Subhash's monitor: *"Who checks the balance, and on which copy?"*
+Kavita looks at the replica panel, then at KOSH-212 in the to-do list. She writes one line on a sticky note and puts it on Rohan's monitor: *"Who checks the balance, and on which copy?"*
 
 **→ Next: [Chapter 2 · The replica said yes](#sc-s5-c2)**
 
@@ -1068,7 +1068,7 @@ It created ₹2,07,600 − ₹1,89,200 = ₹18,400. This came from the 6 transfe
   - [ACID, from the inside](#db-concurrency/h-acid-from-the-inside)
 - **Challenge the team:**
   - Your mobile app is offline for 3 hours and has 4 waiting transfers, each with its own key. The rider changes the amount of one of them before going online again. What should the server do, and what should the app have done?
-  - If you could add only one alert after this incident, would it be on SMS response time, gunicorn worker kills, or the recon difference? Explain your choice to Mallika.
+  - If you could add only one alert after this incident, would it be on SMS response time, gunicorn worker kills, or the recon difference? Explain your choice to Kiran.
 - **Jump to season:** [Season 1 · Haat](#sc-s1-c1) · [Season 2 · Chitra](#sc-s2-c1) · [Season 3 · Sangam](#sc-s3-c1) · [Season 4 · Tvara Exchange](#sc-s4-c1) · [The series map](#sc-story)
 
 ## Sources

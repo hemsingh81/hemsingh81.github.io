@@ -85,11 +85,11 @@ The word "tenant" comes from houses. So do most of the problems.
 
 **Monday, 27 September, 10:00. Naksha House, Bhopal.**
 
-Kadambari Kulkarni comes in with a red plastic bucket. She puts it on the big table, between the maps, and sits down behind it.
+Jennifer comes in with a red plastic bucket. She puts it on the big table, between the maps, and sits down behind it.
 
 "I live in an old house with four floors," she says. "There's one tank of hot water on the roof. On the third floor lives a man who sings. He sings for forty minutes, under the hot water, every morning. And all others wash with cold water. So I fill my bucket at night." She moves it a little. "I looked at this bucket yesterday, and I thought: *this is my company.*"
 
-Kadambari has founded **Vetan**. The word means salary. Vetan does the payroll for schools: it counts leave days, works out tax, makes a payslip for each person, and sends one file to the bank.
+Jennifer has founded **Vetan**. The word means salary. Vetan does the payroll for schools: it counts leave days, works out tax, makes a payslip for each person, and sends one file to the bank.
 
 2,300 schools use it. A big group of schools, Gyan Jyoti, has 180 of them. The others are single schools, often with ten or twenty teachers in a small town.
 
@@ -97,13 +97,13 @@ Kadambari has founded **Vetan**. The word means salary. Vetan does the payroll f
 
 On 31 August, a school with 12 teachers pressed *Pay* at 16:31. The payslips were ready at 18:24. That's 1 hour and 53 minutes, for twelve pieces of paper. Then the bank needed its own time. Others were later. The bank closes at 18:30.
 
-"363 schools missed it," says Kadambari quietly. "12,705 people got their salary one day later. A teacher called me. She wasn't angry. She asked if *she* had filled in something wrong."
+"363 schools missed it," says Jennifer quietly. "12,705 people got their salary one day later. A teacher called me. She wasn't angry. She asked if *she* had filled in something wrong."
 
-For a moment, only Tukaram's radio makes a small noise.
+For a moment, only Suresh's radio makes a small noise.
 
 "And the strange thing is," she says, "I have 2,300 schools, and I hardly earn anything. More schools should mean more money!"
 
-Dhananjay's pencil is already moving.
+Manoj's pencil is already moving.
 
 These are the numbers of the house.
 
@@ -119,7 +119,7 @@ These are the numbers of the house.
 | Average use of the workers over the whole month | Under 1% |
 | People in the company | 14, of which 5 are developers |
 
-"What's fast enough?" asks Maitreyi. "And how will we know?" This is what they agree on.
+"What's fast enough?" asks Shweta. "And how will we know?" This is what they agree on.
 
 | When... | the system must... | measured by... |
 |---|---|---|
@@ -128,9 +128,9 @@ These are the numbers of the house.
 | a new school signs its contract | let it work | ready within 10 minutes, without a person |
 | the month ends | show what each customer costs | a number for each of 2,121 customers |
 
-"The next last day is Thursday," says Kadambari. "Can you repair it by then?"
+"The next last day is Thursday," says Jennifer. "Can you repair it by then?"
 
-"No," says Tukaram. "We don't change a payroll three days before payday. But we'll sit next to it with a watch."
+"No," says Suresh. "We don't change a payroll three days before payday. But we'll sit next to it with a watch."
 
 **Your guess.** What made a school with 12 teachers wait for almost two hours?
 
@@ -237,7 +237,7 @@ The relatives differ in what they separate.
 
 ### Why it looked right
 
-Four years ago, Vetan had 30 schools and one developer: Kadambari, at night, after her job. Everything in one house was exactly right.
+Four years ago, Vetan had 30 schools and one developer: Jennifer, at night, after her job. Everything in one house was exactly right.
 
 - **One database.** One backup, one update, one bill.
 - **One line for all jobs.** First come, first served. Who could call that unfair?
@@ -248,7 +248,7 @@ It grew for four years without one big fault. That's a success.
 
 ### What happened
 
-**Thursday, 30 September.** The team sits in Kadambari's office. The bucket stands on the window sill. On the wall runs a list of all waiting jobs.
+**Thursday, 30 September.** The team sits in Jennifer's office. The bucket stands on the window sill. On the wall runs a list of all waiting jobs.
 
 | Time | Event |
 |---|---|
@@ -270,20 +270,20 @@ Seven people, one bucket, and a screen that everybody can see.
 ```plaintext
 #payday                                                    Thursday
 
-kadambari.k      17:00  258 schools waiting. 90 minutes until the bank closes
-nachiket.p       17:00  let's double the workers! 40 more, right now
-dhananjay.rao    17:01  they tried that in june. each payslip got slower
-lopamudra.basu   17:01  whose jobs are running at this moment?
-kadambari.k      17:02  the list doesn't say. a job has a number and a time
-lopamudra.basu   17:02  a job without a name tag!
-tukaram.shinde   17:02  I looked inside ten of them. all ten: gyan jyoti, run 2
-maitreyi.joshi   17:03  run 2? but there's a run 3
-kadambari.k      17:03  so run 2 is... for nothing?
-tukaram.shinde   17:03  20,000 payslips that will go in the bin
-kadambari.k      17:03  can we give them their own system? tonight?
-gargi.v          17:04  how many buckets does your house have, kadambari?
-kadambari.k      17:04  one for each floor would be
-kadambari.k      17:04  oh. that's the answer, isn't it
+jennifer         17:00  258 schools waiting. 90 minutes until the bank closes
+rohan            17:00  let's double the workers! 40 more, right now
+manoj            17:01  they tried that in june. each payslip got slower
+nisha            17:01  whose jobs are running at this moment?
+jennifer         17:02  the list doesn't say. a job has a number and a time
+nisha            17:02  a job without a name tag!
+suresh           17:02  I looked inside ten of them. all ten: gyan jyoti, run 2
+shweta           17:03  run 2? but there's a run 3
+jennifer         17:03  so run 2 is... for nothing?
+suresh           17:03  20,000 payslips that will go in the bin
+jennifer         17:03  can we give them their own system? tonight?
+sunita           17:04  how many buckets does your house have, jennifer?
+jennifer         17:04  one for each floor would be
+jennifer         17:04  oh. that's the answer, isn't it
 ```
 
 ### You decide
@@ -312,7 +312,7 @@ Thursday ends well; you'll see how in section 5. On Friday, the team looks at th
 
 ### Step 1 · Walk with one small school
 
-Tukaram takes the school with 12 teachers and follows its pay run on 31 August.
+Suresh takes the school with 12 teachers and follows its pay run on 31 August.
 
 ```plaintext
 16:31:00  pay run 55102 created      12 payslips
@@ -327,7 +327,7 @@ The work took 4 seconds. The bank took 50. The waiting took 113 minutes. So noth
 
 ### Step 2 · Put a name on every job
 
-The jobs have no customer on them, only a pay run number. Lopamudra joins three tables to find the owner. It takes her 20 minutes.
+The jobs have no customer on them, only a pay run number. Nisha joins three tables to find the owner. It takes her 20 minutes.
 
 ```sql
 SELECT t.name,
@@ -351,13 +351,13 @@ Here's the result, with all small schools added together.
 
 54,000 of the 81,000 belong to runs that were replaced by a newer one. More than half of all the work on payday went into the bin.
 
-"They did nothing wrong," says Kadambari. "They corrected a mistake. Twice."
+"They did nothing wrong," says Jennifer. "They corrected a mistake. Twice."
 
-"Yes," says Gargi. "And your singer on the third floor only washes his hair."
+"Yes," says Sunita. "And your singer on the third floor only washes his hair."
 
 ### Step 3 · Do the sum for more workers
 
-Maybe the house is just too small? Dhananjay works it out.
+Maybe the house is just too small? Manoj works it out.
 
 - Between 16:00 and 18:00, 102,700 payslips were wanted. At 600 a minute, that's 171 minutes. So the last one is ready at 18:51, and the bank closes at 18:30.
 - Until 18:30 they made 90,000. The missing 12,700 payslips belong to 363 schools.
@@ -368,7 +368,7 @@ There was enough hot water for everybody. It only went to one floor.
 
 ### Step 4 · Ask what one school costs
 
-The same table answers Kadambari's second question. Dhananjay splits the monthly bill into two kinds of cost: ₹2.90 for each payslip that's calculated, and ₹110 for each customer. The second part is the helpdesk, a separate nightly backup and the archive. Single schools calculate each payslip 1.3 times on average.
+The same table answers Jennifer's second question. Manoj splits the monthly bill into two kinds of cost: ₹2.90 for each payslip that's calculated, and ₹110 for each customer. The second part is the helpdesk, a separate nightly backup and the archive. Single schools calculate each payslip 1.3 times on average.
 
 | Customer | Pays | Costs | Left |
 |---|---|---|---|
@@ -376,13 +376,13 @@ The same table answers Kadambari's second question. Dhananjay splits the monthly
 | School with 8 people | ₹96 | 110 + 8 × 1.3 × 2.90 = ₹140 | **−₹44** |
 | Gyan Jyoti, 27,000 people | ₹2,43,000 | 110 + 81,000 × 2.90 = ₹2,35,010 | **+₹7,990** |
 
-"Read the last line again," says Dhananjay.
+"Read the last line again," says Manoj.
 
 The biggest customer, the one with the discount and the cake at New Year, leaves nearly nothing. And 610 schools with 13 people or fewer cost more than they pay. The middle schools carry the whole house.
 
-"I could have seen this four years ago," says Kadambari.
+"I could have seen this four years ago," says Jennifer.
 
-"No," says Lopamudra. "Your jobs had no name tags."
+"No," says Nisha. "Your jobs had no name tags."
 
 ### Red herring: "The bank is slow on the last day"
 
@@ -418,7 +418,7 @@ This happened on Thursday, between 17:04 and 18:30.
 
 At 17:33, no small school is waiting any more. The group has nearly all 40 workers for itself now. Its last payslip is ready at 18:26. The file leaves at 18:27.
 
-"Three minutes," says Kadambari, and she sits down on the floor. The bucket has been full of tea glasses for an hour.
+"Three minutes," says Jennifer, and she sits down on the floor. The bucket has been full of tea glasses for an hour.
 
 ### Phase B · Change the shape
 
@@ -508,7 +508,7 @@ RETURNING id, tenant_id, person_id;
 
 **4. Give everyone a bucket.**
 
-A fair line helps with long work. For quick requests, such as reports and imports, each customer gets a **token bucket**. Kadambari insists that the class has this name.
+A fair line helps with long work. For quick requests, such as reports and imports, each customer gets a **token bucket**. Jennifer insists that the class has this name.
 
 ```python
 import time
@@ -557,7 +557,7 @@ quadrantChart
 - Gyan Jyoti gets its own database and its own lane, with 30 workers in the last days of the month. The code stays the same for all. That's a **bridge**.
 - The pool now needs only 24 workers.
 
-> **Wait, why this?** Nachiket asks: *"Isn't a separate database for each school much safer? Then we need no policies at all!"*
+> **Wait, why this?** Rohan asks: *"Isn't a separate database for each school much safer? Then we need no policies at all!"*
 >
 > **Reasons:**
 > - 2,121 databases mean 2,121 updates for each change of a table, and 2,121 backups. One will fail each time, and somebody has to find it.
@@ -597,7 +597,7 @@ Until now, a new school meant two days of work for a person. Now the control pla
 
 The nightly backup for each school also goes. The database is backed up as a whole, and one school can be exported when needed. So the fixed cost falls from ₹110 to ₹60 for each customer.
 
-And the prices follow the costs. The smallest bill is now ₹90 a month. The group pays ₹11 for each person, because it has its own lane. Kadambari explains it with the table from Step 4. The group's finance head looks at it for a long time, and says, "That's fair. Why did nobody tell us about the three runs?"
+And the prices follow the costs. The smallest bill is now ₹90 a month. The group pays ₹11 for each person, because it has its own lane. Jennifer explains it with the table from Step 4. The group's finance head looks at it for a long time, and says, "That's fair. Why did nobody tell us about the three runs?"
 
 ### The design after
 
@@ -703,29 +703,29 @@ Watch the cached answers. "Do you deliver on Sunday?" has 1,300 different right 
 
 **Wednesday, 1 December, 16:00. Naksha House.**
 
-Kadambari comes with the red bucket again. Now it has a name tag. It says *2nd floor, K. Kulkarni*, in Lopamudra's handwriting.
+Jennifer comes with the red bucket again. Now it has a name tag. It says *2nd floor, Jennifer*, in Nisha's handwriting.
 
 "I put a list on the stairs," she says. "Every floor has one bucket of hot water each morning. After nine o'clock, whoever wants more can have the rest. I was so afraid of the man on the third floor!"
 
-"And?" asks Tukaram.
+"And?" asks Suresh.
 
 "He came down in his bathrobe. He said, *I'm so sorry, I didn't know that there was only one tank.*" She laughs. "Nobody had ever told him. In four years! Now he has bought his own water heater. And we miss the singing a little."
 
-Nachiket is holding the pen. "So should all customers share one house? It dep..." He stops. He counts something on his fingers. Then he goes on, very slowly. "It depends on three things: how small they are, how strict their rules are, and how much noise they make. Small, normal and quiet: share. Strict: its own database. Noisy: its own lane. And in every case, a limit."
+Rohan is holding the pen. "So should all customers share one house? It dep..." He stops. He counts something on his fingers. Then he goes on, very slowly. "It depends on three things: how small they are, how strict their rules are, and how much noise they make. Small, normal and quiet: share. Strict: its own database. Noisy: its own lane. And in every case, a limit."
 
-The jar stays silent. It's his second time without a rupee. Dhananjay looks a little worried, because the jar pays for the biscuits.
+The jar stays silent. It's his second time without a rupee. Manoj looks a little worried, because the jar pays for the biscuits.
 
 The page in the Atlas says:
 
 > **Many tenants, one house.** For many customers who need the same thing and never share data. Put a name tag on every row and every job. Let the database build the wall. Give each tenant a bucket. Costs: one more question for every feature, and one shared risk. *A noisy neighbour is often a polite person who has never seen the tank.*
 
-Kadambari gives them the old bucket for the balcony. "One more thing," she says at the door. "The bank that gets our salary files. I told them about you. They're planning a change, and they're afraid of it."
+Jennifer gives them the old bucket for the balcony. "One more thing," she says at the door. "The bank that gets our salary files. I told them about you. They're planning a change, and they're afraid of it."
 
-"A big one?" asks Dhananjay.
+"A big one?" asks Manoj.
 
 "No. *One name* in one system. How do you say it, one field. It will be a little longer." She shakes her head. "But they have eighty systems, and nobody knows who else reads that field. Their CIO asked me one question: can you draw something if nobody knows all the lines?"
 
-Gargi is already looking for a new pencil.
+Sunita is already looking for a new pencil.
 
 **→ Next: [Chapter 12 · Eighty systems, one Friday](#atl-c12)**
 

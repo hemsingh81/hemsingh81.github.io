@@ -21,7 +21,7 @@
         ] },
       { name: "Two minutes to noon", draw: (d) => `${room(d)}${d.wallClock(70, 66, 11, 58)}
           <rect x="190" y="14" width="260" height="104" rx="10" fill="#39434f"/><rect x="198" y="22" width="244" height="88" rx="5" fill="#20303f"/>
-          ${d.g("tv1", 0, 0, `${d.text(320, 56, "Yuvan's shoes:", { size: 24, w: 700, fill: "#fff" })}${d.text(320, 96, "12:00", { size: 34, w: 800, fill: "#a9ecc4" })}`)}${d.g("tv2", 0, 0, d.text(320, 78, "Sold out", { size: 36, w: 800, fill: "#ffd54a" }), { c: "h" })}
+          ${d.g("tv1", 0, 0, `${d.text(320, 56, "Varun's shoes:", { size: 24, w: 700, fill: "#fff" })}${d.text(320, 96, "12:00", { size: 34, w: 800, fill: "#a9ecc4" })}`)}${d.g("tv2", 0, 0, d.text(320, 78, "Sold out", { size: 36, w: 800, fill: "#ffd54a" }), { c: "h" })}
           ${d.g("team", 0, 0, d.who("shyam", 120, 262, 1.2) + d.who("prabhu", 320, 262, 1.2) + d.who("bhavani", 520, 262, 1.2) + d.table() + cup(568, 326))}
           ${d.g("pair", 148, 72, shoe(0, 0, 0.45), { c: "h" })}${d.sign("one", 320, 362, "One pair per person", { size: 26 })}
           ${d.g("kit", 0, 0, `${wall(d)}${d.who("buyer", 220, 262, 1.4)}${d.table()}<rect x="56" y="270" width="56" height="56" rx="8" fill="#b7633f"/><path d="M66 270v-14h36v14" stroke="#7a4b2a" stroke-width="6" fill="none"/>${d.phone("ph", 450, 228, `${d.text(0, -16, "My orders:", { size: 17, w: 800 })}${d.text(0, 20, "none", { size: 30, w: 800, fill: "#b0503a" })}`, { s: 1.15 })}`, { c: "h" })}`,
@@ -53,13 +53,13 @@
         ] },
       { name: "The team talks", auto: true, draw: (d) => `${wall(d)}${four(d)}
           ${d.phone("sph", 92, 344, "", { s: 0.45, c: "h" })}
-          ${d.g("bub", 0, 0, [[60, 118], [150, 84], [44, 60], [172, 126]].map(([x, y], k) => d.g("u" + k, x, y, `<rect x="-30" y="-18" width="60" height="34" rx="12" fill="#dff5e3" stroke="#2f8f6b" stroke-width="2"/><path d="M-10 16l-6 10l18 -10z" fill="#dff5e3"/>${d.text(0, 5, "Yuvan", { size: 16, w: 700 })}`, { c: "slow" })).join(""), { c: "h" })}
+          ${d.g("bub", 0, 0, [[60, 118], [150, 84], [44, 60], [172, 126]].map(([x, y], k) => d.g("u" + k, x, y, `<rect x="-30" y="-18" width="60" height="34" rx="12" fill="#dff5e3" stroke="#2f8f6b" stroke-width="2"/><path d="M-10 16l-6 10l18 -10z" fill="#dff5e3"/>${d.text(0, 5, "Varun", { size: 16, w: 700 })}`, { c: "slow" })).join(""), { c: "h" })}
           ${d.g("laps", 0, 0, [92, 244, 396, 548].map((x) => d.laptop("l" + x, x, 352, "", { s: 0.45 })).join(""), { c: "h" })}
           ${d.g("clk", 510, 346, `<rect x="-112" y="-48" width="224" height="96" rx="10" fill="#39434f"/><rect x="-104" y="-40" width="208" height="80" rx="5" fill="#eef4fa"/>${d.wallClock(-50, -8, 12, 5, 0.75)}${d.wallClock(50, -8, 12, 4, 0.75)}${d.text(-50, 34, "Now", { size: 16, w: 800 })}${d.text(50, 34, "Copy", { size: 16, w: 800 })}`, { c: "h" })}`,
         lines: [
           { by: "ajay", say: "But why would anyone order twice on purpose?", gap: 0.8 },
           { by: "prabhu", say: "They didn't. We told them that they had not ordered.", gap: 0.8 },
-          { by: "shyam", say: "Yuvan's manager says that Yuvan reads every message about him.", gap: 0.8, do: (s) => { s.show("sph", "bub"); s.cam(200, 190, 1.12); } },
+          { by: "shyam", say: "Varun's manager says that Varun reads every message about him.", gap: 0.8, do: (s) => { s.show("sph", "bub"); s.cam(200, 190, 1.12); } },
           { by: "prabhu", say: "Tell him four engineers are reading them too.", gap: 0.8, do: (s) => { s.hide("sph"); s.show("laps"); s.cam(); [[32, 230], [94, 264], [352, 288], [376, 222]].forEach(([dx, dy], k) => s.move("u" + k, dx, dy)); } },
           { by: "bhavani", say: "The copy isn't broken. It shows the past. How old is its answer?", gap: 1, do: (s) => { s.hide("bub", "laps"); s.show("clk"); s.cam(470, 260, 1.4); } },
         ] },

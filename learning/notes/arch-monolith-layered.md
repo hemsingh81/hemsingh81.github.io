@@ -21,7 +21,7 @@ After reading this page, you'll be able to:
 
 Every architecture journey needs a starting point. For almost every product, that starting point is a **monolith**: one application, built and deployed as one unit, usually with one database.
 
-MelaPass started there. Ganesh built the first version in six weeks. It was an ASP.NET Core app on **Azure App Service** with one **Azure SQL Database**. This was the right choice.
+MelaPass started there. Amit built the first version in six weeks. It was an ASP.NET Core app on **Azure App Service** with one **Azure SQL Database**. This was the right choice.
 
 Inside that one app he kept the code tidy with **layers**:
 
@@ -61,9 +61,9 @@ This story shows the problem first. MelaPass's app restarts during a big sale, a
 
 14:10. The meeting room still smells of this morning's cold chai (tea). Someone has written the drop's timeline on the whiteboard in red marker.
 
-One line is circled twice: **10:02, app restarted**. Through the glass you can see Ganesh at his desk. He is looking at a memory graph that goes up very steeply.
+One line is circled twice: **10:02, app restarted**. Through the glass you can see Amit at his desk. He is looking at a memory graph that goes up very steeply.
 
-Ujwala has asked for one sentence she can tell the organisers by five o'clock. Nobody has written it yet.
+Sunita has asked for one sentence she can tell the organisers by five o'clock. Nobody has written it yet.
 
 This morning you watched the **Diwali on the Common** drop from the back of the office. The [story page](#arch-story) tells it minute by minute.
 
@@ -75,21 +75,21 @@ This morning you watched the **Diwali on the Common** drop from the back of the 
 
 MelaPass still sold all the festival tickets, but slowly and painfully.
 
-Now Sudhir Karnik, the principal cloud architect, has taken you into a meeting room. He writes "the monolith" in a box on the whiteboard.
+Now Arjun, the principal cloud architect, has taken you into a meeting room. He writes "the monolith" in a box on the whiteboard.
 
-> **Sudhir:** "Ganesh didn't do anything wrong. Before we talk about what broke this morning, you need to understand why this design was right when he built it. Most of the mistakes I see in architecture come from people who skip that step. So let me take you back to month 0."
+> **Arjun:** "Amit didn't do anything wrong. Before we talk about what broke this morning, you need to understand why this design was right when he built it. Most of the mistakes I see in architecture come from people who skip that step. So let me take you back to month 0."
 
 **Month 0. A rented desk above a sari shop in Leicester.**
 
-Ujwala Sabnis has a spreadsheet, a set of slides for investors and a promise. Three festival organisers have agreed to sell tickets through MelaPass, if it is live in time for the spring season. That gives the team **six weeks**.
+Sunita has a spreadsheet, a set of slides for investors and a promise. Three festival organisers have agreed to sell tickets through MelaPass, if it is live in time for the spring season. That gives the team **six weeks**.
 
 The team is small:
 
-- Ganesh Mirajkar is the lead developer.
-- Pournima Lele joined last week, straight from a coding bootcamp (short, intense course).
-- Rajendra Vaidya looks after operations part-time.
+- Amit is the lead developer.
+- Neha joined last week, straight from a coding bootcamp (short, intense course).
+- Suresh looks after operations part-time.
 
-Milind Dabholkar writes the list of features on a whiteboard:
+Mohan writes the list of features on a whiteboard:
 
 - Fans browse events and see seat maps.
 - Fans buy up to six tickets per event and pay by card through the card payment partner.
@@ -97,23 +97,23 @@ Milind Dabholkar writes the list of features on a whiteboard:
 - Venues scan the QR code at the gate.
 - Organisers see sales and get paid weekly.
 
-Sudhir Karnik, the principal cloud architect, is giving advice two days a week. On day one he draws two boxes on the whiteboard and nothing else.
+Arjun, the principal cloud architect, is giving advice two days a week. On day one he draws two boxes on the whiteboard and nothing else.
 
-> **Sudhir:** "One web app. One database. That's the architecture."
+> **Arjun:** "One web app. One database. That's the architecture."
 >
-> **Pournima:** "That's it? I read that everyone uses microservices now."
+> **Neha:** "That's it? I read that everyone uses microservices now."
 >
-> **Sudhir:** "Everyone who has a hundred engineers and ten years of knowing their business, maybe. We have four people and six weeks. We don't know yet which parts of MelaPass will be busy, which will change every week, or where the natural dividing lines are. A monolith lets us find out cheaply. Moving a wall inside one codebase is a refactor (tidying the code). Moving a wall between two services is a migration (a big move)."
+> **Arjun:** "Everyone who has a hundred engineers and ten years of knowing their business, maybe. We have four people and six weeks. We don't know yet which parts of MelaPass will be busy, which will change every week, or where the natural dividing lines are. A monolith lets us find out cheaply. Moving a wall inside one codebase is a refactor (tidying the code). Moving a wall between two services is a migration (a big move)."
 
-Ganesh agrees, on one condition. The code inside that one app will be **layered**. This keeps HTTP code, business rules and database code from getting mixed together. On the first morning he sets up three folders: `Web`, `Domain` and `Data`.
+Amit agrees, on one condition. The code inside that one app will be **layered**. This keeps HTTP code, business rules and database code from getting mixed together. On the first morning he sets up three folders: `Web`, `Domain` and `Data`.
 
 Six weeks later, in **month 2**, MelaPass goes live. The first big sale is the **Holi Colour Run**. About 1,800 tickets sell in the first hour (all numbers in this track are illustrative).
 
-The app runs on two App Service instances. The database has very little work, and Rajendra sleeps all night. The whole platform costs less per month than the team's coffee.
+The app runs on two App Service instances. The database has very little work, and Suresh sleeps all night. The whole platform costs less per month than the team's coffee.
 
-Back in the meeting room in month 9, Sudhir taps the box on the whiteboard.
+Back in the meeting room in month 9, Arjun taps the box on the whiteboard.
 
-> **Sudhir:** "Seven months later, that same app has over 200,000 lines of code and 12 developers working in it every day. It did its job brilliantly. This morning it showed us its limits. Let's start with the shape Ganesh built, because you can't fix a design you don't understand."
+> **Arjun:** "Seven months later, that same app has over 200,000 lines of code and 12 developers working in it every day. It did its job brilliantly. This morning it showed us its limits. Let's start with the shape Amit built, because you can't fix a design you don't understand."
 
 That shape, the **layered monolith**, is the starting point for the whole track. Everything in later chapters answers something that this design does well or badly.
 
@@ -183,7 +183,7 @@ Architects judge any design, from one class to a whole platform, with two words.
 
 In month 5, organisers ask for **accessible seats**. Some seats are marked. Only fans who tick "I need step-free access" may book them. Here is where that change goes in two versions of MelaPass (file counts are illustrative):
 
-| | Messy version | Ganesh's layered version |
+| | Messy version | Amit's layered version |
 |---|---|---|
 | Where "may this fan book this seat?" lives | The seat-map page, the checkout endpoint, a stored procedure and the mobile API, each with its own copy | `BookingService`, once |
 | Files changed | 9, across four folders | 4: one column, one rule, two endpoints that pass the tick box through |
@@ -197,13 +197,13 @@ The feature is the same. The difference is cohesion (the rule is in one place) a
 **Edge cases and exceptions:**
 
 - **Repeated code is not always worse than coupling.** The fan's six-ticket limit and an organiser's "max 200 complimentary (free) tickets" look alike. But they change for different reasons and at different times. Joining them into one shared method links two things that only look the same.
-- **A shared model links layers without you noticing.** Suppose EF Core saves the `Order` entity (database object), and the mobile app gets the same JSON shape. Then renaming a column changes Rupali's API. Give each edge its own small shape.
+- **A shared model links layers without you noticing.** Suppose EF Core saves the `Order` entity (database object), and the mobile app gets the same JSON shape. Then renaming a column changes Pooja's API. Give each edge its own small shape.
 
-> **Mini-challenge:** Milind's organiser sales page reads `db.Orders` directly from a Razor page, "just for this one screen". In month 6, Ganesh splits the `Total` column into `Subtotal` and `BookingFee`. What happens to the sales page, and when does anyone find out?
+> **Mini-challenge:** Mohan's organiser sales page reads `db.Orders` directly from a Razor page, "just for this one screen". In month 6, Amit splits the `Total` column into `Subtotal` and `BookingFee`. What happens to the sales page, and when does anyone find out?
 
 <details><summary>Answer</summary>
 
-If the page uses the EF Core entity, the build fails. Ganesh must then fix a page that he did not know about. If it uses a raw SQL string, the code builds without errors.
+If the page uses the EF Core entity, the build fails. Amit must then fix a page that he did not know about. If it uses a raw SQL string, the code builds without errors.
 
 It then fails while running, with an "invalid column" error, on an organiser's screen, probably on payment day. In both cases, a storage change broke a screen that had nothing to do with it. That is high coupling.
 
@@ -234,7 +234,7 @@ A layered monolith is not "a pile of code in one project". A good one has a few 
 
 Now you'll follow one fan who buys two tickets. Watch how each layer does its own job and passes the request on.
 
-Let us follow one real request through Ganesh's month-2 design. A fan called "Fan 1042" (we do not name fans) wants two tickets for the Holi Colour Run.
+Let us follow one real request through Amit's month-2 design. A fan called "Fan 1042" (we do not name fans) wants two tickets for the Holi Colour Run.
 
 ### The request, step by step
 
@@ -350,15 +350,15 @@ public class OrderRepository(MelaPassDb db) : IOrderRepository
 
 Each block has one job:
 
-- If Milind changes the ticket limit from six to eight, only the business layer changes.
-- If Rupali needs a different response shape for the mobile app, only the presentation layer changes.
+- If Mohan changes the ticket limit from six to eight, only the business layer changes.
+- If Pooja needs a different response shape for the mobile app, only the presentation layer changes.
 - If the team later moves seat data to another database, only the data layer changes.
 
 > **Watch out!** "Check the seats are free, then save" has a gap. Two fans can both see a seat as free in the same millisecond. Real booking code closes that gap with a unique constraint (database rule: no duplicates) or a row lock in the database, so the second save fails safely. [Chapter 8](#arch-data-workflow-patterns) and [Databases Ch 4 · Concurrency, locking and deadlocks](#db-concurrency) explain more.
 
 ### Where the layers live in the solution
 
-Ganesh's layout is simple and ordinary on purpose:
+Amit's layout is simple and ordinary on purpose:
 
 | Project | Layer | May reference |
 |---|---|---|
@@ -436,11 +436,11 @@ Here is every part from the flow, with the Azure service MelaPass picked, why, a
 | The database | **Azure SQL Database**, server `sql-melapass-prod-uks`, database `sqldb-melapass` | Relational (table-based) data (fans, events, seats, orders) with real transactions. Azure manages backups, updates and high availability. EF Core 10 supports it well. | Azure Database for PostgreSQL flexible server, if the team knows Postgres better. |
 | Ticket PDFs and event images | **Azure Blob Storage** in storage account `stmelapassproduks` | Cheap, safe storage for files. Keeps big files out of the database. | Store PDFs in SQL (don't: it makes the database and backups much bigger). |
 | Secrets (card partner API key, email key) | **Azure Key Vault** `kv-melapass-prod-uks` | Secrets stay out of code and settings files. The app reads them with its **managed identity**, so there is no password to leak. | App Service app settings with Key Vault references (which still point at Key Vault). |
-| Logs, traces and alerts | **Application Insights** `appi-melapass-prod-uks`, backed by **Log Analytics** `log-melapass-prod-uks` | One place to see requests, failures, slow SQL calls and memory. Rajendra's alerts start here. | Any backend that works with OpenTelemetry. |
+| Logs, traces and alerts | **Application Insights** `appi-melapass-prod-uks`, backed by **Log Analytics** `log-melapass-prod-uks` | One place to see requests, failures, slow SQL calls and memory. Suresh's alerts start here. | Any backend that works with OpenTelemetry. |
 | Sign-in for the app to Azure SQL | **Managed identity** with **Microsoft Entra** authentication | No SQL passwords in connection strings. | SQL logins (avoid in new designs). |
 | Entry point and caching for static files (added later) | **Azure Front Door** `afd-melapass` | Global entry point, TLS (encryption), WAF (web firewall) and caching for images and scripts. Not needed on day one. | App Service's own front end on day one, which is what MelaPass used. |
 
-Here are the choices Sudhir cares about most:
+Here are the choices Arjun cares about most:
 
 - **App Service, not a VM (virtual machine).** With a VM you update the operating system, set up IIS or a reverse proxy, and set up TLS yourself. App Service does all of that. For a team of four, this saves weeks.
 - **Two instances, not one.** Even at launch, the App Service plan runs at least two instances. If one instance restarts during a deployment or an Azure update, the other keeps serving fans. App Service shares the traffic between them automatically.
@@ -497,7 +497,7 @@ Application Insights collects telemetry (health and usage data) and stores it in
 
 ### Build it: the baseline with the Azure CLI
 
-This is roughly Ganesh's first-day script. It:
+This is roughly Amit's first-day script. It:
 
 - creates the App Service plan and web app;
 - turns on a managed identity;
@@ -553,19 +553,19 @@ This section shows the design working in real life. It tells why a layered monol
 
 ### The six-week MVP that sold the Holi Colour Run
 
-**The problem.** In month 0, MelaPass had no product, no customers and a fixed deadline. Three festival organisers wanted to start selling in six weeks. Ujwala needed something that worked, cost little, and could change every day as organisers asked for new things.
+**The problem.** In month 0, MelaPass had no product, no customers and a fixed deadline. Three festival organisers wanted to start selling in six weeks. Sunita needed something that worked, cost little, and could change every day as organisers asked for new things.
 
-**The choice.** Sudhir and Ganesh agreed on a layered monolith on App Service and Azure SQL. They wrote three rules on the whiteboard:
+**The choice.** Arjun and Amit agreed on a layered monolith on App Service and Azure SQL. They wrote three rules on the whiteboard:
 
 1. Layers: `Web` calls `Domain`, `Domain` calls `Data` through interfaces, never the other way.
-2. No business rule outside `Domain`. If Pournima finds herself writing `if (tickets > 6)` in an endpoint, she moves it.
+2. No business rule outside `Domain`. If Neha finds herself writing `if (tickets > 6)` in an endpoint, she moves it.
 3. Everything in infrastructure as code (setup written as files) from day one, so a broken environment can be rebuilt in minutes.
 
-Pournima asked the obvious question during the second week.
+Neha asked the obvious question during the second week.
 
-> **Pournima:** "If one big app is so good, why does anyone split things up?"
+> **Neha:** "If one big app is so good, why does anyone split things up?"
 >
-> **Sudhir:** "Because 'good' depends on your size and your traffic. A family car is perfect for a family. It's a terrible bus. Right now we're a family. We'll know we've become a bus when the car starts to struggle, and we'll have the data to prove it."
+> **Arjun:** "Because 'good' depends on your size and your traffic. A family car is perfect for a family. It's a terrible bus. Right now we're a family. We'll know we've become a bus when the car starts to struggle, and we'll have the data to prove it."
 
 **The outcome.** Some illustrative numbers from the first months:
 
@@ -580,10 +580,10 @@ Pournima asked the obvious question during the second week.
 
 The monolith did its job:
 
-- One codebase meant Ganesh could rename a class, and the compiler found every use.
+- One codebase meant Amit could rename a class, and the compiler found every use.
 - One database meant that buying a ticket, marking a seat as sold and recording the payment happened in **one transaction**. A sold seat with no order was not possible.
 - One deployment meant one pipeline, one log stream and one thing to roll back.
-- Rajendra had one dashboard to watch.
+- Suresh had one dashboard to watch.
 
 But look at the month 6 column. Deploys per week **went down** as the team grew, and features took longer. These were the first small warning signs. We will come back to them in "Month 9: when one app starts to hurt" below.
 
@@ -674,9 +674,9 @@ A **layer** is a box in your code. A **tier** is a box in your infrastructure (m
 
 On the left are MelaPass's three **logical** layers. On the right are its two **physical** tiers. All three layers run together in tier 1, the App Service app. The database is tier 2. So MelaPass is "three layers, two tiers".
 
-> **Pournima:** "Wouldn't it be more 'proper' to put the business layer on its own server? Three layers, three tiers?"
+> **Neha:** "Wouldn't it be more 'proper' to put the business layer on its own server? Three layers, three tiers?"
 >
-> **Sudhir:** "That's what classic N-tier did in the 2000s: web servers, application servers, database servers. Sometimes there was a good reason, like a firewall between the web servers and the business logic. But each extra tier adds a network hop (one more trip over the network). That adds latency (delay), a new way to fail, and another thing to deploy and secure. Split tiers when you have a reason, such as security zones or very different scaling needs, not because the diagram looks neater."
+> **Arjun:** "That's what classic N-tier did in the 2000s: web servers, application servers, database servers. Sometimes there was a good reason, like a firewall between the web servers and the business logic. But each extra tier adds a network hop (one more trip over the network). That adds latency (delay), a new way to fail, and another thing to deploy and secure. Split tiers when you have a reason, such as security zones or very different scaling needs, not because the diagram looks neater."
 
 > **In plain English:** Layers are about keeping code tidy. Tiers are about where it runs. More tiers means more trips over the network, so add them only for a real reason.
 
@@ -684,7 +684,7 @@ On the left are MelaPass's three **logical** layers. On the right are its two **
 
 #### Worked example: what a third tier would have cost at checkout
 
-Suppose Ganesh had put `BookingService` on its own App Service app. One `PlaceOrderAsync` makes several calls across the old layer line: check the fan's limit, check the seats, price the order, save it (illustrative):
+Suppose Amit had put `BookingService` on its own App Service app. One `PlaceOrderAsync` makes several calls across the old layer line: check the fan's limit, check the seats, price the order, save it (illustrative):
 
 | | Three layers, two tiers (what MelaPass built) | Three layers, three tiers |
 |---|---|---|
@@ -744,7 +744,7 @@ The modular monolith is still **one deployment**, but with walls between the mod
 
 ### Why the modular monolith is the stepping stone
 
-Sudhir calls the modular monolith "microservices with the training wheels on". You get most of the design benefits of services: clear owners, small areas of change, and clear contracts (agreed rules) between modules. You do not pay for networks, distributed transactions or many deployments.
+Arjun calls the modular monolith "microservices with the training wheels on". You get most of the design benefits of services: clear owners, small areas of change, and clear contracts (agreed rules) between modules. You do not pay for networks, distributed transactions or many deployments.
 
 And if you ever need to split, each module is already shaped like a service, with a clear edge.
 
@@ -758,7 +758,7 @@ The rules that make it work are easy to say and hard to keep:
 
 #### Worked example: Payments becomes a module
 
-In month 9, before anything leaves the app, Ganesh builds the first module wall around Payments:
+In month 9, before anything leaves the app, Amit builds the first module wall around Payments:
 
 1. All payment classes move into `MelaPass.Payments`. Only one type is public: `IPaymentsModule`, with `ChargeAsync(orderId, amount)` and `RefundAsync(orderId)`.
 2. The `Payments` table moves into its own SQL schema, `payments`, and only the Payments module's `DbContext` maps it.
@@ -775,7 +775,7 @@ Those 11 failures are a gift. Each one is a hidden link that would have become a
 - **EF Core navigation properties cross the walls without you noticing.** `Order.Payment.Status` joins data across modules. Keep only IDs across module boundaries, never object references.
 - **The "shared" module that grows.** A `Common` project that every module references becomes the new big ball of mud. Keep only technical helpers in it, never business rules.
 
-> **Mini-challenge:** suppose Ganesh had built a perfect modular monolith from month 0, with a separate Fulfilment module for PDFs. Would the month-9 outage have happened?
+> **Mini-challenge:** suppose Amit had built a perfect modular monolith from month 0, with a separate Fulfilment module for PDFs. Would the month-9 outage have happened?
 
 <details><summary>Answer</summary>
 
@@ -796,7 +796,7 @@ This section explains what really went wrong during the sale. A small feature us
 
 **Month 9. Wednesday. 10:00. The Diwali on the Common drop.**
 
-It is the biggest festival MelaPass has ever sold. About 40,000 fans arrive in the first minute. Here is the morning again, this time through Rajendra's dashboards in Application Insights.
+It is the biggest festival MelaPass has ever sold. About 40,000 fans arrive in the first minute. Here is the morning again, this time through Suresh's dashboards in Application Insights.
 
 **10:00.** Tickets go on sale. The event page is slow but still works. Orders start to come in.
 
@@ -804,7 +804,7 @@ It is the biggest festival MelaPass has ever sold. About 40,000 fans arrive in t
 
 **10:02.** Memory is full. The app restarts. The ticket-PDF code runs in the same process as everything else, so **checkout restarts with it**. Fans in the middle of paying see an error page. Their browsers try again, and these retries reach an app that is still starting.
 
-**10:02 onwards.** The app comes back, fills up again and restarts again. This slow, painful loop goes on until Ganesh finds the cause and releases a hotfix (urgent fix) later that morning. The festival still sells out, but slowly. Many fans who were thrown out of checkout post angry messages.
+**10:02 onwards.** The app comes back, fills up again and restarts again. This slow, painful loop goes on until Amit finds the cause and releases a hotfix (urgent fix) later that morning. The festival still sells out, but slowly. Many fans who were thrown out of checkout post angry messages.
 
 ### What actually went wrong
 
@@ -849,20 +849,20 @@ The diagram shows the chain of events:
 
 ### "Why not just add a bigger server?"
 
-Pournima asked this during the drop. She asks it again at the review on Thursday morning. Everybody asks it first, and it is a fair question.
+Neha asked this during the drop. She asks it again at the review on Thursday morning. Everybody asks it first, and it is a fair question.
 
 Giving one machine more CPU and memory is called **scaling up** (or vertical scaling): a bigger server instead of more servers. On App Service, it means moving the plan to a larger size. Scaling up is often the right first step, because you do not need to change code.
 
 It helps when the app simply does not have enough CPU or memory for real work.
 
-> **Sudhir:** "A bigger server only fills up more slowly. The crash comes later; it still comes. More copies of the app each have the same leak. We'd be buying a bigger bucket for a tap we can't turn off. Fix the leak first, then ask the real question: why could a reprint feature take down checkout at all?"
+> **Arjun:** "A bigger server only fills up more slowly. The crash comes later; it still comes. More copies of the app each have the same leak. We'd be buying a bigger bucket for a tap we can't turn off. Fix the leak first, then ask the real question: why could a reprint feature take down checkout at all?"
 
 | Move | What it means | Helps when | Doesn't help when |
 |---|---|---|---|
 | **Scale up** | A bigger App Service plan size: more CPU and memory per instance | The app really does not have enough CPU or memory | Memory leaks, slow database queries, locking. Also, there is always a biggest size |
 | **More instances** | More copies of the same app (Chapter 2 calls this **scale out**) | The web tier is busy and the app is stateless | Every copy has the same bug and uses the same database |
 
-Here is Sudhir's "bigger bucket" in numbers. Say the leak adds about 1 GB a minute to each instance during the drop. Each instance has about 2 GB free when the sale opens. These numbers are illustrative, but they match the two-minute crash.
+Here is Arjun's "bigger bucket" in numbers. Say the leak adds about 1 GB a minute to each instance during the drop. Each instance has about 2 GB free when the sale opens. These numbers are illustrative, but they match the two-minute crash.
 
 | Option | Spare memory per instance | Time to crash | What it buys |
 |---|---|---|---|
@@ -880,15 +880,15 @@ The hotfix removed the static cache. But the post-incident review (meeting after
 | Symptom in month 9 | Root cause |
 |---|---|
 | A PDF memory leak took down checkout | Shared fate: one process, one memory area for every feature |
-| The nightly payments job at 02:00 slowed the whole site and woke Rajendra at 3 a.m. | Background jobs ran inside the web app and competed with fans for CPU and database time |
+| The nightly payments job at 02:00 slowed the whole site and woke Suresh at 3 a.m. | Background jobs ran inside the web app and competed with fans for CPU and database time |
 | A one-line fix to an email template waited five days | Every change needs a full build and full redeploy, and no deploys are allowed for 48 hours before every drop |
 | Merge conflicts in `BookingService.cs` (now 2,400 lines) every day | 12 developers in one codebase, with unclear ownership |
 | All the tests took 25 minutes and the pipeline 45 | One build for everything, even when only one area changed |
 | The event page and checkout could not be scaled separately | Everything scales together as one unit |
 
-> **Rajendra:** "I don't mind getting paged. I mind getting paged for something that has nothing to do with the thing that broke."
+> **Suresh:** "I don't mind getting paged. I mind getting paged for something that has nothing to do with the thing that broke."
 
-> **Mini-challenge:** Ujwala asks if any of the six problems can be fixed **this month**, without splitting into services. Pick the one you would fix first inside the monolith, and say how.
+> **Mini-challenge:** Sunita asks if any of the six problems can be fixed **this month**, without splitting into services. Pick the one you would fix first inside the monolith, and say how.
 
 <details><summary>Answer</summary>
 
@@ -898,9 +898,9 @@ In days, this removes one source of shared fate, with no change to checkout. It 
 
 </details>
 
-Sudhir's conclusion is calm.
+Arjun's conclusion is calm.
 
-> **Sudhir:** "The monolith didn't fail. It succeeded so well that we outgrew it. Ganesh's layers make the next step much easier than it would have been. First we build module walls inside the app, so we can see the dividing lines. Then we take out the riskiest pieces, starting with ticket PDFs, and run them on their own."
+> **Arjun:** "The monolith didn't fail. It succeeded so well that we outgrew it. Amit's layers make the next step much easier than it would have been. First we build module walls inside the app, so we can see the dividing lines. Then we take out the riskiest pieces, starting with ticket PDFs, and run them on their own."
 
 That is where [Chapter 2](#arch-microservices) begins.
 

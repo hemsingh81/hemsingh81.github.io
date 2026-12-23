@@ -51,25 +51,25 @@ All three have the same idea: grow without a sudden breaking point.
 
 This story sets out three goals for year two. Each one needs a different pattern.
 
-It is 09:00 on the first Monday of year two. It is raining. Before anyone else arrives, Ujwala Sabnis writes three words on the whiteboard: **OFF. WALL. EUROPE.** Then she calls the whole team in.
+It is 09:00 on the first Monday of year two. It is raining. Before anyone else arrives, Sunita writes three words on the whiteboard: **OFF. WALL. EUROPE.** Then she calls the whole team in.
 
 The last twelve months went well. The booking saga, the outbox and the caches from [Chapter 8](#arch-data-workflow-patterns) worked well in every drop (timed ticket sale). Now she has three jobs, and all of them are due in the same year.
 
 **One: switch off the old monolith.**
 
-- `app-melapass-web-prod-uks` is Ganesh Mirajkar's first version. It still runs on App Service.
+- `app-melapass-web-prod-uks` is Amit's first version. It still runs on App Service.
 - It serves the venue admin pages, gift vouchers, the old "my account" pages and the payout reports.
 - About 22% of all requests still go to it.
 - It runs on an old .NET version that is no longer supported.
 - It has its own App Service plan, and MelaPass pays for it every hour.
-- Only Ganesh remembers how some parts of it work.
+- Only Amit remembers how some parts of it work.
 
-"Ganesh built the thing that got us here," Ujwala says. "Now I want to give him his evenings back."
+"Amit built the thing that got us here," Sunita says. "Now I want to give him his evenings back."
 
 **Two: the biggest drop MelaPass has ever sold.** **Diwali on the Common** is back, about a year after the crash in month 9.
 
-- Milind Dabholkar, the product manager, says the promoter expects 40,000 fans in the first minute after 10:00.
-- Rajendra Vaidya runs operations. He has checked the last load test.
+- Mohan, the product manager, says the promoter expects 40,000 fans in the first minute after 10:00.
+- Suresh runs operations. He has checked the last load test.
 - `booking-api`, `sqldb-booking` and the card payment partner can safely take about **600 new booking sessions a minute** (illustrative).
 
 "Forty thousand in a minute into something built for six hundred," he says. "That's not a spike. That's a wall."
@@ -79,9 +79,9 @@ The last twelve months went well. The booking saga, the outbox and the caches fr
 - Their contract says booking and personal data for their fans must stay in EU datacentres.
 - They also do not want their drops to be slow because a UK cricket final is selling at the same time.
 
-Pournima Lele, the junior developer, says what everyone is thinking. "Can't we just make everything bigger? Bigger App Service, more replicas, bigger database?"
+Neha, the junior developer, says what everyone is thinking. "Can't we just make everything bigger? Bigger App Service, more replicas, bigger database?"
 
-Sudhir Karnik, the principal architect (most senior designer), smiles. "It depends, and here's on what. 'Bigger' fixes problems of size. These are problems of **change**, **shape** and **place**."
+Arjun, the principal architect (most senior designer), smiles. "It depends, and here's on what. 'Bigger' fixes problems of size. These are problems of **change**, **shape** and **place**."
 
 - A bigger monolith is still a monolith.
 - A bigger front door still lets 40,000 people in at once.
@@ -89,9 +89,9 @@ Sudhir Karnik, the principal architect (most senior designer), smiles. "It depen
 
 Then he writes three patterns on the board.
 
-Ganesh looks at the three words and laughs. "So: switch off my code, survive a crowd the size of a small town, and do it all again in another country. Before Christmas?"
+Amit looks at the three words and laughs. "So: switch off my code, survive a crowd the size of a small town, and do it all again in another country. Before Christmas?"
 
-"Not all at once," Sudhir says. "In that order, because each one teaches us something the next one needs."
+"Not all at once," Arjun says. "In that order, because each one teaches us something the next one needs."
 
 | Problem | Pattern | One-line idea |
 |---|---|---|
@@ -213,7 +213,7 @@ week 15  switched off after 30 quiet days
 
 Each row is a short, safe step. The last row is the important one. The team did not switch off the monolith on the day its traffic reached zero. They waited 30 days to catch rare callers, such as month-end jobs.
 
-**One piece in detail: the vouchers canary, day by day.** This is the second piece, as written in Rajendra's notes (numbers illustrative). p95 time means 95 out of 100 requests are faster than this.
+**One piece in detail: the vouchers canary, day by day.** This is the second piece, as written in Suresh's notes (numbers illustrative). p95 time means 95 out of 100 requests are faster than this.
 
 | Day | Share to `payments-api` | Error rate, old vs new | p95 time, old vs new | Decision |
 |---|---|---|---|---|
@@ -307,20 +307,20 @@ When the canary looks healthy, you replace the `choose` block with one `set-back
 
 ### Strangler fig: Real-World Use Case
 
-**The problem.** In month 14, Ganesh tried to plan a full rewrite of the pages still in the monolith. The estimate was five months with no releases. Milind could not wait five months for new voucher features. The plan was dropped. A year later, the monolith was still there, and still weak.
+**The problem.** In month 14, Amit tried to plan a full rewrite of the pages still in the monolith. The estimate was five months with no releases. Mohan could not wait five months for new voucher features. The plan was dropped. A year later, the monolith was still there, and still weak.
 
-**The choice.** Sudhir asked Rajendra for one report. It listed every route group the monolith served, with requests per day and how risky it would be to break it. They sorted it "least risky first":
+**The choice.** Arjun asked Suresh for one report. It listed every route group the monolith served, with requests per day and how risky it would be to break it. They sorted it "least risky first":
 
 | Order | Route group | New home | Why this order |
 |---|---|---|---|
 | 1 | `/payouts/*` (reports for venues) | Azure Functions | Only reads data, used by 30 venue staff; safe to learn on |
-| 2 | `/vouchers/*` | `payments-api` | Small, clear, and Milind wanted new voucher features |
+| 2 | `/vouchers/*` | `payments-api` | Small, clear, and Mohan wanted new voucher features |
 | 3 | `/account/*` | `web-bff` | Busy, but mostly reads |
 | 4 | `/venues/*` (venue admin) | `catalogue-api` | Highest risk: venues need it on show days |
 
-Pournima took the first piece, working together with Ganesh. It took eight days, including the canary. By the fourth piece, a route group took about two weeks.
+Neha took the first piece, working together with Amit. It took eight days, including the canary. By the fourth piece, a route group took about two weeks.
 
-**The surprise.** Traffic to the monolith reached zero in week 11. During the 30-day quiet period, Rajendra's alert went off. A few calls were still reaching the App Service directly.
+**The surprise.** Traffic to the monolith reached zero in week 11. During the 30-day quiet period, Suresh's alert went off. A few calls were still reaching the App Service directly.
 
 - They came from an older model of gate scanner.
 - It was still set up with the monolith's own address to look up tickets.
@@ -328,13 +328,13 @@ Pournima took the first piece, working together with Ganesh. It took eight days,
 
 The team moved those scanners to the correct venue-scanner route in API Management. Then they switched on access restrictions. If they had switched off the monolith on day one, a gate would have stopped scanning on a show night.
 
-**The result.** In week 15, the team stopped the App Service and its plan. They deleted them a month later. MelaPass no longer pays for that plan. The unsupported .NET version is gone. Ganesh no longer gets called about it. Ujwala got what she wanted, and Ganesh got his evenings back.
+**The result.** In week 15, the team stopped the App Service and its plan. They deleted them a month later. MelaPass no longer pays for that plan. The unsupported .NET version is gone. Amit no longer gets called about it. Sunita got what she wanted, and Amit got his evenings back.
 
 **In other industries:** most banks and insurers replace their old core systems this way. They put a gateway in front of the mainframe (big old central computer) and move one product or one screen at a time, sometimes over several years.
 
 #### Picking the next slice
 
-Sudhir's "least risky first" order was not a guess. For each route group, the team gave two scores:
+Arjun's "least risky first" order was not a guess. For each route group, the team gave two scores:
 
 - **Risk:** how much harm a bad move could do. Who uses it, on which days, and does it write money or tickets?
 - **Value:** how much the move was worth. Features waiting for it, cost, and the unsupported .NET version.
@@ -457,7 +457,7 @@ The workers behind the counter are the **competing consumers** pattern. Several 
 1. At 09:45 the event page changes to waiting-room mode. The page is static (fixed content) and cached by Front Door, so serving it 40,000 times costs almost nothing. At 10:00:00, the **Join** button turns on, and fans press it.
 2. `web-bff` or `mobile-bff` checks that the fan is signed in and has not already joined this drop (one place per account). Then it sends one small message to the Service Bus queue `waiting-room`. It holds the fan id, the event id and the time they joined. Service Bus gives each message a **sequence number**, which becomes the fan's place in line.
 3. Several replicas of `waiting-room-worker` (the competing consumers) read the queue. Each one takes the next message, lets that fan in, and marks the message complete. Each replica lets in at most 100 fans a minute.
-4. "Letting in" means two things. The worker writes a short-term **admission pass** to Azure Managed Redis (valid for 10 minutes). It also updates the "now serving" sequence number. **KEDA** (Kubernetes Event-driven Autoscaling, built into Container Apps) watches the queue length. It adds replicas, up to a hard **maximum of 6**. Six replicas times 100 a minute is 600 a minute. That is the safe rate Rajendra measured.
+4. "Letting in" means two things. The worker writes a short-term **admission pass** to Azure Managed Redis (valid for 10 minutes). It also updates the "now serving" sequence number. **KEDA** (Kubernetes Event-driven Autoscaling, built into Container Apps) watches the queue length. It adds replicas, up to a hard **maximum of 6**. Six replicas times 100 a minute is 600 a minute. That is the safe rate Suresh measured.
 5. The fan's page checks its status every 20 seconds. When "now serving" passes their number, the page shows "It's your turn". The fan then books seats through the normal saga from [Chapter 8](#arch-data-workflow-patterns). API Management rejects any booking without a valid pass.
 
 ```text
@@ -496,7 +496,7 @@ Follow the numbers from top to bottom.
 - Everything below the queue happens at a controlled speed.
 - The six workers are the only gate. Their maximum count is the speed limit.
 
-Here is the same story in numbers. This is how Sudhir explained it to Ujwala:
+Here is the same story in numbers. This is how Arjun explained it to Sunita:
 
 ```text
 Arrivals per minute (one * = 2000 fans)
@@ -626,21 +626,21 @@ Inside the worker, each replica uses a `ServiceBusProcessor`. It handles only a 
 
 ### Queue-based load levelling: Real-World Use Case
 
-**The problem.** Six weeks before Diwali on the Common, Rajendra ran a load test on a copy of the platform. He sent 40,000 fake fans in one minute, straight at `booking-api`.
+**The problem.** Six weeks before Diwali on the Common, Suresh ran a load test on a copy of the platform. He sent 40,000 fake fans in one minute, straight at `booking-api`.
 
 - At about 2,500 fans a minute, response times went up.
 - At 4,000, the card payment partner's test system started refusing calls.
 - Then the circuit breaker (it stops calls to a failing service) from [Chapter 7](#arch-resilience) opened, and every fan saw an error.
 
-"The breaker did its job," Rajendra said. "It protected the partner. It just protected them from all of our customers."
+"The breaker did its job," Suresh said. "It protected the partner. It just protected them from all of our customers."
 
-Pournima asked, "Can't we just scale `booking-api` to 100 replicas?" Sudhir drew the bakery. "More staff at the counter doesn't help if there are only two ovens. Our ovens are the database and the card payment partner. We can't scale those to 40,000 a minute, and we don't need to. We need the crowd to wait in a line."
+Neha asked, "Can't we just scale `booking-api` to 100 replicas?" Arjun drew the bakery. "More staff at the counter doesn't help if there are only two ovens. Our ovens are the database and the card payment partner. We can't scale those to 40,000 a minute, and we don't need to. We need the crowd to wait in a line."
 
-**The choice.** Milind and Rupali designed the waiting experience first, before any code. What does the page say? How often does it update?
+**The choice.** Mohan and Pooja designed the waiting experience first, before any code. What does the page say? How often does it update?
 
-What happens if you close the app? Rupali made sure the mobile app could keep its place in the background and send a push notification when it is the fan's turn. Ganesh built `waiting-room-worker`.
+What happens if you close the app? Pooja made sure the mobile app could keep its place in the background and send a push notification when it is the fan's turn. Amit built `waiting-room-worker`.
 
-Sudhir insisted on the hard limit of 6 replicas. It is written in the runbook (instructions for operations) with Rajendra's measurement next to it.
+Arjun insisted on the hard limit of 6 replicas. It is written in the runbook (instructions for operations) with Suresh's measurement next to it.
 
 **The result.** On the day:
 
@@ -653,11 +653,11 @@ Sudhir insisted on the hard limit of 6 replicas. It is written in the runbook (i
 | Fans told "sold out" within 20 seconds of the last ticket | — | All of them |
 | Worker replicas | — | 0 before 10:00, 6 from 10:00:30, 0 again by 10:25 |
 
-The complaints that did arrive were about fairness, not failure: "I was in the queue at 10:00:02 and still didn't get tickets." Milind gave each person the same honest answer as the page. 41,300 people wanted 12,000 tickets. The mixing of early arrivals gave everyone who was ready at 10:00 the same chance.
+The complaints that did arrive were about fairness, not failure: "I was in the queue at 10:00:02 and still didn't get tickets." Mohan gave each person the same honest answer as the page. 41,300 people wanted 12,000 tickets. The mixing of early arrivals gave everyone who was ready at 10:00 the same chance.
 
 **In other industries:** most big ticket, sneaker-release and government booking sites use a virtual waiting room like this. Online shops use the same queue-and-workers design on Black Friday, so the warehouse system gets a steady flow instead of a wall.
 
-> **Mini-challenge:** Milind wants the waiting room on for every drop "to be safe". This includes the **Holi Colour Run**, with 3,000 tickets and about 2,000 fans spread over the first hour. Rajendra's safe rate is still 600 new booking sessions a minute. Yes or no? What would you build instead of "always on"?
+> **Mini-challenge:** Mohan wants the waiting room on for every drop "to be safe". This includes the **Holi Colour Run**, with 3,000 tickets and about 2,000 fans spread over the first hour. Suresh's safe rate is still 600 new booking sessions a minute. Yes or no? What would you build instead of "always on"?
 
 <details><summary>Answer</summary>
 
@@ -781,7 +781,7 @@ This is first a business and legal need. Ask your legal team what your contract 
 
 Read the diagram from top to bottom. Front Door is the only shared part in the request path. Below it, the two boxes do not talk to each other at all. At the bottom, the same template builds both, which keeps them the same.
 
-Pournima asked about scaling out and stamping first. Here is the difference in one picture:
+Neha asked about scaling out and stamping first. Here is the difference in one picture:
 
 ```text
 Scale out: more copies of ONE part
@@ -805,7 +805,7 @@ Stamps: more copies of EVERYTHING
 
 Scaling out multiplies one part and keeps everything else shared. Stamping multiplies the whole set.
 
-**An example: "My tickets" across two stamps.** Ujwala has a ticket for the Riverside T20 final (UK stamp). She also has one for the European part of Monsoon Beats (West Europe stamp). This is what happens when she opens "My tickets".
+**An example: "My tickets" across two stamps.** Sunita has a ticket for the Riverside T20 final (UK stamp). She also has one for the European part of Monsoon Beats (West Europe stamp). This is what happens when she opens "My tickets".
 
 1. `web-bff` in the UK stamp receives the request with her sign-in token.
 2. It asks the **event directory** which stamps hold orders for her fan id. The directory says `uks` and `weu`. It holds no order details, only that fact.
@@ -838,7 +838,7 @@ This is the "keep the cross-stamp parts few and read-only" rule in practice: one
 
 #### How many stamps, and how big?
 
-A stamp has a **capacity**. You should know it as a number, not a feeling. The slowest part inside it sets MelaPass's capacity. It is about 600 new booking sessions a minute, from Rajendra's load test. The sizes of its database and Service Bus namespace also set it.
+A stamp has a **capacity**. You should know it as a number, not a feeling. The slowest part inside it sets MelaPass's capacity. It is about 600 new booking sessions a minute, from Suresh's load test. The sizes of its database and Service Bus namespace also set it.
 
 That number tells you when you need a new stamp.
 
@@ -849,7 +849,7 @@ That number tells you when you need a new stamp.
 | **Blast radius** | One stamp holds more customers than the business will risk in one outage | A business decision, written down |
 | **Noisy neighbour** | One promoter's drops often hurt others in the same stamp | Give the big customer its own stamp |
 
-There is also a minimum. Every stamp pays a fixed base cost for its gateway, database and monitoring. So a stamp for ten small events is mostly waste. Ujwala's monthly cost line per stamp keeps this honest: if a stamp's base cost is much bigger than its sales, it is too early for that stamp.
+There is also a minimum. Every stamp pays a fixed base cost for its gateway, database and monitoring. So a stamp for ten small events is mostly waste. Sunita's monthly cost line per stamp keeps this honest: if a stamp's base cost is much bigger than its sales, it is too early for that stamp.
 
 ### Deployment stamps: The Microsoft / Azure Stack
 
@@ -940,7 +940,7 @@ To add a third stamp later, run the same two commands with a new id. That is the
 - Their drops must not slow down because of UK drops.
 - MelaPass must be able to show where the data lives.
 
-Pournima tried the simple answer first. "We could add replicas in UK South and tag EU bookings." Sudhir went through this table with her:
+Neha tried the simple answer first. "We could add replicas in UK South and tag EU bookings." Arjun went through this table with her:
 
 | Need | More replicas in UK South | A West Europe stamp |
 |---|---|---|
@@ -950,13 +950,13 @@ Pournima tried the simple answer first. "We could add replicas in UK South and t
 | Cost | Lower | Higher: a second fixed base cost |
 | Effort | Low | Medium, if the platform is already in a template |
 
-**The choice.** Ujwala was worried about cost. "So we pay for two of everything?" Sudhir was honest with her: yes, for the fixed parts. The West Europe stamp starts with smaller sizes and scale-to-zero for workers and functions, and grows with EU sales.
+**The choice.** Sunita was worried about cost. "So we pay for two of everything?" Arjun was honest with her: yes, for the fixed parts. The West Europe stamp starts with smaller sizes and scale-to-zero for workers and functions, and grows with EU sales.
 
-The promoter's contract pays for the extra base cost. Ujwala agreed on one condition: a monthly cost line per stamp. A resource group per stamp makes that easy.
+The promoter's contract pays for the extra base cost. Sunita agreed on one condition: a monthly cost line per stamp. A resource group per stamp makes that easy.
 
-MelaPass had deployed from Bicep since the split in [Chapter 2](#arch-microservices). So most of the work was finding the places where "UK South" was hard-coded. Ganesh found eleven: two connection strings, a storage URL in the claim-check code, a region name in a scale rule, and some dashboards.
+MelaPass had deployed from Bicep since the split in [Chapter 2](#arch-microservices). So most of the work was finding the places where "UK South" was hard-coded. Amit found eleven: two connection strings, a storage URL in the claim-check code, a region name in a scale rule, and some dashboards.
 
-Rajendra built dashboards and alerts for each stamp. Rupali's app needed one change. The event directory now returns the stamp path with each event, so the app calls `/eu/...` for EU events.
+Suresh built dashboards and alerts for each stamp. Pooja's app needed one change. The event directory now returns the stamp path with each event, so the app calls `/eu/...` for EU events.
 
 **The result.**
 
@@ -984,7 +984,7 @@ Payment and HR platforms that sell in several countries often run one stamp per 
 
 > **Boundary check:** stamps split customers. They do not split **one** customer's load. One huge drop still lands on one stamp, so the waiting room still protects it. Stamps also do not help if the limit is global (Front Door configuration, the shared sign-in tenant). And they are not disaster recovery, as the Aha box says.
 
-> **Mini-challenge:** a UK promoter announces a stadium show that may bring three times the crowd of Diwali on the Common. Ganesh suggests: "Put half the seats in the UK South stamp and half in West Europe, and split the fans between them." What goes wrong? What would you do instead?
+> **Mini-challenge:** a UK promoter announces a stadium show that may bring three times the crowd of Diwali on the Common. Amit suggests: "Put half the seats in the UK South stamp and half in West Europe, and split the fans between them." What goes wrong? What would you do instead?
 
 <details><summary>Answer</summary>
 
@@ -1050,7 +1050,7 @@ These are the traps that catch teams when they change or grow a system. Each one
 
 ## Check yourself
 
-**1. Pournima asks: "Why not just rewrite all the monolith pages in one go? It's only four route groups." What do you tell her?**
+**1. Neha asks: "Why not just rewrite all the monolith pages in one go? It's only four route groups." What do you tell her?**
 
 <details><summary>Answer</summary>
 
@@ -1059,7 +1059,7 @@ A one-go rewrite means months with no releases for those features, and one risky
 Every move gives value, and you can stop at any point with a working system. Four route groups took MelaPass 11 weeks, with releases all the way.
 </details>
 
-**2. The monolith's traffic has been zero for three days. Ujwala wants to delete it today. What do you check first?**
+**2. The monolith's traffic has been zero for three days. Sunita wants to delete it today. What do you check first?**
 
 <details><summary>Answer</summary>
 
@@ -1068,7 +1068,7 @@ Check if anything reaches it **directly**, not through the façade. Look at the 
 Watch for a quiet period long enough to catch rare jobs (MelaPass used 30 days, to cover month-end). Stop it first, delete it later. This is how MelaPass found the old gate scanners before they broke on a show night.
 </details>
 
-**3. Rajendra measured that booking can safely take 600 fans a minute. Each `waiting-room-worker` replica admits up to 100 fans a minute. What should the KEDA settings be, and why does the maximum matter more than the scale trigger?**
+**3. Suresh measured that booking can safely take 600 fans a minute. Each `waiting-room-worker` replica admits up to 100 fans a minute. What should the KEDA settings be, and why does the maximum matter more than the scale trigger?**
 
 <details><summary>Answer</summary>
 
@@ -1095,7 +1095,7 @@ Two things. First, the UK South stamp does not have the EU events' data. The sta
 Second, even if it could, EU fans' booking and personal data would then be stored in the UK. That breaks the residency promise in the promoter's contract. Recovery for the EU stamp must happen inside the EU: zone redundancy in West Europe, and a recovery plan that stays in an EU region.
 </details>
 
-**6. Rajendra raises the safe booking rate from 600 to 900 fans a minute after a database upgrade. Each `waiting-room-worker` still admits 100 a minute. What changes, and how long does a fan at place 18,000 now wait when "now serving" is 0?**
+**6. Suresh raises the safe booking rate from 600 to 900 fans a minute after a database upgrade. Each `waiting-room-worker` still admits 100 a minute. What changes, and how long does a fan at place 18,000 now wait when "now serving" is 0?**
 
 <details><summary>Answer</summary>
 

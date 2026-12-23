@@ -77,17 +77,17 @@ In Chitra Utsav (the last chapter), the team added leases, fencing epochs and a 
 - On the last night, one graph showed a warning sign. Partition key range 3 was at 100%, while the whole container (table) was at 14%. The video "Kaveri" had 7.4 GB under one key.
 - The ticket said "Utsav spike, probably transient" (probably short-lived). It was.
 
-Then Gokul introduced Damini Kapoor, Head of Live Events and Partnerships. She promised that Chitra would go live, "and we go to ten million users first." Eleven months later, they have fourteen million.
+Then Rajesh introduced Divya, Head of Live Events and Partnerships. She promised that Chitra would go live, "and we go to ten million users first." Eleven months later, they have fourteen million.
 
 ## 1 · The scene and the scale numbers
 
-Murali is at a wedding when this starts. Note the size Chitra has reached.
+Suresh is at a wedding when this starts. Note the size Chitra has reached.
 
 **Saturday, 21:38. Year 3, September. A wedding hall in Jayanagar, Bengaluru.**
 
-Murali Gowda is at a wedding. He has a plate of bisi bele bath in one hand and his phone in the other. His cousin is welcoming guests. Murali is watching Grafana (a tool that shows graphs).
+Suresh is at a wedding. He has a plate of bisi bele bath in one hand and his phone in the other. His cousin is welcoming guests. Suresh is watching Grafana (a tool that shows graphs).
 
-In the HSR Layout office, only three people work this Saturday. They have a box of Mysore pak. Pavitra Joshi is looking after comments. Sharada Pillai is at home with her laptop open, because Damini's first big deal starts tonight.
+In the HSR Layout office, only three people work this Saturday. They have a box of Mysore pak. Neha is looking after comments. Meera is at home with her laptop open, because Divya's first big deal starts tonight.
 
 The deal: the Rashtriya Kabaddi League now posts its official highlights on Chitra. Tonight is the semi-final.
 
@@ -96,9 +96,9 @@ The deal: the Rashtriya Kabaddi League now posts its official highlights on Chit
 - At 21:38, the league uploads clip `9031144`, "The 7-point super raid".
 - It sends the link to 40 million followers.
 
-At the league's fan event, a big screen shows the clip's live comment count to a hall of sponsors. Damini planned this to show off the product.
+At the league's fan event, a big screen shows the clip's live comment count to a hall of sponsors. Divya planned this to show off the product.
 
-Pavitra keeps a notebook of questions called "Why, though?". Page 132 says: *"Why does the Cosmos dashboard only show the container total?"* Nobody has answered yet.
+Neha keeps a notebook of questions called "Why, though?". Page 132 says: *"Why does the Cosmos dashboard only show the container total?"* Nobody has answered yet.
 
 | Metric | Value |
 |---|---|
@@ -118,7 +118,7 @@ Pavitra keeps a notebook of questions called "Why, though?". Page 132 says: *"Wh
 | Team | 140 engineers in 14 teams |
 | Monthly cost (illustrative) | **$1.9M**: CDN $780K + compute $520K + storage $240K + databases $210K + other $150K (all illustrative) |
 
-The business goal is on page one of Damini's plan for the night: *the league judges us by the semi-final.* If highlights work tonight, the league will talk about live rights for next year's final. If not, it will talk to another company.
+The business goal is on page one of Divya's plan for the night: *the league judges us by the semi-final.* If highlights work tonight, the league will talk about live rights for next year's final. If not, it will talk to another company.
 
 ## 2 · The architecture before it breaks
 
@@ -195,7 +195,7 @@ A partition key design has three tests:
 2. Do the common queries read only **one partition**?
 3. Does it spread **write throughput**, so no single value gets too much?
 
-Sharada and the comments team chose `/videoId`. They checked the first two tests carefully. Every comment query is "comments for this video". The largest video, "Kaveri", held 7.4 GB. That is well under the 20 GB limit for one logical partition.
+Meera and the comments team chose `/videoId`. They checked the first two tests carefully. Every comment query is "comments for this video". The largest video, "Kaveri", held 7.4 GB. That is well under the 20 GB limit for one logical partition.
 
 They skipped the third test. The average video got three comments an hour. The 3.8% of 429 errors in the festival looked like a small, short problem.
 
@@ -214,21 +214,21 @@ Nothing stopped this. The dashboard showed the container total as a one-hour ave
 | 21:38:00 | The league posts `9031144` to 40M followers. |
 | 21:41:00 | 180,000 viewers on the clip. Comments at 900/s. Physical partition 3 at 61% of its RU. |
 | 21:44:20 | Partition key range 3 reaches 100% RU use. It stays there for the next 40 minutes. |
-| 21:47:00 | Alert: `comments 429 rate > 5% for 5m`. 429s are at 31%. PagerDuty (the alert tool) calls Murali. |
+| 21:47:00 | Alert: `comments 429 rate > 5% for 5m`. 429s are at 31%. PagerDuty (the alert tool) calls Suresh. |
 | 21:49:30 | `comments-svc` p99 rises from 45 ms to 1.9 s. |
 | 21:52:00 | 640,000 viewers on the clip. 2,400 comment posts/s are tried on it. **74% get 429**. The SDK makes 2.1 tries per request on average. |
-| 21:55:00 | Other videos are hit too: their creators cannot post comments. Vasanth Hegde, 2.4M subscribers, posts: "Taste first, talk later, but I can't even talk!" |
+| 21:55:00 | Other videos are hit too: their creators cannot post comments. Varun, 2.4M subscribers, posts: "Taste first, talk later, but I can't even talk!" |
 | 21:56:30 | The big screen at the league event shows the comment count stuck at 41,280. |
-| 21:58:00 | Murali opens the chat channel `#inc-comments-429` from the wedding hall. His laptop is next to the payasam counter. |
-| 22:03:00 | **The CEO steps in.** Gokul: "Comments are the community. The commissioner is watching the number live on stage. Fix the number." |
-| 22:05:00 | Sharada raises the `comments` container from 60,000 to 200,000 RU/s. |
+| 21:58:00 | Suresh opens the chat channel `#inc-comments-429` from the wedding hall. His laptop is next to the payasam counter. |
+| 22:03:00 | **The CEO steps in.** Rajesh: "Comments are the community. The commissioner is watching the number live on stage. Fix the number." |
+| 22:05:00 | Meera raises the `comments` container from 60,000 to 200,000 RU/s. |
 | 22:11:00 | No change on the hot key. 429s are still 73%. The database cost rate is up 3.3× (illustrative). |
 | 22:14:00 | The cause is proved with an on/off test (Step 4). |
 | 22:16:00 | Phase A starts: slow mode on `9031144` (limit how often a user can post). |
 | 22:18:00 | Comment pages are cached for 2 s, with request coalescing. |
 | 22:20:00 | Comment likes move to the counter system from chapter 3. |
 | 22:24:00 | SDK retries on 429 are cut to one, with jitter (a random delay). 429s on the hot clip: 2.1%. Other videos: 0%. |
-| 22:31:00 | The first comment in 40 minutes appears on Vasanth's recipe video. It says "first". |
+| 22:31:00 | The first comment in 40 minutes appears on Varun's recipe video. It says "first". |
 | 22:50:00 | All green. The container is set back to 60,000 RU/s. |
 
 **Customer impact:**
@@ -248,41 +248,41 @@ Nothing stopped this. The dashboard showed the container total as a one-hour ave
   value:    31.4% (21:47)  →  73.9% (21:52)
   service:  comments-svc / cosmos:comments
   runbook:  https://runbooks.chitra.internal/comments/429   (last edited: never)
-  assigned: murali.gowda (on call)
+  assigned: suresh (on call)
 
-murali.gowda      21:58  I am the incident lead. I'm at a wedding, so please type
-                         in full sentences. Pavitra, what does the Cosmos
+suresh            21:58  I am the incident lead. I'm at a wedding, so please type
+                         in full sentences. Neha, what does the Cosmos
                          dashboard say?
-pavitra.joshi     21:59  RU use for the container: 14%. That's the 1-hour tile.
+neha              21:59  RU use for the container: 14%. That's the 1-hour tile.
                          429 rate is 74%. Both numbers can't be true.
-murali.gowda      21:59  They can. An average hides one busy spot. Is there a view
+suresh            21:59  They can. An average hides one busy spot. Is there a view
                          per partition?
-gokul.sharma      22:03  Comments are the community. The commissioner is watching the
+rajesh            22:03  Comments are the community. The commissioner is watching the
                          number live on stage. Fix the number.
-gokul.sharma      22:03  Also Amma (my mother) typed "super raid!!" four times and nothing
+rajesh            22:03  Also Amma (my mother) typed "super raid!!" four times and nothing
                          happened. Is it buffering? Then it's broken.
-murali.gowda      22:03  Note: Amma's four retries are part of our load.
-sharada.pillai    22:05  I'm raising comments to 200k RU/s. More capacity can't hurt.
-raghunath.s       22:06  It can hurt the bill. After you do it, let's watch range 3.
-pavitra.joshi     22:07  Portal: Normalized RU Consumption by PartitionKeyRangeId.
+suresh            22:03  Note: Amma's four retries are part of our load.
+meera             22:05  I'm raising comments to 200k RU/s. More capacity can't hurt.
+arjun             22:06  It can hurt the bill. After you do it, let's watch range 3.
+neha              22:07  Portal: Normalized RU Consumption by PartitionKeyRangeId.
                          Range 3 = 100% since 21:44. Ranges 0,1,2,4,5 = 9-12%.
-damini.kapoor     22:08  The plan says the commissioner speaks again at 22:30.
+divya             22:08  The plan says the commissioner speaks again at 22:30.
                          By then I need a working counter, or a sentence to say.
-murali.gowda      22:11  Six minutes after the increase: range 3 still 100%,
+suresh            22:11  Six minutes after the increase: range 3 still 100%,
                          429s 73%. The extra capacity went everywhere except
                          where we need it.
-raghunath.s       22:12  Because one partition key lives on one partition. Money
+arjun             22:12  Because one partition key lives on one partition. Money
                          can't get you past a per-key limit. It is like one TV
                          transmitter carrying every channel.
-pavitra.joshi     22:13  Logs by partition key: 9031144 alone is asking for
+neha              22:13  Logs by partition key: 9031144 alone is asking for
                          38,900 RU/s. The next biggest key: 2,140.
-murali.gowda      22:14  Time to prove it. Turn writes off for 9031144 for 30 seconds.
-murali.gowda      22:15  429s on other videos: 0%. Writes on again: 31% in 4 seconds.
+suresh            22:14  Time to prove it. Turn writes off for 9031144 for 30 seconds.
+suresh            22:15  429s on other videos: 0%. Writes on again: 31% in 4 seconds.
                          Proved. One clip is using up partition 3, and everyone on
                          that partition suffers.
-sharada.pillai    22:16  Slow mode on 9031144, 1 comment per user per 30s. Cache the
+meera             22:16  Slow mode on 9031144, 1 comment per user per 30s. Cache the
                          comments page. Move likes to the counter path. Then retries.
-murali.gowda      22:16  Do it. Lower the RU again when we're green, or the finance
+suresh            22:16  Do it. Lower the RU again when we're green, or the finance
                          team will open their own incident on Monday.
 ```
 
@@ -292,7 +292,7 @@ The team looks past the average numbers and tests one theory at a time.
 
 ### Step 1 · Container metrics against partition metrics
 
-Murali's rule is "graphs first, opinions later". The first graph was the one everyone was already looking at. It was misleading because it showed an average.
+Suresh's rule is "graphs first, opinions later". The first graph was the one everyone was already looking at. It was misleading because it showed an average.
 
 ```plaintext
 Azure Cosmos DB · account chitra-prod · container comments · 21:58
@@ -320,11 +320,11 @@ range     21:40   21:44   21:48   21:52   21:56   22:00
 5          10%     10%     10%     11%     10%     10%
 ```
 
-Range 3 has been at 100% for 14 minutes. The other five are at 9–12%. So five-sixths of the capacity is unused, while one sixth is overloaded. At 22:05, Sharada did the obvious thing and raised the container to 200,000 RU/s.
+Range 3 has been at 100% for 14 minutes. The other five are at 9–12%. So five-sixths of the capacity is unused, while one sixth is overloaded. At 22:05, Meera did the obvious thing and raised the container to 200,000 RU/s.
 
-> **Wait, why this?** *"Why not just buy more RU/s? We're a 14-million-user company. Throughput is a slider."* — Pavitra, at 22:05
+> **Wait, why this?** *"Why not just buy more RU/s? We're a 14-million-user company. Throughput is a slider."* — Neha, at 22:05
 >
-> **Reasoning and trade-offs** (Raghunath):
+> **Reasoning and trade-offs** (Arjun):
 > - **Where the RU/s go.** The bought capacity is shared equally between physical partitions. Raising it gives each partition more (up to 10,000 RU/s) or adds partitions. Either way, one key value lives in one physical partition. So one key's limit stays at about 10,000 RU/s. The clip wanted 40,200.
 > - **Latency.** (delay) More capacity does nothing for the hot key's 429s. Its writers still wait for `retry-after`, then fail.
 > - **Cost.** More RU/s costs more money, in a straight line. Going from 60,000 to 200,000 RU/s makes that container cost 3.3 times more (illustrative). The hot key gets nothing. If you forget to lower it again, a 40-minute incident becomes a month of extra cost.
@@ -344,7 +344,7 @@ partitionKey    rangeId   RU/s attempted   requests/s   429 share
 (other keys on range 3: about 41,000 distinct values with traffic in the window)
 ```
 
-The second row is Vasanth's Onam Sadya video from Chapter 2. It is still popular and lives on range 3. So it suffers too, like 41,000 others. Even reading one single comment on `9031144` returns 429. The partition has no capacity left, so even the cheapest operation must wait.
+The second row is Varun's Onam Sadya video from Chapter 2. It is still popular and lives on range 3. So it suffers too, like 41,000 others. Even reading one single comment on `9031144` returns 429. The partition has no capacity left, so even the cheapest operation must wait.
 
 ### Step 4 · Proof by toggle
 
@@ -395,7 +395,7 @@ It was slower, but still within the limit. Going back changed nothing, and the r
 
 ### Red herring: Kafka consumer lag on view-events
 
-Murali's lag graph was red too:
+Suresh's lag graph was red too:
 
 ```plaintext
 $ kafka-consumer-groups --bootstrap-server kafka:9092 \
@@ -448,7 +448,7 @@ The commissioner was going back on stage at 22:30. Phase A means: get other vide
 | 22:18 | Comment pages cached for 2 s in Redis, with request coalescing | New comments can appear up to 2 s late. People see their own comment only because the app adds it on the screen itself. |
 | 22:20 | Comment likes moved to the counter system from chapter 3, saved every 5 s | Like counts are up to 5 s late. For a week the number lives in two places. |
 | 22:24 | SDK retries on 429 cut to one, with full jitter and a 1 s maximum wait | Users see more failures, but far fewer slots are stuck waiting. |
-| 22:30 | Damini gives the commissioner one sentence: "Slow mode is on so every fan gets a turn." The hall claps. | A product decision made in an incident chat. In Phase B it becomes a real feature with an owner. |
+| 22:30 | Divya gives the commissioner one sentence: "Slow mode is on so every fan gets a turn." The hall claps. | A product decision made in an incident chat. In Phase B it becomes a real feature with an owner. |
 | 22:50 | Container capacity set back to 60,000 RU/s | None. But remember to check the partition layout after any scale-up (see the edge cases). |
 
 The quick fix needed very little code. That is the point of Phase A:
@@ -478,7 +478,7 @@ The partition's need fell from 40,200 RU/s to about 4,900. 429s on the hot clip 
 
 ### Phase B · The permanent fix
 
-This took ten weeks. Sharada wrote one title on the whiteboard: "Partition for the hottest key".
+This took ten weeks. Meera wrote one title on the whiteboard: "Partition for the hottest key".
 
 **Design goals:**
 
@@ -551,11 +551,11 @@ GROUP BY video_id, hour_bucket, window_start, window_end
 HAVING COUNT(*) > 300 * 60;          -- more than 300 writes a second for the whole minute
 ```
 
-The mark is for one hour, not for the whole video. Pavitra found the reason in review. If a video becomes quiet in the middle of an hour, the comments already in shards 1 to 15 must still be found. The reader asks "was this hour hot?" and gets an exact answer.
+The mark is for one hour, not for the whole video. Neha found the reason in review. If a video becomes quiet in the middle of an hour, the comments already in shards 1 to 15 must still be found. The reader asks "was this hour hot?" and gets an exact answer.
 
-> **Wait, why this?** *"Why shard only hot videos? Sixteen shards for everyone would be simpler: one code path, no detector, no flags."* — Raghunath, in design review
+> **Wait, why this?** *"Why shard only hot videos? Sixteen shards for everyone would be simpler: one code path, no detector, no flags."* — Arjun, in design review
 >
-> **Reasoning and trade-offs** (Sharada):
+> **Reasoning and trade-offs** (Meera):
 > - **Read cost.** If every video is split, every "latest comments" read becomes 16 queries, for every video, forever. 99.9% of videos get only a few comments an hour. For them this costs 16 times the queries and gives nothing.
 > - **Latency.** A query to 16 places is as slow as the slowest one. For a quiet video you wait for 15 empty partitions to say "nothing here".
 > - **Consistency.** With shards everywhere, every read must merge and sort. With adaptive shards, the normal case is already in order.
@@ -641,7 +641,7 @@ Kafka keeps events with the same key in one partition, and they are read in the 
 | Re-rank and assemble | Mix rules (no more than 3 per creator), filters, builds the JSON | 20 ms |
 | **Total** | | **150 ms** |
 
-**8. The live-chat foundation.** Damini's promise needs chat.
+**8. The live-chat foundation.** Divya's promise needs chat.
 
 - `chat-gw` is a Java service built on Netty (a network library). It holds WebSockets (always-open connections) on `chat.chitra.app`.
 - Messages travel over `chat-bus`. This is a Redis Cluster using sharded Pub/Sub (`SPUBLISH`, `SSUBSCRIBE`), which keeps each channel's traffic inside one shard.
@@ -719,7 +719,7 @@ These questions cover hour buckets, Kafka and recommendations.
 
 ### Q1. Why an hour bucket, and not a minute or a day?
 
-*Asked by Murali, who has to explain the dashboard to whoever is on call next.*
+*Asked by Suresh, who has to explain the dashboard to whoever is on call next.*
 
 **Reasoning and trade-offs:** The time bucket limits how big each logical partition gets. It also means "latest comments" reads a small, known set of partitions.
 
@@ -737,7 +737,7 @@ The cost: scrolling far back on a quiet video goes hour by hour. So Chitra stops
 
 ### Q2. Why Kafka, and not the queue we already have?
 
-*Asked by Sharada, who signs off on every new system the team has to run at 3 a.m.*
+*Asked by Meera, who signs off on every new system the team has to run at 3 a.m.*
 
 **Reasoning and trade-offs:** `transcode-jobs` (jobs that convert video formats) is a work queue. One message goes to one worker and is deleted when done.
 
@@ -757,7 +757,7 @@ The costs are real:
 
 ### Q3. Why two stages in recommendations? Why not rank everything?
 
-*Asked by Pavitra, in the reco team's design review. Notebook page 133.*
+*Asked by Neha, in the reco team's design review. Notebook page 133.*
 
 **Reasoning and trade-offs:** Chitra has about 5 million public videos. Say one score takes 10 microseconds, which is optimistic. Scoring all of them takes 50 s for each home page. The limit is 150 ms.
 
@@ -774,7 +774,7 @@ There are also two models to version. The store of facts must stay fresh, so you
 
 ### Q4. Why can't comments be instant?
 
-*Asked by Gokul, who still has the commissioner's frozen number on his mind.*
+*Asked by Rajesh, who still has the commissioner's frozen number on his mind.*
 
 **Reasoning and trade-offs:** They are instant for the most important person, the writer. The app shows the comment at once, and the API skips the cache for your own recent comments.
 
@@ -792,12 +792,12 @@ Weeks later the data move is done. A new question is waiting.
 
 **Eleven weeks later. Sunday, 12:30. The HSR Layout office.**
 
-The comments migration finished on Thursday. Page 141 of Pavitra's notebook says: *"Why did we need a 40-minute outage to learn the third test?"* Under it, Raghunath wrote: *"Ask me about the cyclone."*
+The comments migration finished on Thursday. Page 141 of Neha's notebook says: *"Why did we need a 40-minute outage to learn the third test?"* Under it, Arjun wrote: *"Ask me about the cyclone."*
 
-Vasanth is live from his mother's kitchen in Udupi, cooking sambar for 41,200 people. It is Chitra's biggest creator live stream so far, on the new `chat-gw`. Murali is on call. He opens the gateway graphs:
+Varun is live from his mother's kitchen in Udupi, cooking sambar for 41,200 people. It is Chitra's biggest creator live stream so far, on the new `chat-gw`. Suresh is on call. He opens the gateway graphs:
 
 ```plaintext
-chat-gw · Vasanth's live "Udupi Sambar" stream · Sunday 12:30
+chat-gw · Varun's live "Udupi Sambar" stream · Sunday 12:30
   sockets          41,200      msgs in  310/s   fan-out out  12.8M/s
   GC (G1)          p99 pause 210 ms   heap 31 GB / 48 GB
   reconnects/min   1,900  (deploy at 12:20)
@@ -809,13 +809,13 @@ chat-gw · Vasanth's live "Udupi Sambar" stream · Sunday 12:30
 
 Nothing is red. He still opens a ticket: *"chat-gw: GC pauses and reconnect rate, investigate before anything bigger."*
 
-On Monday morning there is a meeting for everyone. Damini walks to the front with her printed plan, as she always does.
+On Monday morning there is a meeting for everyone. Divya walks to the front with her printed plan, as she always does.
 
 "We have the rights," she says. "The Rashtriya Kabaddi League final. March. Live, every minute, on Chitra." She waits for the cheering to stop. "The league expects twenty-five million concurrent viewers." (people watching at the same time)
 
-Silence. Gokul is very happy. Sharada is doing sums on the back of her hand. Pavitra writes *"25,000,000"* on a new page and draws a box around it.
+Silence. Rajesh is very happy. Meera is doing sums on the back of her hand. Neha writes *"25,000,000"* on a new page and draws a box around it.
 
-Raghunath says it quietly, but everyone hears it:
+Arjun says it quietly, but everyone hears it:
 
 "In broadcast, there is no retry."
 
@@ -997,7 +997,7 @@ The cache cuts requests 60 times. Splitting into shards multiplies each by 16. A
 
 </details>
 
-> **Mini-challenge:** Sharada's container has 60,000 RU/s over 6 physical partitions. One video's comments need 15,000 RU/s. She wants to raise the container to 120,000 RU/s. What is the most that one partition key can use before and after the raise, and what share of the video's need is served in each case?
+> **Mini-challenge:** Meera's container has 60,000 RU/s over 6 physical partitions. One video's comments need 15,000 RU/s. She wants to raise the container to 120,000 RU/s. What is the most that one partition key can use before and after the raise, and what share of the video's need is served in each case?
 
 <details><summary>Answer</summary>
 

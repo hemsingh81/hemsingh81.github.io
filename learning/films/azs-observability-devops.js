@@ -28,6 +28,6 @@ C Wait, and search on the day = Then you guess again, while customers wait. B is
 @lesson 🧵 | One ID follows each request. | Collect before the trouble comes. | First the thread, then the beads
 r: One ID must follow each request.
 j: And I set it up before the trouble comes.
-p: Not more beads, Jyotsna. A thread! {hop thing}
+p: Not more beads, Neha. A thread! {hop thing}
 - That's the idea in two minutes. The details are on the page.
 `);

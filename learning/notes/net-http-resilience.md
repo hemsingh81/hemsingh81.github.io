@@ -79,17 +79,17 @@ ParcelPath's rule after this chapter: **every outgoing dependency has a written 
 
 This story shows a slow carrier causing trouble in the booking service. It counts how one tap became many calls.
 
-At 19:20 on the first evening of peak week, Devika's laptop made a sound. It was an email from a retailer's operations desk. The subject was in capital letters: TWO DRIVERS BOOKED FOR ONE PARCEL.
+At 19:20 on the first evening of peak week, Divya's laptop made a sound. It was an email from a retailer's operations desk. The subject was in capital letters: TWO DRIVERS BOOKED FOR ONE PARCEL.
 
-Three desks away, Tushar was looking at a box on App Service's diagnostics page that he had never seen red before. Carrier A had been slow for forty minutes. Nobody at ParcelPath had changed any code that week.
+Three desks away, Manoj was looking at a box on App Service's diagnostics page that he had never seen red before. Carrier A had been slow for forty minutes. Nobody at ParcelPath had changed any code that week.
 
 To see how a slow partner led to double bookings and dead sockets, start with what was running.
 
 ### What ParcelPath was running
 
-On Thursday 4 December, two lines on Shirish's list were about outgoing HTTP: "retries without a budget" and "`new HttpClient()` in two services". The tracking path was fixed before the change freeze (no changes allowed) for peak began on Monday 8 December.
+On Thursday 4 December, two lines on Vikram's list were about outgoing HTTP: "retries without a budget" and "`new HttpClient()` in two services". The tracking path was fixed before the change freeze (no changes allowed) for peak began on Monday 8 December.
 
-Sumedha's team changed `tracking-api`'s call for the carrier ETA (estimated arrival time). It got an 800 ms timeout per attempt, a 250 ms deadline of its own and a cached ETA as a fallback. This was part of the [Ch 2](#net-async-memory) clean-up.
+Kavita's team changed `tracking-api`'s call for the carrier ETA (estimated arrival time). It got an 800 ms timeout per attempt, a 250 ms deadline of its own and a cached ETA as a fallback. This was part of the [Ch 2](#net-async-memory) clean-up.
 
 The booking path was not finished before the freeze. It was on the January list.
 
@@ -145,7 +145,7 @@ timeline
     19.05 : booking-api throws SocketException, SNAT detector red
     19.20 : A retailer reports two slots booked for one parcel
   section Recovery
-    19.31 : Tushar scales booking-api from 4 to 10 instances
+    19.31 : Manoj scales booking-api from 4 to 10 instances
     19.48 : Emergency change turns off booking-api retries
     20.10 : Carrier A recovers, load falls back to normal
 ```
@@ -160,11 +160,11 @@ At 18:49, Carrier A protected itself. It started returning **429 Too Many Reques
 
 But `booking-api`'s handwritten loop had no idea a carrier was involved. It saw a slow gateway and did not give up (its client waited 100 seconds). Each time an error response did come back, it tried again 200 ms later. The mobile app showed a spinner and retried too.
 
-The tracking page stayed up. `tracking-api`'s p99 stayed under 300 ms all evening. The week-one fix showed the cached ETA with "updated 6 minutes ago" and did not wait. It was the first sign that the week-one work had paid off. **Devika Menon** got only two retailer questions about old delivery windows.
+The tracking page stayed up. `tracking-api`'s p99 stayed under 300 ms all evening. The week-one fix showed the cached ETA with "updated 6 minutes ago" and did not wait. It was the first sign that the week-one work had paid off. **Divya** got only two retailer questions about old delivery windows.
 
 ### 19:05: the booking service runs out of ports
 
-At 19:05, `booking-api` started throwing `SocketException` on calls to the gateway. Calls failed after a few seconds, even when the gateway would have answered. **Tushar Jadhav** opened App Service's *Diagnose and solve problems* page. The SNAT port exhaustion check was red on every instance.
+At 19:05, `booking-api` started throwing `SocketException` on calls to the gateway. Calls failed after a few seconds, even when the gateway would have answered. **Manoj** opened App Service's *Diagnose and solve problems* page. The SNAT port exhaustion check was red on every instance.
 
 Here is what happened, in simple steps:
 
@@ -176,21 +176,21 @@ Here is what happened, in simple steps:
 
 Inside `carrier-gateway`, the older Carrier A booking path did the same on a smaller scale. By 19:10, its replicas had thousands of sockets in `TIME_WAIT`.
 
-The worse problem appeared at 19:20. Devika passed on an email from a retailer: two delivery slots booked for one parcel, and a driver due twice. Some bookings had succeeded at Carrier A after `booking-api` had already stopped waiting.
+The worse problem appeared at 19:20. Divya passed on an email from a retailer: two delivery slots booked for one parcel, and a driver due twice. Some bookings had succeeded at Carrier A after `booking-api` had already stopped waiting.
 
 The retry loop sent the `POST` again. So did the gateway's standard handler, which retries every method by default. By the end of the evening there were **41 duplicate slot bookings** (illustrative).
 
-Devika spent Wednesday morning cancelling them with Carrier A's account team.
+Divya spent Wednesday morning cancelling them with Carrier A's account team.
 
 The fixes that night were rough:
 
-- **19:31:** Tushar scaled `booking-api` from 4 to 10 instances. More instances meant more SNAT ports.
-- **19:48:** **Sumedha Bhosle**, who was running the incident, pushed a settings change through the approved `booking-api-prod` environment with an emergency approval. ([Ch 9](#net-azure-devops) explains why that route existed at all.) It set `booking-api`'s retry count to zero.
+- **19:31:** Manoj scaled `booking-api` from 4 to 10 instances. More instances meant more SNAT ports.
+- **19:48:** **Kavita**, who was running the incident, pushed a settings change through the approved `booking-api-prod` environment with an emergency approval. ([Ch 9](#net-azure-devops) explains why that route existed at all.) It set `booking-api`'s retry count to zero.
 - **20:10:** Carrier A recovered by itself. Its account manager later said that ParcelPath had been one of its top three callers by number of retries that evening.
 
 ### Counting the calls
 
-On Wednesday morning, **Prachi Naik**, who had worked with Sumedha all week, did the maths on a whiteboard. She had also found the second `new HttpClient()` in the gateway, by searching every repository for that text.
+On Wednesday morning, **Neha**, who had worked with Kavita all week, did the maths on a whiteboard. She had also found the second `new HttpClient()` in the gateway, by searching every repository for that text.
 
 ```text
 Worst case calls to Carrier A for ONE booking tap
@@ -202,7 +202,7 @@ carrier-gateway     standard handler=   4
 4 x 4 x 4                           =  64 calls
 ```
 
-**Shirish Kamble** looked at it for a while and said, "So the carrier was slow, and we answered by calling it 64 times." Nobody had chosen 64. Each layer had made a sensible choice of its own, and nobody owned the multiplied total. For a `POST`, each of those calls could create a booking.
+**Vikram** looked at it for a while and said, "So the carrier was slow, and we answered by calling it 64 times." Nobody had chosen 64. Each layer had made a sensible choice of its own, and nobody owned the multiplied total. For a `POST`, each of those calls could create a booking.
 
 ```mermaid
 flowchart TB
@@ -216,7 +216,7 @@ flowchart TB
 
 ### What the review found
 
-The Wednesday review was blameless (it looked for system causes, not guilty people), as ParcelPath's reviews always are. **Yatin Shirodkar** asked the key question: "Which of these would a test have caught?" The answer was none, because no test had ever made a carrier slow.
+The Wednesday review was blameless (it looked for system causes, not guilty people), as ParcelPath's reviews always are. **Deepak** asked the key question: "Which of these would a test have caught?" The answer was none, because no test had ever made a carrier slow.
 
 1. **Retries at three layers,** with no owner of the total and no retry budget (a limit on extra calls).
 2. **One retry layer knew nothing about `Retry-After`.** The gateway obeyed the carrier's polite "come back in 20 seconds". The loop above it did not.
@@ -228,11 +228,11 @@ The Wednesday review was blameless (it looked for system causes, not guilty peop
 
 What worked taught just as much. The tracking path had a short deadline, no retries and a cached fallback. It kept its 300 ms p99 all evening.
 
-**Harshad Vyas** added one security point. The January plan to cache the output of the public tracking endpoint would also cache responses that differ by retailer API key. He asked to review the cache key design.
+**Sanjay** added one security point. The January plan to cache the output of the public tracking endpoint would also cache responses that differ by retailer API key. He asked to review the cache key design.
 
 ### The target you agreed
 
-It was peak week and the freeze was on. So every change had to be small and go through the approved route. You agreed this with Shirish:
+It was peak week and the freeze was on. So every change had to be small and go through the approved route. You agreed this with Vikram:
 
 - **Now (Wednesday and Thursday, emergency changes with approval):**
   - one retry layer per call chain, in `carrier-gateway`, closest to the carrier;
@@ -243,7 +243,7 @@ It was peak week and the freeze was on. So every change had to be small and go t
 - **January:**
   - a written **client contract** for every outgoing dependency: lifetime, timeouts, retry owner, cache policy and what users see when it is down;
   - the move to **Azure Managed Redis**;
-  - output caching for the public tracking endpoint, after Harshad's review;
+  - output caching for the public tracking endpoint, after Sanjay's review;
   - a test that injects faults (makes a carrier slow and rate-limited), as a gate in the pipeline.
 
 ## How it works under the hood
@@ -482,7 +482,7 @@ Things that surprise teams:
 
 > **Boundary check:** the defaults are a starting point for an unknown dependency, not a design. A 10-second attempt timeout was 25 times Carrier A's normal p99. Defaults you did not choose are still choices. In ParcelPath's case they multiplied into 64.
 
-> **Mini-challenge:** Prachi adds a client for a slow carrier endpoint that creates customs PDFs. She sets only `o.AttemptTimeout.Timeout = TimeSpan.FromSeconds(20)` and leaves everything else at the defaults. What happens when the service starts, and what is the smallest fix?
+> **Mini-challenge:** Neha adds a client for a slow carrier endpoint that creates customs PDFs. She sets only `o.AttemptTimeout.Timeout = TimeSpan.FromSeconds(20)` and leaves everything else at the defaults. What happens when the service starts, and what is the smallest fix?
 >
 > <details><summary>Answer</summary>
 >
@@ -783,7 +783,7 @@ HybridCache caches **data** inside your code. **Output caching** caches whole **
 - **Middleware order.** `UseOutputCache` must come after `UseCors`, after `UseRouting` in controller apps, and after `UseAuthentication` and `UseAuthorization`. If not, it can serve one user's cached content to another.
 - **Shared storage.** For a cache shared by replicas, use `AddStackExchangeRedisOutputCache` from `Microsoft.AspNetCore.OutputCaching.StackExchangeRedis`. Learn advises against `IDistributedCache` for output caching, because it lacks the atomic (all-in-one-step) operations that tagging needs.
 
-ParcelPath's public endpoint, `GET /v1/track/{trackingNumber}`, serves retailer tracking widgets. Harshad's review found two traps:
+ParcelPath's public endpoint, `GET /v1/track/{trackingNumber}`, serves retailer tracking widgets. Sanjay's review found two traps:
 
 1. **The API key makes the request "authenticated".** Retailer widgets send an API key, and ParcelPath's authentication handler turns it into a signed-in identity. So the default policy cached **nothing**, and the team almost shipped believing it worked. Load tests showed a 0% hit rate.
 2. **Responses differ by retailer.** The branding and which events are shown depend on the retailer's plan. A policy that just allowed authenticated caching would have served retailer X's view to retailer Y.
@@ -795,7 +795,7 @@ The fix was a named policy that:
 - expires after 15 seconds;
 - tags entries by tracking number, so a carrier webhook can remove a parcel's cached pages the moment its status changes.
 
-Harshad approved it on one condition: a test that proves two retailers never get each other's cached response.
+Sanjay approved it on one condition: a test that proves two retailers never get each other's cached response.
 
 > **Boundary check:** an output cache hit skips your handler completely, including any logging, auditing or counting per request inside it. If a retailer pays per lookup, count requests in middleware that runs before the cache, not in the handler.
 
@@ -862,7 +862,7 @@ This section helps you pick a tool, and warns you when not to use it.
 - **By default, output caching skips authenticated requests,** and `IDistributedCache` is not a supported store for it.
 - **Retry budgets in `Microsoft.Extensions.Http.Resilience` are experimental** (`EXTEXP0001`) and off by default; check the current docs.
 
-> **Mini-challenge:** Devika wants drivers' "parcel delivered" updates to show in the retailer's tracking widget at once. Retailers complain that the widget is behind their own systems. The widget path has a 15-second output cache and HybridCache with a 5-second L1. Which part do you change?
+> **Mini-challenge:** Divya wants drivers' "parcel delivered" updates to show in the retailer's tracking widget at once. Retailers complain that the widget is behind their own systems. The widget path has a 15-second output cache and HybridCache with a 5-second L1. Which part do you change?
 >
 > <details><summary>Answer</summary>
 >
@@ -878,7 +878,7 @@ These help you write down each client's rules, check how retries multiply, and f
 
 ### Template 1: the client contract
 
-Every outgoing dependency at ParcelPath now has one of these contracts. It is saved in the calling service's repository next to the typed client. Tushar's pipeline template fails the build if a typed client has none ([Ch 9 · Azure DevOps multi-stage YAML pipelines](#net-azure-devops) shows the check).
+Every outgoing dependency at ParcelPath now has one of these contracts. It is saved in the calling service's repository next to the typed client. Manoj's pipeline template fails the build if a typed client has none ([Ch 9 · Azure DevOps multi-stage YAML pipelines](#net-azure-devops) shows the check).
 
 ```yaml
 # client-contracts/carrier-a.yaml
@@ -906,7 +906,7 @@ fallback: last known good with age; booking returns pending
 alerts: 429 rate > 1% for 5 min; breaker open; p99 > 2s
 ```
 
-> **Boundary check:** a contract file is a promise, not a mechanism. It is only true while the code matches it. Tushar's check confirms the file exists. Reviewers must still check that the numbers in the registration match the numbers in the file.
+> **Boundary check:** a contract file is a promise, not a mechanism. It is only true while the code matches it. Manoj's check confirms the file exists. Reviewers must still check that the numbers in the registration match the numbers in the file.
 
 **Edge cases and exceptions:**
 
@@ -915,7 +915,7 @@ alerts: 429 rate > 1% for 5 min; breaker open; p99 > 2s
 
 ### Template 2: the retry amplification audit
 
-Do this once for each call chain, and again every time someone adds a layer. Prachi turned it into a short checklist in the pull request template:
+Do this once for each call chain, and again every time someone adds a layer. Neha turned it into a short checklist in the pull request template:
 
 ```text
 Call chain: ______________________________
@@ -1407,11 +1407,11 @@ app.MapPost("/internal/carrier-events", async (
 
 It sets `AllowCacheLookup` and `AllowCacheStorage` for API key identities only. It still refuses responses that set cookies or are not 200.*
 
-The test Harshad asked for runs with the integration tests. It calls the endpoint as retailer X, then as retailer Y with the same tracking number. It checks that the two bodies differ in branding, and that the second response did not come from X's cache entry.
+The test Sanjay asked for runs with the integration tests. It calls the endpoint as retailer X, then as retailer Y with the same tracking number. It checks that the two bodies differ in branding, and that the second response did not come from X's cache entry.
 
 ### 8. Proving it before peak: fault injection in tests
 
-**Yatin Shirodkar** wanted a test to fail if any claim above stopped being true. There are two layers:
+**Deepak** wanted a test to fail if any claim above stopped being true. There are two layers:
 
 1. **Integration tests with a fake carrier.** A `WebApplicationFactory` test host replaces Carrier A's base address with a local stub (fake server). The stub can be made slow, full of 429s or unreliable. The tests check that:
   - one slot read causes at most 2 carrier calls, and one booking at most 1 `POST` per idempotency key;
@@ -1420,12 +1420,12 @@ The test Harshad asked for runs with the integration tests. It calls the endpoin
   - 500 lookups for one key at the same time cause one carrier call per test host.
 
   The test setup is described in [Ch 10 · Testing and quality gates for .NET services](#net-testing).
-2. **A load test with added delay, before the emergency change shipped.** On Wednesday 16 December, Tushar's team ran a load test in staging. It ran at 1.2 times that evening's peak (illustrative). The carrier stub was set to 8 seconds, and then to 100% 429s:
+2. **A load test with added delay, before the emergency change shipped.** On Wednesday 16 December, Manoj's team ran a load test in staging. It ran at 1.2 times that evening's peak (illustrative). The carrier stub was set to 8 seconds, and then to 100% 429s:
   - `carrier-gateway`'s calls in progress stayed under its limiter;
   - `booking-api`'s connection count stayed flat;
   - slot reads answered in under 300 ms on cache hits. During the 429 phase, cold misses took about 4.2 s, served from the cached fallback.
 
-  Only then did Shirish approve the change for production. In January the same test became a gate in the pipeline.
+  Only then did Vikram approve the change for production. In January the same test became a gate in the pipeline.
 
   Chaos tools (causing failures on purpose) and experiment design are covered in [Q956. Zone shutdown chaos misses grey failure](#sa-m20/h-q956-zone-shutdown-chaos-misses-grey-failure) and [Proving it: metrics, Azure Load Testing and Chaos Studio](#dp-resilience/h-proving-it-metrics-azure-load-testing-and-chaos-studio).
 

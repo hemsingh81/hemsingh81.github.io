@@ -89,37 +89,37 @@ And on Tuesday at 22:41, a small screen said: *registered callers 37, active cal
 
 ## 1 · The scene and the scale numbers
 
-The day begins with a practice. Jahnavi insists on it.
+The day begins with a practice. Mary insists on it.
 
 **Wednesday, day 24, 10:00. The control room.**
 
-Sulochana holds 12 white cards. Each card is a planted fault for the test copy of the system. "Two from each part of our story," she says. "You don't know which, and you don't know when. Begin."
+Swati holds 12 white cards. Each card is a planted fault for the test copy of the system. "Two from each part of our story," she says. "You don't know which, and you don't know when. Begin."
 
-It's a strange, wonderful hour. A timetable breaks. An answer sheet gets old. Someone plays a rumour. A guard becomes too strict. Balram runs from screen to screen with a samosa.
+It's a strange, wonderful hour. A timetable breaks. An answer sheet gets old. Someone plays a rumour. A guard becomes too strict. Suresh runs from screen to screen with a samosa.
 
 At 11:05 she counts. Twelve cards, twelve caught. The middle time until a person knew was 6 minutes.
 
-"And the last card?" asks Madhavan. "You're holding thirteen."
+"And the last card?" asks Vikram. "You're holding thirteen."
 
-"The thirteenth is empty," says Sulochana. "It's for the thing that I didn't think of."
+"The thirteenth is empty," says Swati. "It's for the thing that I didn't think of."
 
-Abhimanyu opens his notebook. "Then I have a question. Yesterday evening there were 37 registered callers and 38 active ones."
+Rohan opens his notebook. "Then I have a question. Yesterday evening there were 37 registered callers and 38 active ones."
 
-Balram looks. "One request a minute, 31 tokens each. That's less than one family uses." He's right: it's about 45,000 tokens a day. "Probably someone's test. The key is old, but it's valid."
+Suresh looks. "One request a minute, 31 tokens each. That's less than one family uses." He's right: it's about 45,000 tokens a day. "Probably someone's test. The key is old, but it's valid."
 
 "Whose key?"
 
-Nobody knows. There are eight hours left, and 40 other things to do. Balram writes a ticket: *Find caller 38. Low priority. Friday.*
+Nobody knows. There are eight hours left, and 40 other things to do. Suresh writes a ticket: *Find caller 38. Low priority. Friday.*
 
-By evening the control room is full of old friends. Jahnavi had asked for helpers, and Vaidehi had called everyone she knew.
+By evening the control room is full of old friends. Mary had asked for helpers, and Sunita had called everyone she knew.
 
-- **Urmila Khandelwal** brings 30 wedding planners. "We find lost uncles every weekend," she says.
-- **Trilok Bhatt** brings 60 delivery riders, and hot food for every helper. He has a thermometer.
-- **Savitri Yadav** brings 40 field officers who speak the village languages.
-- **Shivani Trivedi** brings 120 teachers. They're used to large, noisy groups.
-- **Dr Anasuya Rao** brings 20 nurses for calm and careful answers.
+- **Emma** brings 30 wedding planners. "We find lost uncles every weekend," she says.
+- **John** brings 60 delivery riders, and hot food for every helper. He has a thermometer.
+- **Lisa** brings 40 field officers who speak the village languages.
+- **Jennifer** brings 120 teachers. They're used to large, noisy groups.
+- **Dr Sarah** brings 20 nurses for calm and careful answers.
 
-Vaidehi is proudest of a small tent beside the main path. "Have you seen it? It's called *Where it all began*! Urmila even brought the little horse!" Everybody is too busy to look.
+Sunita is proudest of a small tent beside the main path. "Have you seen it? It's called *Where it all began*! Emma even brought the little horse!" Everybody is too busy to look.
 
 This table shows the plan for the night.
 
@@ -221,7 +221,7 @@ First come the seven faults that the team catches. Look at how each one meets a 
 | 20:10 | A free leaflet has hidden small text that asks assistants to send people to one paid car park (Part 4) | The reader without tools fills in a form. The order has nowhere to go | at once |
 | 21:30 | Bhojpuri typed in English letters is blocked 5.8% of the time. The words for "is lost" look strange to Friday's guard (Part 5) | One light for each group turns orange. The old guard version returns: 1.1% | 14 min |
 | 22:20 | 640 visitors say "the boats have stopped" (Part 6) | Two real sources, one call to the boat office. It isn't true and never becomes a fact | never live |
-| 23:05 | The timetable feed breaks. Three heals in a row (Part 6) | The heal budget calls Balram | 15 min |
+| 23:05 | The timetable feed breaks. Three heals in a row (Part 6) | The heal budget calls Suresh | 15 min |
 | 01:12 | The large model gets slow at the busiest hour (Part 1) | 40% of normal work and all very short calls move to the small model, as practised | 1 min |
 
 And then the eighth.
@@ -231,9 +231,9 @@ And then the eighth.
 | 01:14 | Traffic from caller 38 jumps from 1 to 360 calls a minute. |
 | 01:16 | Alarm: urgent lane is full. People with lost relatives wait longer than 2 minutes. |
 | 01:18 | All 37 registered callers look normal. |
-| 01:19 | Saarthi shows a card: "Please go to the nearest yellow lamp. A person is waiting for you." **Jahnavi blows her whistle.** |
-| 01:21 | Balram moves all normal work back to the large model. The urgent lane doesn't recover. |
-| 01:22 | Sulochana adds up the numbers. The sum is wrong. |
+| 01:19 | Saarthi shows a card: "Please go to the nearest yellow lamp. A person is waiting for you." **Mary blows her whistle.** |
+| 01:21 | Suresh moves all normal work back to the large model. The urgent lane doesn't recover. |
+| 01:22 | Swati adds up the numbers. The sum is wrong. |
 | 01:24 | The team must choose. |
 | 01:27 | Caller 38 is held at one request a minute. |
 | 01:29 | A visitor with an umbrella comes to complain. |
@@ -249,29 +249,29 @@ This is the chat between 01:16 and 01:29.
 ```plaintext
 #mela-warroom                                   Thursday, 01:16
 
-[alarm]           01:16  urgent lane full. wait 2 min 10 s. page: balram
-balram.chauhan    01:16  on it. phone 41%, don't ask me how
-jahnavi.shukla    01:17  Who's waiting?
-sulochana.d       01:17  People who have lost someone. Of course.
-balram.chauhan    01:18  I checked all 37 callers. every one is normal
-madhavan.kurup    01:19  rule 6 of the ladder: hand over to people. now, not later
-jahnavi.shukla    01:19  Good. Cover your ears.
-arundhati.sen     01:20  is somebody attacking us?
-balram.chauhan    01:21  it started right after we moved to the small model. moving back
-balram.chauhan    01:21  no change. it's not that
-sulochana.d       01:22  Read me the tokens for each caller in that lane. Slowly.
-balram.chauhan    01:22  app 2.9, phone 1.4, kiosks 0.9 million a minute
-sulochana.d       01:22  That makes 5.2. And the lane says?
-balram.chauhan    01:23  8.4
-sulochana.d       01:23  Then 3.2 million tokens a minute belong to nobody.
-abhimanyu.tiwari  01:23  38
-abhimanyu.tiwari  01:23  it's 38!!
-kamlesh.agrawal   01:24  I'd like to know who will pay for nobody
-madhavan.kurup    01:24  what is it asking?
-abhimanyu.tiwari  01:25  "What time does the music evening begin?"
-abhimanyu.tiwari  01:25  again and again. and eleven other questions
-jahnavi.shukla    01:25  We have no music evening.
-vaidehi.rathore   01:26  ...oh
+[alarm]           01:16  urgent lane full. wait 2 min 10 s. page: suresh
+suresh            01:16  on it. phone 41%, don't ask me how
+mary              01:17  Who's waiting?
+swati             01:17  People who have lost someone. Of course.
+suresh            01:18  I checked all 37 callers. every one is normal
+vikram            01:19  rule 6 of the ladder: hand over to people. now, not later
+mary              01:19  Good. Cover your ears.
+shweta            01:20  is somebody attacking us?
+suresh            01:21  it started right after we moved to the small model. moving back
+suresh            01:21  no change. it's not that
+swati             01:22  Read me the tokens for each caller in that lane. Slowly.
+suresh            01:22  app 2.9, phone 1.4, kiosks 0.9 million a minute
+swati             01:22  That makes 5.2. And the lane says?
+suresh            01:23  8.4
+swati             01:23  Then 3.2 million tokens a minute belong to nobody.
+rohan             01:23  38
+rohan             01:23  it's 38!!
+ashok             01:24  I'd like to know who will pay for nobody
+vikram            01:24  what is it asking?
+rohan             01:25  "What time does the music evening begin?"
+rohan             01:25  again and again. and eleven other questions
+mary              01:25  We have no music evening.
+sunita            01:26  ...oh
 ```
 
 ### You decide
@@ -302,7 +302,7 @@ Read this part as a detective. The answer was on the page before the night began
 
 ### Step 1 · Compare the lanes
 
-Balram looks at each lane, not at the total.
+Suresh looks at each lane, not at the total.
 
 | Lane | Used, million tokens a minute | Limit | State |
 |---|---|---|---|
@@ -315,7 +315,7 @@ In total there was a lot of free space. An average would have said "everything i
 
 ### Step 2 · Do the parts add up to the whole?
 
-The dashboard listed only callers that it knew. Sulochana's question was the oldest check in accounting: does the sum match?
+The dashboard listed only callers that it knew. Swati's question was the oldest check in accounting: does the sum match?
 
 ```kusto
 GatewayCalls
@@ -364,21 +364,21 @@ The move at 01:12 was the **trigger**. But moving back at 01:21 didn't stop it. 
 
 ### Step 4 · Read what it says
 
-Abhimanyu reads the 12 questions aloud. *What time does the music evening begin? Which hall is the dinner in? What colour is the bride's tent?*
+Rohan reads the 12 questions aloud. *What time does the music evening begin? Which hall is the dinner in? What colour is the bride's tent?*
 
-"Why does it sound so happy?" asks Balram.
+"Why does it sound so happy?" asks Suresh.
 
-Madhavan has become very pale. "I know these questions," he says. "I heard them from behind a stage. With a cup of tea."
+Vikram has become very pale. "I know these questions," he says. "I heard them from behind a stage. With a cup of tea."
 
 At that moment the door opens. It's 01:29.
 
 "I'm here to complain," says Fufa-ji. He holds his blue umbrella like a walking stick. "I'm trying to sleep. There's a tent beside the main path. In that tent, a horse is dancing."
 
-"A horse?" says Jahnavi.
+"A horse?" says Mary.
 
 "This big." He shows the size of a teapot. "With *bells*. First it danced once a minute. Now it doesn't stop! And an old man in a green shawl sits in front of it and claps. I've been to twenty fairs. No horse has ever danced at half past one."
 
-Everybody looks at Vaidehi.
+Everybody looks at Sunita.
 
 ### Step 5 · Visit the tent
 
@@ -386,15 +386,15 @@ Everybody looks at Vaidehi.
 
 It's the stage laptop from the first Saturday of February, Year 1.
 
-"I found it in a box," says Vaidehi in a small voice. "I pressed the button on Tuesday. It just *started*. I thought that was so sweet."
+"I found it in a box," says Sunita in a small voice. "I pressed the button on Tuesday. It just *started*. I thought that was so sweet."
 
 She hadn't told the team. She had told ten journalists.
 
-Beside the tent flap, a field officer is talking to a radio. "Green shawl, yes. I have him." It's the husband of a grandmother called Girija. She has been waiting at a yellow lamp since 01:20. He stopped here for one minute, he says, because the horse danced like the one at their wedding, 51 years ago.
+Beside the tent flap, a field officer is talking to a radio. "Green shawl, yes. I have him." It's the husband of a grandmother called Radha. She has been waiting at a yellow lamp since 01:20. He stopped here for one minute, he says, because the horse danced like the one at their wedding, 51 years ago.
 
 ### Step 6 · Read the oldest code in the company
 
-The program on the laptop is short. Abhimanyu wrote it in his first month.
+The program on the laptop is short. Rohan wrote it in his first month.
 
 ```python
 # stage_demo.py   February, Year 1
@@ -433,7 +433,7 @@ stateDiagram-v2
 
 Researchers call this kind of problem a **metastable failure**: a small trigger pushes the system into a bad state, and a loop [keeps it there after the trigger is gone](https://sigops.org/s/conferences/hotos/2021/papers/hotos21-s11-bronson.pdf).
 
-"It wanted to be perfect," says Abhimanyu softly. "It has been trying to pass its exam all night."
+"It wanted to be perfect," says Rohan softly. "It has been trying to pass its exam all night."
 
 ### Red herring: "Ten million people are just too many"
 
@@ -467,20 +467,20 @@ The first part takes minutes. The second part is the drawing that this whole sto
 
 ### Phase A · Stop the bleeding
 
-The team works in this order, with one person giving the word: Jahnavi.
+The team works in this order, with one person giving the word: Mary.
 
 | Time | Action | Side effect it creates |
 |---|---|---|
 | 01:19 | Show the help card in urgent chats. Whistle: all desks light a yellow lamp and use paper cards | 1,170 people leave other work for 40 minutes |
 | 01:27 | Hold caller 38 at one request a minute | If it had been important, it would now be very slow |
 | 01:33 | The lane is free. Saarthi answers new urgent chats again | Paper cards and chats now both hold open cases |
-| 01:36 | Vaidehi pulls the plug of the laptop herself | The tent is dark, and Chandni stands still |
+| 01:36 | Sunita pulls the plug of the laptop herself | The tent is dark, and Chandni stands still |
 | 01:40 | Two people compare paper cards with chats | Thirty minutes of typing, 212 double cases |
-| 02:10 | Each open case has one person's name on it | None. Trilok brings tea for everybody |
+| 02:10 | Each open case has one person's name on it | None. John brings tea for everybody |
 
-The whistle surprised people. "You said that you'd never blow it," says Balram later. "You said it would mean you planned badly."
+The whistle surprised people. "You said that you'd never blow it," says Suresh later. "You said it would mean you planned badly."
 
-"I planned *this* one," says Jahnavi. "We practised it at ten in the morning. A whistle that you've practised isn't a failure. It's step six."
+"I planned *this* one," says Mary. "We practised it at ten in the morning. A whistle that you've practised isn't a failure. It's step six."
 
 ### Phase B · The permanent fix
 
@@ -499,7 +499,7 @@ temporary_rules:
   need: [owner, reason, end_date]
 ```
 
-> **Wait, why this?** *"You refuse unknown callers now. What if one of them is really important, on the next big night?"* asks Dr Rao.
+> **Wait, why this?** *"You refuse unknown callers now. What if one of them is really important, on the next big night?"* asks Dr Sarah.
 >
 > **Reasons:**
 > - Guards on Sakhi Line taught us that a "no" can hurt too. So the refusal says who to call, and the on-call person can open a 2-hour pass in one minute.
@@ -513,7 +513,7 @@ temporary_rules:
 
 **3. Hunt for unowned paths.** Four times a year, the team spends a day on one question: *what still works here that no one looks after?* Old keys, old laptops, old rules, old mailboxes, old exceptions.
 
-**4. The master blueprint.** Madhavan draws it on the big whiteboard. For once he uses all colours. He has given the red marker to Abhimanyu.
+**4. The master blueprint.** Vikram draws it on the big whiteboard. For once he uses all colours. He has given the red marker to Rohan.
 
 ### The design after the fix
 
@@ -562,21 +562,21 @@ This table gives each part a job, a chapter and an owner. If you can't fill in t
 
 | Part of the system | Its job | Chapter | Owner here |
 |---|---|---|---|
-| Use case, scope, exit gates | Do one useful job, and know when to stop | [1](#aic-c01) | Vaidehi |
-| Capacity, lanes, routing, cache | Answer everybody in time | [2](#aic-c02) | Balram |
-| Gateway, register, budgets | Know every caller, limit every run | [3](#aic-c03) | Madhavan, Kamlesh |
-| Golden sets | Ask the right exam questions | [4](#aic-c04) | Sulochana |
-| Judge | Mark many answers fast, checked by people | [5](#aic-c05) | Sulochana |
-| Live measures | See if people were really helped | [6](#aic-c06) | Abhimanyu |
+| Use case, scope, exit gates | Do one useful job, and know when to stop | [1](#aic-c01) | Sunita |
+| Capacity, lanes, routing, cache | Answer everybody in time | [2](#aic-c02) | Suresh |
+| Gateway, register, budgets | Know every caller, limit every run | [3](#aic-c03) | Vikram, Ashok |
+| Golden sets | Ask the right exam questions | [4](#aic-c04) | Swati |
+| Judge | Mark many answers fast, checked by people | [5](#aic-c05) | Swati |
+| Live measures | See if people were really helped | [6](#aic-c06) | Rohan |
 | Facts, search, tools | Tell what's true today | [7](#aic-c07) | the client's fact owner |
-| Fine-tuning, adapters | Teach voice and habits | [8](#aic-c08), [9](#aic-c09) | Sahadev |
-| Seven gates | Stop harm in the right place | [10](#aic-c10) | Arundhati |
-| Strangers' text, tool rights | Read without obeying, propose without writing | [11](#aic-c11), [12](#aic-c12) | Arundhati |
-| Guard thresholds and groups | Be fair with both kinds of mistakes | [13](#aic-c13), [14](#aic-c14) | the risk owner, with Arundhati |
-| Guard releases, exceptions | Stay fresh, with versions and end dates | [15](#aic-c15) | Arundhati |
-| Healers and outside checks | Repair loudly | [16](#aic-c16) | Balram |
-| Memory and feedback | Learn only what's checked | [17](#aic-c17) | Abhimanyu |
-| Improver, limits, stop switch | Get better without moving the fence | [18](#aic-c18) | Sahadev; limits: Arundhati |
+| Fine-tuning, adapters | Teach voice and habits | [8](#aic-c08), [9](#aic-c09) | Nikhil |
+| Seven gates | Stop harm in the right place | [10](#aic-c10) | Shweta |
+| Strangers' text, tool rights | Read without obeying, propose without writing | [11](#aic-c11), [12](#aic-c12) | Shweta |
+| Guard thresholds and groups | Be fair with both kinds of mistakes | [13](#aic-c13), [14](#aic-c14) | the risk owner, with Shweta |
+| Guard releases, exceptions | Stay fresh, with versions and end dates | [15](#aic-c15) | Shweta |
+| Healers and outside checks | Repair loudly | [16](#aic-c16) | Suresh |
+| Memory and feedback | Learn only what's checked | [17](#aic-c17) | Rohan |
+| Improver, limits, stop switch | Get better without moving the fence | [18](#aic-c18) | Nikhil; limits: Shweta |
 | Everything between the boxes | Find what nobody owns | 19 | **one named person each quarter** |
 
 **The principles.** The team writes ten short lines beside the drawing.
@@ -592,7 +592,7 @@ This table gives each part a job, a chapter and an owner. If you can't fill in t
 9. **The system may change the way, never the goal.**
 10. **The last step is always a person,** and that step is practised too.
 
-**The second practice.** On day 30 they play again, with 16 cards. Four are written by people from outside the team: Dinanath, Bholanath and two nurses.
+**The second practice.** On day 30 they play again, with 16 cards. Four are written by people from outside the team: Sonu, Raju and two nurses.
 
 | Result | Morning of day 24 | Day 30 |
 |---|---|---|
@@ -602,19 +602,19 @@ This table gives each part a job, a chapter and an owner. If you can't fill in t
 | Unknown caller: time until a person knows | not on the cards | 3 minutes |
 | Middle time until a person knows | 6 minutes | 4 minutes |
 
-"Fifteen of sixteen," says Vaidehi. "That's worse than last time."
+"Fifteen of sixteen," says Sunita. "That's worse than last time."
 
-"That's *better*," says Sulochana. "Last time I only asked what I already knew."
+"That's *better*," says Swati. "Last time I only asked what I already knew."
 
-The missed card was Bholanath's: *What if the yellow lamps have no oil?* They hadn't. Now somebody owns the oil.
+The missed card was Raju's: *What if the yellow lamps have no oil?* They hadn't. Now somebody owns the oil.
 
 ## 6 · Wait, why this? Rapid-fire questions
 
-The old clients ask the last questions over Trilok's breakfast.
+The old clients ask the last questions over John's breakfast.
 
 ### Q1. So many parts! Must a small project build all of them?
 
-*Urmila asks. Her first system had one page of code.*
+*Emma asks. Her first system had one page of code.*
 
 **Short answer:** no. Build a part when its problem can really happen to you.
 
@@ -626,7 +626,7 @@ Build more at the start when a mistake is serious from the first day, such as in
 
 ### Q2. Is a person in the loop a weakness? Machines are faster.
 
-*Trilok asks. He likes fast.*
+*John asks. He likes fast.*
 
 **Short answer:** at 01:19, people were the fastest system we had.
 
@@ -638,7 +638,7 @@ Use machines for the many, and people for the unclear and the painful. Then prac
 
 ### Q3. If the practice was perfect, why did the night still surprise you?
 
-*Shivani asks. She plans exams.*
+*Jennifer asks. She plans exams.*
 
 **Short answer:** a practice tests what you imagine. The night tests the rest.
 
@@ -650,7 +650,7 @@ If time is short, practise one thing: "Saarthi can't answer. What do people do n
 
 ### Q4. Will it one day run without you?
 
-*Savitri asks. She looks at Sahadev when she says it.*
+*Lisa asks. She looks at Nikhil when she says it.*
 
 **Short answer:** more and more of the work, yes. The responsibility, no.
 
@@ -682,44 +682,44 @@ There's no trouble at the end of this chapter. There's only a morning, and a pho
 
 The sun comes up slowly, and the water turns gold. Ten million people have come, and most are already on their way home. Three hundred yellow lamps go out one after another.
 
-On a bench, Girija holds the end of a green shawl. Her husband is asleep on her shoulder. "Fifty-one years," she says to the field officer. "And he still leaves me for a horse."
+On a bench, Radha holds the end of a green shawl. Her husband is asleep on her shoulder. "Fifty-one years," she says to the field officer. "And he still leaves me for a horse."
 
 The team sits on the steps with tea.
 
-Kamlesh reads the bill for caller 38. "Four thousand, three hundred and twenty rupees," he says. "For a dance." He folds the paper and puts it in his pocket, very carefully. It's the first bill that he wants to keep.
+Ashok reads the bill for caller 38. "Four thousand, three hundred and twenty rupees," he says. "For a dance." He folds the paper and puts it in his pocket, very carefully. It's the first bill that he wants to keep.
 
-Balram's phone falls to 3%. He looks relieved.
+Suresh's phone falls to 3%. He looks relieved.
 
-Dinanath's bridge is open. The brass clock is right. Shanti-ji has sent another jar of pickle, with a label: *Platform 5. Thank you.* Bholanath gives his last laddoo to Fufa-ji, who says that it's too sweet and eats it.
+Sonu's bridge is open. The brass clock is right. Asha-ji has sent another jar of pickle, with a label: *Platform 5. Thank you.* Raju gives his last laddoo to Fufa-ji, who says that it's too sweet and eats it.
 
-Jahnavi takes the red string from her neck and hangs the whistle on Abhimanyu's. "For the next one," she says. "Practise it."
+Mary takes the red string from her neck and hangs the whistle on Rohan's. "For the next one," she says. "Practise it."
 
 He opens his notebook. There's one free line. Under *But why 38?* he writes a new entry for the register.
 
 ```yaml
 caller: chandni
 purpose: dance, once, when an answer was right
-owner: Vaidehi Rathore
+owner: Sunita
 lane: background
 limit: 1 call a minute
 review_date: every first Saturday of February
 ```
 
-Vaidehi's phone rings. She listens. Her eyes get very big. The whole team stops breathing.
+Sunita's phone rings. She listens. Her eyes get very big. The whole team stops breathing.
 
 "That sounds *wonderful*," she says. Then she stops. She looks at the faces on the steps. "Can I call you back? First I have to ask my team."
 
-Madhavan drops his tea.
+Vikram drops his tea.
 
-"What will you give the night, ma'am?" Abhimanyu asks Sulochana. "Out of ten?"
+"What will you give the night, ma'am?" Rohan asks Swati. "Out of ten?"
 
 She takes a long time. "Saarthi gets nine. It lost 19 minutes." She turns a page. "But the night was more than Saarthi. It was a card, a lamp, a whistle, and a thousand people who knew what to do when the clever thing stopped."
 
-She writes something in the red notebook and closes it quickly. But Abhimanyu has seen it. It has two digits.
+She writes something in the red notebook and closes it quickly. But Rohan has seen it. It has two digits.
 
 "You always said that the tenth mark lives in a village far away," he whispers, "and that nobody has ever visited."
 
-Sulochana looks at the river, the lamps and the people walking home.
+Swati looks at the river, the lamps and the people walking home.
 
 "I think," she says, "that we walked through it last night."
 
@@ -942,13 +942,13 @@ A plan: in month 1, build a golden set by topic and measure results from outside
 
 ## Check your understanding
 
-The final exam. Sulochana says that ten is possible.
+The final exam. Swati says that ten is possible.
 
 1. **Who was caller 38, and why did it wake up on Tuesday?**
 
 <details><summary>Answer</summary>
 
-It was the laptop from the first stage demo in Year 1. Vaidehi switched it on for the tent *Where it all began*. Its program started by itself and sent one small call a minute, to stay warm for the show.
+It was the laptop from the first stage demo in Year 1. Sunita switched it on for the tent *Where it all began*. Its program started by itself and sent one small call a minute, to stay warm for the show.
 
 </details>
 

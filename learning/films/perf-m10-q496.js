@@ -50,7 +50,7 @@
           ${d.g("notes", 0, 0, note(436, 180) + note(512, 176) + note(588, 182), { c: "h" })}`,
         lines: [
           { say: "Now we're inside his answer. It's evening, and a social network gets slow. People wait three seconds for new posts.", cap: "Now we're inside his answer. It's evening, and a social network gets slow. People wait 3 seconds for new posts.", gap: 0.4, do: (s) => s.show("clock1", "wait") },
-          { say: "Thirteen minutes later, Chitralekha restarts the busy server. The posts are back!", cap: "13 minutes later, Chitralekha restarts the busy server. The posts are back!", gap: 0.6, do: (s) => { s.hide("clock1", "wait"); s.show("clock2", "posts"); } },
+          { say: "Thirteen minutes later, Kiran restarts the busy server. The posts are back!", cap: "13 minutes later, Kiran restarts the busy server. The posts are back!", gap: 0.6, do: (s) => { s.hide("clock1", "wait"); s.show("clock2", "posts"); } },
           { by: "chitralekha", say: "It works. Like the last three times. That's what I don't like.", gap: 0.8, do: (s) => { s.show("notes"); s.cam(420, 190, 1.15); } },
         ] },
       { name: "How posts come", draw: (d) => sys(d, `
@@ -61,7 +61,7 @@
           { say: "The cache has several servers. Each post lives on exactly one of them.", gap: 0.4, do: (s) => s.show("pa", "pb", "pc") },
           { say: "Tonight one server is full, and the others are nearly asleep. Why?", gap: 0.9, do: (s) => { s.show("la", "lb", "lc"); s.on("b", "hot"); } },
         ] },
-      { name: "Tanay thinks", draw: (d) => iroom(d, `
+      { name: "Rohan thinks", draw: (d) => iroom(d, `
           ${d.g("stalls", 0, 0, stall(246, 352, false, 0.55) + stall(320, 352, false, 0.55) + stall(394, 352, false, 0.55), { c: "h" })}
           ${cap(d, "cap", 462, 350)}
           ${d.sign("which", 320, 62, "Which post is the cap?", { size: 22, fill: "#fff1cf" })}`),

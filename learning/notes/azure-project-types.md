@@ -147,9 +147,9 @@ flowchart TB
 
 **Watch out:** the scope keeps growing ("can it also do our tax returns?"). There is no way to reach a person. The bot remembers things it should not. (Rule: memory belongs to one user, is set from the session, and is never shared.)
 
-**Worked example:** Priya opens the website chat at 22:40 on a Sunday. In three turns there are three different jobs:
+**Worked example:** Geeta opens the website chat at 22:40 on a Sunday. In three turns there are three different jobs:
 
-| Turn | Priya types | What the backend does | Outcome |
+| Turn | Geeta types | What the backend does | Outcome |
 |---|---|---|---|
 | 1 | "Is the AirPure 300 OK for a 40 m² room?" | Finds the product sheet | An answer with a link to the specification |
 | 2 | "Where's order A-55821?" | Looks up the order, only for the customer id in her signed-in session | "Delivered yesterday" |
@@ -217,12 +217,12 @@ flowchart TB
 - old, out-of-date indexes;
 - a bot that never says "not found".
 
-**Worked example:** Sameer asks: "Does fan noise in the first 30 days count as a defect?"
+**Worked example:** Pankaj asks: "Does fan noise in the first 30 days count as a defect?"
 
 1. Hybrid search (keywords plus meaning) returns five chunks. It only looks in documents his role may read. The best one is warranty section 7.1.
 2. The model answers in two sentences and cites `[7.1]`.
 3. A check in code confirms that the quoted sentence really appears in chunk 7.1.
-4. Sameer sees the answer with a link to the clause.
+4. Pankaj sees the answer with a link to the clause.
 
 Now he asks: "Does the warranty cover use on a boat?" No chunk scores above the minimum relevance score. So the reply is "I couldn't find that in the warranty policy." In your test set, that is a **correct** answer.
 
@@ -298,7 +298,7 @@ Each method covers the weak point of the other.
 
 **Read next:** [Semantic search and vector stores](#azure-semantic-search), [Embeddings](#azure-embeddings).
 
-> **Mini-challenge:** Sameer wants "a bot that answers warranty questions". AirPure's engineers want "a search box over 12 years of repair notes". A colleague suggests one chat RAG system for both. What would you build?
+> **Mini-challenge:** Pankaj wants "a bot that answers warranty questions". AirPure's engineers want "a search box over 12 years of repair notes". A colleague suggests one chat RAG system for both. What would you build?
 
 <details><summary>Answer</summary>
 
@@ -387,7 +387,7 @@ Both outputs were valid JSON. Only the maths caught the wrong one.
 
 **In one line:** a post sorting office. Every letter gets a label and a slot, in milliseconds, all day. Where the analogy breaks: postcodes never overlap. Your labels often do ("defect" or "damaged in delivery"?). So each box needs a written rule, not just a name.
 
-**Real-world scenario:** every AirPure ticket needs an issue type (defect, delivery, billing, how-to, spam) and a priority. Then it goes to the right queue. Priya's ticket: *defect*, *high*, *replacements team*.
+**Real-world scenario:** every AirPure ticket needs an issue type (defect, delivery, billing, how-to, spam) and a priority. Then it goes to the right queue. Geeta's ticket: *defect*, *high*, *replacements team*.
 
 **Azure architecture:** ticket → guard → classifier → checks (is the label in the allowed list?) → route. This is often the **first step of a cascade**. In a cascade, a cheap classifier decides if the expensive model is needed at all.
 
@@ -401,7 +401,7 @@ flowchart LR
   hard -->|"no"| chk["Check in code<br/>label in the allowed list"]
   hard -->|"yes"| big["Bigger model"]
   big --> chk
-  chk --> route["Route to a queue<br/>Priya: defect, high,<br/>replacements team"]
+  chk --> route["Route to a queue<br/>Geeta: defect, high,<br/>replacements team"]
   route -.->|"wrong queue"| fix["A person re-routes it<br/>counted against the label"]
 ```
 
@@ -517,7 +517,7 @@ flowchart TB
 
 **Watch out:** summaries that add a "fact" that was not there (run groundedness checks). Also summaries that quietly drop the one important sentence ("customer mentions a lawyer").
 
-**Worked example:** Nandini's Monday summary covers 1,400 weekend tickets. It uses map-reduce in groups of 50. That gives 28 group summaries, then one final summary. The answer key lists three facts that must be included. They are a group of AirPure 300 rattle tickets, a courier delay in one region, and one ticket that mentions a lawyer.
+**Worked example:** Kavya's Monday summary covers 1,400 weekend tickets. It uses map-reduce in groups of 50. That gives 28 group summaries, then one final summary. The answer key lists three facts that must be included. They are a group of AirPure 300 rattle tickets, a courier delay in one region, and one ticket that mentions a lawyer.
 
 | Version | Rattle cluster | Courier delay | Lawyer | Coverage |
 |---|---|---|---|---|
@@ -657,7 +657,7 @@ These projects do things, not only say things. They need more care, because acti
 
 **In one line:** an assistant with a company credit card and a strict manager. It can prepare anything, but it needs a signature before it spends money. Where the analogy breaks: a human assistant suffers when they make a mistake. The agent does not. So the limits must be in the code.
 
-**Real-world scenario:** for Priya's ticket, the AirPure agent looks up order A-55821 and checks that it is inside the 30-day window. It writes a replacement request and a reply, and then waits. Sameer clicks **Approve**. Only then does code create the replacement.
+**Real-world scenario:** for Geeta's ticket, the AirPure agent looks up order A-55821 and checks that it is inside the 30-day window. It writes a replacement request and a reply, and then waits. Pankaj clicks **Approve**. Only then does code create the replacement.
 
 **Azure architecture:**
 
@@ -690,24 +690,24 @@ flowchart TB
 - the model choosing *whose* data to touch (this must always come from the session);
 - actions that are not idempotent (not safe to repeat) and run twice after a retry.
 
-**Worked example:** the record of steps for Priya's ticket:
+**Worked example:** the record of steps for Geeta's ticket:
 
 | Step | Who decides | Call | Result |
 |---|---|---|---|
 | 1 | Model | `lookup_order("A-55821")`, with the customer id taken from the session | Delivered, AirPure 300 |
 | 2 | Model | `check_return_window(...)` | Inside 30 days |
-| 3 | Model | Proposes `create_replacement_request` | Shown to Sameer |
-| 4 | Sameer | Approve | Recorded |
+| 3 | Model | Proposes `create_replacement_request` | Shown to Pankaj |
+| 4 | Pankaj | Approve | Recorded |
 | 5 | Code | Creates the request with an idempotency key built from order and ticket | Created once |
 
-An idempotency key is an id that stops the same action happening twice. The create call times out, and the code tries again with the **same key**. So Priya gets one replacement, not two.
+An idempotency key is an id that stops the same action happening twice. The create call times out, and the code tries again with the **same key**. So Geeta gets one replacement, not two.
 
 > **Boundary check:** an agent cannot be cleverer than its tools. Step limits and approvals limit the damage, but they do not guarantee the right choice. If the steps never change, an agent is just a slower workflow that is harder to predict.
 
 **Edge cases and exceptions:**
 
 - **Loops.** The model calls `lookup_order` again and again. Set a step limit (eight is a sensible start). Pass the case to a person when it is reached.
-- **Old approvals.** Sameer approves an hour later, but Priya already got a refund by phone. Check the order's state again when the action runs, not only when it was proposed.
+- **Old approvals.** Pankaj approves an hour later, but Geeta already got a refund by phone. Check the order's state again when the action runs, not only when it was proposed.
 
 **Measure success with:**
 
@@ -724,7 +724,7 @@ An idempotency key is an id that stops the same action happening twice. The crea
 
 **In one line:** do not build a new house. Add a room to the house everyone already lives in: Teams, Outlook and Microsoft 365 Copilot. Where the analogy breaks: in your own room, you choose the wiring. Here the owner of the house controls it, decides when it changes, and charges rent through licences.
 
-**Real-world scenario:** AirPure's staff already use Microsoft 365 Copilot. They do not want a new app. They want to ask Copilot in Teams: "What's the return policy for the AirPure 300?" or "Show me Priya's open tickets."
+**Real-world scenario:** AirPure's staff already use Microsoft 365 Copilot. They do not want a new app. They want to ask Copilot in Teams: "What's the return policy for the AirPure 300?" or "Show me Geeta's open tickets."
 
 **Options to choose between:**
 
@@ -744,7 +744,7 @@ An idempotency key is an id that stops the same action happening twice. The crea
 
 **Watch out:** do not guess about licences; check who has which one before you design. Watch for permission leaks through connectors. These products have been renamed often, so **check Microsoft Learn** for current names and features.
 
-**Worked example:** AirPure's "returns helper" is a declarative agent. It has the returns policy from SharePoint and one API action that lists tickets. Sameer asks in Teams: "Show me Priya's open tickets." The action calls AirPure's ticket API with Sameer's own identity.
+**Worked example:** AirPure's "returns helper" is a declarative agent. It has the returns policy from SharePoint and one API action that lists tickets. Pankaj asks in Teams: "Show me Geeta's open tickets." The action calls AirPure's ticket API with Pankaj's own identity.
 
 The API returns only the tickets he may see. A colleague in marketing asks the same question. The API answers `403` (not allowed), so Copilot says they have no access.
 
@@ -786,7 +786,7 @@ These projects work with sound and pictures.
 
 **In one line:** a call-centre colleague who listens, takes perfect notes and, if you allow it, answers the phone at 3 a.m. Where the analogy breaks: a colleague hears sarcasm, doubt and a crying baby in the background. Speech-to-text gives you only words. Mood scores are guesses about the rest.
 
-**Real-world scenario:** Priya phones instead of writing. The call is turned into text, then into the same ticket form as an email. It is summarised for the next agent, and checked for "customer threatens to cancel". At night, a voice bot answers "Where's my order?" calls. It passes everything else to a call back in the morning.
+**Real-world scenario:** Geeta phones instead of writing. The call is turned into text, then into the same ticket form as an email. It is summarised for the next agent, and checked for "customer threatens to cancel". At night, a voice bot answers "Where's my order?" calls. It passes everything else to a call back in the morning.
 
 **Azure architecture:**
 
@@ -853,7 +853,7 @@ Now say speech generation waits for the model's whole reply. Add the full writin
 
 **In one line:** an inspector with very good eyes who looks at every photo, never gets bored, and knows when to call a person. Where the analogy breaks: an inspector can pick up the product and turn it over. The model sees one photo, from one angle, in the customer's light.
 
-**Real-world scenario:** Priya sends a photo. Is the fan housing cracked (a fault), or is the filter just dusty (a how-to question)? In a warehouse, cameras also check returned products before they are sold again.
+**Real-world scenario:** Geeta sends a photo. Is the fan housing cracked (a fault), or is the filter just dusty (a how-to question)? In a warehouse, cameras also check returned products before they are sold again.
 
 **Options to choose between:**
 
@@ -869,11 +869,11 @@ Now say speech generation waits for the model's whole reply. Add the full writin
 
 **Watch out:** faces and personal data in photos, light and camera angle. Do not treat the image result as the final word on a refund. It is evidence for a person.
 
-**Worked example:** each photo is checked with a strict schema: `visible_damage`, `damage_location`, `matches_complaint`, `image_usable`. Priya's photo shows a cracked housing that matches her rattle complaint. So it is attached as evidence for Sameer.
+**Worked example:** each photo is checked with a strict schema: `visible_damage`, `damage_location`, `matches_complaint`, `image_usable`. Geeta's photo shows a cracked housing that matches her rattle complaint. So it is attached as evidence for Pankaj.
 
 Another customer's photo is dark and blurred, so `image_usable` is false. The reply asks for a new photo instead of guessing. A wrong "yes" costs AirPure a product.
 
-A wrong "no" costs an unhappy customer, who reaches Sameer anyway.
+A wrong "no" costs an unhappy customer, who reaches Pankaj anyway.
 
 > **Boundary check:** vision cannot see what is not in the photo, such as a fault inside the fan motor. Is the photo really of this customer's product? That is a fraud question for other controls. The model cannot answer it.
 
@@ -890,7 +890,7 @@ A wrong "no" costs an unhappy customer, who reaches Sameer anyway.
 
 **Read next:** [Ch 5 · Beyond text](#azure-beyond-text).
 
-> **Mini-challenge:** in a trial, the vision check says `matches_complaint = true` for 98% of photos. Nandini is very happy. What is suspicious?
+> **Mini-challenge:** in a trial, the vision check says `matches_complaint = true` for 98% of photos. Kavya is very happy. What is suspicious?
 
 <details><summary>Answer</summary>
 
@@ -912,7 +912,7 @@ These projects work with large amounts of data, or predict something from past r
 
 **In one line:** a shop assistant who remembers you bought the AirPure 300 last spring, and says once that your filter is due. Where the analogy breaks: a shop assistant forgets you unless you visit often and like being remembered. A system remembers everything, unless you design consent and forgetting into it.
 
-**Real-world scenario:** after Priya's replacement arrives, AirPure suggests the correct new filter and a help article about where to place the unit. It does not suggest another purifier.
+**Real-world scenario:** after Geeta's replacement arrives, AirPure suggests the correct new filter and a help article about where to place the unit. It does not suggest another purifier.
 
 **Options to choose between:**
 
@@ -927,7 +927,7 @@ These projects work with large amounts of data, or predict something from past r
 
 **Watch out:** feedback loops (only suggesting what was already popular), privacy (use only data people agreed to), and personal suggestions that feel creepy.
 
-**Worked example:** after Priya's replacement is sent, rules find two suggestions: the AirPure 300 filter and a placement article. A business rule blocks sales suggestions (another purifier) while a fault ticket is open. To prove value, run an A/B test (compare two groups) for four weeks.
+**Worked example:** after Geeta's replacement is sent, rules find two suggestions: the AirPure 300 filter and a placement article. A business rule blocks sales suggestions (another purifier) while a fault ticket is open. To prove value, run an A/B test (compare two groups) for four weeks.
 
 Half the customers see general best sellers. Half see the filter and article. Compare clicks, filter subscription sign-ups and opt-outs between the groups.
 
@@ -1266,7 +1266,7 @@ Almost no real product is only one type. A real product is a mix, like a cocktai
 
 ```mermaid
 flowchart TB
-  T["Priya's ticket<br/>email, chat, phone call or photo"]
+  T["Geeta's ticket<br/>email, chat, phone call or photo"]
   T --> V["11 · Voice<br/>calls become text"]
   T --> VI["12 · Vision<br/>photo of the cracked housing"]
   V --> EX["4 · Extraction<br/>the ticket form in strict JSON"]
@@ -1275,7 +1275,7 @@ flowchart TB
   CL --> RG["2 · RAG<br/>warranty clause with a citation"]
   RG --> AG["9 · Agent<br/>order lookup, replacement proposal"]
   VI --> AG
-  AG --> H["Sameer approves"]
+  AG --> H["Pankaj approves"]
 ```
 
 | Part | Project type | What it contributes | Where you build it |
@@ -1286,7 +1286,7 @@ flowchart TB
 | Act on it | 9 · Agent | Order lookup and a replacement request, approved by a person | [Ch 4](#azure-agents) |
 | Hear and see | 11 · Voice, 12 · Vision | Calls and photos join the same flow | [Ch 5](#azure-beyond-text) |
 
-**The rule for cocktails:** first build and **measure each type separately**. Each one gets its own answer key and its own score. Do not only measure the whole system ("did Sameer like the result?"). If you do, you will never know which part to fix when the score drops.
+**The rule for cocktails:** first build and **measure each type separately**. Each one gets its own answer key and its own score. Do not only measure the whole system ("did Pankaj like the result?"). If you do, you will never know which part to fix when the score drops.
 
 > **Real-world scenario:** a team releases a product with extraction, RAG and an agent. They only measure the quality of the final reply. After a release it drops from 88% to 74%. They argue for three days. Was it the new chunking, the new prompt or the new model? With a score for each part, the answer takes three minutes. Retrieval recall fell when the chunks got smaller.
 

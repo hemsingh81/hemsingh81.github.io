@@ -7,7 +7,7 @@ guess: A
 decide: A
 ---
 
-Sunaina is a tailor. She asks Gullak Bank for a small loan, and the answer is no. She has one question: "Why?" The bank answers six times, very kindly, and each answer sends her on another errand.
+Geeta is a tailor. She asks Gullak Bank for a small loan, and the answer is no. She has one question: "Why?" The bank answers six times, very kindly, and each answer sends her on another errand.
 
 ## Learning objectives
 
@@ -26,7 +26,7 @@ After reading this page, you'll be able to:
 
 Gullak Bank uses a points score for small loans. The score decides, a clerk confirms, and Saarthi writes the letter to the customer.
 
-Sunaina's loan was refused six times in eleven weeks. She got six letters with five different reasons. Her score was the same every time: 52 points, and she needed 60.
+Geeta's loan was refused six times in eleven weeks. She got six letters with five different reasons. Her score was the same every time: 52 points, and she needed 60.
 
 **What went wrong**
 
@@ -38,7 +38,7 @@ Sunaina's loan was refused six times in eleven weeks. She got six letters with f
 
 - From the same day, people send the recorded reasons, and look again at every refused person.
 - Reason codes now come from the decision. The model may only put them into kind words, and a check compares the letter with the record.
-- Each letter says what would change the answer. For Sunaina it was one box on the form: 18 months to pay back, not 12.
+- Each letter says what would change the answer. For Geeta it was one box on the form: 18 months to pay back, not 12.
 - Phone data is out of the score, and a person can really change a no.
 
 | Case card | Value |
@@ -72,37 +72,37 @@ These are the words the team will use in this chapter.
 
 ## Previously on Saarthi
 
-This is how Saarthi Labs came to Sunaina's six letters.
+This is how Saarthi Labs came to Geeta's six letters.
 
 - Saarthi Labs in Jaipur builds AI assistants. The assistant is called Saarthi too. Gullak Bank is its newest client. "Gullak" means clay money box.
 - In [Chapter 20](#aic-c20) a green tick and "98% sure" taught careful clerks to stop looking. The number was only the model's opinion of itself.
 - In [Chapter 21](#aic-c21) the pension phone line cut off older callers while they paused. Everybody had suspected a parrot.
-- Padmavati Naik, Head of Branches, keeps a clay money box on her desk. When somebody uses a word that nobody understands, a coin goes in.
-- Two small riddles are still open. Sulochana once wrote a mark with *two digits* in her red notebook, and nobody dares to ask. And Kamlesh has a sheet with a column called "What it gave back". It's empty.
+- Linda, Head of Branches, keeps a clay money box on her desk. When somebody uses a word that nobody understands, a coin goes in.
+- Two small riddles are still open. Swati once wrote a mark with *two digits* in her red notebook, and nobody dares to ask. And Ashok has a sheet with a column called "What it gave back". It's empty.
 
 ## 1 · The scene and the scale numbers
 
 **Tuesday, 11:10. Gullak Bank, Mandi Road branch. Year 6.**
 
-A woman sits down at Padmavati Naik's desk. She has a measuring tape around her neck and four pins in her sleeve. She puts six letters on the table, side by side, very straight.
+A woman sits down at Linda's desk. She has a measuring tape around her neck and four pins in her sleeve. She puts six letters on the table, side by side, very straight.
 
-"I'm Sunaina. I'm a tailor," she says. "I don't want to complain. The letters are beautiful. I only want to understand them."
+"I'm Geeta. I'm a tailor," she says. "I don't want to complain. The letters are beautiful. I only want to understand them."
 
 Almost every letter has papers pinned behind it. Letter one has a stamp from the market association. Letter three has the signature of a neighbour. Letter four has a receipt for ₹350.
 
 "I asked for ₹60,000, for a second sewing machine," she says. "Your bank said no and gave me a reason. So I repaired the reason and asked again. Then there was a new reason."
 
-"How many times?" asks Padmavati.
+"How many times?" asks Linda.
 
 "Six. In eleven weeks. I lost the order that I wanted the machine for. 240 school uniforms." She says it calmly, like a measurement. "There's a second order, for winter. If I start in three weeks, I can still do it."
 
-Padmavati reads the letters. They're warm. They use Sunaina's name. They wish her luck.
+Linda reads the letters. They're warm. They use Geeta's name. They wish her luck.
 
-"When a blouse doesn't fit," says Sunaina, "I take chalk and mark the place. *Here*, two centimetres. Then everybody knows what to do. I don't send the lady home six times with 'It doesn't fit, best wishes'."
+"When a blouse doesn't fit," says Geeta, "I take chalk and mark the place. *Here*, two centimetres. Then everybody knows what to do. I don't send the lady home six times with 'It doesn't fit, best wishes'."
 
 She points at the letters. "Where's the chalk mark?"
 
-Padmavati opens her mouth. "The creditworthiness assessment..." She stops, takes a coin from her drawer, and drops it into her own money box. *Clink.*
+Linda opens her mouth. "The creditworthiness assessment..." She stops, takes a coin from her drawer, and drops it into her own money box. *Clink.*
 
 "I don't know," she says. "But I'll know before you leave this street."
 
@@ -120,7 +120,7 @@ This table shows the small-loan desk on that day.
 
 **The business goal.** A person who gets a no should know the true reason within one day. They should know what would change it, and whom to talk to. A confusing no sends people to a money lender.
 
-**Your guess.** The letters are kind, quick and clear. Why does Sunaina get a new reason almost every time?
+**Your guess.** The letters are kind, quick and clear. Why does Geeta get a new reason almost every time?
 
 - **A.** The one who writes the letters doesn't know why she was refused.
 - **B.** The scoring model isn't stable, and judges her differently every time.
@@ -181,10 +181,10 @@ Notice two things:
 
 Every step had a good reason.
 
-Before Saarthi, a refused customer waited nine days for one printed line: "Your application was not accepted." Padmavati was ashamed of that line. So the bank asked for letters that explain, and the team made sensible choices:
+Before Saarthi, a refused customer waited nine days for one printed line: "Your application was not accepted." Linda was ashamed of that line. So the bank asked for letters that explain, and the team made sensible choices:
 
-- **Privacy first.** Arundhati asked that the letter writer should not see the points. Points are private, and a letter can be opened by anybody at home.
-- **Kindness was tested.** Sulochana's team read 80 letters for tone, grammar and respect.
+- **Privacy first.** Shweta asked that the letter writer should not see the points. Points are private, and a letter can be opened by anybody at home.
+- **Kindness was tested.** Swati's team read 80 letters for tone, grammar and respect.
 - **A person stayed in the chain.** A clerk confirmed each refusal.
 - **Customers liked it.** 4.6 of 5, the best number in the bank.
 
@@ -196,40 +196,40 @@ All times are on that Tuesday, except the last row.
 
 | Time (IST) | Event |
 |---|---|
-| 11:10 | Sunaina puts six letters on Padmavati's desk |
-| 11:25 | Padmavati counts five different reasons. She phones Vaidehi |
-| 11:50 | A clerk brings tea. Sunaina sews a loose button on his sleeve |
+| 11:10 | Geeta puts six letters on Linda's desk |
+| 11:25 | Linda counts five different reasons. She phones Sunita |
+| 11:50 | A clerk brings tea. Geeta sews a loose button on his sleeve |
 | 12:00 | War room opens |
 | 12:40 | The risk desk finds her six scores: 52, 52, 52, 52, 52, 52 |
 | 13:05 | Six people begin to compare 200 letters with the points log |
-| 13:30 | Arundhati asks where one of the six rows gets its data |
+| 13:30 | Shweta asks where one of the six rows gets its data |
 | 14:45 | The same refusal is sent to the letter writer 20 times, on a test system |
 | 16:10 | Phase A begins |
-| Thursday, 10:00 | Sunaina comes back, for the seventh answer |
+| Thursday, 10:00 | Geeta comes back, for the seventh answer |
 
 ### The war room
 
 ```plaintext
 #inc-gullak-six-letters                                          Tuesday
 
-padmavati.naik     12:00  one customer, one loan, six letters, five reasons. photos attached
-vaidehi.rathore    12:01  but the letters have 4.6 stars...
-madhavan.kurup     12:02  so the score is jumping around? is it stable?
-sahadev.barua      12:04  a points table can't jump. it's a sum. but I'll check
-balram.chauhan     12:06  no errors, no alerts, all green. phone 3%. samosas on the way
-abhimanyu.tiwari   12:08  she brought new papers each time. maybe each time a new problem?
-padmavati.naik     12:09  she brought new papers because WE asked for them
-sulochana.d        12:12  I marked these letters. nine out of ten for kindness
-abhimanyu.tiwari   12:12  so ma'am, have you ever given more than nine?
-sulochana.d        12:13  we are talking about letters, Abhimanyu
-padmavati.naik     12:40  risk desk: her score was 52 all six times. pass mark 60
-abhimanyu.tiwari   12:41  same score. five reasons. but why?
-arundhati.sen      12:43  letter four told her to close an account at another bank?
-padmavati.naik     12:44  she did it. she paid 350 rupees for it
-arundhati.sen      12:45  do we even SEE other banks?
-padmavati.naik     12:46  no
-kamlesh.agrawal    12:52  a letter costs us almost nothing. what did it cost HER?
-madhavan.kurup     12:55  put letter one next to its record. row by row. then letter two
+linda              12:00  one customer, one loan, six letters, five reasons. photos attached
+sunita             12:01  but the letters have 4.6 stars...
+vikram             12:02  so the score is jumping around? is it stable?
+nikhil             12:04  a points table can't jump. it's a sum. but I'll check
+suresh             12:06  no errors, no alerts, all green. phone 3%. samosas on the way
+rohan              12:08  she brought new papers each time. maybe each time a new problem?
+linda              12:09  she brought new papers because WE asked for them
+swati              12:12  I marked these letters. nine out of ten for kindness
+rohan              12:12  so ma'am, have you ever given more than nine?
+swati              12:13  we are talking about letters, Rohan
+linda              12:40  risk desk: her score was 52 all six times. pass mark 60
+rohan              12:41  same score. five reasons. but why?
+shweta             12:43  letter four told her to close an account at another bank?
+linda              12:44  she did it. she paid 350 rupees for it
+shweta             12:45  do we even SEE other banks?
+linda              12:46  no
+ashok              12:52  a letter costs us almost nothing. what did it cost HER?
+vikram             12:55  put letter one next to its record. row by row. then letter two
 ```
 
 ### You decide
@@ -244,7 +244,7 @@ It's 13:00. Refusal letters go out all day, about one every 20 minutes. Three pe
 
 **A. Stop, and send what is recorded.** It's slower, and 20 people lose days to old cases. But from this hour no customer runs after an invented reason. The team chose A.
 
-**B. A better prompt.** Sahadev tried it the same afternoon, 20 times. The letters became more careful: "It *may* be that your shop is quite new." The reason was still a guess. You can't ask a writer to be honest about something that it was never told.
+**B. A better prompt.** Nikhil tried it the same afternoon, 20 times. The letters became more careful: "It *may* be that your shop is quite new." The reason was still a guess. You can't ask a writer to be honest about something that it was never told.
 
 **C. Approve everybody.** It feels generous. But a wrong *letter* doesn't mean a wrong *decision*. Many of these people can't carry the monthly payment. A loan that somebody can't pay back isn't a gift. Only a second look can say which refusals should change.
 
@@ -258,11 +258,11 @@ The debugging is a trail of six letters. For each one, the team asks the same tw
 
 **The letter:** "Your shop has been open for only two years. We like to see a longer history."
 
-**What Sunaina did:** She moved to a bigger room two years ago. So she got a stamped paper from the market association: 11 years in the same work.
+**What Geeta did:** She moved to a bigger room two years ago. So she got a stamped paper from the market association: 11 years in the same work.
 
 **The record:** The risk desk opens the points log.
 
-| Factor | Best possible | Sunaina | Points lost |
+| Factor | Best possible | Geeta | Points lost |
 |---|---|---|---|
 | Years in the same work | 15 | 15 | 0 |
 | Paying back earlier loans | 20 | 16 | 4 |
@@ -274,13 +274,13 @@ The debugging is a trail of six letters. For each one, the team asks the same tw
 
 She has *full* points for her years of work. The record had 11 years from the first day.
 
-"The letter blames the only row where she's perfect," says Abhimanyu.
+"The letter blames the only row where she's perfect," says Rohan.
 
 ### Step 2 · Letter two: "Your income papers are not complete"
 
 **The letter:** "Some of your income papers seem to be missing."
 
-**What Sunaina did:** For four evenings she copied her order notebook into clean bills, 14 months of them.
+**What Geeta did:** For four evenings she copied her order notebook into clean bills, 14 months of them.
 
 **The record:** The row "money coming into the account" is 9 of 20, before and after. The score reads the bank account. It takes the average that comes in each month, which is ₹18,000. It has never opened an attached paper.
 
@@ -306,15 +306,15 @@ FROM points_log WHERE customer = 'SUNAINA-MANDI-RD' ORDER BY week;
 
 ### Step 3 · Letters three and four: rows that don't exist
 
-**Letter three:** "You haven't named a guarantor." A guarantor is a person who promises to pay if you can't. Sunaina asked her neighbour, which wasn't easy for her. He signed.
+**Letter three:** "You haven't named a guarantor." A guarantor is a person who promises to pay if you can't. Geeta asked her neighbour, which wasn't easy for her. He signed.
 
-**Letter four:** "You also hold an account at another bank." Sunaina closed that account. It cost her ₹350.
+**Letter four:** "You also hold an account at another bank." Geeta closed that account. It cost her ₹350.
 
 **The record:** There's no row for a guarantor and no row for other banks. The score doesn't know about either.
 
-"So these aren't wrong readings," says Madhavan. "They're not readings at all." He draws an empty box on the whiteboard, looks for the red marker, and remembers that he hid it in the bank's own flower pot.
+"So these aren't wrong readings," says Vikram. "They're not readings at all." He draws an empty box on the whiteboard, looks for the red marker, and remembers that he hid it in the bank's own flower pot.
 
-But how can a letter know something that the score doesn't? Abhimanyu opens the trace of letter four, to see exactly what the writer received.
+But how can a letter know something that the score doesn't? Rohan opens the trace of letter four, to see exactly what the writer received.
 
 ```json
 {
@@ -335,11 +335,11 @@ Each reason in the letters is a line in this *form*. The writer looked for a fie
 
 ### Step 4 · Letter five: the size of it
 
-**The letter:** "Your address changed not long ago." Sunaina brought two years of electricity bills.
+**The letter:** "Your address changed not long ago." Geeta brought two years of electricity bills.
 
 **The record:** No such row.
 
-Is it only Sunaina? Six people compare 200 random letters with the points log. They call a row a **main reason** when it's one of the two rows where the person lost the most points.
+Is it only Geeta? Six people compare 200 random letters with the points log. They call a row a **main reason** when it's one of the two rows where the person lost the most points.
 
 | What the letter named | Letters | Share |
 |---|---|---|
@@ -352,11 +352,11 @@ Is it only Sunaina? Six people compare 200 random letters with the points log. T
 - For all 1,612 letters, that's about 1,240.
 - Even the 46 were right by luck.
 
-Sulochana takes off her glasses. "I gave nine for kindness," she says. "I never gave a mark for truth. In an exam I'd be ashamed of that."
+Swati takes off her glasses. "I gave nine for kindness," she says. "I never gave a mark for truth. In an exam I'd be ashamed of that."
 
 ### Step 5 · The row nobody had asked about
 
-While they count, Arundhati looks at one row again. "Phone recharge pattern. Zero of ten. Where do we get *that*?"
+While they count, Shweta looks at one row again. "Phone recharge pattern. Zero of ten. Where do we get *that*?"
 
 The answer comes from an old change note.
 
@@ -368,11 +368,11 @@ score v4.0, 14 months ago
   consent: "see app settings"
 ```
 
-And this is the sentence that Sunaina once accepted in the bank's app: "Use my recharge data to show me recharge *offers*."
+And this is the sentence that Geeta once accepted in the bank's app: "Use my recharge data to show me recharge *offers*."
 
 She shares one phone with her mother. She recharges small amounts, on the days when a customer pays. The score reads that as "not regular" and gives zero.
 
-"We asked for offers," says Arundhati. "We used it for loans. She said yes to one thing, and we heard yes to everything."
+"We asked for offers," says Shweta. "We used it for loans. She said yes to one thing, and we heard yes to everything."
 
 Nobody had planned this. A team had found a useful column in a shared table, and no note said what it was *for*.
 
@@ -382,7 +382,7 @@ Nobody had planned this. A team had found a useful column in a shared table, and
 
 It's the reason from letter one again, after she had proved it wrong.
 
-There was one more place where this could have stopped. A clerk confirmed every refusal. So Balram counts what the clerks did.
+There was one more place where this could have stopped. A clerk confirmed every refusal. So Suresh counts what the clerks did.
 
 ```plaintext
 refusals confirmed by a person     1,612
@@ -395,7 +395,7 @@ Zero of 1,612. The clerks saw no points, no reasons and no other button. This wa
 
 ### Red herring: "The scoring model is broken or unfair"
 
-This was the first thought of half the room. The same woman gets five different answers, so the machine must be jumping. And some scores really are unfair to groups of people. So Sahadev checks three things.
+This was the first thought of half the room. The same woman gets five different answers, so the machine must be jumping. And some scores really are unfair to groups of people. So Nikhil checks three things.
 
 | Check | Result |
 |---|---|
@@ -409,7 +409,7 @@ Two limits stay. Equal numbers for two groups don't prove fairness for every gro
 
 ### Red herring: "She keeps changing her papers"
 
-New papers each time, a new reason each time. It fits so well. Abhimanyu had believed it since noon.
+New papers each time, a new reason each time. It fits so well. Rohan had believed it since noon.
 
 So he takes her very first application and changes nothing. He sends the same refusal to the letter writer 20 times, on a test system.
 
@@ -424,7 +424,7 @@ So he takes her very first application and changes nothing. He sends the same re
 
 The same papers, the same decision, and all five reasons appear. The other customers show it too. Of the 214 people with more than one letter, 171 got different reasons. **It wasn't her papers.**
 
-"She did everything right," says Abhimanyu. "She just did it for the wrong list."
+"She did everything right," says Rohan. "She just did it for the wrong list."
 
 ### The root cause
 
@@ -458,7 +458,7 @@ These are the first actions, and the new problem that each one makes.
 | Wednesday 09:00 | 20 trained people look again at all 1,328 refused people | More than two full days of their work |
 | Wednesday 12:00 | A message to all of them: "The reason in our letter may be wrong. Please don't act on it. We'll call you." | The branches get many worried calls |
 
-The third row was urgent. Sunaina's first record was 77 days old. Thirteen days later, the proof would have been gone.
+The third row was urgent. Geeta's first record was 77 days old. Thirteen days later, the proof would have been gone.
 
 This is what the second look finds.
 
@@ -469,7 +469,7 @@ This is what the second look finds.
 | Still a no, now with the true reasons and a name to call | 810 | 61% |
 | **Total** | **1,328** | 100% |
 
-**Thursday, 10:00.** Sunaina sits at the same desk. This time Padmavati has one sheet of paper and a piece of tailor's chalk.
+**Thursday, 10:00.** Geeta sits at the same desk. This time Linda has one sheet of paper and a piece of tailor's chalk.
 
 "The first true reason," she says, and marks the line with the chalk. "The monthly payment. You'd pay ₹5,331 a month. Around ₹18,000 comes into your account. That's too big a part of it."
 
@@ -477,21 +477,21 @@ This is what the second look finds.
 
 "And the third isn't yours. It's ours. We used your phone recharges, and you never gave them to us for that. They're out now."
 
-Sunaina looks at the chalk mark for a long time. "And what makes it fit?"
+Geeta looks at the chalk mark for a long time. "And what makes it fit?"
 
 "18 months, not 12. The payment falls to ₹3,659. You pay ₹1,890 more in total, so think about it first."
 
-"It's one box?" asks Sunaina. "On the form?"
+"It's one box?" asks Geeta. "On the form?"
 
-"One box," says Padmavati. "It said 12 before you touched it. Nobody told you that you could change it."
+"One box," says Linda. "It said 12 before you touched it. Nobody told you that you could change it."
 
-Sunaina takes the pen.
+Geeta takes the pen.
 
-Kamlesh is standing behind them with his sheet. "Eleven weeks and an order of 240 uniforms," he says quietly. "What it cost. I don't know which column has room for that."
+Ashok is standing behind them with his sheet. "Eleven weeks and an order of 240 uniforms," he says quietly. "What it cost. I don't know which column has room for that."
 
 ### Phase B · The permanent fix
 
-This takes six weeks. Padmavati owns the decision and the letter, Arundhati the data, and Sulochana the test for truth.
+This takes six weeks. Linda owns the decision and the letter, Shweta the data, and Swati the test for truth.
 
 **1. A decision record that can answer "why?"**
 
@@ -515,7 +515,7 @@ Each decision writes one record, at the moment it's made. Not later, and not fro
 }
 ```
 
-- This is Sunaina's first form, scored again with the new version as a test. The example shows two of the five rows.
+- This is Geeta's first form, scored again with the new version as a test. The example shows two of the five rows.
 - The version matters. You must explain a decision with the rules of *that* day.
 - `source` says where each value came from. With it, the phone row would have been found on day one.
 
@@ -533,7 +533,7 @@ def reason_codes(inputs: list[dict], top: int = 2, min_lost: int = 5) -> list[st
     return [CODES[factor] for points, factor in lost[:top] if points >= min_lost]
 ```
 
-For Sunaina this gives 19 lost points for the instalment and 11 for the money coming in. Two codes, always the same two.
+For Geeta this gives 19 lost points for the instalment and 11 for the money coming in. Two codes, always the same two.
 
 **3. The language model may only word the reasons.**
 
@@ -559,7 +559,7 @@ def check_letter(letter: str, record: dict, facts: dict) -> bool:
 
 **4. "What would change it?", calculated and not imagined.**
 
-This is the **counterfactual**, the smallest change that gives another answer. *Clink*, one coin. Padmavati calls it "the chalk mark". The program tries only what a customer can really choose: the months and the amount.
+This is the **counterfactual**, the smallest change that gives another answer. *Clink*, one coin. Linda calls it "the chalk mark". The program tries only what a customer can really choose: the months and the amount.
 
 ```python
 def monthly(amount: int, months: int, rate: float = 0.01) -> int:
@@ -573,7 +573,7 @@ def chalk_marks(form: dict, score, pass_mark: int = 54) -> list[tuple]:
     return list(filter(ok, longer))[:1] + list(filter(ok, smaller))[:1]
 ```
 
-This is the table behind Sunaina's offer. The interest is 1% a month, only for this story.
+This is the table behind Geeta's offer. The interest is 1% a month, only for this story.
 
 | Amount and months | Monthly payment | Part of ₹18,000 | Points for that row | Total | Pass at 54? |
 |---|---|---|---|---|---|
@@ -602,7 +602,7 @@ Every letter carries a name and a number. If the answer stays no, the reviewer e
 Every data field now carries a label: what is it for, and how long may we keep it? If the label doesn't say `loan_decision`, the score gets an error and no data.
 
 ```yaml
-# data/purposes.yaml   owner: arundhati.sen
+# data/purposes.yaml   owner: shweta
 phone_recharge:
   consent_text: "Use my recharge data to show me recharge offers"
   allowed_for: [recharge_offers]
@@ -624,13 +624,13 @@ Before any new score or letter goes live, five people answer these questions and
 - Which data do we use, and for which purpose?
 - Is a group treated worse? Check by sex, age, town and village, every three months.
 - How does a person get a true reason, and who can change the decision?
-- Who is responsible? The bank. Padmavati signs. Not the score, and not Saarthi.
+- Who is responsible? The bank. Linda signs. Not the score, and not Saarthi.
 
 The last line is serious. In Canada, a tribunal held Air Canada responsible for the wrong advice of its own chatbot.
 
-> **Wait, why this?** *"Why so complicated? Give Saarthi the full record, and let it explain freely. It would know the truth then,"* says Vaidehi.
+> **Wait, why this?** *"Why so complicated? Give Saarthi the full record, and let it explain freely. It would know the truth then,"* says Sunita.
 >
-> **Reasons and trade-offs** (Arundhati answers):
+> **Reasons and trade-offs** (Shweta answers):
 > - **Knowing isn't the same as saying.** With the full record it would be right much more often. But it could still choose a softer reason, or add one more.
 > - **A model can explain well and hide the true cause.** A 2023 study showed this even for the model's *own* answers. Here it explains somebody else's.
 > - **Codes can be compared** in a millisecond. Two beautiful paragraphs can't.
@@ -676,20 +676,20 @@ flowchart LR
 
 Look at the last row. People like the true letters a little less. They're better all the same.
 
-"Kindness eight, truth eight," says Sulochana. "I'll read 50 every week. Then we'll see."
+"Kindness eight, truth eight," says Swati. "I'll read 50 every week. Then we'll see."
 
 ## 6 · Wait, why this? Rapid-fire questions
 
 ### Q1. Can't we set the temperature to zero, so the reason is the same every time?
 
-*Vaidehi asks. Temperature is the setting for how much a model varies its answers.*
+*Sunita asks. Temperature is the setting for how much a model varies its answers.*
 
 **Short answer:** Then she'd get the same *wrong* reason nearly every time.
 
 **Reasons:**
 
 - Consistent isn't the same as faithful. In the 20 repeats, the most common reason was "shop is new", the row with full points.
-- It would have hidden the problem. Five different reasons made Sunaina come to the desk.
+- It would have hidden the problem. Five different reasons made Geeta come to the desk.
 - The cause is missing information. No setting can add it.
 
 **What the real fix costs:** a record, a list of codes and a check, about six weeks here.
@@ -698,7 +698,7 @@ Look at the last row. People like the true letters a little less. They're better
 
 ### Q2. A points table is easy to explain. What if our score is a big machine-learning model?
 
-*Abhimanyu asks. He has already written "but why?" at the top of the page.*
+*Rohan asks. He has already written "but why?" at the top of the page.*
 
 **Short answer:** Then you need a method that shares the result between the inputs. Its answer is an estimate, so test it.
 
@@ -714,7 +714,7 @@ Look at the last row. People like the true letters a little less. They're better
 
 ### Q3. Why tell people how to pass? Won't they play the system?
 
-*Kamlesh asks. He guards the bank's money as carefully as his own lunch.*
+*Ashok asks. He guards the bank's money as carefully as his own lunch.*
 
 **Short answer:** We only offer changes that make the loan truly safer for both sides.
 
@@ -729,7 +729,7 @@ Look at the last row. People like the true letters a little less. They're better
 
 ### Q4. The customer accepted the app's terms. Isn't that enough for the phone data?
 
-*Madhavan asks. He wants to hear the argument aloud.*
+*Vikram asks. He wants to hear the argument aloud.*
 
 **Short answer:** She accepted offers. A loan decision is another purpose, so we needed another yes, or another data source.
 
@@ -746,7 +746,7 @@ Look at the last row. People like the true letters a little less. They're better
 
 Dear diary,
 
-I wrote Sunaina six letters. I was proud of them. I used her name. I wished her luck. I think letter four was my best work.
+I wrote Geeta six letters. I was proud of them. I used her name. I wished her luck. I think letter four was my best work.
 
 Letter four cost her ₹350.
 
@@ -762,29 +762,29 @@ Lesson: *if I don't know why, the kindest sentence is "I don't know, and here is
 
 ## 7 · The cliffhanger
 
-**Six weeks later. A Friday, Padmavati's office.**
+**Six weeks later. A Friday, Linda's office.**
 
-A parcel lies on the desk. Inside is a round cloth cover for the clay money box, dark blue, with a fine silver edge. Padmavati tries it on. It's two centimetres too small.
+A parcel lies on the desk. Inside is a round cloth cover for the clay money box, dark blue, with a fine silver edge. Linda tries it on. It's two centimetres too small.
 
 There's a chalk mark on the cloth, and a note.
 
-"Dear Padmavati-ji. It doesn't fit. Reason: your box is rounder than you said. What would change it: two centimetres, here. Please come on Monday. Ask for me. *Sunaina.*"
+"Dear Linda. It doesn't fit. Reason: your box is rounder than you said. What would change it: two centimetres, here. Please come on Monday. Ask for me. *Geeta.*"
 
-"*That*," laughs Padmavati, "is a refusal letter."
+"*That*," laughs Linda, "is a refusal letter."
 
-Sunaina's new machine has been running for a month. The winter uniforms will be ready on time.
+Geeta's new machine has been running for a month. The winter uniforms will be ready on time.
 
-"There was one funny thing," Padmavati tells the team. "For her shop she needed a paper from Dastavez Bhavan, the city records office. Eleven million pages, ninety years. They have a new search. She asked it about her shop, and it answered in a few seconds. With a page. With a stamp."
+"There was one funny thing," Linda tells the team. "For her shop she needed a paper from Dastavez Bhavan, the city records office. Eleven million pages, ninety years. They have a new search. She asked it about her shop, and it answered in a few seconds. With a page. With a stamp."
 
-"Wonderful," says Vaidehi.
+"Wonderful," says Sunita.
 
-"She brought me the page. I read it twice. Clean print, a real document, every word correct." Padmavati lays a copy on the table. "It has only one small problem."
+"She brought me the page. I read it twice. Clean print, a real document, every word correct." Linda lays a copy on the table. "It has only one small problem."
 
-Abhimanyu bends over it. He reads the title, the table and the stamp. "It looks right to me."
+Rohan bends over it. He reads the title, the table and the stamp. "It looks right to me."
 
-"To me too," says Padmavati. "But old Purushottam Dave, the record keeper, saw it in her hand. That man has ink on his thumb and trusts nothing without a stamp. He looked for three seconds. He said, 'Good page. Real page. Not *hers*.'"
+"To me too," says Linda. "But old Robert, the record keeper, saw it in her hand. That man has ink on his thumb and trusts nothing without a stamp. He looked for three seconds. He said, 'Good page. Real page. Not *hers*.'"
 
-"How often does that happen?" asks Abhimanyu.
+"How often does that happen?" asks Rohan.
 
 "I asked him too. He didn't answer. He only looked for a file, and a cat was sleeping on it." She lifts a second parcel onto the desk. It's tied with red cotton tape, and it has nine stamps. "This came this morning. For you."
 
@@ -796,7 +796,7 @@ Inside is one sheet of paper, with one word: *Come.*
 
 Every number in the story comes from these small sums.
 
-**1. Sunaina's score, version 4.2.**
+**1. Geeta's score, version 4.2.**
 
 - 15 + 16 + 9 + 6 + 6 + 0 = **52** points.
 - Pass mark 60. Missing: 60 − 52 = **8**.
@@ -807,7 +807,7 @@ The chart shows where the 48 points were lost. Compare it with the reasons in th
 ```mermaid
 %%{init: {'themeVariables': {'xyChart': {'plotColorPalette': '#c2703d'}}}}%%
 xychart-beta
-  title "Points lost by Sunaina, score 4.2"
+  title "Points lost by Geeta, score 4.2"
   x-axis ["Years", "Pay back", "Money in", "Instalment", "Saving", "Phone"]
   y-axis "Points lost" 0 --> 20
   bar [0, 4, 11, 19, 4, 10]
@@ -849,7 +849,7 @@ So the phone row alone didn't cause her refusal. It made the smallest helpful ch
 **8. Does 200 of 200 mean "never wrong"?**
 
 - No. With 0 mistakes in *n* samples, the true rate can still be up to about 3 ÷ *n*.
-- 3 ÷ 200 = **1.5%**. For 790 letters, that could be 12 wrong ones. So Sulochana reads 50 more each week.
+- 3 ÷ 200 = **1.5%**. For 790 letters, that could be 12 wrong ones. So Swati reads 50 more each week.
 
 ## Use it in your own project
 
@@ -991,7 +991,7 @@ A plausible reason sounds right. A faithful one took part in the decision. You s
 
 <details><summary>Answer</summary>
 
-Sunaina had 52 points all six times. Also, 500 applications were scored twice, and all 500 gave the same points.
+Geeta had 52 points all six times. Also, 500 applications were scored twice, and all 500 gave the same points.
 
 </details>
 
@@ -999,7 +999,7 @@ Sunaina had 52 points all six times. Also, 500 applications were scored twice, a
 
 <details><summary>Answer</summary>
 
-Abhimanyu sent the same refusal 20 times without any change. All five reasons came back. So the letters changed even when the papers didn't.
+Rohan sent the same refusal 20 times without any change. All five reasons came back. So the letters changed even when the papers didn't.
 
 </details>
 

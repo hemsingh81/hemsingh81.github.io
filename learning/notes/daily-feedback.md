@@ -220,7 +220,7 @@ Keep it **blame-free**: talk about the way of working, not about people.
 
 ### Scenario 1: Feedback to a talented developer whose code is hard to read
 
-**The situation:** Divya writes clever, fast code, but others find it hard to understand and maintain. Two developers have complained to you.
+**The situation:** Anjali writes clever, fast code, but others find it hard to understand and maintain. Two developers have complained to you.
 
 **A weak approach:**
 > "People are saying your code is too complicated."
@@ -228,9 +228,9 @@ Keep it **blame-free**: talk about the way of working, not about people.
 This is unclear, comes from other people and feels like an attack.
 
 **A strong approach (SBI + a question):**
-> "Divya, I want to give you some feedback on last week's pull request for the pricing module. **(Situation)** The logic was packed into one 200-line function with short variable names. **(Behaviour)** When Ravi had to fix a bug in it on Friday, it took him most of the day to understand it. **(Impact)** Your solutions are genuinely smart, and I want others to be able to build on them. How do you see it?"
+> "Anjali, I want to give you some feedback on last week's pull request for the pricing module. **(Situation)** The logic was packed into one 200-line function with short variable names. **(Behaviour)** When Amit had to fix a bug in it on Friday, it took him most of the day to understand it. **(Impact)** Your solutions are genuinely smart, and I want others to be able to build on them. How do you see it?"
 >
-> Divya: "I was rushing. I know it's dense."
+> Anjali: "I was rushing. I know it's dense."
 >
 > "That's fair. Could you split it into smaller functions with clear names next time? And would you run a short session showing the team how the pricing logic works? You understand it best."
 
@@ -242,7 +242,7 @@ This is unclear, comes from other people and feels like an attack.
 > "Great job, everyone!"
 
 **Strong, specific praise (in the team channel):**
-> "Shout-out to Anita: during last night's data load failure, her retry logic and clear error messages meant support identified the cause in five minutes instead of an hour. That's exactly the kind of work that makes our system trustworthy. Thank you."
+> "Shout-out to Pooja: during last night's data load failure, her retry logic and clear error messages meant support identified the cause in five minutes instead of an hour. That's exactly the kind of work that makes our system trustworthy. Thank you."
 
 **Why it works:** it says **what she did** and **why it mattered**. So she and everyone else know what good work looks like.
 

@@ -5,7 +5,7 @@
   const plant = `<g transform="translate(46 300)"><path d="M0 -40C-34 -60 -36 -100 -20 -112C-6 -90 0 -70 0 -40C0 -82 8 -110 24 -124C36 -100 26 -62 0 -40C16 -62 34 -74 44 -70C40 -50 22 -40 0 -40Z" fill="#4f8a5b"/><path d="M-20 -42H20L15 28H-15Z" fill="#b8694a"/></g>`;
   const interview = (d, extra = "", behind = "") => `${d.room("#e8e4ee", "#bcaec6", { extra: plant })}${behind}${d.who("madhavi", 180, 262, 1.3)}${d.who("tanay", 462, 262, 1.3)}${d.table()}${d.cups(276, 350)}${extra}`;
   const slip = (d, t, w = 40, h = 48, size = 20) => `<path d="M${-w / 2} ${-h / 2}H${w / 2}V${h / 2}l${-w / 8} -5l${-w / 8} 5l${-w / 8} -5l${-w / 8} 5l${-w / 8} -5l${-w / 8} 5l${-w / 8} -5l${-w / 8} 5Z" fill="#fffdf6" stroke="#8a5a35" stroke-width="2"/>${d.text(0, size / 3, t, { size, w: 800 })}`;
-  // Tanay's paper token from the bank
+  // Rohan's paper token from the bank
   const held = (d, x = 424, y = 298, c = "") => d.g("tok", x, y, `${slip(d, "47")}<ellipse cx="14" cy="24" rx="13" ry="10" fill="#b67a4c"/>`, { c: "slow " + c });
   const machine = (d, id, x, y, show, s = 1, c = "", out = "") => d.g(id, x, y, `<rect x="-14" y="66" width="28" height="70" fill="#6b7280"/><rect x="-52" y="130" width="104" height="14" rx="6" fill="#4d5661"/><rect x="-80" y="-80" width="160" height="154" rx="18" fill="#c8574a"/><rect x="-80" y="-80" width="160" height="154" rx="18" fill="url(#fl-down)"/><rect x="-70" y="-62" width="140" height="46" rx="8" fill="#20303f"/>${d.text(0, -33, show, { size: 17, w: 800, fill: "#a9ecc4" })}<circle cy="14" r="17" fill="#ffd54a" stroke="#8a5a35" stroke-width="3"/><rect x="-32" y="48" width="64" height="9" rx="4" fill="#3b1f1b"/>${out}`, { s, c });
   const chair = (x, y) => `<g transform="translate(${x} ${y})"><path d="M-20 -44H20V-6H-20Z" fill="#5f7f9e"/><path d="M-24 -6H24V8H-24Z" fill="#46627d"/><path d="M-18 8V40M18 8V40" stroke="#46586a" stroke-width="6"/></g>`;
@@ -22,13 +22,13 @@
         ] },
       { name: "The interview", draw: (d) => interview(d, `${held(d)}${d.sign("left", 320, 84, "70 days left", { size: 26, fill: "#ffd54a" })}`),
         lines: [
-          { say: "Tanay has an interview. He still holds a token from his bank.", do: (s) => { s.cam(430, 260, 1.3); } },
+          { say: "Rohan has an interview. He still holds a token from his bank.", do: (s) => { s.cam(430, 260, 1.3); } },
           { by: "madhavi", say: "A big table of game events runs out of numbers in seventy days.", cap: "A big table of game events runs out of numbers in 70 days.", do: (s) => { s.cam(260, 200, 1.08); s.show("left"); } },
           { by: "madhavi", say: "How do you change that, while the game never stops?", gap: 0.8, do: (s) => { s.cam(); s.move("tok", 0, -22, 1.15); } },
         ] },
       { name: "The game", draw: (d) => `${d.room("#ddd3df", "#b7a3b6", { sky: "#2c3566" })}<g fill="#ffd98a">${[[512, 84], [530, 96], [576, 78], [592, 100], [566, 108], [520, 108]].map(([x, y]) => `<rect x="${x}" y="${y}" width="9" height="11"/>`).join("")}</g><g transform="translate(46 326)"><path d="M0 0V-120L34 -150" stroke="#46586a" stroke-width="7" fill="none"/><path d="M18 -166L56 -146L34 -126Z" fill="#e0a93a"/><path d="M40 -140L90 0H0Z" fill="#ffe9a822"/></g>${d.who("chitralekha", 320, 262, 1.3)}${d.table()}${d.laptop("lap", 320, 332, `<path d="M-64 -24h90M-64 2h120M-64 28h70" stroke="#8fc1ff" stroke-width="8" stroke-linecap="round"/>`, { s: 0.6 })}${machine(d, "mc", 140, 224, "1,900,000,000", 0.9, "h")}${d.sign("lastn", 300, 62, "Last number: 2,147,483,647", { size: 21, fill: "#ffd54a" })}${d.g("used", 505, 210, `<rect x="-112" y="-52" width="224" height="112" rx="14" fill="#fff"/>${d.text(0, -24, "Numbers used", { size: 19, w: 800 })}<rect x="-92" y="-10" width="184" height="26" rx="8" fill="#dfe5ee"/><rect x="-92" y="-10" width="163" height="26" rx="8" fill="#e8825a"/>${d.text(0, 45, "3.5 million a day", { size: 18, w: 700 })}`, { c: "h" })}`,
         lines: [
-          { say: "Chitralekha looks after a game, and everything is fast." },
+          { say: "Kiran looks after a game, and everything is fast." },
           { by: "chitralekha", say: "Every event takes a number, like a token. We're at one point nine billion!", cap: "Every event takes a number, like a token. We're at 1.9 billion!", do: (s) => { s.show("mc"); s.cam(280, 210, 1.1); } },
           { by: "chitralekha", say: "And the last possible number is a little above two point one billion.", cap: "The last possible number is 2,147,483,647.", do: (s) => { s.cam(); s.show("lastn"); } },
           { say: "Every day, about three and a half million numbers go.", cap: "Every day, about 3.5 million numbers go.", gap: 0.8, do: (s) => { s.show("used"); } },
@@ -74,7 +74,7 @@
         lines: [
           { by: "tanay", say: "A bigger type can mean that the whole table is written again.", do: (s) => { s.show("l1"); } },
           { by: "tanay", say: "So build it beside the old one, fill it slowly, and switch in seconds.", do: (s) => { s.show("l2"); } },
-          { by: "madhavi", say: "And don't forget the machine and the child tables. What's your token, Tanay?", gap: 0.8, do: (s) => { s.show("l3"); } },
+          { by: "madhavi", say: "And don't forget the machine and the child tables. What's your token, Rohan?", gap: 0.8, do: (s) => { s.show("l3"); } },
           { by: "tanay", say: "It's the very last number. Please don't close!", gap: 0.8, do: (s) => { s.hide("l1", "l2", "l3"); s.show("last"); } },
           { say: "That's the story in three minutes. The full answer is on the page.", do: (s) => { s.hide("last"); s.show("l1", "l2", "l3"); } },
         ] },

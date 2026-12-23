@@ -76,7 +76,7 @@ This story shows three problems that arrive on one day: open data, an unexplaine
 
 It is 8:47 a.m. on your first Monday. You have not found the coffee machine yet.
 
-Your laptop is still being set up. Akhil Dhar, the security architect, sits down opposite you. He turns his own laptop towards you.
+Your laptop is still being set up. Sanjay, the security architect, sits down opposite you. He turns his own laptop towards you.
 
 "Please read this before your introduction training," he says.
 
@@ -89,21 +89,21 @@ It is an email to AetherCorp's security inbox. An independent security researche
 - The researcher has downloaded nothing, and has only looked at the list.
 - The researcher asks for a reply within 72 hours to confirm that the email arrived.
 
-By 9:30 the container is private. By 10:15 Akhil has the activity log (the record of who did what). Bhuvan Kini, an application developer, created the storage account eight months ago. He used the Azure portal (the Azure website).
+By 9:30 the container is private. By 10:15 Sanjay has the activity log (the record of who did what). Amit, an application developer, created the storage account eight months ago. He used the Azure portal (the Azure website).
 
-Bhuvan comes to the meeting room at 11. He looks very tired, although he only heard about it an hour ago.
+Amit comes to the meeting room at 11. He looks very tired, although he only heard about it an hour ago.
 
 "I needed a partner to download an export for a pilot (a small trial)," he says. "Their tool could not use SAS tokens (temporary access keys). I made the container public 'for an afternoon'. Then the pilot was cancelled and I forgot." He swallows. "It's my fault."
 
-You shake your head before Akhil can answer.
+You shake your head before Sanjay can answer.
 
-"You clicked once on a Tuesday afternoon," you say. "The platform allowed it. It never warned you. It did not notice for eight months. It never stopped anyone else doing the same. Bhuvan is not the problem. The platform is the problem, and the platform is now my job."
+"You clicked once on a Tuesday afternoon," you say. "The platform allowed it. It never warned you. It did not notice for eight months. It never stopped anyone else doing the same. Amit is not the problem. The platform is the problem, and the platform is now my job."
 
-Akhil nods slowly. He has been saying something like this for a year.
+Sanjay nods slowly. He has been saying something like this for a year.
 
-> **Aha!** In a well-controlled Azure setup, Bhuvan's click would have failed. An Azure Policy rule with the `deny` (block) effect can say "storage accounts should prevent anonymous blob access". Assign it to a management group. Then nobody in any subscription under it can change that setting. Governance (controlling what is allowed) is not a review meeting. It is the platform refusing to do the dangerous thing. See [Chapter 1](#az-hierarchy-alz) and [Chapter 2](#az-governance-policy).
+> **Aha!** In a well-controlled Azure setup, Amit's click would have failed. An Azure Policy rule with the `deny` (block) effect can say "storage accounts should prevent anonymous blob access". Assign it to a management group. Then nobody in any subscription under it can change that setting. Governance (controlling what is allowed) is not a review meeting. It is the platform refusing to do the dangerous thing. See [Chapter 1](#az-hierarchy-alz) and [Chapter 2](#az-governance-policy).
 
-At 2 p.m. Sunanda Ghai, the finance controller, finds you. She has printed something, so you know she is very serious.
+At 2 p.m. Seema, the finance controller, finds you. She has printed something, so you know she is very serious.
 
 "This is last quarter's Azure invoice (bill)," she says. "It is **£180,000** more than we expected. Most of it is a line called 'bandwidth' (data moving over the network). The engineering managers say it is not theirs. The data team says it is not theirs. Everything is in one subscription, so I cannot even tell whose it is. Can you?"
 
@@ -111,7 +111,7 @@ You look at the invoice. There is one subscription. Most resources have no tags 
 
 You cannot say whose cost it is. "Not this week," you say honestly. "I cannot split a bill that was never split. But I promise you an answer. From now on, the bill will explain itself."
 
-At 4:30 p.m. Jitendra Kaul, the CIO (head of IT), calls you in. The researcher's email has been forwarded to him twice.
+At 4:30 p.m. Sandeep, the CIO (head of IT), calls you in. The researcher's email has been forwarded to him twice.
 
 "This is what you need to know," he says.
 
@@ -131,9 +131,9 @@ timeline
   title Week 1 at AetherCorp
   Monday 08.47 : A researcher's email reports a public blob container : 3,000 customer manifests readable anonymously
   Monday 09.30 : Container made private : Activity log traced to one portal click eight months ago
-  Monday 14.00 : Sunanda brings the invoice : £180K over forecast, mostly bandwidth, nobody owns it
-  Monday 16.30 : Jitendra sets the deadline : Auditor pre-assessment in six months
-  Wednesday : Madhuri reports the VNet address space is nearly full : Two ranges overlap with Leeds
+  Monday 14.00 : Seema brings the invoice : £180K over forecast, mostly bandwidth, nobody owns it
+  Monday 16.30 : Sandeep sets the deadline : Auditor pre-assessment in six months
+  Wednesday : Ritu reports the VNet address space is nearly full : Two ranges overlap with Leeds
   Friday : You present the plan : Landing zone first, then network, then everything else
 ```
 
@@ -225,14 +225,14 @@ These are the people in the story. Each one wants something different from the p
 
 | Who | Role | What they want | Where they matter most |
 |---|---|---|---|
-| **Jitendra Kaul** | CIO and sponsor (supporter with the budget) | A platform ready for audit in six months, without slowing delivery | Every chapter: the reviews and the trade-off choices |
-| **Ishwar Batra** | Cloud platform lead | A landing zone the team can run like a product, all in code | [Ch 1](#az-hierarchy-alz), [Ch 2](#az-governance-policy), [Ch 6](#az-iac) |
-| **Madhuri Sule** | Network engineer | A hub she can understand: firewall, DNS, ExpressRoute (private line to Microsoft) and an IP plan that does not clash with Leeds | [Ch 3](#az-hub-spoke), [Ch 4](#az-private-endpoints-dns), [Ch 5](#az-load-balancing) |
-| **Akhil Dhar** | Security architect | No public data services. Least privilege (only the access each person needs). Proof he can give an auditor | [Ch 1](#az-hierarchy-alz), [Ch 2](#az-governance-policy), [Ch 4](#az-private-endpoints-dns) |
-| **Sunanda Ghai** | Finance controller | A bill that explains itself, budgets per team and no more £180K surprises | [Ch 8](#az-cost) |
-| **Bhuvan Kini** | Application developer | To release RoutePlan features without causing the next incident, and to be trusted again | [Ch 1](#az-hierarchy-alz), [Ch 6](#az-iac) |
-| **Lalit Moorthy** | Database administrator | Private Azure SQL whose name really gives the private address, and a failover (switch to a backup copy) he has tested | [Ch 4](#az-private-endpoints-dns), [Ch 7](#az-bcdr) |
-| **Payal Bakshi** | Operations and SRE (site reliability) lead | Backups she can prove, disaster recovery (DR) practice runs that pass, and one way to update Azure and Leeds | [Ch 7](#az-bcdr), [Ch 9](#az-ops-hybrid) |
+| **Sandeep** | CIO and sponsor (supporter with the budget) | A platform ready for audit in six months, without slowing delivery | Every chapter: the reviews and the trade-off choices |
+| **Manoj** | Cloud platform lead | A landing zone the team can run like a product, all in code | [Ch 1](#az-hierarchy-alz), [Ch 2](#az-governance-policy), [Ch 6](#az-iac) |
+| **Ritu** | Network engineer | A hub she can understand: firewall, DNS, ExpressRoute (private line to Microsoft) and an IP plan that does not clash with Leeds | [Ch 3](#az-hub-spoke), [Ch 4](#az-private-endpoints-dns), [Ch 5](#az-load-balancing) |
+| **Sanjay** | Security architect | No public data services. Least privilege (only the access each person needs). Proof he can give an auditor | [Ch 1](#az-hierarchy-alz), [Ch 2](#az-governance-policy), [Ch 4](#az-private-endpoints-dns) |
+| **Seema** | Finance controller | A bill that explains itself, budgets per team and no more £180K surprises | [Ch 8](#az-cost) |
+| **Amit** | Application developer | To release RoutePlan features without causing the next incident, and to be trusted again | [Ch 1](#az-hierarchy-alz), [Ch 6](#az-iac) |
+| **Rahul** | Database administrator | Private Azure SQL whose name really gives the private address, and a failover (switch to a backup copy) he has tested | [Ch 4](#az-private-endpoints-dns), [Ch 7](#az-bcdr) |
+| **Kiran** | Operations and SRE (site reliability) lead | Backups she can prove, disaster recovery (DR) practice runs that pass, and one way to update Azure and Leeds | [Ch 7](#az-bcdr), [Ch 9](#az-ops-hybrid) |
 | **You** | AetherCorp's new principal Azure architect | A platform that is safe by default and quick to use | Everywhere |
 
 Other people in the story appear by role only. These are the security researcher, the external auditor, the Microsoft account team and a customer's purchasing lead.
@@ -241,14 +241,14 @@ This shows who owns each part of the target platform. Nobody owns "Azure" as a w
 
 ```mermaid
 flowchart LR
-  jk["Jitendra Kaul<br/>sponsor, risk owner"]
-  ib["Ishwar Batra<br/>platform landing zone and IaC"]
-  ms["Madhuri Sule<br/>connectivity subscription"]
-  ad["Akhil Dhar<br/>security baseline and policy"]
-  sg["Sunanda Ghai<br/>budgets and showback"]
-  pb["Payal Bakshi<br/>management subscription,<br/>backup and patching"]
-  lm["Lalit Moorthy<br/>data platform in the spokes"]
-  bk["Bhuvan Kini<br/>RoutePlan landing zone"]
+  jk["Sandeep<br/>sponsor, risk owner"]
+  ib["Manoj<br/>platform landing zone and IaC"]
+  ms["Ritu<br/>connectivity subscription"]
+  ad["Sanjay<br/>security baseline and policy"]
+  sg["Seema<br/>budgets and showback"]
+  pb["Kiran<br/>management subscription,<br/>backup and patching"]
+  lm["Rahul<br/>data platform in the spokes"]
+  bk["Amit<br/>RoutePlan landing zone"]
   jk --> ib
   jk --> ad
   jk --> sg
@@ -272,14 +272,14 @@ Each chapter starts with the next thing that goes wrong. The problems build on e
 
 | Ch | When | The crisis | What you build | Chapter |
 |---|---|---|---|---|
-| 1 | Week 1 | Bhuvan's public storage account. Everything is in one subscription, so you cannot separate production, development or costs | Management groups. Subscriptions per application and environment. The Azure Landing Zone reference architecture (Microsoft's model design). Subscription vending (automatic creation of subscriptions) | [Resource hierarchy, management groups and landing zones](#az-hierarchy-alz) |
+| 1 | Week 1 | Amit's public storage account. Everything is in one subscription, so you cannot separate production, development or costs | Management groups. Subscriptions per application and environment. The Azure Landing Zone reference architecture (Microsoft's model design). Subscription vending (automatic creation of subscriptions) | [Resource hierarchy, management groups and landing zones](#az-hierarchy-alz) |
 | 2 | Month 1 | An Owner deletes a production resource group (a folder of resources). The 60 rules exist only as a wiki page. A Blueprint-based setup is about to be retired | Azure Policy initiatives (sets of rules) that block and repair. RBAC at the right scope. PIM, locks, and deployment stacks to replace Blueprints | [Governance as code: Azure Policy, RBAC and deployment stacks](#az-governance-policy) |
 | 3 | Month 2 | The VNet runs out of IP addresses. Ranges clash with Leeds. Someone thought peering was transitive (passes traffic on to a third network). The VPN disconnects during the night backup | An IP address plan. Hub-and-spoke with Azure Firewall and user-defined routes. A VPN and ExpressRoute design. A comparison with Virtual WAN | [Hub-and-spoke, VNet peering, Virtual WAN and hybrid connectivity](#az-hub-spoke) |
-| 4 | Month 3 | Lalit adds a private endpoint to Azure SQL. Peered spokes and Leeds still get the public IP, and the app breaks at 9 a.m. | Private DNS zones in the hub. DNS Private Resolver. Conditional forwarders (rules that send some DNS questions elsewhere) from Leeds. DNS records created by policy | [Private endpoints, Private Link and the split-horizon DNS trap](#az-private-endpoints-dns) |
+| 4 | Month 3 | Rahul adds a private endpoint to Azure SQL. Peered spokes and Leeds still get the public IP, and the app breaks at 9 a.m. | Private DNS zones in the hub. DNS Private Resolver. Conditional forwarders (rules that send some DNS questions elsewhere) from Leeds. DNS records created by policy | [Private endpoints, Private Link and the split-horizon DNS trap](#az-private-endpoints-dns) |
 | 5 | Month 4 | EU customers find the app slow. Someone puts Traffic Manager in front of a web app. Then they add a WAF (web application firewall) at the edge *and* in the region | Front Door with origin groups (sets of back-end servers). Application Gateway where it belongs. Load Balancer for L4 (network-level traffic). One WAF layer, with a reason | [Global and regional load balancing](#az-load-balancing) |
 | 6 | Month 5 | Changes in the portal make the code and reality different. Two people damage a Terraform state file at the same time. Secrets are stored in pipeline variables | Bicep and Terraform modules from Azure Verified Modules. Remote state with locking. OIDC workload identity federation (sign-in without stored passwords). Drift (difference) detection | [Bicep vs Terraform and platform automation](#az-iac) |
 | 7 | Month 6 | Something that the app needs in the region fails. Nobody had tested the RTO (time to recover). The combined SLA is lower than the one sold to customers | Availability zones, Azure Backup, Azure Site Recovery, storage and database copies, combined SLA maths, DR practice runs | [Availability zones, BCDR and composite SLAs](#az-bcdr) |
-| 8 | Month 7 | The cause of Sunanda's £180K data-transfer and NAT surprise is found at last. Also unused disks, machines that are too big and far too much log data | Network design that considers cost. Tags and budgets set by policy. Reservations and savings plans (discounts for a promise to use). Azure Hybrid Benefit. Log tiers | [Cloud economics and cost optimisation architecture](#az-cost) |
+| 8 | Month 7 | The cause of Seema's £180K data-transfer and NAT surprise is found at last. Also unused disks, machines that are too big and far too much log data | Network design that considers cost. Tags and budgets set by policy. Reservations and savings plans (discounts for a promise to use). Azure Hybrid Benefit. Log tiers | [Cloud economics and cost optimisation architecture](#az-cost) |
 | 9 | Month 8 | Updating servers in Azure and Leeds is a mess. Backups have no central control. Azure's controls do not see the Leeds servers | A basic monitoring setup for the platform, Azure Update Manager, central Azure Backup, Azure Arc for servers and Kubernetes, and an operations RACI (who does what table) | [Operations baseline and hybrid with Azure Arc](#az-ops-hybrid) |
 | I | Any time | Basic knowledge, tested in an interview | Model answers on hierarchy, networking, storage and IaC (infrastructure as code) basics | [Interview bank · Tier 1](#az-interview-tier1) |
 | II | Any time | The trick questions interviewers like | Private endpoints, policy, load balancing and SLA maths | [Interview bank · Tier 2](#az-interview-tier2) |
@@ -291,7 +291,7 @@ The £180K bill arrives in week 1. Why is it not fixed until Chapter 8? Because 
 - a tagging rule;
 - a hub where you can see the traffic.
 
-In month 7 the landing zone is in place. Then Sunanda and Madhuri find the cause in two days. Chapter 8 tells you what it was.
+In month 7 the landing zone is in place. Then Seema and Ritu find the cause in two days. Chapter 8 tells you what it was.
 
 The problems also depend on each other. This is the order in which you must fix them, and why:
 
@@ -357,7 +357,7 @@ flowchart TB
 
 Notice these things. [Chapter 1](#az-hierarchy-alz) teaches all of them.
 
-- **Platform and landing zones.** Ishwar's team and Madhuri own the platform subscriptions (shared services). Product teams, such as Bhuvan's, own the application landing zones.
+- **Platform and landing zones.** Manoj's team and Ritu own the platform subscriptions (shared services). Product teams, such as Amit's, own the application landing zones.
 - **Corp and Online.** Corp landing zones are private and connected to the hub. Online landing zones can offer things to the internet, but only through approved entry points.
 - **The Security management group** is a recent addition to the ALZ hierarchy (announced in July 2025). It is for a separate Security subscription that holds Sentinel (Microsoft's security monitoring tool) and similar tools. Existing setups can choose to add it. AetherCorp is starting new, so it does.
 - **Sandbox** subscriptions let engineers try things freely. They have a budget and no way to reach production data.
@@ -378,7 +378,7 @@ erDiagram
   BUDGET }o--|| SUBSCRIPTION : "scoped to"
 ```
 
-> **Aha!** Policy and RBAC are both **inherited downwards**. Assign "deny public blob access" once at the AetherCorp intermediate root (the company's top management group). Every subscription created later gets it automatically. So Bhuvan's click becomes impossible, not just advised against.
+> **Aha!** Policy and RBAC are both **inherited downwards**. Assign "deny public blob access" once at the AetherCorp intermediate root (the company's top management group). Every subscription created later gets it automatically. So Amit's click becomes impossible, not just advised against.
 
 ### Hub-and-spoke with the Leeds datacentre
 
@@ -416,7 +416,7 @@ flowchart LR
 Three rules hold this design together. [Chapter 3](#az-hub-spoke) explains each in depth.
 
 1. **Peering is not transitive.** Spoke 1 and spoke 2 both peer with the hub. That does not let spoke 1 reach spoke 2. Traffic between spokes goes through Azure Firewall because user-defined routes (UDRs: your own traffic directions) send it there. This is useful: the firewall is where you check and record the traffic.
-2. **Addresses come from a plan.** Madhuri's IP plan gives each region a large block and each spoke a part of it. It also reserves the Leeds ranges, so they never clash again.
+2. **Addresses come from a plan.** Ritu's IP plan gives each region a large block and each spoke a part of it. It also reserves the Leeds ranges, so they never clash again.
 3. **One way out.** Spokes do not get their own way to the internet. New VNets now have private subnets by default, with no automatic outgoing access. So outgoing access is always a clear decision. It goes through the firewall, or through a NAT Gateway where the design needs one.
 
 When does AetherCorp choose **Virtual WAN** (a hub that Microsoft manages) instead? Chapter 3 answers that fully. In short:
@@ -426,7 +426,7 @@ When does AetherCorp choose **Virtual WAN** (a hub that Microsoft manages) inste
 
 ### Hybrid DNS: one name, two answers
 
-Most people get the DNS design wrong. It is the problem in [Chapter 4](#az-private-endpoints-dns). Lalit adds a private endpoint to Azure SQL, so the database gets a private IP in a spoke. The name `aether-sql.database.windows.net` must now give that **private** IP in three places:
+Most people get the DNS design wrong. It is the problem in [Chapter 4](#az-private-endpoints-dns). Rahul adds a private endpoint to Azure SQL, so the database gets a private IP in a spoke. The name `aether-sql.database.windows.net` must now give that **private** IP in three places:
 
 - in the spoke itself;
 - in every other peered spoke;
@@ -509,7 +509,7 @@ This one picture shows [Chapter 7](#az-bcdr) and [Chapter 8](#az-cost):
 ```mermaid
 timeline
   title AetherCorp from Wild West to landing zone
-  Week 1 : Public container closed : Plan agreed with Jitendra
+  Week 1 : Public container closed : Plan agreed with Sandeep
   Month 1 : Management groups and first policies : Owner removed from 38 people, PIM for the rest
   Month 2 : IP plan and hub VNet : Spokes peered, Azure Firewall in the path
   Month 3 : Private endpoints with hub DNS : DNS Private Resolver for Leeds
@@ -821,7 +821,7 @@ flowchart TB
 
 | Day | Read | Practise out loud |
 |---|---|---|
-| 1 | This page and the identity and governance tables in the cheat sheet | Draw the ALZ management-group hierarchy from memory. Say where Bhuvan's deny policy is assigned |
+| 1 | This page and the identity and governance tables in the cheat sheet | Draw the ALZ management-group hierarchy from memory. Say where Amit's deny policy is assigned |
 | 2 | Chapters 1 and 2 | Explain the 11 policy effects and the order they are checked. Say when to use `deployIfNotExists` and when `modify` |
 | 3 | Chapter 3 | Design an IP plan for two regions and Leeds. Explain why peering is not transitive and what fixes it |
 | 4 | Chapter 4 | Say the DNS path from a spoke and from Leeds to a private endpoint, without notes |
@@ -898,7 +898,7 @@ Then it gives you code that makes the safe choice the default.
 
 At the end, you will be able to explain the AetherCorp platform to an auditor, a finance controller or in the AZ-305 exam. You can explain it from the tenant root (top level) to the last private DNS record, and why each decision was made.
 
-By the way, Bhuvan becomes the first product engineer to create his own landing zone with vending. It takes eleven minutes, and every guardrail is on by default. That is the goal.
+By the way, Amit becomes the first product engineer to create his own landing zone with vending. It takes eleven minutes, and every guardrail is on by default. That is the goal.
 
 **Next:** [Chapter 1 · Resource hierarchy, management groups and landing zones](#az-hierarchy-alz)
 

@@ -58,7 +58,7 @@ And one design rule above all: **if you can draw the steps on a whiteboard, writ
 
 This story shows three incidents in one week, including a database delete nobody meant to happen. The tools were built for the normal case only.
 
-Wednesday, 09:00, month 8. Sushma sends you an email from a customer's contract manager, with one line on top: "Their 90-day renewal reminder never fired. Did we lose it?" Whole runs of that customer's reminder rows are missing.
+Wednesday, 09:00, month 8. Divya sends you an email from a customer's contract manager, with one line on top: "Their 90-day renewal reminder never fired. Did we lose it?" Whole runs of that customer's reminder rows are missing.
 
 The database audit log shows one `DELETE`, run on Monday at 10:41 under the login of the nightly ingestion (data loading) job. The bot wrote it. It was trying to help, because somebody asked it to tidy up.
 
@@ -66,11 +66,11 @@ By Thursday there are three incidents on one whiteboard. Go back to Monday.
 
 Month 8. DocuMind's knowledge search works well again after the hybrid search and agentic retrieval work of the last two chapters. Customers like it, so they ask for more: "Don't just tell me what the contract says. Tell me which of *my* contracts renew next quarter. Open a ticket. Check the status of my case." Each of these needs a tool.
 
-Nilesh Bapat builds the first tools in two weeks. He builds them the way his weekend test version taught him: quickly, and thinking only about the normal case. Three things go wrong in the same week.
+Nikhil builds the first tools in two weeks. He builds them the way his weekend test version taught him: quickly, and thinking only about the normal case. Three things go wrong in the same week.
 
 ### Monday 10:40: the query that started with WITH
 
-Sushma Karve's contract-analysis product gets a new feature: "Ask your portfolio". A customer types a question in English. The model writes SQL against the contract metadata database in Azure SQL Database. The app runs it and sums up the rows. Nilesh knew this was risky, so he added a guard:
+Divya's contract-analysis product gets a new feature: "Ask your portfolio". A customer types a question in English. The model writes SQL against the contract metadata database in Azure SQL Database. The app runs it and sums up the rows. Nikhil knew this was risky, so he added a guard:
 
 ```python
 # The prototype's guard. Kind, quick, and not enough.
@@ -89,29 +89,29 @@ WITH dupes AS (
 DELETE FROM dupes WHERE rn > 1;
 ```
 
-It starts with `WITH`, not `SELECT`. The guard does not react, because `WITH` is allowed. Nilesh had added `WITH` to the allowed first words a week earlier, because the model writes many good read-only CTEs (named sub-queries).
+It starts with `WITH`, not `SELECT`. The guard does not react, because `WITH` is allowed. Nikhil had added `WITH` to the allowed first words a week earlier, because the model writes many good read-only CTEs (named sub-queries).
 
 The app's connection string (database login) is the same SQL login as the nightly ingestion job, which needs write access. The statement runs.
 
 The `PARTITION BY` was wrong. Reminders for two different notice periods share a `remind_on` date. So 1,140 rows are deleted across 312 of that customer's contracts, and most of them were not duplicates at all. Nobody notices until Wednesday, when the customer asks why a 90-day renewal reminder never fired.
 
-Pradyumna Kale restores the table to a side database with point-in-time restore (a copy from an earlier time) and copies the missing rows back. No contract ends by mistake. But six of that customer's contract owners get their reminders a day late, and Sushma spends Thursday on an apology call.
+Manoj restores the table to a side database with point-in-time restore (a copy from an earlier time) and copies the missing rows back. No contract ends by mistake. But six of that customer's contract owners get their reminders a day late, and Divya spends Thursday on an apology call.
 
 ### Tuesday 09:05: the agent that kept asking
 
-Satish Limaye's support agents use DocuMind's support bot. It now has a `get_ticket_status` tool that calls the ticket system's API. On Tuesday morning the ticket API stops working for a short time.
+Pankaj's support agents use DocuMind's support bot. It now has a `get_ticket_status` tool that calls the ticket system's API. On Tuesday morning the ticket API stops working for a short time.
 
 To be friendly, the tool code catches the error and returns this text as the tool result: `"The ticketing system is temporarily unavailable. Please try again."`
 
 The model reads that and does exactly what it says: it tries again. And again. One conversation makes **41** calls to `get_ticket_status` in a single turn, until the browser's request times out at 120 seconds.
 
-Each round of the loop sends the whole growing conversation again, so that one turn costs about 2.1 million input tokens (example figure). During the 25-minute outage, 180 conversations do something similar. Pradyumna sees the tokens-per-minute graph go straight up, and the deployment starts returning 429 errors (too many requests) to every other customer.
+Each round of the loop sends the whole growing conversation again, so that one turn costs about 2.1 million input tokens (example figure). During the 25-minute outage, 180 conversations do something similar. Manoj sees the tokens-per-minute graph go straight up, and the deployment starts returning 429 errors (too many requests) to every other customer.
 
 Nothing in the loop said "stop". There was no maximum number of rounds, no budget and no check for "you have called this exact tool with these exact arguments five times". And the error message was written like an instruction to the model.
 
 ### Wednesday 14:20: the parallel call that broke the turn
 
-To make things faster, Nilesh turned on parallel tool calls. A user asks "compare the SLA, the liability cap and the termination notice in my three supplier contracts". The model now asks for three `get_contract_clause` calls at once. Nilesh's code runs them at the same time, collects the results and sends them back.
+To make things faster, Nikhil turned on parallel tool calls. A user asks "compare the SLA, the liability cap and the termination notice in my three supplier contracts". The model now asks for three `get_contract_clause` calls at once. Nikhil's code runs them at the same time, collects the results and sends them back.
 
 One of the three calls fails (a contract ID the customer does not own). The code logs the error and sends back only the two good results. The API rejects the whole request, because every function call the model made needs a matching function call output with the same call ID.
 
@@ -119,7 +119,7 @@ The user sees "Something went wrong". On retry, the model makes the same three c
 
 ### Thursday: four teams, four tool adapters
 
-While this happens, Anand Deshmukh, the CTO, counts the connections to other systems:
+While this happens, Vikram, the CTO, counts the connections to other systems:
 
 - the support bot talks to the ticket system;
 - contract analysis talks to the CRM and the contract database;
@@ -128,7 +128,7 @@ While this happens, Anand Deshmukh, the CTO, counts the connections to other sys
 
 Four teams have built four different tool adapters with four different sign-in methods. One of them passes the user's access token straight on to another API. So if that adapter is hacked, every user who used it is hacked too.
 
-Anand asks the question that starts the second half of this chapter: "Can we offer each system once, with proper sign-in, and let every agent use it? Isn't that what MCP is for?"
+Vikram asks the question that starts the second half of this chapter: "Can we offer each system once, with proper sign-in, and let every agent use it? Isn't that what MCP is for?"
 
 ```mermaid
 timeline
@@ -147,14 +147,14 @@ timeline
     16.10 : Point-in-time restore of renewal_reminders
   section Thursday
     10.00 : Integration census finds four adapters and one token pass-through
-    15.00 : Review with Anand, Ketaki, Pradyumna, Sushma and Satish
+    15.00 : Review with Vikram, Shweta, Manoj, Divya and Pankaj
 ```
 
 *Three different failures, one root cause: the code around the model trusted the model.*
 
 ### What the review found
 
-You run the review with Anand, Ketaki Bhave (security), Pradyumna (platform), Sushma and Satish. You start by saying what is true. Nilesh built exactly what the test version needed. The system gave him no guard rails. Every one of these failures could happen to anyone. The question is what the platform should make impossible.
+You run the review with Vikram, Shweta (security), Manoj (platform), Divya and Pankaj. You start by saying what is true. Nikhil built exactly what the test version needed. The system gave him no guard rails. Every one of these failures could happen to anyone. The question is what the platform should make impossible.
 
 | Failure | Immediate cause | What should have made it impossible |
 |---|---|---|
@@ -163,7 +163,7 @@ You run the review with Anand, Ketaki Bhave (security), Pradyumna (platform), Su
 | Parallel turn failure | Missing outputs for failed call IDs | **Always return one output per call ID**, with an error object for failures |
 | Four adapters, one token passed on | No shared connection layer; no rules on who a token is for | **MCP servers** behind **API Management** (a gateway), **OAuth 2.1** with a check of who the token is for, and **no passing tokens on** |
 
-Ketaki adds one more line to the risk list. All three incidents appear in the OWASP Top 10 for LLM Applications 2025:
+Shweta adds one more line to the risk list. All three incidents appear in the OWASP Top 10 for LLM Applications 2025:
 
 - **LLM06 Excessive Agency** (a bot with write access it did not need);
 - **LLM05 Improper Output Handling** (model output run as SQL without checks);
@@ -194,7 +194,7 @@ This picture explains most tool-calling bugs in three points:
 
 **In plain English:** "tool calling" sounds as if the model runs code. It does not. It writes a structured request: which function it wants run, with which arguments. Then it stops. Your program decides whether to run it, runs it, and returns the result.
 
-**An example.** One of Satish's agents asks the support bot "What's happening with T-88121?"
+**An example.** One of Pankaj's agents asks the support bot "What's happening with T-88121?"
 
 | Step | Who | What happens |
 |---|---|---|
@@ -270,7 +270,7 @@ With more than a couple of dozen tools, the model chooses less accurately. So sh
 
 Where this picture is wrong: a person reads the small print once. The model reads your description again on every request, and you pay for it in input tokens every time.
 
-**An example: a better description beat a better model.** This is example data. In testing, Nilesh's first `get_contract_clause` description was "Gets a clause from a contract." Then someone asked "which of my supplier contracts have no liability cap?" The model called it once per contract, dozens of times.
+**An example: a better description beat a better model.** This is example data. In testing, Nikhil's first `get_contract_clause` description was "Gets a clause from a contract." Then someone asked "which of my supplier contracts have no liability cap?" The model called it once per contract, dozens of times.
 
 He added one sentence: "Do not use for portfolio-wide questions; use query_portfolio instead". Then the same question became a single `query_portfolio` call. Same model, same code: a clearer menu.
 
@@ -659,7 +659,7 @@ The Playbook covers the same trap for payments in [Idempotency: the double-charg
 
 Where this picture is wrong: your key store remembers only until the key expires, so a retry after that looks completely new.
 
-**An example: the regenerate button.** One of Satish's agents asks the bot to open a follow-up for T-88121.
+**An example: the regenerate button.** One of Pankaj's agents asks the bot to open a follow-up for T-88121.
 
 | Attempt | What happens | Key claim | Effect |
 |---|---|---|---|
@@ -825,7 +825,7 @@ sequenceDiagram
   S-->>C: tool result
 ```
 
-*Step 14 is the one Anand's review found being skipped. The server gets its own token for the next API. It never passes on the one it received.*
+*Step 14 is the one Vikram's review found being skipped. The server gets its own token for the next API. It never passes on the one it received.*
 
 That last point fixes Thursday's problem. The adapter that passed on the user's token was a **confused deputy** (a helper that can be tricked into using its power for someone else). Anything that hacked it could reuse a token that worked everywhere the user's token worked.
 
@@ -1069,7 +1069,7 @@ A taxi goes anywhere, but you pay by distance and trust the driver. Where this p
 
 ### Where the tokens went
 
-Pradyumna's cost report for the Tuesday outage shows why loop guards control cost as well as safety. Each extra round sends the whole conversation again. So the cost of a loop grows roughly with the square of its length.
+Manoj's cost report for the Tuesday outage shows why loop guards control cost as well as safety. Each extra round sends the whole conversation again. So the cost of a loop grows roughly with the square of its length.
 
 ```mermaid
 pie showData
@@ -1137,7 +1137,7 @@ This section says when a tool or an agent is the right choice, and when a fixed 
 > - If several agents need the same system, offer it once as an MCP server behind API Management with OAuth 2.1.
 > - Use a free agent only when the path is truly unknown. Limit it by rounds, tokens, cost and time, and require human approval for every write.
 
-> **Mini-challenge:** Sushma wants two features in "Ask your portfolio". Customers ask "which of my contracts auto-renew next quarter with no liability cap?" Customers also say "mark these five contracts as reviewed". Which tool shape fits each?
+> **Mini-challenge:** Divya wants two features in "Ask your portfolio". Customers ask "which of my contracts auto-renew next quarter with no liability cap?" Customers also say "mark these five contracts as reviewed". Which tool shape fits each?
 >
 > <details><summary>Answer</summary>
 >
@@ -1988,7 +1988,7 @@ dependencies
 | order by calls desc
 ```
 
-An Azure Monitor alert on this query would have called Pradyumna in the first two minutes of Tuesday's outage. It fires when more than ten conversations in five minutes repeat a call three or more times.
+An Azure Monitor alert on this query would have called Manoj in the first two minutes of Tuesday's outage. It fires when more than ten conversations in five minutes repeat a call three or more times.
 
 ### Production checklist
 

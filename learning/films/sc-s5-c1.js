@@ -26,7 +26,7 @@
           ${d.g("our", 250, 68, sheet(d, "ourin", 0, 0, "Our book"), { c: "h" })}${d.g("bank", 390, 68, sheet(d, "bankin", 0, 0, "The bank"), { c: "h" })}
           ${d.g("card", 320, 192, d.num("cardin", 0, 0, "₹1,89,200", "missing in our book", { c: "" }), { s: 0.85, c: "h" })}`,
         lines: [
-          { say: "On Saturday, Jaya compares two numbers. They should be exactly the same.", do: (s) => { s.cam(280, 180, 1.03); s.show("our", "bank"); } },
+          { say: "On Saturday, Seema compares two numbers. They should be exactly the same.", do: (s) => { s.cam(280, 180, 1.03); s.show("our", "bank"); } },
           { by: "jaya", say: "The bank has almost two lakh rupees more than our book.", cap: "The bank has ₹1,89,200 more than our book.", do: (s) => { s.cam(); s.show("card"); } },
           { by: "jaya", say: "The bank statement doesn't lie. It just arrives late.", gap: 0.8, do: (s) => { s.hide("card"); s.move("bankin", 0, 0, 1.12); s.cam(250, 180, 1.05); } },
           { by: "padma", say: "Whose money is it, and where is it right now?", gap: 0.8, do: (s) => { s.cam(400, 180, 1.05); s.on("safe", "hop"); } },
@@ -80,7 +80,7 @@
         lines: [
           { say: "On Friday, a text message took eleven seconds. Some took much longer, and the worker waited.", cap: "On Friday, a text message took 11 seconds. Some took much longer, and the worker waited.", do: (s) => { s.move("worker", 82, 0); s.move("bag", 82, 0); s.show("c11"); } },
           { say: "After thirty silent seconds, a safety rule stops the worker. And the money falls.", cap: "After 30 silent seconds, a safety rule stops the worker. And the money falls.", gap: 0.8, do: (s) => { s.hide("c11"); s.show("c30"); s.hide("worker"); s.move("bag", 64, 140); } },
-          { say: "That happened thirty-nine times. Six others had already arrived, but Arvind paid them back too.", cap: "That happened 39 times. 6 others had already arrived, but Arvind paid them back too.", do: (s) => { s.hide("c30", "bag"); s.show("pile", "n39", "six"); } },
+          { say: "That happened thirty-nine times. Six others had already arrived, but Vikram paid them back too.", cap: "That happened 39 times. 6 others had already arrived, but Vikram paid them back too.", do: (s) => { s.hide("c30", "bag"); s.show("pile", "n39", "six"); } },
           { say: "Take and give in one step. All of it, or nothing.", gap: 1.1, do: (s) => s.show("rule") },
         ] },
       { name: "The repair", draw: (d) => d.system({ phone: [1, 2, "Phone", "📱"], kosh: [2, 2, "Kosh"], book: [3, 2, "Book", "📒"], text: [4, 2, "Text message"] }, ["phone>kosh", "kosh>book", "book>text"], `

@@ -42,7 +42,7 @@
           { say: "Then somebody asks. The search finds the right pieces, and the AI writes the answer.", gap: 0.4, do: (s) => { s.show("q", "find", "write"); s.go("q", "find", { t: "?", wait: 900 }); s.go("find", "write", { t: "text", wait: 2300 }); } },
           { say: "No part has new code. So why is Monday worse than Friday?", gap: 0.8, do: (s) => { s.show("q2"); } },
         ] },
-      { name: "Tanay thinks", draw: (d) => interview(d, `${shaker(d, "toy", 424, 344, 0.45)}${bub(d, "pen", `<path d="M-60 16L20 -8" stroke="#3b6ea5" stroke-width="16" stroke-linecap="round"/><path d="M20 -8L44 -15" stroke="#f1cf6a" stroke-width="10" stroke-linecap="round"/>${d.text(62, -12, "z z", { size: 24, w: 800 })}`)}${bub(d, "pots", `${pot(-56, 6)}${pot(56, 6, "#3d6f8e")}${d.text(-56, 40, "Search", { size: 18, w: 800 })}${d.text(56, 40, "Writer", { size: 18, w: 800 })}${spoon(d, "sp", -4, 14)}`)}`),
+      { name: "Rohan thinks", draw: (d) => interview(d, `${shaker(d, "toy", 424, 344, 0.45)}${bub(d, "pen", `<path d="M-60 16L20 -8" stroke="#3b6ea5" stroke-width="16" stroke-linecap="round"/><path d="M20 -8L44 -15" stroke="#f1cf6a" stroke-width="10" stroke-linecap="round"/>${d.text(62, -12, "z z", { size: 24, w: 800 })}`)}${bub(d, "pots", `${pot(-56, 6)}${pot(56, 6, "#3d6f8e")}${d.text(-56, 40, "Search", { size: 18, w: 800 })}${d.text(56, 40, "Writer", { size: 18, w: 800 })}${spoon(d, "sp", -4, 14)}`)}`),
         lines: [
           { by: "tanay", say: "I'd give the writer better instructions! Maybe it's tired.", gap: 0.8, do: (s) => { s.show("pen"); s.cam(350, 180, 1.08); } },
           { by: "madhavi", say: "And how do you know that it's the writer?", gap: 0.8, do: (s) => { s.hide("pen"); s.look("madhavi", 1.3); } },

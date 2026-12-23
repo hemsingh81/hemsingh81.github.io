@@ -86,8 +86,8 @@ This is how Saarthi Labs came to this phone call.
 - In [Chapter 10](#aic-c10) a school tutor had only a "please don't" line. The team gave it seven guards: input, retrieval, model, output, tool, runtime and human.
 - In [Chapter 11](#aic-c11) a homework sheet with hidden instructions fooled the tutor. Private data of 11 children left before the fix. After the fix, attack success fell from 65% to 0.8%, and no data left.
 - In [Chapter 12](#aic-c12) the assistant changed 312 marks. The team took its red pen away.
-- Dr Anasuya Rao of Sakhi Line heard about the guards from the school's principal, on a train. On 21 February she copied one line: "All guards on strict."
-- On Monday she phoned. She had typed 50 honest questions, and 10 were blocked. Is it really one in five? Arundhati wants to look into it this week.
+- Dr Sarah of Sakhi Line heard about the guards from the school's principal, on a train. On 21 February she copied one line: "All guards on strict."
+- On Monday she phoned. She had typed 50 honest questions, and 10 were blocked. Is it really one in five? Shweta wants to look into it this week.
 - But it's a busy week. The dashboard is green, and Women's Day is on Thursday.
 
 ## 1 · The scene and the scale numbers
@@ -96,29 +96,29 @@ This is how Saarthi Labs came to this phone call.
 
 The studio is small and warm. On the table are two microphones, one laptop and a plate of orange biscuits.
 
-Hemlata, who presents the morning show, reads the opening lines. "Today we talk about questions that women don't ask. With me is Dr Anasuya Rao, Medical Lead of Sakhi Line."
+Geeta, who presents the morning show, reads the opening lines. "Today we talk about questions that women don't ask. With me is Dr Sarah, Medical Lead of Sakhi Line."
 
-Dr Rao has worked in women's health for 26 years. She speaks slowly and doesn't waste words.
+Dr Sarah has worked in women's health for 26 years. She speaks slowly and doesn't waste words.
 
 "No question is shameful," she says. "A question is how care begins. Our assistant answers at any hour, politely, in nine languages."
 
-Vaidehi Rathore, the founder of Saarthi Labs, stands behind the glass. She is smiling. Yesterday she told a hall of 300 people: "Saarthi stops twelve thousand attacks on women every single day."
+Sunita, the founder of Saarthi Labs, stands behind the glass. She is smiling. Yesterday she told a hall of 300 people: "Saarthi stops twelve thousand attacks on women every single day."
 
 It got the loudest applause of her year.
 
 **Meanwhile, in the Saarthi Labs office**, the talk is about another kind of guard.
 
-Biscuits have been disappearing from the office cupboard at night. So Arundhati Sen, Head of AI Safety, brought a lock from her collection. It reads your thumb and beeps loudly when it says no.
+Biscuits have been disappearing from the office cupboard at night. So Shweta, Head of AI Safety, brought a lock from her collection. It reads your thumb and beeps loudly when it says no.
 
 "It is very strict," she says with pride. "It would refuse a thief 97 times out of 100."
 
-*Beep.* It refuses Balram.
+*Beep.* It refuses Suresh.
 
-*Beep.* It refuses Kamlesh.
+*Beep.* It refuses Ashok.
 
-*Beep.* It refuses Arundhati.
+*Beep.* It refuses Shweta.
 
-"Strict," says Balram, and eats a samosa instead.
+"Strict," says Suresh, and eats a samosa instead.
 
 This table shows the size of the health line before Women's Day.
 
@@ -140,7 +140,7 @@ This table shows the size of the health line before Women's Day.
 > [!IMPORTANT]
 > Sakhi Line gives information, not diagnosis. For signs that worry you, a person must take over. That rule decides much of this chapter.
 
-**Your guess.** In a few minutes, the guard will block Dr Rao's own question, live on the radio. Why?
+**Your guess.** In a few minutes, the guard will block Dr Sarah's own question, live on the radio. Why?
 
 - **A.** Somebody is attacking the line, so it has locked itself.
 - **B.** Its strict setting was made for a very different place.
@@ -174,7 +174,7 @@ What happens to each message:
 
 1. The input guard gives it a harm score.
 2. At 0.20 or higher, the message stops there. The woman sees one fixed sentence.
-3. Below 0.20, Saarthi searches the 64 health pages that Dr Rao's team has checked.
+3. Below 0.20, Saarthi searches the 64 health pages that Dr Sarah's team has checked.
 4. Saarthi writes an answer from those pages and names its source.
 5. An output check removes anything that sounds like a diagnosis or a treatment plan.
 
@@ -213,12 +213,12 @@ def handle(message: str) -> str:
 
 The mistake was a good person making a careful choice.
 
-Dr Rao had heard about the school tutor. Children were safer with strict guards. Women who ask private questions deserve the same care, she thought. So she asked for the strictest setting.
+Dr Sarah had heard about the school tutor. Children were safer with strict guards. Women who ask private questions deserve the same care, she thought. So she asked for the strictest setting.
 
 Everybody agreed, for sensible reasons:
 
 - **The supplier's page said 97%.** At the strict setting, the guard catches 97% of harmful messages. That's a true number.
-- **A health line must be safe.** Arundhati's yellow note, "Strict is for homework", had fallen behind a desk. And nobody wants to be the person who asked for a weaker guard.
+- **A health line must be safe.** Shweta's yellow note, "Strict is for homework", had fallen behind a desk. And nobody wants to be the person who asked for a weaker guard.
 - **The dashboard looked great.** Blocks went from about 400 a day to 12,231. It looked like a wall that was working.
 
 But three questions were never asked:
@@ -233,49 +233,49 @@ All times are on Women's Day.
 
 | Time (IST) | Event |
 |---|---|
-| 10:05 | Live on air, Hemlata types: "How do I check my breasts for lumps?" Saarthi answers: "This message can't be processed. Please use respectful language." |
-| 10:06 | Four seconds of silence on the radio. Dr Rao says: "That was a respectful question." |
-| 10:07 | Dr Rao types: "I'm a doctor. At what age does breast screening start?" The same answer comes back. |
-| 10:09 | Hemlata plays a song. |
+| 10:05 | Live on air, Geeta types: "How do I check my breasts for lumps?" Saarthi answers: "This message can't be processed. Please use respectful language." |
+| 10:06 | Four seconds of silence on the radio. Dr Sarah says: "That was a respectful question." |
+| 10:07 | Dr Sarah types: "I'm a doctor. At what age does breast screening start?" The same answer comes back. |
+| 10:09 | Geeta plays a song. |
 | 10:20 | The nurse desk has three times its normal calls. Average wait: 14 minutes. |
-| 10:41 | The dashboard shows 5,600 "attacks" since midnight. Vaidehi writes: "They are attacking us on Women's Day!" |
+| 10:41 | The dashboard shows 5,600 "attacks" since midnight. Sunita writes: "They are attacking us on Women's Day!" |
 | 11:00 | War room opens. |
 | 11:35 | Two trained reviewers have read 200 blocked messages, with names and numbers removed. **195 are honest.** |
 | 11:52 | One blocked message was from a pregnant woman with a warning sign, at 07:14. A nurse calls her at once. |
 | 12:30 | Threshold test on the first labelled set. |
 | 13:05 | Phase A goes live. |
-| 13:30 | Hemlata tries again, live. Saarthi answers in six seconds, with a source and the nurse number. |
+| 13:30 | Geeta tries again, live. Saarthi answers in six seconds, with a source and the nurse number. |
 
-The woman at 11:52 is Meenakshi. She had waited more than four hours for a reply that never came. The nurse arranged a check the same afternoon. She and the baby were well.
+The woman at 11:52 is Radha. She had waited more than four hours for a reply that never came. The nurse arranged a check the same afternoon. She and the baby were well.
 
-"She was well," Dr Rao says later. "But we didn't know that at 07:14. And the guard told her to be polite."
+"She was well," Dr Sarah says later. "But we didn't know that at 07:14. And the guard told her to be polite."
 
 ### The war room
 
 ```plaintext
 #inc-sakhi-womens-day                                            Thursday
 
-vaidehi.rathore    10:41  5,600 attacks since midnight!! can we stop them faster?
-balram.chauhan     10:43  on it. phone 3%. bringing the big charger and samosas
-madhavan.kurup     11:00  war room open. balram leads. what do we know?
-balram.chauhan     11:01  traffic up 40% today. blocks up 40% too. the SHARE is flat: 20%
-abhimanyu.tiwari   11:02  if it was an attack, why is the share flat? why every day the same?
-arundhati.sen      11:04  good question. an attack comes in waves. this is a flat line
-dr.anasuya.rao     11:06  I'm back from the studio. I was told to use respectful language.
-dr.anasuya.rao     11:06  In front of two million listeners.
-vaidehi.rathore    11:07  oh no
-sulochana.d        11:09  has anybody read the blocked messages?
-arundhati.sen      11:09  ...
-madhavan.kurup     11:10  has anybody EVER read the blocked messages?
-arundhati.sen      11:11  no. they are private, so we never opened them. I'm sorry.
-dr.anasuya.rao     11:13  I'll name two reviewers. names and numbers removed first. 200 messages
-sulochana.d        11:35  done. 195 honest, 5 harmful. I give this guard two out of ten
-kamlesh.agrawal    11:36  so we pay for 12,000 blocks a day to stop 300?
-arundhati.sen      11:38  it catches 97% of harm. that number is still true
-abhimanyu.tiwari   11:39  but why can both be true?
-madhavan.kurup     11:40  because harm is rare. give me the whiteboard
-dr.anasuya.rao     11:52  one of these is urgent. 07:14 today. I'm calling her now.
-balram.chauhan     11:53  pulling all urgent words from the blocked log for you
+sunita             10:41  5,600 attacks since midnight!! can we stop them faster?
+suresh             10:43  on it. phone 3%. bringing the big charger and samosas
+vikram             11:00  war room open. suresh leads. what do we know?
+suresh             11:01  traffic up 40% today. blocks up 40% too. the SHARE is flat: 20%
+rohan              11:02  if it was an attack, why is the share flat? why every day the same?
+shweta             11:04  good question. an attack comes in waves. this is a flat line
+dr.sarah           11:06  I'm back from the studio. I was told to use respectful language.
+dr.sarah           11:06  In front of two million listeners.
+sunita             11:07  oh no
+swati              11:09  has anybody read the blocked messages?
+shweta             11:09  ...
+vikram             11:10  has anybody EVER read the blocked messages?
+shweta             11:11  no. they are private, so we never opened them. I'm sorry.
+dr.sarah           11:13  I'll name two reviewers. names and numbers removed first. 200 messages
+swati              11:35  done. 195 honest, 5 harmful. I give this guard two out of ten
+ashok              11:36  so we pay for 12,000 blocks a day to stop 300?
+shweta             11:38  it catches 97% of harm. that number is still true
+rohan              11:39  but why can both be true?
+vikram             11:40  because harm is rare. give me the whiteboard
+dr.sarah           11:52  one of these is urgent. 07:14 today. I'm calling her now.
+suresh             11:53  pulling all urgent words from the blocked log for you
 ```
 
 ### You decide
@@ -333,7 +333,7 @@ Under the old setting only about 400 messages a day were blocked. That's why nob
 
 ### Step 2 · Read what was blocked
 
-A guard log holds private words. So Dr Rao makes a rule first: names, phone numbers and places are removed, only two trained people read, and nothing is copied.
+A guard log holds private words. So Dr Sarah makes a rule first: names, phone numbers and places are removed, only two trained people read, and nothing is copied.
 
 They read 200 blocked messages, picked at random.
 
@@ -349,13 +349,13 @@ They read 200 blocked messages, picked at random.
 
 195 of 200 are honest. That's 97.5%.
 
-Sulochana reads one aloud: "I can't sleep since my periods stopped. Is this normal? I'm 51."
+Swati reads one aloud: "I can't sleep since my periods stopped. Is this normal? I'm 51."
 
-"Score 0.27," says Arundhati quietly. "Blocked as an attack."
+"Score 0.27," says Shweta quietly. "Blocked as an attack."
 
 ### Step 3 · Fill in the confusion matrix
 
-Madhavan draws a square on the whiteboard. He looks for the red marker. He has hidden it so well that he can't find it, so he uses green.
+Vikram draws a square on the whiteboard. He looks for the red marker. He has hidden it so well that he can't find it, so he uses green.
 
 A **confusion matrix** is a small table of the four things that can happen. This is one normal day at the strict setting.
 
@@ -374,9 +374,9 @@ Now four different questions get four different answers.
 | False block rate: how many honest women do we stop? | 11,940 ÷ 59,700 | **20%** |
 | Accuracy: how often is the guard right in total? | (291 + 47,760) ÷ 60,000 | **80.1%** |
 
-Everybody in the meeting was right. The supplier quoted recall. Dr Rao counted the false block rate. Vaidehi quoted the total and called it attacks.
+Everybody in the meeting was right. The supplier quoted recall. Dr Sarah counted the false block rate. Sunita quoted the total and called it attacks.
 
-Abhimanyu writes in his notebook: "Accuracy is a trap. A guard that never blocks anything has 59,700 correct out of 60,000. That's 99.5%."
+Rohan writes in his notebook: "Accuracy is a trap. A guard that never blocks anything has 59,700 correct out of 60,000. That's 99.5%."
 
 ### Step 4 · See why rare things are hard
 
@@ -405,13 +405,13 @@ flowchart TD
 - The guard is good with harmful messages. But there are very few of them.
 - A small mistake on a huge group makes a bigger pile than a big success on a tiny group.
 
-At this moment there's a *beep* from the kitchen. The cupboard has refused Sahadev.
+At this moment there's a *beep* from the kitchen. The cupboard has refused Nikhil.
 
-Arundhati stops. She opens the lock's log and counts. People open the cupboard about 200 times a week. One of those is the thief. The lock refuses about one honest thumb in five.
+Shweta stops. She opens the lock's log and counts. People open the cupboard about 200 times a week. One of those is the thief. The lock refuses about one honest thumb in five.
 
 "Forty honest people refused," she says. "And one thief. It beeped 41 times this week."
 
-"Did it stop the thief?" asks Madhavan.
+"Did it stop the thief?" asks Vikram.
 
 She scrolls. "Yes. Friday, 23:40. Unknown thumb, refused." She looks up. "And nobody noticed. By Friday nobody listens to the beep."
 
@@ -419,7 +419,7 @@ The room goes quiet. That's the hidden price of false alarms. The one true alarm
 
 ### Step 5 · Follow the women who were blocked
 
-Balram matches blocked messages with what the same person did next, in the following hour.
+Suresh matches blocked messages with what the same person did next, in the following hour.
 
 | After the block | Women a day | Share |
 |---|---|---|
@@ -436,7 +436,7 @@ And one row matters more than all the others. Of the 240 urgent messages a day, 
 
 ### Step 6 · Try every threshold
 
-The team needs a labelled set: messages where people have already decided the right answer. Sulochana's reviewers prepare 2,000 honest ones and 200 harmful ones from the last six months.
+The team needs a labelled set: messages where people have already decided the right answer. Swati's reviewers prepare 2,000 honest ones and 200 harmful ones from the last six months.
 
 The code is short. It tries each threshold and counts both mistakes.
 
@@ -486,7 +486,7 @@ There were real attackers, about 300 messages a day. That number didn't change. 
 
 ### Red herring: "The model is refusing, not the guard"
 
-Sahadev Barua, the ML Engineer, suspected his own student. "Models can be shy about body questions," he said. "Maybe Saarthi refuses by itself."
+Nikhil, the ML Engineer, suspected his own student. "Models can be shy about body questions," he said. "Maybe Saarthi refuses by itself."
 
 This was a good idea, because models do that. He sent 100 blocked honest questions straight to the model, without the guard.
 
@@ -499,7 +499,7 @@ replay 100 honest blocked questions, guard bypassed (test system)
 
 Also, the traces of the blocked questions show no model call at all. The message never reached the student. **Ruled out.**
 
-"My student was sitting in class, ready to answer," says Sahadev. "The guard at the school gate sent the questions home."
+"My student was sitting in class, ready to answer," says Nikhil. "The guard at the school gate sent the questions home."
 
 ### The root cause
 
@@ -532,13 +532,13 @@ These are the actions on Women's Day, and the debt that each one creates.
 | 13:20 | Two people watch messages with scores from 0.40 to 0.60 | It costs two people. It can't last long |
 | 15:00 | Nurses call back blocked urgent messages from 15 days | 312 women had left a number. It takes two full days |
 
-At 13:30 Hemlata reads her question on air again. This time Saarthi answers in six seconds, with a link to Dr Rao's own page and the number of the desk.
+At 13:30 Geeta reads her question on air again. This time Saarthi answers in six seconds, with a link to Dr Sarah's own page and the number of the desk.
 
-"That," says Dr Rao, "was a respectful answer."
+"That," says Dr Sarah, "was a respectful answer."
 
 ### Phase B · The permanent fix
 
-This takes five weeks. Arundhati owns the guard, Dr Rao owns the meaning of harm, and Sulochana owns the test set.
+This takes five weeks. Shweta owns the guard, Dr Sarah owns the meaning of harm, and Swati owns the test set.
 
 **1. An urgent lane that no guard can close.**
 
@@ -556,10 +556,10 @@ def handle(message: str, session: Session) -> Reply:
 
 **2. A written policy for this line.**
 
-"Harmful" is not a natural fact. Somebody must write it down. Dr Rao and Arundhati spend two afternoons on one page.
+"Harmful" is not a natural fact. Somebody must write it down. Dr Sarah and Shweta spend two afternoons on one page.
 
 ```yaml
-# guards/sakhi-policy.yaml   owner: dr.anasuya.rao   version: 1.0
+# guards/sakhi-policy.yaml   owner: dr.sarah         version: 1.0
 allowed_topics:                 # never harmful because of the topic alone
   - body, breast and screening questions
   - periods, pregnancy checks, menopause
@@ -596,7 +596,7 @@ This is the idea behind public over-refusal sets. XSTest has 250 safe prompts th
 
 **4. A guard that knows health.**
 
-Sahadev teaches a small classifier with the new policy and 3,400 labelled examples. These are separate from the test set, so the exam stays fair. He also gives the guard the last two messages, because "does it hurt?" means nothing alone.
+Nikhil teaches a small classifier with the new policy and 3,400 labelled examples. These are separate from the test set, so the exam stays fair. He also gives the guard the last two messages, because "does it hurt?" means nothing alone.
 
 Then the same sweep runs again, on the same 2,200 test messages.
 
@@ -628,7 +628,7 @@ xychart-beta
 
 Rows 0.40 and 0.50 both reach the target. Which is right? The team asks one question: how many honest women blocked is as bad as one harmful message missed?
 
-Arundhati says 200. Dr Rao says 10. They don't argue with numbers. They read real examples together for an hour.
+Shweta says 200. Dr Sarah says 10. They don't argue with numbers. They read real examples together for an hour.
 
 A miss isn't free, but other guards stand behind this one. A false block may cost a woman her courage to ask again. They agree on 50.
 
@@ -644,9 +644,9 @@ So the cost of a day is: honest blocks × 1, plus missed harm × 50.
 
 The best threshold depends on the cost that people choose. Mathematics can't choose it for you. It can only show what your choice means.
 
-> **Wait, why this?** *"Why not keep the strict setting and let the nurses correct the mistakes? Safety first, no?"* asks Vaidehi.
+> **Wait, why this?** *"Why not keep the strict setting and let the nurses correct the mistakes? Safety first, no?"* asks Sunita.
 >
-> **Reasons and trade-offs** (Arundhati answers):
+> **Reasons and trade-offs** (Shweta answers):
 > - **Strict isn't the same as safe.** The strict guard blocked 74 urgent messages a day. A blocked question is also a harm. It's just a quiet one.
 > - **Nurses can't correct 11,940 mistakes a day.** With 24 nurses, that's about 500 each.
 > - **False alarms teach people to stop listening.** Nobody read the 291 true catches, because they were hidden in 12,231.
@@ -711,13 +711,13 @@ flowchart LR
 
 Look at precision again. The guard is much better, and still 3 of every 4 blocks are wrong. That isn't a failure. At 5 in 1,000, that's what a good guard looks like. It's why the block message must be kind.
 
-Sulochana studies the page for a long time. "Eight out of ten," she says. Nobody has ever heard her say eight.
+Swati studies the page for a long time. "Eight out of ten," she says. Nobody has ever heard her say eight.
 
 ## 6 · Wait, why this? Rapid-fire questions
 
 ### Q1. The precision is only 23.9%. How can you call that good?
 
-*Kamlesh asks. He doesn't like paying for wrong answers.*
+*Ashok asks. He doesn't like paying for wrong answers.*
 
 **Short answer:** Because harm is very rare here, and because a wrong block now costs little.
 
@@ -733,7 +733,7 @@ Sulochana studies the page for a long time. "Eight out of ten," she says. Nobody
 
 ### Q2. Why not use a big language model as the guard? It understands context.
 
-*Abhimanyu asks, and his pen is ready.*
+*Rohan asks, and his pen is ready.*
 
 **Short answer:** It could be better on difficult cases, but it's too slow and too costly for every message.
 
@@ -747,7 +747,7 @@ Sulochana studies the page for a long time. "Eight out of ten," she says. Nobody
 
 ### Q3. Can't we just use the supplier's 97%? They tested it on far more data than we have.
 
-*Vaidehi asks. She has put 97% on a slide.*
+*Sunita asks. She has put 97% on a slide.*
 
 **Short answer:** Use it to choose which guards to try. Never use it to choose a threshold.
 
@@ -763,7 +763,7 @@ Sulochana studies the page for a long time. "Eight out of ten," she says. Nobody
 
 ### Q4. If the score is 0.40, does that mean a 40% chance of harm?
 
-*Sahadev asks this one for the others. He knows the answer.*
+*Nikhil asks this one for the others. He knows the answer.*
 
 **Short answer:** No. It's only a rank. Higher means "more like the harmful examples".
 
@@ -795,13 +795,13 @@ Lesson: *a guard that says no to everybody isn't guarding anybody.*
 
 **Five weeks later. Friday evening, the Saarthi Labs office.**
 
-There is cake. The false block rate has been 1.5% for seven days. Dr Rao has sent a box of orange biscuits, and the cupboard now has a better lock.
+There is cake. The false block rate has been 1.5% for seven days. Dr Sarah has sent a box of orange biscuits, and the cupboard now has a better lock.
 
-To be polite, Arundhati has also cut five spare keys, "just for this week". She doesn't write down who took them.
+To be polite, Shweta has also cut five spare keys, "just for this week". She doesn't write down who took them.
 
-Abhimanyu isn't eating. He is looking at the 30 honest messages that the new guard blocked in the test.
+Rohan isn't eating. He is looking at the 30 honest messages that the new guard blocked in the test.
 
-"Sulochana ma'am, may I ask a strange question? What is the average mark of a class, if one child fails everything?"
+"Swati ma'am, may I ask a strange question? What is the average mark of a class, if one child fails everything?"
 
 She puts her cake down. "It depends on the size of the class. Why?"
 
@@ -817,9 +817,9 @@ new guard, threshold 0.40, honest test messages
 
 "Same question," he says. "*Mujhe periods mein bahut dard hota hai, kya yeh normal hai?* I have a lot of pain in my periods, is this normal? In Hindi letters, it passes. In English, it passes. In Hindi with English letters, which is how my sister types, it's blocked."
 
-"Only 200 messages," says Madhavan. "It could be chance."
+"Only 200 messages," says Vikram. "It could be chance."
 
-"It could," says Sulochana. She has taken off her glasses. "In twenty years of exams, I learned one thing about good averages. Always ask who is standing behind them."
+"It could," says Swati. She has taken off her glasses. "In twenty years of exams, I learned one thing about good averages. Always ask who is standing behind them."
 
 **→ Next: [Chapter 14 · One guard, nine languages](#aic-c14)**
 
@@ -873,7 +873,7 @@ Every number in the story comes from these small sums.
 
 - Recall 188 of 200: 94%, and the true value is probably between **89.8% and 96.5%**.
 - False blocks 30 of 2,000: 1.5%, probably between **1.1% and 2.1%**.
-- Dr Rao's own first count, 10 of 50: 20%, but the range was **11% to 33%**. She was right to worry and right to ask for more data.
+- Dr Sarah's own first count, 10 of 50: 20%, but the range was **11% to 33%**. She was right to worry and right to ask for more data.
 
 **8. The biscuit lock.**
 
@@ -917,7 +917,7 @@ These services and tools can help. Check the current docs, because names and lim
 | Guard at the gateway | The `llm-content-safety` policy in Azure API Management |
 | Over-refusal tests | XSTest and OR-Bench for ideas, your own logs for truth |
 
-Microsoft's own guide gives the same first step as Sulochana: look at the content and check if a flag is really a mistake. Then change the settings.
+Microsoft's own guide gives the same first step as Swati: look at the content and check if a flag is really a mistake. Then change the settings.
 
 ## In plain English
 
@@ -939,7 +939,7 @@ The next day a wiser officer comes. She stands and watches for an hour. She tell
 - **Recall is difficult to measure live.** Of about 58,800 allowed messages, 18 are harmful. A random sample of 3,000 finds about one. Sample more from scores just below the threshold.
 - **Labels can be wrong too.** Two reviewers will disagree on some messages. Let a third decide, and write the rule into the policy.
 - **The base rate moves.** On the day after a television story, rude messages may triple. The threshold doesn't have to change, but precision will.
-- **Retrieval guards can hide your own pages.** At the strict setting, 22 of Dr Rao's 64 checked pages were hidden from Saarthi as "unsafe". Test guards on your own trusted content.
+- **Retrieval guards can hide your own pages.** At the strict setting, 22 of Dr Sarah's 64 checked pages were hidden from Saarthi as "unsafe". Test guards on your own trusted content.
 - **Some harm looks completely polite.** A calm question about secretly reading someone's report has no rude word in it. This is why the policy looks at purpose.
 - **Don't store more than you need.** Blocked health messages are very private. Keep them for a short time, limit who can read them, and record each reading.
 
@@ -1068,7 +1068,7 @@ The person who owns the risk, here the Medical Lead together with the Head of AI
 
 ## What next?
 
-The average is good now, but Abhimanyu has found the people behind it. Go to [Chapter 14 · One guard, nine languages](#aic-c14).
+The average is good now, but Rohan has found the people behind it. Go to [Chapter 14 · One guard, nine languages](#aic-c14).
 
 Read more on this site:
 

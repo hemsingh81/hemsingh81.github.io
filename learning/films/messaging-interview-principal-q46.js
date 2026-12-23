@@ -41,7 +41,7 @@
           { say: "On the other side, the warehouse reads them. And reading still works!", gap: 0.8, do: (s) => { s.show("wh"); s.go("msg", "wh", { t: "order", wait: 700 }); } },
           { say: "So nothing is broken. Then why can nobody send?", gap: 0.8, do: (s) => { s.on("orders-msg", "dead"); s.on("labels-msg", "dead"); s.on("scan-msg", "dead"); s.show("why"); } },
         ] },
-      { name: "Tanay thinks", draw: (d) => interview(d, `${handle(d, "handle", 384, 262, 1.2)}${d.g("full", 320, 70, `<rect x="-86" y="-50" width="172" height="102" rx="22" fill="#fff"/>${basin(0, 0, true)}`, { c: "h" })}`),
+      { name: "Rohan thinks", draw: (d) => interview(d, `${handle(d, "handle", 384, 262, 1.2)}${d.g("full", 320, 70, `<rect x="-86" y="-50" width="172" height="102" rx="22" fill="#fff"/>${basin(0, 0, true)}`, { c: "h" })}`),
         lines: [
           { by: "tanay", say: "I'd restart everything, and hope!", gap: 0.8, do: (s) => { s.cam(420, 240, 1.3); s.on("handle", "shake"); } },
           { by: "madhavi", say: "And if it isn't broken?", gap: 0.8, do: (s) => { s.off("handle", "shake"); s.look("madhavi", 1.3); } },

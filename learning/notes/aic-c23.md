@@ -74,9 +74,9 @@ You met passages and citations in [Chapter 7](#aic-c07). These words go one floo
 
 - The team spent three chapters at Gullak Bank. In [Chapter 20](#aic-c20), a green tick taught careful clerks to stop looking.
 - In [Chapter 21](#aic-c21), a parrot said "haan" (yes) to a bank. In [Chapter 22](#aic-c22), a tailor got six letters and five different reasons.
-- Sulochana still has a mark with two digits in her red notebook. Nobody dares to ask about it.
-- In Kamlesh's sheet, the column "What it cost" is full. The column "What it gave back" is still empty.
-- Dastavez Bhavan, the "house of documents", has tried Saarthi's search on one terminal since spring. It gave the tailor Sunaina a page. The old record keeper looked at it: "Good page. Real page. Not *hers*."
+- Swati still has a mark with two digits in her red notebook. Nobody dares to ask about it.
+- In Ashok's sheet, the column "What it cost" is full. The column "What it gave back" is still empty.
+- Dastavez Bhavan, the "house of documents", has tried Saarthi's search on one terminal since spring. It gave the tailor Geeta a page. The old record keeper looked at it: "Good page. Real page. Not *hers*."
 - Then he sent a parcel with nine stamps. Inside was one sheet of paper with one word: *Come.*
 
 ## 1 · The scene and the scale numbers
@@ -85,19 +85,19 @@ You met passages and citations in [Chapter 7](#aic-c07). These words go one floo
 
 The room is as high as a temple. Shelves go up into the dark. Somewhere above, a pigeon has opinions.
 
-Purushottam Dave has been the Chief Record Keeper for 37 years. His right thumb is blue with ink. He knows the place of every paper, and he trusts nothing without a stamp. "A paper without a stamp," he says, "is only a rumour."
+Robert has been the Chief Record Keeper for 37 years. His right thumb is blue with ink. He knows the place of every paper, and he trusts nothing without a stamp. "A paper without a stamp," he says, "is only a rumour."
 
 The office cat is called Chapati, because she's round and flat and usually warm. She always sleeps on the file that somebody needs next. Nobody knows how she does it.
 
-Vaidehi has organised a race. There's a banner. There are also sweets.
+Sunita has organised a race. There's a banner. There are also sweets.
 
-The rules are simple. Five questions. Purushottam-ji walks to the shelves. Saarthi searches. Sulochana holds the stopwatch from her years as a school examiner.
+The rules are simple. Five questions. Robert walks to the shelves. Saarthi searches. Swati holds the stopwatch from her years as a school examiner.
 
 "Question one," she says. "Go."
 
-Purushottam doesn't run. He walks like a man who has never been late for a paper. Saarthi's answer is on the big screen before his second step.
+Robert doesn't run. He walks like a man who has never been late for a paper. Saarthi's answer is on the big screen before his second step.
 
-| Question | Purushottam | Saarthi | Saarthi's source |
+| Question | Robert | Saarthi | Saarthi's source |
 |---|---|---|---|
 | 1. House tax rate this year, Ward 5, Zone A | 4 min 10 s | 3.8 s | notice, page 1 |
 | 2. Last day to pay house tax in 2014, Ward 30 | 6 min 35 s | 4.1 s | notice, page 2 |
@@ -108,11 +108,11 @@ Purushottam doesn't run. He walks like a man who has never been late for a paper
 
 Three judges check Saarthi's answers. Is the page real? Is the number on the page? Is it easy to read? Yes, fifteen times.
 
-"Ninety times faster!" says Vaidehi. She gives Saarthi a small silver cup. It says FASTEST RECORD KEEPER. The figure on top is a badminton player, because the shop had nothing for record keepers.
+"Ninety times faster!" says Sunita. She gives Saarthi a small silver cup. It says FASTEST RECORD KEEPER. The figure on top is a badminton player, because the shop had nothing for record keepers.
 
-Purushottam looks at the screen for a long time. He writes something on a card, stamps it, and drops the card into the cup.
+Robert looks at the screen for a long time. He writes something on a card, stamps it, and drops the card into the cup.
 
-"What was that, sir?" asks Abhimanyu.
+"What was that, sir?" asks Rohan.
 
 "My remark. In writing. With a stamp."
 
@@ -131,7 +131,7 @@ Here are the numbers behind the race.
 
 **The business goal.** The queue at the counter is 90 minutes long. The office wants the easy questions out of it, so that people have time for the difficult ones.
 
-**What matters to a visitor.** Bhagirath is a retired bus conductor. He wants to sell his small house in Ward 12. First he must clear an old tax year. He takes one bus, waits one morning, and brings the exact money. He's counted other people's change for his whole life. He doesn't like to be wrong.
+**What matters to a visitor.** Raju is a retired bus conductor. He wants to sell his small house in Ward 12. First he must clear an old tax year. He takes one bus, waits one morning, and brings the exact money. He's counted other people's change for his whole life. He doesn't like to be wrong.
 
 **Your guess.** The search goes live. One answer in five will name a real page, with a number that's really on it, for the **wrong ward or the wrong year**. Why?
 
@@ -197,23 +197,23 @@ Three choices led here, and each one was sensible.
 
 **3. The check asked, "Is the number on the page?"** That stops invented numbers. But nobody asked, "Is it the *right* page for this person?"
 
-And there was a warning: Sunaina's page. "One page, bad luck," said everybody. Then they all looked at the stopwatch.
+And there was a warning: Geeta's page. "One page, bad luck," said everybody. Then they all looked at the stopwatch.
 
 ### Live incident timeline
 
-Here's the day when Bhagirath came with his money.
+Here's the day when Raju came with his money.
 
 | Time | Event |
 |---|---|
 | Mon 23 July, 10:00 | The search goes live at the counter and online. The queue shrinks from 90 minutes to 25. |
 | 23 July to 8 August | 15 working days, 51,000 questions. People write thank-you notes. |
-| Thu 9 August, 11:15 | Bhagirath puts ₹5,400 on counter 4. Saarthi told him: 900 square feet × ₹6. |
+| Thu 9 August, 11:15 | Raju puts ₹5,400 on counter 4. Saarthi told him: 900 square feet × ₹6. |
 | 11:25 | The clerk opens the paper register. Ward 12, Zone B, 2001: **₹4**. The right amount is ₹3,600. |
-| 11:27 | Bhagirath says quietly, "I borrowed the other ₹1,800 from my neighbour." |
-| 11:40 | Purushottam asks Saarthi the same question. It says ₹6 and names a real notice, page 3. |
-| 11:55 | War room opens in the reading room. Balram's phone is at 3%. |
-| 15:40 | Sulochana has tested 200 real questions. 142 right. **40 answers are for the wrong ward or year.** That's 1 in 5. |
-| 16:05 | Balram turns the silver cup over and finds a card. |
+| 11:27 | Raju says quietly, "I borrowed the other ₹1,800 from my neighbour." |
+| 11:40 | Robert asks Saarthi the same question. It says ₹6 and names a real notice, page 3. |
+| 11:55 | War room opens in the reading room. Suresh's phone is at 3%. |
+| 15:40 | Swati has tested 200 real questions. 142 right. **40 answers are for the wrong ward or year.** That's 1 in 5. |
+| 16:05 | Suresh turns the silver cup over and finds a card. |
 | 16:30 | Decision about the night. |
 
 **Effect:** at least 5,100 answers for the wrong place or time. 264 people had already paid: 151 too much and 113 too little. The city returned the extra money, and it didn't ask the others for more.
@@ -223,25 +223,25 @@ Here's the day when Bhagirath came with his money.
 ```plaintext
 #inc-dastavez-ward12                                   Thursday 9 August
 
-vaidehi     11:55  Bhagirath ji is drinking tea with us. he's very polite.
+sunita      11:55  Raju ji is drinking tea with us. he's very polite.
                    that makes it worse. what do we know?
-sahadev     11:58  I read the cited page. the ₹6 is really there. he copied it perfectly
-madhavan    11:59  "he"?
-sahadev     11:59  the model. a very careful student
-purushottam 12:01  It is a true page. It is not HIS page.
-abhimanyu   12:02  but how do you see that, sir? the page has no ward on it
-purushottam 12:03  Exactly.
-vaidehi     12:06  can we take a bigger model? tonight?
-kamlesh     12:07  I have opened the sheet. I have closed the sheet
-sulochana   15:40  200 questions. 142 right. 40 with the wrong ward or year.
+nikhil      11:58  I read the cited page. the ₹6 is really there. he copied it perfectly
+vikram      11:59  "he"?
+nikhil      11:59  the model. a very careful student
+robert      12:01       It is a true page. It is not HIS page.
+rohan       12:02  but how do you see that, sir? the page has no ward on it
+robert      12:03       Exactly.
+sunita      12:06  can we take a bigger model? tonight?
+ashok       12:07  I have opened the sheet. I have closed the sheet
+swati       15:40  200 questions. 142 right. 40 with the wrong ward or year.
                    10 "not found" but the page exists. 8 read badly
-arundhati   15:44  so it sounds sure, it has a source, and it is wrong. my favourite kind
-balram      16:05  I looked in the cup for the samosa money
-balram      16:05  there's a card in it. with a stamp. dated 16 july
-balram      16:06  "Question 4 is wrong. That is Ward 21. P. Dave"
-vaidehi     16:07  ...it was in the cup for 24 days?
-purushottam 16:08  I gave it in writing.
-madhavan    16:12  next time we need a better place for your remarks than a badminton prize
+shweta      15:44  so it sounds sure, it has a source, and it is wrong. my favourite kind
+suresh      16:05  I looked in the cup for the samosa money
+suresh      16:05  there's a card in it. with a stamp. dated 16 july
+suresh      16:06  "Question 4 is wrong. That is Ward 21. Robert"
+sunita      16:07  ...it was in the cup for 24 days?
+robert      16:08       I gave it in writing.
+vikram      16:12  next time we need a better place for your remarks than a badminton prize
 ```
 
 ### You decide
@@ -256,7 +256,7 @@ Choose before you open the box.
 
 <details><summary>What happens if you choose…</summary>
 
-**A. A bigger model.** Sulochana tried it. 144 right of 200, against 142 before. A cleverer reader can't read a label that isn't on the page.
+**A. A bigger model.** Swati tried it. 144 right of 200, against 142 before. A cleverer reader can't read a label that isn't on the page.
 
 **B. 40 pieces.** The right piece is now in the list for 181 of 200 questions. But only 146 answers are right. The model gets a pile of tables that look the same, and none says its ward. And each call has 8 times more text.
 
@@ -270,7 +270,7 @@ The team follows question 4 from the race, because they've got the right answer 
 
 ### Step 1 · Open the page that was cited
 
-Balram opens the trace (the recorded steps of one request).
+Suresh opens the trace (the recorded steps of one request).
 
 ```plaintext
 trace d12c  ·  Thu 9 August 11:40:07  ·  counter terminal 2
@@ -303,7 +303,7 @@ flowchart TD
   topk -- "yes" --> read
 ```
 
-Sulochana's team marks the right piece for all 200 questions. All 200 have an answer in the index.
+Swati's team marks the right piece for all 200 questions. All 200 have an answer in the index.
 
 | Result | Questions | Right piece in top 5 | Right piece missing |
 |---|---|---|---|
@@ -316,7 +316,7 @@ Sulochana's team marks the right piece for all 200 questions. All 200 have an an
 - Recall@5 is 153 ÷ 200 = **76.5%**.
 - Of 58 failed answers, 47 are search mistakes. That's 81%.
 
-"I've been teaching the wrong student," says Sahadev.
+"I've been teaching the wrong student," says Nikhil.
 
 ### Step 3 · Look at the list, not only at the winner
 
@@ -333,13 +333,13 @@ Next they print the ranked list for question 4. The score says how similar the v
 
 First place and ninth place are 0.0023 apart. That isn't a ranking. That's a crowd.
 
-"So the order is almost luck," says Abhimanyu.
+"So the order is almost luck," says Rohan.
 
-"Yes," says Madhavan. "And we gave luck a cup."
+"Yes," says Vikram. "And we gave luck a cup."
 
 ### Step 4 · Hold the piece in your hand
 
-Abhimanyu prints piece 3 of the right document. Then he prints pieces 1 and 2.
+Rohan prints piece 3 of the right document. Then he prints pieces 1 and 2.
 
 ```plaintext
 HT-1998-12 piece 1   (tokens 1 to 500)
@@ -355,9 +355,9 @@ HT-1998-12 piece 3   (tokens 1001 to 1380)
   | B    | 3               | 4                 | 6                |
 ```
 
-He gives only piece 3 to Purushottam. "Sir, where is this from?"
+He gives only piece 3 to Robert. "Sir, where is this from?"
 
-Purushottam holds it near the window. He turns it over and looks for a stamp. He turns it back.
+Robert holds it near the window. He turns it over and looks for a stamp. He turns it back.
 
 "This is nobody's," he says, and he sounds a little sad. "Who took its name away?"
 
@@ -376,7 +376,7 @@ The same search, the same model, the same scans. Only the cut is different. (Why
 
 ### Step 6 · Read what people really type
 
-Some of the 200 test questions were incomplete at first, so the staff had phoned the visitors. "Incomplete?" asks Arundhati. "How often is that?"
+Some of the 200 test questions were incomplete at first, so the staff had phoned the visitors. "Incomplete?" asks Shweta. "How often is that?"
 
 The team reads 500 live questions that need a page. In **190 of them (38%)**, the ward or the year is missing. Saarthi asked back in **0** of those 190.
 
@@ -392,7 +392,7 @@ An inventor doesn't copy that well. The model was an honest reader with the wron
 
 ### Red herring: "The scans can't be read"
 
-Purushottam shows a page from 1937. There's a brown ring from a tea glass exactly on the ward number. "This was me," he says. "No. My teacher. I'm not that old."
+Robert shows a page from 1937. There's a brown ring from a tea glass exactly on the ward number. "This was me," he says. "No. My teacher. I'm not that old."
 
 Everybody looks at the ring. If the machine reads "12" as "21", all is explained.
 
@@ -408,27 +408,27 @@ But the team compares 100 random pages by eye. The ward and year line is right o
 - Nothing in the five pieces said "Ward 21", so neither the model nor the number check could see the problem.
 - 38% of visitors didn't give the ward or year, and nobody asked them.
 
-"A search finds what is *similar*," says Madhavan. "Our visitors need what is *theirs*."
+"A search finds what is *similar*," says Vikram. "Our visitors need what is *theirs*."
 
 ## 5 · The two-phase fix
 
 ### Phase A · Stop the bleeding
 
-In 2009, three students typed Purushottam's card register into a table. It has one line per document: number, ward, start date, end date. Nobody has opened it since. It's perfect.
+In 2009, three students typed Robert's card register into a table. It has one line per document: number, ward, start date, end date. Nobody has opened it since. It's perfect.
 
 | Time | Action | Side effect it creates |
 |---|---|---|
 | 17:00 | Join the register to the pieces by document ID. 22,800 of 24,000 documents get a ward and dates. | 1,200 documents have no card. They're hidden, and people are sent to the counter. |
 | 21:10 | The search looks only at pieces for the right ward and date. | If the ward is taken wrongly from the question, the right page can't appear at all. |
 | 22:30 | One line in the prompt: "If the ward or year is missing, ask." | The model asks in only 11 of 30 trick questions. |
-| 23:50 | Balram, tired, adds: "ASK AGAIN. ASK THREE TIMES IF YOU MUST." Now it asks in 26 of 30, once each time. | The prompt has a line in capital letters. Nobody writes down why. |
+| 23:50 | Suresh, tired, adds: "ASK AGAIN. ASK THREE TIMES IF YOU MUST." Now it asks in 26 of 30, once each time. | The prompt has a line in capital letters. Nobody writes down why. |
 | Fri, 09:00 | A message goes to the people behind 5,100 answers. | The queue is 90 minutes long again for four days. |
 
-The filter alone moves recall@5 from 76.5% to 88%. Bhagirath pays ₹3,600. His neighbour gets ₹1,800 back the same afternoon, and is a little disappointed that there's no interest.
+The filter alone moves recall@5 from 76.5% to 88%. Raju pays ₹3,600. His neighbour gets ₹1,800 back the same afternoon, and is a little disappointed that there's no interest.
 
 ### Phase B · The permanent fix
 
-It takes four weeks. Purushottam comes to every meeting and brings his stamp.
+It takes four weeks. Robert comes to every meeting and brings his stamp.
 
 **1. Cut where the document cuts itself.**
 
@@ -454,7 +454,7 @@ This gives 120,000 parents and 480,000 children. A child is small, so its vector
 
 **2. A stamp on every piece.**
 
-Purushottam designs this part himself, in two minutes. He's been waiting 37 years for somebody to ask.
+Robert designs this part himself, in two minutes. He's been waiting 37 years for somebody to ask.
 
 ```plaintext
 [House Tax Notice HT-1998-12 | Ward 12 | valid 1 Apr 1998 to 31 Mar 2004
@@ -477,7 +477,7 @@ def ward_and_day(ward: int, day: str) -> str:
             f"and (valid_to eq null or valid_to ge {day})")
 ```
 
-- `day` is the as-of date: 2001 for Bhagirath, today for a new house.
+- `day` is the as-of date: 2001 for Raju, today for a new house.
 - `ward` is a number and `day` is a checked date, so nobody can put other text into the filter. Some engines want the full form, such as `2001-06-01T00:00:00Z`.
 - Check *when* your engine filters. Before or during the vector search keeps the recall high. After it, the list can be empty.
 
@@ -515,9 +515,9 @@ The 200 questions stay, each tied to its right piece. The team used them for eve
 
 The test runs on both. Then one name, `records-live`, points to the new one. The old one stays for 14 days, so the way back takes a minute.
 
-> **Wait, why this?** *"Can't we simply let the pieces overlap by 100 tokens? Then the heading comes along."* (Abhimanyu)
+> **Wait, why this?** *"Can't we simply let the pieces overlap by 100 tokens? Then the heading comes along."* (Rohan)
 >
-> **Reasons** (Madhavan, with a pair of scissors):
+> **Reasons** (Vikram, with a pair of scissors):
 > - **Overlap only reaches the neighbour.** The heading was 1,000 tokens away from the table.
 > - **Bigger pieces mix things.** A whole notice in one piece is about lamps, committees and tax together. Its vector is a little similar to everything.
 > - **The price of this choice.** You need a reader that understands layout, and you must build the whole index again.
@@ -583,13 +583,13 @@ The ward and the day are now *inputs*. The search can't start without them. And 
 | Says "I can't find it" when there's no answer (30) | 4 | **27** |
 | Cost per question (illustrative) | ₹2.94 | ₹3.51 |
 
-"₹3,10,284 a month," Kamlesh reads aloud. "Fifty thousand more than before." He writes it in his first column. He looks at the second column. "What is it worth when a man doesn't borrow ₹1,800?" Nobody can tell him.
+"₹3,10,284 a month," Ashok reads aloud. "Fifty thousand more than before." He writes it in his first column. He looks at the second column. "What is it worth when a man doesn't borrow ₹1,800?" Nobody can tell him.
 
 ## 6 · Wait, why this? Rapid-fire questions
 
 ### Q1. Models can read very long texts now. Why not give them the whole document?
 
-*Kamlesh asks this. He's holding the bill, so it's a brave question.*
+*Ashok asks this. He's holding the bill, so it's a brave question.*
 
 **Short answer:** you can, but first you must know *which* document. That was the problem.
 
@@ -600,7 +600,7 @@ The ward and the day are now *inputs*. The search can't start without them. And 
 
 ### Q2. Why not train a better embedding model on our own notices?
 
-*Sahadev asks this. He misses having a student.*
+*Nikhil asks this. He misses having a student.*
 
 **Short answer:** no embedding model can see a word that isn't there.
 
@@ -610,7 +610,7 @@ Piece 3 of Ward 12 and piece 3 of Ward 21 were almost the same text. A good mode
 
 ### Q3. Some records are private. What if the search finds a page that the visitor may not see?
 
-*Arundhati asks this. "What if someone lies?" is on her tea cup.*
+*Shweta asks this. "What if someone lies?" is on her tea cup.*
 
 **Short answer:** the page must never enter the list. Filter by rights inside the search, before the model reads anything.
 
@@ -620,9 +620,9 @@ Even "I found something, but you can't see it" is already a small leak. So each 
 
 ### Q4. Isn't "I can't find it" bad for our name?
 
-*Vaidehi asks this. She's thinking about the banner.*
+*Sunita asks this. She's thinking about the banner.*
 
-**Short answer:** it's better than a beautiful wrong page. Bhagirath would have lost ten minutes, not ₹1,800.
+**Short answer:** it's better than a beautiful wrong page. Raju would have lost ten minutes, not ₹1,800.
 
 But the limit has two sides. Too low, and Saarthi guesses. Too high, and it gives up on pages that exist. In the repeat test, that happened in 6 of 200 questions. The team accepts those 6, because a person in Room 4 finds the page in minutes. Nobody finds a silent mistake in minutes.
 
@@ -636,7 +636,7 @@ I won a cup! It has a badminton player on it. I don't play badminton, but I thin
 
 For 24 days the cup stood next to my screen with a card inside. The card said that I was wrong. I didn't know. I was busy being quick. I had sources! I had page numbers! I said "₹6" to a kind man in a clean shirt, and I pointed at a real page. It belonged to people nine wards away.
 
-Now each of my papers has a stamp. When I lift one, it says, "I'm from Ward 12, I was valid until 2004, please don't use me for others." They're so honest now, my papers. I've also learned to ask, "Which ward?" Purushottam-ji says that he has asked this first for 37 years. Nobody had told me. Nobody had asked *him*.
+Now each of my papers has a stamp. When I lift one, it says, "I'm from Ward 12, I was valid until 2004, please don't use me for others." They're so honest now, my papers. I've also learned to ask, "Which ward?" Robert says that he has asked this first for 37 years. Nobody had told me. Nobody had asked *him*.
 
 A true page isn't enough. It has to be the page of the person in front of me.
 
@@ -644,9 +644,9 @@ A true page isn't enough. It has to be the page of the person in front of me.
 
 **Wednesday 5 September, 16:00. The big reading room.**
 
-There's a second race. This time Purushottam asked for it. There's no banner. There's no band. Sulochana winds up the stopwatch.
+There's a second race. This time Robert asked for it. There's no banner. There's no band. Swati winds up the stopwatch.
 
-| Question | Purushottam | Saarthi |
+| Question | Robert | Saarthi |
 |---|---|---|
 | 1. Tax rate in 2006, Ward 40 | 5 min 00 s | 4.4 s, right |
 | 2. Smallest gap to the road today, Ward 9 | 4 min 30 s | 4.2 s, right |
@@ -654,33 +654,33 @@ There's a second race. This time Purushottam asked for it. There's no banner. Th
 | 4. House tax rate in 2001, Ward 12, Zone B, 900 sq ft | 6 min 20 s | 4.5 s, **right** |
 | 5. A land paper from 1941, Ward 3 | 6 min 30 s | 4.3 s, "I can't find this record. Room 4 can look for you." |
 
-At question 3, both ask the same thing at the same moment. Purushottam stops walking. He looks at the screen as if it has said good morning to him.
+At question 3, both ask the same thing at the same moment. Robert stops walking. He looks at the screen as if it has said good morning to him.
 
-At question 5, the room goes quiet. The paper from 1941 was never scanned. Purushottam walks to the third table, lifts up Chapati, and takes the file from under her.
+At question 5, the room goes quiet. The paper from 1941 was never scanned. Robert walks to the third table, lifts up Chapati, and takes the file from under her.
 
-"Five for Purushottam-ji," says Sulochana. "Four for Saarthi. And nine out of ten for the one that it *didn't* answer."
+"Five for Robert," says Swati. "Four for Saarthi. And nine out of ten for the one that it *didn't* answer."
 
 He takes the printed answers and reads all of them. Then he opens his ink pad. The sound is small and heavy. APPROVED. APPROVED. APPROVED. APPROVED. On the fifth sheet he thinks for a moment. HONEST. Nobody knew that he had this stamp.
 
 He keeps the cup now. Chapati drinks milk from it.
 
-"Where's my red notebook?" asks Sulochana.
+"Where's my red notebook?" asks Swati.
 
-Chapati has moved. She's asleep on it. Abhimanyu takes one step towards the cat, and Sulochana looks at him. He takes one step back.
+Chapati has moved. She's asleep on it. Rohan takes one step towards the cat, and Swati looks at him. He takes one step back.
 
-Balram's phone makes a sound. It's a letter from the company that provides the language model. He reads it aloud, very fast, because the battery is at 3%.
+Suresh's phone makes a sound. It's a letter from the company that provides the language model. He reads it aloud, very fast, because the battery is at 3%.
 
 > *Dear customer, thank you for using our model. This model will be retired on Sunday 4 November. After that date, requests will return an error. This is your 60-day notice. We recommend our new model, which is better in all public tests.*
 
-"Retired?" says Purushottam. "How old is it?"
+"Retired?" says Robert. "How old is it?"
 
-"About two years," says Madhavan.
+"About two years," says Vikram.
 
-Purushottam looks at his 90 years of paper. He's too polite to say anything.
+Robert looks at his 90 years of paper. He's too polite to say anything.
 
-"It's fine!" says Vaidehi. "A better brain! We change one line, and one Monday morning everybody is happier. I'll tell the newspaper."
+"It's fine!" says Sunita. "A better brain! We change one line, and one Monday morning everybody is happier. I'll tell the newspaper."
 
-Madhavan is already looking for the red marker.
+Vikram is already looking for the red marker.
 
 **→ Next: [Chapter 24 · The new brain on Monday](#aic-c24)**
 
@@ -928,7 +928,7 @@ The prompt line worked in only 11 of 30 cases, and in 26 of 30 after shouting. C
   - [Security trimming: filter in the query](#rag-memory-security/h-security-trimming-filter-in-the-query)
 - **Questions for your team:**
   - Which of our documents look almost the same, and what makes them different?
-  - Who in our company is Purushottam-ji, and where do we put their remarks?
+  - Who in our company is Robert, and where do we put their remarks?
 - **Series map:** [The AI Chronicles](#aic-story)
 
 ## Sources

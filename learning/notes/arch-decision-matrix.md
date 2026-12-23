@@ -18,7 +18,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-It is 16:40 on a Thursday. Sudhir's design review starts in twenty minutes. Pournima has ten chapter tabs open and a sticky note that says "queue? cache? both?". "I want every trade-off (what you gain and lose) on one sheet," she says. This page is that sheet.
+It is 16:40 on a Thursday. Arjun's design review starts in twenty minutes. Neha has ten chapter tabs open and a sticky note that says "queue? cache? both?". "I want every trade-off (what you gain and lose) on one sheet," she says. This page is that sheet.
 
 You have followed MelaPass from one App Service and one database to a platform in two regions that sells all festival tickets in eleven minutes. On the way, you met 22 patterns. This page puts them all in one table. You can compare them quickly, as you would before a design review or an interview.
 
@@ -417,7 +417,7 @@ Same row, opposite answers. That is why the cell says "Low (spiky work); High (s
 - **Cost in people:** a Low-cost saga still needs a compensation for each step.
 - **Ratings affect each other:** cache-aside reduces database load but adds a Redis with Medium cost. Judge the two together.
 
-> **Mini-challenge:** Milind reads "Serverless: Cost Low" and asks to move checkout to Azure Functions to save money. Using only the two tables, what do you say?
+> **Mini-challenge:** Mohan reads "Serverless: Cost Low" and asks to move checkout to Azure Functions to save money. Using only the two tables, what do you say?
 
 <details><summary>Answer</summary>
 
@@ -437,7 +437,7 @@ Most people do not come to a pattern by its name. They come with a problem. Find
 
 | The problem you have | Reach for | What happened at MelaPass | Chapter |
 |---|---|---|---|
-| A new product, a small team and no idea where the boundaries are | Layered monolith, kept modular | Ganesh launched in six weeks | [Ch 1](#arch-monolith-layered) |
+| A new product, a small team and no idea where the boundaries are | Layered monolith, kept modular | Amit launched in six weeks | [Ch 1](#arch-monolith-layered) |
 | One leaking feature crashes the most important path | Microservices, or at least a separate worker | The ticket-PDF leak restarted checkout | [Ch 2](#arch-microservices) |
 | Many developers wait in line to deploy one app | Microservices, after a modular monolith | A one-line email fix waited five days | [Ch 2](#arch-microservices) |
 | Checkout waits for jobs the fan does not care about | Event-driven architecture | Loyalty and analytics calls slowed checkout | [Ch 3](#arch-event-driven) |
@@ -514,7 +514,7 @@ The table chose the type of pattern. The numbers chose how big to make it.
 - **Two problems at once:** first fix the one that is losing money, then the one that only annoys people.
 - **Some problems are a missing safety check**, not a missing pattern.
 
-> **Mini-challenge:** during a drop, some fans get two confirmation emails for one order. Milind asks, "Which row fixes this?"
+> **Mini-challenge:** during a drop, some fans get two confirmation emails for one order. Mohan asks, "Which row fixes this?"
 
 <details><summary>Answer</summary>
 
@@ -556,7 +556,7 @@ Patterns are rarely used alone. Some pairs are so common that they are almost on
 | **Serverless with cold starts on the hot path** (the busiest, most important path) | The first fan after a quiet time waits for a cold start, right at checkout | Keep checkout on Container Apps that are always on, with a minimum number of replicas. Give functions the background work |
 | **Saga without idempotent steps** | A repeated step charges twice or issues two tickets | Give every step an idempotency key and record what it has already done |
 | **Unlimited serverless scale-out in front of a weak system** | Functions scale so well that they flood the database or partner | Set a maximum number of instances, or put a queue in between |
-| **Gateway with business rules** | The gateway becomes a new monolith that every team must change | Keep the gateway for common jobs. Milind's early-bird discount went into `booking-api` |
+| **Gateway with business rules** | The gateway becomes a new monolith that every team must change | Keep the gateway for common jobs. Mohan's early-bird discount went into `booking-api` |
 | **Retry without a breaker on a dead partner** | Every caller keeps calling, threads fill up and the whole app slows | Put a breaker in front of each remote system, behind a timeout |
 
 #### The 27 calls, worked through
@@ -576,7 +576,7 @@ The card payment partner is down. Three layers each make up to three attempts. E
 - **Retry layers that you did not write:** Azure SDK clients and sidecar policies can retry by default. Count them.
 - **Clashes that need a crowd:** unlimited serverless in front of a weak partner passes every test, and then floods it on drop day.
 
-> **Mini-challenge:** Ganesh suggests Redis in front of the seat-hold check "so holds are faster during drops". Combination or clash?
+> **Mini-challenge:** Amit suggests Redis in front of the seat-hold check "so holds are faster during drops". Combination or clash?
 
 <details><summary>Answer</summary>
 
@@ -670,7 +670,7 @@ Read it as a list of the patterns in use. The numbers match the drawing.
 - **Early for a reason:** if venues had needed their own keys in month 3, the gateway would have come in month 3.
 - **Patterns leave too:** when the strangler fig moves its last route, remove the old routing rules.
 
-> **Mini-challenge:** Ujwala asks, "We were splitting in month 10 anyway. Wouldn't building the West Europe stamp then have been cheaper?"
+> **Mini-challenge:** Sunita asks, "We were splitting in month 10 anyway. Wouldn't building the West Europe stamp then have been cheaper?"
 
 <details><summary>Answer</summary>
 

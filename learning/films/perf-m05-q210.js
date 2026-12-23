@@ -5,7 +5,7 @@
   const room = (d, extra = "", behind = "", front = "") => `${d.room("#e8e4ee", "#bcaec6")}
       <path d="M520 122h30l-4 -26h-22z" fill="#b9683f"/><path d="M535 98C520 92 514 76 520 68C532 72 536 84 535 98C536 80 546 66 558 68C560 84 548 94 535 98Z" fill="#5f9060"/>
       ${behind}${d.who("madhavi", 150, 262, 1.3)}${d.who("tanay", 490, 262, 1.3)}${extra}${d.table()}${d.cups(208, 410)}${front}`;
-  // Tanay's hotel key with its big wooden tag, in his fingers
+  // Rohan's hotel key with its big wooden tag, in his fingers
   const keyShape = `<circle cx="0" cy="-20" r="11" fill="none" stroke="#c9a23a" stroke-width="6"/><path d="M11 -20H46M36 -20v12M45 -20v9" stroke="#c9a23a" stroke-width="6" fill="none"/><path d="M-4 -10l-4 14" stroke="#c9a23a" stroke-width="3"/><rect x="-32" y="2" width="42" height="52" rx="12" fill="#a9754a" stroke="#6d4a30" stroke-width="3"/><circle cx="-11" cy="13" r="5" fill="#6d4a30"/><path d="M-23 30h24M-23 40h24" stroke="#f0d9ae" stroke-width="4" stroke-linecap="round"/>`;
   const key = (d, id = "key") => d.g(id, 432, 292, `${keyShape}<ellipse cx="14" cy="-14" rx="9" ry="12" fill="#b67a4c"/>`);
   const books = (x, y, n, w = 64) => Array.from({ length: n }, (_, k) => `<rect x="${x - w / 2 + ((k * 7) % 11) - 5}" y="${y - (k + 1) * 11}" width="${w}" height="11" rx="2" fill="${["#a6583c", "#3d6f8e", "#4f7a55", "#b0812f", "#7d5a94"][k % 5]}"/><path d="M${x - w / 2 + 8} ${y - k * 11 - 6}h${w - 20}" stroke="#fff6" stroke-width="2"/>`).join("");
@@ -32,7 +32,7 @@
         ] },
       { name: "The question", draw: (d) => room(d, "", "", `${key(d)}${d.sign("q", 320, 86, ["Processor: half idle", "Orders: stuck"], { size: 20 })}`),
         lines: [
-          { say: "Tanay has an interview today. He still has his hotel key. The queue at the desk was too long.", gap: 0.5 },
+          { say: "Rohan has an interview today. He still has his hotel key. The queue at the desk was too long.", gap: 0.5 },
           { by: "madhavi", say: "A shop can't save more orders, but its processor is half idle. What's wrong?", gap: 0.8, do: (s) => { s.show("q"); s.look("madhavi", 1.15); } },
           { by: "tanay", say: "Half idle, and still a long queue? That's my hotel!", gap: 0.8, do: (s) => { s.hide("q"); s.look("tanay", 1.25); s.move("key", -12, -38); } },
         ] },
@@ -46,7 +46,7 @@
           ${d.laptop("lap", 300, 262, `<g data-id="busy" class="h"><rect x="-84" y="-8" width="168" height="30" rx="6" fill="#4d5661"/><rect x="-84" y="-8" width="92" height="30" rx="6" fill="#8fc1ff"/>${d.text(0, -24, "55% busy", { size: 22, w: 800, fill: "#fff" })}</g>`, { s: 0.85 })}
           ${d.g("ph", 500, 268, `<rect x="-36" y="-62" width="72" height="124" rx="12" fill="#23282f"/><rect x="-30" y="-52" width="60" height="104" rx="5" fill="#eef4fa"/><path d="M-9 -36H9L18 -20L12 12H-12L-18 -20Z" fill="#a6583c"/><g transform="translate(0 32)"><g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="2.4s" repeatCount="indefinite"/><path d="M0 -10A10 10 0 1 1 -10 0" stroke="#3b6ea5" stroke-width="4" fill="none" stroke-linecap="round"/></g></g>`, { c: "h" })}`,
         lines: [
-          { say: "Chitralekha works for a fashion shop. The big sale has started.", gap: 0.4 },
+          { say: "Kiran works for a fashion shop. The big sale has started.", gap: 0.4 },
           { by: "chitralekha", say: "We save eighteen hundred orders a second. And then it stops rising.", cap: "We save 1,800 orders a second. And then it stops rising.", gap: 0.6, do: (s) => { s.hide("sale"); s.show("screen"); s.cam(360, 190, 1.12); } },
           { say: "The processor is only fifty-five percent busy. So what are the shoppers waiting for?", cap: "The processor is only 55% busy. So what are the shoppers waiting for?", gap: 0.9, do: (s) => { s.cam(390, 250, 1.3); s.show("busy", "ph"); } },
         ] },
@@ -61,7 +61,7 @@
           { say: "Most of them came in the last five years, for office reports.", cap: "Most of them came in the last 5 years, for office reports.", gap: 0.4, do: (s) => { s.show("rep", "w4"); s.on("idx", "hot"); } },
           { say: "A new order changes these lists. And every change is written into a journal, the log.", gap: 0.7, do: (s) => { s.off("idx", "hot"); s.show("log", "w2"); [0, 500, 1000].forEach((w) => s.send([[290, 84], [536, 84]], { wait: w, ms: 1200, fill: "#fff" })); [250, 750, 1250].forEach((w) => s.send([[290, 242], [536, 100]], { wait: w, ms: 1200, fill: "#ffe3a8" })); } },
         ] },
-      { name: "Tanay thinks", draw: (d) => room(d, "", "", `${key(d)}
+      { name: "Rohan thinks", draw: (d) => room(d, "", "", `${key(d)}
           <g data-id="drums" class="h">${d.drum("d1", 274, 110, "Orders")}${d.drum("d2", 374, 110, "Copy")}</g>
           ${bk(d, "b1", 290, "Spa", "#4f7a55")}${bk(d, "b2", 254, "Laundry", "#3d6f8e", `<path data-id="leaf" class="h" d="M96 0C108 -20 128 -22 138 -18C132 -4 118 4 96 0ZM96 0C112 6 122 16 122 26C108 24 98 14 96 0Z" fill="#4f9a55"/>`)}${bk(d, "b3", 218, "Minibar", "#b0812f")}
           ${bk(d, "b4", 182, "Manager, 2021", "#8d8681", `<g fill="#d8d2c8"><circle cx="-70" cy="-22" r="5"/><circle cx="-58" cy="-25" r="3"/><circle cx="68" cy="-23" r="4"/></g>`)}`),

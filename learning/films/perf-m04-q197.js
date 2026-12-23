@@ -7,7 +7,7 @@
       ${behind}${d.who("madhavi", 150, 262, 1.3)}${d.who("tanay", 490, 262, 1.3)}${extra}${d.table()}${d.cups(208, 410)}${front}`;
   const bellShape = `<path d="M-6 -30h12v8h-12z" fill="#8a5a22"/><path d="M-26 14C-20 6 -20 -24 0 -24C20 -24 20 6 26 14Z" fill="#d9a43b"/><path d="M-28 13h56v7h-56z" rx="3" fill="#b9832a"/><circle cy="26" r="6" fill="#8a5a22"/><path d="M-10 -14C-13 -4 -13 4 -15 9" stroke="#fff5" stroke-width="5" fill="none" stroke-linecap="round"/>`;
   const bell = (d, id, x, y, s = 1) => d.g(id, x, y, bellShape, { s });
-  // Tanay's small school bell looks out of his shirt pocket
+  // Rohan's small school bell looks out of his shirt pocket
   const pocket = (d) => `${bell(d, "pbell", 522, 289, 0.62)}<path d="M502 298h40v28h-40z" fill="#2f6f60"/><path d="M502 298h40" stroke="#fff6" stroke-width="3"/>`;
   const stairs = (x, y) => `<g transform="translate(${x} ${y})"><path d="M0 150V125H34V100H68V75H102V50H136V25H170V0H200V150Z" fill="#a9754a"/><path d="M0 125H34M34 100H68M68 75H102M102 50H136M136 25H170M170 0H200" stroke="#e8c79b" stroke-width="5"/><path d="M6 92L176 -34" stroke="#6d4a30" stroke-width="6" stroke-linecap="round"/></g>`;
   const corridor = () => `<rect width="640" height="400" fill="#f1dfbe"/><path d="M0 300H640V400H0Z" fill="#c9a57a"/><path d="M0 300H640" stroke="#a9845c" stroke-width="4"/>
@@ -32,7 +32,7 @@
         ] },
       { name: "The question", draw: (d) => room(d, pocket(d), "", `${d.sign("q", 320, 90, ["Once a minute:", "slow payments"], { size: 24 })}${d.bubble("ding", 590, 232, "ding", { fill: "#fff1cf" })}`),
         lines: [
-          { say: "Tanay has an interview today. In his pocket is a small bell from his mother's school.", gap: 0.4 },
+          { say: "Rohan has an interview today. In his pocket is a small bell from his mother's school.", gap: 0.4 },
           { by: "madhavi", say: "Once a minute, some payments get slow, in all services together. How do you find the reason?", gap: 0.8, do: (s) => { s.show("q"); s.look("madhavi", 1.15); } },
           { by: "tanay", say: "Once a minute? Sorry, that was me.", gap: 0.8, do: (s) => { s.hide("q"); s.look("tanay", 1.3); s.on("pbell", "shake"); s.show("ding"); } },
         ] },
@@ -47,7 +47,7 @@
           ${d.bubble("again", 500, 128, "Pay again?")}
           ${broom(d, "br", 392, 298)}`,
         lines: [
-          { say: "Chitralekha looks after payments. Normally, one takes thirty milliseconds.", cap: "Chitralekha looks after payments. Normally, one takes 30 milliseconds.", gap: 0.4 },
+          { say: "Kiran looks after payments. Normally, one takes thirty milliseconds.", cap: "Kiran looks after payments. Normally, one takes 30 milliseconds.", gap: 0.4 },
           { by: "chitralekha", say: "But look. Every sixty seconds, a few need one and a half seconds!", cap: "But look. Every 60 seconds, a few need 1.5 seconds!", gap: 0.5, do: (s) => s.cam(220, 220, 1.35) },
           { say: "This customer sees a loading circle. Should he pay again?", gap: 0.8, do: (s) => { s.show("ph", "again"); s.cam(500, 230, 1.4); } },
           { by: "chitralekha", say: "My team says it's the memory clean-up. Every program does that sometimes.", gap: 0.5, do: (s) => { s.hide("again"); s.show("br"); s.cam(230, 240, 1.45); } },
@@ -64,7 +64,7 @@
           { say: "Each one cleans its memory when it likes.", gap: 0.5, do: (s) => { s.hide("langs"); s.show("b1"); s.show("b3"); s.show("b2"); } },
           { say: "But they all get slow in the same second. So who tells them?", gap: 1, do: (s) => { s.hide("b1", "b2", "b3"); s.show("dim", "who"); } },
         ] },
-      { name: "Tanay thinks", draw: (d) => room(d, pocket(d), "", `
+      { name: "Rohan thinks", draw: (d) => room(d, pocket(d), "", `
           ${d.g("srv", 320, 312, `<rect x="-42" y="-20" width="84" height="40" rx="5" fill="#46586a"/><circle cx="-28" cy="0" r="5" fill="#7df0a8"/>${d.text(10, 6, "server", { size: 16, w: 700, fill: "#fff" })}`, { c: "h" })}
           <g data-id="cor" class="h"><rect x="210" y="34" width="220" height="184" rx="14" fill="#f1dfbe" stroke="#8a5a35" stroke-width="5"/><path d="M213 182H427V204Q427 215 416 215H224Q213 215 213 204Z" fill="#c9a57a"/><g transform="translate(326 84) scale(.5)">${stairs(0, 0)}</g>
           ${Array.from({ length: 8 }, (_, k) => kid(d, "k" + k, 232 + (k % 4) * 22, 150 + Math.floor(k / 4) * 40, ["#3b6ea5", "#c96f4a", "#4f7a55", "#7d5a94"][k % 4])).join("")}</g>

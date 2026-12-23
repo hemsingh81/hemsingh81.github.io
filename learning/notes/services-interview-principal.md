@@ -137,7 +137,7 @@ Build only what makes SwiftBite win, such as dispatch and pricing logic. To deci
 
 **Full answer:**
 
-Here is the trap. Dev's team needs a saga orchestrator (workflow coordinator) for checkout. Someone says: "It is only a state machine and a table. I can build it in two sprints (short work periods)."
+Here is the trap. Amit's team needs a saga orchestrator (workflow coordinator) for checkout. Someone says: "It is only a state machine and a table. I can build it in two sprints (short work periods)."
 Two years later, SwiftBite owns a home-made workflow engine. It has its own retry logic, its own bugs, its own on-call list and one engineer who understands it.
 
 I use a simple table to score it:
@@ -184,7 +184,7 @@ I keep a fixed part of team time for it. I run modernisation as a plan of small 
 
 **Full answer:**
 
-Not all debt is bad. Maya's shortcuts in year 1 helped SwiftBite reach the market. The problem is debt with **no known price**: debt that nobody sees until it breaks.
+Not all debt is bad. Meera's shortcuts in year 1 helped SwiftBite reach the market. The problem is debt with **no known price**: debt that nobody sees until it breaks.
 
 **Step 1: make it visible.** A debt list, one row for each item:
 
@@ -251,7 +251,7 @@ For SwiftBite:
 
 | Data | Choice in a partition | Choice normally | Azure fit | Why |
 |---|---|---|---|---|
-| **Payments and refunds** | Consistency | Consistency | Azure SQL (one writer, ACID) | Charging Ananya twice is worse than a 30-second error |
+| **Payments and refunds** | Consistency | Consistency | Azure SQL (one writer, ACID) | Charging Geeta twice is worse than a 30-second error |
 | **Order state** | Consistency for the write, availability for reads | Consistency | Azure SQL; read model in Cosmos DB | One source of truth for the order status |
 | **Menus and catalog** | Availability | Latency | Cosmos DB with session or eventual consistency, plus cache and CDN | A menu 10 seconds old is fine |
 | **Rider locations** | Availability | Latency | Redis + Event Hubs | A location from 4 seconds ago is better than none |
@@ -261,7 +261,7 @@ Cosmos DB makes this real with **five consistency levels**: strong, bounded stal
 
 > **Watch out!** "Our system is CP" means nothing for a whole company. A good design chooses **for each kind of data**. The interviewer wants to hear that menus and payment records follow different rules.
 
-**What great candidates add:** they note that the "C" in CAP (every read sees the latest write) is not the "C" in ACID. They say that partitions are not rare at large scale; they happen on normal days. They connect the choice to **what the user sees**: what does Ananya see during the partition?
+**What great candidates add:** they note that the "C" in CAP (every read sees the latest write) is not the "C" in ACID. They say that partitions are not rare at large scale; they happen on normal days. They connect the choice to **what the user sees**: what does Geeta see during the partition?
 
 **Red flags:** "We will use strong consistency everywhere to be safe." That gives you delay and outages you do not need.
 
@@ -322,7 +322,7 @@ flowchart TB
 - **Last Writer Wins (LWW):** the default, based on the `_ts` time stamp or a number field you choose. Simple, but it can silently throw away an update made at the same time.
 - **Custom:** a merge stored procedure (code in the database), or conflicts go to the **conflict feed** for your code to solve.
 
-For the cart, I would store items as a map (key and value list) and merge them. If Ananya added naan in Region A and rice in Region B during a short glitch, she should get both, not lose one.
+For the cart, I would store items as a map (key and value list) and merge them. If Geeta added naan in Region A and rice in Region B during a short glitch, she should get both, not lose one.
 
 > **Production war story:** During a failover drill, SwiftBite found that uses of promo codes were stored in a container with many writers. A code meant for the "first 1,000 orders" was used 1,140 times across two regions. Fix: using a code became an idempotent action with one writer, in the Promotions service's home region. Some things must never have many writers: **counters with limits, money, and stock you cannot oversell**.
 
@@ -330,7 +330,7 @@ For the cart, I would store items as a map (key and value list) and merge them. 
 
 **Red flags:** letting every region write everything. Or forgetting that SQL has one writer, and pretending failover is instant and loses nothing.
 
-**Follow-up:** Front Door sends Ananya to Region B mid-checkout. What breaks?
+**Follow-up:** Front Door sends Geeta to Region B mid-checkout. What breaks?
 If services are stateless, and the order write is idempotent with a key made on the phone, nothing breaks. Region B sends the same command again, and the idempotency key stops a copy. If session data is kept in one region's memory, checkout breaks. So: no user data fixed in memory, carts in copied storage, and payments protected by an idempotency key.
 
 **Follow-up:** How do you know a region is "down" enough to fail over?
@@ -517,7 +517,7 @@ Cricket-final night at SwiftBite ([Chapter 11](#services-scale)). Orders are fai
 
 | Role | Job |
 |---|---|
-| **Incident commander** (often Sanjana, the SRE lead) | Coordinates, decides, watches the time. Does not debug. |
+| **Incident commander** (often Ritu, the SRE lead) | Coordinates, decides, watches the time. Does not debug. |
 | **Operations lead** | Works on the keyboard: runs the fixes |
 | **Communications lead** | Status page, executives, customer support |
 | **Subject experts** | Answer questions, propose options |
@@ -534,7 +534,7 @@ Cricket-final night at SwiftBite ([Chapter 11](#services-scale)). Orders are fai
 
 **After the incident:** a **blameless post-incident review** within a few days. It has the timeline, impact, causes (usually several), what went well, and action items with owners. As the architect, I look for fixes to the **whole system**: missing bulkheads (separate resource pools), no circuit breaker, no load shedding, a single point of failure.
 
-> **Production war story:** On cricket-final night, the fastest fix was not very clever. It was a feature flag that Dev had added months before: "disable live recommendations". Turning it off cut database load by a third, and checkout recovered in four minutes. **Design your kill switches before you need them.**
+> **Production war story:** On cricket-final night, the fastest fix was not very clever. It was a feature flag that Amit had added months before: "disable live recommendations". Turning it off cut database load by a third, and checkout recovered in four minutes. **Design your kill switches before you need them.**
 
 **What great candidates add:** they mention reduced modes designed before, regular updates (every 15–30 minutes, even with no news), and following action items until they are done. A review with no follow-up only leads to the same incident again.
 
@@ -563,14 +563,14 @@ It is optional, but so easy that almost everyone uses it. Measure the platform b
 
 **Full answer:**
 
-By year 3, every SwiftBite team had made its own Dockerfile, pipeline, logging setup and Key Vault pattern. Twelve services, twelve ways. New engineers took three weeks to release anything. Lakshmi asked you to fix it.
+By year 3, every SwiftBite team had made its own Dockerfile, pipeline, logging setup and Key Vault pattern. Twelve services, twelve ways. New engineers took three weeks to release anything. Anita asked you to fix it.
 
 The model comes from the book *Team Topologies* (Skelton and Pais):
 
 | Team type | Purpose | SwiftBite example |
 |---|---|---|
 | **Stream-aligned** | Delivers features for one business flow | Ordering, Delivery, Catalog teams |
-| **Platform** | Provides internal services that reduce what other teams must keep in their heads (cognitive load) | Sanjana's platform team |
+| **Platform** | Provides internal services that reduce what other teams must keep in their heads (cognitive load) | Ritu's platform team |
 | **Enabling** | Coaches teams on new skills, for a limited time | A team that helps everyone start using OpenTelemetry |
 | **Complicated subsystem** | Owns something that needs deep expert knowledge | The dispatch algorithm team |
 
@@ -907,7 +907,7 @@ Then track it for each service: "Delivery tracking costs X per order, and it gro
 4. **Commitments**: reservations or savings plans for the steady baseline (never for the spikes).
 5. **A design with many small calls**: fewer calls between services means less compute and less network use.
 
-> **Aha!** The best FinOps tool is **showing costs to the people who make the decisions**. When Dev's team saw its own cost per order on the team dashboard, they cut it by a quarter in a month, and nobody ordered them to.
+> **Aha!** The best FinOps tool is **showing costs to the people who make the decisions**. When Amit's team saw its own cost per order on the team dashboard, they cut it by a quarter in a month, and nobody ordered them to.
 
 **What great candidates add:** they treat cost as a **non-functional requirement** (a quality requirement) in design reviews. They say that design choices (synchronous chains, very detailed logs, too many copies) affect cost more than discounts. And they do not cut cost by breaking the SLO.
 

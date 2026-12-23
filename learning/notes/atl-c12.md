@@ -80,21 +80,21 @@ These words come back in every talk about connecting systems.
 
 *Sahakari* means cooperative: the customers own the bank. Most are farmers, teachers and nurses. The head office is upstairs, so the team walks through the hall.
 
-Nachiket stops at counter 4 to sign the visitors' book. A pen lies there, tied to the counter with a string. That's normal in a bank. He pulls it.
+Rohan stops at counter 4 to sign the visitors' book. A pen lies there, tied to the counter with a string. That's normal in a bank. He pulls it.
 
 Six other pens move.
 
 Over the years, somebody tied pen after pen to the same nail. The strings have made one large knot. An old man at the next counter was just signing. Now his signature has a long tail.
 
-"Sorry!" says Nachiket, and lets go. All seven pens jump back.
+"Sorry!" says Rohan, and lets go. All seven pens jump back.
 
 "Don't worry," says the old man kindly. "It does that. We write one at a time here."
 
-Madhusudan Hegde, the CIO, has watched this from the stairs. He looks tired. "We ordered a new counter," he says. "But we can't take the old one away. Nobody knows which pen belongs to whom."
+David, the CIO, has watched this from the stairs. He looks tired. "We ordered a new counter," he says. "But we can't take the old one away. Nobody knows which pen belongs to whom."
 
 Upstairs, he shows them a drawing of the bank's systems. It's as big as a bed sheet. It has lines in four colours.
 
-"Is this complete?" asks Lopamudra.
+"Is this complete?" asks Nisha.
 
 "It was complete in the year when the green pen was empty," he says.
 
@@ -111,19 +111,19 @@ These are the numbers of the bank.
 | of these: queue messages | 27 |
 | Links on the drawing | 248 |
 | Salaries on the last Friday of the month | 186,000, promised by 08:00 |
-| Upkeep (repair and care) of one link, Dhananjay's estimate | 4 working days a year |
+| Upkeep (repair and care) of one link, Manoj's estimate | 4 working days a year |
 
-Dhananjay writes his number on every line of the drawing. "312 links times 4 days is 1,248 days," he says. "That's more than five people, all year. They only keep the strings from breaking."
+Manoj writes his number on every line of the drawing. "312 links times 4 days is 1,248 days," he says. "That's more than five people, all year. They only keep the strings from breaking."
 
-"We need a hub," says Nachiket. It's Tuesday, but he has been in love since Monday. "An enterprise service bus. Everything goes through the middle!"
+"We need a hub," says Rohan. It's Tuesday, but he has been in love since Monday. "An enterprise service bus. Everything goes through the middle!"
 
-"And who wakes up when the middle breaks?" asks Tukaram.
+"And who wakes up when the middle breaks?" asks Suresh.
 
-Gargi takes out her carpenter's pencil. "Mr Hegde, what do you want to be able to do in a year, that you can't do today?"
+Sunita takes out her carpenter's pencil. "David, what do you want to be able to do in a year, that you can't do today?"
 
 He doesn't have to think. "Change something small," he says. "Without being afraid."
 
-So Maitreyi turns that wish into sentences that can be tested.
+So Shweta turns that wish into sentences that can be tested.
 
 | When... | the system must... | measured by... |
 |---|---|---|
@@ -132,13 +132,13 @@ So Maitreyi turns that wish into sentences that can be tested.
 | the integration layer stops for 30 minutes | lose no message, and catch up alone | 0 lost, all delivered within 1 hour |
 | an auditor asks who read one customer's data | answer from records | a full list within 1 working day |
 
-"One more thing," says Madhusudan at the door. "On Thursday night we make the name field longer. 40 letters are too short for many names. It's a small change. We've prepared it for five months."
+"One more thing," says David at the door. "On Thursday night we make the name field longer. 40 letters are too short for many names. It's a small change. We've prepared it for five months."
 
-Gargi looks at him. "Which systems read that field?"
+Sunita looks at him. "Which systems read that field?"
 
 "Eight," he says. "We've tested all eight."
 
-Lopamudra writes *who reads you?* on a paper tag. She sticks it on the drawing, next to the customer system.
+Nisha writes *who reads you?* on a paper tag. She sticks it on the drawing, next to the customer system.
 
 **Your guess.** On Friday morning, 23 other systems stop working. What's the real cause?
 
@@ -264,9 +264,9 @@ Two helpers belong to the family too.
 - **The canonical model** is one shared shape between systems. The book *Enterprise Integration Patterns* counts it nicely: six systems that all talk need 30 translators, but only 12 with a shared shape.
 - **The anti-corruption layer** protects one border. It's small, it belongs to one team, and it's nearly always worth it.
 
-"So an ESB is bad?" asks Nachiket.
+"So an ESB is bad?" asks Rohan.
 
-"No," says Lopamudra. "A bus is fine. A bus that thinks is the problem. When the rules for a loan sit in the pipe, no one can find them."
+"No," says Nisha. "A bus is fine. A bus that thinks is the problem. When the rules for a loan sit in the pipe, no one can find them."
 
 ## 3 · The day it went wrong
 
@@ -313,20 +313,20 @@ Naksha House joins by phone and chat. The tea at Naksha House is getting cold to
 
 hegde            10:20  23 systems down. we changed ONE field
 branch-help      10:21  90 people here. very polite. it's terrible
-nachiket.p       10:22  is it the mainframe? 91% load at 06:20
+rohan            10:22  is it the mainframe? 91% load at 06:20
 core-team        10:23  it finished at 05:52. it's always fine
-dhananjay.r      10:24  who are the 23? your list has 8 readers
+manoj            10:24  who are the 23? your list has 8 readers
 hegde            10:25  the 8 on the list all work
-lopamudra.b      10:26  so 23 others read that field. who told them they could?
+nisha            10:26  so 23 others read that field. who told them they could?
 core-team        10:27  the SMS system reads the table since 2009, I think
-tukaram.s        10:28  who can repair 23 systems today?
+suresh           10:28  who can repair 23 systems today?
 hegde            10:29  for six of them, the supplier must come. one retired
-maitreyi.j       10:31  salary rejected the file. good. it could have paid wrongly
+shweta           10:31  salary rejected the file. good. it could have paid wrongly
 hegde            10:33  can we go back to last night?
 branch-help      10:34  branches have entered 2,900 changes since nine o'clock
-gargi.v          10:36  what do the 23 need from us? not what do we want. what do they need
-lopamudra.b      10:37  the old name, 40 letters, in the old place
-gargi.v          10:38  then there are three ways. let's say them aloud
+sunita           10:36  what do the 23 need from us? not what do we want. what do they need
+nisha            10:37  the old name, 40 letters, in the old place
+sunita           10:38  then there are three ways. let's say them aloud
 ```
 
 ### You decide
@@ -355,7 +355,7 @@ The old shape comes back before lunch. Then the team asks the more useful questi
 
 ### Step 1 · Sort the broken systems by their error
 
-Tukaram collects the first error from all 23 systems. There are only two kinds.
+Suresh collects the first error from all 23 systems. There are only two kinds.
 
 ```plaintext
 sms-system      ERROR  Invalid column name 'cust_name'.
@@ -373,7 +373,7 @@ card-letters    WARN   186 letters printed, account number missing
 
 ### Step 2 · Read the file like the salary system does
 
-The second kind is stranger. Nobody touched the account number, so why is it empty? Lopamudra writes the smallest program that reads one line.
+The second kind is stranger. Nobody touched the account number, so why is it empty? Nisha writes the smallest program that reads one line.
 
 ```python
 OLD = {"cust_no": (0, 10), "name": (10, 50), "account": (50, 64), "branch": (64, 68)}
@@ -399,7 +399,7 @@ This is what it prints:
 - The reader still looks for the account at places 51 to 64. It finds spaces.
 - The name itself looks perfect.
 
-"The salary system never uses the name," says Lopamudra. "It broke because of a field that it doesn't even need."
+"The salary system never uses the name," says Nisha. "It broke because of a field that it doesn't even need."
 
 ### Step 3 · Ask the database who comes to visit
 
@@ -429,7 +429,7 @@ The list still has two weak points. A look once a minute can miss a short visit,
 
 ### Step 4 · Follow one name through the bank
 
-Lopamudra takes one customer and looks for her name in five systems. She sticks a paper tag on each screen.
+Nisha takes one customer and looks for her name in five systems. She sticks a paper tag on each screen.
 
 | System | What it stores | Who may change it? |
 |---|---|---|
@@ -447,7 +447,7 @@ Five copies, three spellings, and no owner. "Which one is true?" she asks.
 
 This was the first idea, and it's tempting. The machine is from 1994. At 06:20 its load was 91%. The salaries stopped at 06:10. Two weeks ago, a consultant wrote "the core is a risk" on page one.
 
-So Dhananjay puts six salary Fridays next to each other. The load at 06:20 was 90%, 92%, 91%, 91%, 90% and 91%. Those other five Fridays were fine. The core had also finished its own night work at 05:52, before the first error.
+So Manoj puts six salary Fridays next to each other. The load at 06:20 was 90%, 92%, 91%, 91%, 90% and 91%. Those other five Fridays were fine. The core had also finished its own night work at 05:52, before the first error.
 
 **Ruled out.** The oldest system in the bank was the only one that did everything right that day. Its load is worth a plan, but it isn't the cause.
 
@@ -492,9 +492,9 @@ The first step was one line of SQL. The column takes no space, because the datab
 ALTER TABLE dbo.customer ADD cust_name AS LEFT(cust_full_name, 40);
 ```
 
-"One line," says Madhusudan. "Five months, 640 tests, and then one line."
+"One line," says David. "Five months, 640 tests, and then one line."
 
-"The line isn't clever," says Gargi. "It's polite. It lets the guests keep their old chairs until the new ones are ready."
+"The line isn't clever," says Sunita. "It's polite. It lets the guests keep their old chairs until the new ones are ready."
 
 ### Phase B · Change the shape
 
@@ -530,7 +530,7 @@ doors: [ask, tell, carry]
 
 **3. Three doors for the 31 readers.**
 
-Lopamudra asks each reader one question: "What do you do with it?" The answers decide the door.
+Nisha asks each reader one question: "What do you do with it?" The answers decide the door.
 
 | Door | Readers | Example |
 |---|---|---|
@@ -676,13 +676,13 @@ In month nine, the team repeats the Friday on a practice copy. The field grows f
 And here's what got worse, because something always does.
 
 - **It isn't cheaper.** Upkeep of 138 links is 552 days a year. Three people run the hub, which is 660 days. Together that's 1,212 days, against 1,248 before.
-- **One more place can fail.** In month six, the event broker stopped for 22 minutes. 46 systems got their news late. Nothing was lost, but Tukaram's phone rang at 03:10.
+- **One more place can fail.** In month six, the event broker stopped for 22 minutes. 46 systems got their news late. Nothing was lost, but Suresh's phone rang at 03:10.
 - **A question takes 35 ms longer** through the ask door.
 - **Some copies are a few minutes old.** Each screen with a copy now shows the time of its data.
 
-"So we spend the same," says Madhusudan, "and what did we buy?"
+"So we spend the same," says David, "and what did we buy?"
 
-"Thursdays," says Dhananjay. "You bought normal Thursdays."
+"Thursdays," says Manoj. "You bought normal Thursdays."
 
 ## 6 · Same shape, five other places
 
@@ -744,37 +744,37 @@ What to watch: the first bought system, or the second team. That's the day to pu
 
 The new counter has arrived. The seven pens now stand in a steel cup. No strings. A small card says: *Please use one. Please bring it back.*
 
-"And do they come back?" asks Nachiket.
+"And do they come back?" asks Rohan.
 
-Madhusudan counts. "Seven on the first day," he says. "Today there are nine."
+David counts. "Seven on the first day," he says. "Today there are nine."
 
 "Nine?"
 
 "People left two." He's proud, as if they were his grandchildren.
 
-Maitreyi bends down and looks at the two new pens carefully. "Unknown pens," she says. "Who owns these?" Then she writes a small number on each of them. Everybody laughs, but nobody stops her.
+Shweta bends down and looks at the two new pens carefully. "Unknown pens," she says. "Who owns these?" Then she writes a small number on each of them. Everybody laughs, but nobody stops her.
 
-On the train to Bhopal, Nachiket tries out his new knowledge. "So all links should go through a hub," he says.
+On the train to Bhopal, Rohan tries out his new knowledge. "So all links should go through a hub," he says.
 
-"All?" asks Gargi.
+"All?" asks Sunita.
 
 "It depends."
 
-Tukaram takes the jar out of his bag. He brought it all the way. It rattles.
+Suresh takes the jar out of his bag. He brought it all the way. It rattles.
 
-Nachiket holds his rupee over it. "It depends on **who owns both ends**," he says slowly. "If one team owns both, link them directly. If not, put a contract between them. And build a hub only when many readers need the same thing."
+Rohan holds his rupee over it. "It depends on **who owns both ends**," he says slowly. "If one team owns both, link them directly. If not, put a contract between them. And build a hub only when many readers need the same thing."
 
 The rupee goes back into his pocket. He's almost disappointed.
 
-At home, Lopamudra writes the new page for the Atlas.
+At home, Nisha writes the new page for the Atlas.
 
 > **Integration hub.** For many systems of different ages and owners. It doesn't save money; it makes change safe. Three doors: ask, tell, carry. Keep the rules out of the pipe. *It costs:* a team that wakes up. *Remember:* the pen must not be tied to the counter.
 
-The phone rings while the ink is still wet. It's Chitrangada Singh Deo from Mandi Bhav. "We've built the most beautiful price page in the country," she says. "It won a prize. And since then, farmers don't use it. They ring us up."
+The phone rings while the ink is still wet. It's Sarah from Mandi Bhav. "We've built the most beautiful price page in the country," she says. "It won a prize. And since then, farmers don't use it. They ring us up."
 
 In the background, a rooster crows. It crows seven times.
 
-"What's that?" asks Dhananjay.
+"What's that?" asks Manoj.
 
 "That," she says, "is how long our page takes."
 
@@ -970,7 +970,7 @@ Translation belongs there: codes, names, formats, and a loud stop for unknown va
 
 </details>
 
-8. Dhananjay finds that the new shape costs nearly the same as the old one. Was it worth it?
+8. Manoj finds that the new shape costs nearly the same as the old one. Was it worth it?
 
 <details><summary>Answer</summary>
 

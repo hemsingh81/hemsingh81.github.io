@@ -2,8 +2,8 @@
 (() => {
   // new people go through LabFilm.people, so d.who and d.talk can draw them
   const T = window.LabFilm.people({
-    tanvi: ["w5", "Tanvi, database engineer", { style: "plait", glasses: true, bindi: true, hair: "#1f1b1a", cloth: "#2f8f6b", skin: "#bd8050" }],
-    nikhil: ["m8", "Nikhil, keeps the site running", { style: "short", hair: "#1f1b1a", beard: "#2a211d", cloth: "#2f5d8c", skin: "#a96b3d" }],
+    tanvi: ["w5", "Nisha, database engineer", { style: "plait", glasses: true, bindi: true, hair: "#1f1b1a", cloth: "#2f8f6b", skin: "#bd8050" }],
+    nikhil: ["m8", "Suresh, keeps the site running", { style: "short", hair: "#1f1b1a", beard: "#2a211d", cloth: "#2f5d8c", skin: "#a96b3d" }],
   });
   T.nikhil.color = "#a8dfff";
   const room = (d, extra = "") => d.room("#e4e8f0", "#b6c0d2", { extra });
@@ -34,7 +34,7 @@
           ${d.who("ira", 86, 262, 1.2)}${d.who("tanvi", 556, 262, 1.2)}${d.table()}${d.cups(150, 470)}
           ${d.sign("over", 300, 352, "837 of 800", { fill: "#fff1cf", size: 30 })}`,
         lines: [
-          { say: "It's Monday morning. Ira talks about last month's sale of hoodies.", do: (s) => { s.show("clock"); s.cam(300, 200, 1.08); } },
+          { say: "It's Monday morning. Meera talks about last month's sale of hoodies.", do: (s) => { s.show("clock"); s.cam(300, 200, 1.08); } },
           { by: "ira", say: "We had eight hundred hoodies. We sold eight hundred and thirty-seven.", cap: "We had 800 hoodies. We sold 837.", gap: 0.8, do: (s) => { s.cam(300, 230, 1.08); s.show("over"); } },
           { by: "tanvi", say: "I wrote to thirty-seven people. Dear customer, your hoodie doesn't exist.", cap: "I wrote to 37 people. “Dear customer, your hoodie doesn't exist.”", gap: 0.9, do: (s) => { s.hide("over", "empty"); s.cam(370, 220, 1.15); s.show("ghost"); s.on("ghost", "shake"); } },
           { say: "And the site stopped, four seconds after the start.", cap: "And the site stopped, 4 seconds after the start.", do: (s) => { s.off("ghost", "shake"); s.cam(330, 180, 1.06); s.show("screen"); } },
@@ -61,7 +61,7 @@
           ${d.g("servers", 320, 356, `${[[-52, 0], [0, 0], [52, 0], [-26, -28], [26, -28], [0, -56]].map(([x, y]) => `<g transform="translate(${x} ${y})">${server}</g>`).join("")}`, { c: "h" })}
           ${d.g("bars", 48, 2, `<rect x="100" y="6" width="440" height="134" rx="14" fill="#fffdf6"/>${d.bars("in", 124, 30, 390, [["Pairs", 10000, "10,000", "#e2703a"], ["People", 5000000, "5 million", "#8fc1ff"]], { c: "", ink: "#22303c" })}`, { s: 0.85, c: "h" })}
           ${d.sign("slow", 472, 356, "Please be slow", { size: 20 })}
-          ${d.g("wall", 320, 66, `<rect x="-132" y="-66" width="264" height="128" rx="10" fill="#dbe9f7" stroke="#46586a" stroke-width="7"/>${d.person("kid", -62, 22, { style: "curly", cloth: "#c23b3b", s: 0.55 })}<g transform="translate(14 -10) scale(.55)">${phoneOld(d, "", "")}</g>${d.text(46, 40, "Kunal, Pune", { size: 18, w: 800 })}`, { c: "h" })}` }),
+          ${d.g("wall", 320, 66, `<rect x="-132" y="-66" width="264" height="128" rx="10" fill="#dbe9f7" stroke="#46586a" stroke-width="7"/>${d.person("kid", -62, 22, { style: "curly", cloth: "#c23b3b", s: 0.55 })}<g transform="translate(14 -10) scale(.55)">${phoneOld(d, "", "")}</g>${d.text(46, 40, "Raju, Pune", { size: 18, w: 800 })}`, { c: "h" })}` }),
         lines: [
           { by: "ishaan", say: "Let's just buy more servers!", do: (s) => { s.cam(300, 240, 1.08); s.show("servers"); } },
           { by: "nikhil", say: "For five million people in one second? Your sneaker money would be gone.", cap: "For 5 million people in one second? Your sneaker money would be gone.", gap: 0.9, do: (s) => { s.hide("servers"); s.cam(); s.show("bars"); } },
@@ -109,7 +109,7 @@
         lines: [
           { say: "First there's a waiting room. Everybody gets a secret random number, and waits calmly.", do: (s) => { s.show("wait", "tickets", "lot"); [0, 500, 1000, 1500].forEach((w) => s.send([[82, 140], [267, 120]], { t: "ticket", fill: "#fff1cf", wait: w })); } },
           { say: "Two thousand people a second may go on to the shop.", cap: "2,000 people a second may go on to the shop.", do: (s) => { s.hide("lot"); s.send([[267, 140], [436, 140]], { t: "2,000 a second", fill: "#c9f2d6", wait: 500, ms: 1800 }); s.on("shop", "hot"); } },
-          { say: "Kunal's turn comes after six seconds. His slow phone doesn't matter.", cap: "Kunal's turn comes after 6 seconds. His slow phone doesn't matter.", gap: 0.7, do: (s) => { s.off("shop", "hot"); s.show("old", "turn"); s.send([[90, 240], [436, 140]], { t: "0.0021", fill: "#fff1cf", wait: 1200, ms: 1600 }); } },
+          { say: "Raju's turn comes after six seconds. His slow phone doesn't matter.", cap: "Raju's turn comes after 6 seconds. His slow phone doesn't matter.", gap: 0.7, do: (s) => { s.off("shop", "hot"); s.show("old", "turn"); s.send([[90, 240], [436, 140]], { t: "0.0021", fill: "#fff1cf", wait: 1200, ms: 1600 }); } },
           { say: "And each pair has its own hook. One hand takes one pair, in one step.", do: (s) => { s.hide("tickets", "shoppers", "old", "turn"); s.cam(520, 160, 1.25); s.show("hooks", "hand0", "hand1", "hand2"); s.move("bx0", -20, 30); s.move("bx1", -40, 32); s.move("bx2", -60, 34); } },
           { say: "No free hook means sold out. So nobody can buy a pair that isn't there.", gap: 0.8, do: (s) => { s.cam(); s.show("shoppers", "before", "after"); } },
           { say: "The price: if the database stops, the sale must pause. Correct is more important than quick.", gap: 0.7, do: (s) => { s.hide("before", "after", "hooks", "hand0", "hand1", "hand2"); s.show("pause"); } },

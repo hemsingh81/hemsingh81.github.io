@@ -44,7 +44,7 @@
           ${d.who("janardan", 440, 262, 1.4)}${d.table()}${d.cups(370, 560)}${d.sign("n", 180, 352, "4,200 guards, always in pairs", { size: 18 })}
           ${d.sign("gone", 440, 56, "Where are my trees?", { fill: "#e5484d", ink: "#fff", size: 26 })}`),
         lines: [
-          { say: "Janardan leads four thousand two hundred forest guards. They count trees, in pairs.", cap: "Janardan leads 4,200 forest guards. They count trees, in pairs.", gap: 0.4, do: (s) => s.show("n") },
+          { say: "John leads four thousand two hundred forest guards. They count trees, in pairs.", cap: "John leads 4,200 forest guards. They count trees, in pairs.", gap: 0.4, do: (s) => s.show("n") },
           { by: "janardan", say: "This monkey took phone seventeen. We sang to him. It didn't help.", cap: "This monkey took phone 17. We sang to him. It didn't help.", gap: 0.8, do: (s) => { s.hide("n"); s.cam(200, 175, 1.4); } },
           { by: "janardan", say: "But my real trouble is bigger. We count trees, and then they disappear!", gap: 0.6, do: (s) => { s.cam(440, 150, 1.55); s.show("gone"); } },
         ] },
@@ -92,7 +92,7 @@
           ${card("ca", d, 212, 256, "1 to 30", "#bfe8cd", "h")}${card("cb", d, 428, 256, "31 to 60", "#ffd2a8", "h")}
           ${d.rule("The last phone replaced the first.", "The tick only meant: sent.")}`),
         lines: [
-          { say: "Tukaram takes sixty potatoes. Two guards count them, with two phones.", cap: "Tukaram takes 60 potatoes. Two guards count them, with two phones.", gap: 0.4, do: (s) => s.show("ca", "cb") },
+          { say: "Suresh takes sixty potatoes. Two guards count them, with two phones.", cap: "Suresh takes 60 potatoes. Two guards count them, with two phones.", gap: 0.4, do: (s) => s.show("ca", "cb") },
           { say: "The first half arrives. The app sends a plot as one piece. And the server has one place for it.", gap: 0.5, do: (s) => { s.cam(320, 200, 1.12); s.move("ca", 108, -142); } },
           { say: "Here comes the second half. And the first one flies out!", gap: 0.8, do: (s) => { s.cam(); s.move("cb", -108, -142); s.move("ca", -30, 104, 0.8); s.hide("pa"); } },
           { by: "janardan", say: "So it isn't the forest. And it isn't us!", gap: 0.6, do: (s) => { s.hide("ca"); s.cam(470, 165, 1.35); } },

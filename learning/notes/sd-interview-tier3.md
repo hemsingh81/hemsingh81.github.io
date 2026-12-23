@@ -31,7 +31,7 @@ PulseStream has **100 million daily active users**. Every answer uses it.
 
 At this level, **knowing the right answer is not enough**. This is hard to hear, but true. The interviewer expects you to know what a quorum is. What they really test is this: can you make a good decision when the requirements are unclear, the choices are costly and three teams disagree?
 
-Ira Deshpande, PulseStream's CTO, said it directly when she interviewed her first principal engineer: *"A senior engineer tells me how to build it. A principal tells me whether we should build it, what it will cost us in two years, and how we'll know if we were wrong."*
+Meera, PulseStream's CTO, said it directly when she interviewed her first principal engineer: *"A senior engineer tells me how to build it. A principal tells me whether we should build it, what it will cost us in two years, and how we'll know if we were wrong."*
 
 | Lens | Senior answer | Staff / principal answer |
 |---|---|---|
@@ -148,14 +148,14 @@ Keep stock and the ledger (money records) in a container (or account) with **one
 **Follow-up:** *You chose LWW on timestamps for profiles. One region's clock is 3 seconds fast. What happens?*
 For any writes within 3 seconds, that region wins every conflict, even when its write was older. No one notices. The fix is to stop trusting real clocks for order. Use a **hybrid logical clock** (real time plus a counter that only moves forward and is always higher than anything it has seen). Or use a **version number** for each item that grows on every write, with the region ID to break ties. Cosmos DB lets LWW use your own number field, so point it at your version.
 
-**Follow-up:** *Kunal moves from Pune to Berlin for a year. His home region is India. Now every profile write crosses the world. What do you do?*
+**Follow-up:** *Raju moves from Pune to Berlin for a year. His home region is India. Now every profile write crosses the world. What do you do?*
 Make the home region **movable**. Watch where writes come from. If most of a user's writes come from another region for, say, two weeks, plan a move:
 1. pause writes for that user for a moment;
 2. copy their data;
 3. change the home region pointer in the routing table;
 4. start writes again.
 
-Data location laws may forbid moving some data (Q51), so check the policy first. Reads were always local, so Kunal only noticed slow saves.
+Data location laws may forbid moving some data (Q51), so check the policy first. Reads were always local, so Raju only noticed slow saves.
 
 **Follow-up:** *A network partition heals and the conflicts feed has 2 million entries. How do you process them safely?*
 Treat it like any backlog:
@@ -346,12 +346,12 @@ This question means "show me you have done this". The interviewer wants **order,
 | Time | What happens | Who |
 |---|---|---|
 | **0–2 min** | Test calls (synthetic probes) and Front Door health probes fail for the West Europe origins. Alerts fire on error rate and on fast use of the availability SLO budget. | Automation, on-call |
-| **2–5 min** | On-call declares a Sev 1 (most serious incident). **Incident commander** (IC) is named: Nikhil Bose. Roles: operations lead, communications lead, note taker. A call opens. | Nikhil |
+| **2–5 min** | On-call declares a Sev 1 (most serious incident). **Incident commander** (IC) is named: Suresh. Roles: operations lead, communications lead, note taker. A call opens. | Suresh |
 | **3–6 min** | **Is it us?** Check the change log: any deploy or configuration change in the last hour? Check Azure Service Health. If our deploy caused it, roll back instead of failing over. | Ops lead |
-| **5–8 min** | Front Door has already moved traffic to healthy origins (health probes, priority/weight routing). Check that the other regions can take it: CPU, connection pools, queue length. | Gauri Patil (edge) |
-| **6–10 min** | **Data layer.** Cosmos DB: confirm the account moved its write region (service-managed failover) or start it. Azure SQL ledger: choose **planned or forced** failover of the failover group. Forced may lose the last seconds of writes, so ledger reconciliation (checking records match, Q58) must run afterwards. | Tanvi Reddy |
+| **5–8 min** | Front Door has already moved traffic to healthy origins (health probes, priority/weight routing). Check that the other regions can take it: CPU, connection pools, queue length. | Ritu (edge) |
+| **6–10 min** | **Data layer.** Cosmos DB: confirm the account moved its write region (service-managed failover) or start it. Azure SQL ledger: choose **planned or forced** failover of the failover group. Forced may lose the last seconds of writes, so ledger reconciliation (checking records match, Q58) must run afterwards. | Nisha |
 | **8–12 min** | **Capacity.** The other regions now get 50% more traffic. Raise autoscale limits, check quota, and turn features down: recommendations off, view counts stopped, video quality limited. | Ops lead |
-| **10–15 min** | **Business decision:** Ishaan and Ira decide whether to **pause the Drop**, extend it by an hour, or continue with a waiting queue. One region owns the stock (Q41). If that region failed, ownership moves only after the database failover is confirmed. | IC with Ishaan |
+| **10–15 min** | **Business decision:** Rajesh and Meera decide whether to **pause the Drop**, extend it by an hour, or continue with a waiting queue. One region owns the stock (Q41). If that region failed, ownership moves only after the database failover is confirmed. | IC with Rajesh |
 | **10–15 min** | **Communication:** status page, message in the app, creator channel. "Drop paused, you won't lose your place." | Comms lead |
 | **15–30 min** | Make it stable. Watch error budget use, age of queued messages, payment success rate. Stop all deploys. Start a timeline for the postmortem. | Everyone |
 | **When the region returns** | **Do not move back at once.** Wait until it is stable, check and fix data, warm caches, then move traffic back slowly. | IC |
@@ -598,7 +598,7 @@ Never ask the application to write to both places.
 |---|---|
 | Usernames must be unique across all users | A small **global lookup table** (username → user_id) in its own store |
 | Queries across many users (admin search, analytics) | A search index and analytics store filled by CDC, not the shards |
-| Links between two users (Kunal follows Anushka) | Store both directions, each on its owner's shard; keep them in step with events |
+| Links between two users (Raju follows Priya) | Store both directions, each on its owner's shard; keep them in step with events |
 | Auto-increment IDs that repeat across shards | Change to globally unique IDs that sort by time (Snowflake style) **before** the migration |
 
 ```mermaid
@@ -768,7 +768,7 @@ Use both. Reserve the **minimum**: the capacity you run 24/7, even in the quiete
 
 ### Hard problems at scale
 
-### Q49. Anushka Rathore has 40 million followers. When she posts or goes live, she breaks the cache, the database and the feed. Fix the hot-key problem everywhere.
+### Q49. Priya has 40 million followers. When she posts or goes live, she breaks the cache, the database and the feed. Fix the hot-key problem everywhere.
 
 > **The idea:** A **hot key** is one item that receives a huge share of requests. One famous user can overload a single server, so treat that user differently.
 
@@ -797,7 +797,7 @@ flowchart TB
   POST["New post"] --> CHK{"Author has more than<br/>~1M followers?"}
   CHK -->|"no"| PUSH["Fan-out on write<br/>insert into each follower's feed"]
   CHK -->|"yes"| STORE["Store once in the<br/>celebrity posts index"]
-  READ["Kunal opens his feed"] --> PRE["Precomputed feed<br/>from normal accounts"]
+  READ["Raju opens his feed"] --> PRE["Precomputed feed<br/>from normal accounts"]
   READ --> PULL["Pull recent posts from the<br/>celebrities he follows"]
   PRE --> MERGE["Merge and rank"]
   PULL --> MERGE
@@ -841,7 +841,7 @@ The other 99.99% of keys never move.
 **Follow-up:** *Sharded counters make reads costly: adding up 64 keys for every view.*
 Cache the total with a short TTL (1–2 seconds). Readers get one cached value, and a background job or the first miss calculates it again. Use more small counters only for keys that are really hot (start with 1, raise to 64). The number shown is rounded anyway ("1.2M"), which is fine for likes.
 
-**Follow-up:** *Anushka goes live and 5 million people open the comment stream.*
+**Follow-up:** *Priya goes live and 5 million people open the comment stream.*
 Do not send every comment to everyone. Nobody can read 50,000 comments a second.
 - Put comments into a queue.
 - Limit the rate for each user.
@@ -868,7 +868,7 @@ Here is the whole chain, from start to end:
 
 ```mermaid
 flowchart TB
-  C["Kunal taps Buy<br/>client sends Idempotency-Key"] --> API["Checkout API<br/>stores key + result, unique constraint"]
+  C["Raju taps Buy<br/>client sends Idempotency-Key"] --> API["Checkout API<br/>stores key + result, unique constraint"]
   API --> TX["One local transaction<br/>order row + outbox row"]
   TX --> RELAY["Outbox relay publishes<br/>MessageId = outbox ID"]
   RELAY --> BUS["Service Bus<br/>duplicate detection on"]
@@ -973,7 +973,7 @@ flowchart TB
 - **Support access:** engineers in another country see data only through limited views, given just when needed, and recorded.
 - **Enforcement:** Azure Policy "allowed locations" per subscription. Each geography has its own subscriptions, so a wrongly set resource is refused, not only discouraged.
 
-**Features across geographies** (Kunal in Pune follows a creator in Berlin) work because the creator's **public** content is global. Kunal's follow and watch history stay in India.
+**Features across geographies** (Raju in Pune follows a creator in Berlin) work because the creator's **public** content is global. Raju's follow and watch history stay in India.
 
 **What great candidates add:**
 - Backups, logs and support access, not only the main database.
@@ -1605,7 +1605,7 @@ Total                   ≈ 50M × 300 B = 15 GB → fits in memory, replicated 
 
 ```text
 GET /suggest?q=anu&lang=hi&limit=10
-→ ["anushka rathore", "anushka drop", "anubhav sneakers", ...]
+→ ["priya rathore", "priya drop", "anubhav sneakers", ...]
 ```
 
 #### Architecture
@@ -1633,7 +1633,7 @@ flowchart TB
 3. For every prefix of every popular search, keep the top 10 by score.
 4. Write a **versioned snapshot** to Blob Storage. Serving servers load it and switch to it in one step.
 
-**Trending (streaming):** a stream job counts searches per minute, giving older counts less and less weight (**exponential decay**). It finds words whose rate jumps far above normal (Anushka announces a Drop and "anushka drop" spikes). These words are added to the results within minutes, between daily builds.
+**Trending (streaming):** a stream job counts searches per minute, giving older counts less and less weight (**exponential decay**). It finds words whose rate jumps far above normal (Priya announces a Drop and "priya drop" spikes). These words are added to the results within minutes, between daily builds.
 
 **Sharding.** 15 GB fits on one large server. But for more traffic and availability, **copy the whole map** to several servers in each region. If it ever grows too big for one server, split by prefix range (`a–f`, `g–m`, …). Watch for uneven load (far more searches start with "s" than "x").
 
@@ -1683,14 +1683,14 @@ The full search results come from **Azure AI Search** (see [semantic search](#az
 - No safety filtering.
 - No way to show trending words.
 
-**Follow-up:** *Anushka announces a surprise Drop on a live stream. Everyone types her name within 30 seconds.*
-The prefix "anu" is already cached and served from memory, so the load is fine. The hard part is **freshness**. The stream job sees "anushka drop" rise within a minute and sends it to the trending store. So it appears in suggestions while the moment is live. For this reason, edge cache TTLs for these short prefixes should be short (a minute).
+**Follow-up:** *Priya announces a surprise Drop on a live stream. Everyone types her name within 30 seconds.*
+The prefix "anu" is already cached and served from memory, so the load is fine. The hard part is **freshness**. The stream job sees "priya drop" rise within a minute and sends it to the trending store. So it appears in suggestions while the moment is live. For this reason, edge cache TTLs for these short prefixes should be short (a minute).
 
 **Follow-up:** *Users make typing mistakes ("anuska").*
 Add a fuzzy layer. Collect common misspellings from logs in advance (searches quickly followed by a corrected search). Or, when an exact prefix gives few results, compare with a smaller set of top words that differ by only a few letters (edit distance).
 
 **Follow-up:** *How do you support Hindi typed in English letters, and also Devanagari?*
-During the build, convert both forms to one shared key. For example, "anushka" and "अनुष्का" point to the same entry. Store the display forms separately. Return suggestions in the script the user is typing.
+During the build, convert both forms to one shared key. For example, "priya" and "अनुष्का" point to the same entry. Store the display forms separately. Return suggestions in the script the user is typing.
 
 ### Q58. Design PulseStream's payment ledger: purchases, creator payouts, refunds and fees, with double-entry accounting and reconciliation.
 
@@ -1728,12 +1728,12 @@ The size is modest, but correctness must be very high. This is a consistency pro
 
 #### The double-entry idea, in plain words
 
-Money never appears or disappears. It **moves between accounts**. Every transaction records where money came from and where it went, and the two sides cancel out. Kunal buys a ₹2,000 hoodie in Anushka's Drop, with a 10% platform fee:
+Money never appears or disappears. It **moves between accounts**. Every transaction records where money came from and where it went, and the two sides cancel out. Raju buys a ₹2,000 hoodie in Priya's Drop, with a 10% platform fee:
 
 | Account | Debit | Credit |
 |---|---|---|
 | Payment provider receivable | ₹2,000 | |
-| Creator payable: Anushka | | ₹1,800 |
+| Creator payable: Priya | | ₹1,800 |
 | Platform fee revenue | | ₹200 |
 
 Debits = credits = ₹2,000. If a transaction does not balance, the ledger rejects it. This one rule catches many kinds of bugs.
@@ -1835,8 +1835,8 @@ The money moved, so the ledger must show it in the end. The company's webhook (o
 
 In both cases the user gets a clear message. This is why checkout saves a **pending intention** before it calls the payment company: you know what the charge was for.
 
-**Follow-up:** *Kunal gets a refund after Anushka has already been paid.*
-Record the refund as a transaction that takes money from Anushka's creator payable account. That account can go **below zero**. Her next payouts cover it (the negative balance carries forward), as the creator terms say. The ledger shows exactly what happened, in order, with no edits.
+**Follow-up:** *Raju gets a refund after Priya has already been paid.*
+Record the refund as a transaction that takes money from Priya's creator payable account. That account can go **below zero**. Her next payouts cover it (the negative balance carries forward), as the creator terms say. The ledger shows exactly what happened, in order, with no edits.
 
 **Follow-up:** *Finance says the books are wrong by ₹4,312 at the end of the month.*
 Run reconciliation in smaller and smaller parts until you find the exact transactions. Go by day, then by account, then by transaction type. Entries never change and every transaction balances. So the difference must be a **missing or extra transaction** compared with an outside source, not hidden damage. This makes the search much smaller.

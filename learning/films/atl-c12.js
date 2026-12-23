@@ -35,7 +35,7 @@
           ${d.g("n60", 320, 362, `<rect x="-122" y="-28" width="244" height="54" rx="8" fill="#ffd54a"/>${d.text(0, 7, "Name: 60 letters", { size: 23, w: 800 })}`, { c: "h" })}
           ${d.sign("eight", 320, 240, "8 readers, all tested", { fill: "#d8f3e3", size: 23 })}`,
         lines: [
-          { say: "Madhusudan looks after the bank's computers. Eighty systems, and hundreds of lines between them.", cap: "Madhusudan looks after the bank's computers. 80 systems, and 312 lines between them.", gap: 0.4, do: (s) => { s.cam(320, 200, 1.06); s.show("n40"); } },
+          { say: "David looks after the bank's computers. Eighty systems, and hundreds of lines between them.", cap: "David looks after the bank's computers. 80 systems, and 312 lines between them.", gap: 0.4, do: (s) => { s.cam(320, 200, 1.06); s.show("n40"); } },
           { by: "madhusudan", say: "On Thursday night, we make the name field longer. It's a small change.", gap: 0.6, do: (s) => { s.cam(); s.hide("n40"); s.show("n60"); } },
           { by: "gargi", say: "Which systems read that field?", gap: 0.6, do: (s) => { s.hide("n60"); s.look("gargi", 1.3); } },
           { by: "madhusudan", say: "Eight. We've tested all eight.", cap: "8. We've tested all 8.", gap: 0.8, do: (s) => { s.cam(); s.show("ok0", "ok1", "ok2", "ok3", "ok4", "ok5", "ok6", "ok7", "eight"); } },

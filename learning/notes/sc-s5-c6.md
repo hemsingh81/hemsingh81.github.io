@@ -80,16 +80,16 @@ In [Chapter 5](#sc-s5-c5), Central India went dark on festival-sale night.
 
 - Every ledger cluster had a synchronous standby (a copy updated before each save finishes), but it was in the same region.
 - A runbook (emergency plan), loosened for a practice test, switched to asynchronous copies that were 1.9 to 3.6 seconds behind.
-- 48,000 journals that clients were told about were missing: ₹31.7 crore. They were recovered over 31 hours, after Mallika stopped `pg_rewind` with 40 seconds to spare.
+- 48,000 journals that clients were told about were missing: ₹31.7 crore. They were recovered over 31 hours, after Kiran stopped `pg_rewind` with 40 seconds to spare.
 
-Vimala rebuilt the ledger as `kosh-ledger-v2`:
+Kavita rebuilt the ledger as `kosh-ledger-v2`:
 
 - 64 Raft groups placed 2+2+1 across three regions;
 - fencing epochs (leader numbers that block old leaders);
 - card stand-in, and dropping less important traffic first;
 - a move with no downtime.
 
-The region-kill practice lost nothing. But a screen from the shared services team showed an `eod-scheduler` with a 30-second lease and a 34-second garbage collection pause. Mallika marked it P3 (low priority), "next quarter". Then Padma announced that the regulator would watch a live region failover practice at midnight on the 1st.
+The region-kill practice lost nothing. But a screen from the shared services team showed an `eod-scheduler` with a 30-second lease and a 34-second garbage collection pause. Kiran marked it P3 (low priority), "next quarter". Then Sunita announced that the regulator would watch a live region failover practice at midnight on the 1st.
 
 ## 1 · The scene and the scale numbers
 
@@ -103,15 +103,15 @@ Four and a half years ago, salary day meant one employer, `700042`. Three years 
 - P-0042's 180,000 riders were paid nine hours ago, and nobody even noticed;
 - a regulator's inspection team (role only) sits at a long table at the back, with laptops, coffee and a printed test plan.
 
-Padma sits beside them. The brass *tijori* (safe) paperweight is in front of her. At 23:45 the lead inspector says "Whenever you're ready", and Padma taps it once.
+Sunita sits beside them. The brass *tijori* (safe) paperweight is in front of her. At 23:45 the lead inspector says "Whenever you're ready", and Sunita taps it once.
 
-- Mallika's timer is on the big screen. Her wall of strange alerts has only one name left: `EOD_ROLLOVER_JITTER`.
-- Subhash's Why Book is at page 296. He has four pages left and feels he will need them.
-- Jaya has `recon-svc` on her laptop, refreshing every 15 minutes. She also has a printed trial balance (a list of all account totals), because she still does not trust a screen on an important night.
-- Ketan is watching fraud scores and, for once, hopes nothing interesting happens.
-- Arvind has been told he may not say "it's one" anything until 01:00.
+- Kiran's timer is on the big screen. Her wall of strange alerts has only one name left: `EOD_ROLLOVER_JITTER`.
+- Rohan's Why Book is at page 296. He has four pages left and feels he will need them.
+- Seema has `recon-svc` on her laptop, refreshing every 15 minutes. She also has a printed trial balance (a list of all account totals), because she still does not trust a screen on an important night.
+- Prakash is watching fraud scores and, for once, hopes nothing interesting happens.
+- Vikram has been told he may not say "it's one" anything until 01:00.
 
-Vimala reads the plan aloud, so it is on record.
+Kavita reads the plan aloud, so it is on record.
 
 **Steady-state hypothesis** (what "normal" must look like). During and after the fault:
 - card-authorisation success stays at or above 99%;
@@ -245,7 +245,7 @@ Sleeping code and batch code are real production code. Nobody at Kosh was carele
 
 | Time | Event |
 |---|---|
-| 23:45:00 | The regulator's team sits down. Padma taps the *tijori* paperweight |
+| 23:45:00 | The regulator's team sits down. Sunita taps the *tijori* paperweight |
 | 23:50:00 | Wave 1: all ledger and service machines in Central India are killed |
 | 23:50:02 | New Raft leaders are chosen in South India, p99 2.4 s (99 in 100 within this time) |
 | 23:50:05 | Card approval success 99.3%. `auth-standin` advices (approvals to record later): 3,100 |
@@ -255,63 +255,63 @@ Sleeping code and batch code are real production code. Nobody at Kosh was carele
 | 00:00:21 | The old scheduler wakes in the middle of its code, after its only check. EOD starts again |
 | 00:02:00 | The ledger's `exists` replies jump, heading for 2.29M. Nobody notices, because `exists` means success |
 | 00:14:00 | Alert: `journal exists-ratio 48% (baseline 0.3%)`, low priority |
-| 00:21:00 | The regulator's lead looks up from her screen: "Is that expected?" Arvind: "No." |
-| 00:29:00 | Vimala: "Twenty years of end-of-day batch, and it still finds a way to run twice." |
+| 00:21:00 | The regulator's lead looks up from her screen: "Is that expected?" Vikram: "No." |
+| 00:29:00 | Kavita: "Twenty years of end-of-day batch, and it still finds a way to run twice." |
 | 00:38:00 | `recon-svc`: FD interest accrued twice for 9,200 accounts, ₹17.6 lakh |
 | 00:40:00 | Reversal journals (undo entries) are saved through `900003 H-SUSPENSE` (a holding account), signed by two people (maker-checker) |
-| 00:52:00 | Padma, to the regulator's team: "You've seen us fail. Now watch us fix it permanently." |
+| 00:52:00 | Sunita, to the regulator's team: "You've seen us fail. Now watch us fix it permanently." |
 
 ### The war room
 
 ```plaintext
-#gameday-y5m1  (created 23:30 by mallika.d)
+#gameday-y5m1  (created 23:30 by kiran)
 
-mallika.d   23:50  Wave 1 done. Timer running.
-mallika.d   23:50  Leaders: all 64/64 shards chose one in South India, p99 2.4 s.
+kiran       23:50  Wave 1 done. Timer running.
+kiran       23:50  Leaders: all 64/64 shards chose one in South India, p99 2.4 s.
                    Commit p99 58 ms.
-ketan.s     23:50  Fraud is fine. No need for the fixed-rule fallback. Boring.
+prakash     23:50  Fraud is fine. No need for the fixed-rule fallback. Boring.
                    I like boring.
-mallika.d   23:50  Card auth 99.3%. 3,100 stand-in advices, clearing at the replay
+kiran       23:50  Card auth 99.3%. 3,100 stand-in advices, clearing at the replay
                    speed limit.
-jaya.p      23:51  Client reply log vs ledger: 0 missing. Zero. I will say it again.
+seema       23:51  Client reply log vs ledger: 0 missing. Zero. I will say it again.
                    Zero.
-padma.c     23:51  (to the inspectors) That is the number we promised you.
-mallika.d   23:59  Wave 2 done. CI shared services cut. EOD should start from SI
+sunita      23:51  (to the inspectors) That is the number we promised you.
+kiran       23:59  Wave 2 done. CI shared services cut. EOD should start from SI
                    when the date changes.
-mallika.d   00:00  SI scheduler active 00:00:20, interest-accrual started, 4,000/s.
+kiran       00:00  SI scheduler active 00:00:20, interest-accrual started, 4,000/s.
 
 [PagerDuty] TRIGGERED  KOSH-ALRT-7731  P4 (ticket only)
 service : ledger-svc
 alert   : journal exists-ratio 48% over 15 min (baseline 0.3%)
 first   : 00:14:02 IST    routed to: ledger-oncall queue
 
-subhash.m   00:16  The P4 ticket. exists-ratio 48%. Is the ledger replaying something
+rohan       00:16  The P4 ticket. exists-ratio 48%. Is the ledger replaying something
                    after the failover?
-vimala.r    00:17  Take five of the exists replies. Whose journal IDs are they?
-subhash.m   00:19  accrual:Y5-M1-01:5512… ×5. All interest-accrual. Two callers. One
+kavita      00:17  Take five of the exists replies. Whose journal IDs are they?
+rohan       00:19  accrual:Y5-M1-01:5512… ×5. All interest-accrual. Two callers. One
                    from the SI scheduler, one from… a machine in CI shared services?
-mallika.d   00:20  The CI shared services network is cut. Nothing there should be
+kiran       00:20  The CI shared services network is cut. Nothing there should be
                    writing.
-mallika.d   00:20  It is writing.
-inspector   00:21  (role only, regulator's lead, reading over Arvind's shoulder)
+kiran       00:20  It is writing.
+inspector   00:21  (role only, regulator's lead, reading over Vikram's shoulder)
                    Is that expected?
-arvind.k    00:21  No.
-mallika.d   00:22  We have not hit the abort condition (auth 99.3%). We keep the test
+vikram      00:21  No.
+kiran       00:22  We have not hit the abort condition (auth 99.3%). We keep the test
                    running and open an incident inside it. The clock is running.
                    KNOW: two EOD runs.
                    THINK: savings interest has fixed IDs, so exists is harmless.
                    DO: find anything that does NOT have a fixed ID.
-vimala.r    00:24  The FD module. It came from a partner system. Subhash, read its ID
+kavita      00:24  The FD module. It came from a partner system. Rohan, read its ID
                    code.
-subhash.m   00:26  uuid4(). New on each run.
-vimala.r    00:29  Twenty years of end-of-day batch, and it still finds a way to run
+rohan       00:26  uuid4(). New on each run.
+kavita      00:29  Twenty years of end-of-day batch, and it still finds a way to run
                    twice.
-jaya.p      00:38  recon-svc confirms it. FD interest added twice: 9,200 accounts,
+seema       00:38  recon-svc confirms it. FD interest added twice: 9,200 accounts,
                    ₹17,57,200. The reversal file is ready.
-mallika.d   00:39  Old scheduler killed at the hypervisor (the layer that runs the
+kiran       00:39  Old scheduler killed at the hypervisor (the layer that runs the
                    VM). FD jobs frozen.
-vimala.r    00:40  Reversals saved through 900003 H-SUSPENSE. Padma and I signed.
-padma.c     00:52  (to the inspectors) You have seen us fail. Now watch us fix it for
+kavita      00:40  Reversals saved through 900003 H-SUSPENSE. Sunita and I signed.
+sunita      00:52  (to the inspectors) You have seen us fail. Now watch us fix it for
                    good.
 ```
 
@@ -319,7 +319,7 @@ padma.c     00:52  (to the inspectors) You have seen us fail. Now watch us fix i
 
 The inspectors watch as the team reads the panels and logs.
 
-The inspectors ask to watch the debugging too. Vimala says yes before anyone can say no.
+The inspectors ask to watch the debugging too. Kavita says yes before anyone can say no.
 
 ### Step 1 · Read the exists-ratio panel
 
@@ -372,7 +372,7 @@ eod-sched-ci-01  gc.log
 
 A 22.4-second full pause happened because 2.3M accounts were loaded into a 12 GB memory area (heap) just after the leader check. When the program woke up, it was already past `isHeldLocally()`. Its lease had ended 1 second earlier and been given to someone else 0.9 seconds earlier. This is Kleppmann's example, exactly.
 
-> **Wait, why this?** *"The lease had a time limit. It ended on time. Why was that not enough?"* — Subhash
+> **Wait, why this?** *"The lease had a time limit. It ended on time. Why was that not enough?"* — Rohan
 >
 > **Reasoning and trade-offs:**
 >
@@ -388,7 +388,7 @@ A 22.4-second full pause happened because 2.3M accounts were loaded into a 12 GB
 
 ### Red herring: "the ledger replayed journals during the failover"
 
-At 00:16 Subhash's first idea is reasonable. Raft leaders changed at 23:50. So maybe the new leaders, or the stand-in replayer, applied part of the log again, and each repeat came back `exists`. Vimala asks for proof either way.
+At 00:16 Rohan's first idea is reasonable. Raft leaders changed at 23:50. So maybe the new leaders, or the stand-in replayer, applied part of the log again, and each repeat came back `exists`. Kavita asks for proof either way.
 
 - Every `exists` reply carries the first journal's ID and save time.
 - Each of the 2.29M pointed to a journal saved by the **South India scheduler's** run, seconds earlier. None pointed to anything from before 23:50.
@@ -452,7 +452,7 @@ Phase A deals with the harm. Phase B adds a fence and a fixed ID everywhere.
 | Time | Action | Side effect, or problem it leaves for later |
 |---|---|---|
 | 00:39 | Old scheduler killed at the hypervisor, not through its own API | The VM's disk is kept for investigation. Nobody may restart it |
-| 00:40 | 9,200 repeat interest entries reversed through `900003 H-SUSPENSE`, signed maker-checker by Padma and Vimala | Customers who opened the app between 00:21 and 00:40 saw interest twice, then once. Support needs a script |
+| 00:40 | 9,200 repeat interest entries reversed through `900003 H-SUSPENSE`, signed maker-checker by Sunita and Kavita | Customers who opened the app between 00:21 and 00:40 saw interest twice, then once. Support needs a script |
 | 00:45 | All FD jobs frozen: interest, maturity, penalty | 1,140 FD payouts due that morning are done by hand, 3 hours late |
 | 01:10 | The scheduler VM and its network link added to the chaos list | The list is still kept by a person, until Phase B |
 | 01:30 | The `exists` ratio for each type of client now pages someone (above 5% for 5 minutes) instead of making a ticket | Some false pages during big retry waves. Limits are adjusted over two weeks |
@@ -486,7 +486,7 @@ if j.Writer.Kind == Batch {
 }
 ```
 
-> **Wait, why this?** *"Why put the fence in the ledger? Can't we just make the scheduler smarter: check the lease before every write, or shut itself down after a long pause?"* — Arvind
+> **Wait, why this?** *"Why put the fence in the ledger? Can't we just make the scheduler smarter: check the lease before every write, or shut itself down after a long pause?"* — Vikram
 >
 > **Reasoning and trade-offs:**
 >
@@ -509,9 +509,9 @@ if j.Writer.Kind == Batch {
 
 For client actions, Chapter 1's rule stays: the client creates the key before the first try and keeps it.
 
-**4. Strangle the FD module.** "Strangle" means replace it piece by piece. Ketan wanted to delete it.
+**4. Strangle the FD module.** "Strangle" means replace it piece by piece. Prakash wanted to delete it.
 
-Vimala suggests the strangler pattern instead. Put the FD module behind the ledger API, with an anti-corruption layer (a translator between old and new) that builds the IDs. Then move its functions out one by one ([strangler and anti-corruption layer](#dp-strangler-acl)).
+Kavita suggests the strangler pattern instead. Put the FD module behind the ledger API, with an anti-corruption layer (a translator between old and new) that builds the IDs. Then move its functions out one by one ([strangler and anti-corruption layer](#dp-strangler-acl)).
 
 Interest moves in week 1, maturity in week 3, penalty in week 5.
 
@@ -554,7 +554,7 @@ The regulator's team signs off that night.
 
 ### The master blueprint: Kosh's final architecture
 
-Five years, six chapters, one system. Subhash draws it in three pieces, because one diagram should not hold more than about fourteen boxes.
+Five years, six chapters, one system. Rohan draws it in three pieces, because one diagram should not hold more than about fourteen boxes.
 
 **Diagram 1 · Edge, gateway and services.**
 
@@ -658,7 +658,7 @@ The team asks about testing in public, old modules and event sourcing.
 
 ### Q1. Why run chaos in front of a regulator at all?
 
-*Asked by Padma, half rhetorically, at the offsite.*
+*Asked by Sunita, half rhetorically, at the offsite.*
 
 **Reasoning and trade-offs:** Trust comes from recovery that people **see**, not from slides.
 
@@ -670,7 +670,7 @@ The cost is real: you fail in public, on record. *When the alternative wins:* do
 
 ### Q2. Why not just delete the FD module and rewrite it?
 
-*Asked by Ketan.*
+*Asked by Prakash.*
 
 **Reasoning and trade-offs:** The FD module holds years of a partner bank's product rules. These include how days are counted, penalties for taking money out early, and special rates for senior citizens. A rewrite must discover all of them again, while a regulator watches. Meanwhile, 9,200-plus deposits keep earning interest every day.
 
@@ -678,7 +678,7 @@ The strangler pattern moves one function at a time behind the ledger API, with f
 
 ### Q3. Why wasn't `exists` an alert before tonight?
 
-*Asked by Mallika.*
+*Asked by Kiran.*
 
 **Reasoning and trade-offs:** At the API, `exists` means success. A client that retries gets the first answer, which is the whole point of idempotency. Paging on it would have paged on every healthy retry.
 
@@ -688,7 +688,7 @@ But a success code at fifty times its normal level is a warning sign: something 
 
 ### Q4. Would event sourcing have saved us?
 
-*Asked by Subhash, who has wanted to ask since Chapter 1.* (Event sourcing means storing every change as an event, and building the current state from them.)
+*Asked by Rohan, who has wanted to ask since Chapter 1.* (Event sourcing means storing every change as an event, and building the current state from them.)
 
 **Reasoning and trade-offs:** No. It is the same problem with different names. In an event-sourced ledger, the paused scheduler would have added "interest accrued" events instead of journals.
 
@@ -704,19 +704,19 @@ The season closes at a resort, with the final review.
 
 The post-mortem takes the first morning. Nobody is blamed. The engineer who built the scheduler in Year 2 presents the timeline himself, and the room thanks him for the GC log.
 
-Mallika removes the last name from her wall of strange alerts. `EOD_ROLLOVER_JITTER` turns out to be the scheduler's lease renewals running at uneven times for three years. The wall is empty. Someone frames it.
+Kiran removes the last name from her wall of strange alerts. `EOD_ROLLOVER_JITTER` turns out to be the scheduler's lease renewals running at uneven times for three years. The wall is empty. Someone frames it.
 
-On the second afternoon, Subhash presents the full design. Five years ago he asked "but why?" about two UPDATEs. Today he answers the questions: why 2+2+1, why `joint_pool`, why the fence is in the ledger.
+On the second afternoon, Rohan presents the full design. Five years ago he asked "but why?" about two UPDATEs. Today he answers the questions: why 2+2+1, why `joint_pool`, why the fence is in the ledger.
 
-Ketan asks whether the FD repeats could have been fraud. Subhash says, "Every anomaly is fraud until proven boring. This one was boring." (An anomaly is something unusual.) Ketan laughs louder than anyone.
+Prakash asks whether the FD repeats could have been fraud. Rohan says, "Every anomaly is fraud until proven boring. This one was boring." (An anomaly is something unusual.) Prakash laughs louder than anyone.
 
-Jaya puts one query on the screen. For any account, it asks: *whose money is it and where is it right now?* It shows the saved balance, holds, sagas still running and the last recon match.
+Seema puts one query on the screen. For any account, it asks: *whose money is it and where is it right now?* It shows the saved balance, holds, sagas still running and the last recon match.
 
-It answers in 1.8 seconds. Padma reads it twice. Then she puts down the *tijori* paperweight, which she has held all afternoon.
+It answers in 1.8 seconds. Sunita reads it twice. Then she puts down the *tijori* paperweight, which she has held all afternoon.
 
-Then she asks Subhash for a copy of the Why Book. All 300 pages.
+Then she asks Rohan for a copy of the Why Book. All 300 pages.
 
-Arvind stands, walks to the steel jar on the side table, and puts in a ₹100 note. "Postgres can do that," he says, "*if we tell it the rule*." The room waits. "That one's for every time I didn't say the second half." Jaya counts the jar for the record: enough to pay for the dinner.
+Vikram stands, walks to the steel jar on the side table, and puts in a ₹100 note. "Postgres can do that," he says, "*if we tell it the rule*." The room waits. "That one's for every time I didn't say the second half." Seema counts the jar for the record: enough to pay for the dinner.
 
 On the way out, someone points at the client wall in the lobby slides. Tvara Exchange's settlement accounts, on Kosh Core since Chapter 4, went through the game day without one problem. It turns out that the systems of every season end up depending on someone else's ledger.
 
@@ -732,7 +732,7 @@ On the way out, someone points at the client wall in the lobby slides. Tvara Exc
 
 Read the last column from top to bottom. The same few ideas keep coming back in different forms: **one writer, or a fence**; **a fixed identity for every action**; **name what can fail**; **a clash is not the same as low capacity**; **weaken on purpose**. The systems change. The basic laws do not.
 
-Late that night, Mallika's laptop is still logged into a series dashboard that nobody remembers building. It shows one new line:
+Late that night, Kiran's laptop is still logged into a series dashboard that nobody remembers building. It shows one new line:
 
 ```plaintext
 Scale Chronicles · bonus seasons: ride-hailing · multiplayer gaming · global chat

@@ -71,15 +71,15 @@ A ledger table grows far bigger than its live data. Autovacuum runs, but removes
 
 ### Month 4, Monday 07:40: the storage alert
 
-It is 07:40 on a Monday in month 4. **Rukmini Oak** is halfway through the weekend handover notes when the first alert arrives. It is the unexpected colour: amber for disk, not red for slowness.
+It is 07:40 on a Monday in month 4. **Kiran** is halfway through the weekend handover notes when the first alert arrives. It is the unexpected colour: amber for disk, not red for slowness.
 
 "Ledger server, storage at 92 per cent," she reads aloud to an empty office. "Who fills a ledger disk over a weekend?" Nobody had. Something had been quietly *not emptying* it for eleven days.
 
 It is not an alert about slowness. It is a storage alert. The payments ledger server is an Azure Database for PostgreSQL flexible server running PostgreSQL 18.
 
-It has used 92% of its storage. Storage autogrow (automatic disk growth) started twice over the weekend. So the disk is now twice the size it was a month ago. **Narendra Bhide** will see that on the bill.
+It has used 92% of its storage. Storage autogrow (automatic disk growth) started twice over the weekend. So the disk is now twice the size it was a month ago. **Ashok** will see that on the bill.
 
-Rukmini sends the alert to **Kamala Sundaram**, who owns the ledger. Kamala runs the first query every PostgreSQL engineer runs here:
+Kiran sends the alert to **Nisha**, who owns the ledger. Nisha runs the first query every PostgreSQL engineer runs here:
 
 ```sql
 SELECT relname,
@@ -110,7 +110,7 @@ The ledger has about **310 million live rows** and about **1.18 billion dead one
 
 ### 08:15: autovacuum is running, and doing nothing
 
-Kamala checks whether autovacuum is stuck. It is not stuck. It is busy:
+Nisha checks whether autovacuum is stuck. It is not stuck. It is busy:
 
 ```sql
 SELECT pid, relid::regclass, phase,
@@ -134,7 +134,7 @@ The key words are "Dead but not yet removable". Autovacuum found 1.18 billion de
 
 ### 08:40: the transaction from eleven days ago
 
-Something is holding the horizon back. There are four usual causes. Kamala checks all four with one query (you will find it in [Scripts and Azure tuning](#db-postgres-mvcc/h-scripts-and-azure-tuning)). Two answers come back.
+Something is holding the horizon back. There are four usual causes. Nisha checks all four with one query (you will find it in [Scripts and Azure tuning](#db-postgres-mvcc/h-scripts-and-azure-tuning)). Two answers come back.
 
 The first is a session from the **finance reporting tool**:
 
@@ -153,7 +153,7 @@ A logical slot does not hold back the row horizon for user tables. But it does k
 
 ### 09:30: the wraparound alert
 
-At 09:30 a second alert fires. Kamala set it up in month 1 and had never seen it: **transaction ID age above 1 billion**.
+At 09:30 a second alert fires. Nisha set it up in month 1 and had never seen it: **transaction ID age above 1 billion**.
 
 ```sql
 SELECT datname, age(datfrozenxid) AS xid_age,
@@ -187,7 +187,7 @@ timeline
     Day 1 to 10 : Autovacuum runs on ledger.entries and removes nothing
                 : Dead rows climb past one billion, storage autogrows twice
   section Monday
-    07.40 : Storage alert at 92 percent, Rukmini pages Kamala
+    07.40 : Storage alert at 92 percent, Kiran pages Nisha
     08.15 : pg_stat_progress_vacuum shows vacuum busy but useless
     08.40 : Idle-in-transaction session and orphaned CDC slot found
     09.30 : XID age alert passes 1 billion, about 57 percent to wraparound
@@ -202,7 +202,7 @@ timeline
 
 ### Where the 400 GB went
 
-Kamala uses the `pgstattuple` extension (turned on through the server's list of allowed extensions) to measure the table exactly. The result, rounded:
+Nisha uses the `pgstattuple` extension (turned on through the server's list of allowed extensions) to measure the table exactly. The result, rounded:
 
 ```mermaid
 pie title ledger.entries on disk, 400 GB in month 4
@@ -217,7 +217,7 @@ pie title ledger.entries on disk, 400 GB in month 4
 
 ### The review: why the system allowed it
 
-**Prakash Bhandari** joins the incident call at 10:00 and asks the CTO's question: "Is this a PostgreSQL problem? Should we have put the ledger on Azure SQL?"
+**Vikram** joins the incident call at 10:00 and asks the CTO's question: "Is this a PostgreSQL problem? Should we have put the ledger on Azure SQL?"
 
 You answer it in the review the next day. It is not a PostgreSQL problem. It is four design choices that each looked harmless:
 
@@ -356,7 +356,7 @@ Points that matter for tuning:
   - A backend writes one itself if it needs a slot and finds only dirty ones. This shows as `buffers_backend` in older statistics views. It is a sign that the background writer cannot keep up.
 - **PostgreSQL 18 added asynchronous I/O** (reading without waiting). The new AIO system is controlled by `io_method` (`worker` by default, `io_uring` on Linux, or `sync`). It lets sequential scans, bitmap heap scans and VACUUM ask for reads in advance. On flexible server, PostgreSQL 18 cannot be set to `io_uring`, so you get the `worker` method. PostgreSQL 19 replaces the single `io_workers` setting with `io_min_workers` and `io_max_workers`.
 
-You can look inside shared buffers with the `pg_buffercache` extension. During the crisis Kamala found that 61% of shared buffers held pages of `ledger.entries`, and most of those pages were mostly dead rows. **Bloat is not only a disk problem. It wastes cache.** A table that is 85% junk needs almost seven times as much memory to keep its live rows ready.
+You can look inside shared buffers with the `pg_buffercache` extension. During the crisis Nisha found that 61% of shared buffers held pages of `ledger.entries`, and most of those pages were mostly dead rows. **Bloat is not only a disk problem. It wastes cache.** A table that is 85% junk needs almost seven times as much memory to keep its live rows ready.
 
 #### Worked example: what bloat did to the cache
 
@@ -501,7 +501,7 @@ SELECT ctid, xmin, xmax, status FROM ledger.entries WHERE entry_id = 900000123;
 COMMIT;
 ```
 
-The old version at `(48211,7)` is still on its page, now with `xmax = 2318441377`. With the `pageinspect` extension you can read it directly. This is how Kamala showed the team that "deleted" rows are still really there.
+The old version at `(48211,7)` is still on its page, now with `xmax = 2318441377`. With the `pageinspect` extension you can read it directly. This is how Nisha showed the team that "deleted" rows are still really there.
 
 #### How visibility is decided
 
@@ -584,7 +584,7 @@ Multiply by 310 million live entries, and the 1.18 billion dead tuples are no lo
 - **Row locks write to the row.** `SELECT ... FOR UPDATE` records the locker in the tuple's `xmax`. It makes no dead tuple, but it changes the page and creates WAL.
 - **Subtransactions have a limit.** Each `SAVEPOINT` that writes gets its own XID (transaction ID). More than 64 in one transaction overflows a cache in each backend. That slows visibility checks, mainly on replicas. ORMs (libraries that write SQL for you) and PL/pgSQL exception blocks create savepoints without telling you.
 
-> **Mini-challenge:** Kamala runs the `ctid` demo above on production. Then she is called into a meeting before `COMMIT` and stays there for an hour. What does her open transaction do?
+> **Mini-challenge:** Nisha runs the `ctid` demo above on production. Then she is called into a meeting before `COMMIT` and stays there for an hour. What does her open transaction do?
 >
 > <details><summary>Answer</summary>
 >
@@ -1256,14 +1256,14 @@ All three give readers a consistent view without blocking writers. But they keep
 How to read the table:
 
 - **SQL Server puts old data somewhere else. PostgreSQL keeps it where it is.**
-  - In SQL Server, a long snapshot transaction grows tempdb's version store, or the persistent version store with accelerated database recovery. It also stops the log being truncated. **Gangadhar Shenoy** has chased that problem on the on-premises warehouse, and [Chapter 4](#db-concurrency) covers it. The table itself stays compact.
+  - In SQL Server, a long snapshot transaction grows tempdb's version store, or the persistent version store with accelerated database recovery. It also stops the log being truncated. **Rahul** has chased that problem on the on-premises warehouse, and [Chapter 4](#db-concurrency) covers it. The table itself stays compact.
   - In PostgreSQL, the same mistake bloats the tables you care about. Both engines punish long transactions. They just send the bill to different places.
 - **The cost of rollback is the other way round.** SQL Server must undo logged changes. Accelerated database recovery makes that almost instant by using the persistent version store. PostgreSQL's rollback is instant, and the cleanup waits for vacuum.
 - **Cosmos DB hides all of this**, and charges you in RU/s and storage instead. There is no vacuum to tune and no wraparound to fear. But there are also no snapshots across many statements. What you see of its versioning is the `_etag` for optimistic concurrency and the change feed, covered in [Chapter 8](#db-cosmos-modeling).
 
 > **Interview tip:** "Why does PostgreSQL need VACUUM and SQL Server doesn't?" A good answer is this. PostgreSQL stores old row versions in the table. SQL Server stores them in a separate version store that it cleans up itself. A great answer adds two points. SQL Server's version store has its own way of failing under long transactions. PostgreSQL's design makes rollback free and updates cheap when HOT works.
 
-> **Mini-challenge:** Prakash asks again: "If the ledger had been on Azure SQL, would the finance tool's eleven-day `REPEATABLE READ` transaction have been harmless?"
+> **Mini-challenge:** Vikram asks again: "If the ledger had been on Azure SQL, would the finance tool's eleven-day `REPEATABLE READ` transaction have been harmless?"
 >
 > <details><summary>Answer</summary>
 >
@@ -1318,7 +1318,7 @@ LIMIT  10;
 During month 4 the top row was the finance tool's session, with `xid_age` over a billion and `held_for` eleven days. Fix it, then stop it happening again:
 
 ```sql
--- Release the horizon now (Kamala confirmed with finance first)
+-- Release the horizon now (Nisha confirmed with finance first)
 SELECT pg_terminate_backend(48812);
 
 -- Remove the orphaned slot that was pinning 41 GB of WAL
@@ -1435,7 +1435,7 @@ az postgres flexible-server parameter set \
 # Run the client from a VM or container in the same virtual network.
 # -k skips the superuser check (no true superuser on flexible server).
 pg_repack -h psql-shopscale-ledger.postgres.database.azure.com -p 5432 \
-  -U kamala@shopscale.example -d payments \
+  -U nisha@shopscale.example -d payments \
   -k --table=ledger.entries --jobs=4 --wait-timeout=60 --no-kill-backend
 ```
 
@@ -1525,7 +1525,7 @@ AzureDiagnostics
 | order by TimeGenerated desc
 ```
 
-Kamala's month-1 alert, which saved the day, was simple. A scheduled query in a monitoring job ran the `age(datfrozenxid)` query, sent the number as a custom metric, and alerted at 1 billion. Flexible server's enhanced metrics can also show transaction ID and autovacuum metrics directly.
+Nisha's month-1 alert, which saved the day, was simple. A scheduled query in a monitoring job ran the `age(datfrozenxid)` query, sent the number as a custom metric, and alerted at 1 billion. Flexible server's enhanced metrics can also show transaction ID and autovacuum metrics directly.
 
 Check which metrics your server version publishes. Dashboards and alert routing are covered in the [Observability and SRE track](#sre-story).
 

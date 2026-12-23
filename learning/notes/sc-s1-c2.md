@@ -72,7 +72,7 @@ At noon on drop day, 42,000 people arrive. Two things break at the same time.
 
 Start with a short reminder of what broke last time.
 
-Drop #1 sold 263 pairs of Kanchana's ikat sneakers when only 200 existed. Three bugs caused it:
+Drop #1 sold 263 pairs of Geeta's ikat sneakers when only 200 existed. Three bugs caused it:
 
 - Two requests overwrote each other's stock number (a lost update).
 - A payment call ran inside a database transaction.
@@ -88,9 +88,9 @@ The team proved and fixed all three:
 
 Drop #2 sold 150 of 150.
 
-Then Shyam rushed in with Yuvan Malhotra, a cricketer with 9 million followers, and a shoe made with him: 2,000 pairs. Ajay worked out 4,000 requests a second, 1,700% of what the database could take, and 6.4 Gbit/s of images through one network card.
+Then Rajesh rushed in with Varun, a cricketer with 9 million followers, and a shoe made with him: 2,000 pairs. Rohan worked out 4,000 requests a second, 1,700% of what the database could take, and 6.4 Gbit/s of images through one network card.
 
-Janaki pointed out that the product page ran forty-three queries on mobile, not forty-one. Bhavani added a calendar entry: "Yuvan Drop: Capacity Review, Day 1 of 42."
+Meera pointed out that the product page ran forty-three queries on mobile, not forty-one. Kiran added a calendar entry: "Varun Drop: Capacity Review, Day 1 of 42."
 
 ## 1 · The scene and the scale numbers
 
@@ -98,20 +98,20 @@ It's minutes before the second big drop. Note how much traffic the team expects 
 
 **Sunday 24 May 2026, 11:58. The co-working space in Bengaluru. The team now rents a whole corner of one floor.**
 
-It is Day 41 of Bhavani's 42-day calendar plan. She now works full-time and is on her second cup of filter coffee. On the big screen, 31,000 people are watching a countdown on `haat.shop/yuvan`. Every dashboard is green.
+It is Day 41 of Kiran's 42-day calendar plan. She now works full-time and is on her second cup of filter coffee. On the big screen, 31,000 people are watching a countdown on `haat.shop/varun`. Every dashboard is green.
 
-Yuvan announced the drop on his channel last night:
+Varun announced the drop on his channel last night:
 
-- 2,000 pairs of the **Yuvan × Kanchana Ikat Signature** (product 2041, drop 7, nine sizes).
+- 2,000 pairs of the **Varun × Geeta Ikat Signature** (product 2041, drop 7, nine sizes).
 - Price ₹7,499.
 - **One pair per person**.
 - Sales open at noon.
 
 The T20 league final starts in the evening. For one afternoon, the whole country is watching cricket and this drop.
 
-This time Shyam is not walking up and down. He is sitting very still, and Janaki finds that more worrying.
+This time Rajesh is not walking up and down. He is sitting very still, and Meera finds that more worrying.
 
-"Forty-one days," Prabhu says. "We did the obvious things. All of them made sense. Let's see which one was wrong."
+"Forty-one days," Arjun says. "We did the obvious things. All of them made sense. Let's see which one was wrong."
 
 | Metric | Value |
 |---|---|
@@ -128,10 +128,10 @@ This time Shyam is not walking up and down. He is sitting very still, and Janaki
 | Speed target (first one written, called an SLO) | product page p50 150 / p95 600 / p99 1,200 ms; checkout reserve p95 800 ms |
 | Speed during the problem | landing page p95 **14.2 s**; checkout p95 **9.8 s** |
 | Uptime target | 99.5% monthly (first written SLO) |
-| Team | 8: Janaki, Prabhu, Ajay, Bhavani (now full-time) and four new hires |
+| Team | 8: Meera, Arjun, Rohan, Kiran (now full-time) and four new hires |
 | Monthly cost | about $3,900 before; about $6,400 after Phase B (illustrative) |
 
-**The business goal:** 2,000 pairs to 2,000 different fans, with no oversell and no mess. Yuvan's manager has said, twice, that Yuvan "reads his mentions" (he sees what people post about him).
+**The business goal:** 2,000 pairs to 2,000 different fans, with no oversell and no mess. Varun's manager has said, twice, that Varun "reads his mentions" (he sees what people post about him).
 
 ## 2 · The architecture before it breaks
 
@@ -143,7 +143,7 @@ The team had six weeks and did the obvious things.
 
 - The page ran 41 queries (43 on mobile).
 - The code loaded each of 9 sizes × 4 images, plus the cooperative and the reviews, one at a time.
-- Ajay added `select_related` (fetches linked rows in the same query) and `prefetch_related` (one extra query per relation).
+- Rohan added `select_related` (fetches linked rows in the same query) and `prefetch_related` (one extra query per relation).
 - The page dropped to **7 queries**.
 
 **2. Fixed the slow COUNT.**
@@ -162,7 +162,7 @@ The team had six weeks and did the obvious things.
 **4. Added a read replica.**
 
 - One replica, 4 vCPU / 16 GB. It is smaller "because it only does reads".
-- Janaki wrote a Django database router (code that picks which database to use). It sends **every** read to the replica.
+- Meera wrote a Django database router (code that picks which database to use). It sends **every** read to the replica.
 
 **5. Added more app servers (horizontal scaling).**
 
@@ -177,9 +177,9 @@ The team had six weeks and did the obvious things.
 - web-2 to web-4 pass `/media/` requests on to web-1 (`proxy_pass`). This is a quick trick from week 2.
 - A template tag, `{% cdn %}`, changes image addresses in **HTML only**.
 
-**7. Yuvan's landing page.**
+**7. Varun's landing page.**
 
-- An agency built a swipe-up page, `haat.shop/yuvan`.
+- An agency built a swipe-up page, `haat.shop/varun`.
 - It calls the JSON API `GET /api/v1/drops/7/`. The API returns `ImageField.url`.
 - These are full **origin** addresses, such as `https://haat.shop/media/p/2041/hero-1.jpg`.
 - Nobody was responsible for this path.
@@ -244,7 +244,7 @@ A war room is the emergency meeting where the team solves a live problem.
 
 ### The mistake
 
-**Janaki's read router.** It was a sensible choice. The database CPU was the scary number in Ajay's maths. "Send reads to replicas" is the standard advice.
+**Meera's read router.** It was a sensible choice. The database CPU was the scary number in Rohan's maths. "Send reads to replicas" is the standard advice.
 
 But PostgreSQL copies changes to a replica asynchronously by default (the primary does not wait for the replica). The docs describe a small delay before a change shows on the replica, usually under a second in normal conditions.
 
@@ -262,8 +262,8 @@ So the system allowed **reads that must be correct** to come from an old copy. T
 
 | Time (IST) | Event |
 |---|---|
-| 11:58:00 | 31,000 people on the `/yuvan` countdown. Dashboards green. Bhavani's second cup of coffee. |
-| 12:00:00 | Drop opens. Yuvan posts "LIVE NOW". |
+| 11:58:00 | 31,000 people on the `/varun` countdown. Dashboards green. Kiran's second cup of coffee. |
+| 12:00:00 | Drop opens. Varun posts "LIVE NOW". |
 | 12:00:09 | 4,200 dynamic req/s. web-1's network card is sending **1.98 Gbit/s, and cannot go higher**. |
 | 12:00:21 | Alert: `HaatLB: backend web-1 unhealthy (2/3 health checks failed)` |
 | 12:00:35 | Landing page p95 **14.2 s**. Checkout p95 **9.8 s**. |
@@ -272,9 +272,9 @@ So the system allowed **reads that must be correct** to come from an old copy. T
 | 12:01:20 | 1,870 users are sent back to the login page. Sessions are read from the replica, and their new session rows have not arrived yet. |
 | 12:01:34 | SOLD OUT: 2,000 reserved, 94 seconds after opening. |
 | 12:02:10 | PagerDuty (the alert tool): `LandingLatencyP95 > 3000 ms for 2m` |
-| 12:03:00 | **Shyam, in Slack:** "Yuvan's manager is on the phone. People are posting two charges for one pair. Is the payment provider broken?" |
+| 12:03:00 | **Rajesh, in Slack:** "Varun's manager is on the phone. People are posting two charges for one pair. Is the payment provider broken?" |
 | 12:04:30 | Support inbox: 640 emails. |
-| 12:05:20 | Kanchana, voice message: "We sold two thousand? Good. We and four partner cooperatives wove two thousand." She stops for a moment. "Why does the sheet have the same names twice?" |
+| 12:05:20 | Geeta, voice message: "We sold two thousand? Good. We and four partner cooperatives wove two thousand." She stops for a moment. "Why does the sheet have the same names twice?" |
 | 12:06:00 | Hotfix (urgent fix): reads that must be correct now go to the primary. |
 | 12:09:00 | The API's `MEDIA_URL` is changed to `media.haat.shop`. Image traffic to origin falls 96%. |
 | 12:20:00 | Primary made bigger, from 16 to 32 vCPU. Writes stop for 38 s. |
@@ -284,33 +284,33 @@ So the system allowed **reads that must be correct** to come from an old copy. T
 
 ```plaintext
 [TRIGGERED] LandingLatencyP95 > 3000 ms for 2m
-Service: haat-web · Urgency: high · 12:02:10 IST · Assigned: bhavani.menon
+Service: haat-web · Urgency: high · 12:02:10 IST · Assigned: kiran
 ```
 
 ```plaintext
 #incident-drop-07
 
-bhavani.menon   12:02  I'm incident commander (I lead this). I have seen the alert
+kiran           12:02  I'm incident commander (I lead this). I have seen the alert
                        LandingLatencyP95. The load balancer marked web-1 unhealthy at 12:00:21.
                        Its network card is stuck at 1.98 Gbit/s. Everything else: later.
-prabhu.rao      12:02  Two problems at the same time. Network first, money second.
-ajay.nair       12:02  why is web-1 sending 2 Gbit/s, the images are on the CDN??
-janaki.iyer     12:03  they're on the CDN *in the templates* (the HTML pages)
-shyam.k         12:03  Yuvan's manager is on the phone. People are posting two charges for one
+arjun           12:02  Two problems at the same time. Network first, money second.
+rohan           12:02  why is web-1 sending 2 Gbit/s, the images are on the CDN??
+meera           12:03  they're on the CDN *in the templates* (the HTML pages)
+rajesh          12:03  Varun's manager is on the phone. People are posting two charges for one
                        pair. Is the payment provider broken?
-bhavani.menon   12:03  shyam: I saw it. It is on the board as problem #2. Please reply in this thread.
-shyam.k         12:03  he says Yuvan "reads his mentions"
-prabhu.rao      12:03  Tell him four engineers are reading Yuvan's mentions right now.
-ajay.nair       12:04  but why would anyone order twice on purpose?
-prabhu.rao      12:04  They didn't do it on purpose. We told them they had not ordered.
-bhavani.menon   12:04  replay_lag on the replica: 11.4s. There is no alert for this.
+kiran           12:03  rajesh: I saw it. It is on the board as problem #2. Please reply in this thread.
+rajesh          12:03  he says Varun "reads his mentions"
+arjun           12:03  Tell him four engineers are reading Varun's mentions right now.
+rohan           12:04  but why would anyone order twice on purpose?
+arjun           12:04  They didn't do it on purpose. We told them they had not ordered.
+kiran           12:04  replay_lag on the replica: 11.4s. There is no alert for this.
                        We never made one.
-bhavani.menon   12:05  The replica is not broken. It is showing the past,
+kiran           12:05  The replica is not broken. It is showing the past,
                        eleven seconds old 🕰️
-janaki.iyer     12:05  Sending the limit check + /orders + sessions to the primary. Code change in 60s.
-bhavani.menon   12:05  coffee number 3 ☕. go.
-shyam.k         12:05  Kanchana says the sheet has the same names twice
-bhavani.menon   12:06  We know, Shyam. That is problem #2. We are working on it.
+meera           12:05  Sending the limit check + /orders + sessions to the primary. Code change in 60s.
+kiran           12:05  coffee number 3 ☕. go.
+rajesh          12:05  Geeta says the sheet has the same names twice
+kiran           12:06  We know, Rajesh. That is problem #2. We are working on it.
 ```
 
 ## 4 · Live debugging
@@ -319,11 +319,11 @@ The team follows each clue and tests it. Some ideas turn out to be false leads.
 
 **Read-after-write** means reading something just after you saved it.
 
-**12:10. The urgent fixes are in, and the damage is slowing.** Bhavani is on her fourth cup of coffee. Prabhu stands at the whiteboard. "Rule one: no theories without a graph. Two problems. Network first."
+**12:10. The urgent fixes are in, and the damage is slowing.** Kiran is on her fourth cup of coffee. Arjun stands at the whiteboard. "Rule one: no theories without a graph. Two problems. Network first."
 
-### Step 1 · Why is web-1's network card flat? (Bhavani)
+### Step 1 · Why is web-1's network card flat? (Kiran)
 
-"Flat" means the graph is stuck at one level. Bhavani checks the card:
+"Flat" means the graph is stuck at one level. Kiran checks the card:
 
 ```bash
 $ sar -n DEV 1 3 | grep eth0
@@ -346,14 +346,14 @@ $ jq -s 'group_by(.uri | startswith("/media/p/2041/"))
 [ {"media_2041": false, "gb": 4.4}, {"media_2041": true, "gb": 69.9} ]
 $ jq -r 'select(.uri | startswith("/media/p/2041/")) | .http_referer' access-12-00.json \
     | sort | uniq -c | sort -rn | head -1
- 412880 https://haat.shop/yuvan
+ 412880 https://haat.shop/varun
 ```
 
 - That is 69.9 of 74.3 GB in five minutes.
 - So **94%** of the bytes web-1 sent were `/media/p/2041/*`.
 - The referer (the page that asked for them) is the landing page.
 
-### Step 2 · Why does /media hit the origin at all? (Ajay)
+### Step 2 · Why does /media hit the origin at all? (Rohan)
 
 ```bash
 $ curl -s https://haat.shop/api/v1/drops/7/ | jq '.hero_images'
@@ -365,11 +365,11 @@ $ curl -s https://haat.shop/api/v1/drops/7/ | jq '.hero_images'
 ]
 ```
 
-"The `{% cdn %}` tag only changes the HTML templates," Ajay says. "The API returns `ImageField.url`. That is built from `MEDIA_URL`, which is the origin. The agency used the API."
+"The `{% cdn %}` tag only changes the HTML templates," Rohan says. "The API returns `ImageField.url`. That is built from `MEDIA_URL`, which is the origin. The agency used the API."
 
 The 12:09 fix added a separate setting, `API_MEDIA_URL`, that points to the CDN.
 
-### Step 3 · How many duplicates? (Janaki)
+### Step 3 · How many duplicates? (Meera)
 
 ```sql
 SELECT n, count(*) FROM (
@@ -389,7 +389,7 @@ WHERE n > 1 GROUP BY n;
 
 ### Red herring: the CDN is caching My orders
 
-A red herring is a false clue. Ajay's first idea is the CDN. Maybe it saved `/orders/` and showed someone an old empty page.
+A red herring is a false clue. Rohan's first idea is the CDN. Maybe it saved `/orders/` and showed someone an old empty page.
 
 ```bash
 $ curl -sI https://haat.shop/orders/ -H "Cookie: sessionid=..." | grep -iE 'cache-control|cache-status'
@@ -405,7 +405,7 @@ So Haat itself built the empty pages, fresh, each time someone asked. **Not the 
 
 ### Red herring: the payment provider double-charged
 
-This is Shyam's idea, from the phone call. Janaki checks:
+This is Rajesh's idea, from the phone call. Meera checks:
 
 ```sql
 SELECT count(*) AS extra_orders, count(DISTINCT charge_id) AS charges,
@@ -422,9 +422,9 @@ FROM orders WHERE drop_id = 7
 - 95% of webhooks arrived within 1.1 s.
 - Every order was PAID on the primary within 7 s of its charge.
 
-**Not the cause.** Prabhu repeats his words from March: "Every charge was a real person pressing a real button."
+**Not the cause.** Arjun repeats his words from March: "Every charge was a real person pressing a real button."
 
-### Step 4 · Why is the replica eleven seconds behind? (Prabhu)
+### Step 4 · Why is the replica eleven seconds behind? (Arjun)
 
 ```sql
 -- on the primary
@@ -445,9 +445,9 @@ FROM pg_stat_replication;
 
 The reads use all the CPU and disk of the replica. Replay needs the same machine, so it falls behind.
 
-### Step 5 · Proving read-after-write (Prabhu and Ajay)
+### Step 5 · Proving read-after-write (Arjun and Rohan)
 
-Read-after-write means reading something just after you saved it. Ajay picks one buyer who has two orders, `u_88123`. He puts the access log, the order table and the replica's last replay time side by side:
+Read-after-write means reading something just after you saved it. Rohan picks one buyer who has two orders, `u_88123`. He puts the access log, the order table and the replica's last replay time side by side:
 
 ```plaintext
 12:00:52.110  POST /checkout   u_88123  primary: reserve committed, order 7-001842
@@ -479,13 +479,13 @@ sequenceDiagram
   W->>P: reserve, order 7-001977
 ```
 
-"There it is," Prabhu says. "The replica is not wrong. It is *early*. It is telling the truth about 12:00:49.9."
+"There it is," Arjun says. "The replica is not wrong. It is *early*. It is telling the truth about 12:00:49.9."
 
-> **Wait, why this?** *"Why not make the replica synchronous, so it's never behind?"* — Ajay
+> **Wait, why this?** *"Why not make the replica synchronous, so it's never behind?"* — Rohan
 >
 > Synchronous means the primary waits for the replica before it says "saved".
 >
-> **Reasoning and trade-offs** (Prabhu):
+> **Reasoning and trade-offs** (Arjun):
 > - Every save would wait for the replica to answer. That adds a network trip to every write, during a drop, when writes matter most.
 > - If the replica stops, writes on the primary stop too. Now your writes depend on your read server.
 > - "Saved on the replica" is not the same as "visible to queries on the replica". To promise that, you need a stricter setting. It waits for replay and costs more. Check the PostgreSQL docs for the `synchronous_commit` levels before you rely on any of them.
@@ -513,7 +513,7 @@ Two separate faults happened at the same time.
 | **Total** | **304** | 251 + 53 |
 | **What made both possible** | | The one-per-person check read from the replica. A primary read would have stopped the repeat buys and most double taps. Only a database rule stops two taps at exactly the same moment (see Phase B). |
 
-"Janaki's router was the textbook answer," Prabhu says. "The textbook just has a small note: *for reads where old data is fine*. Nobody wrote that note into the code."
+"Meera's router was the textbook answer," Arjun says. "The textbook just has a small note: *for reads where old data is fine*. Nobody wrote that note into the code."
 
 ## 5 · The two-phase fix
 
@@ -534,7 +534,7 @@ Phase A means quick actions to stop the damage.
 | 12:20 | Primary made bigger, from 16 to 32 vCPU | Writes stop for 38 s (observed). This is the biggest size in the current price level (illustrative). |
 | 12:40 | Try `CREATE UNIQUE INDEX CONCURRENTLY … (user_id, drop_id) WHERE state IN ('PENDING_PAYMENT','PAID')` | It **fails**, because duplicates already exist. It leaves a broken (INVALID) index that must be deleted (check the current docs). Lesson: add the rule *before* the data. |
 | 13:30 | 304 refunds through the payment provider's API, each with idempotency key `refund:{order_id}`. Freed pairs go to a second-chance waiting list. | The 9 triple orders need a manual check. |
-| 18:00 | Shyam says sorry in public, and Yuvan posts a video thanking fans | — |
+| 18:00 | Rajesh says sorry in public, and Varun posts a video thanking fans | — |
 
 **The 12:06 hotfix**, written in 60 seconds and reviewed in 30:
 
@@ -657,9 +657,9 @@ INSERT INTO drop_entitlements (drop_id, user_id, order_id) VALUES (:drop, :user,
 
 When a hold ends or money is refunded, the same transaction returns the stock and deletes the entitlement. So a buyer whose hold ended can try again.
 
-> **Wait, why this?** *"Why a whole table for 'one pair per person'? Can't the code just check whether they've bought?"* — Shyam
+> **Wait, why this?** *"Why a whole table for 'one pair per person'? Can't the code just check whether they've bought?"* — Rajesh
 >
-> **Reasoning and trade-offs** (Prabhu):
+> **Reasoning and trade-offs** (Arjun):
 > - "Check, then add" is March's "check, then act" bug again. Two requests at the same moment can both see "no order", even on the primary.
 > - A primary key makes the database refuse the second row. It works however the requests mix, and wherever the check ran.
 > - It also protects against the next bug: a new API address, a retry, or a mobile app that forgets the rule.
@@ -720,7 +720,7 @@ These questions challenge the design choices. Try your own answer first.
 
 ### Q1. Why a CDN instead of a bigger NIC and more app VMs?
 
-*Asked by Bhavani.*
+*Asked by Kiran.*
 
 **Reasoning and trade-offs:** Data that never leaves the origin costs nothing there. 6.16 Gbit/s of the *same* JPEGs is the easiest traffic to cache. One copy at each CDN location serves everyone nearby.
 
@@ -730,7 +730,7 @@ A bigger network card raises the limit, but Haat still pays for every byte and s
 
 ### Q2. Why cache-aside rather than write-through for product pages?
 
-*Asked by Ajay.*
+*Asked by Rohan.*
 
 Cache-aside fills the cache when someone reads. Write-through updates the cache on every write.
 
@@ -742,7 +742,7 @@ Write-through would need every writer (the admin, the cooperative portal, import
 
 ### Q3. Why add Celery on Redis when the Postgres jobs table works?
 
-*Asked by Prabhu, arguing the other side on purpose.*
+*Asked by Arjun, arguing the other side on purpose.*
 
 **Reasoning and trade-offs:** Emails and image resizing do not need to be saved together with a business write. If one is lost, you can do it again. Moving them off the primary stops workers from repeatedly asking the busiest database for jobs.
 
@@ -752,7 +752,7 @@ Ending a hold stays in Postgres because that job **must** exist exactly when the
 
 ### Q4. Why strip `utm_*` and `fbclid` from the cache key? Marketing needs them.
 
-*Asked by Janaki.*
+*Asked by Meera.*
 
 **Reasoning and trade-offs:** If the CDN uses the full address as the key, every click has a new ID and misses the cache. Then the cache does nothing for exactly the traffic a campaign brings.
 
@@ -766,7 +766,7 @@ Weeks pass quietly. Then you get a first look at the next danger.
 
 **Wednesday 15 July 2026, 16:10.**
 
-Seven weeks of calm. Yuvan's second-chance waiting list cleared in a day. His thank-you video helped Haat more than any advert. The new office is rented. Ajay is reading page 4 of *Things That Will Bite Us*, the page he named "Things that happen every 300 seconds". He is looking at the cache panel:
+Seven weeks of calm. Varun's second-chance waiting list cleared in a day. His thank-you video helped Haat more than any advert. The new office is rented. Rohan is reading page 4 of *Things That Will Bite Us*, the page he named "Things that happen every 300 seconds". He is looking at the cache panel:
 
 ```plaintext
 Product cache (Redis)        hit ratio 97.1%   keys 41,200   used_memory 1.9 GB
@@ -781,15 +781,15 @@ The jitter in `get_product()` is there. But a cron job (a task that runs on a ti
 
 This removes the jitter. So every 300 seconds, the most popular products expire together, and the primary jumps from 31% to 74%.
 
-Then Ajay writes a second sum under it: 40 pods × 32 threads = **1,280** connections. The limit, `max_connections`, is **1,000**. The HPA is allowed to grow past what the database will accept.
+Then Rohan writes a second sum under it: 40 pods × 32 threads = **1,280** connections. The limit, `max_connections`, is **1,000**. The HPA is allowed to grow past what the database will accept.
 
-Before he can show anyone, Shyam rushes in with a printed page.
+Before he can show anyone, Rajesh rushes in with a printed page.
 
-> **Shyam:** "**Haat Mahotsav.** Our first national Diwali sale. Forty cooperatives, 18,000 products, a TV advert during the final of the dance show. It opens at **midnight on Friday 30 October**. A special offer to pull people in: **10,000 brass diya (oil lamp) sets at ₹99**. And the agency says 'a million users'."
+> **Rajesh:** "**Haat Mahotsav.** Our first national Diwali sale. Forty cooperatives, 18,000 products, a TV advert during the final of the dance show. It opens at **midnight on Friday 30 October**. A special offer to pull people in: **10,000 brass diya (oil lamp) sets at ₹99**. And the agency says 'a million users'."
 
-The room is quiet. Bhavani reaches for her coffee and finds the cup empty.
+The room is quiet. Kiran reaches for her coffee and finds the cup empty.
 
-> **Prabhu:** "A million people, one diya, one row."
+> **Arjun:** "A million people, one diya, one row."
 
 **→ Next: [Chapter 3 · Midnight Diyas](#sc-s1-c3)**
 
@@ -970,7 +970,7 @@ That is why My orders must be correct. A worried buyer uses it to decide if they
 
 It gets worse. Pods that cannot connect fail health checks or return errors. The other pods get busier, so the HPA adds *more* pods. Adding pods based on CPU, without counting connections, turns a database limit into a loop that feeds itself.
 
-Prabhu's rule: add up (most pods × connections per pod) for all apps. It must not be more than the database, or a connection pool in front of it, will accept.
+Arjun's rule: add up (most pods × connections per pod) for all apps. It must not be more than the database, or a connection pool in front of it, will accept.
 
 </details>
 
@@ -986,7 +986,7 @@ Queries see changes only after replay. So this is the delay that buyers felt.
 
 </details>
 
-2. **Why did the CDN not help the Yuvan landing page, even though `media.haat.shop` was on the CDN?**
+2. **Why did the CDN not help the Varun landing page, even though `media.haat.shop` was on the CDN?**
 
 <details><summary>Answer</summary>
 

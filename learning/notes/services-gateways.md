@@ -54,11 +54,11 @@ Too many public doors cause several problems in a short time.
 
 **SwiftBite now has 5 million users. On paper, the move to microservices is a success. Then four bad things happen in two weeks.**
 
-It starts small. At 08:20 on a Monday, Lakshmi is on a full train leaving Lakeview. She opens the SwiftBite app to order breakfast for a team meeting.
+It starts small. At 08:20 on a Monday, Anita is on a full train leaving Lakeview. She opens the SwiftBite app to order breakfast for a team meeting.
 
 The loading circle spins and spins. A woman next to her has the same app open. She sighs and changes to a rival app.
 
-Lakshmi takes a screenshot of the loading circle and sends it to the architecture chat channel with one word: "Why?"
+Anita takes a screenshot of the loading circle and sends it to the architecture chat channel with one word: "Why?"
 
 **Monday: the slow home screen.** The product team releases a new mobile home screen. To draw it, the app makes **nine separate calls**:
 
@@ -83,11 +83,11 @@ It does its job and autoscales to 40 instances. Real customers get slow menus, a
 
 **The breaking change.** The Catalog team renames a JSON field from `price` to `priceMinor` to fix a rounding bug. The change is sensible, but the API has no version. **12% of customers still use an old app version**, and their menu screen starts to crash.
 
-In Friday's architecture review, Lakshmi Iyer (Head of Engineering) shows a slide with one sentence:
+In Friday's architecture review, Anita (Head of Engineering) shows a slide with one sentence:
 
 > "We have **nine front doors**, and every one has a different lock."
 
-Maya looks at it for a long time. Then she says: "Then we need **one front door**, and we need it before the partner launch."
+Meera looks at it for a long time. Then she says: "Then we need **one front door**, and we need it before the partner launch."
 
 This picture shows the two weeks. Every client talks directly to the services, and each service guards its own door:
 
@@ -320,19 +320,19 @@ The key ideas in plain English:
 
 The wristband example has limits. Staff can cut off a festival wristband at the gate. You usually cannot cancel a JWT before it expires, because services check it on their own using the issuer's public keys. That is why access tokens live for a short time.
 
-**Worked example: what Ordering learns from Ananya's token.** The customer token that reaches the Mobile BFF holds, in simple form:
+**Worked example: what Ordering learns from Geeta's token.** The customer token that reaches the Mobile BFF holds, in simple form:
 
 | Claim (a fact in the token) | Value | What the BFF checks |
 |---|---|---|
 | `iss` | SwiftBite's External ID tenant | It comes from an identity provider that we trust |
 | `aud` | `api://swiftbite-mobile-bff` | It is meant for **this** API, not another one |
 | `scp` | `orders.read orders.write` | The app may act on her orders |
-| `oid` | Ananya's object ID | Who she is |
+| `oid` | Geeta's object ID | Who she is |
 | `exp` | 40 minutes from now | Still valid |
 
-None of these claims says "ORD-7781 belongs to Ananya". Ordering must check that itself, against its own data.
+None of these claims says "ORD-7781 belongs to Geeta". Ordering must check that itself, against its own data.
 
-> **Boundary check:** a valid token proves **who** is calling and what they **may do** in general. It does not prove that they may touch **this particular item**. Broken object-level authorisation (Ananya asks for Rohit's order by guessing its ID) passes every token check. The service must check who owns the item.
+> **Boundary check:** a valid token proves **who** is calling and what they **may do** in general. It does not prove that they may touch **this particular item**. Broken object-level authorisation (Geeta asks for Raju's order by guessing its ID) passes every token check. The service must check who owns the item.
 
 **Special cases:**
 
@@ -699,12 +699,12 @@ APIM tiers (price levels) differ a lot in networking, size and price. The featur
 | Tier family | Typical shape | Good for | Watch out |
 |---|---|---|---|
 | **Consumption** | Serverless, pay for each call, scales by itself | Low or uneven traffic, simple public APIs | Fewer features, limited networking, slow first call (cold start) |
-| **Developer** | One unit, no SLA (no uptime promise) | Dev and test, trying features | **Never for production** |
+| **Developer** | One unit, no SLA (no uptime promise) | Amit and test, trying features | **Never for production** |
 | **Basic / Standard (classic)** | A fixed number of units | Small production systems | Limited networking options; slower to set up and scale |
 | **Premium (classic)** | Many units, several regions, placed inside a VNet, availability zones, self-hosted gateway | Large, private, worldwide production | Highest cost |
 | **v2 tiers (Basic v2, Standard v2, Premium v2)** | Newer platform, faster to set up and scale. Network features differ by tier. | Most new production systems | Check for each tier: VNet integration or injection, several regions, and self-hosted gateway support |
 
-In production, SwiftBite uses a **zone-redundant tier with private networking**. It checked the feature list for private inbound access, VNet access to backends and zone redundancy before choosing. Dev uses the Developer tier.
+In production, SwiftBite uses a **zone-redundant tier with private networking**. It checked the feature list for private inbound access, VNet access to backends and zone redundancy before choosing. Amit uses the Developer tier.
 
 #### Policies: the rules at the desk
 
@@ -789,7 +789,7 @@ The **public Menus API** needs no sign-in. So cache a lot and limit by IP. The *
 </policies>
 ```
 
-> **Watch out!** **Never cache a signed-in response unless the cache is separate for each user.** Take `cache-lookup` on `GET /orders/history` with no per-user key. It would give Ananya's order history to the next customer. SwiftBite caches only public reads that need no sign-in.
+> **Watch out!** **Never cache a signed-in response unless the cache is separate for each user.** Take `cache-lookup` on `GET /orders/history` with no per-user key. It would give Geeta's order history to the next customer. SwiftBite caches only public reads that need no sign-in.
 
 > **Try this yourself:** In an APIM Developer-tier instance, import any OpenAPI file. Add the `rate-limit-by-key` policy above with `calls="3" renewal-period="10"`. Call it five times quickly from the built-in test console. Look at the `429` response and its `Retry-After` header.
 

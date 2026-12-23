@@ -1,8 +1,8 @@
 /* One interview question as a film: two aunts, one wedding, the same dish (two teams built the same payment service) */
 (() => {
   const T = window.LabFilm.people({
-    nitin: ["m65", "Nitin, leader of the commerce team", { style: "side", hair: "#c4c2bf", cloth: "#8a2f45", skin: "#b97a4b" }],
-    mohit: ["m58", "Mohit, leader of the other team", { style: "short", hair: "#231d1b", beard: "#231d1b", glasses: true, cloth: "#c99a2e", skin: "#c08a5a" }] });
+    nitin: ["m65", "Sandeep, leader of the commerce team", { style: "side", hair: "#c4c2bf", cloth: "#8a2f45", skin: "#b97a4b" }],
+    mohit: ["m58", "Amit, leader of the other team", { style: "short", hair: "#231d1b", beard: "#231d1b", glasses: true, cloth: "#c99a2e", skin: "#c08a5a" }] });
   // The interview room: the same in every interview film
   const plant = `<g transform="translate(46 300)"><path d="M0 -40C-34 -60 -36 -100 -20 -112C-6 -90 0 -70 0 -40C0 -82 8 -110 24 -124C36 -100 26 -62 0 -40C16 -62 34 -74 44 -70C40 -50 22 -40 0 -40Z" fill="#4f8a5b"/><path d="M-20 -42H20L15 28H-15Z" fill="#b8694a"/></g>`;
   const iv = (d, extra = "") => `${d.room("#e8e4ee", "#bcaec6", { extra: plant })}${d.who("madhavi", 180, 262, 1.3)}${d.who("tanay", 462, 262, 1.3)}${d.table()}${d.cups(276, 350)}${extra}`;
@@ -39,7 +39,7 @@
           ${house(d, "h1", 140, 330, "slow")}${house(d, "h2", 500, 330)}
           ${d.g("cust", 0, 0, `<rect x="404" y="20" width="220" height="92" rx="16" fill="#fffdf6"/>` + small(d, "c1", 444, 80, "#4f7a55") + small(d, "c2", 510, 80, "#8a5a94") + small(d, "c3", 576, 80, "#3b6ea5"), { c: "h" })}`,
         lines: [
-          { say: "Nitin's team built one. Mohit's team built the other.", gap: 0.4, do: (s) => { s.on("nitin", "hop"); s.on("mohit", "hop"); } },
+          { say: "Sandeep's team built one. Amit's team built the other.", gap: 0.4, do: (s) => { s.on("nitin", "hop"); s.on("mohit", "hop"); } },
           { by: "nitin", say: "Ours is better. If you choose his, I'll talk to the CEO.", gap: 0.8, do: (s) => { s.off("nitin", "hop"); s.off("mohit", "hop"); s.move("h1", 0, -40); s.on("nitin", "hop"); } },
           { by: "mohit", say: "Our customers pay with ours every day. Shall I send them home?", gap: 0.8, do: (s) => { s.move("h1", 0, 0); s.off("nitin", "hop"); s.show("cust"); s.on("cust", "hop"); } },
         ] },
@@ -96,7 +96,7 @@
           { say: "Five rules, with points for each. The technology chief decides, on a fixed day.", gap: 0.4, do: (s) => { s.show("rules", "weights", "cal"); } },
           { say: "Then there's one door for all. Customers move from B to A, group by group.", gap: 0.4, do: (s) => { s.show("groups"); s.send([[92, 70], [244, 70]], { t: "pay", wait: 300 }); [0, 1, 2].forEach((k) => s.move("g" + k, 14, -186)); s.show("pale"); } },
           { say: "Before, there were two services. In the end, there's one.", cap: "Before: 2 services. In the end: 1.", gap: 0.8, do: (s) => { s.hide("groups"); s.show("before", "after"); } },
-          { say: "The price: the move takes time, and Mohit's team gives up its own work.", gap: 0.8, do: (s) => { s.hide("before", "after"); s.show("price"); s.on("mohit", "hop"); } },
+          { say: "The price: the move takes time, and Amit's team gives up its own work.", gap: 0.8, do: (s) => { s.hide("before", "after"); s.show("price"); s.on("mohit", "hop"); } },
           { by: "mohit", say: "But we lead the move. And then we build the protection against fraud.", gap: 0.8, do: (s) => { s.hide("price", "model"); s.off("mohit", "hop"); s.show("lead", "hand", "fraud"); } },
         ] },
       { name: "The lesson", draw: (d) => d.lesson("Say it in one minute", "Rules first, then compare", "A new job that matters", "Who builds what?", `

@@ -23,13 +23,13 @@ This is the top level of the Design Patterns interview bank. The [junior and mid
 
 This page checks something harder: **can you choose, combine, limit and remove patterns across a whole platform, many teams and several years?**
 
-Every question is based on NexusCommerce in year 4. It is a B2B wholesale platform with 41 services, 6 business teams and stamps in three world areas. Trisha's hardware chain is the biggest buyer, and LedgerPro still runs invoicing. Every follow-up tests a **pattern boundary** (limit): the case where the textbook answer stops working.
+Every question is based on NexusCommerce in year 4. It is a B2B wholesale platform with 41 services, 6 business teams and stamps in three world areas. Mary's hardware chain is the biggest buyer, and LedgerPro still runs invoicing. Every follow-up tests a **pattern boundary** (limit): the case where the textbook answer stops working.
 
 Read [Chapter 13](#dp-selection-matrix) first. These answers use the words from its selection matrix and anti-pattern guide.
 
 ## How principal-level answers differ
 
-Vaibhav interviews every principal hire himself. His one-line rule: *"A senior engineer tells me which pattern. A principal tells me where it stops working, what it costs us, and how we'd take it out again."*
+Vikram interviews every principal hire himself. His one-line rule: *"A senior engineer tells me which pattern. A principal tells me where it stops working, what it costs us, and how we'd take it out again."*
 
 | Lens | Senior answer | Principal answer |
 |---|---|---|
@@ -173,7 +173,7 @@ Each ADR lists when to look again ("revisit if supplier dashboard p95 is over 2 
 
 **Full answer:**
 
-The year 1 incident settled the question for the main flow. A choreography with seven handlers took Trisha's payment without reserving stock, held her credit for three days, and nobody could find out why. The deciding factors:
+The year 1 incident settled the question for the main flow. A choreography with seven handlers took Mary's payment without reserving stock, held her credit for three days, and nobody could find out why. The deciding factors:
 
 | Factor | Points to orchestration | Points to choreography |
 |---|---|---|
@@ -236,7 +236,7 @@ If Payments wants no link at run time, the orchestrator sends the command to a q
 
 **Answer:** Every wait needs a durable timer. The orchestrator should have waited for the webhook or a timer, whichever came first, and on timeout asked PayRail's status API directly. Webhooks get lost.
 
-Now: ask PayRail for the real state of the payment. Send the matching external event into the instance, so it continues safely. Release Trisha's held credit if the payment never happened.
+Now: ask PayRail for the real state of the payment. Send the matching external event into the instance, so it continues safely. Release Mary's held credit if the payment never happened.
 
 Then add a reconciliation job that finds instances waiting longer than their limit.
 
@@ -253,7 +253,7 @@ Durable Functions supports versioning. Check the current docs for the exact meth
 
 ## Data, events and consistency
 
-### Q43. Himani needs a tamper-evident history of every credit-limit change. Would you event-source the Credit domain in a regulated setting?
+### Q43. Seema needs a tamper-evident history of every credit-limit change. Would you event-source the Credit domain in a regulated setting?
 
 > **The idea:** Event sourcing keeps every change, so it suits data where the history itself matters. It is costly, so apply it to the smallest part that needs it.
 
@@ -271,7 +271,7 @@ First separate the requirement from the pattern. "Audit" is a requirement. Event
 | Ledger tables in Azure SQL Database (check current feature scope) | You need cryptographic proof against tampering on table data | Low–Medium |
 | **Event sourcing** | Decisions are made *from* history, and the intention matters | Very high |
 
-Credit limits pass the third test. "Available credit at 14:03 on the day of Trisha's disputed order" must be possible to replay. `LimitRaisedByUnderwriterOverride` says something that a changed column cannot.
+Credit limits pass the third test. "Available credit at 14:03 on the day of Mary's disputed order" must be possible to replay. `LimitRaisedByUnderwriterOverride` says something that a changed column cannot.
 
 ```mermaid
 flowchart LR
@@ -385,7 +385,7 @@ The fallback is rate-limited, so a projection outage cannot flood the write mode
 
 **Answer:** A backfill (loading old data) and live traffic should never share a lane. Run the backfill as a separate processor with its own lease container and a throughput limit, write to a new projection, then switch. Live updates keep their own processor and their own delay target.
 
-**Interviewer follow-up:** *Prerna edits on her laptop and checks on her phone. Does your read-your-writes promise hold?*
+**Interviewer follow-up:** *Geeta edits on her laptop and checks on her phone. Does your read-your-writes promise hold?*
 
 **Answer:** Not with tokens held by the client, because her phone does not have the laptop's version. Keep it on the server: store "last write version per user per item" in a fast store, and compare every read with it.
 
@@ -404,7 +404,7 @@ Or send that user's reads of that item to the write model for a short time after
 
 > **The idea:** There are two different problems here. One query has to search every partition, and one buyer overloads a partition. Each problem needs its own fix.
 
-**Short answer:** Separate the two problems. Asking every partition for one supplier is a **query** problem: solve it with an index table by supplier. Trisha's hot partition is a **write spread** problem: solve it with a hierarchical partition key, such as tenant then store. Reshard (change how data is split) like this:
+**Short answer:** Separate the two problems. Asking every partition for one supplier is a **query** problem: solve it with an index table by supplier. Mary's hot partition is a **write spread** problem: solve it with a hierarchical partition key, such as tenant then store. Reshard (change how data is split) like this:
 
 1. Build the new container.
 2. Copy old data and follow the change feed.
@@ -419,7 +419,7 @@ Start from how data is read and how much is written:
 |---|---|---|
 | Buyer places and views orders | Most writes, many reads | Writes and reads in one partition |
 | Supplier lists their orders | Heavy at 09:00 | Read from one partition by supplier |
-| Trisha's chain at promotion time | A large share of all writes | Spread across physical partitions |
+| Mary's chain at promotion time | A large share of all writes | Spread across physical partitions |
 
 The design: keep orders keyed for buyers, but change to a **hierarchical partition key** `/tenantId/storeId`. Queries for one tenant go to a few physical partitions, and a big tenant can grow past the storage limit of one logical partition (check the current limit).
 
@@ -440,7 +440,7 @@ stateDiagram-v2
   Decommission --> [*]
 ```
 
-Reads switch first, because a wrong read can be fixed and a wrong write cannot. Writes switch group by group through a flag in App Configuration, smallest buyers first and Trisha last.
+Reads switch first, because a wrong read can be fixed and a wrong write cannot. Writes switch group by group through a flag in App Configuration, smallest buyers first and Mary last.
 
 > 🔗 **Deep dive:** Ways to reshard are already explained in detail in [System Design · Ch 4 · Replication, partitioning and sharding — Resharding without downtime](#sd-replication-sharding/h-resharding-without-downtime).
 
@@ -456,7 +456,7 @@ Reads switch first, because a wrong read can be fixed and a wrong write cannot. 
 
 **Interviewer follow-up:** *Why not just add the index table and leave the key alone?*
 
-**Answer:** That is often the right first step, and it is cheaper. The index table fixes supplier reads. It does not fix Trisha's hot writes.
+**Answer:** That is often the right first step, and it is cheaper. The index table fixes supplier reads. It does not fix Mary's hot writes.
 
 If her promotion traffic is throttled on one partition, only a key change spreads it. Do the cheap fix first, and reshard only if the hot partition numbers still require it.
 
@@ -523,7 +523,7 @@ Then move one function at a time: credit notes first (few of them, easy to check
 - **switch group by group** (cohort cut-over);
 - **retire**.
 
-Every switch has a condition to meet, signed by Himani: the difference is below 0.01% across two month-ends.
+Every switch has a condition to meet, signed by Seema: the difference is below 0.01% across two month-ends.
 
 The dotted line is **legacy mimic**: while finance keeps LedgerPro as the official records, the new service writes results *back* through the ACL, so old reports keep working.
 
@@ -557,7 +557,7 @@ Tag each mapping with the function it serves, so it is deleted when that functio
 - a difference rate under the agreed limit;
 - a characterisation test for every known LedgerPro oddity (status "7Z", credit note reversals);
 - a one-switch rollback for each group;
-- written approval from Lavanya and Himani.
+- written approval from Divya and Seema.
 
 
 **Go deeper:** [Chapter 6](#dp-strangler-acl) · [Chapter 13 · Composition 2](#dp-selection-matrix/h-composition-2-strangler-fig-anti-corruption-layer-branch-by-abstraction) · [Services · Principal Q60](#services-interview-principal/h-q60-plan-the-migration-of-a-15-year-old-net-monolith-to-azure-services-with-zero-downtime)
@@ -789,9 +789,9 @@ The order matters: total timeout outermost, then retry, then breaker, then the t
 - A breaker with no fallback.
 - Inner timeouts longer than the caller's.
 
-**Interviewer follow-up:** *The breaker is open. What does Trisha see?*
+**Interviewer follow-up:** *The breaker is open. What does Mary see?*
 
-**Answer:** Her order is accepted with a cached quote and "delivery date to follow". The booking waits in its queue until ShipWise recovers. If the real cost is higher than the quote, a business rule decides: accept small differences, or ask the buyer to confirm. That rule is Lavanya's decision, not the breaker's.
+**Answer:** Her order is accepted with a cached quote and "delivery date to follow". The booking waits in its queue until ShipWise recovers. If the real cost is higher than the quote, a business rule decides: accept small differences, or ask the buyer to confirm. That rule is Divya's decision, not the breaker's.
 
 **Interviewer follow-up:** *Why not hedge the quote call to cut tail latency?*
 
@@ -801,7 +801,7 @@ If I used it, I would limit hedges with the same retry budget and turn them off 
 
 **Interviewer follow-up:** *How do you prove the pipeline works before the next brownout?*
 
-**Answer:** Add delay and errors with Azure Chaos Studio, or at the ambassador in a test stamp before production. Then watch three numbers: calls per booking (should stay at or below the budget), checkout success rate and breaker state changes. Repeat it every quarter as a practice day with Charu's on-call team.
+**Answer:** Add delay and errors with Azure Chaos Studio, or at the ambassador in a test stamp before production. Then watch three numbers: calls per booking (should stay at or below the budget), checkout success rate and breaker state changes. Repeat it every quarter as a practice day with Kiran's on-call team.
 
 **Go deeper:** [Chapter 9](#dp-resilience) · [Chapter 13 · Pattern interactions and conflicts](#dp-selection-matrix/h-pattern-interactions-and-conflicts)
 
@@ -927,7 +927,7 @@ Routing uses a small **stamp directory** (which buyer has which home stamp). It 
 - One global database behind regional stamps.
 - Stamps built by hand.
 
-**Interviewer follow-up:** *Trisha's chain operates in both the EU and APAC. Which stamp is home?*
+**Interviewer follow-up:** *Mary's chain operates in both the EU and APAC. Which stamp is home?*
 
 **Answer:** Model the tenant at the level where the law and the business work: each legal company, or buying region, gets its own home stamp. Group reports read combined data from both, in a form that respects data residency. A single "home" for a tenant in many countries usually breaks residency or speed.
 
@@ -943,7 +943,7 @@ Routing uses a small **stamp directory** (which buyer has which home stamp). It 
 
 ---
 
-### Q52. Trisha's promotion slows down every other buyer. Design tenant isolation and noisy-neighbour protection.
+### Q52. Mary's promotion slows down every other buyer. Design tenant isolation and noisy-neighbour protection.
 
 > **The idea:** A **noisy neighbour** is a tenant whose heavy use slows others. No single limit is enough, so you protect tenants at several layers.
 
@@ -959,7 +959,7 @@ Link the tiers to contracts, because isolation is a business decision as much as
 
 **Full answer:**
 
-A **noisy neighbour** is a tenant whose load makes the service worse for others on shared resources. Trisha's promotion hit four shared resources at once: the gateway, Orders' compute, one hot Cosmos DB partition and the price-list workers.
+A **noisy neighbour** is a tenant whose load makes the service worse for others on shared resources. Mary's promotion hit four shared resources at once: the gateway, Orders' compute, one hot Cosmos DB partition and the price-list workers.
 
 | Tier | Who | Isolation | Cost to NexusCommerce |
 |---|---|---|---|
@@ -979,7 +979,7 @@ flowchart LR
   RL -.->|"whale tier"| DED["Dedicated stamp"]
 ```
 
-Rate limits use the tenant claim in the token as the key, never the IP address, because Trisha's 600 stores share a few company outgoing IPs. Batch work such as making price lists goes to priority queues with a limited number of consumers, so it cannot starve checkout.
+Rate limits use the tenant claim in the token as the key, never the IP address, because Mary's 600 stores share a few company outgoing IPs. Batch work such as making price lists goes to priority queues with a limited number of consumers, so it cannot starve checkout.
 
 Cosmos DB uses hierarchical keys so one tenant's writes spread across physical partitions. For throughput per type of work, look at the throughput control options of the SDK (check the current docs).
 
@@ -987,19 +987,19 @@ Cosmos DB uses hierarchical keys so one tenant's writes spread across physical p
 
 **What great candidates add:**
 - A **promotion calendar** with key customers, so capacity is added before known busy times.
-- **Cost per tenant** for Himani: noisy neighbours are a profit problem too.
+- **Cost per tenant** for Seema: noisy neighbours are a profit problem too.
 - Fairness through weighted shares, not first come, first served.
 
 **Red flags:**
 - "Just scale up."
-- One global rate limit that punishes small buyers for Trisha's traffic.
+- One global rate limit that punishes small buyers for Mary's traffic.
 - Private infrastructure for every tenant "to be safe".
 
-**Interviewer follow-up:** *Trisha's contract says "unlimited ordering". Can you rate-limit her?*
+**Interviewer follow-up:** *Mary's contract says "unlimited ordering". Can you rate-limit her?*
 
 **Answer:** Limits apply to the *rate*, not the *volume*. She can place any number of orders, just not 3,000 a second without telling us first. The practical answer is in the contract: agree a burst allowance, add capacity before her planned promotions, and offer the private-stamp tier if she needs guaranteed capacity.
 
-Lavanya owns the contract wording, and engineering gives the numbers.
+Divya owns the contract wording, and engineering gives the numbers.
 
 **Interviewer follow-up:** *A big supplier's nightly price-list job starves interactive traffic. Which patterns help?*
 
@@ -1267,7 +1267,7 @@ flowchart LR
 The plan, one group at a time:
 
 1. **Choose the worst group** by how often it releases together and how many incidents it has.
-2. **Draw its boundary again** around one business function, with Lavanya, in the shared business language (ubiquitous language).
+2. **Draw its boundary again** around one business function, with Divya, in the shared business language (ubiquitous language).
 3. **Merge or re-cut** the services. Keep the old APIs as thin fronts until callers move.
 4. **Give every table one owner.** Others read through APIs, events or their own read models.
 5. **Replace shared business types** with contracts that each area owns.
@@ -1463,7 +1463,7 @@ Promise a response time, such as a decision within five working days, and track 
 
 **Interviewer follow-up:** *The team ships the original design anyway. What do you do?*
 
-**Answer:** First, find out why: maybe the board was wrong, or too slow. Then make the choice visible: fitness functions and policy checks in CI flag where the code moves away from the decision. If it is a real disagreement, take it to Vaibhav with the evidence from both sides.
+**Answer:** First, find out why: maybe the board was wrong, or too slow. Then make the choice visible: fitness functions and policy checks in CI flag where the code moves away from the decision. If it is a real disagreement, take it to Vikram with the evidence from both sides.
 
 Asking a higher level is a normal step, not a punishment. Be ready to change the ADR if their production data shows you were wrong.
 

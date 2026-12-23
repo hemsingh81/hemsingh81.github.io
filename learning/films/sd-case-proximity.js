@@ -18,7 +18,7 @@
           ${d.title("Three kilometres away,", "in Mumbai", 54)}
           <path d="M122 340V236" stroke="#59616d" stroke-width="8"/>${d.sign("pune", 122, 220, "Pune", { c: "", size: 24 })}
           ${d.g("pin", 320, 272, pin, { s: 1.6 })}`,
-        lines: [{ say: "Kunal is looking for a shop near him. This pin has other plans.", gap: 0.9 }] },
+        lines: [{ say: "Raju is looking for a shop near him. This pin has other plans.", gap: 0.9 }] },
       { name: "On the stage", draw: (d) => `<rect width="640" height="400" fill="#5b4a63"/><path d="M0 310H640V400H0Z" fill="#96643c"/>
           <rect x="236" y="40" width="384" height="220" rx="12" fill="#23282f"/><rect x="248" y="52" width="360" height="196" rx="6" fill="#eef4fa"/>
           <svg x="248" y="52" width="360" height="196" viewBox="-180 -98 360 196">${d.g("map", 0, 0, `${streets}`, { c: "h" })}${d.g("wait", 0, 0, spinner, { c: "h" })}${d.g("mum", 360, 0, `${streets}<path d="M-180 -92H-110Q-90 -20 -130 30Q-100 60 -116 92H-180Z" fill="#8fc1ff"/>${[[-40, -10], [30, 40], [60, -4], [120, 20], [-20, 70], [140, -40]].map(([x, y]) => small(x, y, "#d2452f")).join("")}<rect x="-58" y="-90" width="116" height="38" rx="9" fill="#fff"/>${d.text(0, -63, "Mumbai", { size: 22, w: 800 })}`, { c: "slow" })}</svg>
@@ -28,7 +28,7 @@
           ${d.num("six", 120, 72, "6", "long seconds")}
           ${Array.from({ length: 9 }, (_, k) => `<circle cx="${40 + k * 70}" cy="${376 + (k % 2) * 10}" r="24" fill="#2a2233"/><path d="M${4 + k * 70} 400q36 -30 72 0Z" fill="#2a2233"/>`).join("")}`,
         lines: [
-          { say: "It's launch day in Pune. Ishaan shows the new map to two hundred creators.", cap: "It's launch day in Pune. Ishaan shows the new map to 200 creators.", do: (s) => { s.cam(330, 190, 1.04); s.show("near"); } },
+          { say: "It's launch day in Pune. Rajesh shows the new map to two hundred creators.", cap: "It's launch day in Pune. Rajesh shows the new map to 200 creators.", do: (s) => { s.cam(330, 190, 1.04); s.show("near"); } },
           { by: "ishaan", say: "Look! All the shops near you, right now!", gap: 0.6, do: (s) => { s.hide("near"); s.show("map", "wait"); } },
           { say: "Nothing, for six long seconds. Then the map jumps to Mumbai.", cap: "Nothing, for 6 long seconds. Then the map jumps to Mumbai.", gap: 0.8, do: (s) => { s.cam(); s.show("six", "mum"); s.hide("wait"); s.move("mum", -360, 0); } },
           { by: "ishaan", say: "Near you, if you like long walks.", gap: 0.9, do: (s) => { s.hide("six"); s.show("pin"); s.cam(220, 240, 1.15); s.hide("mum"); } },
@@ -42,7 +42,7 @@
           ${d.sign("km", 320, 262, "120 km", { fill: "#fff1cf", size: 22 })}
           ${d.g("pin", 390, 190, pin, { s: 0.75, c: "h slow" })}`,
         lines: [
-          { say: "Kunal stands in Pune. His phone knows that.", do: (s) => { s.show("ring"); s.cam(430, 220, 1.04); } },
+          { say: "Raju stands in Pune. His phone knows that.", do: (s) => { s.show("ring"); s.cam(430, 220, 1.04); } },
           { say: "So why does the map look for so long, and then show the wrong city?", gap: 1, do: (s) => { s.cam(); s.show("line", "km", "pin"); s.move("pin", -180, -6); } },
         ] },
       { name: "How the search works", draw: (d) => d.system(boxes, ["ph>find", "find>places", "find>notes"], `
@@ -67,9 +67,9 @@
         ] },
       { name: "You decide", draw: (d) => d.stopwatch(16, 0, "Launch day, 16:00. The festival is coming"),
         lines: [
-          { say: "Now you. How do we find the shops near Kunal, and find them fast?", gap: 0.2, ask: [
+          { say: "Now you. How do we find the shops near Raju, and find them fast?", gap: 0.2, ask: [
             { l: "A", t: "Measure the distance to every shop" },
-            { l: "B", t: "Look only in Kunal's own square" },
+            { l: "B", t: "Look only in Raju's own square" },
             { l: "C", t: "Look in his square, and the eight around it" }] },
           { best: "C", say: "", gap: 0.7, answers: {
             A: "The answer is right, but it comes much too late. C is better: first a few small squares, then measure.",
@@ -107,7 +107,7 @@
           ${d.then("Before: 6 seconds", "Goal: under 0.1 seconds", 366).replace(/#ffffff1c/g, "#22303c")}`; },
         lines: [
           { say: "Now the world is cut into small squares. Each one has a short name.", do: (s) => s.show("grid", "n1", "n2") },
-          { say: "Anushka's shop is four hundred metres away, but in the next square. We find it!", cap: "Anushka's shop is 400 metres away, but in the next square. We find it!", gap: 0.7, do: (s) => s.show("light", "shop", "way") },
+          { say: "Priya's shop is four hundred metres away, but in the next square. We find it!", cap: "Priya's shop is 400 metres away, but in the next square. We find it!", gap: 0.7, do: (s) => s.show("light", "shop", "way") },
           { say: "Sellers who move get their own quick list. If one goes silent, the pin leaves after two minutes.", cap: "Sellers who move get their own quick list. If one goes silent, the pin leaves after 2 minutes.", gap: 0.7, do: (s) => { s.hide("light", "way"); s.show("cart", "two"); s.move("cart", 192, 0); } },
           { say: "From six seconds to less than a tenth of a second.", cap: "From 6 seconds to less than a tenth of a second.", gap: 0.7, do: (s) => { s.hide("cart", "two"); s.show("before", "after"); } },
           { say: "The price: a shop on the map can be a minute old. And homes are never shown exactly.", cap: "The price: a shop on the map can be 1 minute old. And homes are never shown exactly.", gap: 0.8, do: (s) => { s.hide("before", "after"); s.show("old", "home"); } },

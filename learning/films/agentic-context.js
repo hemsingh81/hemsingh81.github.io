@@ -3,7 +3,7 @@ LabFilm.kit("agentic-context", `
 @title 📌 🤖
 - Your helper forgets everything at night. In the morning, it reads the note on the fridge. {hop 1}
 @stall
-r: Uday was new in a small team. He asked an AI agent for a refund button. {sign One small button}
+r: Rohan was new in a small team. He asked an AI agent for a refund button. {sign One small button}
 r: It used the team's old way of paying. And that one had two serious problems. {sign It took the old way}
 j: Silly agent! It should know that there's a new way.
 p: My nephew helped me for one day. He put sugar on the samosas. Nobody told him! {table 🥟🍬}

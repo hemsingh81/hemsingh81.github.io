@@ -56,7 +56,7 @@ This section shows a successful platform in one region. New customers in far-awa
 
 The platform runs as about a dozen healthy services on Container Apps, with sagas, CQRS read models and Service Bus messaging. It is all in **one Azure region in the UK**. A pilot-light copy (a small standby copy) is in the paired region.
 
-It serves **2,600 buyers** and **940 suppliers**. Every buyer shares the same Cosmos DB account, Service Bus namespace and Container Apps environment. This includes a two-store garden centre and Trisha's national hardware chain.
+It serves **2,600 buyers** and **940 suppliers**. Every buyer shares the same Cosmos DB account, Service Bus namespace and Container Apps environment. This includes a two-store garden centre and Mary's national hardware chain.
 
 Then three things happen in three months.
 
@@ -64,26 +64,26 @@ Then three things happen in three months.
 timeline
   title Year 4 at NexusCommerce
   Month 1 : A German buying group signs, 480 stores : An Australian chain signs, 210 stores
-  Month 2 : Trisha's Spring Restock promotion : Every other buyer slows to a crawl
+  Month 2 : Mary's Spring Restock promotion : Every other buyer slows to a crawl
   Month 3 : The home region has a major outage : Everyone is down for 3 hours 40 minutes
   Month 4 : Multi-region writes switched on in a hurry : Order amendments vanish and credit is overcommitted
 ```
 
 ### Month 2, Monday, 08:58: the noisy neighbour
 
-Trisha's chain starts **Spring Restock**: 1,140 stores order new garden stock at the same time. At **09:00:00** their ERP (business system) opens 600 connections at once and starts sending replenishment orders.
+Mary's chain starts **Spring Restock**: 1,140 stores order new garden stock at the same time. At **09:00:00** their ERP (business system) opens 600 connections at once and starts sending replenishment orders.
 
 - **09:02** The shared `orders` container uses 100% of its provisioned throughput (the capacity it has paid for). Cosmos DB starts answering `429 Too Many Requests`.
 - **09:04** The pricing service waits behind contract-price calculations for 46,000 SKUs (products). Its p95 latency (95 out of 100 requests are faster) goes from 180 ms to 6.8 s.
-- **09:06** Prerna runs a small paint supplier. She opens her order inbox on her phone. It takes **14 seconds** to load, then times out.
+- **09:06** Geeta runs a small paint supplier. She opens her order inbox on her phone. It takes **14 seconds** to load, then times out.
 - **09:11** A two-store garden centre in the north tries to check out three times and gives up.
-- **09:20** Charu Bedi, SRE and platform lead, checks the gateway. The per-tenant throttling (request limit) from [Chapter 12](#dp-ops-security) works perfectly: Trisha's chain is inside its contract limit of **400 requests per second**.
+- **09:20** Kiran, SRE and platform lead, checks the gateway. The per-tenant throttling (request limit) from [Chapter 12](#dp-ops-security) works perfectly: Mary's chain is inside its contract limit of **400 requests per second**.
 
-That is the uncomfortable part. Nothing was broken. Trisha's traffic was real, in the contract and paid for. It was just enough to use **70% of the shared database** alone.
+That is the uncomfortable part. Nothing was broken. Mary's traffic was real, in the contract and paid for. It was just enough to use **70% of the shared database** alone.
 
 > **Aha!** Throttling can stop a tenant taking *more than its share*. It cannot give every other tenant *their own engine*. Sometimes one tenant's *normal* peak is a big part of the shared capacity. Then throttling is not enough and you need isolation (separation).
 
-At 09:31 Trisha sends a message to Lavanya Kamath, head of product: *"We pay for the enterprise plan. Why are my store managers watching spinners?"* By 10:00, three small buyers have asked support if NexusCommerce is "the platform that goes slow on Mondays".
+At 09:31 Mary sends a message to Divya, head of product: *"We pay for the enterprise plan. Why are my store managers watching spinners?"* By 10:00, three small buyers have asked support if NexusCommerce is "the platform that goes slow on Mondays".
 
 ### Month 3, Thursday, 14:12: the region goes dark
 
@@ -95,33 +95,33 @@ The home region has a major network incident. Azure's status page confirms it wi
 
 Total downtime was **3 hours 40 minutes**, for **every** buyer, including the German group that signed seven weeks earlier.
 
-Himani Ranade, the CFO, writes one line on the incident review: *"One region, one bad afternoon, every customer. Explain that to the German group's lawyers."*
+Seema, the CFO, writes one line on the incident review: *"One region, one bad afternoon, every customer. Explain that to the German group's lawyers."*
 
 ### Month 4: active-active in a hurry
 
-The outage hurt Darshan Rane's Orders team, so they act fast. They switch on **Cosmos DB multi-region writes** for the `orders` container across the UK and West Europe. They set Front Door to latency-based routing (send users to the fastest region). "Now we're active-active," someone says at stand-up. Within nine days:
+The outage hurt Amit's Orders team, so they act fast. They switch on **Cosmos DB multi-region writes** for the `orders` container across the UK and West Europe. They set Front Door to latency-based routing (send users to the fastest region). "Now we're active-active," someone says at stand-up. Within nine days:
 
-- **Tuesday 11:42:07.310** Trisha's head office ERP runs in a cloud region in the Netherlands, so it goes to West Europe. It changes order `PO-77120` from **40 to 400 pallets** of compost.
+- **Tuesday 11:42:07.310** Mary's head office ERP runs in a cloud region in the Netherlands, so it goes to West Europe. It changes order `PO-77120` from **40 to 400 pallets** of compost.
 - **Tuesday 11:42:07.590** A store manager in Manchester goes to the UK region. He changes the delivery date on the **same order**.
 - Both regions accept the write. Both copy it to the other. **Last-writer-wins** (the latest write replaces the others) keeps the store manager's document, which still says **40 pallets**. The quantity change disappears with no warning. 360 pallets are never sent, in the middle of a promotion.
-- The same week: there are two credit reservations for Trisha's chain, one in each region. Both read **52,000** of available credit and both reserve **45,000**. The chain has now used **38,000** more than it should.
+- The same week: there are two credit reservations for Mary's chain, one in each region. Both read **52,000** of available credit and both reserve **45,000**. The chain has now used **38,000** more than it should.
 - The same week: the German group's data protection officer asks why their order history is copied to a UK region. Their contract says EU only.
 
-Lavanya does not shout. "A credit limit is a promise to a finance director. It can't be *eventually* anything."
+Divya does not shout. "A credit limit is a promise to a finance director. It can't be *eventually* anything."
 
 ### The whiteboard
 
-Vaibhav Kulshreshtha, the CTO, brings everyone together. "Three crises, one root cause: we built one big shared everything. I will not approve a rewrite. I want a unit we can copy, and a way to move tenants into it one at a time."
+Vikram, the CTO, brings everyone together. "Three crises, one root cause: we built one big shared everything. I will not approve a rewrite. I want a unit we can copy, and a way to move tenants into it one at a time."
 
-Charu agrees. "Give me a template and a registry (a list), and I'll stamp them out."
+Kiran agrees. "Give me a template and a registry (a list), and I'll stamp them out."
 
-Himani asks: "Before anyone copies anything: what does each copy cost, and what does it buy?"
+Seema asks: "Before anyone copies anything: what does each copy cost, and what does it buy?"
 
 You draw three boxes:
 
 | Problem | Pattern | What it buys |
 |---|---|---|
-| Trisha slows everyone. A bad release hits everyone. EU data must stay in the EU. | **Deployment Stamps** | Separation, a limited blast radius, and residency by choosing where each tenant goes |
+| Mary slows everyone. A bad release hits everyone. EU data must stay in the EU. | **Deployment Stamps** | Separation, a limited blast radius, and residency by choosing where each tenant goes |
 | Australian buyers wait 1.2 s for a catalogue search served from the UK | **Geode** | Any nearby node (copy) can answer catalogue reads |
 | A region outage takes everyone down. Writes conflict between regions. | **Multi-region active-active**, decided for each data type | Survival without losing writes or breaking promises |
 
@@ -167,7 +167,7 @@ flowchart TB
     A2["Container Apps<br/>same images"] --> D2["Cosmos DB<br/>EU tenant data"]
   end
   subgraph S3["Stamp uk-ent-1 · dedicated"]
-    A3["Container Apps<br/>Trisha's chain only"] --> D3["Cosmos DB<br/>one tenant"]
+    A3["Container Apps<br/>Mary's chain only"] --> D3["Cosmos DB<br/>one tenant"]
   end
   FD --> A1
   FD --> A2
@@ -181,10 +181,10 @@ There are three kinds of stamp in that picture. Each one answers a different cri
 | Stamp kind | Who lives there | Why | NexusCommerce example |
 |---|---|---|---|
 | **Pooled** (shared) | Many small and medium tenants | Cheap per tenant. Good enough separation from *other stamps*. | `uk-1`, `uk-2`: about 300 buyers each |
-| **Dedicated** (one tenant only) | One very large or very demanding tenant | Their peak cannot hurt anyone else, and they can have their own maintenance time | `uk-ent-1`: Trisha's chain |
+| **Dedicated** (one tenant only) | One very large or very demanding tenant | Their peak cannot hurt anyone else, and they can have their own maintenance time | `uk-ent-1`: Mary's chain |
 | **Geography-bound** | Tenants whose contracts require a data location | Residency by **placement**: the data is put there and never needs to leave | `eu-1`: the German buying group and other EU buyers |
 
-A stamp has its own life cycle. Charu's team tracks every stamp through these states in the registry:
+A stamp has its own life cycle. Kiran's team tracks every stamp through these states in the registry:
 
 ```mermaid
 stateDiagram-v2
@@ -243,7 +243,7 @@ Dedicated stamps for its few very large tenants are simpler.
 | Boundary | What breaks | What NexusCommerce does |
 |---|---|---|
 | **Stamp count against running cost** | Every stamp has a fixed basic cost: minimum replicas, a database, a namespace, monitoring, alerts and on-call work. 40 nearly empty stamps cost a fortune. | Shared stamps sized for \~300 buyers. Dedicated stamps only above a limit of revenue and load. |
-| **Queries across stamps** | Prerna sells to buyers in six stamps. "All my orders" now means asking six stamps. | A supplier read model, fed by events from every stamp ([Chapter 4](#dp-cqrs-event-sourcing)), stored per geography for residency |
+| **Queries across stamps** | Geeta sells to buyers in six stamps. "All my orders" now means asking six stamps. | A supplier read model, fed by events from every stamp ([Chapter 4](#dp-cqrs-event-sourcing)), stored per geography for residency |
 | **Shared global services** | Identity, the stamp registry and the catalogue are shared by every stamp. If they fail, *all* stamps fail: a hidden single point of failure. | The data plane must keep working when the control plane is down (see below) |
 | **Moving a tenant** | It is a live data migration with a pause on writes | Rare, practised, follows a runbook, never automatic |
 | **Different versions** | During a wave release, stamps run different versions. Shared contracts (events, the registry API) must work with all of them. | Backwards-compatible contracts. Expand-then-contract schema changes (add the new, then remove the old). |
@@ -289,7 +289,7 @@ flowchart LR
   LP -->|"one tenant's peak exceeds<br/>what sharing can absorb"| PS
 ```
 
-> **Aha!** Suppose years 1–3 put a tenant ID on every record, every message and every log line. Then moving to stamps in year 4 is a *migration* (a move). Without it, it is a *rewrite*. Vaibhav's "no big-bang rewrites" rule paid off here.
+> **Aha!** Suppose years 1–3 put a tenant ID on every record, every message and every log line. Then moving to stamps in year 4 is a *migration* (a move). Without it, it is a *rewrite*. Vikram's "no big-bang rewrites" rule paid off here.
 
 ### Azure and C# implementation
 
@@ -441,7 +441,7 @@ public sealed class PlacementPolicy(IStampRepository stamps, ILogger<PlacementPo
         if (chosen is null)
         {
             log.LogWarning("No pooled capacity in {Geography}; a new stamp is needed", request.Geography);
-            throw new NoStampCapacityException(request.Geography);   // pages Charu's team, not the buyer
+            throw new NoStampCapacityException(request.Geography);   // pages Kiran's team, not the buyer
         }
 
         return chosen;
@@ -682,22 +682,22 @@ resource stampRule 'Microsoft.Cdn/profiles/ruleSets/rules@2024-02-01' = [for (s,
 }]
 ```
 
-**Sizing a stamp with simple maths.** Charu load-tests one stamp the size of `uk-1`:
+**Sizing a stamp with simple maths.** Kiran load-tests one stamp the size of `uk-1`:
 
 - It handles **1,800 requests per second** with p95 under 400 ms before replies get slow.
-- Its Cosmos DB account has an autoscale maximum. Charu chose it to keep the bill under control.
+- Its Cosmos DB account has an autoscale maximum. Kiran chose it to keep the bill under control.
 - NexusCommerce defines **1 tenant unit** as a peak of 5 requests per second, plus that load's share of database throughput.
 - Compute allows 1,800 ÷ 5 = **360 units**. The database allows a little more. The **smaller** number wins: 360.
 - Close at 70%: **252 units** per shared stamp. That is about 300 normal buyers.
-- Trisha's chain peaks at 400 requests per second. That is **80 units**. Promotions make it three times bigger, **240** units. That is almost a whole stamp, so she gets her own.
+- Mary's chain peaks at 400 requests per second. That is **80 units**. Promotions make it three times bigger, **240** units. That is almost a whole stamp, so she gets her own.
 
-> **Mini-challenge:** A new APAC (Asia-Pacific) buyer expects 30 units at peak. `apac-1` is at 210 of 252 usable units. What does the placement policy do, and what should Charu's team do before the buyer goes live?
+> **Mini-challenge:** A new APAC (Asia-Pacific) buyer expects 30 units at peak. `apac-1` is at 210 of 252 usable units. What does the placement policy do, and what should Kiran's team do before the buyer goes live?
 
 <details><summary>Answer</summary>
 
 210 + 30 = 240. This is still under 252, so the policy places the buyer in `apac-1`. But only 12 units of spare room are left.
 
-The buyer's first promotion will push the stamp over 70% of capacity. So Charu's team should mark `apac-1` as `Closed` right after this placement and start creating `apac-2` now. A new stamp needs a pipeline run plus checks.
+The buyer's first promotion will push the stamp over 70% of capacity. So Kiran's team should mark `apac-1` as `Closed` right after this placement and start creating `apac-2` now. A new stamp needs a pipeline run plus checks.
 
 You want it `Open` *before* the next APAC buyer signs, not after.
 
@@ -708,9 +708,9 @@ You want it `Open` *before* the next APAC buyer signs, not after.
 - **`minReplicas` of at least 2** per stamp. Every stamp is somebody's whole platform.
 - A **`maxReplicas` that fits your regional vCPU quota across all stamps in that region**.
 
-Charu keeps a quota dashboard for each region, because five stamps in `uksouth` share one subscription quota unless you split the subscriptions.
+Kiran keeps a quota dashboard for each region, because five stamps in `uksouth` share one subscription quota unless you split the subscriptions.
 
-**The runbook for moving a tenant.** Moving a tenant is a live data migration. NexusCommerce moved Trisha's chain from `uk-1` into the new dedicated `uk-ent-1` with this runbook:
+**The runbook for moving a tenant.** Moving a tenant is a live data migration. NexusCommerce moved Mary's chain from `uk-1` into the new dedicated `uk-ent-1` with this runbook:
 
 `runbooks/move-tenant.md`
 
@@ -739,7 +739,7 @@ PRECONDITIONS
               A's guard now answers 421 for T; clients re-discover and land in B.
 7. UNFREEZE   B accepts writes. Watch T's error rate and p95 for 30 minutes.
 8. CLEAN UP   A keeps T's data read-only for 30 days, then deletes it. Record the deletion
-              (residency and audit evidence for Himani).
+              (residency and audit evidence for Seema).
 
 ROLLBACK
 - Before step 6: unfreeze A. Nothing else changed.
@@ -765,11 +765,11 @@ stateDiagram-v2
   New --> [*]
 ```
 
-> **Production war story:** Ritesh Dutta wrote the first version of the migration tool. It worked very well in the test stamp. On the first real move, a small buyer's **credit holds** never expired.
+> **Production war story:** Rohan wrote the first version of the migration tool. It worked very well in the test stamp. On the first real move, a small buyer's **credit holds** never expired.
 >
 > The holds used **scheduled Service Bus messages** (messages sent to be delivered later) as expiry timers. These stayed in the old stamp's namespace. The tool copied data but not scheduled messages. Three days later the timers fired in a stamp that no longer owned the tenant, and the guard rejected them.
 >
-> Ritesh found it himself in the dead-letter queue (a side queue for failed messages). He added the "move scheduled messages" line to step 4. He also added a check that counts scheduled messages per tenant before the switch. Darshan wrote in the review: "That's exactly the bug the runbook exists to catch. Now it will."
+> Rohan found it himself in the dead-letter queue (a side queue for failed messages). He added the "move scheduled messages" line to step 4. He also added a check that counts scheduled messages per tenant before the switch. Amit wrote in the review: "That's exactly the bug the runbook exists to catch. Now it will."
 
 > 🔗 **Deep dive:** Moving data between partitions without downtime is the same kind of problem as resharding. It is explained in [System Design · Ch 4 · Replication, partitioning and sharding — Resharding without downtime](#sd-replication-sharding/h-resharding-without-downtime). Disaster recovery copying for messaging is in [Messaging · Ch 11 · Operations and 3 AM war stories — Disaster recovery: know what actually gets copied](#messaging-operations/h-disaster-recovery-know-what-actually-gets-copied).
 
@@ -821,11 +821,11 @@ flowchart TB
   FD -.->|"images and price-list PDFs"| BLOB["Blob Storage<br/>cached at Front Door edges"]
 ```
 
-This is what a buyer in Sydney experiences. It also shows what happens when Prerna updates her paint range from the UK at the same moment:
+This is what a buyer in Sydney experiences. It also shows what happens when Geeta updates her paint range from the UK at the same moment:
 
 ```mermaid
 sequenceDiagram
-  participant PR as Prerna in the UK
+  participant PR as Geeta in the UK
   participant FD as Front Door
   participant UK as Geode UK South
   participant CUK as Cosmos DB write region UK
@@ -984,7 +984,7 @@ app.Run();
 
 *(This shows only the outline: check the `CosmosClientOptions` names for the SDK version you install.)*
 
-**Seeing your own writes across geodes.** Prerna saves a product in the UK geode. A minute later the UK geode is marked unhealthy. Front Door sends her to West Europe, whose copy may be a moment behind.
+**Seeing your own writes across geodes.** Geeta saves a product in the UK geode. A minute later the UK geode is marked unhealthy. Front Door sends her to West Europe, whose copy may be a moment behind.
 
 Without care, her edit seems to disappear. The fix: give the client the **session token** after the write, and have the client send it back on reads:
 
@@ -1174,7 +1174,7 @@ The algorithm, step by step:
 3. **Single-writer data** (orders, credit) is written only in the stamp's current home region. Its partner keeps a copy.
 4. **Global reference data** (the catalogue) is served by geodes, with one write region.
 5. **Data that can be merged** (requisition lists, which are lists of items to order) lives in a separate **multi-region-write** account in the stamp pair. It has a clear, tested merge.
-6. **Global rules that must hold during an outage** (Trisha's credit limit) use **allocation**. This is a part of the limit, agreed in advance. The partner may spend it while the home region is down.
+6. **Global rules that must hold during an outage** (Mary's credit limit) use **allocation**. This is a part of the limit, agreed in advance. The partner may spend it while the home region is down.
 7. **When a region fails:** detect it, **fence** (block) the old home, promote the partner, update the registry, and let Front Door follow the registry.
 8. **Failback** (moving back) is a planned operation in a quiet time, with data checked and matched. It is never automatic.
 
@@ -1182,7 +1182,7 @@ The algorithm, step by step:
 
 ```mermaid
 sequenceDiagram
-  participant ERP as Trisha's ERP via West Europe
+  participant ERP as Mary's ERP via West Europe
   participant WE as Orders in West Europe
   participant UK as Orders in UK South
   participant SM as Store manager via UK South
@@ -1212,10 +1212,10 @@ Last-writer-wins did not fail. It did exactly what it promises: keep one *whole 
 
 > 🔗 **Deep dive:** Why can't timestamps put events in order? What do Lamport and vector clocks do instead? For the answers, see [System Design · Interview bank · Tier 2 — Q36](#sd-interview-tier2/h-q36-why-can-t-we-just-use-timestamps-to-order-events-explain-lamport-clocks-and-vector-clocks).
 
-**Credit limits: a rule that cannot have many writers.** "Trisha's chain may not owe more than its limit" is a **global invariant** (a rule that must always be true everywhere). It depends on *every* reservation. If two regions each check it alone, both will approve, just as in month 4. NexusCommerce's answer has two parts:
+**Credit limits: a rule that cannot have many writers.** "Mary's chain may not owe more than its limit" is a **global invariant** (a rule that must always be true everywhere). It depends on *every* reservation. If two regions each check it alone, both will approve, just as in month 4. NexusCommerce's answer has two parts:
 
 1. **Normal days:** credit has one writer, in the stamp's home region. Partner regions send credit checks to the home, even though that takes a trip between regions.
-2. **Outage days:** an **allocation** (also called escrow, a part set aside). Lavanya and Himani agree that a partner region may approve up to a fixed **outage allowance** (say 10% of the limit) while the home region cannot be reached. The partner counts what it has spent in its own single-writer counter. When the home region returns, the two are matched. The promise to the finance director holds: the chain can never go over its limit plus this agreed, limited allowance.
+2. **Outage days:** an **allocation** (also called escrow, a part set aside). Divya and Seema agree that a partner region may approve up to a fixed **outage allowance** (say 10% of the limit) while the home region cannot be reached. The partner counts what it has spent in its own single-writer counter. When the home region returns, the two are matched. The promise to the finance director holds: the chain can never go over its limit plus this agreed, limited allowance.
 
 > **Aha!** Allocation turns one global rule into several **local** rules that each region can check alone. It is the same idea as splitting a flash sale's stock between regions. You lose some flexibility (one region can use up its part while another has plenty). You gain availability.
 
@@ -1251,7 +1251,7 @@ Last-writer-wins did not fail. It did exactly what it promises: keep one *whole 
 
 > **Boundary check:** active-active protects you from **losing a region**. It does nothing against a **bad release or bad data**, which copies to every region in seconds. Stamps (blast radius) and backups (point-in-time restore) are for that.
 
-**Himani's cost question, answered.** She asked what each copy buys. This is the table the board approved:
+**Seema's cost question, answered.** She asked what each copy buys. This is the table the board approved:
 
 | Option | Rough infrastructure cost vs today | What it buys | What it doesn't |
 |---|---|---|---|
@@ -1260,7 +1260,7 @@ Last-writer-wins did not fail. It did exactly what it promises: keep one *whole 
 | Stamps + warm partners + catalogue geodes | \~1.7× | Survive a region loss in minutes, fast local catalogue reads | Writes pause for a short time during a failover |
 | Full active-active, every service, many writers | \~2.2× and up | Almost zero downtime for everything | Conflicts everywhere, and the month 4 bugs at large scale |
 
-The multipliers are Charu's estimate for *this* platform. They are not Azure prices. Make your own with the pricing calculator. NexusCommerce chose the third row.
+The multipliers are Kiran's estimate for *this* platform. They are not Azure prices. Make your own with the pricing calculator. NexusCommerce chose the third row.
 
 > 🔗 **Deep dive:** You can turn infrastructure cost into a business number (cost per order). To learn how, see [Services · Ch 11 · Scale, reliability and cost — FinOps: cost per order is the number that matters](#services-scale/h-10-finops-cost-per-order-is-the-number-that-matters).
 
@@ -1487,7 +1487,7 @@ public sealed class RoutingReconciler(IStampRepository stamps, IFrontDoorOrigins
 
 ```mermaid
 journey
-  title A store manager at Trisha's chain during a UK South failover
+  title A store manager at Mary's chain during a UK South failover
   section Before
     Browse the catalogue from the nearest geode: 5: Store manager
     Place a restock order in the home stamp: 5: Store manager
@@ -1546,7 +1546,7 @@ How each pattern depends on the others, and on earlier chapters:
 | **Stamps + Active-active** | Each stamp has its home in one region, with a partner in the same area. Pairs are crossed so every region is live. | Fencing and the registry's "current home" must agree, or a stamp gets split brain |
 | **Geode + Active-active** | For reads, geodes are active-active by nature. The catalogue uses one write region with automatic failover. | Supplier edits pause for a short time during a failover of the write region. That is fine for a catalogue. |
 | **Stamps + Sharding** ([Chapter 5](#dp-sharding-index-static)) | A stamp is a large shard (slice of data) with the **tenant** as the shard key. Inside a big stamp, Cosmos DB still partitions by tenant and order. | Do not mix up the two levels: stamps separate *tenants*, partitions spread *load* |
-| **Stamps + CQRS** ([Chapter 4](#dp-cqrs-event-sourcing)) | Prerna's "all my orders" view is a read model fed by order events from every stamp. It is stored **per geography**, so EU orders stay in the EU. | Her portal asks two or three regional read models and joins the results: a small fan-out instead of six stamps |
+| **Stamps + CQRS** ([Chapter 4](#dp-cqrs-event-sourcing)) | Geeta's "all my orders" view is a read model fed by order events from every stamp. It is stored **per geography**, so EU orders stay in the EU. | Her portal asks two or three regional read models and joins the results: a small fan-out instead of six stamps |
 | **Stamps + Saga** ([Chapter 3](#dp-saga)) | The checkout saga (a chain of steps with undo) runs **inside** one stamp. Nothing crosses a stamp boundary while the caller waits. | A tenant move must take saga state and scheduled messages with it |
 | **Stamps + Gateway routing** ([Chapter 7](#dp-gateway-bff)) | Routing to a stamp *is* gateway routing, done by Front Door's rule set on the stamp prefix | The routing hint comes from the client, so the stamp's guard checks it again |
 | **Stamps + Bulkhead** ([Chapter 9](#dp-resilience)) | A stamp is the largest bulkhead you can build. Bulkheads inside the stamp still protect services from each other. | A stamp does not protect a tenant from *itself*: per-tenant limits still apply inside |
@@ -1581,7 +1581,7 @@ timeline
   title NexusCommerce moves to stamps in year 4
   Month 5 : Stamp template and registry built : uk-1 created from the existing deployment
   Month 6 : eu-1 opened in West Europe : German buying group migrated in
-  Month 7 : uk-ent-1 opened for Trisha's chain : Catalogue geodes in four regions
+  Month 7 : uk-ent-1 opened for Mary's chain : Catalogue geodes in four regions
   Month 8 : apac-1 opened in Australia East : First crossed pair in the EU
   Month 9 : First production region evacuation drill : Measured RTO 11 minutes for eu-1
 ```
@@ -1640,7 +1640,7 @@ These stories show problems with moving tenants, shared parts and copied mistake
 >
 > Active-active gave no protection, because the data was not lost: it was *wrong*. What saved the day was Cosmos DB's point-in-time restore. The team restored that supplier's documents into a side container, compared them, and applied the good versions again.
 >
-> Nakul Sood added a check to the catalogue import (a sensible price range per unit). This is the Quarantine idea from [Chapter 12](#dp-ops-security), used on data.
+> Rahul added a check to the catalogue import (a sensible price range per unit). This is the Quarantine idea from [Chapter 12](#dp-ops-security), used on data.
 
 ## Interview corner
 

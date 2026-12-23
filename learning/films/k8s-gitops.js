@@ -3,7 +3,7 @@ LabFilm.kit("k8s-gitops", `
 @title 🪑 🌙
 - In the evening you move a chair. In the morning it's back in its old place. Magic? {hop 1}
 @stall
-r: In a big sale, Indira changed a waiting time by hand, from 3 to 8 seconds. {sign ⏱️ 3 → 8 seconds}
+r: In a big sale, Kiran changed a waiting time by hand, from 3 to 8 seconds. {sign ⏱️ 3 → 8 seconds}
 r: It helped. But on Tuesday it was 3 again, and payments failed. {sign ⏱️ 3 seconds again!}
 j: Somebody changed it back? Who?
 p: In our school, the caretaker has a drawing. Each night he puts the chairs back. {table 🪑📐}

@@ -56,19 +56,19 @@ This story shows a first network built without a plan. It explains which choices
 
 It is month 2 at HorizonCloud. Horizon Shop has a launch date. Horizon Learn has its first paying customers in Germany and the Netherlands. Horizon Insights is still only a plan on slides.
 
-**Mangesh Ingle** built the first network the way anyone would without a standard. He opened the portal and created a VNet for each product. Each one got the portal's default address range, `10.0.0.0/16`. The Shop VMs got public IPs, so the team could log in with SSH from home. Everything worked, so nobody questioned it.
+**Amit** built the first network the way anyone would without a standard. He opened the portal and created a VNet for each product. Each one got the portal's default address range, `10.0.0.0/16`. The Shop VMs got public IPs, so the team could log in with SSH from home. Everything worked, so nobody questioned it.
 
-Tuesday, 11:30. Mangesh's screen shows `curl: (28) Failed to connect to api.paymentpartner.example port 443 after 30001 ms`. He runs the same command from a VM on the old subnet next to it: `200 OK` in 80 ms.
+Tuesday, 11:30. Amit's screen shows `curl: (28) Failed to connect to api.paymentpartner.example port 443 after 30001 ms`. He runs the same command from a VM on the old subnet next to it: `200 OK` in 80 ms.
 
 He posts both in the team chat with one line: "Same image. Same NSG. Different subnet. What?" Nobody answers for twenty minutes, because nobody knows.
 
 Then three things happened in one week.
 
-1. **Tuesday.** Mangesh made a new subnet for the Shop's payment workers. It was created after **31 March 2026**, so it was private by default. The workers could not reach the payment partner at all. The old subnet next to it still could. It used default outbound access, which new networks no longer get.
-2. **Wednesday.** **Rasika Patwardhan** tried to peer (connect) the Shop VNet with the Learn VNet, so that Learn could call the Shop's catalogue API. Peering failed, because both used `10.0.0.0/16`.
-3. **Thursday.** **Sanika Barve** ran an external scan. Port 22 was open to the internet on four VMs, and the Learn admin portal was reachable by anyone who guessed its URL.
+1. **Tuesday.** Amit made a new subnet for the Shop's payment workers. It was created after **31 March 2026**, so it was private by default. The workers could not reach the payment partner at all. The old subnet next to it still could. It used default outbound access, which new networks no longer get.
+2. **Wednesday.** **Ritu** tried to peer (connect) the Shop VNet with the Learn VNet, so that Learn could call the Shop's catalogue API. Peering failed, because both used `10.0.0.0/16`.
+3. **Thursday.** **Shweta** ran an external scan. Port 22 was open to the internet on four VMs, and the Learn admin portal was reachable by anyone who guessed its URL.
 
-**Kaustubh Dhavale**, the CTO, asked you for one thing. "Give us a network we won't have to rebuild in a year, and tell us which load balancer to use for what."
+**Vikram**, the CTO, asked you for one thing. "Give us a network we won't have to rebuild in a year, and tell us which load balancer to use for what."
 
 Your design has a hub in each region and a spoke for each product. One rule is above all others: **nothing gets a public IP unless it is an edge service whose job is to have one.** An edge service is the first thing that internet traffic reaches.
 
@@ -108,7 +108,7 @@ It runs the warehouse management system that Horizon Shop sends orders to. The *
 
 It joins the hub with its own small site-to-site VPN (see Hybrid connectivity below).
 
-Rasika approves an address plan that is short enough to remember:
+Ritu approves an address plan that is short enough to remember:
 
 | Range | Use |
 |---|---|
@@ -167,7 +167,7 @@ A VNet is not a real cable. It is a set of rules that Azure's software network a
 
 That was retired for new networks on **31 March 2026**. New VNets now create **private subnets** by default: the subnet setting `defaultOutboundAccess` is `false`. A VM there has no way to the internet until you give it one.
 
-Old VMs and VNets keep working. That is why Mangesh's old subnet still reached the payment partner and his new one did not.
+Old VMs and VNets keep working. That is why Amit's old subnet still reached the payment partner and his new one did not.
 
 > **Watch out!** "Private subnet" does not mean "cut off". Traffic inside the VNet, across peerings and to private endpoints still flows. Only the automatic way to the internet is gone. You can set up NAT Gateway, Load Balancer outbound rules, or a public IP on the VM itself. Or you can set up a UDR (your own route) to a firewall or NVA (a network appliance).
 
@@ -304,7 +304,7 @@ resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
 
 #### Field notes
 
-**War story.** Mangesh's overlapping `10.0.0.0/16` VNets were empty enough to delete and create again in week 3. In month 6, new addresses would have meant rebuilding AKS clusters and every private endpoint. The address plan is the only networking decision that costs more for every day you delay it.
+**War story.** Amit's overlapping `10.0.0.0/16` VNets were empty enough to delete and create again in week 3. In month 6, new addresses would have meant rebuilding AKS clusters and every private endpoint. The address plan is the only networking decision that costs more for every day you delay it.
 
 > **Interview tip:** *"A VM in a subnet created last week can't reach the internet, but an identical VM in an older subnet can. Why?"* New subnets have been private by default since 31 March 2026; give the new one an explicit egress path such as NAT Gateway.
 
@@ -477,7 +477,7 @@ resource nsgApi 'Microsoft.Network/networkSecurityGroups@2024-05-01' = {
 
 #### Field notes
 
-**War story.** Sanika's scan found port 22 open on four VMs. The NSGs had a rule that allowed 22 from "the office IP". During a week of working from home, someone changed it to `*` (anyone) "for an hour". Nothing changed it back. The fix changed the design: Bastion for all access, a Policy that blocks management ports from `Internet`, and an ASG rule that only the Bastion subnet can match.
+**War story.** Shweta's scan found port 22 open on four VMs. The NSGs had a rule that allowed 22 from "the office IP". During a week of working from home, someone changed it to `*` (anyone) "for an hour". Nothing changed it back. The fix changed the design: Bastion for all access, a Policy that blocks management ports from `Internet`, and an ASG rule that only the Bastion subnet can match.
 
 > **Interview tip:** *"An NSG allows 443 inbound. Do you need an outbound rule for the response?"* No. NSGs are stateful, so return traffic for an allowed flow is permitted automatically.
 
@@ -565,7 +565,7 @@ So **every connection open at the same time from one public IP to the same desti
 | With NAT Gateway and 2 public IPs | 129,024 ÷ 36,000 | about 3.6× more than needed |
 | With connection pooling (say 50 kept-alive connections per instance) | 50 × 6 | **300 ports**, whatever the request rate |
 
-The sizing formula Rasika puts in the standard:
+The sizing formula Ritu puts in the standard:
 
 > public IPs needed = ceiling( peak new connections per second × hold seconds × safety factor ÷ 64,512 )
 
@@ -584,7 +584,7 @@ Take 300 new connections a second across the plan, 120 seconds of hold and a saf
 | Idle timeout | Default 4 minutes, configurable up to 120. Raise it only if long-lived idle connections are being dropped; higher values hold ports longer |
 | Monitoring | Alert on SNAT connection count, dropped packets and the datapath availability metric (names shape only — check the current metrics list) |
 | Identity and security | Nothing to authenticate; control who can change the NAT Gateway and its IPs with RBAC (Network Contributor on the hub resource group only) |
-| Cost traps | Charged **per hour and per GB processed**. If traffic to Azure PaaS could use a private endpoint, you pay the per-GB charge for nothing. **Jeevan Pawaskar** tracks NAT and firewall processing charges as their own line in the FinOps review |
+| Cost traps | Charged **per hour and per GB processed**. If traffic to Azure PaaS could use a private endpoint, you pay the per-GB charge for nothing. **Ashok** tracks NAT and firewall processing charges as their own line in the FinOps review |
 
 **Special cases and exceptions:**
 
@@ -676,7 +676,7 @@ The VM needs no public IP, and no NSG needs to open 22 or 3389 to the internet.
 
 One difference: the log records who went in and when, not what they did there. Unless you use Premium with session recording, Bastion cannot tell an auditor which commands were typed.
 
-It solves Sanika's Friday problem directly: four VMs with SSH open to everyone.
+It solves Shweta's Friday problem directly: four VMs with SSH open to everyone.
 
 **SKUs** (per the current comparison page):
 
@@ -711,7 +711,7 @@ When not to:
 | Patching | Microsoft | You | You |
 | Audit | Entra sign-in plus optional recording | Whatever you build | Defender for Cloud log |
 
-**Worked example: the 02:00 fix.** The nightly report VM's job hangs at 02:00 and the on-call engineer, Mangesh this week, is paged.
+**Worked example: the 02:00 fix.** The nightly report VM's job hangs at 02:00 and the on-call engineer, Amit this week, is paged.
 
 1. He activates his eligible **Virtual Machine Administrator Login** role in PIM for one hour, with MFA and a reason that links the incident.
 2. He runs `az network bastion ssh` with Entra authentication. Bastion in the hub connects over the peering to the VM's private IP on 22.
@@ -1088,7 +1088,7 @@ flowchart LR
   AGW -.->|"WAF and access logs"| LAW
 ```
 
-This fixes Sanika's second finding. The Learn admin portal now has only a private front address. You can reach it from the company network and nowhere else.
+This fixes Shweta's second finding. The Learn admin portal now has only a private front address. You can reach it from the company network and nowhere else.
 
 #### Configure it
 
@@ -1440,7 +1440,7 @@ resource tm 'Microsoft.Network/trafficmanagerprofiles@2022-04-01' = {
 
 #### Field notes
 
-**War story.** For Horizon Learn's slow European pages, Mangesh first chose Traffic Manager with Performance routing in front of two App Services. It reduced delay a little. But in every region failure test, some learners stayed stuck on the dead region for several minutes, and there was still no WAF. Front Door replaced it for HTTP. Traffic Manager stayed for the supplier SFTP file feed, where it is the right tool.
+**War story.** For Horizon Learn's slow European pages, Amit first chose Traffic Manager with Performance routing in front of two App Services. It reduced delay a little. But in every region failure test, some learners stayed stuck on the dead region for several minutes, and there was still no WAF. Front Door replaced it for HTTP. Traffic Manager stayed for the supplier SFTP file feed, where it is the right tool.
 
 > **Interview tip:** *"Why might users still reach a failed region after Traffic Manager has failed over?"* Because it's DNS. Resolvers and clients cache the old answer until the TTL expires, and some hold it longer.
 
@@ -1623,7 +1623,7 @@ resource fw 'Microsoft.Network/azureFirewalls@2024-05-01' = {
 
 > **Interview tip:** *"Azure Firewall or NSG for blocking a spoke from reaching `example.com`?"* Azure Firewall, because NSGs filter only IPs and ports and can't match an FQDN.
 
-> **Mini-challenge:** Sanika wants every call from the Shop app subnet to the SQL private endpoint to pass the hub firewall for logging. Rasika already has a UDR sending `0.0.0.0/0` to the firewall on that subnet, but the firewall logs show no SQL traffic at all. Why not, and what changes?
+> **Mini-challenge:** Shweta wants every call from the Shop app subnet to the SQL private endpoint to pass the hub firewall for logging. Ritu already has a UDR sending `0.0.0.0/0` to the firewall on that subnet, but the firewall logs show no SQL traffic at all. Why not, and what changes?
 >
 > <details><summary>Answer</summary>
 >
@@ -1788,7 +1788,7 @@ resource zoneGroup 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024
 
 #### Field notes
 
-**War story.** Mangesh did the right thing in the wrong order. He turned off public access on the Shop's SQL server first, then created the private endpoint. The checkout's App Service was fine, because its spoke was linked to the zone. The reporting VM in Milton Keynes was not. Its DNS server still returned the public IP. Month-end reports failed until someone added a conditional forwarder (a DNS forwarding rule) to the resolver's inbound endpoint.
+**War story.** Amit did the right thing in the wrong order. He turned off public access on the Shop's SQL server first, then created the private endpoint. The checkout's App Service was fine, because its spoke was linked to the zone. The reporting VM in Milton Keynes was not. Its DNS server still returned the public IP. Month-end reports failed until someone added a conditional forwarder (a DNS forwarding rule) to the resolver's inbound endpoint.
 
 > **Interview tip:** *"You created a private endpoint and disabled public access, and a client now times out. What do you check first?"* DNS: run `nslookup` from that client and confirm the name resolves to the private IP, not the public one.
 
@@ -1961,7 +1961,7 @@ This section shows how to connect Azure to your own sites, such as a warehouse.
 
 Milton Keynes runs the warehouse management system. Every Horizon Shop order ends up there, and stock levels come back. In month 2, the link was a set of public HTTPS calls with an IP allow-list.
 
-By month 4, order numbers were growing, and Sanika asked why order data crossed the internet at all. HorizonCloud needed a private path. There are two services for this, and the right answer was to use both.
+By month 4, order numbers were growing, and Shweta asked why order data crossed the internet at all. HorizonCloud needed a private path. There are two services for this, and the right answer was to use both.
 
 ### VPN Gateway
 
@@ -2264,7 +2264,7 @@ resource erConn 'Microsoft.Network/connections@2024-05-01' = {
 
 > **Interview tip:** *"Is ExpressRoute traffic encrypted?"* Not by default: it's private, not encrypted. Use MACsec on ExpressRoute Direct or IPsec over private peering when encryption in transit is required.
 
-> **Mini-challenge:** During the failover test, Rasika disables the circuit's private peering. Azure-to-warehouse traffic moves to the VPN within seconds, but stock updates from Milton Keynes keep failing for ten minutes, until someone restarts the on-premises edge routers' BGP sessions. What was different about the two directions, and what goes in the runbook?
+> **Mini-challenge:** During the failover test, Ritu disables the circuit's private peering. Azure-to-warehouse traffic moves to the VPN within seconds, but stock updates from Milton Keynes keep failing for ten minutes, until someone restarts the on-premises edge routers' BGP sessions. What was different about the two directions, and what goes in the runbook?
 >
 > <details><summary>Answer</summary>
 >
@@ -2374,7 +2374,7 @@ flowchart TD
 
 ### Production checklist
 
-This is the one-page version that Rasika adds to every design review.
+This is the one-page version that Ritu adds to every design review.
 
 | Service | Must be true in production |
 |---|---|
@@ -2400,7 +2400,7 @@ A **Private Link service**. Put the API behind a Standard **internal Load Balanc
 
 </details>
 
-> **Try this yourself:** In a sandbox subscription, create a VNet with a private subnet and a VM without a public IP. Confirm `curl https://example.com` fails. Add a NAT Gateway to the subnet and try again. Then run `az network nat gateway show` and look at the public IPs it uses. You've just reproduced Mangesh's Monday and its fix.
+> **Try this yourself:** In a sandbox subscription, create a VNet with a private subnet and a VM without a public IP. Confirm `curl https://example.com` fails. Add a NAT Gateway to the subnet and try again. Then run `az network nat gateway show` and look at the public IPs it uses. You've just reproduced Amit's Monday and its fix.
 
 ## Check your understanding
 

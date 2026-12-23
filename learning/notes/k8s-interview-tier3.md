@@ -43,9 +43,9 @@ The questions are in five parts:
 
 ## How principal-level platform answers differ
 
-A senior engineer can fix the pod. A principal fixes **the whole type of failure**, and can explain it at three levels: the kernel, the on-call engineer and the CTO. Sarita Paranjape, CloudCart's platform lead, says this when she interviews:
+A senior engineer can fix the pod. A principal fixes **the whole type of failure**, and can explain it at three levels: the kernel, the on-call engineer and the CTO. Ritu, CloudCart's platform lead, says this when she interviews:
 
-> **Sarita:** "Anyone can say 'add a preStop hook'. I want to know if you can tell me *why* it works and what number goes in it. What breaks if you get the number wrong? And how would you stop the next team from forgetting it?"
+> **Ritu:** "Anyone can say 'add a preStop hook'. I want to know if you can tell me *why* it works and what number goes in it. What breaks if you get the number wrong? And how would you stop the next team from forgetting it?"
 
 | Lens | Senior answer | Principal answer |
 |---|---|---|
@@ -219,7 +219,7 @@ A silent exit 1 is usually configuration: a missing env var or a Key Vault mount
 
 ---
 
-### Q40. Bhaskar's `basket-api` is `OOMKilled` every night at about midnight, but its dashboards show memory comfortably below the limit five minutes before. Explain what's happening, end to end.
+### Q40. Amit's `basket-api` is `OOMKilled` every night at about midnight, but its dashboards show memory comfortably below the limit five minutes before. Explain what's happening, end to end.
 
 > **The idea:** A graph shows samples, but the kernel watches all the time. A short memory jump can happen between two samples.
 
@@ -236,7 +236,7 @@ The fix:
 
 **Full answer:**
 
-Bhaskar Joglekar did nothing wrong. His service used the defaults that the template gave every container in month 2: a 128 MiB request and a 512 MiB limit, whatever the service did. `basket-api` used about 420 MiB on a normal day, and nothing alerted on it.
+Amit did nothing wrong. His service used the defaults that the template gave every container in month 2: a 128 MiB request and a 512 MiB limit, whatever the service did. `basket-api` used about 420 MiB on a normal day, and nothing alerted on it.
 
 The defaults allowed it. (The full story is in [Chapter 3](#k8s-pod-lifecycle).)
 
@@ -314,7 +314,7 @@ env:
 
 Then the design fix. The promotions cache got a size limit and a rule for removing old entries. The reload now builds the new cache step by step and swaps it in, instead of holding two full copies at once.
 
-Bhaskar also added a metric for the number of cache entries. So growth like the loyalty campaign's is visible weeks before it hurts.
+Amit also added a metric for the number of cache entries. So growth like the loyalty campaign's is visible weeks before it hurts.
 
 And the detection fix. Add an alert on **OOM kill events** (from Container insights' `KubeEvents` or the kubelet's restart reasons). Add an alert on **working set above 85 per cent of the limit for 2 minutes**. Do not alert on average memory.
 
@@ -429,7 +429,7 @@ az vmss get-instance-view -g MC_rg-cloudcart-prod-uks_aks-cloudcart-prod-uks_uks
   -n aks-apps-31415926-vmss --instance-id 7 --query "statuses"
 ```
 
-Here is what CloudCart's node told Indira Bhagat, the on-call SRE:
+Here is what CloudCart's node told Kiran, the on-call SRE:
 
 | Condition | Value | What it meant |
 |---|---|---|
@@ -942,7 +942,7 @@ These things decide whether "customers notice nothing":
 - **Spread across zones and nodes.** Topology spread constraints mean that draining one node never takes most of a service's replicas.
 - **Room for surge.** Surge nodes need vCPU quota and, on flat Azure CNI, subnet IPs. CloudCart's month 3 full subnet made the node image upgrade's surge fail. On CNI Overlay only node IPs are needed.
 - **Deprecated APIs.** AKS checks for recent use of APIs that the new version removes, and can stop the upgrade. You can override this when you are sure (check the current docs). Fix the manifests; do not override.
-- **Stop rules agreed in advance.** For CloudCart: 5xx above 0.5 per cent for 5 minutes, or checkout p99 up by 30 per cent, pauses the run. Indira decides.
+- **Stop rules agreed in advance.** For CloudCart: 5xx above 0.5 per cent for 5 minutes, or checkout p99 up by 30 per cent, pauses the run. Kiran decides.
 
 **What great candidates add:**
 - They keep **Kubernetes version** upgrades (planned, a few times a year) apart from **node image** upgrades (weekly security patches), and fully automate the second.
@@ -1270,7 +1270,7 @@ If something really cannot be expressed, it becomes app code, or a small proxy t
 
 ## Part C · Multi-cluster and disaster recovery
 
-### Q48. Mahesh asks for "multi-region AKS". Active-active or active-passive, and how do you decide?
+### Q48. Vikram asks for "multi-region AKS". Active-active or active-passive, and how do you decide?
 
 > **The idea:** The choice comes from how long the business can be down and how much data it can lose. Data is harder than clusters.
 
@@ -1285,7 +1285,7 @@ Put Azure Front Door in front, keep both clusters built from the same repository
 
 **Full answer:**
 
-The cluster is not the unit of disaster recovery (DR). The **capability** is. This is CloudCart's table, agreed with Mahesh:
+The cluster is not the unit of disaster recovery (DR). The **capability** is. This is CloudCart's table, agreed with Vikram:
 
 | Capability | RTO target | RPO target | Data store | Shape |
 |---|---|---|---|---|
@@ -1334,7 +1334,7 @@ EU data residency rules for EU customers may mean you need an EU region for some
 
 **Interviewer follow-up:** *Who presses the failover button for checkout, and when?*
 
-**Answer:** Indira, as incident commander, and Mahesh is told. The rules are agreed in advance:
+**Answer:** Kiran, as incident commander, and Vikram is told. The rules are agreed in advance:
 
 - the main region's checkout error rate is above a limit for a set time;
 - Azure Service Health confirms a problem in the region;
@@ -1637,7 +1637,7 @@ flowchart LR
 
 *With Overlay, more pods no longer use VNet space. Pod and Service ranges must not overlap with anything the cluster sends traffic to, including peered and company data centre ranges.*
 
-The three-year plan that Govind and you wrote:
+The three-year plan that Manoj and you wrote:
 
 - **Nodes:** a /22 node subnet gives about 1,000 node IPs, enough for NAP growth and 33 per cent surge.
 - **Pods:** the `10.244.0.0/16` Overlay pod range gives room for 256 nodes with a /24 each, far above the 44-node peak. Other clusters can reuse this range, because it is not routed outside the cluster. So growth past that means another cluster, not a bigger range.
@@ -1817,7 +1817,7 @@ That is the limit. When a tenant needs more separation, give it a node pool with
 
 ---
 
-### Q55. Mahesh asks: "Should CloudCart standardise on AKS or Azure Container Apps for the whole organisation?" Give the principal answer.
+### Q55. Vikram asks: "Should CloudCart standardise on AKS or Azure Container Apps for the whole organisation?" Give the principal answer.
 
 > **The idea:** The question offers two choices, but you can agree the shared base and rules instead. Then each workload gets the platform it needs.
 
@@ -1869,7 +1869,7 @@ flowchart TB
 - "ACA everywhere, Kubernetes is too hard" without checking for hard requirements.
 - No rules, only "it depends".
 
-**Interviewer follow-up:** *Sarita worries ACA teams will escape the security controls. How do you answer her?*
+**Interviewer follow-up:** *Ritu worries ACA teams will escape the security controls. How do you answer her?*
 
 **Answer:** Make the ACA landing zone (the prepared setup) have equal controls by default:
 
@@ -1879,7 +1879,7 @@ flowchart TB
 - managed identities only;
 - Azure Policy that blocks public ingress without restrictions.
 
-Then Shekhar runs the same security test checklist on both platforms twice a year. The results are equal, even if the methods differ.
+Then Sanjay runs the same security test checklist on both platforms twice a year. The results are equal, even if the methods differ.
 
 **Interviewer follow-up:** *Two years from now, 70 per cent of workloads are on ACA. Was the AKS investment wasted?*
 
@@ -1984,7 +1984,7 @@ Points that score:
 
 **Answer:**
 
-- the ACA landing zone against Shekhar's checklist;
+- the ACA landing zone against Sanjay's checklist;
 - a measured cluster rebuild from Git (Q50);
 - the cost model for the five largest workloads;
 - EU data location rules for each capability, with the legal team.

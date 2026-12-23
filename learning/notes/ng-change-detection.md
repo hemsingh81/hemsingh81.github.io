@@ -56,31 +56,31 @@ A countdown timer makes a shop page work far too hard. A carousel also freezes a
 
 ### Black Friday year 3, nine days out
 
-Monday, 11:28. Yash's laptop is on the big screen in the third-floor meeting room. Forty-eight countdowns tick down together. Someone from marketing even claps. On the screen, everything looks calm. But underneath, the browser checks the whole shop page more than seventy times a second.
+Monday, 11:28. Rohan's laptop is on the big screen in the third-floor meeting room. Forty-eight countdowns tick down together. Someone from marketing even claps. On the screen, everything looks calm. But underneath, the browser checks the whole shop page more than seventy times a second.
 
 The big new page this year is the **Doorbuster Wall** (a wall of special deals): 48 deal tiles on one screen. Each tile has a photo, a price, a countdown ("Ends in 2h 14m 09s") and a live stock counter ("Only 7 left").
 
 Above the tiles is the home page hero (the large top banner). It is a CarouselKit slider that marketing bought in year 2. Around them are the header, big menu, mini-cart, rows of suggestions and footer.
 
-**Monday 11:30.** Yash Saxena shows the wall. He built it in two days and it looks great. Riya Malhotra, who leads the Storefront team, asks her usual question: "How does each tile know when to update?"
+**Monday 11:30.** Rohan shows the wall. He built it in two days and it looks great. Pooja, who leads the Storefront team, asks her usual question: "How does each tile know when to update?"
 
-Yash says, "Each tile has its own `setInterval`. One for the countdown, every second. One asks the stock API for news, every two seconds. And I clear both in `ngOnDestroy`, like you taught me."
+Rohan says, "Each tile has its own `setInterval`. One for the countdown, every second. One asks the stock API for news, every two seconds. And I clear both in `ngOnDestroy`, like you taught me."
 
 The code is neat. By Friday it will be a small disaster.
 
 **Tuesday 10:40.** The wall is released to a 5% canary (a small group of users first).
 
-**Tuesday 11:15.** Chetan Mehta leads SRE (keeping the site running). He posts a screenshot from the real-user monitoring screen. On mobile, **INP** for `/deals` at the 75th percentile has gone up from **170 ms to 610 ms**.
+**Tuesday 11:15.** Suresh leads SRE (keeping the site running). He posts a screenshot from the real-user monitoring screen. On mobile, **INP** for `/deals` at the 75th percentile has gone up from **170 ms to 610 ms**.
 
 INP (Interaction to Next Paint) measures how long a page takes to visibly react to a tap. Over 500 ms counts as "poor". Long tasks per minute are up about **9×**.
 
-**Tuesday 11:20.** Vivek Chauhan owns the APIs. He says, "The stock API is getting **24 requests a second for each open tab**. Marketing expects 40,000 people on that page at midnight. That is nearly a million requests a second."
+**Tuesday 11:20.** Vivek owns the APIs. He says, "The stock API is getting **24 requests a second for each open tab**. Marketing expects 40,000 people on that page at midnight. That is nearly a million requests a second."
 
-**Tuesday 13:50.** A support agent forwards a message from Asha. She shops on QuickCart with a cheap Android phone and weak mobile data:
+**Tuesday 13:50.** A support agent forwards a message from Radha. She shops on QuickCart with a cheap Android phone and weak mobile data:
 
 > "I pressed Add to cart on the TV and nothing happened, so I pressed again. Now I have two TVs in my cart and the timer jumped from 41 seconds to 38."
 
-**Tuesday 14:05.** You open the page in Chrome's Performance panel. You slow the CPU 4× to act like Asha's phone. The main thread is full of tasks, and every one ends in `ApplicationRef.tick()`.
+**Tuesday 14:05.** You open the page in Chrome's Performance panel. You slow the CPU 4× to act like Radha's phone. The main thread is full of tasks, and every one ends in `ApplicationRef.tick()`.
 
 Angular DevTools shows the rest:
 - **71 change detection passes in one second.**
@@ -88,11 +88,11 @@ Angular DevTools shows the rest:
 - In almost every pass, only **one countdown label** had changed.
 - Each pass costs about **11 ms** on the slowed CPU. That is about **780 ms of every second** spent asking "did anything change?"
 
-Asha's taps waited in a queue behind all that work.
+Radha's taps waited in a queue behind all that work.
 
-**Wednesday 09:30.** At the go/no-go meeting, Naina Oberoi, the CTO (technology head), asks her two questions: "What does the fix cost? And what happens at 3 a.m. on Black Friday if the fix is wrong?"
+**Wednesday 09:30.** At the go/no-go meeting, Meera, the CTO (technology head), asks her two questions: "What does the fix cost? And what happens at 3 a.m. on Black Friday if the fix is wrong?"
 
-Riya's plan has four steps:
+Pooja's plan has four steps:
 1. Replace 48 timers with **one shared clock signal**.
 2. Replace repeated asking (polling) with **one server-sent events stream** for stock.
 3. **Do the Angular 22 upgrade now.** `ng update` marks every old component `Eager`. So nothing changes until the team chooses to change it.
@@ -102,21 +102,21 @@ Riya's plan has four steps:
 
 A slide published from the CMS (content system) an hour ago does not appear at all.
 
-Yash says, "But `ng update` added `Eager` everywhere!"
+Rohan says, "But `ng update` added `Eager` everywhere!"
 
-"Everywhere in **our** code," says Riya. "CarouselKit lives in `node_modules` (downloaded libraries)."
+"Everywhere in **our** code," says Pooja. "CarouselKit lives in `node_modules` (downloaded libraries)."
 
-Yash adds a `markForCheck()` call to the parent component. Nothing happens.
+Rohan adds a `markForCheck()` call to the parent component. Nothing happens.
 
-**Friday 15:00.** Riya's zoneless branch is ready. Most of the shop just works. Two things do not:
+**Friday 15:00.** Pooja's zoneless branch is ready. Most of the shop just works. Two things do not:
 - **"Back to results"** sends shoppers to the top of a category with 2,000 items.
 - The **fixed table header** in QuickCart Admin has columns with zero width.
 
 Both waited for `NgZone.onStable` before touching the DOM. Without Zone.js, `onStable` never fires.
 
-**Friday 17:45.** "Nine days left," says Naina. "Can we release this?"
+**Friday 17:45.** "Nine days left," says Meera. "Can we release this?"
 
-"Yes," says Riya. "But only if we stop guessing and understand exactly what Angular is doing."
+"Yes," says Pooja. "But only if we stop guessing and understand exactly what Angular is doing."
 
 That is this chapter.
 
@@ -125,9 +125,9 @@ Here is the week at a glance:
 ```mermaid
 timeline
   title Black Friday year 3, nine days out
-  Monday : Yash demos the Doorbuster Wall, 48 tiles with their own timers
-  Tuesday : a 5 percent canary : INP p75 on /deals jumps from 170 ms to 610 ms : 24 stock requests a second per open tab : Asha ends up with two TVs
-  Wednesday : go or no-go meeting, Riya's four-step plan
+  Monday : Rohan demos the Doorbuster Wall, 48 tiles with their own timers
+  Tuesday : a 5 percent canary : INP p75 on /deals jumps from 170 ms to 610 ms : 24 stock requests a second per open tab : Radha ends up with two TVs
+  Wednesday : go or no-go meeting, Pooja's four-step plan
   Thursday : v22 reaches staging, the CarouselKit hero freezes on slide 1
   Friday : zoneless branch up, Back to results and the sticky header break
 ```
@@ -164,7 +164,7 @@ function dealTileUpdate(ctx: DealTile, previous: unknown[]): void {
 }
 ```
 
-**A worked example: one tick of one old tile.** Here is Yash's `DealTile` (the "before" version in the production code) in two passes, one second apart:
+**A worked example: one tick of one old tile.** Here is Rohan's `DealTile` (the "before" version in the production code) in two passes, one second apart:
 
 | Binding | Previous value | New value | Work done |
 |---|---|---|---|
@@ -247,7 +247,7 @@ sequenceDiagram
   A-->>N: pass done, emit onStable
 ```
 
-Now count Yash's door bells:
+Now count Rohan's door bells:
 - 48 countdown timers, each ringing every second: **48 passes a second**.
 - 48 stock requests every two seconds: **24 more** when the answers arrive.
 
@@ -268,7 +268,7 @@ Each component tells the worker how to treat its own area:
 
 Notice "whole subtree" (all the views below). If an OnPush parent is skipped, the pass never reaches its children. So even an Eager child inside it is not checked.
 
-> **Mini-challenge:** Before the v22 upgrade, Riya tries a quick fix. She makes `DoorbusterWall` OnPush. She leaves Yash's 48 tiles as they were, with their own timers setting plain fields. Zone.js is still on. What does the wall look like after ten seconds?
+> **Mini-challenge:** Before the v22 upgrade, Pooja tries a quick fix. She makes `DoorbusterWall` OnPush. She leaves Rohan's 48 tiles as they were, with their own timers setting plain fields. Zone.js is still on. What does the wall look like after ten seconds?
 
 <details><summary>Answer</summary>
 
@@ -349,7 +349,7 @@ this.autoplayTimer = setInterval(() => {
 }, 5000);
 ```
 
-On top of that, QuickCart's CMS service added new slides into the array it had already passed in. Under OnPush, neither change marks the carousel's view. Zone.js still rang the bell every five seconds, and every pass skipped the clean carousel. Yash's `markForCheck()` marked the parent and the views above it, but never the child.
+On top of that, QuickCart's CMS service added new slides into the array it had already passed in. Under OnPush, neither change marks the carousel's view. Zone.js still rang the bell every five seconds, and every pass skipped the clean carousel. Rohan's `markForCheck()` marked the parent and the views above it, but never the child.
 
 > **Watch out!** Whether a library breaks depends on how, and with which Angular version, it was compiled. Its release notes for v22 give the true answer. After every major upgrade, quickly test any outside component that updates itself: carousels, tickers, charts and date pickers.
 
@@ -450,11 +450,11 @@ Some things **no longer** start a pass on their own:
 
 - The shared clock ticks once: one pass.
 - An SSE (server stream) batch updates 48 stock levels in one `update()` call: one set of messages, one pass.
-- Asha taps **Add to cart**: the template listener asks for one pass.
+- Radha taps **Add to cart**: the template listener asks for one pass.
 
 That is three passes in the second. Each one touches only marked views. Before, there were 72 full checks.
 
-> **Mini-challenge:** On Riya's zoneless branch, one forgotten copy of the old `DealTile` is left on a promo page (Eager, plain fields set from `setInterval`). Does its countdown update?
+> **Mini-challenge:** On Pooja's zoneless branch, one forgotten copy of the old `DealTile` is left on a promo page (Eager, plain fields set from `setInterval`). Does its countdown update?
 
 <details><summary>Answer</summary>
 
@@ -502,7 +502,7 @@ Render hooks accept **phases** (stages). They stop reads and writes from mixing 
 
 Render hooks **never run on the server**. So in an SSR app, they are the safe place for `window`, `localStorage` and DOM measurement ([Chapter 12](#ng-ssr)).
 
-**A worked example: "Back to results", fixed.** Ishita opens **TVs** (2,000 items). She scrolls to the 55-inch model at position 1,412, opens it, then presses Back:
+**A worked example: "Back to results", fixed.** Geeta opens **TVs** (2,000 items). She scrolls to the 55-inch model at position 1,412, opens it, then presses Back:
 
 | Step | With `onStable`, zoneless | With `afterRenderEffect` |
 |---|---|---|
@@ -565,7 +565,7 @@ In development mode, Angular follows every pass with a second, checking pass. It
 
 Why? Data should flow down once in each pass. A value that changes *after* its binding was checked leaves old data on screen. Production builds skip the checking pass, so there the bug does not throw. It just quietly shows the wrong thing.
 
-Yash hit NG0100 during Black Friday week, and at first it seemed random:
+Rohan hit NG0100 during Black Friday week, and at first it seemed random:
 
 ```ts
 // deal-banner.ts: the getter that throws NG0100 "sometimes" (do not copy)
@@ -611,7 +611,7 @@ The usual cause is different, though. A child pushes state into its parent from 
 
 **The wrong fixes** are still common in old forum posts: `setTimeout(() => …)` or `detectChanges()` inside `ngAfterViewInit`. Both start an extra pass to hide the error, and both make the screen flicker.
 
-> **Mini-challenge:** Yash "fixes" the "Showing 0 products" NG0100. He puts the child's assignment in `setTimeout(() => (this.header.count = n))`. The error goes away. What did that cost under Zone.js, and what happens on Riya's zoneless branch?
+> **Mini-challenge:** Rohan "fixes" the "Showing 0 products" NG0100. He puts the child's assignment in `setTimeout(() => (this.header.count = n))`. The error goes away. What did that cost under Zone.js, and what happens on Pooja's zoneless branch?
 
 <details><summary>Answer</summary>
 
@@ -636,7 +636,7 @@ So the header can stay at "Showing 0" until some unrelated pass happens. The rea
 
 > **Boundary check:** every manual control is something you must remember to manage yourself. `detach()` freezes a view even against signals. `detectChanges()` runs at once, in the middle of whatever you are doing. If a control fixes a bug, ask which message was missing, and fix that instead.
 
-Direction is what confuses people. This is which way the first two controls travel from the carousel's parent. This drawing finally made it clear for Yash:
+Direction is what confuses people. This is which way the first two controls travel from the carousel's parent. This drawing finally made it clear for Rohan:
 
 ```mermaid
 flowchart TB
@@ -650,7 +650,7 @@ flowchart TB
   end
 ```
 
-Gopal keeps a live "orders per minute" counter open in QuickCart Admin all day. Its feed updates about 50 times a second, and nobody can read 50 numbers a second. The old answer was `detach()` plus a `setInterval` calling `detectChanges()` four times a second.
+Pankaj keeps a live "orders per minute" counter open in QuickCart Admin all day. Its feed updates about 50 times a second, and nobody can read 50 numbers a second. The old answer was `detach()` plus a `setInterval` calling `detectChanges()` four times a second.
 
 The modern answer says what you want, not how to do it:
 
@@ -704,11 +704,11 @@ INP is the Core Web Vital (a main Google speed score) for response time. "Good" 
 
 | INP part | Meaning | How needless passes hurt |
 |---|---|---|
-| **Input delay** | The tap waits for work that is already running | Asha's tap waited behind 71 passes a second |
+| **Input delay** | The tap waits for work that is already running | Radha's tap waited behind 71 passes a second |
 | **Processing time** | Your code runs, plus the pass it causes | A pass over 6,100 bindings instead of 30 |
 | **Presentation delay** | Style, layout and paint | Large DOM updates from passes that rewrote too much |
 
-**A worked example: Asha's tap, step by step.** Example numbers for one tap on **Add to cart** at the 75th percentile:
+**A worked example: Radha's tap, step by step.** Example numbers for one tap on **Add to cart** at the 75th percentile:
 
 | INP part | Before | After |
 |---|---|---|
@@ -1125,7 +1125,7 @@ export class HeroCarousel {
   constructor() {
     afterNextRender(() => {
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        return; // Shreya's rule: no auto-moving content for people who asked for reduced motion
+        return; // Simran's rule: no auto-moving content for people who asked for reduced motion
       }
       const id = setInterval(() => this.advance(), this.intervalMs());
       this.destroyRef.onDestroy(() => clearInterval(id));
@@ -1143,7 +1143,7 @@ export class HeroCarousel {
 
 Every change now reaches CarouselKit as a **new input value**, which is one of the OnPush triggers. The parent loads slides with a resource, which gives a new array on every load: `<qc-hero-carousel [slides]="heroSlides.value() ?? []" />`.
 
-**Fix 3: replace it.** After Black Friday, Riya's team replaced CarouselKit with about 80 lines of their own. They used a CSS `scroll-snap` track, previous and next buttons, and the same signal-driven autoplay. That is one less library to check at every upgrade.
+**Fix 3: replace it.** After Black Friday, Pooja's team replaced CarouselKit with about 80 lines of their own. They used a CSS `scroll-snap` track, previous and next buttons, and the same signal-driven autoplay. That is one less library to check at every upgrade.
 
 > **Watch out!** Some teams edit the compiled library in `node_modules` to add `Eager`. Treat that as a two-week temporary fix, with an owner and a ticket. It disappears without warning at the next version update.
 
@@ -1359,16 +1359,16 @@ describe('DealCountdown', () => {
 - [ ] **Outside components that update themselves** are quickly tested after every major Angular version.
 - [ ] **No live regions on ticking counters.** Screen readers would speak every second ([Chapter 13](#ng-a11y-i18n)).
 - [ ] **Speed pull requests include proof**: an Angular DevTools recording and a Performance panel recording with a slowed CPU.
-- [ ] **INP is watched with real users.** Chetan's dashboard sends an alert when INP p75 on a top-20 route goes over 200 ms ([Chapter 16](#ng-azure-deploy)).
+- [ ] **INP is watched with real users.** Suresh's dashboard sends an alert when INP p75 on a top-20 route goes over 200 ms ([Chapter 16](#ng-azure-deploy)).
 - [ ] **Zoneless is released as a canary**, with the same release controls as any risky change ([Services: deployments](#services-deployments)).
 
 ## War stories
 
 This incident shows how one outside script can keep Angular busy all day.
 
-> **Production war story: the analytics script that never slept.** For weeks, QuickCart Admin felt slow all day on Gopal's warehouse PC. Angular DevTools showed about ten passes a second on a page where nothing was happening. The cause was a session analytics script. It was loaded inside the Angular zone and checked the DOM every 100 ms, so Zone.js rang the bell every time. The quick fix was to load the script inside `runOutsideAngular()`. The lasting fix was zoneless, where nobody can ring the bell by accident. This kind of zone pollution is well known with maps, chart libraries, chat windows and analytics SDKs.
+> **Production war story: the analytics script that never slept.** For weeks, QuickCart Admin felt slow all day on Pankaj's warehouse PC. Angular DevTools showed about ten passes a second on a page where nothing was happening. The cause was a session analytics script. It was loaded inside the Angular zone and checked the DOM every 100 ms, so Zone.js rang the bell every time. The quick fix was to load the script inside `runOutsideAngular()`. The lasting fix was zoneless, where nobody can ring the bell by accident. This kind of zone pollution is well known with maps, chart libraries, chat windows and analytics SDKs.
 
-> **Production war story: the `markForCheck()` that did nothing.** Yash's first CarouselKit fix called `markForCheck()` in the parent of the top banner every five seconds. It compiled and ran, and it did nothing. `markForCheck()` marks *parents*, never children. Next he tried `detectChanges()` on the parent. That runs downward, but it still skips a clean OnPush child. Only a whiteboard drawing of the view tree made "upward, not downward" clear to him. The wrapper in this chapter is his.
+> **Production war story: the `markForCheck()` that did nothing.** Rohan's first CarouselKit fix called `markForCheck()` in the parent of the top banner every five seconds. It compiled and ran, and it did nothing. `markForCheck()` marks *parents*, never children. Next he tried `detectChanges()` on the parent. That runs downward, but it still skips a clean OnPush child. Only a whiteboard drawing of the view tree made "upward, not downward" clear to him. The wrapper in this chapter is his.
 
 > **Production war story: the removed price panel.** Earlier that year, an engineer made the Admin pricing screen faster. They called `detach()` on a side panel and refreshed it by hand when the selected product changed. Months later, someone else added a signal-driven "bulk discount applied" banner to the same panel. Signals do not refresh a detached view. For 40 minutes on a sale day, sellers saw old prices (before discount) in the panel. The table next to it showed the new, discounted ones. The fix was to delete the `detach()`. With OnPush and signals, the panel was already cheap. `detach()` is a promise to manage a view by hand **forever**, also for people who never knew about the promise.
 
@@ -1424,7 +1424,7 @@ No, because the input reference did not change. Pass a new array, such as `this.
 
 </details>
 
-3. Why did Yash's `markForCheck()` in the carousel's parent not fix the frozen CarouselKit?
+3. Why did Rohan's `markForCheck()` in the carousel's parent not fix the frozen CarouselKit?
 
 <details><summary>Answer</summary>
 

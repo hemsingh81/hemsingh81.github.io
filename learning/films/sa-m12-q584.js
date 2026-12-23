@@ -63,7 +63,7 @@
           { by: "tanay", say: "No. It's only a second place. Like a second door.", gap: 0.6, do: (s) => { s.cam(430, 240, 1.45); s.hide("lying"); s.show("hold"); } },
           { by: "madhavi", say: "So who goes through which door first?", gap: 0.8, do: (s) => { s.cam(); s.show("which"); } },
         ] },
-      { name: "You decide", draw: (d) => d.stopwatch(9, 40, "9:40, and Madhavi waits for your answer"),
+      { name: "You decide", draw: (d) => d.stopwatch(9, 40, "9:40, and Kavita waits for your answer"),
         lines: [
           { say: "Now you. The lookup must stay fast, and the deadlocks must go. What do you do?", gap: 0.2, ask: [
             { l: "A", t: "Put everything the lookup needs into the index" },
@@ -109,7 +109,7 @@
         lines: [
           { by: "tanay", say: "A new index is also a new order of locks.", gap: 0.5, do: (s) => s.show("l1") },
           { by: "tanay", say: "So give the lookup one door. And test reading and writing together.", gap: 0.6, do: (s) => s.show("l2") },
-          { by: "madhavi", say: "Well done, Tanay. After you.", gap: 0.6, do: (s) => { s.show("l3"); } },
+          { by: "madhavi", say: "Well done, Rohan. After you.", gap: 0.6, do: (s) => { s.show("l3"); } },
           { by: "tanay", say: "No, after you. I still have the handle!", gap: 0.8, do: (s) => { s.cam(); s.show("lift"); s.move("lift", 0, -30, 1.2); } },
           { say: "That's the story in three minutes. The full answer is on the page.", gap: 0.4, do: (s) => s.move("lift", 0, 0, 1) },
         ] },

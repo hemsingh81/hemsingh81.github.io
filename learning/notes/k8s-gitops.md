@@ -69,17 +69,17 @@ A fixed problem comes back, and someone applies files from a laptop. Then nobody
 
 It is month 9, three weeks after the flash sale (short, sudden sale) from [Chapter 9](#k8s-autoscaling). The autoscaling fixes worked. But during the sale, people did what people do in an emergency: they fixed things by hand.
 
-At 19:20 that Friday, **Indira Bhagat**, the on-call lead, changed the payment provider timeout in `checkout-api`'s ConfigMap (a settings object) from 3 to 8 seconds, with `kubectl edit`. It stopped a wave of false payment failures. Everyone agreed it was the right choice. Nobody wrote it down in Git, because the weekend was so busy.
+At 19:20 that Friday, **Kiran**, the on-call lead, changed the payment provider timeout in `checkout-api`'s ConfigMap (a settings object) from 3 to 8 seconds, with `kubectl edit`. It stopped a wave of false payment failures. Everyone agreed it was the right choice. Nobody wrote it down in Git, because the weekend was so busy.
 
 On Tuesday at 10:40, the checkout squad merges a change about something else. Their GitHub Actions workflow runs as always: build the image, push it to `crcloudcart`, then `kubectl apply -f deploy/checkout/`, using a kubeconfig stored as a repository secret.
 
 The folder in Git still says **3 seconds**. The apply puts it back, with no warning.
 
-At 12:15, lunchtime traffic arrives. Payment failures rise to 4%. It takes Indira an hour to see that her own fix was undone, because no log says "ConfigMap reverted". The pipeline log only says `configmap/checkout-api configured`, as it does every day.
+At 12:15, lunchtime traffic arrives. Payment failures rise to 4%. It takes Kiran an hour to see that her own fix was undone, because no log says "ConfigMap reverted". The pipeline log only says `configmap/checkout-api configured`, as it does every day.
 
 At 13:10 she finally runs `kubectl get configmap checkout-api -n checkout -o yaml` and stares at one line: `PAYMENT_TIMEOUT_SECONDS: "3"`. "I changed this on Friday," she says to nobody in particular. "Didn't I?" She had. The cluster just had no record of who changed what, or why.
 
-> **Mini-challenge:** imagine that on that Friday, Flux was already syncing `checkout-api` from Git every five minutes. What would have happened to Indira's 19:20 `kubectl edit`, and what should she have done instead?
+> **Mini-challenge:** imagine that on that Friday, Flux was already syncing `checkout-api` from Git every five minutes. What would have happened to Kiran's 19:20 `kubectl edit`, and what should she have done instead?
 >
 > <details><summary>Answer</summary>
 >
@@ -91,19 +91,19 @@ At 13:10 she finally runs `kubectl get configmap checkout-api -n checkout -o yam
 
 ### Thursday 21:30: the laptop apply
 
-On Thursday evening, **Bhaskar Joglekar**, a backend developer on the basket service, is looking for a bug that appears only in production. Since the month 7 pen test (a planned attack to find weak points, [Chapter 8](#k8s-security)), developers no longer have cluster-admin (full control).
+On Thursday evening, **Amit**, a backend developer on the basket service, is looking for a bug that appears only in production. Since the month 7 pen test (a planned attack to find weak points, [Chapter 8](#k8s-security)), developers no longer have cluster-admin (full control).
 
-But the basket squad kept **namespace edit** rights (rights to change objects in their own section) "temporarily, for the sale". Bhaskar applies a manifest from his feature branch to try a debug setting.
+But the basket squad kept **namespace edit** rights (rights to change objects in their own section) "temporarily, for the sale". Amit applies a manifest from his feature branch to try a debug setting.
 
 His branch was created in month 7. Its Deployment still has the old resource requests, 1 vCPU and 2 GiB, from before the VPA resizing in Chapter 9. It also has `replicas: 4`, which fights the HPA (the autoscaler) every time he applies.
 
 By morning, NAP has added five nodes to fit the oversized basket pods. Nobody notices for two days.
 
-Bhaskar did exactly what the access rules allowed. The system let a laptop act as a release tool.
+Amit did exactly what the access rules allowed. The system let a laptop act as a release tool.
 
 ### The following Monday: "what is actually running?"
 
-**Sarita Paranjape**, the platform lead, asks a simple question at the weekly review: **"For each service in production, does the cluster match Git?"**
+**Ritu**, the platform lead, asks a simple question at the weekly review: **"For each service in production, does the cluster match Git?"**
 
 Nobody can answer. So she writes a script that runs `kubectl diff` for every folder in every repository. The result:
 
@@ -122,7 +122,7 @@ pie showData
   "Unknown origin" : 4
 ```
 
-Then **Shekhar Phadke**, the security engineer, adds a finding that turns a clean-up into a project. The month 7 pen test report still has one open item. **The CI of every service repository holds a kubeconfig with cluster-admin**, stored as a GitHub secret.
+Then **Sanjay**, the security engineer, adds a finding that turns a clean-up into a project. The month 7 pen test report still has one open item. **The CI of every service repository holds a kubeconfig with cluster-admin**, stored as a GitHub secret.
 
 Anyone who can push a workflow change to any branch of any of those 30 repositories can print it out. GitHub hides secrets in logs, but `base64` (a simple encoding) gets around that. One leaked token gives away the whole cluster.
 
@@ -141,7 +141,7 @@ timeline
 
 ### The decision
 
-**Mahesh Ranganathan** is the CTO. At Wednesday's architecture review, he says it in one sentence. "If it isn't in Git, it doesn't exist, and nothing outside the cluster can write to it."
+**Vikram** is the CTO. At Wednesday's architecture review, he says it in one sentence. "If it isn't in Git, it doesn't exist, and nothing outside the cluster can write to it."
 
 You present the plan:
 
@@ -152,7 +152,7 @@ You present the plan:
 5. **No secrets in Git**, only references to Key Vault (Azure's store for secrets).
 6. **Break-glass, not edit rights.** People get read-only access. Emergency write access is limited in time and logged. Anything changed in an emergency must be committed within the hour, or Flux undoes it.
 
-Indira asks the question that everyone has in mind: "So next sale, when I need to change a timeout at 19:20, I open a pull request?" Yes. And the platform team makes that take under three minutes, from start to finish. The end of the chapter shows how.
+Kiran asks the question that everyone has in mind: "So next sale, when I need to change a timeout at 19:20, I open a pull request?" Yes. And the platform team makes that take under three minutes, from start to finish. The end of the chapter shows how.
 
 ## Under the hood
 
@@ -191,13 +191,13 @@ flowchart LR
 
 The example is not exact: a butler who finds a moved vase only puts it back. Flux also *removes* things that are not on the list (pruning). So a wrong list can empty a room.
 
-#### Worked example: Indira's timeout, both ways
+#### Worked example: Kiran's timeout, both ways
 
 | Step | Push (month 8) | Pull (month 9 onwards) |
 |---|---|---|
 | Friday 19:20 hand edit | Stays, with no notice | Undone at the next sync, with an event and an alert |
 | Who learns about the drift | Nobody, until Tuesday's apply | The on-call channel, within minutes |
-| The real fix | A `kubectl edit` that nobody remembers | A pull request with Indira's name and a reason |
+| The real fix | A `kubectl edit` that nobody remembers | A pull request with Kiran's name and a reason |
 | Tuesday's unrelated merge | Applies the old folder again, undoing the fix | Changes only what the merge changed. The timeout is already 8 in Git |
 
 > **Boundary check:** pull does not make bad changes safer. It makes *every* change go through the same door. A wrong value merged to `main` reaches production just as surely as a right one. Reviews, canaries and fast reverts still protect you.
@@ -264,10 +264,10 @@ Four parts of that loop matter in real use.
 **Server-side apply and field ownership.** With server-side apply, the API server records which **field manager** owns each field. Flux owns the fields it sets.
 
 - If a person changes one of *those* fields with `kubectl edit`, the next sync sets it back.
-- That is what would have happened to Indira's timeout change: undone within minutes and visibly, not silently four days later.
+- That is what would have happened to Kiran's timeout change: undone within minutes and visibly, not silently four days later.
 - Fields that Flux never set are left alone (for example `status`, or `replicas` if Git does not include it).
 
-> **Aha!** This is why **a Deployment managed by an HPA or KEDA must not set `replicas` in Git**. If it does, Flux and the HPA take turns overwriting each other at every sync. Leave `replicas` out of the manifest (or set it only when the object is first created), and let the autoscaler own it. Bhaskar's laptop apply was a small version of this fight.
+> **Aha!** This is why **a Deployment managed by an HPA or KEDA must not set `replicas` in Git**. If it does, Flux and the HPA take turns overwriting each other at every sync. Leave `replicas` out of the manifest (or set it only when the object is first created), and let the autoscaler own it. Amit's laptop apply was a small version of this fight.
 
 **The inventory and pruning.** After each apply, the kustomize-controller records the list of objects it manages (the **inventory**) in the `Kustomization`'s status. Next time, anything in the old list but not in the new build is **deleted** if `prune: true`. Delete a file from Git, and the object leaves the cluster.
 
@@ -301,7 +301,7 @@ The **suspend** (pause) state is the planned emergency exit. In a real emergency
 
 #### Worked example: Thursday's laptop apply, replayed under Flux
 
-Bhaskar applies his month 7 branch to `basket` at 21:30. (In month 9 he would need break-glass, but imagine the old edit rights were still there.)
+Amit applies his month 7 branch to `basket` at 21:30. (In month 9 he would need break-glass, but imagine the old edit rights were still there.)
 
 | Field he changed | Owned by | What happens next |
 |---|---|---|
@@ -353,7 +353,7 @@ flowchart TB
   HUM["Developers"] -->|"RBAC Reader via Entra"| cluster
 ```
 
-After the change, Shekhar's open pen test item is closed. Before, "30 pipelines, 40 engineers and anyone who read a kubeconfig" could write to the production cluster. Now only **the Flux controllers and one break-glass group** can.
+After the change, Sanjay's open pen test item is closed. Before, "30 pipelines, 40 engineers and anyone who read a kubeconfig" could write to the production cluster. Now only **the Flux controllers and one break-glass group** can.
 
 **In plain English:** before, thirty pipelines held a key that could change anything in the cluster. Now the only thing that changes the cluster lives inside it. Everyone else can only suggest changes in Git.
 
@@ -483,7 +483,7 @@ CloudCart's own services stay as Kustomize. A chart for one service, used by one
 
 #### Worked example: the timeout, the right way
 
-Indira's 8-second payment timeout becomes one line in one patch, `apps/overlays/production/checkout/config-patch.yaml`. The pull request diff is three lines long. CODEOWNERS asks the checkout squad to approve, and the merge message says why. Staging keeps 3 seconds until someone decides otherwise. A `diff` of the two overlays shows this difference, and it is there on purpose.
+Kiran's 8-second payment timeout becomes one line in one patch, `apps/overlays/production/checkout/config-patch.yaml`. The pull request diff is three lines long. CODEOWNERS asks the checkout squad to approve, and the merge message says why. Staging keeps 3 seconds until someone decides otherwise. A `diff` of the two overlays shows this difference, and it is there on purpose.
 
 > **Boundary check:** one config repository works for tens of services and a few clusters. With hundreds of teams, there are many merge clashes and too much review work. Then people move to one repository per team or per area, each with its own Flux source. The structure is a choice, not a law.
 
@@ -692,7 +692,7 @@ Metrics, SLOs (service level targets) and alerts are covered in the [Observabili
 - **Users who see both versions.** A user can reach the stable version on one request and the canary on the next. If the versions disagree about a cookie or the shape of a reply, that user's page breaks. Keep both versions compatible, or route by a request header so a user stays on one.
 - **No data is not good data.** The canary may get no traffic (because a route weight was not applied). Then the query returns nothing or `NaN` (not a number). Argo Rollouts treats that as an error or failure and, after its limit, stops the release. This is the safe result. Check the limits in the template.
 
-> **Mini-challenge:** the canary of `checkout-api:2026.12.4` stops at the 25% step. Git still says `2026.12.4`. Bhaskar suggests running `kubectl argo rollouts promote` "to get past it". What happens, and what should the on-call do?
+> **Mini-challenge:** the canary of `checkout-api:2026.12.4` stops at the 25% step. Git still says `2026.12.4`. Amit suggests running `kubectl argo rollouts promote` "to get past it". What happens, and what should the on-call do?
 >
 > <details><summary>Answer</summary>
 >
@@ -784,7 +784,7 @@ With GitOps, rollback is not a special action. It is a normal change: **revert t
 
 ```mermaid
 sequenceDiagram
-  participant I as Indira, on call
+  participant I as Kiran, on call
   participant GH as GitHub platform-config
   participant RC as Flux Receiver webhook
   participant KC as kustomize-controller
@@ -799,7 +799,7 @@ sequenceDiagram
   Note over I,GH: about 2 minutes from merge to stable, with a full audit trail
 ```
 
-That is the three-minute path Indira asked for. A webhook **Receiver** removes the wait for the next interval. A ready-made "revert" pull request template, approved by the on-call, removes the wait for a reviewer.
+That is the three-minute path Kiran asked for. A webhook **Receiver** removes the wait for the next interval. A ready-made "revert" pull request template, approved by the on-call, removes the wait for a reviewer.
 
 Here is what `git revert` does **not** undo. CloudCart's runbook (written steps) lists them:
 
@@ -814,7 +814,7 @@ The only proper exception is Argo Rollouts' own automatic stop during a canary. 
 
 **An everyday example:** a shared online document with version history. You do not fix a bad edit by changing your printed copy. You restore the earlier version, and everyone sees the change. `kubectl rollout undo` is like writing on the printed copy.
 
-> **Mini-challenge:** at 12:20 a bad `basket-api` release (a plain Deployment, not a Rollout) is live. Indira runs `kubectl rollout undo deployment/basket-api -n basket`. The errors stop. The `Kustomization` interval is 5 minutes. What happens by 12:30?
+> **Mini-challenge:** at 12:20 a bad `basket-api` release (a plain Deployment, not a Rollout) is live. Kiran runs `kubectl rollout undo deployment/basket-api -n basket`. The errors stop. The `Kustomization` interval is 5 minutes. What happens by 12:30?
 >
 > <details><summary>Answer</summary>
 >
@@ -878,7 +878,7 @@ On ACA you lose the **constant** correction and the automatic canary check. You 
 
 The revision model is covered in [Azure Container Apps: the serviced apartment](#services-compute/h-3-azure-container-apps-the-serviced-apartment). The full platform choice is in [Chapter 11](#k8s-aks-vs-aca).
 
-> **Mini-challenge:** imagine Malini's loyalty squad moves to ACA after the month 10 debate. During an incident, someone changes an environment variable in the portal. With no GitOps loop, how does CloudCart find and fix the drift?
+> **Mini-challenge:** imagine Divya's loyalty squad moves to ACA after the month 10 debate. During an incident, someone changes an environment variable in the portal. With no GitOps loop, how does CloudCart find and fix the drift?
 >
 > <details><summary>Answer</summary>
 >

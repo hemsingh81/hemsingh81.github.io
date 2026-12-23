@@ -57,7 +57,7 @@ This section shows a big sale where PulseStream causes its own outage.
 
 ### 20 million users, a headphone Drop, and the outage PulseStream inflicted on itself
 
-PulseStream has **20 million users** and is growing fast. Ishaan Kapoor has planned Anushka Rathore's second Drop (a timed limited sale). It is a limited headphone colour, **20,000 units**, at 9 p.m. India time.
+PulseStream has **20 million users** and is growing fast. Rajesh has planned Priya's second Drop (a timed limited sale). It is a limited headphone colour, **20,000 units**, at 9 p.m. India time.
 
 Last time, the sneakers were oversold ([Chapter 7](#sd-consistency)). Now the stock count is strongly consistent (always correct). So nobody is worried about selling too many. They should have been worried about something else.
 
@@ -66,9 +66,9 @@ It is 20:55 in the war room (the room where the team watches a big event live).
 - One wall shows the Drop page visitor count going past five million.
 - Another wall shows one green line: PaySetu is healthy, 300 ms.
 
-Ishaan is walking up and down. He has not touched his tea. "Twenty thousand pairs," he says. "Gone in ninety seconds. Watch."
+Rajesh is walking up and down. He has not touched his tea. "Twenty thousand pairs," he says. "Gone in ninety seconds. Watch."
 
-Nikhil is not watching that counter. He is watching the sign-up graph, and its shape worries him.
+Suresh is not watching that counter. He is watching the sign-up graph, and its shape worries him.
 
 At that time, the checkout path (the steps to pay) looked like this:
 
@@ -77,7 +77,7 @@ At that time, the checkout path (the steps to pay) looked like this:
 - The **Checkout service** calls the payment provider, **PaySetu** (a made-up provider). PaySetu's SDK (code library) **retries 3 times** by default, with no delay.
 - The Checkout service and the **Feed service** run in the same container app. They share **one HTTP connection pool** and **one thread pool**.
 
-**20:59.** 6.2 million people are on the Drop page. Nikhil Bose, the SRE lead (he keeps the site running), sees something strange. **71% of requests to `/drops/checkout` come from 400,000 accounts created in the last 48 hours**. These are bots (programs, not people).
+**20:59.** 6.2 million people are on the Drop page. Suresh, the SRE lead (he keeps the site running), sees something strange. **71% of requests to `/drops/checkout` come from 400,000 accounts created in the last 48 hours**. These are bots (programs, not people).
 
 **21:00:00.** The Drop opens. 180,000 checkout requests per second arrive at the API. That is about **six times** the load test.
 
@@ -91,11 +91,11 @@ At that time, the checkout path (the steps to pay) looked like this:
 
 **21:03.** The home feed, search and profile pages are down for **everyone** in the world. They share the empty pool with checkout.
 
-> "Nobody attacked us with a DDoS (flood of traffic)," Nikhil says in the review. "We flooded ourselves. Then we flooded PaySetu. Then PaySetu protected itself from us."
+> "Nobody attacked us with a DDoS (flood of traffic)," Suresh says in the review. "We flooded ourselves. Then we flooded PaySetu. Then PaySetu protected itself from us."
 >
-> Siddharth Nair, who leads Core Platform, adds: "And the feed went down because it shared resources with checkout."
+> Amit, who leads Core Platform, adds: "And the feed went down because it shared resources with checkout."
 >
-> Ira Deshpande writes the actions on the whiteboard: **limit at the door, cap the retries, fail fast, isolate the pools, shed what we can't serve.** (Cap means limit, isolate means separate, shed means reject.)
+> Meera writes the actions on the whiteboard: **limit at the door, cap the retries, fail fast, isolate the pools, shed what we can't serve.** (Cap means limit, isolate means separate, shed means reject.)
 
 This chapter explains that whiteboard.
 
@@ -196,15 +196,15 @@ public sealed class TokenBucket(double capacity, double refillPerSecond, TimePro
 
 **Memory:** about 16 bytes of state per caller, plus key overhead.
 
-> **Aha!** Token bucket is the usual choice for APIs that people use, because **people send requests in bursts**. Kunal opens the app and it sends 15 requests in 300 ms. Then it sends nothing for a minute. A token bucket with B = 20 and r = 2 per second allows that. It still stops a script that sends 2,000 requests a minute.
+> **Aha!** Token bucket is the usual choice for APIs that people use, because **people send requests in bursts**. Raju opens the app and it sends 15 requests in 300 ms. Then it sends nothing for a minute. A token bucket with B = 20 and r = 2 per second allows that. It still stops a script that sends 2,000 requests a minute.
 
-**A worked example:** Kunal's bucket has B = 20 and r = 2 per second.
+**A worked example:** Raju's bucket has B = 20 and r = 2 per second.
 
 | Time | What happens | Tokens after |
 |---|---|---|
 | 21:00:00.000 | Opens the app: 15 requests in 300 ms | 20 - 15 + about 0.6 refill = 5 |
 | 21:00:10 | Ten quiet seconds refill 20 tokens, capped at B | 20 |
-| 21:00:10 to 21:01:10 | A script on Kunal's key sends 2,000 requests | Allowed: 20 + 2 x 60 = 140. Rejected: 1,860 |
+| 21:00:10 to 21:01:10 | A script on Raju's key sends 2,000 requests | Allowed: 20 + 2 x 60 = 140. Rejected: 1,860 |
 
 > **Boundary check:** a token bucket limits each **caller**, not the **total**. A million honest callers, each within their limit, can still be too much for you. You need a global limit or load shedding for that.
 
@@ -213,7 +213,7 @@ public sealed class TokenBucket(double capacity, double refillPerSecond, TimePro
 - **New keys start full.** 400,000 new bot accounts x 20 tokens = 8 million "free" requests at 21:00:00. Give accounts that are not verified a smaller bucket.
 - **Expensive calls can take more than one token** (the `want` value in the Lua script). So a checkout counts for more than a like.
 
-> **Mini-challenge:** Ishaan asks for B = 1,000 on Drop night, "so fans never see a 429" (the "too many requests" error). No account has been used all day. What does the backend (the servers behind) see at 21:00:00?
+> **Mini-challenge:** Rajesh asks for B = 1,000 on Drop night, "so fans never see a 429" (the "too many requests" error). No account has been used all day. What does the backend (the servers behind) see at 21:00:00?
 
 <details><summary>Answer</summary>
 
@@ -388,7 +388,7 @@ Real traffic is rarely this uneven, so in practice the error is small. Where it 
 | **Sliding window log** | No | No | Up to `limit` entries | **Exact** | Low limits, actions important for security |
 | **Sliding window counter** | Minimal | No | 2 numbers | Very close | Per-minute limits at scale |
 
-> **Mini-challenge:** pick an algorithm for each case. (a) Gauri must never send more than 500 SMS per second to the SMS gateway. (b) Partners get 50,000 calls per month. (c) "2 password resets per hour" per account. (d) The public comments API, used by phones that send in bursts.
+> **Mini-challenge:** pick an algorithm for each case. (a) Ritu must never send more than 500 SMS per second to the SMS gateway. (b) Partners get 50,000 calls per month. (c) "2 password resets per hour" per account. (d) The public comments API, used by phones that send in bursts.
 
 <details><summary>Answer</summary>
 
@@ -522,7 +522,7 @@ At very high rates, calling Redis on **every** request makes Redis itself the sl
 
 You lose a little accuracy and get 10× less Redis traffic. For PulseStream's busiest endpoints (API addresses), that is a very good deal.
 
-> **Boundary check:** the most you can go over the limit is **instances x lease size**. Kunal has 600 per minute across 30 instances. He could get up to 300 extra for a short time. That is fine for high limits. For "3 checkouts per minute", one lease is already more than the limit. So low, exact limits call Redis every time.
+> **Boundary check:** the most you can go over the limit is **instances x lease size**. Raju has 600 per minute across 30 instances. He could get up to 300 extra for a short time. That is fine for high limits. For "3 checkouts per minute", one lease is already more than the limit. So low, exact limits call Redis every time.
 
 #### What happens when Redis is down?
 
@@ -605,7 +605,7 @@ Rate limits alone do not stop a serious bot network with 400,000 accounts. Use t
 **Edge cases and exceptions:**
 
 - **There are paid services that solve challenges.** So the business limit, not the challenge, is the last defence ([Case study 2 · Deep dive 5](#sd-case-flash-sale/h-deep-dive-5-bots-scalpers-and-fairness)).
-- **Real new fans can look like bots.** Thousands sign up on the day Anushka announces a Drop. Use account age as one part of a score. Give low scores a challenge, do not ban them.
+- **Real new fans can look like bots.** Thousands sign up on the day Priya announces a Drop. Use account age as one part of a score. Give low scores a challenge, do not ban them.
 
 ## Part B: Fault tolerance
 
@@ -769,7 +769,7 @@ When it rejects more than half (with K = 2), P goes up,
 
 - **A partner's `429` asks you to slow down.** Retrying faster is why PulseStream was treated as abusive at 21:01:30.
 
-> **Mini-challenge:** after the review, the app keeps 2 retries and APIM keeps 1. The PaySetu SDK is set to 0. Sid says, "That's only three retries in total." Is he right? How many PaySetu calls can one tap cause?
+> **Mini-challenge:** after the review, the app keeps 2 retries and APIM keeps 1. The PaySetu SDK is set to 0. Amit says, "That's only three retries in total." Is he right? How many PaySetu calls can one tap cause?
 
 <details><summary>Answer</summary>
 
@@ -947,7 +947,7 @@ flowchart TB
 - Recommendations and analytics events (P3) get an instant `503` with `Retry-After: 5`.
 - So do the feed, comments and profile views (P2).
 - Each rejection costs only microseconds. The freed capacity goes to the Drop page and checkout.
-- Kunal's feed stops for a minute, but his checkout succeeds.
+- Raju's feed stops for a minute, but his checkout succeeds.
 
 > **Boundary check:** shedding helps only if rejecting is **much cheaper** than serving. If you check the login and query the database first, rejecting costs almost as much as serving. Reject as early as you can.
 
@@ -1055,7 +1055,7 @@ Here is the same night with everything in this chapter in place:
 
 Result in the next Drop: PaySetu became slow again. The breaker opened for 30 seconds. Buyers saw "Payment is busy, we're holding your pair for 5 minutes". And **the feed kept working normally**.
 
-> **Mini-challenge:** Ira gives you budget for only **one** change before next week's Drop. Which line of the replay do you choose, and why?
+> **Mini-challenge:** Meera gives you budget for only **one** change before next week's Drop. Which line of the replay do you choose, and why?
 
 <details><summary>Answer</summary>
 
@@ -1470,7 +1470,7 @@ More practice: [Tier 1](#sd-interview-tier1) covers rate-limiting basics. [Tier 
 
 ## Check your understanding
 
-1. Which algorithm lets Kunal open the app with 15 requests in 300 ms but stops a script at 2,000 a minute?
+1. Which algorithm lets Raju open the app with 15 requests in 300 ms but stops a script at 2,000 a minute?
 
 <details><summary>Answer</summary>
 

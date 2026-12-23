@@ -54,7 +54,7 @@ One customer's order fails, and the team cannot follow what happened to it.
 
 **Saturday, 20:47. SwiftBite has 2 million users.**
 
-It is the busiest half-hour of the week. In a flat across town, **Ananya** taps "Place order" on a family dinner from **Spice Route Kitchen**: two biryanis, a paneer tikka and three mango lassis. It is order **ORD-7781**.
+It is the busiest half-hour of the week. In a flat across town, **Geeta** taps "Place order" on a family dinner from **Spice Route Kitchen**: two biryanis, a paneer tikka and three mango lassis. It is order **ORD-7781**.
 
 The loading symbol turns. And turns. Then:
 
@@ -62,10 +62,10 @@ The loading symbol turns. And turns. Then:
 
 She tries again and gets the same message. She gives up and orders pizza from another company. A minute later her phone shows a discount code from that company, "for first-time customers". Their plan is working.
 
-She is not alone. In the next 18 minutes, about **4% of checkouts fail**. Support tickets grow. Maya writes in the engineering channel:
+She is not alone. In the next 18 minutes, about **4% of checkouts fail**. Support tickets grow. Meera writes in the engineering channel:
 
-> **Maya:** Many checkouts are failing. Who is looking?
-> **Dev:** Ordering logs show a 500 from Payments.
+> **Meera:** Many checkouts are failing. Who is looking?
+> **Amit:** Ordering logs show a 500 from Payments.
 > **Payments team:** Our logs show a timeout calling Customer Accounts.
 > **Accounts team:** We're fine. Some 401s from Promotions, but that's normal.
 > **Promotions team:** We logged errors calling Catalog.
@@ -73,7 +73,7 @@ She is not alone. In the next 18 minutes, about **4% of checkouts fail**. Suppor
 
 By 21:10, **twelve services have logged errors**. Each team has screenshots. Each team is almost sure that the problem is in another team. Nobody can answer the only important question:
 
-> **"Which of these errors belong to Ananya's checkout?"**
+> **"Which of these errors belong to Geeta's checkout?"**
 
 Every service records its own time, its own request ID and its own idea of what "the request" is. The clocks differ by a few hundred milliseconds. Ordering calls the order `ORD-7781`.
 
@@ -81,11 +81,11 @@ Payments calls it `pay_8f3c…`. Promotions sees only a customer ID. To connect 
 
 At 21:31, someone notices that a Promotions release went out at 20:44. They roll it back (return to the old version). Checkout recovers. **Root cause (the real reason): unknown.** Was it Promotions? Was it only chance? Nobody can prove it.
 
-On Monday morning, Maya brings in **Sanjana Kulkarni**, SwiftBite's new SRE (site reliability engineer) and platform lead. Sanjana listens to the story and then asks one question:
+On Monday morning, Meera brings in **Ritu**, SwiftBite's new SRE (site reliability engineer) and platform lead. Ritu listens to the story and then asks one question:
 
-> **Sanjana:** "Here is Ananya's order number. Can you show me every step her checkout made, in order, with timings? Can you do it in under a minute?"
-> **Dev:** "...No."
-> **Sanjana:** "Then that's what we're building this week."
+> **Ritu:** "Here is Geeta's order number. Can you show me every step her checkout made, in order, with timings? Can you do it in under a minute?"
+> **Amit:** "...No."
+> **Ritu:** "Then that's what we're building this week."
 
 > **Aha!** The problem was not too few logs. SwiftBite had *millions* of log lines. The problem was that **nothing connected** the logs. Writing more logs does not fix that. A shared ID does.
 
@@ -136,7 +136,7 @@ No single pillar is enough. The power is in **linking** them. See a jump on a me
 
 **In plain English:** each signal answers a different type of question, and a problem needs all of them together. Metrics help you notice, traces help you find the place, and logs explain.
 
-**A worked example: one failed checkout, seen three ways.** This is how Ananya's ORD-7781 at 20:47 appears:
+**A worked example: one failed checkout, seen three ways.** This is how Geeta's ORD-7781 at 20:47 appears:
 
 - **Metric:** the line "failed checkouts per minute" jumps from 2 to 31. You know *something* is wrong.
 - **Trace:** her trace shows that Payments waited 3 seconds for Accounts. You know *where*.
@@ -160,7 +160,7 @@ People use these words without care, and interviewers like to check if you know 
 | **Trace ID** | One request tree from start to end (W3C standard) | The first instrumented part | `4bf92f3577b34da6a3ce929d0e0e4736` | The standard correlation ID; connects all spans |
 | **Span ID** | One unit of work inside a trace (one step, one database call) | Each part, for each operation | `00f067aa0ba902b7` | Builds the parent-child tree |
 | **Parent span ID** | The span that caused this one | Read from the incoming header | — | Lets tools draw the tree |
-| **Business ID** | An ID from the business | Your business system | `ORD-7781` | How people search ("find Ananya's order") |
+| **Business ID** | An ID from the business | Your business system | `ORD-7781` | How people search ("find Geeta's order") |
 
 > **Aha!** In modern systems, **the W3C trace ID *is* your correlation ID**. You do not need a separate `x-correlation-id`, unless an old system or a partner asks for it. What you *do* need is the **business ID** (`ORD-7781`) on your spans as an attribute. Then people can search by order number and find the trace.
 
@@ -168,7 +168,7 @@ People use these words without care, and interviewers like to check if you know 
 
 **The everyday example:** sending a parcel. You give your order number (business ID) on the phone. The delivery company's tracking number (trace ID) follows the parcel through every warehouse. Each scan (span) records where it was and which warehouse it came from.
 
-> **Boundary check:** a trace ID identifies **one request tree**, not one business action. If Ananya presses "Place order" twice, there are two traces for one order. A search by `swiftbite.order_id` finds both. A search by trace ID finds one.
+> **Boundary check:** a trace ID identifies **one request tree**, not one business action. If Geeta presses "Place order" twice, there are two traces for one order. A search by `swiftbite.order_id` finds both. A search by trace ID finds one.
 
 **Edge cases and exceptions:**
 
@@ -198,7 +198,7 @@ Two more headers go with it:
 - **`tracestate`**: extra information for a specific tool (for example, that tool's sampling decision). You pass it on unchanged.
 - **`baggage`**: key and value pairs that *you* choose to carry between services, for example `baggage: tenant=lakeview,channel=android`. It is useful, but every step pays to carry it, and every step can read it.
 
-> **Watch out!** Never put personal data or secrets in `baggage`. It goes to every later service, and often to outside companies. "channel=android" is fine. "email=ananya@…" is a privacy incident.
+> **Watch out!** Never put personal data or secrets in `baggage`. It goes to every later service, and often to outside companies. "channel=android" is fine. "email=geeta@…" is a privacy incident.
 
 > **Boundary check:** the format means services **can** read each other's context. It does not mean they **do**. A step that does not pass it on starts a new trace, and no error appears.
 
@@ -207,9 +207,9 @@ Two more headers go with it:
 - **A badly formed header.** A `traceparent` with the wrong length, or a trace ID with only zeros, is not valid. Libraries that follow the standard ignore it and start a new trace. So a buggy client can disconnect its own requests without any error.
 - **Baggage size.** Proxies and servers limit the total header size. Keep baggage to a few short keys. Otherwise requests fail with `431` (headers too large) at some step you do not own. See [Baggage: useful, and a privacy hazard](#sre-otel/h-baggage-useful-and-a-privacy-hazard).
 
-### Watch Ananya's checkout carry its passport
+### Watch Geeta's checkout carry its passport
 
-Here is the path of ORD-7781 after Sanjana's fix. See how the trace ID stays the same, but the parent span ID changes at every step.
+Here is the path of ORD-7781 after Ritu's fix. See how the trace ID stays the same, but the parent span ID changes at every step.
 
 | Hop | Service | Incoming `traceparent` | New span created |
 |---|---|---|---|
@@ -229,7 +229,7 @@ Every log line written during any of these steps has trace ID `4bf92f3577b34da6a
 >
 > <details><summary>Answer</summary>
 >
-> Step 5 loses its header, so Catalog starts a **new** trace, with span `e5` as its first span. Ananya's trace ends at `d4`, and a separate trace with one span appears for Catalog. Nothing fails, so nobody notices until the day Catalog is the cause. Use `IHttpClientFactory` (or any instrumented `HttpClient`) everywhere.
+> Step 5 loses its header, so Catalog starts a **new** trace, with span `e5` as its first span. Geeta's trace ends at `d4`, and a separate trace with one span appears for Catalog. Nothing fails, so nobody notices until the day Catalog is the cause. Use `IHttpClientFactory` (or any instrumented `HttpClient`) everywhere.
 >
 > </details>
 
@@ -355,7 +355,7 @@ flowchart LR
 - **Different sampling rates.** Suppose Ordering keeps 25% and Payments keeps 100%. Payments still follows the incoming flag for Ordering's traces, but keeps all the traces that it starts itself. Agree one rule for each trace starting point, or totals become hard to understand.
 - **Logs follow the trace decision.** With some distro versions and settings, logs inside a trace that is not sampled may be dropped too (check the current docs). If you need every error log, make sure errors are not removed by sampling.
 
-> **Mini-challenge:** Sanjana suggests 1% head sampling to reduce the bill by 96%. Support says they cannot find the trace for ORD-7781. What would you change?
+> **Mini-challenge:** Ritu suggests 1% head sampling to reduce the bill by 96%. Support says they cannot find the trace for ORD-7781. What would you change?
 >
 > <details><summary>Answer</summary>
 >
@@ -475,7 +475,7 @@ flowchart TB
   LA --> WB
 ```
 
-The main decisions Sanjana made:
+The main decisions Ritu made:
 
 1. **One Application Insights resource (based on a workspace) for each environment** (dev, test, prod), shared by all services. Each service has its own **cloud role name**. One resource means one Application Map and one place to query. (A separate resource for each service makes queries across services painful.)
 2. **OpenTelemetry everywhere**, using the **Azure Monitor OpenTelemetry Distro** (Microsoft's ready-made package). The code does not depend on one vendor, and Azure stores the data.
@@ -655,7 +655,7 @@ ActivityContext.TryParse(parent, traceState: null, out var parentContext);
 using var activity = NotificationsTelemetry.Source.StartActivity(
     "process order-placed",
     ActivityKind.Consumer,
-    parentContext);            // continues Ananya's trace
+    parentContext);            // continues Geeta's trace
 activity?.SetTag("messaging.message_id", message.MessageId);
 activity?.SetTag("swiftbite.order_id", message.ApplicationProperties["OrderId"]);
 ```
@@ -691,7 +691,7 @@ The trace should start at the **first part that you control**, not deep inside O
 </outbound>
 ```
 
-SwiftBite's mobile app now shows a short code on error screens ("Reference: 4bf92f35"), taken from the response. Support types it into a search box, which runs a KQL query on the trace ID. **Ananya's next problem will take seconds to investigate, not hours.**
+SwiftBite's mobile app now shows a short code on error screens ("Reference: 4bf92f35"), taken from the response. Support types it into a search box, which runs a KQL query on the trace ID. **Geeta's next problem will take seconds to investigate, not hours.**
 
 **Edge cases and exceptions:**
 
@@ -901,7 +901,7 @@ The idea stays the same: **observability starts on the first day, in development
 
 ### Step 11: keeping the telemetry bill boring
 
-Observability can slowly become one of the biggest costs on your Azure bill. Sanjana's rules:
+Observability can slowly become one of the biggest costs on your Azure bill. Ritu's rules:
 
 | Lever | What it does | Trade-off |
 |---|---|---|
@@ -920,17 +920,17 @@ Observability can slowly become one of the biggest costs on your Azure bill. San
 - **The daily cap is reached at the busiest time.** The cap starts again each day. The day's limit runs out at the busiest time, which is when you need the data. Set an alert well below the cap, as described in [Wednesday 03:06: the page with no data](#sre-otel/h-wednesday-03-06-the-page-with-no-data).
 - **Health checks as telemetry.** Checks every few seconds from every instance can be more than the real requests on a quiet service. Filter them out at the source.
 
-### Step 12: the debugging walkthrough, solving Ananya's checkout
+### Step 12: the debugging walkthrough, solving Geeta's checkout
 
-Three weeks later, at **2 million users**, it happens again: many checkouts fail on a Saturday. This time Sanjana's setup is working. Here is the whole investigation, minute by minute.
+Three weeks later, at **2 million users**, it happens again: many checkouts fail on a Saturday. This time Ritu's setup is working. Here is the whole investigation, minute by minute.
 
-**20:52: the alert.** The SLO fast-burn alert goes off. Checkout success rate is 93.0%. That means 7% of checkouts fail, against a 0.5% error budget: a 14× burn. The on-call engineer (Dev) gets a phone notification with a link to a workbook.
+**20:52: the alert.** The SLO fast-burn alert goes off. Checkout success rate is 93.0%. That means 7% of checkouts fail, against a 0.5% error budget: a 14× burn. The on-call engineer (Amit) gets a phone notification with a link to a workbook.
 
 **20:53: Application Map.** One line turns red: **Payments → Customer Accounts**. It has about 6% failures, and p95 has jumped from 80 ms to 2.9 s. Every other line is mostly green. Promotions → Catalog shows some failures, but they are cache misses that recover.
 
-**20:54: the Failures screen.** Dev filters on Payments' dependencies. The failures are **timeouts** after 3 seconds when calling `GET /accounts/{id}/payment-profile`.
+**20:54: the Failures screen.** Amit filters on Payments' dependencies. The failures are **timeouts** after 3 seconds when calling `GET /accounts/{id}/payment-profile`.
 
-**20:55: one failing trace.** Dev opens one failed checkout in the end-to-end view. The timeline chart shows:
+**20:55: one failing trace.** Amit opens one failed checkout in the end-to-end view. The timeline chart shows:
 
 ```text
 Span                                  ms time       result
@@ -945,7 +945,7 @@ APIM POST /checkout                3,412 ########## FAIL 500
 
 The Promotions and Catalog errors that confused everyone last time are **not on the failure path**. They are noise.
 
-**20:57: why is Accounts slow only for payment profiles?** Dev runs query 5 only on Customer Accounts' own dependencies:
+**20:57: why is Accounts slow only for payment profiles?** Amit runs query 5 only on Customer Accounts' own dependencies:
 
 ```kusto
 dependencies
@@ -958,7 +958,7 @@ Result: a SQL query on the `PaymentProfiles` table went from 15 ms to 2.8 s.
 
 **20:59: what changed?** Query 7 with `application_Version` shows that Customer Accounts version **3.8.0** was released at 20:41. The release notes say "added `LastUsedAt` update on read". Now every **read** of a payment profile also does a **write**. This takes row locks on a very busy table at the busiest time.
 
-**21:01: reduce the damage.** Dev rolls Customer Accounts back to 3.7.2 (the zero-downtime ways to go back are in [Chapter 9](#services-deployments)). By 21:04 the Payments → Accounts line is green and checkout success is above 99.7% again.
+**21:01: reduce the damage.** Amit rolls Customer Accounts back to 3.7.2 (the zero-downtime ways to go back are in [Chapter 9](#services-deployments)). By 21:04 the Payments → Accounts line is green and checkout success is above 99.7% again.
 
 **Total time from alert to fix: 12 minutes.** Last time it took 44 minutes, the wrong team rolled back the wrong service, and nobody proved the root cause.
 

@@ -211,7 +211,7 @@ flowchart TB
 **The situation:** a delivery director joins your project call for five minutes, between other meetings. She asks, "Where are we on the migration?"
 
 **A weak answer:**
-> "So, last week we started analysing the source tables, and we found that some of them have, like, inconsistent date formats, so Ravi wrote a script, but then the client's DBA said…"
+> "So, last week we started analysing the source tables, and we found that some of them have, like, inconsistent date formats, so Amit wrote a script, but then the client's DBA said…"
 
 She stops you: "Sorry, are we on track or not?"
 

@@ -18,9 +18,9 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This page answers one question fast: **for this job, which Azure service, and why not a similar one?** Rasika Patwardhan is HorizonCloud's cloud platform lead. She wanted this page on the wall in week 1. Seven prototypes were then in seven different places, and nobody had chosen any of them on purpose.
+This page answers one question fast: **for this job, which Azure service, and why not a similar one?** Ritu is HorizonCloud's cloud platform lead. She wanted this page on the wall in week 1. Seven prototypes were then in seven different places, and nobody had chosen any of them on purpose.
 
-This is the kind of meeting that made her ask for it. It is 14:00 on a Tuesday in month 3. Mangesh needs a new home for the partner webhook receiver (the code that takes messages from partners).
+This is the kind of meeting that made her ask for it. It is 14:00 on a Tuesday in month 3. Amit needs a new home for the partner webhook receiver (the code that takes messages from partners).
 
 Within ten minutes, three people suggest Functions, Container Apps and "the AKS cluster we don't have yet". With this page, that meeting takes five minutes and ends with a decision record (a short note of what was chosen and why).
 
@@ -227,7 +227,7 @@ That is 66 rows, numbered in one series. So you can quote them in a design revie
 
 **An everyday comparison:** a cookbook index sorted by occasion ("weeknight, one pan, 20 minutes"), not by ingredient. You look up your situation, not the dish.
 
-**A worked example: quoting a row.** In month 5, Mangesh suggests Event Grid for fulfilment (order packing and sending) commands. You do not argue about features. You quote scenario 38.
+**A worked example: quoting a row.** In month 5, Amit suggests Event Grid for fulfilment (order packing and sending) commands. You do not argue about features. You quote scenario 38.
 
 The job must be done once, in order for each customer, and you must see failures. Only Service Bus promises that. It takes two minutes, because someone already did the thinking and wrote it in the row.
 
@@ -786,7 +786,7 @@ flowchart TD
 - Tax records go to the loft for years (Auxiliary / Lake).
 - Junk mail goes straight to recycling (filtered out).
 
-**A worked example: Jeevan's log bill, £900 to £7,400.** Everything was on the Analytics plan. The new plan for each log is:
+**A worked example: Ashok's log bill, £900 to £7,400.** Everything was on the Analytics plan. The new plan for each log is:
 
 - Application Insights requests feed the checkout alert: Analytics.
 - Container console logs are read only when fixing bugs: Basic.
@@ -951,7 +951,7 @@ HorizonCloud's third trigger happened first, so production went straight to Prem
 
 **Special cases and exceptions:**
 
-- **Moving down.** You may not be able to move to a lower tier while you use a feature it does not have. Check before you promise Jeevan a saving.
+- **Moving down.** You may not be able to move to a lower tier while you use a feature it does not have. Check before you promise Ashok a saving.
 
 ## Pairs people confuse
 
@@ -1027,7 +1027,7 @@ Some services and tiers still appear in tutorials and quick-create pages. Do not
 
 **An everyday comparison:** the sell-by date in a shop fridge. Yoghurt that expires tomorrow is still on the shelf and you can still eat it. But you would not buy it for a party next week. Unlike yoghurt, Azure warns you, often a year or more before.
 
-**A worked example:** Mangesh's Azure Cache for Redis Premium was a good choice in month 1. It retires on 30 September 2028. Time spent tuning it must be spent again on Azure Managed Redis. So HorizonCloud moved it at a planned time, long before the last months. It changed the connection through App Configuration.
+**A worked example:** Amit's Azure Cache for Redis Premium was a good choice in month 1. It retires on 30 September 2028. Time spent tuning it must be spent again on Azure Managed Redis. So HorizonCloud moved it at a planned time, long before the last months. It changed the connection through App Configuration.
 
 > **Where this stops:** "don't start here" does not mean "move tonight". A working ADF pipeline, or a cache with two years left, is a planned migration, not an emergency.
 
@@ -1044,22 +1044,22 @@ All four. Use **Flex Consumption** and **Azure Managed Redis**. Use **Microsoft 
 
 </details>
 
-## Mangesh's early choices, run through the chooser
+## Amit's early choices, run through the chooser
 
 This table tests the chooser on the story's first choices and shows what changed.
 
-The best test of a chooser is the set of systems that made you write it. This table shows each of Mangesh's early choices, its scenario row, and what HorizonCloud runs by month 11:
+The best test of a chooser is the set of systems that made you write it. This table shows each of Amit's early choices, its scenario row, and what HorizonCloud runs by month 11:
 
 | Early choice | Chooser row | Now | What changed the answer |
 |---|---|---|---|
-| Storefront on one Windows VM with open RDP | 2, 16 | App Service Premium v4 with slots, behind Front Door; Bastion for the VMs that remain | Sanika's week-1 scan |
+| Storefront on one Windows VM with open RDP | 2, 16 | App Service Premium v4 with slots, behind Front Door; Bastion for the VMs that remain | Shweta's week-1 scan |
 | Catalogue API on App Service Basic | 1 | Container Apps in a VNet-integrated environment | Sale-day spikes need scale rules and zones |
 | Transcoder on a Windows Consumption function | 8 | A group of Spot VMs (a scale set) for transcoding | Long videos ran longer than the function's time limit |
 | Assistant demo on a borrowed GPU VM | 6 | Container Apps serverless GPUs | £2,400 of idle GPU in the first invoice |
 | A VM that only runs cron | 4 | A Container Apps job | A whole VM to patch for one scheduled task |
 | Images in a personal Docker Hub repository | 10 | Azure Container Registry with managed identity pulls | A registry nobody at HorizonCloud controlled |
 | A new subnet with no way out | 11 | NAT Gateway StandardV2 with a static IP | Default outbound access is gone for new subnets |
-| Learn videos in Hot, anonymous read, account key | 18, 23, 48 | Lifecycle tiers, Entra RBAC, private access | The month-3 storage bill and Sanika's scan |
+| Learn videos in Hot, anonymous read, account key | 18, 23, 48 | Lifecycle tiers, Entra RBAC, private access | The month-3 storage bill and Shweta's scan |
 | Orders on a DTU database | 30, 31 | Azure SQL Database Hyperscale on vCore | The spring sale pinned it at 100% |
 | Azure Cache for Redis Premium | 36 | Azure Managed Redis | The retirement notice |
 | Fulfilment commands on an Event Grid topic | 38 | Service Bus queues with duplicate detection | Orders lost over a long weekend |
@@ -1206,7 +1206,7 @@ If emails are sent in one group every hour, the runner-up for the sender is a Co
 
 </details>
 
-> **Mini-challenge:** Manasi wants to give merchants an assistant that answers questions from their own uploaded invoices, and merchants must never see each other's documents. Pick the services, and say which one enforces "never see each other's".
+> **Mini-challenge:** Nisha wants to give merchants an assistant that answers questions from their own uploaded invoices, and merchants must never see each other's documents. Pick the services, and say which one enforces "never see each other's".
 
 <details><summary>Answer</summary>
 

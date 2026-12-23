@@ -67,27 +67,27 @@ An audit, a card data surprise and unowned debt all arrive in one week. Two lead
 
 ### Month 6, Tuesday 09:30: the auditor's first question
 
-The audit room is the big one on the fourth floor. Someone has unplugged the good coffee machine so the auditors can use the socket for their laptops. Jagdish has printed his control spreadsheet in colour and spread it across the table. He looks very confident.
+The audit room is the big one on the fourth floor. Someone has unplugged the good coffee machine so the auditors can use the socket for their laptops. Sanjay has printed his control spreadsheet in colour and spread it across the table. He looks very confident.
 
 Everyone knows how much depends on the next two weeks. Without a clean report, there is no insurer contract. It is the biggest distribution deal anyone has ever offered NexaCorp.
 
 NexaCorp's first **SOC 2 Type II** audit (a check that controls worked over a period) starts this week. A large insurer wants to sell NexaCorp's SMB policies. The contract requires the report. The audit looks at the last six months.
 
-**Jagdish Naidu**, the CISO (head of security), has prepared for weeks. He has a control spreadsheet with 140 rows. The wiki has a "cloud security checklist" that every team should complete before go-live. Every quarter, each VP signs that "all controls operated effectively".
+**Sanjay**, the CISO (head of security), has prepared for weeks. He has a control spreadsheet with 140 rows. The wiki has a "cloud security checklist" that every team should complete before go-live. Every quarter, each VP signs that "all controls operated effectively".
 
 The lead auditor starts with a simple request:
 
 > "Show me how you make sure no storage account holding customer data is publicly accessible. And show me evidence that it was true for every day of the observation period, not just today."
 
-Jagdish shows the checklist. Item 14 says: "Storage accounts are private (yes/no)." Every team ticked "yes".
+Sanjay shows the checklist. Item 14 says: "Storage accounts are private (yes/no)." Every team ticked "yes".
 
 The auditor nods politely. "That tells me what someone answered on the day they answered it. What stops a team from changing it the next day? And how would you know?"
 
 There is no good answer.
 
-### Wednesday 14:10: Saurabh's query
+### Wednesday 14:10: Arjun's query
 
-**Saurabh Kohli** is the senior engineer you have been mentoring. He was in the room. He does not trust checklists. That afternoon he runs one Azure Resource Graph query across every subscription. He looks for storage accounts that allow public blob (file) access.
+**Arjun** is the senior engineer you have been mentoring. He was in the room. He does not trust checklists. That afternoon he runs one Azure Resource Graph query across every subscription. He looks for storage accounts that allow public blob (file) access.
 
 He finds **seven**. Six are harmless: static website files and public documents. The seventh is not harmless.
 
@@ -95,10 +95,10 @@ A team created it in month 2 for a "quick test" while connecting to **ClaimFlow*
 
 The team copied them from production "because test data didn't have realistic edge cases".
 
-Saurabh messages you and Jagdish within a minute. Within the hour:
+Arjun messages you and Sanjay within a minute. Within the hour:
 
 - the container is made private and public access for the account is turned off;
-- Jagdish opens a security incident;
+- Sanjay opens a security incident;
 - the Data Protection Officer starts a GDPR breach assessment. If a breach must be reported, the 72-hour limit starts when the company becomes **aware** of it.
 
 Then comes the worst discovery. Nobody ever turned on access logging for that storage account. Nobody can prove whether anyone outside NexaCorp read those files. After legal advice, NexaCorp tells the regulator, to be safe.
@@ -111,9 +111,9 @@ NexaCorp takes card payments. The design sends card numbers straight from the cu
 
 NexaCorp only sees a **token** (a safe code that stands for the card). That keeps NexaCorp's **PCI DSS scope** very small. (PCI DSS is the card industry's security standard. Scope means the systems it applies to.)
 
-On Thursday, a **Qualified Security Assessor (QSA)** does an early check before the real assessment. She asks for a data-flow diagram for every path that touches a card. Mohit Chawla's team starts drawing one for their payment service and stops halfway.
+On Thursday, a **Qualified Security Assessor (QSA)** does an early check before the real assessment. She asks for a data-flow diagram for every path that touches a card. Amit's team starts drawing one for their payment service and stops halfway.
 
-Two years ago, Mohit's team built an **"update your card"** feature for customers whose cards were refused. To release it fast, it sent the full card number to NexaCorp's own API. That API then called the PSP's API.
+Two years ago, Amit's team built an **"update your card"** feature for customers whose cards were refused. To release it fast, it sent the full card number to NexaCorp's own API. That API then called the PSP's API.
 
 You met the debug logger in [Chapter 6](#ea-finops), the one that cost £31K a month in log ingestion. It was writing **full request bodies** into the shared Log Analytics workspace.
 
@@ -121,7 +121,7 @@ So for months, full card numbers had been in a workspace that 60 engineers could
 
 The QSA explains what this means for scope. Anything that **stores, processes or sends** card data is in scope. So is anything **connected to** those systems, or able to **affect their security**. That now includes:
 
-- Mohit's payment service;
+- Amit's payment service;
 - the shared AKS cluster it runs on, and everything else on that cluster;
 - the hub network;
 - the Log Analytics workspace, and everyone with access to it;
@@ -138,15 +138,15 @@ While everyone looks at controls, the auditors' tools also list other findings:
 - 9 services have no automatic scanning of dependencies (libraries they use);
 - 140 tickets have the tag "fix before audit", the oldest from three years ago.
 
-**Nitin Ahluwalia** says how engineering feels: "Every one of those tickets was raised by someone who cared. None of them ever beat a feature in sprint planning."
+**Sandeep** says how engineering feels: "Every one of those tickets was raised by someone who cared. None of them ever beat a feature in sprint planning."
 
 ### Friday 16:00: two VPs, one CTO, and you
 
-Jagdish wants a **deployment freeze** (no releases) until the audit ends. After that, he wants a security review of every change.
+Sanjay wants a **deployment freeze** (no releases) until the audit ends. After that, he wants a security review of every change.
 
-**Gayatri Khanna** says a freeze would miss the insurer's launch date. That is the very contract the audit is for. "We'd pass the audit and lose the deal."
+**Divya** says a freeze would miss the insurer's launch date. That is the very contract the audit is for. "We'd pass the audit and lose the deal."
 
-**Sushant Grover** turns to you.
+**Vikram** turns to you.
 
 > "I don't want a freeze and I don't want another committee. I want the rules built into the platform, so teams can move fast **because** the platform won't let them do the dangerous things. Bring me a plan by Monday."
 
@@ -198,7 +198,7 @@ flowchart LR
 | Drift (settings changing) after go-live | Nobody sees it | Found, and often fixed automatically |
 | Cost to change a rule | Retrain 260 engineers | Change one policy, test it, roll it out |
 
-> **Aha!** Governance as code is **faster** for teams, not slower. A pipeline may fail in 40 seconds with "storage accounts must not allow public blob access, see policy NC-STG-01". That is much quicker than a review meeting two weeks later. That is how you sell it to Gayatri.
+> **Aha!** Governance as code is **faster** for teams, not slower. A pipeline may fail in 40 seconds with "storage accounts must not allow public blob access, see policy NC-STG-01". That is much quicker than a review meeting two weeks later. That is how you sell it to Divya.
 
 #### Worked example: the ClaimFlow test account, run twice
 
@@ -250,7 +250,7 @@ People often mix up the two words, and the difference matters.
 | Best for | Rules that are clear, common and testable | Rare, high-risk decisions that need judgement |
 | Risk if used too much | Blocks fair special cases (needs exceptions) | Becomes the bottleneck everyone goes around |
 
-On Monday you showed Sushant this rule for NexaCorp:
+On Monday you showed Vikram this rule for NexaCorp:
 
 > **Default to guardrails. Use a gate only when the decision is rare, high-impact, and can't be written as a rule.** Every gate must have an owner and a service level (for example "decided within 3 working days"). It must also have a published list of what it covers.
 
@@ -316,7 +316,7 @@ There are two kinds of landing zone:
 | | **Platform landing zones** | **Application landing zones** |
 |---|---|---|
 | What lives there | Shared services: identity, the hub network, central logging, DNS, firewalls | Each team's workloads |
-| Owned by | Ankita's platform team | Stream-aligned teams (product teams) |
+| Owned by | Ritu's platform team | Stream-aligned teams (product teams) |
 | Changes | Rare, carefully reviewed | Daily, by teams, inside guardrails |
 | Example at NexaCorp | `sub-connectivity-prod`, `sub-management-prod` | `sub-payments-core-prod`, `sub-policy-admin-dev` |
 
@@ -346,7 +346,7 @@ On day one the team has about a dozen working rules it never asked for. A month 
 - **Moving a subscription changes its policy.** Its rules and inherited access change at once, and the next deployment may be denied. Review each move and check compliance before you move.
 - **There is a depth limit**: up to six management-group levels below the root (check the docs). Trees that copy the org chart hit this limit, and still go out of date at the next reorganisation.
 
-> **Mini-challenge:** Saurabh proposes four management groups under Landing zones (Commerce, Policy, Claims, Data) "so each VP sees their own compliance". Your answer?
+> **Mini-challenge:** Arjun proposes four management groups under Landing zones (Commerce, Policy, Claims, Data) "so each VP sees their own compliance". Your answer?
 
 <details><summary>Answer</summary>
 
@@ -368,7 +368,7 @@ sequenceDiagram
   participant R as Platform repo
   participant P as Vending pipeline
   participant AZ as Azure
-  participant FO as Vandana
+  participant FO as Anita
   T->>R: Pull request with a short request file, archetype online, env dev
   R->>R: Schema check, required tags, budget present
   R->>P: Merge triggers the pipeline
@@ -396,7 +396,7 @@ The request file is about ten lines long. The team chooses an **archetype** (Cor
 
 <details><summary>Answer</summary>
 
-Stop and send it to a gate. That means Jagdish's approval, and a check that the workload really handles card data. The PCI folder pulls a workload into PCI scope, with more rules, more audits and more training. If it never touches a card, "more secure" here only means "more expensive", with no benefit.
+Stop and send it to a gate. That means Sanjay's approval, and a check that the workload really handles card data. The PCI folder pulls a workload into PCI scope, with more rules, more audits and more training. If it never touches a card, "more secure" here only means "more expensive", with no benefit.
 
 </details>
 
@@ -501,7 +501,7 @@ Three more ideas complete the picture:
 
 A deny policy that only saw daytime deployments can still stop a 02:00 batch job.
 
-At NexaCorp, anyone with access used to click policies into the portal. Nobody knew who changed what. Now every definition, initiative, assignment and exemption lives in a Git repository owned by Ankita's platform team. It reaches Azure only through a pipeline.
+At NexaCorp, anyone with access used to click policies into the portal. Nobody knew who changed what. Now every definition, initiative, assignment and exemption lives in a Git repository owned by Ritu's platform team. It reaches Azure only through a pipeline.
 
 ```mermaid
 flowchart LR
@@ -640,7 +640,7 @@ erDiagram
 
 **Worked example:** C-LOG-01 in Template 6 says "administrative actions are logged and retained". One Activity Log export answers SOC 2's monitoring criteria, ISO 27001's logging control, PCI DSS's logging requirements and GDPR's security of processing.
 
-Jagdish's team used to build four evidence packs for that one fact. Now they build one. They use the saved days on the controls that are really weak.
+Sanjay's team used to build four evidence packs for that one fact. Now they build one. They use the saved days on the controls that are really weak.
 
 > **Boundary check:** mapping does not mean they are the same. PCI DSS asks for at least 12 months of audit log history, with the latest 3 months available at once. SOC 2's general wording does not. Map each requirement, and let the strictest framework set each value.
 
@@ -649,7 +649,7 @@ Jagdish's team used to build four evidence packs for that one fact. Now they bui
 - **Fixing it now does not remove the past.** A SOC 2 Type II report covers the whole period. So the month-2 public storage account will appear as an exception, with how you found and fixed it.
 - **Test data is still personal data.** GDPR still applies when an environment is called "test".
 
-> **Mini-challenge:** Gayatri asks: "If we switch the deny on today, can the auditor mark the storage control effective for the period?"
+> **Mini-challenge:** Divya asks: "If we switch the deny on today, can the auditor mark the storage control effective for the period?"
 
 <details><summary>Answer</summary>
 
@@ -690,14 +690,14 @@ flowchart LR
   end
 ```
 
-This is the plan you and Jagdish agreed with the QSA:
+This is the plan you and Sanjay agreed with the QSA:
 
 1. **Stop new card data** reaching NexaCorp. The card-update feature moves to the PSP's hosted fields within three weeks. Until then, the logger is turned off for that endpoint (API address), on the same day.
 2. **Find and remove what is already stored.** Purge (permanently delete) the affected log data. Log Analytics can purge personal data; check the current docs and limits. Also search other stores for patterns that look like card numbers.
 3. **Prove the new boundary.** Provide an updated data-flow diagram, proof that no NexaCorp system receives card numbers, and a scope confirmation.
 4. **Stop it coming back.** Add a pipeline check and a log rule that hides card-number patterns. Add a policy that only subscriptions under the **PCI** management group may hold resources tagged `dataClass: pci`.
 
-The two duplicate payment services from [Chapter 2](#ea-capabilities) made this harder. There were two code paths to check, built by two teams with two sets of habits. The case for merging them got a new argument. Kamini finally heard one she liked: "one service in PCI scope instead of two".
+The two duplicate payment services from [Chapter 2](#ea-capabilities) made this harder. There were two code paths to check, built by two teams with two sets of habits. The case for merging them got a new argument. Seema finally heard one she liked: "one service in PCI scope instead of two".
 
 > **Boundary check:** tokenisation makes scope smaller. It does not remove PCI DSS. You still complete an assessment, protect the payment page and collect the PSP's compliance proof. A token can still take payments and refunds inside the PSP account. So systems that use it need strong access control.
 
@@ -707,7 +707,7 @@ The two duplicate payment services from [Chapter 2](#ea-capabilities) made this 
 - **Session replay.** Analytics tools can record what customers type. Leave payment pages out of them.
 - **Copies stay after a purge.** Exports and archives are not purged with the workspace. Search everywhere the logs went.
 
-> **Mini-challenge:** Saurabh suggests **encrypting** card numbers before logging them, instead of removing the logger. Is the workspace now out of scope?
+> **Mini-challenge:** Arjun suggests **encrypting** card numbers before logging them, instead of removing the logger. Is the workspace now out of scope?
 
 <details><summary>Answer</summary>
 
@@ -778,7 +778,7 @@ Martin Fowler's **technical debt quadrant** (four boxes) sorts debt with two que
 | **Reckless** | "We don't have time for design." | "What's layering?" |
 | **Prudent** | "We must ship now and deal with the consequences." | "Now we know how we should have done it." |
 
-This is how Saurabh placed some of NexaCorp's debt items on the chart. The x-axis goes from inadvertent to deliberate. The y-axis goes from reckless to prudent.
+This is how Arjun placed some of NexaCorp's debt items on the chart. The x-axis goes from inadvertent to deliberate. The y-axis goes from reckless to prudent.
 
 ```mermaid
 quadrantChart
@@ -806,7 +806,7 @@ The quadrant tells you **how to talk about** an item, not only how to fix it:
 
 #### The debt register: principal, interest and a decision
 
-NexaCorp's 140 "fix before audit" tickets had one problem: they all looked equally important. Saurabh and you replaced them with a **debt register**. Every item records its **interest**, so you can compare it with features.
+NexaCorp's 140 "fix before audit" tickets had one problem: they all looked equally important. Arjun and you replaced them with a **debt register**. Every item records its **interest**, so you can compare it with features.
 
 The key columns:
 
@@ -962,9 +962,9 @@ Never ask an admin to delete the assignment "just for the weekend". That is how 
 
 </details>
 
-### Putting it together: the 90-day plan Sushant approved
+### Putting it together: the 90-day plan Vikram approved
 
-On Monday you brought Sushant a plan that answered both Jagdish (fix the controls, with evidence) and Gayatri (no freeze, launch on time). Teams kept releasing the whole time. Under them, the platform became stricter.
+On Monday you brought Vikram a plan that answered both Sanjay (fix the controls, with evidence) and Divya (no freeze, launch on time). Teams kept releasing the whole time. Under them, the platform became stricter.
 
 ```mermaid
 gantt
@@ -1074,7 +1074,7 @@ All six templates are filled in with NexaCorp content. Copy them and change the 
 ```markdown
 # NexaCorp management-group and policy design (v2)
 
-Owner: Ankita Bhosale (Platform) · Security approver: Jagdish Naidu · ADR: ADR-034
+Owner: Ritu (Platform) · Security approver: Sanjay · ADR: ADR-034
 
 ## Hierarchy
 | Management group     | Purpose                                   | Who can deploy          |
@@ -1113,7 +1113,7 @@ Ring 0 platform test MG → Ring 1 Sandbox (audit) → Ring 2 Landing zones (aud
 ```markdown
 # Policy request PR-POL-019 — Deny storage accounts that allow public blob access
 
-Requested by: Jagdish Naidu (CISO) · Platform owner: Ankita Bhosale · Date: month 6, week 2
+Requested by: Sanjay (CISO) · Platform owner: Ritu · Date: month 6, week 2
 
 ## Problem
 A storage account with anonymous read access held 1,900 claim documents (incident INC-0612).
@@ -1150,7 +1150,7 @@ Waiver up to 90 days, approved by the CISO, with compensating controls
 Policy: NC-STG-01 Deny storage accounts that allow public blob access
 Scope: /subscriptions/sub-marketing-site-prod/resourceGroups/rg-docs-public
 Category: Waiver
-Requested by: marketing web team lead · Approved by: Jagdish Naidu (CISO)
+Requested by: marketing web team lead · Approved by: Sanjay (CISO)
 Approved: month 6, week 3 · Expires: 90 days after approval · Renewals used: 0 of 1
 
 ## Why the rule doesn't fit
@@ -1182,8 +1182,8 @@ Owner: you (architecture) with each team · Reviewed: monthly with team leads, q
 
 | ID    | Item | Quadrant | Principal (eng-weeks) | Interest per month (illustrative) | Risk | Owner | Decision | Review |
 |-------|------|----------|----------------------:|-----------------------------------|------|-------|----------|--------|
-| TD-01 | Card update posts card numbers to our API | Reckless, deliberate | 3 | PCI scope across the platform; audit finding | Critical | Mohit Chawla | Pay down now | Weekly |
-| TD-02 | Two payment services with overlapping scope | Reckless, inadvertent | 26 | about £20K cloud + 2 engineers' upkeep; double PCI review | High | Nitin Ahluwalia | Roadmap Q3 (ADR-027) | Monthly |
+| TD-01 | Card update posts card numbers to our API | Reckless, deliberate | 3 | PCI scope across the platform; audit finding | Critical | Amit | Pay down now | Weekly |
+| TD-02 | Two payment services with overlapping scope | Reckless, inadvertent | 26 | about £20K cloud + 2 engineers' upkeep; double PCI review | High | Sandeep | Roadmap Q3 (ADR-027) | Monthly |
 | TD-03 | 31 services on out-of-support runtimes | Reckless, inadvertent | 18 total | No security patches; SOC 2 and ISO findings | High | Each team | 20% capacity, about 8 per month | Monthly |
 | TD-04 | LedgerOne on an ageing OS | Prudent, deliberate | 10 | Extended-support cost; patch risk | Medium | Platform | Carry 2 quarters, then migrate | Quarterly |
 | TD-05 | Policy admin monolith | Prudent, deliberate | 40+ | Slower releases for 3 teams | Medium | Policy admin lead | Strangler fig on roadmap year 2 | Quarterly |
@@ -1201,7 +1201,7 @@ Owner: you (architecture) with each team · Reviewed: monthly with team leads, q
 ```markdown
 # Risk R-017 — Customer personal data exposed through misconfigured cloud storage
 
-Category: Data protection · Owner: Jagdish Naidu (CISO) · Executive owner: Sushant Grover (CTO)
+Category: Data protection · Owner: Sanjay (CISO) · Executive owner: Vikram (CTO)
 Appetite for this category: Very low (board-approved, month 7)
 
 ## Risk statement (cause → event → consequence)
@@ -1275,20 +1275,20 @@ flowchart TB
 | Concept | Microsoft tool | How NexaCorp uses it |
 |---|---|---|
 | Landing-zone design | **Cloud Adoption Framework** and the **Azure Landing Zones** conceptual architecture | The management-group tree and archetypes |
-| Landing-zone deployment | **Azure Landing Zones accelerators** in **Bicep** or **Terraform**, more and more built on **Azure Verified Modules** (names and packaging change; check the current docs) | Ankita's platform repo starts from the Terraform accelerator |
+| Landing-zone deployment | **Azure Landing Zones accelerators** in **Bicep** or **Terraform**, more and more built on **Azure Verified Modules** (names and packaging change; check the current docs) | Ritu's platform repo starts from the Terraform accelerator |
 | Subscription vending | The CAF subscription-vending guidance and modules (Bicep and Terraform) | Self-service landing zones through a pull request |
 | Rules | **Azure Policy**: definitions, initiatives, assignments, exemptions, remediation tasks, enforcement mode | Every guardrail in this chapter |
 | Policy as code | **GitHub** or **Azure DevOps** pipelines; community tools such as **Enterprise Policy as Code** (check its current status) | Rings, tests and exemptions as pull requests |
 | Continuous compliance | **Microsoft Defender for Cloud** regulatory compliance dashboard, with the **Microsoft cloud security benchmark** by default, and other standards you add, such as PCI DSS, ISO 27001 and SOC 2 (availability varies; check the current list) | The auditor's first screen |
 | Audit trail | **Azure Monitor**: the **Activity Log** exported through diagnostic settings; resource logs; Log Analytics | Evidence of who changed what |
-| Inventory and drift | **Azure Resource Graph** | Saurabh's public-storage query, now a scheduled check |
+| Inventory and drift | **Azure Resource Graph** | Arjun's public-storage query, now a scheduled check |
 | Identity governance | **Microsoft Entra ID**: Privileged Identity Management, access reviews, Conditional Access | Admin access only when needed, with evidence |
 | Data governance | **Microsoft Purview**: data map, catalogue, sensitivity labels, DLP (stops data leaving; product names have changed; check the docs) | Finding personal and card data where it should not be. Covered in [Chapter 8](#ea-data-ai) |
 | Work tracking | **Azure Boards** or **GitHub Issues and Projects** | The debt register and exceptions as tracked work items |
 | Architecture repository | EA tools such as **SAP LeanIX** or **Ardoq** | Linking applications to capabilities, controls and risks, depending on product features. Check what your edition supports |
 | Design review | **Well-Architected Framework** security and reliability pillars | Questions in the ADR template |
 
-This is Saurabh's query. It is now a scheduled check that posts to the security channel. Property names can differ between API versions, so test it in your tenant:
+This is Arjun's query. It is now a scheduled check that posts to the security channel. Property names can differ between API versions, so test it in your tenant:
 
 ```kusto
 resources
@@ -1339,7 +1339,7 @@ Read how a rule that blocked too early broke the month-end work.
 >
 > **Lesson:** an exemption without an end date is a deleted rule with extra paperwork. NexaCorp now tracks the age of open exceptions in the monthly governance review. Any exception renewed twice becomes an executive risk acceptance.
 
-> **War story:** **The debt item that paid for itself.** Saurabh's debt register showed that TD-03 was not only an audit finding. TD-03 is the 31 services on out-of-support runtimes. Each one had its own patched base image, its own vulnerability exceptions and its own build problems. This cost about two engineer-days a month across teams. Upgrading them with the 20% rule took four months. The SOC 2 finding closed, and the interest stopped. When you showed it to Kamini, you started with the interest, not the runtime versions. She asked why nobody had done it years ago.
+> **War story:** **The debt item that paid for itself.** Arjun's debt register showed that TD-03 was not only an audit finding. TD-03 is the 31 services on out-of-support runtimes. Each one had its own patched base image, its own vulnerability exceptions and its own build problems. This cost about two engineer-days a month across teams. Upgrading them with the 20% rule took four months. The SOC 2 finding closed, and the interest stopped. When you showed it to Seema, you started with the interest, not the runtime versions. She asked why nobody had done it years ago.
 >
 > **Lesson:** debt with a stated interest gets money. Debt described only in technical words does not. You will see this again in [Chapter 9](#ea-exec-communication).
 

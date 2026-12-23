@@ -71,13 +71,13 @@ Every order with a coupon fails. It is Thursday evening, during a "30% off" offe
 
 At 16:09 a support agent posts the first customer screenshot in the incident channel: "Code SPICE30 not valid. Is the sale fake?" In ten minutes there are forty more. In the Promotions channel, someone is still happy about the clean-up.
 
-**Thursday, 16:31.** Dev Sharma finds the view. The Promotions team did not know it existed. The Ordering team did not know that Promotions was renaming anything. Coupon checkouts failed for **25 minutes**.
+**Thursday, 16:31.** Amit finds the view. The Promotions team did not know it existed. The Ordering team did not know that Promotions was renaming anything. Coupon checkouts failed for **25 minutes**.
 
-**Thursday, 19:20.** Maya sees a second, quieter problem. The database is at **94% CPU**. She opens Query Store (a tool that shows which queries use the database most).
+**Thursday, 19:20.** Meera sees a second, quieter problem. The database is at **94% CPU**. She opens Query Store (a tool that shows which queries use the database most).
 
 About **90% of the load is menu reads**, because millions of customers look at restaurants and menus every evening. The same database also saves checkouts. When menus are busy, checkout slows down, and a slow checkout loses orders.
 
-At the Friday review, Lakshmi says what everyone is thinking: "We split the **code**. We did not split the **data**. We built a distributed monolith."
+At the Friday review, Anita says what everyone is thinking: "We split the **code**. We did not split the **data**. We built a distributed monolith."
 
 You agree. "The database is the last shared thing. It is also the most dangerous one, because nobody can see who depends on what."
 
@@ -173,7 +173,7 @@ When Promotions owns its data, Ordering cannot read `promotions.Coupons` any mor
 
 **The three choices when Promotions is down at 19:30 on a Friday:**
 
-| Option | Ananya's coupon checkout | What she might see |
+| Option | Geeta's coupon checkout | What she might see |
 |---|---|---|
 | Ask and wait, no fallback | Fails | An error, or an order without the discount |
 | Local copy of active coupons | Works | A coupon that ended a few seconds ago may still be accepted |
@@ -294,7 +294,7 @@ flowchart TB
 
 > **Watch out!** CQRS is **not** a design for the whole system. Use it **only where reads and writes are really different**: the menu, the partner dashboard, order tracking. A simple screen for "edit my address" does not need it.
 
-**A worked example: the order that disappeared for a second.** Ananya places ORD-7781. The command side saves it and returns `201 Created`. The app opens the summary screen at once. That screen reads the Cosmos DB view. The projection has not updated it yet, so the screen says "order not found". She taps "order" again.
+**A worked example: the order that disappeared for a second.** Geeta places ORD-7781. The command side saves it and returns `201 Created`. The app opens the summary screen at once. That screen reads the Cosmos DB view. The projection has not updated it yet, so the screen says "order not found". She taps "order" again.
 
 Fixes, from the simplest:
 
@@ -348,7 +348,7 @@ SwiftBite's decision: use **event sourcing only for the Payments ledger**. There
 
 **Edge cases and exceptions:**
 
-- **Deleting data from a log that only grows.** You cannot edit history to delete Ananya's address. Keep personal data out of events. Or encrypt it with a key for each customer, and delete the key when she asks (crypto-shredding).
+- **Deleting data from a log that only grows.** You cannot edit history to delete Geeta's address. Keep personal data out of events. Or encrypt it with a key for each customer, and delete the key when she asks (crypto-shredding).
 - **Long event lists.** An account with a million events is slow to replay. Save **snapshots** (saved states) from time to time, and replay only the events after the newest one.
 
 ### Caching: the cheapest speed-up, and the easiest way to show wrong data
@@ -440,7 +440,7 @@ Cosmos DB lets you choose this, with **five consistency levels**:
 
 SwiftBite uses **Session** consistency for almost everything in Cosmos DB. Each user can "read your own writes", and SwiftBite does not pay for strong consistency worldwide.
 
-**Edge case: whose session?** In Cosmos DB, the client holds a session token that identifies its session. Ananya's save may go through one Catalog replica. Her next read may go to another replica with a different client. Then the read may not see her write. Send the session token along (for example in a response header that the app sends back). Or send her reads to the owner's write side for a short time.
+**Edge case: whose session?** In Cosmos DB, the client holds a session token that identifies its session. Geeta's save may go through one Catalog replica. Her next read may go to another replica with a different client. Then the read may not see her write. Send the session token along (for example in a response header that the app sends back). Or send her reads to the owner's write side for a short time.
 
 > **Boundary check:** consistency levels work only inside one Cosmos DB account. They do not make **two services** agree with each other. Between services, data always agrees later. Sagas and reconciliation (checking that records match) cover the gap ([Chapter 5](#services-resilience)).
 
@@ -545,7 +545,7 @@ Sometimes one key value is very large (a restaurant chain with millions of items
 **Edge cases and exceptions:**
 
 - **One logical partition has a size limit.** All data for one key value must fit in one logical partition (check the current limit in the docs). A very large chain under one `restaurantId` is where hierarchical keys help ([Databases in Depth · Ch 7 — Hierarchical partition keys](#db-cosmos-partitioning/h-hierarchical-partition-keys)).
-- **Queries without the key.** A query may not filter on the partition key. It then goes to every partition and costs more request units (the Cosmos DB cost measure). "All orders for Ananya" on a container keyed by `restaurantId` is like this. Give it its own view.
+- **Queries without the key.** A query may not filter on the partition key. It then goes to every partition and costs more request units (the Cosmos DB cost measure). "All orders for Geeta" on a container keyed by `restaurantId` is like this. Give it its own view.
 
 ### Code: CQRS on Azure, end to end
 
@@ -805,7 +805,7 @@ flowchart TB
 
 ### Deleting a customer across services (privacy requests)
 
-A customer asks SwiftBite to delete their account. In the monolith, this was a few `DELETE` statements. Now Ananya's data is in **Accounts, Ordering, Delivery, Notifications, Promotions, the read models, the caches and the analytics store**.
+A customer asks SwiftBite to delete their account. In the monolith, this was a few `DELETE` statements. Now Geeta's data is in **Accounts, Ordering, Delivery, Notifications, Promotions, the read models, the caches and the analytics store**.
 
 This pattern works:
 1. **Customer Accounts** owns the request. It records `ErasureRequested` and publishes **`CustomerErasureRequested`** (with only the customer ID).
@@ -815,7 +815,7 @@ This pattern works:
 5. Caches expire by themselves or are cleared by the same event. Read models are built again or changed.
 6. **Logs and traces** must not contain personal data at all (see [Chapter 4](#services-observability)), so you do not need to clean them.
 
-Here is the flow for Ananya's request from start to end:
+Here is the flow for Geeta's request from start to end:
 
 ```mermaid
 sequenceDiagram
@@ -824,7 +824,7 @@ sequenceDiagram
   participant ORD as Ordering
   participant DEL as Delivery
   participant NOT as Notifications
-  Note over ACC: Ananya asks to delete her account
+  Note over ACC: Geeta asks to delete her account
   ACC->>ACC: Record ErasureRequested
   ACC->>SB: CustomerErasureRequested
   par Ordering
@@ -850,7 +850,7 @@ sequenceDiagram
 
 **Edge cases and exceptions:**
 
-- **Backups.** Last week's backup still has Ananya's address. Write down how long backups are kept. After you restore data, delete again: replay the erasure requests after any restore.
+- **Backups.** Last week's backup still has Geeta's address. Write down how long backups are kept. After you restore data, delete again: replay the erasure requests after any restore.
 - **Messages on the way.** An `OrderPlaced` with her address may be in a queue or a dead-letter queue. Keep personal data out of events where you can. Send IDs, and let readers ask the owner for details.
 - **Legal holds (a law says you must keep it).** Payments may have to keep transaction records for years. Anonymise what you can, keep what the law requires, and write down why.
 
@@ -904,7 +904,7 @@ Service Bus has already deleted the used messages, so there is nothing to replay
 
 </details>
 
-3. Ananya saves a new address and at once sees the old one. Name the problem and one fix.
+3. Geeta saves a new address and at once sees the old one. Name the problem and one fix.
 
 <details><summary>Answer</summary>
 

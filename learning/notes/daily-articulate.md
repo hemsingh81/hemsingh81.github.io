@@ -207,7 +207,7 @@ It says what you **know**, what you **do not know**, and **when** you will find 
 
 **What helps:**
 - **Start with a question for everyone:** "Quick poll in the chat: on a scale of 1 to 5, how painful is month-end for your team?"
-- **Say people's names** (kindly) to include them: "Divya, you've lived this. Does that match what you see?"
+- **Say people's names** (kindly) to include them: "Anjali, you've lived this. Does that match what you see?"
 - **Change something every 3 to 5 minutes:** a slide, a question, a short demo.
 - **Summarise every section:** "So, the key point so far: …"
 - **Finish five minutes early** and ask for questions. People like getting time back.
@@ -419,7 +419,7 @@ sequenceDiagram
 > "Hi. Okay, so, shall we start? First item…"
 
 **After (warm and short):**
-> "Morning, Suresh! How's Boston today? I saw on the news you've had snow." *(He replies.)* "Stay warm! I'm conscious of your time, so shall we get into it? Three things on the agenda today…"
+> "Morning, David! How's Boston today? I saw on the news you've had snow." *(He replies.)* "Stay warm! I'm conscious of your time, so shall we get into it? Three things on the agenda today…"
 
 **Why it works:** you give 30 seconds of human warmth. Then **you start the business part**, which shows respect for his time.
 
@@ -432,7 +432,7 @@ sequenceDiagram
 4. Touch **industry trends**: "How is your leadership thinking about AI?"
 5. **Avoid** talking about the project's problems over lunch unless they raise it.
 
-> **Mini-challenge:** last month Suresh said his team was moving office. Today he joins late and stressed: "Sorry, chaotic morning." What do you say? What do you not say yet?
+> **Mini-challenge:** last month David said his team was moving office. Today he joins late and stressed: "Sorry, chaotic morning." What do you say? What do you not say yet?
 
 <details><summary>Answer</summary>
 
@@ -474,7 +474,7 @@ These phrases show **calm, senior, organised thinking**. Use one or two per meet
 
 | Phrase | When to use |
 |---|---|
-| "**Building on what Divya said…**" | Adding to a colleague's idea (and giving credit) |
+| "**Building on what Anjali said…**" | Adding to a colleague's idea (and giving credit) |
 | "**That's a fair challenge.**" | Accepting criticism gracefully |
 | "**Help me understand…**" | Questioning without sounding hostile |
 | "**What am I missing?**" | Inviting others to improve your idea |
@@ -516,7 +516,7 @@ These phrases show **calm, senior, organised thinking**. Use one or two per meet
 
 **Special cases:**
 
-- **The most senior person asks "What am I missing?"** People may think you do not really want an answer. Wait five full seconds, or ask someone by name: "Divya, where would this break?"
+- **The most senior person asks "What am I missing?"** People may think you do not really want an answer. Wait five full seconds, or ask someone by name: "Anjali, where would this break?"
 - **Your team repeats your phrases as a joke.** You use them too much. Stop using the most common one for a month.
 
 ### Scenario: the same opinion, basic vs polished

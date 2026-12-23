@@ -157,17 +157,17 @@ public sealed class HashRing
 
 **Answer:** First, treat reads and writes separately, because the fixes are different. Remember that no ring design can split **one key**.
 
-**Hot reads** (2 million people opening Anushka's profile): put copies closer to the readers.
+**Hot reads** (2 million people opening Priya's profile): put copies closer to the readers.
 - A small in-memory (L1) cache on every app instance with a short TTL. Even 1–5 seconds removes most traffic.
 - Edge caching for her public data.
-- **Hot-key replication**: store the value under `anushka#0 … anushka#7` on different nodes. Each reader picks one at random. Writes update all copies (or delete them all and let them fill again).
+- **Hot-key replication**: store the value under `priya#0 … priya#7` on different nodes. Each reader picks one at random. Writes update all copies (or delete them all and let them fill again).
 
 **Hot writes** (millions of likes on her video): **split the key**.
 - A sharded counter keeps `likes:video123:0` to `:31` on different shards.
 - Each like adds one to a random sub-counter. Reads add them up (cached for a second).
 - Or each instance collects likes in memory and sends the totals every second.
 
-**Separate the heavy user**: add a small **override list** in front of the ring ("user anushka → dedicated shard celeb-1"). Move only her data there. Everyone else stays, and there is no global reshard.
+**Separate the heavy user**: add a small **override list** in front of the ring ("user priya → dedicated shard celeb-1"). Move only her data there. Everyone else stays, and there is no global reshard.
 
 **Find hot keys automatically**: sample the traffic per key (Redis's LFU-based hot-key report, or counters in the app). Then you handle the next famous user before an outage.
 
@@ -200,7 +200,7 @@ Use a session token or a "last write" mark for this. Everyone else keeps reading
 
 **Full answer:**
 
-**What happened to Kunal (the Chapter 4 crisis):**
+**What happened to Raju (the Chapter 4 crisis):**
 - His comment was written to the primary at 12:00:00.000.
 - He refreshed at 12:00:00.400. The read went to a replica that was 900 ms behind.
 - The comment "disappeared" for less than a second.
@@ -211,7 +211,7 @@ The same refresh with and without read-your-writes:
 
 ```mermaid
 sequenceDiagram
-  participant K as Kunal's app
+  participant K as Raju's app
   participant API as Comment API
   participant P as Primary
   participant R as Replica 900 ms behind
@@ -225,7 +225,7 @@ sequenceDiagram
     R-->>API: list without the new comment
     API-->>K: the comment has vanished
   else recent writer reads from the primary
-    API->>P: read comments, Kunal wrote in the last 5 s
+    API->>P: read comments, Raju wrote in the last 5 s
     P-->>API: list with the new comment
     API-->>K: the comment is there
   end
@@ -264,7 +264,7 @@ public SqlConnection OpenFor(UserContext user)
 - "Just make replication synchronous", without saying the cost in delay and availability.
 - "Users will not notice."
 
-**Follow-up:** *Kunal posts from his phone and checks on his laptop. The session token lives on the phone. Now what?*
+**Follow-up:** *Raju posts from his phone and checks on his laptop. The session token lives on the phone. Now what?*
 
 **Answer:** A session on one device cannot help another device. Save the "last write position" (or time) **per user** in a shared fast store (Redis). Any request from any device checks it.
 
@@ -595,7 +595,7 @@ Fixes:
 
 | Problem | PulseStream trigger | Fixes |
 |---|---|---|
-| **Stampede** (thundering herd) | Anushka posts. Her profile key expires. 200,000 requests miss in one second | Only one loader per key; refresh early at random; serve old data while refreshing; for the busiest keys, no expiry plus background refresh |
+| **Stampede** (thundering herd) | Priya posts. Her profile key expires. 200,000 requests miss in one second | Only one loader per key; refresh early at random; serve old data while refreshing; for the busiest keys, no expiry plus background refresh |
 | **Penetration** | Bots ask for `video/999999999` and other IDs that do not exist | Cache "not found" with a short TTL; Bloom filter of real IDs; check the ID format; rate-limit |
 | **Avalanche** | A midnight warm-up job gave every key a TTL of exactly 24 hours. At midnight they all expire. Or Redis fails over and comes back empty | Random TTL jitter; cache in several levels (in-process L1); replicas and zone redundancy; slow warm-up; circuit breaker to limit requests reaching the database |
 
@@ -613,7 +613,7 @@ sequenceDiagram
   participant I as App instance
   participant C as Redis
   participant D as Database
-  A->>I: get Anushka's profile
+  A->>I: get Priya's profile
   I->>C: read the key
   C-->>I: miss, it just expired
   I->>I: the first request becomes the loader
@@ -753,7 +753,7 @@ In a replicated store with N copies, a write waits for W confirmations, and a re
 | Linearizable | Every read sees the latest finished write, in real time order | Drop stock: only 1,000 pairs exist |
 | Sequential | Everyone sees the same order, but maybe not in real time | Log of moderation decisions |
 | Causal | Cause comes before effect for everyone | A reply never appears before the comment it answers |
-| Read-your-writes | You see your own writes | Kunal's new comment |
+| Read-your-writes | You see your own writes | Raju's new comment |
 | Monotonic reads | No going back in time | Like counts do not jump backwards on refresh |
 | Consistent prefix | Writes are seen in order, maybe late | Chat messages in order |
 | Eventual | Copies match in the end | View counts |
@@ -810,7 +810,7 @@ flowchart LR
 
 **Follow-up:** *Why is causal consistency useful, concretely?*
 
-**Answer:** It is the cheapest model that keeps conversations sensible. A reply never shows before the comment it answers. If "Kunal unfollowed, then posted", others never see it the other way round. You can get it without global agreement, by tracking which event depends on which (for example with version vectors).
+**Answer:** It is the cheapest model that keeps conversations sensible. A reply never shows before the comment it answers. If "Raju unfollowed, then posted", others never see it the other way round. You can get it without global agreement, by tracking which event depends on which (for example with version vectors).
 
 ---
 
@@ -985,7 +985,7 @@ bool allowed = (int)result![0] == 1;
 
 Most decisions are local and free. Each instance calls Redis only a few times per second. You lose a little accuracy (a burst can go over by up to one batch per instance), but you save much delay and load.
 
-**Follow-up:** *Ishaan wants one global limit of 1,000 Drop checkouts per second across three regions. How?*
+**Follow-up:** *Rajesh wants one global limit of 1,000 Drop checkouts per second across three regions. How?*
 
 **Answer:** One true global counter across regions adds cross-region delay to every checkout. Instead:
 - give each region its own budget (say 500/300/200, based on expected traffic);
@@ -1389,8 +1389,8 @@ The promise: if A **caused** B (A happened before B), then L(A) < L(B). The othe
 To compare two vectors: if every number in V1 ≤ the number in V2 (and at least one is smaller), then V1 happened before V2. If neither is bigger in every position, the events were **concurrent**. This is a real conflict that you must solve.
 
 ```text
-Node A: [A:1, B:0]  — Kunal edits his bio on his phone (via region A)
-Node B: [A:0, B:1]  — Kunal edits his bio on his laptop (via region B)
+Node A: [A:1, B:0]  — Raju edits his bio on his phone (via region A)
+Node B: [A:0, B:1]  — Raju edits his bio on his laptop (via region B)
 Neither dominates → concurrent edits → conflict to resolve (or merge)
 ```
 
@@ -1419,7 +1419,7 @@ Neither dominates → concurrent edits → conflict to resolve (or merge)
 
 **Follow-up:** *How does last-writer-wins lose data?*
 
-**Answer:** Two writes happen at the same time: Kunal adds item X to his cart on his phone and item Y on his laptop. They reach different replicas. Last-writer-wins keeps the one with the later timestamp and throws the other away.
+**Answer:** Two writes happen at the same time: Raju adds item X to his cart on his phone and item Y on his laptop. They reach different replicas. Last-writer-wins keeps the one with the later timestamp and throws the other away.
 
 A merge (joining both sets, or a CRDT, a data type made to merge) keeps both. Use last-writer-wins only when losing one update is acceptable.
 

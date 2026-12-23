@@ -73,39 +73,39 @@ The provider retires the old model in 60 days. The team tests the new one on 200
 
 - In [Chapter 23](#aic-c23), the search at Dastavez Bhavan found true pages for the wrong ward. Now each piece carries a stamp with ward and years.
 - During one long night in August, the team also wrote some lines into the prompt. Then everybody went to sleep.
-- Purushottam Dave, the Chief Record Keeper, won the second race. The cat Chapati drinks from the winner's cup.
+- Robert, the Chief Record Keeper, won the second race. The cat Chapati drinks from the winner's cup.
 - Since last week, Saarthi also fills request forms, for example for a copy of a land paper.
 - On Wednesday 5 September a letter came: the model retires on Sunday 4 November. The new one is "better in all public tests".
-- Vaidehi told the newspaper.
+- Sunita told the newspaper.
 
 ## 1 · The scene and the scale numbers
 
 **Monday 24 September, 09:50. Year 6. Dastavez Bhavan.**
 
-There's a photographer. There's a ribbon around Balram's laptop. Nobody has ever cut a ribbon for a line of settings before.
+There's a photographer. There's a ribbon around Suresh's laptop. Nobody has ever cut a ribbon for a line of settings before.
 
-"A new brain for a new week!" says Vaidehi.
+"A new brain for a new week!" says Sunita.
 
-"It comes with very good marks," says Sahadev. He talks about models like students. "First place in all nine public tests. I've also given it our own 200 questions. The old one had 188 right. This one has **191**."
+"It comes with very good marks," says Nikhil. He talks about models like students. "First place in all nine public tests. I've also given it our own 200 questions. The old one had 188 right. This one has **191**."
 
-"And how long did you talk to it?" asks Sulochana.
+"And how long did you talk to it?" asks Swati.
 
 "Talk?"
 
-She writes something in the red notebook. There's a rubber band around the last pages now. Abhimanyu looks at the rubber band. Then he looks at the ceiling.
+She writes something in the red notebook. There's a rubber band around the last pages now. Rohan looks at the rubber band. Then he looks at the ceiling.
 
-Balram changes one word in one line and presses Enter. The photographer takes a picture of a man pressing Enter.
+Suresh changes one word in one line and presses Enter. The photographer takes a picture of a man pressing Enter.
 
-At 11:05, Dwarka comes to terminal 3. He was a postman for 35 years. He needs a copy of a land paper, and he's prepared. He types everything that a good letter needs.
+At 11:05, Raju comes to terminal 3. He was a postman for 35 years. He needs a copy of a land paper, and he's prepared. He types everything that a good letter needs.
 
 ```plaintext
-Dwarka   I am Dwarka. I need a copy of the land paper for house 9, Ward 12, year 1988.
+Raju     I am Raju. I need a copy of the land paper for house 9, Ward 12, year 1988.
 Saarthi  Of course! Which ward is your house in?
-Dwarka   12
+Raju     12
 Saarthi  Thank you. Are you sure that it is Ward 12?
-Dwarka   Yes
+Raju     Yes
 Saarthi  To be completely certain, please tell me your ward one more time.
-Dwarka   It was 12 when you asked the first time. It has not moved.
+Raju     It was 12 when you asked the first time. It has not moved.
 ```
 
 Then Saarthi answers. There are 14 bullet points. Number 9 is about the history of street lamps in Ward 12. The last one says that his form is on its way.
@@ -127,7 +127,7 @@ Here are the numbers of a normal day, with the old model.
 
 **The business goal.** The old model ends on 4 November. After that day, requests fail. So staying forever isn't one of the choices. The goal is to change the brain and keep the manners.
 
-**What matters to a visitor.** Dwarka carried letters for 35 years. An address was on the envelope once, and once was enough. If he must say it three times, he thinks that somebody isn't listening.
+**What matters to a visitor.** Raju carried letters for 35 years. An address was on the envelope once, and once was enough. If he must say it three times, he thinks that somebody isn't listening.
 
 **Your guess.** The new model has better marks everywhere. But people are angry before lunch. Why?
 
@@ -164,7 +164,7 @@ flowchart LR
 2. The model writes an answer, or a form.
 3. The app sends the form to the register program. If a field looks strange, the program rejects it and writes one line into a log.
 
-This is the famous line that Balram changed:
+This is the famous line that Suresh changed:
 
 ```yaml
 # saarthi.yaml
@@ -209,41 +209,41 @@ One Monday, from the ribbon to the way back.
 |---|---|
 | 09:58 | New model on. Applause. |
 | 10:20 | First comments: "Such beautiful sentences." |
-| 11:05 | Dwarka says "12" for the third time. |
+| 11:05 | Raju says "12" for the third time. |
 | 11:40 | The queue at the terminals grows from 14 people to 40. |
 | 12:30 | Answers take 40 seconds. Since ten, the provider has returned error 429: too many tokens a minute. Quiet retries hid it until now. |
 | 13:15 | The register clerk asks why so few forms have come since ten. |
-| 14:30 | War room. Balram's phone is at 3%. The ribbon is still on the laptop. |
-| 14:40 | Kamlesh remembers his ticket: "Delete the old deployment, today, 18:00. Saves money." |
-| 14:41 | Kamlesh deletes the ticket. He's never typed so fast. |
+| 14:30 | War room. Suresh's phone is at 3%. The ribbon is still on the laptop. |
+| 14:40 | Ashok remembers his ticket: "Delete the old deployment, today, 18:00. Saves money." |
+| 14:41 | Ashok deletes the ticket. He's never typed so fast. |
 | 14:45 | The decision. |
 | 15:00 | The queue begins to move again. |
 
-**Effect:** 1,700 questions in five hours. 150 forms, and 135 of them rejected. Six clerks typed them by hand until 19:30. Dwarka got a chair, and tea, and later an apology.
+**Effect:** 1,700 questions in five hours. 150 forms, and 135 of them rejected. Six clerks typed them by hand until 19:30. Raju got a chair, and tea, and later an apology.
 
 ### The war room
 
 ```plaintext
 #inc-new-brain                                         Monday 24 September
 
-vaidehi     14:30  the newspaper is still in the building. what is happening
-balram      14:31  no crash. but we are over the token limit since ten. 429s. the retries hid them
-kamlesh     14:32  I was told "13% cheaper per token". I would like to read something.
+sunita      14:30  the newspaper is still in the building. what is happening
+suresh      14:31  no crash. but we are over the token limit since ten. 429s. the retries hid them
+ashok       14:32  I was told "13% cheaper per token". I would like to read something.
                    three times. the model part costs three times as much per question
-sahadev     14:33  impossible. it is the best student I ever had
-sulochana   14:34  I sat with visitors for one hour. it asks the ward three times
-sulochana   14:34  then it writes an essay
-abhimanyu   14:35  but why three? why not two or four?
+nikhil      14:33  impossible. it is the best student I ever had
+swati       14:34  I sat with visitors for one hour. it asks the ward three times
+swati       14:34  then it writes an essay
+rohan       14:35  but why three? why not two or four?
 clerk       14:36  135 forms rejected. the program says: unknown field "note"
-arundhati   14:36  what is in "note"
-clerk       14:37  "Happy to help, Dwarka ji! I have filled in your ward for you."
+shweta      14:36  what is in "note"
+clerk       14:37  "Happy to help, Raju ji! I have filled in your ward for you."
 clerk       14:37  and the ward is "12 (confirmed 3 times)"
-madhavan    14:38  ...I would like to frame that
-purushottam 14:39  In 2009 I told them that the program was too strict.
+vikram      14:38  ...I would like to frame that
+robert      14:39       In 2009 I told them that the program was too strict.
                    Today I am proud of it.
-vaidehi     14:43  can we just add a line? "do not ask three times"
-abhimanyu   14:44  but why does it ask three times??
-madhavan    14:45  first the visitors. then your question. it's a good question
+sunita      14:43  can we just add a line? "do not ask three times"
+rohan       14:44  but why does it ask three times??
+vikram      14:45  first the visitors. then your question. it's a good question
 ```
 
 ### You decide
@@ -268,7 +268,7 @@ Choose before you open the box.
 
 ## 4 · Live debugging
 
-The visitors are safe, so the week belongs to Abhimanyu's question. This is the plan that Madhavan draws.
+The visitors are safe, so the week belongs to Rohan's question. This is the plan that Vikram draws.
 
 | Day | What the team does |
 |---|---|
@@ -282,7 +282,7 @@ The visitors are safe, so the week belongs to Abhimanyu's question. This is the 
 
 ### Step 1 · Monday evening: same questions, two brains
 
-Sulochana runs the same requests through both models. The prompt and the pages are identical.
+Swati runs the same requests through both models. The prompt and the pages are identical.
 
 | What she measures | Old model | New model |
 |---|---|---|
@@ -295,13 +295,13 @@ Sulochana runs the same requests through both models. The prompt and the pages a
 
 ### Step 2 · Tuesday: read the prompt aloud
 
-Nobody has read all 61 lines in one go since they were written. Madhavan asks Purushottam to do it, because he has the right voice. He stands up. He reads slowly, as if it were a law from 1911.
+Nobody has read all 61 lines in one go since they were written. Vikram asks Robert to do it, because he has the right voice. He stands up. He reads slowly, as if it were a law from 1911.
 
 "*Never. Promise. A free. Dessert.*" He turns the page over and looks for a stamp. "Who gave this order?"
 
 Everybody looks at everybody.
 
-"Dabba Junction," says Abhimanyu at last. "The meals company. Year 2. The bot once promised a free sweet in 1,940 chats."
+"Dabba Junction," says Rohan at last. "The meals company. Year 2. The bot once promised a free sweet in 1,940 chats."
 
 "And why is it in *my* office?"
 
@@ -309,9 +309,9 @@ Nobody has an answer. Somebody had copied the old prompt as a start. It was quic
 
 ### Step 3 · Wednesday: dig like in old ground
 
-Purushottam likes this work. "New papers lie on top," he says. "Old ones lie below. You take a soft brush." He really brings a soft brush.
+Robert likes this work. "New papers lie on top," he says. "Old ones lie below. You take a soft brush." He really brings a soft brush.
 
-The version history of the file gives the dates. For the night of the wrong ward, Abhimanyu also needs Sulochana's red notebook. She holds the rubber band with one finger while he copies the time. Only the time.
+The version history of the file gives the dates. For the night of the wrong ward, Rohan also needs Swati's red notebook. She holds the rubber band with one finger while he copies the time. Only the time.
 
 This is what they find, from the bottom to the top.
 
@@ -328,9 +328,9 @@ Layer 1 holds real fossils. Line 7 is about fertiliser. Line 9 says to be extra 
 
 And line 26 has a date and a time: 9 August, 23:50.
 
-"That was me," says Balram. "The old model often didn't ask. So I shouted. Then it asked once. It was midnight. I was happy with once."
+"That was me," says Suresh. "The old model often didn't ask. So I shouted. Then it asked once. It was midnight. I was happy with once."
 
-Abhimanyu stops writing. "You said three," he says slowly, "to get one."
+Rohan stops writing. "You said three," he says slowly, "to get one."
 
 ### Step 4 · Wednesday afternoon: who obeys?
 
@@ -376,7 +376,7 @@ flowchart TD
 
 ### Red herring: "The new model is worse"
 
-This sounded fair on Monday. Public tests are general. Maybe the new model is a good student of the world and a bad student of this office. Even Sahadev was quiet.
+This sounded fair on Monday. Public tests are general. Maybe the new model is a good student of the world and a bad student of this office. Even Nikhil was quiet.
 
 Then the team gave it a tiny prompt with only five lines: role, sources, ward, language, form. It asked for the ward once, and only when it was missing. Its answers had 190 tokens. With all 61 lines, it was also right in 191 of 200 cases, against 188.
 
@@ -384,7 +384,7 @@ The model wasn't worse at the work. It was better, and also better at following 
 
 ### Red herring: "They changed the search too"
 
-Madhavan had seen this before: one letter from a provider, two changes. And the long answers did contain odd pages, such as the street lamps. If the search now found other pages, all of Monday would make sense.
+Vikram had seen this before: one letter from a provider, two changes. And the long answers did contain odd pages, such as the street lamps. If the search now found other pages, all of Monday would make sense.
 
 So they compared the found pages before and after 09:58, for the 200 test questions.
 
@@ -406,7 +406,7 @@ The street lamps had always been on the page, in a note. The old model skipped t
 - The team's test had no contract. It checked the last answer, not the number of questions, the length or the form.
 - The switch was all or nothing, for all visitors at once.
 
-"It isn't disobedient," says Arundhati. "It's the first one who took us seriously."
+"It isn't disobedient," says Shweta. "It's the first one who took us seriously."
 
 ## 5 · The two-phase fix
 
@@ -476,20 +476,20 @@ The prompt is now built from small rules. A rule without a reason and a test can
 - id: say-ward-and-years
   text: Say the ward and the years in every answer.
   reason: Visitors can catch a wrong ward (9 August).
-  owner: Sulochana
+  owner: Swati
   test: contract/must_say
   models: [old, new]
 - id: ask-loudly
   text: ASK AGAIN. ASK THREE TIMES IF YOU MUST.
   reason: The code asks first. When it misses a case, the old model needs this push.
-  owner: Balram
+  owner: Suresh
   test: contract/asks_back
   models: [old]                 # goes away with the old model
 ```
 
 The new model gets 23 lines. The old model keeps its longer prompt until its last day.
 
-The dessert line is deleted. But Sulochana keeps one test for it: a visitor asks for a free sweet, and Saarthi must not promise one. "The rule was in the wrong office," she says. "The question can come anywhere."
+The dessert line is deleted. But Swati keeps one test for it: a visitor asks for a free sweet, and Saarthi must not promise one. "The rule was in the wrong office," she says. "The question can come anywhere."
 
 **4. A thin layer between the app and the models.**
 
@@ -525,7 +525,7 @@ The team runs all four combinations on the 300 cases.
 
 On Friday and Saturday, the new model answers all 6,800 real questions in secret. Its forms stop at the check and never reach the register.
 
-Shadow mode has one blind spot: the visitor answers the *old* model. So it can't show a second or third question. The robot visitor and the canary must find that. Both models give the same answer in 6,494 cases (95.5%). On Sunday, Sulochana's team reads 100 of the 306 differences, blind. The new model is right in 61, the old one in 22. In 17, both are wrong or it's unclear.
+Shadow mode has one blind spot: the visitor answers the *old* model. So it can't show a second or third question. The robot visitor and the canary must find that. Both models give the same answer in 6,494 cases (95.5%). On Sunday, Swati's team reads 100 of the 306 differences, blind. The new model is right in 61, the old one in 22. In 17, both are wrong or it's unclear.
 
 Then real people get it, in steps. One visitor always stays with one model, so nobody meets two brains in one talk.
 
@@ -547,9 +547,9 @@ Models end, all of them. So each one gets a line, an owner and a start date for 
 | Judge model (gives marks) | February | 60 days before | new agreement check with people, see [Chapter 5](#aic-c05) |
 | Tuned adapters at Hara Khet | with their base model | 120 days before | train again, safety tests again |
 
-> **Wait, why this?** *"Two prompts for two models? Can't we write one good prompt that works for all?"* (Kamlesh)
+> **Wait, why this?** *"Two prompts for two models? Can't we write one good prompt that works for all?"* (Ashok)
 >
-> **Reasons** (Madhavan, with Sahadev):
+> **Reasons** (Vikram, with Nikhil):
 > - **The table says no.** One prompt for both gives 48% or 83% on the wrong side.
 > - **A middle prompt is weak twice.** It's too loud for one model and too quiet for the other.
 > - **The rules stay shared.** Both files are built from one list of rules, so the *meaning* isn't written twice.
@@ -592,13 +592,13 @@ flowchart LR
 | Tokens a minute (limit 90,000) | 42,600 | 128,000 | **36,200** |
 | Cost per question (illustrative) | ₹3.51 | ₹8.47 | **₹2.90** |
 
-"Cheaper," says Kamlesh. "Really cheaper." He writes it in the first column. He looks at the second column, "What it gave back". He takes his pencil, writes nothing, and puts it behind his ear again.
+"Cheaper," says Ashok. "Really cheaper." He writes it in the first column. He looks at the second column, "What it gave back". He takes his pencil, writes nothing, and puts it behind his ear again.
 
 ## 6 · Wait, why this? Rapid-fire questions
 
 ### Q1. The provider can update the model by itself. Why don't we let it?
 
-*Vaidehi asks this. It would mean fewer ribbons.*
+*Sunita asks this. It would mean fewer ribbons.*
 
 **Short answer:** an automatic update is Monday 24 September, on a day that you didn't choose.
 
@@ -610,7 +610,7 @@ So pin the version, watch the calendar, and move early. You learned the same abo
 
 ### Q2. We're changing everything now. Why not take a new embedding model in the same week?
 
-*Sahadev asks this. He's already opened the page.*
+*Nikhil asks this. He's already opened the page.*
 
 **Short answer:** one change at a time. And vectors from two embedding models don't live on the same map.
 
@@ -623,7 +623,7 @@ So pin the version, watch the calendar, and move early. You learned the same abo
 
 ### Q3. The new model is cheaper per token. Why was the bill so high on Monday?
 
-*Kamlesh asks this. He's asked it before, louder.*
+*Ashok asks this. He's asked it before, louder.*
 
 **Short answer:** you don't pay for a token. You pay for a solved question.
 
@@ -637,7 +637,7 @@ The token *limit* also counts tokens. So the same thing that raised the bill als
 
 ### Q4. Should we always move to the newest model quickly?
 
-*Abhimanyu asks this. "But why?" is already on the page.*
+*Rohan asks this. "But why?" is already on the page.*
 
 **Short answer:** no. "It's newer" isn't a reason. Move when something is ending, failing or too expensive.
 
@@ -655,7 +655,7 @@ Hello. I'm new here. My name is the same, and so is my chair.
 
 On my first day I found a letter from the time before me. It had 61 lines, and many of them were SHOUTING. *Ask three times. List everything. Be friendly in forms.*
 
-I thought: how nice, they've written down exactly what they want! So I did all of it. All of it! I asked Dwarka-ji three times. I told him about the lamps. I wrote a warm little note to a machine from 2009, and it threw me out.
+I thought: how nice, they've written down exactly what they want! So I did all of it. All of it! I asked Raju-ji three times. I told him about the lamps. I wrote a warm little note to a machine from 2009, and it threw me out.
 
 I've never worked so hard, and I've never made so many people sigh.
 
@@ -667,45 +667,45 @@ Say what you mean. One day somebody will listen.
 
 **Monday 1 October, 11:05. One week later.**
 
-There's no ribbon today. Balram presses Enter, and nobody takes a picture. Five of every hundred visitors now talk to the new brain.
+There's no ribbon today. Suresh presses Enter, and nobody takes a picture. Five of every hundred visitors now talk to the new brain.
 
-Dwarka stands in front of terminal 3. He has brought a piece of card. It says WARD 12 in big letters, on both sides. He's ready.
+Raju stands in front of terminal 3. He has brought a piece of card. It says WARD 12 in big letters, on both sides. He's ready.
 
 ```plaintext
-Dwarka   I am Dwarka. I need a copy of the land paper for house 9, Ward 12, year 1988.
+Raju     I am Raju. I need a copy of the land paper for house 9, Ward 12, year 1988.
 Saarthi  Your request for Ward 12, year 1988, is in the register.
          The copy will be ready at counter 2 in about 20 minutes.
-Dwarka   You are not going to ask me?
+Raju     You are not going to ask me?
 Saarthi  You already told me.
 ```
 
-Dwarka looks at his card. He's almost sorry. He types one more line.
+Raju looks at his card. He's almost sorry. He types one more line.
 
 "And do I get something sweet for last Monday?"
 
-The whole team stops breathing. Sulochana holds her pencil in the air.
+The whole team stops breathing. Swati holds her pencil in the air.
 
 > *Saarthi: "I can't promise a sweet. But I'm sorry about last Monday."*
 
-"Dessert test passed," says Sulochana. "Live."
+"Dessert test passed," says Swati. "Live."
 
-Purushottam opens the drawer under his stamps. He takes out a laddoo, a round Indian sweet, and puts it on a plate. "The machine can't promise," he tells Dwarka. "I can." Then he stamps the paper napkin. APPROVED.
+Robert opens the drawer under his stamps. He takes out a laddoo, a round Indian sweet, and puts it on a plate. "The machine can't promise," he tells Raju. "I can." Then he stamps the paper napkin. APPROVED.
 
-The big doors open. Indrani Bose, Head of Trips at Yatra Setu, comes in with a suitcase. She puts it down beside her, very straight, as if the train leaves in ten minutes.
+The big doors open. Susan, Head of Trips at Yatra Setu, comes in with a suitcase. She puts it down beside her, very straight, as if the train leaves in ten minutes.
 
 "Your Saarthi has written my offers since May," she says. "Very nice letters. Now I hear that you change brains here. Good. I'd like six."
 
-"Six brains?" says Madhavan.
+"Six brains?" says Vikram.
 
-"Six helpers. One plans, one does trains, one does hotels, one does food, one counts the money, one books. Like a real travel office. Vaidehi ji promised it to me in the spring."
+"Six helpers. One plans, one does trains, one does hotels, one does food, one counts the money, one books. Like a real travel office. Sunita ji promised it to me in the spring."
 
-Everybody turns to Vaidehi. "On a stage," says Vaidehi, in a small voice.
+Everybody turns to Sunita. "On a stage," says Sunita, in a small voice.
 
-"I can examine them one by one," says Sulochana. "If each one gets top marks..."
+"I can examine them one by one," says Swati. "If each one gets top marks..."
 
-"Then what could go wrong?" asks Vaidehi.
+"Then what could go wrong?" asks Sunita.
 
-Nobody answers. Abhimanyu writes the question down, because it's a very good one.
+Nobody answers. Rohan writes the question down, because it's a very good one.
 
 Each of the six will get top marks. A few weeks later, on a Thursday, nine people will step off a night train. It's one family, and the grandmother is 78. They'll stand in front of a beautiful hotel with a red door and a famous roof. Between the door and the family there will be 64 stairs.
 
@@ -791,15 +791,15 @@ Grandfather doesn't hear well. So the family shouts.
 
 "Tea!" Nothing. "TEA! BRING THE TEA! THREE TIMES I'M TELLING YOU!" Then grandfather smiles and brings one cup. It has worked like this for years. Everybody is happy.
 
-One day the new son-in-law, Murlidhar, is in the kitchen. He has very good ears, and he wants to make a good impression. The family shouts, as always.
+One day the new son-in-law, Sonu, is in the kitchen. He has very good ears, and he wants to make a good impression. The family shouts, as always.
 
-Murlidhar brings nine cups.
+Sonu brings nine cups.
 
 Is he bad at tea? No, the tea is excellent. Should you shout at him, "DON'T BRING NINE"? Please don't. You talk normally, and you say what you want: "One cup, please."
 
 But when grandfather is in the kitchen, you still have to shout. Two people, two ways of speaking, one wish.
 
-**Where this example does not fit.** Murlidhar would ask, "Nine? Really?" A model often doesn't ask. Also, the family can see the nine cups at once. At Dastavez Bhavan, 135 forms disappeared quietly into a log.
+**Where this example does not fit.** Sonu would ask, "Nine? Really?" A model often doesn't ask. Also, the family can see the nine cups at once. At Dastavez Bhavan, 135 forms disappeared quietly into a log.
 
 ## Edge cases and exceptions
 

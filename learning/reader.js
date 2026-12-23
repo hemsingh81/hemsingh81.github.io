@@ -221,7 +221,7 @@
   const speech = (text) => {
     const out = []; let who = null, m, told = 0;
     if (cfg.people === false) return out;
-    // "He says" means the man that the story named last: "Narottam closes his eyes. '…,' he says."
+    // "He says" means the man that the story named last: "John closes his eyes. '…,' he says."
     const names = (s) => { for (const x of s.matchAll(/(?:^|[.!?"”]\s+)(?:The\s+)?(\p{L}+)/gu)) { const n = x[1].toLowerCase(); if (cast[n]) lastOf[cast[n][0]] = n; } };
     if (!text.includes('"')) { names(text); return out; }
     const re = /"[^"]{4,}"/g;
@@ -808,7 +808,7 @@
     note = "";
     if (startFilm) {
       const m = startFilm; startFilm = null; load(p); solo = true; movie = m;
-      items = m.steps.map((s, k) => { const c = m.cast[s.by] || {}; return { el: p, step: k, say: s.say, gap: s.gap, ask: s.ask, part: s.part, tone: s.tone || (s.by ? cue(s.say) : "w"), force: 0.5, film: true, who: cast[s.by] ? s.by : null, voice: c.voice, like: cast[s.by] ? null : c.like, pitch: c.pitch, brk: true, top: true }; });      // people sound as in the chapters; the storyteller is always warm
+      items = m.steps.map((s, k) => { const c = m.cast[s.by] || {}, by = (c.name || "").replace(/^Dr /, "").split(/[^A-Za-z]/)[0].toLowerCase(); return { el: p, step: k, say: s.say, gap: s.gap, ask: s.ask, part: s.part, tone: s.tone || (s.by ? cue(s.say) : "w"), force: 0.5, film: true, who: cast[by] ? by : null, voice: c.voice, like: cast[by] ? null : c.like, pitch: c.pitch, brk: true, top: true }; });      // people sound as in the chapters; the storyteller is always warm
       regroup();
     }
     if (movie && !startAt && !startEx) {

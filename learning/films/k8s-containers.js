@@ -3,14 +3,14 @@ LabFilm.kit("k8s-containers", `
 @title 🎭 🧱
 - Somebody wears a costume. Is he another person now? Containers play the same game. {hop 1}
 @stall
-r: One Wednesday, Shekhar wrote: somebody broke out of a container! {sign 🚨 A breakout?}
+r: One Wednesday, Sanjay wrote: somebody broke out of a container! {sign 🚨 A breakout?}
 r: He wanted to take the whole cluster off the network. {sign Take it off the network?}
 j: But a container is a small computer in a computer. How can you get out?
 p: My nephew wears a police costume for the school play. He's still my nephew. {table 🎭👮}
 @map a 🧺 Basket > k 🐧 Linux core ; b 📦 Orders > k ; c 📚 Catalog > k
 - That's it. A container is an ordinary program, in a costume. {hot a}
 - All of them run on one Linux core, the kernel. {a>k ask} {b>k ask} {c>k ask}
-- So Shekhar only saw a normal program, not a breakout. {ok k} {sign ✅ No breakout}
+- So Sanjay only saw a normal program, not a breakout. {ok k} {sign ✅ No breakout}
 @place | 👓 What it sees | ⚖️ What it uses | 🥞 Its files
 - The costume has three parts. The first limits what the program sees. {hot 1}
 - It believes that it's alone. {bubble 1 I'm alone here!}

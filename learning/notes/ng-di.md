@@ -53,9 +53,9 @@ This story starts with a test that passes and ends with a cart that shows the wr
 
 ### Year 2, Friday evening: a green test
 
-It is Friday, a few minutes after six. Half the desks are empty. Someone has ordered pizza for the release team. Yash Saxena has one failing test left before the weekend.
+It is Friday, a few minutes after six. Half the desks are empty. Someone has ordered pizza for the release team. Rohan has one failing test left before the weekend.
 
-QuickCart is in its second year. The online shop is busy, and QuickCart Admin is about to launch. Yash has been asked to add tests to the cart page.
+QuickCart is in its second year. The online shop is busy, and QuickCart Admin is about to launch. Rohan has been asked to add tests to the cart page.
 
 **18:12.** The new `cart-page.spec.ts` fails straight away:
 
@@ -67,7 +67,7 @@ NullInjectorError: R3InjectorError(Standalone[CartPage])
 
 `CartService` was written in launch month as `@Injectable()` with no `providedIn`. It was registered in the `providers` list of `app.config.ts`. The test does not load the app config, so it cannot find the service.
 
-**18:25.** Yash finds the quickest fix. He adds one line to the component:
+**18:25.** Rohan finds the quickest fix. He adds one line to the component:
 
 ```ts
 @Component({
@@ -84,21 +84,21 @@ The test passes. The cart page's Storybook story starts working too. **18:40:** 
 
 **10:14.** The first support chat: "I changed the number of items on the cart page to 2. The little number at the top still says 1."
 
-**10:52.** Ishita is on the cart page with a new phone in her basket. Under "Frequently bought together" she adds a charger, a case and a screen protector. The cart page now lists **4 items**. The badge (the small number) in the header still says **1**. She clicks **Checkout** and sees:
+**10:52.** Geeta is on the cart page with a new phone in her basket. Under "Frequently bought together" she adds a charger, a case and a screen protector. The cart page now lists **4 items**. The badge (the small number) in the header still says **1**. She clicks **Checkout** and sees:
 
 > **Your cart has 1 item.** Total: the phone, on its own.
 
-She goes back to the cart page. Now *it* also shows 1 item. The charger, case and screen protector are gone from the screen. But Vivek Chauhan later confirms that they are safe in the cart on the server. A full page refresh would show all four. Almost nobody refreshes.
+She goes back to the cart page. Now *it* also shows 1 item. The charger, case and screen protector are gone from the screen. But Vivek later confirms that they are safe in the cart on the server. A full page refresh would show all four. Almost nobody refreshes.
 
-**Saturday and Sunday.** There are **1,140** support contacts. Cart-to-checkout conversion (the share of carts that reach checkout) drops from **41% to 33%**. Hema Wadhwa, the CFO, later says the lost orders were about 6% of the week's revenue.
+**Saturday and Sunday.** There are **1,140** support contacts. Cart-to-checkout conversion (the share of carts that reach checkout) drops from **41% to 33%**. Seema, the CFO, later says the lost orders were about 6% of the week's revenue.
 
 Engineers who try to repeat the bug refresh the page first. They see four items and close the ticket.
 
-**Sunday, 21:30.** Riya Malhotra repeats the bug on a development build on her own machine, this time without refreshing. In Angular DevTools she selects the header badge, then the cart page. She compares the `CartService` each one received. They are **two different objects**. She removes Yash's line at **21:48**.
+**Sunday, 21:30.** Pooja repeats the bug on a development build on her own machine, this time without refreshing. In Angular DevTools she selects the header badge, then the cart page. She compares the `CartService` each one received. They are **two different objects**. She removes Rohan's line at **21:48**.
 
 ### Monday: the review finds more
 
-Naina Oberoi, the CTO, opens the post-mortem (the review after a failure) with her usual question: "What happens at 3 a.m.?"
+Meera, the CTO, opens the post-mortem (the review after a failure) with her usual question: "What happens at 3 a.m.?"
 This time the answer is worse than "nobody notices". It is "**nothing can notice**". No test checks that the header and the cart page share one cart.
 
 Then the team looks at why tests are so hard to write. Here is `CheckoutService`, from year 1:
@@ -121,18 +121,18 @@ It **builds its own dependencies** with `new`. So a test cannot replace `PayGate
 - It takes **9 minutes**, and it fails when the sandbox is slow.
 - Last month's CI runs (automatic test runs) created **212 sandbox payments**.
 
-Pallavi Shah, the payments lead, is direct: "I don't want a test anywhere near a payment endpoint. Sandbox or not." Also, because of `window.localStorage`, the service will crash when anyone tries server-side rendering (building the page on the server).
+Anjali, the payments lead, is direct: "I don't want a test anywhere near a payment endpoint. Sandbox or not." Also, because of `window.localStorage`, the service will crash when anyone tries server-side rendering (building the page on the server).
 
-Finally, Naina shares the plan: **launches in the EU and the US next year**. Riya runs a search:
+Finally, Meera shares the plan: **launches in the EU and the US next year**. Pooja runs a search:
 
 ```bash
 grep -rl "environment.region" src | wc -l
 # 63
 ```
 
-Sixty-three files contain `if (environment.region === 'eu')`. The EU needs prices that include VAT (a sales tax), consent before analytics, euros and its own API host. Today, each difference means a different build. Naina asks: "So when the EU API host moves at 3 a.m., we rebuild and redeploy the whole shop?"
+Sixty-three files contain `if (environment.region === 'eu')`. The EU needs prices that include VAT (a sales tax), consent before analytics, euros and its own API host. Today, each difference means a different build. Meera asks: "So when the EU API host moves at 3 a.m., we rebuild and redeploy the whole shop?"
 
-Riya writes one question on the whiteboard:
+Pooja writes one question on the whiteboard:
 
 > **Who creates things, and how many of each exist?**
 
@@ -287,7 +287,7 @@ This registers the service in the **root** injector without listing it anywhere.
 
 - **One instance for the whole app.** It is created **lazily**, the first time someone injects it.
 - **Tree-shakable.** If nothing ever injects it, the build leaves it out. If only a lazy route uses it, its code goes into that route's chunk (file).
-- **Tests just work.** TestBed's root injector finds it with no setup. This would have fixed Yash's test with zero new lines.
+- **Tests just work.** TestBed's root injector finds it with no setup. This would have fixed Rohan's test with zero new lines.
 
 You can also list a service in the `providers` of `app.config.ts`. That puts it in root too. But then it is **always** included in the build. Also, a test that does not load the app config cannot see it. So:
 
@@ -296,7 +296,7 @@ You can also list a service in the `providers` of `app.config.ts`. That puts it 
 
 **The everyday example:** the office printer. Nobody installs one on each desk. It arrives the first time someone presses Print, and then everyone shares it. If nobody ever prints, it is never bought. This shows lazy creation and tree-shaking together.
 
-> **Limits:** "one per app" means one per **running app**. A root service lives until the app is destroyed. In the browser, that is the whole session. So a root service that subscribes to things, or keeps data for one user, must clean up after itself. If not, it slowly fills the memory of Gopal's ten-hour browser tab.
+> **Limits:** "one per app" means one per **running app**. A root service lives until the app is destroyed. In the browser, that is the whole session. So a root service that subscribes to things, or keeps data for one user, must clean up after itself. If not, it slowly fills the memory of Pankaj's ten-hour browser tab.
 
 **Special cases:**
 
@@ -323,7 +323,7 @@ flowchart TB
   BADGE -.->|"nothing nearby, uses"| ROOT
 ```
 
-Ishita's three extra items went into **instance 2**. The badge and the checkout page read **instance 1**. When she left the cart page, instance 2 was destroyed with it.
+Geeta's three extra items went into **instance 2**. The badge and the checkout page read **instance 1**. When she left the cart page, instance 2 was destroyed with it.
 
 So when she came back, a new **instance 3** was created, and it had not loaded anything new. First two carts, then three, and no error anywhere.
 
@@ -598,7 +598,7 @@ Every injector, element or environment, has a `DestroyRef`. `destroyRef.onDestro
 - In a **root** service: when the app is destroyed (this also happens between tests).
 
 ```ts
-@Injectable() // provided by Gopal's dashboard component, so it dies with it
+@Injectable() // provided by Pankaj's dashboard component, so it dies with it
 export class LiveOrderFeed {
   private readonly source = new EventSource('/api/admin/orders/stream');
 
@@ -658,7 +658,7 @@ You need to know two things:
 
 **A real example:** `PaymentProvider` and a `CheckoutDraft` are both provided on the checkout route.
 
-- At 10:00 Ishita checks out.
+- At 10:00 Geeta checks out.
 - At 14:00 she starts a second checkout with a different address and does not finish it.
 - At 18:00 she opens checkout again.
 
@@ -682,7 +682,7 @@ Moving the EU API host at 3 a.m. is now a config change, not a rebuild. A test f
 
 **A real example:** the same build, two shoppers.
 
-| | Manoj in Paris | Harish in Ohio |
+| | Raju in Paris | Sonu in Ohio |
 |---|---|---|
 | `runtime-config.json` says | `region: eu` | `region: us` |
 | `REGION_CONFIG.currency` | `EUR` | `USD` |
@@ -813,7 +813,7 @@ Use a `createEnvironmentInjector` scope if the drawer needs providers that only 
 > - a route for a feature;
 > - a component for data that each copy owns.
 >
-> Use an **`InjectionToken`** for anything that is not a class. Use an **abstract class** for versions you can swap. Use **`multi`** for plugin lists. Use a **`provideX()` function** for every app-wide setup. And each time you type `providers: [`, ask Riya's whiteboard question: *how many of these will exist, and who shares them?*
+> Use an **`InjectionToken`** for anything that is not a class. Use an **abstract class** for versions you can swap. Use **`multi`** for plugin lists. Use a **`provideX()` function** for every app-wide setup. And each time you type `providers: [`, ask Pooja's whiteboard question: *how many of these will exist, and who shares them?*
 
 ## The production code
 
@@ -1678,7 +1678,7 @@ describe('injectFlag', () => {
 
 > **Limits:** TestBed builds a new root injector for each test, so root singletons do not carry over between tests. Module-level variables do. A counter declared at the top of a file keeps counting for the whole test run.
 
-Pallavi's result for the new checkout tests: **1.8 seconds**, zero sandbox payments. When you need to replace a provider that a component declares itself, use `TestBed.overrideComponent` or `TestBed.overrideProvider`. [Chapter 14](#ng-testing) covers the full testing plan.
+Anjali's result for the new checkout tests: **1.8 seconds**, zero sandbox payments. When you need to replace a provider that a component declares itself, use `TestBed.overrideComponent` or `TestBed.overrideProvider`. [Chapter 14](#ng-testing) covers the full testing plan.
 
 ### Production guardrails
 
@@ -1701,7 +1701,7 @@ These incidents show a shared service that was not really shared.
 
 > **Production war story:** *The singleton that was not one.* This was common in older Angular apps. A lazy-loaded NgModule imported a shared module that listed `AuthService` in its `providers`. Each lazy module got its **own** child injector, and so its own `AuthService`. Users signed in on one page and appeared signed out on another. That is why `forRoot()` existed. **Lesson:** the place where a provider is **registered** decides the scope, not the place where the class is written. `providedIn: 'root'` removes the trap.
 
-> **Production war story:** *The initialiser that blocked the whole app.* In year 2, QuickCart's first flags loader used an app initialiser with no timeout. One evening the flags endpoint took 40 seconds to answer. For those 40 seconds, every new visitor saw a white page. Chetan Mehta's dashboards showed a healthy API and a shop that was "up", because the HTML was served correctly. **Lesson:** anything that blocks startup needs a timeout and a default. Flags should fail **closed (off) and fast**, never slowly.
+> **Production war story:** *The initialiser that blocked the whole app.* In year 2, QuickCart's first flags loader used an app initialiser with no timeout. One evening the flags endpoint took 40 seconds to answer. For those 40 seconds, every new visitor saw a white page. Suresh's dashboards showed a healthy API and a shop that was "up", because the HTML was served correctly. **Lesson:** anything that blocks startup needs a timeout and a default. Flags should fail **closed (off) and fast**, never slowly.
 
 > **Production war story:** *`inject()` after `await`.* A developer changed a resolver to load the product first and then call `inject(Analytics)` to log the view. In production, product pages threw `NG0203`, but only when the data was not in the cache and the `await` really waited. **Lesson:** get all your dependencies at the top, before the first `await`. The injection context only lasts while the code runs without waiting.
 
@@ -1778,7 +1778,7 @@ With no timeout, the visitor sees a white page for 40 seconds, because the app i
 8. **`DestroyRef` runs cleanup when the injector is destroyed**, and route injectors live longer than the visit.
 9. **Config for each region is a token, not an `if`.** One build, runtime config, and tests that change region with one line.
 
-Next: QuickCart Admin launches. Gopal's live order dashboard checks 300 widgets on every mouse move, and this teaches the team why signals exist. Go to [Chapter 5: Signals, the new reactive core](#ng-signals).
+Next: QuickCart Admin launches. Pankaj's live order dashboard checks 300 widgets on every mouse move, and this teaches the team why signals exist. Go to [Chapter 5: Signals, the new reactive core](#ng-signals).
 
 ## Next steps
 

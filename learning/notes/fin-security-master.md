@@ -70,7 +70,7 @@ Six weeks earlier, NorthPeak announced a **10-for-1 stock split**. Each share be
 
 At 07:05 on the Monday the split started, the first customer emails arrived. By 07:30 there were 2,000.
 
-Smita's phone buzzes on the kitchen counter before she pours her coffee. The support lead has sent one screenshot and four words: "Is this real? Urgent." The screenshot shows a customer's growth portfolio.
+Anita's phone buzzes on the kitchen counter before she pours her coffee. The support lead has sent one screenshot and four words: "Is this real? Urgent." The screenshot shows a customer's growth portfolio.
 
 It went from **$31,400** to **$83,456** overnight (illustrative figures for one customer). The app even added a confetti animation for "a record day".
 
@@ -78,7 +78,7 @@ Nobody at ApexWealth has written any code since Friday. Nothing was deployed. Th
 
 > "My portfolio is up 900% overnight. Is this real? Can I withdraw it?"
 
-**Smita Chandran**, head of asset management, opened her own test portfolio. It showed NPKIND at **$57,840.00** instead of $5,784.00. By 10:15, after the market opened, a different group of customers was writing: their NPKIND holding had **fallen 90%**.
+**Anita**, head of asset management, opened her own test portfolio. It showed NPKIND at **$57,840.00** instead of $5,784.00. By 10:15, after the market opened, a different group of customers was writing: their NPKIND holding had **fallen 90%**.
 
 ### What went wrong, number by number
 
@@ -97,7 +97,7 @@ ApexWealth's **security master** did not know about the split either. The system
 
 At 10:20 the robo-advisor's rebalancer (the tool that restores the target mix) ran. It saw those 12,000 portfolios as badly **underweight** (holding too little) NPKIND, because 1.5 shares at $48.20 looked very small. It queued **buy** orders for all of them.
 
-**Ambika Sawant** is the quant (maths specialist) who owns the rebalancing models. She saw the order count jump on her dashboard. She paused the rebalancer at 10:31, nine minutes before the orders would have gone to the broker.
+**Nisha** is the quant (maths specialist) who owns the rebalancing models. She saw the order count jump on her dashboard. She paused the rebalancer at 10:31, nine minutes before the orders would have gone to the broker.
 
 ```mermaid
 timeline
@@ -105,14 +105,14 @@ timeline
   section Before the open
     07.00 : Custodian positions show 10x shares
     07.05 : First customer emails about a 900 percent gain
-    07.40 : Smita confirms the valuation is wrong
+    07.40 : Anita confirms the valuation is wrong
   section After the open
     09.30 : Live NPKIND price arrives at 48.20 dollars
     10.00 : Fractional portfolios now show minus 90 percent
     10.20 : Rebalancer queues buys for 12,000 portfolios
-    10.31 : Ambika pauses the rebalancer
+    10.31 : Nisha pauses the rebalancer
   section Afternoon
-    13.00 : Venkatesh finds the skipped split record
+    13.00 : Pankaj finds the skipped split record
     16.30 : Split applied, prices adjusted, portfolios correct
   section That week
     Wednesday : Performance history still shows a spike
@@ -152,7 +152,7 @@ The database design just had no way to say "this is the same security with a new
 
 ### The bond that cost 100 times too much
 
-**Venkatesh Gowda** runs operations and reconciliation (matching one set of records against another). He found the third problem while reconciling the conservative (low-risk) model portfolio. It held a made-up company bond, **Kaveri Power 6.00% 2031**.
+**Pankaj** runs operations and reconciliation (matching one set of records against another). He found the third problem while reconciling the conservative (low-risk) model portfolio. It held a made-up company bond, **Kaveri Power 6.00% 2031**.
 
 The vendor quoted its price as **101.25**. ApexWealth's valuation engine was built for shares. It read that as **$101.25 per bond**.
 
@@ -182,7 +182,7 @@ flowchart TB
 
 *Three gaps in reference data caused four kinds of wrong number and one near miss in trading.*
 
-**Vishwanath Kamat** asks you the question behind this chapter: "Our portfolio maths was right. Our reference data was wrong. Why does nobody own reference data?" By the end of the week, the security master has an owner: Smita's team, with you as architect. You have a design brief:
+**Rajesh** asks you the question behind this chapter: "Our portfolio maths was right. Our reference data was wrong. Why does nobody own reference data?" By the end of the week, the security master has an owner: Anita's team, with you as architect. You have a design brief:
 
 - **a permanent internal ID**;
 - **bitemporal history**;
@@ -429,7 +429,7 @@ For the security master, a fund is not one security. It has **share classes** (i
 - **A fund's NAV is late.** Mutual fund prices arrive hours after the close. A valuation run that waits for every NAV must know which ones it may estimate and flag, and which ones stop the run.
 - **SIP units in India** (regular monthly investing) are bought in part units at each NAV. So unit numbers need more decimal places than shares. Set the number of decimals for each asset class in the database.
 
-> **Mini-challenge:** Smita's team wants to show the Apex Balanced Growth Fund's "price" at 11:00 on a working day. What should the app show, and with what label?
+> **Mini-challenge:** Anita's team wants to show the Apex Balanced Growth Fund's "price" at 11:00 on a working day. What should the app show, and with what label?
 
 <details><summary>Answer</summary>
 
@@ -649,7 +649,7 @@ A new security would split one holding's history in two. That is the VINDLG bug 
 
 The NPKIND split was in **both** vendors' files. The parser skipped vendor A's record. Vendor B's was never compared, because ApexWealth only used vendor A.
 
-A comparison would have shown: "vendor B announces a 10-for-1 split on NPKIND effective Monday; vendor A has no event." That is a **break**. Venkatesh's team would have seen it weeks before the ex-date (the day the split takes effect for trading).
+A comparison would have shown: "vendor B announces a 10-for-1 split on NPKIND effective Monday; vendor A has no event." That is a **break**. Pankaj's team would have seen it weeks before the ex-date (the day the split takes effect for trading).
 
 Every day, the reconciliation compares golden-record fields and corporate actions between sources. It sorts the differences into types:
 
@@ -807,7 +807,7 @@ There are three kinds of CA:
 - **Mandatory with choice**: happens to everyone, but holders pick the form (cash or shares).
 - **Voluntary**: holders choose whether to take part (tender offers, where a buyer offers to buy your shares, and rights issues, where you may buy new shares).
 
-ApexWealth's robo-advisor handles mandatory events automatically. Choices (elections) are a policy decision for Smita's team.
+ApexWealth's robo-advisor handles mandatory events automatically. Choices (elections) are a policy decision for Anita's team.
 
 | Event | Positions | Cash | Cost basis | Historical prices |
 |---|---|---|---|---|
@@ -1498,7 +1498,7 @@ The value check divides by 100 because the example currency has two decimal plac
 - the session's message is given up and retried;
 - after repeated failures it goes to the dead-letter queue (a place for failed messages);
 - the security stays frozen for trading;
-- Venkatesh's team gets the break.
+- Pankaj's team gets the break.
 
 That is the "fail loudly" the crisis needed. Repeated deliveries do no harm because of the unique key. The reasons are in [Delivery, ordering and idempotency](#messaging-delivery).
 

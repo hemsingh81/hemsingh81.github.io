@@ -114,7 +114,7 @@ These questions test how you diagnose slow queries and weigh index costs.
 
 Imagine a car navigation system that plans tonight's route from the first trip of the day. If the first trip was a quiet 6 a.m. drive, it sends you down small streets in rush hour too.
 
-**ShopScale, month 2.** Vasant's checkout search ran through the ORM (a code library that writes SQL) as a parameterised statement:
+**ShopScale, month 2.** Amit's checkout search ran through the ORM (a code library that writes SQL) as a parameterised statement:
 
 ```sql
 SELECT o.OrderId, o.CreatedAt, o.TotalAmount, o.Status
@@ -132,7 +132,7 @@ ORDER BY o.CreatedAt DESC;
 5. Automatic plan correction then forced the older small-merchant plan: an index seek on `IX_Orders_MerchantId_Status_CreatedAt`, key lookups and nested loops.
 6. At 11:00, merchant 40017 started a flash sale. It ran 600,000 key lookups: **30-second checkout queries**.
 
-Nothing in Vasant's code was wrong. The ORM and the default settings made this trap easy to fall into.
+Nothing in Amit's code was wrong. The ORM and the default settings made this trap easy to fall into.
 
 ```mermaid
 sequenceDiagram
@@ -265,7 +265,7 @@ FROM sys.database_automatic_tuning_options;
 **What happened with each:**
 
 1. At 08:05, automatic plan correction **forced** a plan for the checkout search (query_id 48213). It fixed the small merchants, but left merchant 40017 on a 30-second plan.
-2. At 12:10, Gangadhar added a **hint** (`RECOMPILE`) to the same query_id instead, because Vasant's team could not release code that day.
+2. At 12:10, Rahul added a **hint** (`RECOMPILE`) to the same query_id instead, because Amit's team could not release code that day.
 3. He removed the hint after compatibility level 160 and PSP were checked.
 4. He left **automatic plan correction** on as a safety net.
 
@@ -393,7 +393,7 @@ In Cosmos DB, types also matter for the index. `"40017"` and `40017` are differe
 2. An automatic CI check that runs key queries on a test database. It fails if a plan has `CONVERT_IMPLICIT` on an indexed column.
 3. A weekly Query Store review of the queries using most CPU, looking for conversion warnings.
 
-Gangadhar added all three after month 2.
+Rahul added all three after month 2.
 
 ---
 
@@ -519,7 +519,7 @@ The log keeps all of this until a log backup (and any replica) has it. The data 
 
 **Interviewer follow-up:** *Checkout and the batch both matter. As a principal engineer, how do you decide who gets the index?*
 
-**Answer:** Put both on the same scale. One side: checkout's SLO (target: p99 under 300 ms, as Prakash wants) and its money per minute. Other side: the time window the batch must finish in, and the RPO that log growth puts at risk.
+**Answer:** Put both on the same scale. One side: checkout's SLO (target: p99 under 300 ms, as Vikram wants) and its money per minute. Other side: the time window the batch must finish in, and the RPO that log growth puts at risk.
 
 Then find a design that satisfies both. It is almost always a narrower or filtered index plus a change to the batch, not a winner and a loser. Write the decision as an ADR (decision record) with the numbers. Set a review for when order volume doubles.
 
@@ -568,7 +568,7 @@ sequenceDiagram
 
 **ShopScale, month 3.** The on-premises `OrderWarehouse` used plain locking read committed. A 20-minute finance report took shared locks and held up the checkout writes copied into the warehouse. Those writes then blocked the next report.
 
-Gangadhar turned on **RCSI** for the warehouse. He moved the settlement report to **snapshot isolation**, because its three statements (totals, refunds, fees) had to agree with each other. The report never writes, so update conflicts cannot happen.
+Rahul turned on **RCSI** for the warehouse. He moved the settlement report to **snapshot isolation**, because its three statements (totals, refunds, fees) had to agree with each other. The report never writes, so update conflicts cannot happen.
 
 **Where the versions go.** In SQL Server, versions live in **tempdb**. When accelerated database recovery is on (as in Azure SQL Database), they live in the **persistent version store** in the user database. A long snapshot transaction keeps old versions alive, so the version store grows. Watch `sys.dm_tran_active_snapshot_database_transactions` and `sys.dm_tran_persistent_version_store_stats`.
 
@@ -796,7 +796,7 @@ These questions cover cleanup, index types, plan reading, pooling and partitioni
 
 Imagine an office where nobody may shred an old version of a document while someone might still be reading it. One person opens a document on Monday and never closes it. So nothing printed since Monday can be shredded. By Friday the office is full of paper.
 
-**ShopScale, month 4.** Kamala's `ledger.entries` table held **60 GB of live data but used 400 GB of disk**. Every payment updates a status column several times (authorised, captured, settled), so the table keeps making dead rows.
+**ShopScale, month 4.** Nisha's `ledger.entries` table held **60 GB of live data but used 400 GB of disk**. Every payment updates a status column several times (authorised, captured, settled), so the table keeps making dead rows.
 
 **Eleven days** earlier, a finance report tool had opened a `REPEATABLE READ` transaction for a month-end check. The analyst closed the laptop, and the session stayed **idle in transaction** (doing nothing, but still open). An unused logical replication slot, `cdc_trial`, was also holding 41 GB of WAL.
 
@@ -915,7 +915,7 @@ ALTER TABLE ledger.entries SET (
 
 On flexible server, server-wide settings such as `autovacuum_max_workers` are **server parameters** (set in the portal, CLI or Bicep). Table settings use `ALTER TABLE` as above.
 
-**ShopScale, month 4.** After the idle finance session was gone, Kamala tuned the ledger as in the table. Autovacuum changed from one run of many hours each day to many short runs each hour. Dead rows stayed under 1% of the table, and the cache hit ratio for ledger reads rose again.
+**ShopScale, month 4.** After the idle finance session was gone, Nisha tuned the ledger as in the table. Autovacuum changed from one run of many hours each day to many short runs each hour. Dead rows stayed under 1% of the table, and the cache hit ratio for ledger reads rose again.
 
 She also added alerts on `n_dead_tup / n_live_tup > 0.05`, and on no autovacuum on the ledger for 6 hours.
 
@@ -983,9 +983,9 @@ stateDiagram-v2
   Protective --> Normal: manual VACUUM in single-user or admin action
 ```
 
-**ShopScale, month 4, the second alarm.** The same 11-day idle transaction that bloated the ledger also stopped freezing in the whole database. Kamala had set an alert on `age(datfrozenxid)` at 1 billion. It fired at 1.23 billion, about 57% of the way to wraparound.
+**ShopScale, month 4, the second alarm.** The same 11-day idle transaction that bloated the ledger also stopped freezing in the whole database. Nisha had set an alert on `age(datfrozenxid)` at 1 billion. It fired at 1.23 billion, about 57% of the way to wraparound.
 
-At about 110 million transaction IDs a day, the log would have started showing wraparound warnings in about eight days. Kamala's runbook:
+At about 110 million transaction IDs a day, the log would have started showing wraparound warnings in about eight days. Nisha's runbook:
 
 ```sql
 -- 1. How close is each database?
@@ -1067,7 +1067,7 @@ flowchart TB
   end
 ```
 
-**ShopScale, month 4.** The ledger's `status` and `updated_at` columns change at every step. The settlement job searched by `status`, so `status` was in an index. That meant **every** status update was not HOT and wrote to all six indexes on the table. Kamala checked:
+**ShopScale, month 4.** The ledger's `status` and `updated_at` columns change at every step. The settlement job searched by `status`, so `status` was in an index. That meant **every** status update was not HOT and wrote to all six indexes on the table. Nisha checked:
 
 ```sql
 SELECT relname, n_tup_upd, n_tup_hot_upd,
@@ -1092,7 +1092,7 @@ CREATE INDEX CONCURRENTLY ix_entries_settlement_batch
   ON ledger.entries (settlement_batch_id);
 ```
 
-Note the trap she avoided. A partial index such as `WHERE status = 'failed'` looks harmless. But a column used in a partial index's **condition** also blocks HOT. So `status` must stay out of conditions too. Measure after the change, as Kamala did; do not just assume.
+Note the trap she avoided. A partial index such as `WHERE status = 'failed'` looks harmless. But a column used in a partial index's **condition** also blocks HOT. So `status` must stay out of conditions too. Measure after the change, as Nisha did; do not just assume.
 
 **What great candidates add:**
 - `fillfactor` affects only **new** pages. Existing pages need a rewrite to get the free space.
@@ -1235,7 +1235,7 @@ Planning Time: 0.4 ms
 Execution Time: 18310.2 ms
 ```
 
-**How Kamala read it:**
+**How Nisha read it:**
 
 1. **Estimate vs actual**: 1,450,000 estimated and 1,398,210 actual. These are close, so statistics are fine.
 2. **Where the work is**: the `Seq Scan` read **4.1 million pages** (about 31 GB at 8 kB) and **removed 309 million rows by filter**. That is every live row of the ledger (about 310 million), read to find one day's captures.
@@ -1381,7 +1381,7 @@ Cap it so that pods × pool stays well below what PgBouncer accepts. Size the se
 
 One giant account book compared with a shelf of monthly books. Finding last week's entries is faster if you know which book to open. To throw away records from 2019, you remove a book instead of tearing out pages.
 
-**ShopScale, month 5.** `events.page_views` had **2 billion rows** (410 GB) and grew by about 170 million rows a month, between 5 and 6 million a day. Data was kept for 13 months. So a nightly `DELETE` of old rows made huge amounts of WAL, bloat and vacuum work. Kamala moved it to monthly range partitions:
+**ShopScale, month 5.** `events.page_views` had **2 billion rows** (410 GB) and grew by about 170 million rows a month, between 5 and 6 million a day. Data was kept for 13 months. So a nightly `DELETE` of old rows made huge amounts of WAL, bloat and vacuum work. Nisha moved it to monthly range partitions:
 
 ```sql
 CREATE TABLE events.page_views_p (
@@ -1478,9 +1478,9 @@ These questions cover hot partitions, key design, RU cost and throttling.
 
 A supermarket has ten tills. Total capacity is large. But if every customer insists on till 3, its queue goes out of the door while nine cashiers chat.
 
-**ShopScale, month 6.** Jyoti's containers used `/merchantId`. During its sales, merchant `40017` alone made a large share of cart and session writes. The `carts` container had 60,000 RU/s on six physical partitions (about 10,000 each).
+**ShopScale, month 6.** Vivek's containers used `/merchantId`. During its sales, merchant `40017` alone made a large share of cart and session writes. The `carts` container had 60,000 RU/s on six physical partitions (about 10,000 each).
 
-Average use was 18%, but that merchant's carts got 429 errors during its flash sale. Narendra saw the **$25,000/month** bill and asked the clear question: "We're paying for 60,000 and using about 11,000. Why are customers seeing errors?"
+Average use was 18%, but that merchant's carts got 429 errors during its flash sale. Ashok saw the **$25,000/month** bill and asked the clear question: "We're paying for 60,000 and using about 11,000. Why are customers seeing errors?"
 
 ```mermaid
 pie title RU consumed by partition key range at 20:00, illustrative
@@ -1735,7 +1735,7 @@ The ledger and Azure SQL stay the source of truth.
 
 Think of a book whose index lists every word, even "the" and "and". It is complete, but every new page takes a long time to index. A good index lists only the words people look up.
 
-**ShopScale, month 7.** The `catalog` container stored products with a free-form `attributes` object of up to 80 properties, a long marketing `description` and a `variants` list inside. With the default policy, Jyoti measured a price change on a normal 6 KB product at about **28 RUs**.
+**ShopScale, month 7.** The `catalog` container stored products with a free-form `attributes` object of up to 80 properties, a long marketing `description` and a `variants` list inside. With the default policy, Vivek measured a price change on a normal 6 KB product at about **28 RUs**.
 
 With a policy that includes only chosen paths, it was about **13**: the default cost **more than double**. The nightly price job changes about two million products, and Cosmos DB spending was up 30% month on month. The tuned policy:
 
@@ -2020,7 +2020,7 @@ sequenceDiagram
   SDK-->>App: Success, diagnostics show 1 throttle retry
 ```
 
-**ShopScale, month 6.** Jyoti's cart team had added a Polly (a .NET retry library) policy around every Cosmos DB call: five retries with no wait. Together with the SDK's own retries, one limited write could become dozens of requests in a second, all to the hot partition. The fix:
+**ShopScale, month 6.** Vivek's cart team had added a Polly (a .NET retry library) policy around every Cosmos DB call: five retries with no wait. Together with the SDK's own retries, one limited write could become dozens of requests in a second, all to the hot partition. The fix:
 
 ```csharp
 var client = new CosmosClient(endpoint, credential, new CosmosClientOptions

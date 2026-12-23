@@ -76,15 +76,15 @@ Two problems arrive together here: the old NGINX router is ending, and a certifi
 
 ### Month 4, Monday 09:10: the calendar entry
 
-In month 4, a calendar reminder appears. **Sarita Paranjape** set it for herself in the week CloudCart's first cluster went live. It says one thing: *managed NGINX: patches end 30 November 2026*.
+In month 4, a calendar reminder appears. **Ritu** set it for herself in the week CloudCart's first cluster went live. It says one thing: *managed NGINX: patches end 30 November 2026*.
 
 She reads it twice. Then she opens the cluster and types `kubectl get ingress -A | wc -l`. The answer is 42, including the header line. That is a lot of work nobody has planned. Every shopper, every mobile checkout and every partner order goes through this software.
 
 The platform team moved CloudCart to `aks-cloudcart-prod-uks`. At that time they made a sensible choice. They turned on the **app routing add-on**, which gave them a managed NGINX ingress controller. Every team wrote Ingress objects the way the blog posts showed. It worked. After that, nobody thought about the ingress layer.
 
-Sarita brings the reminder to the Monday platform review. **You** ask the obvious question: how much do we have?
+Ritu brings the reminder to the Monday platform review. **You** ask the obvious question: how much do we have?
 
-Govind Thakkar needs most of the day to collect the answer:
+Manoj needs most of the day to collect the answer:
 
 - **41 Ingress objects** across the `basket`, `catalog`, `checkout`, `loyalty` and `platform` namespaces.
 - **23 distinct `nginx.ingress.kubernetes.io/*` annotations** (different settings) in use.
@@ -101,25 +101,25 @@ pie title The 41 Ingress objects, by how hard they are to move
 
 *Fourteen move in an afternoon. The six with raw NGINX snippets are where the migration's real work hides.*
 *You can move fourteen in one afternoon. The real work is in the six with raw NGINX snippets.*
-Govind's summary to the room: "We don't have an ingress layer. We have forty-one tiny NGINX configs that happen to share a process."
-Govind tells the room: "We don't have an ingress layer. We have forty-one small NGINX configs that share one process."
+Manoj's summary to the room: "We don't have an ingress layer. We have forty-one tiny NGINX configs that happen to share a process."
+Manoj tells the room: "We don't have an ingress layer. We have forty-one small NGINX configs that share one process."
 ### Month 4, Saturday 07:42: the certificate
 
 Five days later, before the migration plan is even written, CloudCart's edge fails in a different way.
 Five days later, CloudCart's entry point fails in a different way. The migration plan is not even written yet.
-At 07:42 on Saturday, **Indira Bhagat**, the on-call SRE, gets paged. The mobile app's error rate has gone from nearly zero to nearly all requests. The web shop still works. Synthetic checks against `api.cloudcart.example` all fail with the same message: the certificate has expired.
-At 07:42 on Saturday, the alert system calls **Indira Bhagat**, the on-call SRE (the person who keeps the site running). The mobile app's error rate has jumped from almost zero to almost every request. The web shop still works. Test checks against `api.cloudcart.example` all fail with the same message: the certificate has expired.
+At 07:42 on Saturday, **Kiran**, the on-call SRE, gets paged. The mobile app's error rate has gone from nearly zero to nearly all requests. The web shop still works. Synthetic checks against `api.cloudcart.example` all fail with the same message: the certificate has expired.
+At 07:42 on Saturday, the alert system calls **Kiran**, the on-call SRE (the person who keeps the site running). The mobile app's error rate has jumped from almost zero to almost every request. The web shop still works. Test checks against `api.cloudcart.example` all fail with the same message: the certificate has expired.
 ```mermaid
 timeline
   title Month 4, Saturday, the expired certificate
   section Morning
     00.00 : Certificate for api.cloudcart.example passes its notAfter time
     00.05 : Mobile apps with fresh TLS sessions start failing
-    07.42 : Mobile error rate alert pages Indira
+    07.42 : Mobile error rate alert pages Kiran
     07.55 : Synthetic check confirms an expired certificate
     08.20 : Nobody can find where the certificate came from
   section Late morning
-    09.10 : Sarita finds a hand-made TLS Secret in the platform namespace
+    09.10 : Ritu finds a hand-made TLS Secret in the platform namespace
     09.35 : A new certificate is bought and uploaded by hand
     10.22 : Mobile traffic recovers
   section Monday
@@ -133,7 +133,7 @@ The review found this:
 - **A contractor bought the `api` certificate by hand a year earlier.** They set up the mobile API's own domain. They uploaded the certificate as a `kubernetes.io/tls` Secret with `kubectl create secret tls`. One Ingress used it. The contractor left the company eight months later.
 - **The renewal reminders went to the contractor's mailbox.** The company closed that mailbox when they left.
 - **Monitoring checked that the API answered.** It did not check how much time the certificate had left. A certificate with one day left looked the same as one with a year left.
-- **The shop's certificate kept working** because Sarita had set up a renewal script for that one domain early on. There were two host names and two processes. One process depended on a person.
+- **The shop's certificate kept working** because Ritu had set up a renewal script for that one domain early on. There were two host names and two processes. One process depended on a person.
 
 Every mobile checkout failed. The mobile app brings about a third of CloudCart's weekend orders. The finance team estimates about £60,000 in lost and late orders (illustrative). Nobody blames the contractor. The platform allowed exactly what they did. There was no standard way to get certificates, so they made their own.
 
@@ -149,7 +149,7 @@ Every mobile checkout failed. The mobile app brings about a third of CloudCart's
 
 ### Month 4, Wednesday: the decision on the whiteboard
 
-On Wednesday, Mahesh Ranganathan asks for one plan that fixes both problems. You write these rules on the whiteboard:
+On Wednesday, Vikram asks for one plan that fixes both problems. You write these rules on the whiteboard:
 
 1. **Leave NGINX** before the missing patches turn into a security incident.
 2. **Don't create the same problem again.** No more raw proxy snippets in app files. The platform team owns the listeners and certificates. App teams own their routes.
@@ -622,7 +622,7 @@ Why not use AGC for the shop too? There are three reasons, all about CloudCart i
 - The check that AGC supports the new CNI Overlay setup was not finished.
 - Front Door already gave them the WAF and caching.
 
-Sarita's note in the decision record says to look at this again when a second region arrives.
+Ritu's note in the decision record says to look at this again when a second region arrives.
 
 ```mermaid
 flowchart LR
@@ -880,7 +880,7 @@ Here you learn which product fits which job, and which mistakes to avoid.
 | Gateway API version | **v1.5** (patch v1.5.1). For newer features, check the release notes. |
 | Managed CRDs and app routing Istio | GA in AKS release **v20260428**. Don't also install the CRDs yourself. |
 | AGC WAF | **DRS 2.1 only**. No HTTP DDoS rule set. Front Door and App Gateway v2 have DRS 2.2. |
-| AGC subnet | Needs a delegated subnet for the association. Check the minimum size in the docs before Govind divides the VNet. |
+| AGC subnet | Needs a delegated subnet for the association. Check the minimum size in the docs before Manoj divides the VNet. |
 | AGC and CNI mode | It sends straight to pods. Check which CNI modes your setup supports. |
 | In-cluster proxy cost | Envoy pods use node CPU and memory. Plan requests and limits, an HPA and a PodDisruptionBudget. |
 | AGC cost | Billed as an Azure resource, by parts such as frontends, associations and capacity units. Check the pricing page. |
@@ -925,7 +925,7 @@ Azure Container Apps (ACA) gives every app a **built-in ingress, based on Envoy*
 
 ACA hides exactly the two things that hurt CloudCart in month 4: **patching the proxy and renewing the certificate**. On ACA, both are Azure's job. It is like a hotel where you never staff the front desk.
 
-What you lose is the routing model. One host name in front of thirty services, split by path, is easy with Gateway API and hard on ACA. Malini's loyalty team has three apps on one sub-domain, so they note this for the debate in [Chapter 11](#k8s-aks-vs-aca).
+What you lose is the routing model. One host name in front of thirty services, split by path, is easy with Gateway API and hard on ACA. Divya's loyalty team has three apps on one sub-domain, so they note this for the debate in [Chapter 11](#k8s-aks-vs-aca).
 
 The comparison of the services is in [Azure Container Apps: the serviced apartment](#services-compute/h-3-azure-container-apps-the-serviced-apartment) and [Q36 of the Services interview bank](#services-interview-senior/h-q36-azure-container-apps-vs-aks-how-do-you-choose).
 
@@ -1301,7 +1301,7 @@ Some certificates live outside cert-manager (Front Door's, a partner CA). For th
 az extension add --name alb
 az network alb create -g $RG -n agc-cloudcart-prod
 az network alb frontend create -g $RG --alb-name agc-cloudcart-prod -n fe-partners
-# Association to a delegated subnet Govind created for AGC.
+# Association to a delegated subnet Manoj created for AGC.
 az network alb association create -g $RG --alb-name agc-cloudcart-prod -n assoc-uks \
   --subnet /subscriptions/<sub>/resourceGroups/rg-net-prod-uks/providers/Microsoft.Network/virtualNetworks/vnet-cloudcart-prod-uks/subnets/snet-agc
 ```

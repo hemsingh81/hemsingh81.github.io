@@ -1427,7 +1427,7 @@ az network private-link-service show -g rg-api -n pls-api-v2 --query \
 >
 > **Quick answer:** Their private range almost certainly overlaps another customer's. An IP rule without the tenant could let customer B's machine match customer A's allow list. Check each IP rule only after the LinkID has told you the tenant, and the token must agree.
 
-> 🔗 **Go deeper:** [Rate limiting: the nightclub bouncer](#services-gateways/h-rate-limiting-the-nightclub-bouncer) · [Design tenant isolation and noisy-neighbour protection](#dp-interview-principal/h-q52-trisha-s-promotion-slows-down-every-other-buyer-design-tenant-isolation-and-noisy-neighbour-protection)
+> 🔗 **Go deeper:** [Rate limiting: the nightclub bouncer](#services-gateways/h-rate-limiting-the-nightclub-bouncer) · [Design tenant isolation and noisy-neighbour protection](#dp-interview-principal/h-q52-mary-s-promotion-slows-down-every-other-buyer-design-tenant-isolation-and-noisy-neighbour-protection)
 
 ### Q118. Single-region DNS resolver takes down plants
 

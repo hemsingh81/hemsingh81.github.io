@@ -28,7 +28,7 @@
           ${d.sign("site", 320, 160, "Website: 21 days", { size: 26 })}${d.sign("w1", 190, 66, "Fast")}${d.sign("w2", 305, 66, "Secure")}${d.sign("w3", 430, 66, "Scalable")}
           ${d.sign("lib", 190, 82, "62 city libraries", { size: 22, fill: "#ffd54a" })}`,
         lines: [
-          { say: "Four days earlier, Yashoda visits the architects. She leads sixty-two city libraries.", cap: "Four days earlier, Yashoda visits the architects. She leads 62 city libraries.", gap: 0.4, do: (s) => { s.cam(230, 200, 1.2); s.show("lib"); } },
+          { say: "Four days earlier, Mary visits the architects. She leads sixty-two city libraries.", cap: "Four days earlier, Mary visits the architects. She leads 62 city libraries.", gap: 0.4, do: (s) => { s.cam(230, 200, 1.2); s.show("lib"); } },
           { by: "yashoda", say: "When our hours change, somebody turns these hands. That takes five seconds.", gap: 0.4, do: (s) => { s.hide("lib"); s.cam(320, 250, 1.25); turn(s, "ck"); } },
           { by: "yashoda", say: "On our website, the same change takes three weeks.", gap: 0.5, do: (s) => { s.cam(); s.show("site"); } },
           { by: "gargi", say: "What did you ask the last supplier for?", gap: 0.7, do: (s) => { s.hide("site"); s.cam(440, 210, 1.3); } },
@@ -45,7 +45,7 @@
         ] },
       { name: "One small change", draw: chain,
         lines: [
-          { say: "Yashoda's change starts as a ticket. It waits for a meeting.", gap: 0.4, do: (s) => s.go("t", "m", { t: "Friday" }) },
+          { say: "Mary's change starts as a ticket. It waits for a meeting.", gap: 0.4, do: (s) => s.go("t", "m", { t: "Friday" }) },
           { say: "Then it goes through four of fourteen services.", cap: "Then it goes through 4 of 14 services.", gap: 0.4, do: (s) => { s.go("m", "s", { t: "Friday" }); s.on("s", "hot"); } },
           { say: "Next comes a test for one million users. Then it waits for the release night.", cap: "Next comes a test for 1 million users. Then it waits for the release night.", gap: 0.5, do: (s) => { s.off("s", "hot"); s.go("s", "b", { t: "Friday" }); s.go("b", "n", { t: "Friday", wait: 1800 }); s.on("n", "hot"); } },
           { say: "Eleven hours of work, in twenty-one days.", cap: "11 hours of work, in 21 days.", gap: 0.8, do: (s) => { s.off("n", "hot"); s.show("bars"); } },

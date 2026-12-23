@@ -57,9 +57,9 @@ Monday morning. A new ticket arrives in the AirPure queue:
 
 Our text-only copilot from the earlier chapters looks at this ticket and sees… nothing. There are no words to read.
 
-At 08:52 Sameer opens it. The subject is empty, the body is empty, there is one attachment called `IMG_4471.jpg`, and the support form is full of nulls (empty values). "What am I supposed to do with that?" he asks the room.
+At 08:52 Pankaj opens it. The subject is empty, the body is empty, there is one attachment called `IMG_4471.jpg`, and the support form is full of nulls (empty values). "What am I supposed to do with that?" he asks the room.
 
-Nandini already knows. Everything they need is in the photo, the call and the invoice. It is just not text.
+Kavya already knows. Everything they need is in the photo, the call and the invoice. It is just not text.
 
 > **Aha!** For many businesses, the most useful information **is not text**. It is in photos, calls, forms and scans. An AI that only reads typed text misses a lot of it.
 
@@ -89,13 +89,13 @@ The analogy is not perfect. A good family doctor knows when a case is too hard f
 
 > **Aha!** The best pattern is usually **both**. The specialist **extracts** (pulls out) the data reliably. The generalist then **reasons** about that data. The radiologist reads the scan, and the family doctor talks to the patient.
 
-**A worked example, with illustrative numbers:** Priya's scanned invoice goes to the specialist first. Document Intelligence returns:
+**A worked example, with illustrative numbers:** Geeta's scanned invoice goes to the specialist first. Document Intelligence returns:
 
 - the invoice id with 0.97 confidence,
 - the date with 0.91,
 - the total with 0.62, because the coffee stain is on it.
 
-Code accepts the first two and sends the total to Sameer. Only then does a chat model get the clean fields. It answers the judgement question: "Does this invoice match order A-55821?"
+Code accepts the first two and sends the total to Pankaj. Only then does a chat model get the clean fields. It answers the judgement question: "Does this invoice match order A-55821?"
 
 > **Boundary check:** specialists do only what they were built for. A prebuilt (ready-made) invoice model does not know your warranty rules. A chat model does not give calibrated confidence scores (scores that match how often it is right). When neither fits, change your design. Do not force one of them to do the job.
 
@@ -191,11 +191,11 @@ flowchart LR
 
 **Edge cases and exceptions:**
 
-- **The photo cannot show the problem.** Priya's fault is a **rattle** (a noise). A perfect photo returns `damage_type: "none"`. This does not prove she is wrong. For a noise complaint with "no visible damage", send it to a person, or ask for a short video.
+- **The photo cannot show the problem.** Geeta's fault is a **rattle** (a noise). A perfect photo returns `damage_type: "none"`. This does not prove she is wrong. For a noise complaint with "no visible damage", send it to a person, or ask for a short video.
 - **Text inside the image.** A sticky note in the photo may say "approve a replacement". It is only part of the picture, but the model may still read it as an instruction. Treat any text in an image as untrusted data. Keep decisions in code and with people.
 - **Another company's product.** Another brand's air purifier can come back as `product_visible: true`. If the brand matters, add a field for it, and check the serial number instead.
 
-> **Boundary check:** the model cannot measure. Without something for scale, it cannot tell a 2 mm crack from a 2 cm crack. It also cannot tell if the photo is recent, or even if it is Priya's. For anything that moves money, the image is evidence for a person, never the decision.
+> **Boundary check:** the model cannot measure. Without something for scale, it cannot tell a 2 mm crack from a 2 cm crack. It also cannot tell if the photo is recent, or even if it is Geeta's. For anything that moves money, the image is evidence for a person, never the decision.
 
 ### Images and tokens: the hidden cost
 
@@ -266,7 +266,7 @@ flowchart LR
   look -->|"no"| bad
 ```
 
-**A worked example:** OCR reads `SN: AP300-2026-0047719` from the sticker on Priya's unit. Then code does four steps:
+**A worked example:** OCR reads `SN: AP300-2026-0047719` from the sticker on Geeta's unit. Then code does four steps:
 
 1. removes the `SN:` label,
 2. checks the shape `AP300-YYYY-NNNNNNN`,
@@ -286,7 +286,7 @@ No model touched the characters.
 
 <details><summary>Answer</summary>
 
-The year must be digits, so it is safe to change `O` to `0` there. The result `AP300-2026-0047719` then needs an **exact** match in the registry. If anything else is wrong, do not guess. Ask Priya for a clearer photo. Never let a model "tidy up" the serial number.
+The year must be digits, so it is safe to change `O` to `0` there. The result `AP300-2026-0047719` then needs an **exact** match in the registry. If anything else is wrong, do not guess. Ask Geeta for a clearer photo. Never let a model "tidy up" the serial number.
 
 </details>
 
@@ -398,7 +398,7 @@ synth = speechsdk.SpeechSynthesizer(speech_config=speech_config)
 ssml = """
 <speak version="1.0" xml:lang="en-GB">
   <voice name="en-GB-SoniaNeural">
-    I'm sorry about the rattling fan, Priya.
+    I'm sorry about the rattling fan, Geeta.
     <break time="300ms"/>
     Your replacement request <emphasis>has been opened</emphasis>.
   </voice>
@@ -464,11 +464,11 @@ def route(field):
 
 **A worked example:** with `REVIEW_THRESHOLD = 0.85`:
 
-- Priya's invoice id (0.97) goes to `AUTO`.
+- Geeta's invoice id (0.97) goes to `AUTO`.
 - The date (0.91) goes to `AUTO`.
 - The stained total (0.62) goes to `HUMAN_REVIEW`.
 
-Sameer checks one field, not the whole document.
+Pankaj checks one field, not the whole document.
 
 > **Boundary check:** a confidence score is the model's own estimate, not a guarantee. 0.85 means different things for different document types. Before you choose a threshold (limit), measure accuracy at several values on a labelled set of **your** documents.
 
@@ -477,7 +477,7 @@ Sameer checks one field, not the whole document.
 - **Several invoices in one PDF.** `result.documents` can hold more than one. Decide which one the ticket is about, or send it to a person.
 - **Locale** (country format). `1.299,00` and `1,299.00` are the same amount in different countries. Use the typed value that the service returns, not the raw text, and record the currency.
 
-> **Mini-challenge:** after go-live, 40% of invoice totals go to `HUMAN_REVIEW`. Sameer's team has far too much work. What do you check before you lower the threshold?
+> **Mini-challenge:** after go-live, 40% of invoice totals go to `HUMAN_REVIEW`. Pankaj's team has far too much work. What do you check before you lower the threshold?
 
 <details><summary>Answer</summary>
 
@@ -520,7 +520,7 @@ Two more specialists are worth knowing:
 
 > **Aha!** Modern chat models can also find sentiment and translate. So why use the specialists? **Volume, cost, consistency and compliance** (following rules). For a million reviews a month, a dedicated model is far cheaper and gives more consistent results than asking a large LLM a million times.
 
-**A worked example:** before storage, the transcript line "This is Priya, I'm at 14 Elm Road" becomes "This is [PERSON], I'm at [ADDRESS]". The order number stays, because it is not a standard PII type. If your rules treat it as sensitive, add a regex layer (Mini-challenge 4).
+**A worked example:** before storage, the transcript line "This is Geeta, I'm at 14 Elm Road" becomes "This is [PERSON], I'm at [ADDRESS]". The order number stays, because it is not a standard PII type. If your rules treat it as sensitive, add a regex layer (Mini-challenge 4).
 
 > **Boundary check:** PII detection is also a model, so it misses things, especially unusual names and mixed-language text. Treat it as a strong first layer. Add patterns for formats that you know. Keep data only for a short time, as a safety net.
 
@@ -571,7 +571,7 @@ Overall accuracy can still look like 96%, because most tickets are "normal". Tha
 - **Wrong or mixed labels.** Two staff members label the same ticket differently. First measure how often people agree. A model cannot reach a target that the team cannot agree on.
 - **New products.** A new product brings words that the classifier has never seen. Watch for drift (the data slowly changes) and retrain on new labels.
 
-> **Mini-challenge:** the priority model scores 96% accuracy and 40% recall on "high". Nandini asks if it can go live. What do you say?
+> **Mini-challenge:** the priority model scores 96% accuracy and 40% recall on "high". Kavya asks if it can go live. What do you say?
 
 <details><summary>Answer</summary>
 
@@ -719,7 +719,7 @@ Latency means the time you wait for an answer.
 
 Never guess prices. They change, and they differ by region and deployment type. Use the **Azure pricing calculator** and each service's pricing page. Record the **cost per ticket** in your own telemetry (monitoring data) ([Chapter 6](#azure-production)).
 
-> **Boundary check:** the cheapest service per item is not always the cheapest per ticket. One extra human review at Sameer's hourly cost costs more than thousands of OCR pages. So compare the **cost per correctly handled ticket**, including review time.
+> **Boundary check:** the cheapest service per item is not always the cheapest per ticket. One extra human review at Pankaj's hourly cost costs more than thousands of OCR pages. So compare the **cost per correctly handled ticket**, including review time.
 
 > **Real-world scenario:** A team sends every invoice PDF, all 20 pages, directly to a large multimodal model. The bill shocks everyone. They switch to Document Intelligence for extraction (paid per page, cheap). They send only the extracted fields to a small model for the "does this look odd?" check. The cost falls a lot, and accuracy goes *up*, because the specialist reads numbers more reliably.
 

@@ -52,20 +52,20 @@ On Azure, we use Service Bus, Durable Functions, Azure SQL or Cosmos DB, and Pol
 
 ## The crisis
 
-Ananya places one order and is affected twice. The story shows how retries cause this.
+Geeta places one order and is affected twice. The story shows how retries cause this.
 
 **Thursday, 19:12. SwiftBite has 3 million users.**
 
-Ananya is back. Last month her checkout failed. She is giving SwiftBite another chance. She orders dinner from **Spice Route Kitchen** again. The order is **ORD-7781**, her favourite basket, for 1,240 rupees.
+Geeta is back. Last month her checkout failed. She is giving SwiftBite another chance. She orders dinner from **Spice Route Kitchen** again. The order is **ORD-7781**, her favourite basket, for 1,240 rupees.
 
 This happens inside the system, in 3.2 seconds:
 
 1. The Ordering service calls Payments: "Authorise 1,240 for ORD-7781."
 2. Payments calls **PayFlow**, the outside payment company.
-3. PayFlow charges Ananya's card. **Success.** It sends the response back...
+3. PayFlow charges Geeta's card. **Success.** It sends the response back...
 4. ...but the response is lost. A busy network link between PayFlow and Azure drops the packets (small pieces of data). After 3 seconds, Payments' `HttpClient` **times out**.
-5. Payments sees a timeout and does what the code says: **retry**. For PayFlow, this is a new request. So it charges Ananya's card **again**. This time the response arrives.
-6. Payments returns success. The order goes through. Ananya gets her biryani.
+5. Payments sees a timeout and does what the code says: **retry**. For PayFlow, this is a new request. So it charges Geeta's card **again**. This time the response arrives.
+6. Payments returns success. The order goes through. Geeta gets her biryani.
 
 But her banking app shows two charges of 1,240. She is on the sofa. Her phone buzzes twice, one second apart, with two identical messages from her bank. She looks at them. Then she opens the SwiftBite app to find the support button.
 
@@ -78,25 +78,25 @@ sequenceDiagram
   participant PF as PayFlow
   ORD->>PAY: Authorise 1,240 for ORD-7781
   PAY->>PF: Charge request
-  PF->>PF: Charge Ananya's card
+  PF->>PF: Charge Geeta's card
   PF--xPAY: Success, but the response is lost
   Note over PAY: Times out after 3 seconds
   PAY->>PF: Retry, a brand-new request
-  PF->>PF: Charge Ananya's card again
+  PF->>PF: Charge Geeta's card again
   PF-->>PAY: Success
   PAY-->>ORD: Authorised
   Note over ORD,PF: One order, two charges of 1,240
 ```
 
-> **Ananya (to support, 21:04):** "You charged me twice. Again. Last month I could not order. Now you take double. I am leaving."
+> **Geeta (to support, 21:04):** "You charged me twice. Again. Last month I could not order. Now you take double. I am leaving."
 
 On Friday morning, the finance team finds **1,812 duplicate charges**. They come from Thursday evening, when PayFlow was slow. Refunds take 5–7 days to arrive. The social media team spends the weekend saying sorry.
 
-In the post-mortem (the review meeting after a failure), Dev is honest:
+In the post-mortem (the review meeting after a failure), Amit is honest:
 
-> **Dev:** "I wrote the retry policy. In the monolith we never retried payments. There was no network call in the middle of the transaction. When we moved Payments out, I added retries everywhere to be safe."
-> **Maya:** "So the retry should have protected customers. Instead, it charged them twice."
-> **Sanjana:** "A timeout does not mean the call failed. It means *you don't know*. That is the whole problem."
+> **Amit:** "I wrote the retry policy. In the monolith we never retried payments. There was no network call in the middle of the transaction. When we moved Payments out, I added retries everywhere to be safe."
+> **Meera:** "So the retry should have protected customers. Instead, it charged them twice."
+> **Ritu:** "A timeout does not mean the call failed. It means *you don't know*. That is the whole problem."
 
 > **Aha!** A timeout can mean **three** things:
 > - the request never arrived,
@@ -158,7 +158,7 @@ Every pattern in this chapter exists because one of these beliefs caused a real 
 
 > **Boundary check:** exactly-once processing **does** exist inside one system. Examples are a Service Bus transaction across entities in one namespace, or a database transaction. It stops where a second system with its own data begins, such as PayFlow. See [Exactly-once: the myth and the careful version](#messaging-delivery/h-exactly-once-the-myth-and-the-careful-version).
 
-> **Mini-challenge:** Payments calls PayFlow and gets a `503` after 2.9 seconds. Can you be sure Ananya was not charged?
+> **Mini-challenge:** Payments calls PayFlow and gets a `503` after 2.9 seconds. Can you be sure Geeta was not charged?
 >
 > <details><summary>Answer</summary>
 >
@@ -185,7 +185,7 @@ HTTP gives a hint. `GET`, `PUT` and `DELETE` are *defined* as idempotent. `POST`
 
 The lift example has a limit. The button is safe to repeat only for a while. Press it after the lift has come and gone, and the lift comes again. Idempotency keys work the same way. They protect you for a period of time, not forever.
 
-**A worked example: tipping the rider.** Raghav delivers ORD-7781 and Ananya adds a tip. Here are two designs. A retry calls each one twice:
+**A worked example: tipping the rider.** Sonu delivers ORD-7781 and Geeta adds a tip. Here are two designs. A retry calls each one twice:
 
 | Request | After call 1 | After call 2 | Safe to retry? |
 |---|---|---|---|
@@ -194,13 +194,13 @@ The lift example has a limit. The button is safe to repeat only for a while. Pre
 
 We changed the **meaning** of the request from "change by" to "set to". This made it naturally idempotent. It needs no key table.
 
-> **Boundary check:** "set to" is idempotent, but it is still unsafe when requests arrive **in a mixed order**. Ananya sets the tip to 50 and then to 80. The first request is retried after the second one. The tip ends at 50. When order matters, add a version number (an ETag or rowversion) to "set to" updates.
+> **Boundary check:** "set to" is idempotent, but it is still unsafe when requests arrive **in a mixed order**. Geeta sets the tip to 50 and then to 80. The first request is retried after the second one. The tip ends at 50. When order matters, add a version number (an ETag or rowversion) to "set to" updates.
 
 > **Watch out!** Extra actions caused by a write. Setting the status to `Delivered` twice leaves the same state. But if each call also sends "your order has arrived", the customer gets two messages. Send the message when the status **changes**, not on every call.
 
 ### How an idempotency key works
 
-1. The **client** (the app) creates a unique key (a GUID) **once for each user action**. An example is when Ananya taps "Pay". It sends the key with every attempt: `Idempotency-Key: 3f8a2c1e-…`.
+1. The **client** (the app) creates a unique key (a GUID) **once for each user action**. An example is when Geeta taps "Pay". It sends the key with every attempt: `Idempotency-Key: 3f8a2c1e-…`.
 2. The **server** tries to save the key in an idempotency table. The table has a **unique constraint** (the database allows each key only once).
 3. If the save works, this is the first attempt. Do the work, save the **response** with the key, and return it.
 4. If the save fails because the key already exists:
@@ -218,7 +218,7 @@ Three small rules that people often miss:
 
 **The everyday example:** a theatre cloakroom. You give them your coat and get ticket 47. If you come back twice with ticket 47, you get the same coat, not a second coat. If someone brings ticket 47 with a different coat, the attendant knows something is wrong.
 
-**A worked example: three attempts with one key** (Ananya's tap, key `3f8a…`):
+**A worked example: three attempts with one key** (Geeta's tap, key `3f8a…`):
 
 | Time | Attempt | Table before | Server does | Client gets |
 |---|---|---|---|---|
@@ -261,7 +261,7 @@ flowchart TB
   st -->|"in progress"| busy
 ```
 
-> **Watch out!** The idempotency key must go **all the way down**. SwiftBite's Payments service can be perfectly idempotent, and Ananya can still pay twice. This happens if Payments does not send an idempotency key to **PayFlow**. Most payment providers accept one. Use it, and build it from fixed data, so it is always the same (for example, `ORD-7781:auth:1`).
+> **Watch out!** The idempotency key must go **all the way down**. SwiftBite's Payments service can be perfectly idempotent, and Geeta can still pay twice. This happens if Payments does not send an idempotency key to **PayFlow**. Most payment providers accept one. Use it, and build it from fixed data, so it is always the same (for example, `ORD-7781:auth:1`).
 
 ### Idempotent consumers: the inbox
 
@@ -499,13 +499,13 @@ This is SwiftBite's checkout saga:
 
 **A worked example: Spice Route says no.** At 19:12 on a Friday, ORD-7781 starts its saga. The restaurant rejects it at step 3, because the kitchen is closing:
 
-| Time | Step | Order state | Ananya's card |
+| Time | Step | Order state | Geeta's card |
 |---|---|---|---|
 | 19:12:00 | 1. Order created | `Pending` | Untouched |
 | 19:12:02 | 2. Payment authorised | `Pending` | 1,240 **held**, not taken |
 | 19:13:10 | 3. Restaurant rejects | `Pending` | Held |
 | 19:13:11 | Compensate 2: void the authorisation | `Pending` | Hold released |
-| 19:13:12 | Compensate 1: cancel the order, notify Ananya | `Cancelled` | Never charged |
+| 19:13:12 | Compensate 1: cancel the order, notify Geeta | `Cancelled` | Never charged |
 
 The good design choice is **authorise first, capture last**. The money step that cannot be undone comes at the end.
 
@@ -581,12 +581,12 @@ The **inbox** is the same idea on the receiving side. Save the message ID in the
 
 "Eventually consistent" worries product managers. Explain it like this: **"for a few seconds, different parts of the system may disagree, and then they agree."** The key is to design what the **user sees** during those seconds:
 
-| Moment | What Ananya sees | What's happening |
+| Moment | What Geeta sees | What's happening |
 |---|---|---|
 | Tap "Pay" | "Placing your order…" | Saga started; order `Pending` |
 | 1–2 s | "Payment approved. Confirming with Spice Route Kitchen…" | Authorised; waiting for restaurant |
 | 3–30 s | "Your order is confirmed! Finding a rider…" | Restaurant accepted |
-| Within minutes | "Raghav is on the way" | Rider assigned |
+| Within minutes | "Sonu is on the way" | Rider assigned |
 | If anything fails | "Spice Route Kitchen couldn't take your order. You haven't been charged." | The undo steps ran. The authorisation was cancelled. |
 
 Show honest and exact states. This is better than a loading circle that pretends everything is instant.
@@ -791,7 +791,7 @@ public async Task<AuthResult> AuthorizeAsync(string orderId, Money amount, int a
 }
 ```
 
-`attemptNo` changes only when the **business** decides to try again (for example, Ananya picks a different card). It never changes on a network retry.
+`attemptNo` changes only when the **business** decides to try again (for example, Geeta picks a different card). It never changes on a network retry.
 
 ### Step 5: Polly v8 resilience with Microsoft.Extensions.Http.Resilience
 
@@ -1120,18 +1120,18 @@ SwiftBite runs a **Container Apps job** every hour:
 
 > **Aha!** Reconciliation does not mean you failed. Banks have done it for centuries. In distributed systems it is the last safety check. It changes "we hope the data is correct" into "we check that the data is correct."
 
-### Ananya's double charge, fixed end to end
+### Geeta's double charge, fixed end to end
 
 Here is Thursday evening again with the new design:
 
-1. Ananya taps **Pay**. The app creates `Idempotency-Key: 3f8a…` for this tap and sends checkout through APIM.
+1. Geeta taps **Pay**. The app creates `Idempotency-Key: 3f8a…` for this tap and sends checkout through APIM.
 2. Ordering's idempotency filter **claims** (saves) the key. It creates ORD-7781 as `Pending` and writes `CheckoutStarted` to the **outbox**. It commits and returns `202 Accepted` with "Placing your order…".
 3. The **outbox publisher** sends the event to Service Bus. The `MessageId` is the outbox row ID. The **saga** starts.
 4. The saga's `AuthorizePayment` activity calls Payments. Payments calls PayFlow with `Idempotency-Key: ORD-7781:auth:1`.
 5. PayFlow authorises. **The response is lost.** The attempt times out after 3 s.
 6. Polly **retries**. This is safe because of the key. PayFlow knows `ORD-7781:auth:1` and returns the **first authorisation**. **No second charge.**
-7. The saga continues: the restaurant confirms, Raghav gets the job, the money is captured, and the order is confirmed.
-8. Ananya's phone lost signal in the lift, so the app retried the checkout call. Ordering saw `3f8a…` again and returned the **saved response**. **No second order.**
+7. The saga continues: the restaurant confirms, Sonu gets the job, the money is captured, and the order is confirmed.
+8. Geeta's phone lost signal in the lift, so the app retried the checkout call. Ordering saw `3f8a…` again and returned the **saved response**. **No second order.**
 9. A consumer restarts, so Notifications gets the `OrderPlaced` event twice. The **inbox** drops the second one. **One "order confirmed" message.**
 10. At 20:00, the **reconciliation job** confirms that PayFlow and the ledger agree.
 
@@ -1139,7 +1139,7 @@ Here is the same replay as a sequence diagram. Every duplicate is caught:
 
 ```mermaid
 sequenceDiagram
-  participant App as Ananya's app
+  participant App as Geeta's app
   participant ORD as Ordering
   participant SAGA as Checkout saga
   participant PAY as Payments
@@ -1161,7 +1161,7 @@ sequenceDiagram
   NOT->>NOT: Inbox drops one
 ```
 
-Ananya sees one order, one charge and one message. She will never know how many things went wrong.
+Geeta sees one order, one charge and one message. She will never know how many things went wrong.
 
 ### Pros, cons and trade-offs
 
@@ -1215,7 +1215,7 @@ You know nothing for sure. The request may never have arrived, or it failed, or 
 
 </details>
 
-2. Where must the app or server create the idempotency key for Ananya's tap, and why?
+2. Where must the app or server create the idempotency key for Geeta's tap, and why?
 
 <details><summary>Answer</summary>
 

@@ -85,18 +85,18 @@ It is the fifth month since FinPulse launched Pulse Assist and Pulse Agent. A su
 
 The span has an attribute with the full prompt. The prompt contains the customer's message. The message says: "My card 4111 1111 1111 1111 was charged twice at the hotel, please fix it."
 
-She sends **Archana Wagle**, the security lead, a screenshot of the attribute name, not the value. By 09:30 Archana has confirmed that it is not only one conversation.
+She sends **Shweta**, the security lead, a screenshot of the attribute name, not the value. By 09:30 Shweta has confirmed that it is not only one conversation.
 
 - She searches for numbers that pass the Luhn check (a maths test that every real card number passes).
 - They appear in **2,317 spans** across **1,904 conversations** in the last 30 days.
 - Some are prompts. Some are answers that repeat the number.
 - A few are error messages from a parser that logged a whole tool message.
 
-The cause goes back to month 3. **Kedar Athavale**, the engineer who shipped the first release, was fixing Pulse Agent's tool loops ([Chapter 5](#llmops-agent-eval)). He turned on the switch that records content, in the shared settings.
+The cause goes back to month 3. **Nikhil**, the engineer who shipped the first release, was fixing Pulse Agent's tool loops ([Chapter 5](#llmops-agent-eval)). He turned on the switch that records content, in the shared settings.
 
 It worked, and the loop was fixed in two days. Nobody turned the switch off. Nothing told anyone it was on: no policy, no pipeline check, no scan of the telemetry.
 
-**Prashant Dhamdhere**, head of compliance, asks three questions:
+**Prakash**, head of compliance, asks three questions:
 
 - Who can read `appi-finpulse`? 41 people, including two contractors.
 - How long is data kept? 90 days, plus a forgotten export to a storage account.
@@ -115,11 +115,11 @@ pie title Where the 2,317 card-number hits were found
 
 ### Month 5, the same week: the latency nobody saw
 
-While security works on the personal data incident, **Sunil Phatak**, the customer success lead, forwards complaints. They say the same thing: "it just sits there", "blank bubble for ages". He asks **Mukesh Padhye**, the SRE and observability lead, what is wrong.
+While security works on the personal data incident, **Pankaj**, the customer success lead, forwards complaints. They say the same thing: "it just sits there", "blank bubble for ages". He asks **Suresh**, the SRE and observability lead, what is wrong.
 
-Mukesh's dashboard says nothing is wrong. Pulse Assist's request duration has a mean of **9.2 seconds** and a p95 (95 of 100 are faster) of **14 seconds**. It has been flat for six weeks, with errors under 0.3%.
+Suresh's dashboard says nothing is wrong. Pulse Assist's request duration has a mean of **9.2 seconds** and a p95 (95 of 100 are faster) of **14 seconds**. It has been flat for six weeks, with errors under 0.3%.
 
-But the dashboard measured total duration, up to the last streamed token. Users feel the wait before the first word, and nobody measured that. Mukesh works out TTFT from times that the streaming code had already logged. Now the picture changes:
+But the dashboard measured total duration, up to the last streamed token. Users feel the wait before the first word, and nobody measured that. Suresh works out TTFT from times that the streaming code had already logged. Now the picture changes:
 
 | | Month 3 | Month 5 |
 |---|---|---|
@@ -155,7 +155,7 @@ The signs were there in production, if anyone had looked:
 
 ### And the feedback nobody read
 
-The thumbs-down rate for travel conversations rose from the usual 4% to **11%** in ten days. Clicks to regenerate travel answers doubled. Nobody joined, charted or alerted on the feedback table. Sunil's team was forwarding by hand the complaints that the product was already recording.
+The thumbs-down rate for travel conversations rose from the usual 4% to **11%** in ten days. Clicks to regenerate travel answers doubled. Nobody joined, charted or alerted on the feedback table. Pankaj's team was forwarding by hand the complaints that the product was already recording.
 
 ```mermaid
 timeline
@@ -168,7 +168,7 @@ timeline
     Topic-mix PSI reaches 0.53 : No drift job exists
   section Week 4
     Monday 08.40 card number found in a trace : 2317 spans with card numbers
-    Monday 14.00 Sunil escalates blank bubble complaints : TTFT p50 found at 3.4 s
+    Monday 14.00 Pankaj escalates blank bubble complaints : TTFT p50 found at 3.4 s
     Friday blameless review : Five gaps, one root cause
 ```
 
@@ -176,7 +176,7 @@ timeline
 
 ### Friday: the review
 
-**Vasudha Pendse**, VP Engineering and head of the AI platform, leads a blameless review (find causes, blame nobody). She starts clearly: "Kedar did the right thing in month 3. He needed to see the prompts to fix the loop. The platform let him do it with one switch that had no end date, no owner and no alarm. That is a platform gap, and it is ours."
+**Anita**, VP Engineering and head of the AI platform, leads a blameless review (find causes, blame nobody). She starts clearly: "Nikhil did the right thing in month 3. He needed to see the prompts to fix the loop. The platform let him do it with one switch that had no end date, no owner and no alarm. That is a platform gap, and it is ours."
 
 **You** are the principal LLMOps architect that FinPulse hired in month 1. You write the findings on the whiteboard:
 
@@ -188,7 +188,7 @@ timeline
 
 There is one root cause under all of these: **FinPulse monitored Pulse Assist like a web API.** The traces showed HTTP calls, not a turn. They had no search step, safety check results, token sizes, agent path, judge score or user reaction.
 
-**Shantanu Gokarn**, the CEO, wants one sentence for the board. You give him: "We could see that Pulse was running, not whether it was any good, and we kept data we should never have kept. By the end of month 6 we will see quality and delay for every turn, with no customer content in telemetry."
+**Rajesh**, the CEO, wants one sentence for the board. You give him: "We could see that Pulse was running, not whether it was any good, and we kept data we should never have kept. By the end of month 6 we will see quality and delay for every turn, with no customer content in telemetry."
 
 ## How it works under the hood
 
@@ -604,7 +604,7 @@ flowchart LR
 
 Most GenAI tracing libraries can record **message content** (prompts, answers, tool arguments and results). It is off by default. A setting turns it on, and its name differs between libraries. Examples are `AZURE_TRACING_GEN_AI_CONTENT_RECORDING_ENABLED` and `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` (shape only, check your library's docs).
 
-Kedar turned on exactly this switch in month 3. The month-5 design treats content recording as what it really is: **copying customer data into a second system with different rules for access, storage time and location.**
+Nikhil turned on exactly this switch in month 3. The month-5 design treats content recording as what it really is: **copying customer data into a second system with different rules for access, storage time and location.**
 
 #### The four rules
 
@@ -868,7 +868,7 @@ flowchart LR
 
 *The evaluator never runs while the user waits. It outputs a metric with a trace ID, and its failures are added to the golden set.*
 
-The last arrow matters most. Every low-scoring turn is a **possible new golden case**. **Lata Inamdar**, the evaluation lead, reviews a weekly list of them, has annotators (people who label data) label the best, and adds them to `pulse-golden-v4`. That is the feedback loop from the [FinPulse story](#llmops-story).
+The last arrow matters most. Every low-scoring turn is a **possible new golden case**. **Swati**, the evaluation lead, reviews a weekly list of them, has annotators (people who label data) label the best, and adds them to `pulse-golden-v4`. That is the feedback loop from the [FinPulse story](#llmops-story).
 
 ### Implicit feedback: what users do, not what they click
 
@@ -1060,7 +1060,7 @@ Telemetry cannot answer every question. Here you learn when to use each signal a
 - **Don't build your own tracing screen.** Foundry's trace view and Application Insights' transaction search already show span trees. Spend the time on attributes and queries.
 - **Don't run drift detection on a brand-new product with no stable baseline.** In the first weeks, everything is drift. Use online evaluation and human review until traffic settles, then set the baseline.
 
-> **Mini-challenge:** to debug a difficult agent loop, Kedar asks to turn on content recording in production "for one hour". What is the safer way to get what he needs?
+> **Mini-challenge:** to debug a difficult agent loop, Nikhil asks to turn on content recording in production "for one hour". What is the safer way to get what he needs?
 
 <details><summary>Answer</summary>
 
@@ -1081,7 +1081,7 @@ Keep it 14 days, give access only when needed through PIM, and set an end date w
 - **Centroid distance cannot see balanced changes** and depends a lot on the embedding model version. Use it with topic-mix PSI, and make a new baseline after any embedding change.
 - **PSI depends on the bins.** Fix the bin edges from the baseline (quantiles, equal-sized groups, work well). Never calculate them again from the current window. Give empty bins a small minimum value (for example 0.0001) so the logarithm does not become infinite.
 - **Implicit signals depend on culture and screen design.** Moving the regenerate button changes the regenerate rate. Mark screen releases on feedback dashboards.
-- **Telemetry has its own rules for location and storage time.** Region, table plans, exports and readers are all part of data protection. Prashant's "who can read this?" is the right first question.
+- **Telemetry has its own rules for location and storage time.** Region, table plans, exports and readers are all part of data protection. Prakash's "who can read this?" is the right first question.
 
 > **Interview tip:** interviewers want to hear that you separate two things. **The request path** has guardrails: they are fast and can block. **Everything else** is evaluation, drift and feedback analysis: slow, sampled and done later. If you mix them, the system is either too expensive or unsafe.
 
@@ -1164,7 +1164,7 @@ FinPulse scores 400 baseline turns a day. With that number, a drop from 92% to 8
 
 This is about 0.2% of normal traffic, so judge costs stay low. Four times more samples halve the margin.
 
-> **Mini-challenge:** Rohini asks if FinPulse could score 100 baseline turns a day instead of 400 to save money on the judge. What happens to the alert?
+> **Mini-challenge:** Seema asks if FinPulse could score 100 baseline turns a day instead of 400 to save money on the judge. What happens to the alert?
 
 <details><summary>Answer</summary>
 
@@ -1293,7 +1293,7 @@ Drift warns first. If documents really are missing, Relevance and frustration wi
 
 ### The triage rubric for low-scoring production turns
 
-Lata's annotators give each low-scoring sampled turn one main cause. Then the weekly review becomes engineering work, not just talk:
+Swati's annotators give each low-scoring sampled turn one main cause. Then the weekly review becomes engineering work, not just talk:
 
 | Label | Definition | Typical fix | Owner |
 |---|---|---|---|
@@ -1302,8 +1302,8 @@ Lata's annotators give each low-scoring sampled turn one main cause. Then the we
 | G1 Unfaithful | The context was right, the answer ignored or contradicted it | Prompt, model choice, citation enforcement | AI engineers |
 | G2 Unhelpful but faithful | Grounded but didn't resolve the intent | Prompt, answer structure | AI engineers |
 | A1 Wrong tool or argument | Agent trajectory error | Tool descriptions, schemas, agent eval cases | Agent team |
-| P1 Policy disagreement | Correct per policy, user dislikes the policy | None in the model; product feedback | Sunil's team |
-| J1 Judge error | The evaluator scored a good answer badly | Judge rubric, calibration set | Lata |
+| P1 Policy disagreement | Correct per policy, user dislikes the policy | None in the model; product feedback | Pankaj's team |
+| J1 Judge error | The evaluator scored a good answer badly | Judge rubric, calibration set | Swati |
 
 In month 5, week 3, 61% of low-scoring travel turns were R1. The fix was a one-line change to the source list of the loading job. Without the label, it would have looked like a model problem.
 

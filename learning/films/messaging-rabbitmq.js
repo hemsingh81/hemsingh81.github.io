@@ -8,7 +8,7 @@ j: So add more workers! Twenty are faster than one.
 r: They did that. Nothing got faster. {sign 20 workers, same speed}
 p: Did one boy take all the plates to wash? {table 🍽️🍽️}
 @map q 📬 Queue > a 👷 Worker 1 ; q > b 👷 Worker 2 ; q > c 👷 Worker 3
-- Phoolchand is right. The first worker came, and the queue gave him everything. {q>a all} {hot a}
+- Gopal is right. The first worker came, and the queue gave him everything. {q>a all} {hot a}
 - He held all the jobs in his memory. {num 48,000 | jobs in one bag}
 - For the others, the queue had nothing left. {still b} {still c}
 - Nobody had set a limit. How many letters may one postman carry? {sign How big is the bag?} {shake a}

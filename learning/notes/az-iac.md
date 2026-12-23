@@ -67,12 +67,12 @@ By month 5, AetherCorp has most of the pieces:
 - a hub with Azure Firewall and Private DNS (Chapters 3 and 4);
 - Front Door with a single WAF (Chapter 5).
 
-Ishwar Batra, the cloud platform lead, built most of it in Terraform. Under pressure, he and others built some of it in the portal. Then three things go wrong in two weeks.
+Manoj, the cloud platform lead, built most of it in Terraform. Under pressure, he and others built some of it in the portal. Then three things go wrong in two weeks.
 
 **Day 1: the hotfix that was undone.**
 
 - During the Chapter 5 EDI incident, someone added a WAF exclusion **in the portal** to unblock the partner. It worked.
-- Nine days later, Ishwar's pipeline made a normal change to the same WAF policy.
+- Nine days later, Manoj's pipeline made a normal change to the same WAF policy.
 - Terraform saw the exclusion as drift and removed it.
 - The EDI partner's uploads started failing again at 4 p.m. on a Thursday.
 
@@ -80,12 +80,12 @@ At 16:04 the partner's operations lead phones the service desk: "You told us thi
 
 **Day 6: two applies, one state.**
 
-- Madhuri Sule's pipeline was applying a firewall rule change to the **connectivity** state. The hosted agent (the build machine) lost its network for a few seconds.
+- Ritu's pipeline was applying a firewall rule change to the **connectivity** state. The hosted agent (the build machine) lost its network for a few seconds.
 - The pipeline tried again, but the run got stuck.
 - Meanwhile, a network engineer had an urgent ExpressRoute change to make from a laptop. They saw "state blob is locked" and thought the lock was old. They ran `terraform force-unlock` and applied.
 - Both runs wrote the state file.
 
-The next `terraform plan` wanted to **destroy and recreate 41 resources**, including the hub firewall policy. Nobody pressed apply. But nobody could safely change the hub for two days, while Madhuri and Ishwar rebuilt the state by hand.
+The next `terraform plan` wanted to **destroy and recreate 41 resources**, including the hub firewall policy. Nobody pressed apply. But nobody could safely change the hub for two days, while Ritu and Manoj rebuilt the state by hand.
 
 **Day 11: the secret that expired on a Friday.**
 
@@ -93,7 +93,7 @@ The next `terraform plan` wanted to **destroy and recreate 41 resources**, inclu
 - It was stored in an Azure DevOps variable group, copied into GitHub repository secrets in six repos, and pasted into one engineer's local `.env` file.
 - It expired at 6 p.m. on a Friday. Every deployment failed.
 
-While replacing it, Akhil Dhar, the security architect, found the old secret in plain text. It was in a debug log from a pipeline run three months earlier.
+While replacing it, Sanjay, the security architect, found the old secret in plain text. It was in a debug log from a pipeline run three months earlier.
 
 ```mermaid
 flowchart LR
@@ -110,7 +110,7 @@ flowchart LR
 
 *Month 5: changes come from three directions, the shared state lock has no rules, and one long-lived secret is everywhere.*
 
-Jitendra Kaul, the CIO, has an external audit in month 7. The auditor's first question is already in his inbox. "Show me how a change to production network configuration is requested, reviewed, approved and recorded." Today the honest answer is "it depends who did it".
+Sandeep, the CIO, has an external audit in month 7. The auditor's first question is already in his inbox. "Show me how a change to production network configuration is requested, reviewed, approved and recorded." Today the honest answer is "it depends who did it".
 
 You are asked for a design that changes the honest answer to "always the same way".
 
@@ -331,7 +331,7 @@ sequenceDiagram
 
 Recovery was possible only because the storage account had **blob versioning** (old copies kept) and **soft delete** turned on.
 
-1. Madhuri restored the state version from before the incident.
+1. Ritu restored the state version from before the incident.
 2. She used `terraform import` blocks for the resources that the laptop run had created.
 3. She ran plan until it showed no changes.
 
@@ -401,7 +401,7 @@ AetherCorp's rule is **wrap, don't fork**. Platform modules call AVM modules and
 - **Major versions can change defaults.** An AVM upgrade can change a default (a diagnostic setting, a network access value). Your plan then shows changes that you did not write. Read the release notes and the plan before you merge a version change.
 - **Telemetry (usage data) is on by default.** AVM modules have a telemetry setting that stays on unless you turn it off. Decide once, in the wrapper module, if you want it.
 
-> **Mini-challenge:** Ishwar tidies the spoke module. `azurerm_subnet.app` and `azurerm_subnet.pe` become one `azurerm_subnet.this` with `for_each`. The plan for ShipTrack prod says "2 to add, 2 to destroy". Should he apply it, and what is the fix?
+> **Mini-challenge:** Manoj tidies the spoke module. `azurerm_subnet.app` and `azurerm_subnet.pe` become one `azurerm_subnet.this` with `for_each`. The plan for ShipTrack prod says "2 to add, 2 to destroy". Should he apply it, and what is the fix?
 
 <details><summary>Answer</summary>
 
@@ -494,14 +494,14 @@ A better lock does not fix the Day 6 incident. **Smaller locks** do. AetherCorp 
 
 | Layer | Contains | Owner | Change rate |
 |---|---|---|---|
-| **0 · Bootstrap** | State storage, pipeline identities, federated credentials (sign-in trust settings) | Ishwar Batra | Rare, emergency access only |
-| **1 · Governance** | Management groups, policy definitions and assignments, custom roles | Ishwar Batra with Akhil Dhar | Weekly |
-| **2 · Connectivity** | Hub VNets, Azure Firewall policy, DNS Private Resolver, Private DNS zones, ExpressRoute | Madhuri Sule | Several times a week |
-| **3 · Management** | Log Analytics, automation, backup policy (Chapter 9) | Payal Bakshi | Weekly |
-| **4 · Subscription vending** | New landing-zone subscriptions, spoke VNets, peering, budgets | Ishwar Batra | On request |
+| **0 · Bootstrap** | State storage, pipeline identities, federated credentials (sign-in trust settings) | Manoj | Rare, emergency access only |
+| **1 · Governance** | Management groups, policy definitions and assignments, custom roles | Manoj with Sanjay | Weekly |
+| **2 · Connectivity** | Hub VNets, Azure Firewall policy, DNS Private Resolver, Private DNS zones, ExpressRoute | Ritu | Several times a week |
+| **3 · Management** | Log Analytics, automation, backup policy (Chapter 9) | Kiran | Weekly |
+| **4 · Subscription vending** | New landing-zone subscriptions, spoke VNets, peering, budgets | Manoj | On request |
 | **5 · Workloads** | App Service, AKS, SQL inside each landing zone | Each app team | Daily |
 
-Layers 0 to 4 use **Terraform** with AVM. Ishwar's team already knows it, and they manage GitHub teams and Entra groups from the same code.
+Layers 0 to 4 use **Terraform** with AVM. Manoj's team already knows it, and they manage GitHub teams and Entra groups from the same code.
 
 Layer 5 uses **Bicep with Deployment Stacks** for most app teams. They work inside one Azure subscription, want new features on day one and should not need to look after state. A few teams that already knew Terraform well keep it.
 
@@ -509,7 +509,7 @@ The border is the **spoke VNet**. The platform team owns it and publishes its su
 
 **A worked example: Day 6 again.** With the new layout:
 
-- Madhuri's firewall change runs against `20-connectivity/uks-firewall`.
+- Ritu's firewall change runs against `20-connectivity/uks-firewall`.
 - The urgent ExpressRoute change runs against `20-connectivity/uks-hybrid`.
 
 These are the two halves of the old connectivity state. They have different files and different leases. So neither run waits for the other, and nobody is tempted to break a lock. If one run got stuck, only half of one layer in one region would be affected.
@@ -641,7 +641,7 @@ These tools change quickly. `terraform test`, its mocking (fake provider) suppor
 > 2. Run PSRule for Azure against it and count the findings.
 > 3. Fix them one by one (`publicNetworkAccess`, `minimumTlsVersion`, `allowBlobPublicAccess`, soft delete).
 >
-> Then nobody can create Bhuvan Kini's week-1 storage account again by accident.
+> Then nobody can create Amit's week-1 storage account again by accident.
 
 ### Secretless CI/CD with workload identity federation
 
@@ -1544,7 +1544,7 @@ timeline
   Month 6 week 1 : Nightly drift report per layer
                  : Reader by default in production with PIM
   Month 6 week 2 : ShipTrack moved to a Bicep Deployment Stack
-                 : Audit walkthrough rehearsed with Jitendra
+                 : Audit walkthrough rehearsed with Sandeep
 ```
 
 *Six weeks from three incidents to an answer that is ready for the audit. The order matters: protect the state and the secrets before you add features.*
@@ -1593,7 +1593,7 @@ These stories show how infrastructure code can leak secrets or cause damage.
 >
 > The team moved to Deployment Stacks, where removal is clear for each resource. They also stopped sharing resource groups between teams.
 
-> **War story:** *AetherCorp's audit, month 7.* The auditor asked Jitendra Kaul's team to show how a firewall rule reached production. Madhuri Sule opened the pull request. Everything was linked there:
+> **War story:** *AetherCorp's audit, month 7.* The auditor asked Sandeep's team to show how a firewall rule reached production. Ritu opened the pull request. Everything was linked there:
 >
 > - the requested change;
 > - the Checkov results;
@@ -1602,7 +1602,7 @@ These stories show how infrastructure code can leak secrets or cause damage.
 > - the environment approval by the layer owner;
 > - the apply log from the pipeline identity.
 >
-> The auditor then asked, "And what if someone does it in the portal?" There had been one portal change that month, during a Sev-2. Payal Bakshi showed the nightly drift work item for it, and the follow-up PR that added it to code the next morning. The finding was closed in the meeting.
+> The auditor then asked, "And what if someone does it in the portal?" There had been one portal change that month, during a Sev-2. Kiran showed the nightly drift work item for it, and the follow-up PR that added it to code the next morning. The finding was closed in the meeting.
 
 ## Interview corner
 

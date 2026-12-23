@@ -50,17 +50,17 @@ This chapter builds PulseBoard's router in **React Router v8 data mode**. It bui
 
 This section shows a support problem that keeps growing: users lose their filters. The cause is where the app keeps that information.
 
-**Year 2. PulseBoard has been live for three weeks.** [Chapter 8](#react-server-state) fixed its data fetching, and Anushka Rathore's dashboard is fast now. But support requests still keep growing.
+**Year 2. PulseBoard has been live for three weeks.** [Chapter 8](#react-server-state) fixed its data fetching, and Priya's dashboard is fast now. But support requests still keep growing.
 
-On Aarav's screen there is a sticky note that says "filters gone", with 31 marks under it. It is Monday morning.
+On Mohan's screen there is a sticky note that says "filters gone", with 31 marks under it. It is Monday morning.
 
-**Monday, 10:14.** Anushka's analytics manager sends a screen recording to Aarav Ghosh, PulseBoard's product manager:
+**Monday, 10:14.** Priya's analytics manager sends a screen recording to Mohan, PulseBoard's product manager:
 
 > "Drops only, sorted by revenue, searching 'festive'. I open one video. I press Back. Everything resets: all formats, sorted by views, search gone. Fourth time this morning."
 
-**10:31.** Aarav wants Anushka to see the same view, so he copies the address bar and sends it. It says `/videos`. That's the whole URL. Anushka opens it on her phone.
+**10:31.** Mohan wants Priya to see the same view, so he copies the address bar and sends it. It says `/videos`. That's the whole URL. Priya opens it on her phone.
 
-> **Anushka:** "Your link shows me last month's shorts. Which numbers are real?"
+> **Priya:** "Your link shows me last month's shorts. Which numbers are real?"
 
 By Friday, the creator support channel holds **212 screenshots** of PulseBoard tables. A screenshot is the only way to share what you see.
 
@@ -70,11 +70,11 @@ For about **700 milliseconds** the screen shows the *previous* creator's payout 
 
 By 19:00 the video is in three creator group chats: "PulseBoard shows other people's earnings??"
 
-**18:40.** Sid (Siddharth Nair, backend engineer #1) checks the API logs.
+**18:40.** Amit (backend engineer #1) checks the API logs.
 
-> **Sid:** "Every call from that laptop after sign-out got a 401. My API never sent one creator's payouts to another. Those numbers came from the browser's own memory."
+> **Amit:** "Every call from that laptop after sign-out got a 401. My API never sent one creator's payouts to another. Those numbers came from the browser's own memory."
 
-**Thursday, 11:00.** Tejas Iyengar (senior React developer) opens a deep link, `/videos/v_42`, on a slowed 4G connection. The steps happen one after another:
+**Thursday, 11:00.** Karan (senior React developer) opens a deep link, `/videos/v_42`, on a slowed 4G connection. The steps happen one after another:
 
 1. the main code file (bundle);
 2. "who am I?";
@@ -87,17 +87,17 @@ It takes **2.4 seconds** before a number appears.
 
 **Friday, 10:00. The review after the incident.**
 
-> **Tejas:** "The table's filters are in `useState` inside `VideosPage`. Opening a video removes that page and throws them away. So Back creates a new page with default values. The date range is in the Redux store from Chapter 7. It survives Back, but not a refresh, a new tab or a shared link."
+> **Karan:** "The table's filters are in `useState` inside `VideosPage`. Opening a video removes that page and throws them away. So Back creates a new page with default values. The date range is in the Redux store from Chapter 7. It survives Back, but not a refresh, a new tab or a shared link."
 >
-> **Mihir Agarwal (junior React developer):** "The flash is mine. `RequireAuth` renders its children, and then a `useEffect` checks the session and redirects. I copied it from a tutorial. The payouts query was still cached from the previous creator, so it painted first."
+> **Rohan (junior React developer):** "The flash is mine. `RequireAuth` renders its children, and then a `useEffect` checks the session and redirects. I copied it from a tutorial. The payouts query was still cached from the previous creator, so it painted first."
 >
-> **Ira Deshpande (CTO):** "And the waterfall?"
+> **Meera (CTO):** "And the waterfall?"
 >
-> **Tejas:** "Every component fetches *after* it renders. Children wait for parents. Lazy chunks must download before they can ask for data."
+> **Karan:** "Every component fetches *after* it renders. Children wait for parents. Lazy chunks must download before they can ask for data."
 >
 > **You:** "It is one habit: we treat the URL as decoration. It is the only state that survives Back, refresh, a new tab and a shared link. So: the view goes in the URL. Access is checked before rendering. Each route loads its data in parallel, before it renders."
 
-> **Aha!** Many tutorials contain Mihir's pattern. It just runs at the wrong *time*. A check inside a component runs after drawing. A check in a loader runs before. It is the same check at a different moment, with a completely different result.
+> **Aha!** Many tutorials contain Rohan's pattern. It just runs at the wrong *time*. A check inside a component runs after drawing. A check in a loader runs before. It is the same check at a different moment, with a completely different result.
 
 ## How it works in plain English
 
@@ -159,7 +159,7 @@ export function ToyLink({ to, children }: { to: string; children: ReactNode }) {
 
 Real routers do the same. They use a **real `<a href>`** (so new tabs and screen readers work). They do not catch special clicks, such as Ctrl+click. They send their own "the URL changed" signal.
 
-**A real-life worked example:** Anushka clicks **Videos**. The router stops the full page load, adds `/videos` to history, matches three routes, runs their loaders and draws the screen. She presses Back. `popstate` fires, the router matches `/` and draws again. Neither step asks the server for `index.html`.
+**A real-life worked example:** Priya clicks **Videos**. The router stops the full page load, adds `/videos` to history, matches three routes, runs their loaders and draws the screen. She presses Back. `popstate` fires, the router matches `/` and draws again. Neither step asks the server for `index.html`.
 
 > **Boundary check:** a router only controls page changes that start inside the app. A typed URL, a refresh or a link from a chat app always goes to the server first. That is the problem in section 2.
 
@@ -175,11 +175,11 @@ Real routers do the same. They use a **real `<a href>`** (so new tabs and screen
 
 The newer **Navigation API** has one `navigate` event for every page change. It now works in all the major browsers (Chromium since 102, Firefox since 147, Safari since 26.2; check MDN for older versions you still support). Routers hide the difference.
 
-Now the server's part. When Anushka *refreshes* `/videos/v_42`, the browser asks the **server** for that path. There is no such file, so a plain file host returns 404 (not found). You need a fallback rule: "for app paths, send `index.html`". On Azure Static Web Apps this is `navigationFallback` ([Chapter 16](#react-azure-deploy)).
+Now the server's part. When Priya *refreshes* `/videos/v_42`, the browser asks the **server** for that path. There is no such file, so a plain file host returns 404 (not found). You need a fallback rule: "for app paths, send `index.html`". On Azure Static Web Apps this is `navigationFallback` ([Chapter 16](#react-azure-deploy)).
 
 > **Watch out!** Leave real files and `/api/*` out of the fallback. If not, a missing JavaScript file comes back as `index.html` with status 200. The browser then tries to read HTML as JavaScript and shows a confusing error.
 
-**A real-life worked example:** Anushka refreshes `/videos/v_42`. Without a fallback, the file host answers 404. With `navigationFallback`, it returns `index.html` with a 200. The app starts, and the router matches `/videos/:videoId`.
+**A real-life worked example:** Priya refreshes `/videos/v_42`. Without a fallback, the file host answers 404. With `navigationFallback`, it returns `index.html` with a 200. The app starts, and the router matches `/videos/:videoId`.
 
 > **Boundary check:** the fallback answers 200 for every unknown app path. So the app itself must show "not found" (section 12), and search engines see a "soft 404" (a missing page that reports success).
 
@@ -253,7 +253,7 @@ React Router's support for React Server Components is still marked unstable. Tha
 
 **The everyday analogy:** a good waiter takes the whole table's order, and the kitchen cooks everything together. A waterfall is ordering each course only after you finish the last one.
 
-Here is the waterfall that Tejas recorded. Each component only finds out what it needs *after* it renders:
+Here is the waterfall that Karan recorded. Each component only finds out what it needs *after* it renders:
 
 ```mermaid
 sequenceDiagram
@@ -327,7 +327,7 @@ export async function pinAction({ request, params }: ActionFunctionArgs) {
 
 **Edge cases and exceptions:**
 
-- **An interrupted page change** (Anushka clicks two links fast) cancels the first loaders' `request.signal`. Pass it to `fetch`, or the dropped request still costs Sid's API.
+- **An interrupted page change** (Priya clicks two links fast) cancels the first loaders' `request.signal`. Pass it to `fetch`, or the dropped request still costs Amit's API.
 - **`ensureQueryData` returns cached data even when it is stale**, without fetching again. Check the TanStack Query docs for its `revalidateIfStale` option if loaders must refresh old data.
 
 > 🔗 **Deep dive:** invalidation itself is in [Ch 8 · Mutations, invalidation and setQueryData](#react-server-state/h-10-mutations-invalidation-and-setquerydata).
@@ -365,7 +365,7 @@ throw redirect("/login?next=%2Fpayouts");        // redirects are thrown too
 
 PulseBoard loads loaders at the start (they are tiny) and components lazily. Recent versions also accept an object form of `lazy` that loads each property on its own; check the docs.
 
-**A real-life worked example (illustrative timings).** On slow 4G, Anushka changes the period to 90 days.
+**A real-life worked example (illustrative timings).** On slow 4G, Priya changes the period to 90 days.
 
 - From 0 to 200 ms, nothing changes.
 - At 200 ms the bar appears and the table dims with `aria-busy`.
@@ -401,9 +401,9 @@ What matters for PulseBoard:
 - **`beforeLoad`** runs **parent first**, before any loader. It is the natural place for sign-in checks. What it returns is added to the **context** that every child gets.
 - **`defaultPreload: "intent"`** loads a route's code and data when the user hovers or focuses a link.
 
-Tejas built a trial version of the videos screen in TanStack Router in two days. The team stayed on React Router, because switching meant changing 40 routes. But they borrowed its best idea: **check search values with a schema**.
+Karan built a trial version of the videos screen in TanStack Router in two days. The team stayed on React Router, because switching meant changing 40 routes. But they borrowed its best idea: **check search values with a schema**.
 
-**A real-life worked example:** during the trial, Tejas renamed the sort option `watch` to `watchTime`. The compiler marked three `Link`s that still used the old value. In React Router, those links would have been released, and would quietly fall back to sorting by views.
+**A real-life worked example:** during the trial, Karan renamed the sort option `watch` to `watchTime`. The compiler marked three `Link`s that still used the old value. In React Router, those links would have been released, and would quietly fall back to sorting by views.
 
 > **Boundary check:** types protect the links **you** write, not URLs that people paste. `validateSearch` still must check at runtime. The generated route tree must be created again (the plugin does this), or the types fall behind the files.
 
@@ -459,11 +459,11 @@ flowchart LR
 
 The production code remembers what it last wrote. A match is an echo. Anything else came from outside.
 
-> **Aha!** `range=28d` means "the last 28 days *when you open it*". So Aarav's Monday link shows different numbers on Thursday. That is right for a bookmark and wrong for "look at this jump". PulseBoard's **Copy link** menu offers both: "this view" (relative) and "this exact data" (fixed `from` and `to` dates).
+> **Aha!** `range=28d` means "the last 28 days *when you open it*". So Mohan's Monday link shows different numbers on Thursday. That is right for a bookmark and wrong for "look at this jump". PulseBoard's **Copy link** menu offers both: "this view" (relative) and "this exact data" (fixed `from` and `to` dates).
 
 Libraries such as **nuqs** offer type-safe search value state, with adapters for several routers (check its docs). TanStack Router has this built in.
 
-**A real-life worked example:** Aarav's view becomes `/videos?format=drop&q=festive&range=90d&sort=revenue`. He sends it, and Anushka sees exactly his table. Ticking "live" then "drop", or "drop" then "live", both give `format=drop,live`: one standard URL and one Query cache entry.
+**A real-life worked example:** Mohan's view becomes `/videos?format=drop&q=festive&range=90d&sort=revenue`. He sends it, and Priya sees exactly his table. Ticking "live" then "drop", or "drop" then "live", both give `format=drop,live`: one standard URL and one Query cache entry.
 
 > **Boundary check:** proxies, CDNs and servers limit URL length (often a few kilobytes; check yours). Everything in a URL is text that you must convert. Keep big selections and anything private out.
 
@@ -480,7 +480,7 @@ Libraries such as **nuqs** offer type-safe search value state, with adapters for
 
 The Mumbai flash, step by step:
 
-1. Mihir's `RequireAuth` drew `children` at once.
+1. Rohan's `RequireAuth` drew `children` at once.
 2. `PayoutsPage` called `useQuery`, and the previous creator's payouts were **still in the memory cache**. Sign-out cleared the cookie, not the cache. So they appeared on screen.
 3. *Then* the effect ran and redirected.
 
@@ -500,7 +500,7 @@ flowchart TB
 The rules PulseBoard adopted:
 
 - **Check in the loader (or `beforeLoad`), never in an effect.** Nothing is drawn until the check passes.
-- **The server is the real security check.** Route guards are for the user experience: they decide what to *show*. Anyone can call your API from DevTools, so the API checks the token and role on **every** request. Sid's API did. That is why Mumbai was a cached data problem, not a data breach.
+- **The server is the real security check.** Route guards are for the user experience: they decide what to *show*. Anyone can call your API from DevTools, so the API checks the token and role on **every** request. Amit's API did. That is why Mumbai was a cached data problem, not a data breach.
 - **Sign-out clears everything:** `queryClient.clear()`, then a **full page load** to `/login`. That removes every cache, store and saved value in memory. On shared devices, it is the only sign-out you can trust.
 - **Check `?next=`.** A login page that redirects anywhere is an **open redirect**. This is a link to your real site that sends the user to a fake copy after sign-in. Allow only paths on your own site, and check again on the server ([Chapter 15](#react-security)).
 - **403 or 404?** Sometimes just knowing that something exists is sensitive (another creator's unreleased Drop). Then answer 404.
@@ -577,7 +577,7 @@ Preload only when the user shows interest, not "just in case". On a cheap phone,
 
 In an SPA, the browser cannot know when your content has appeared. So the router restores the scroll position. Data mode's `<ScrollRestoration />` saves it for each history entry. It restores it **after loaders finish**, when the content is there. Pass `preventScrollReset` when filters change or a side panel opens, so the page does not jump to the top. TanStack Router has a `scrollRestoration` router option.
 
-**A real-life worked example:** Anushka scrolls to row 140, opens a video on a separate page and presses Back. The loaders finish, the table renders, and only then does the router scroll to row 140.
+**A real-life worked example:** Priya scrolls to row 140, opens a video on a separate page and presses Back. The loaders finish, the table renders, and only then does the router scroll to row 140.
 
 > **Boundary check:** by default this restores only the window's scroll. A table inside its own scrolling `div`, or a virtualised list that has not measured its rows yet, needs extra work. Check your router's docs.
 
@@ -617,7 +617,7 @@ flowchart TB
 
 **The everyday analogy:** a train arrives at a station. People who can see read the sign. Everyone else depends on the spoken message.
 
-After a full page load, a screen reader (software that reads the screen aloud) reads the new title. After a page change inside the app it says **nothing**, and focus stays on a link that may not exist any more. Avni Chaturvedi (product designer, who leads accessibility work) set three rules:
+After a full page load, a screen reader (software that reads the screen aloud) reads the new title. After a page change inside the app it says **nothing**, and focus stays on a link that may not exist any more. Simran (product designer, who leads accessibility work) set three rules:
 
 1. **Update the title.** React 19 moves a `<title>` written anywhere into the document head, so each page writes its own.
 2. **Move focus to the new `<h1>`** (with `tabIndex={-1}`) when the **path** changes, and never on a filter change.
@@ -675,7 +675,7 @@ This section says when each routing tool helps and when it does not. It ends wit
 > - If a route needs permission, decide in the loader, enforce it in the API and clear everything on sign-out.
 > - Then pick the router whose type safety fits your team.
 
-> **Mini-challenge:** Aarav asks for two features. One is "compare two videos side by side", which creators share with their managers. The other is "select up to 200 rows for a bulk price change" (change many prices at once). Where does each selection live?
+> **Mini-challenge:** Mohan asks for two features. One is "compare two videos side by side", which creators share with their managers. The other is "select up to 200 rows for a bulk price change" (change many prices at once). Where does each selection live?
 
 <details><summary>Answer</summary>
 
@@ -1248,7 +1248,7 @@ createRoot(container).render(
 
 ### The same filters in TanStack Router
 
-This is Tejas's trial version: routes from files, typed context, sign-in checks in `beforeLoad` and `validateSearch`. It reuses `filtersSchema`, `sessionQuery` and `videoStatsQuery`. These moved to `src/features/`, because the plugin treats files under `src/routes/` as routes. `__root.tsx` uses `createRootRouteWithContext<{ queryClient: QueryClient }>()`, so the context of every route is typed. Shape only — check the TanStack Router docs for current plugin and option names.
+This is Karan's trial version: routes from files, typed context, sign-in checks in `beforeLoad` and `validateSearch`. It reuses `filtersSchema`, `sessionQuery` and `videoStatsQuery`. These moved to `src/features/`, because the plugin treats files under `src/routes/` as routes. `__root.tsx` uses `createRootRouteWithContext<{ queryClient: QueryClient }>()`, so the context of every route is typed. Shape only — check the TanStack Router docs for current plugin and option names.
 
 **`vite.config.ts`**
 

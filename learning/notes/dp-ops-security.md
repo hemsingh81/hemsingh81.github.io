@@ -58,9 +58,9 @@ This section shows a big new customer and a security test with serious findings.
 
 **Year 3, month 7. Monday, 08:30.**
 
-Lavanya Kamath forwards an email with one line on top: *"This is the big one."* A national home-and-garden retailer has **640 stores**. It wants to move all of its buying from suppliers onto NexusCommerce. It would be the largest contract in the company's history.
+Divya forwards an email with one line on top: *"This is the big one."* A national home-and-garden retailer has **640 stores**. It wants to move all of its buying from suppliers onto NexusCommerce. It would be the largest contract in the company's history.
 
-It comes with a **212-question security questionnaire**. It also has a sentence that makes Vaibhav Kulshreshtha put his coffee down: *"Our appointed testers will begin a penetration test of your production platform on Wednesday."*
+It comes with a **212-question security questionnaire**. It also has a sentence that makes Vikram put his coffee down: *"Our appointed testers will begin a penetration test of your production platform on Wednesday."*
 
 **The following Monday, 17:05.** The report arrives. There are six findings, and two of them are serious:
 
@@ -77,16 +77,16 @@ The retailer's head of security is polite but will not move: *"We sign when the 
 
 Two of the findings were not new to the team. They had already caused trouble:
 
-- **Three weeks earlier, 10:14.** Trisha's chain had a bug in its ERP connection. It tried a failing batch again and again with no pause: **1,800 requests per second for 25 minutes**. Checkout p95 for *every* buyer went from 300 ms to 4.2 s. The edge had a limit per IP address. But the ERP used 40 outgoing IP addresses, so no limit was reached.
+- **Three weeks earlier, 10:14.** Mary's chain had a bug in its ERP connection. It tried a failing batch again and again with no pause: **1,800 requests per second for 25 minutes**. Checkout p95 for *every* buyer went from 300 ms to 4.2 s. The edge had a limit per IP address. But the ERP used 40 outgoing IP addresses, so no limit was reached.
 - **Last month, Tuesday 02:10 to 02:50.** One Orders replica used up all its database connections after a deadlock (two operations waiting on each other). The load balancer kept sending it a third of all requests for **40 minutes**. The probe asked for `/`, and the fixed page always answered 200.
 
-In the review, Kailash Gupta goes quiet when F4 comes up. "The LedgerPro password has been in the repo history since year 1. I changed it once. So now it's in the history twice."
+In the review, Vivek goes quiet when F4 comes up. "The LedgerPro password has been in the repo history since year 1. I changed it once. So now it's in the history twice."
 
-Ritesh Dutta, eighteen months into the job, raises his hand. "The three TaxCalc URLs are partly my fault. During the incident last month I set an environment variable on one replica to point to TaxCalc's backup address. It fixed the incident. I forgot to undo it."
+Rohan, eighteen months into the job, raises his hand. "The three TaxCalc URLs are partly my fault. During the incident last month I set an environment variable on one replica to point to TaxCalc's backup address. It fixed the incident. I forgot to undo it."
 
-Darshan Rane answers first. "You fixed a live incident at 2 a.m. The platform let that fix stay on one replica for ever with no record. That's the platform's bug, not yours."
+Amit answers first. "You fixed a live incident at 2 a.m. The platform let that fix stay on one replica for ever with no record. That's the platform's bug, not yours."
 
-Vaibhav sets the rules. "Six weeks. No rewrite. Every finding gets a pattern, an owner and evidence." Himani Ranade adds one more: "And all the evidence goes in one folder. Our own auditors will ask for the same things next year."
+Vikram sets the rules. "Six weeks. No rewrite. Every finding gets a pattern, an owner and evidence." Seema adds one more: "And all the evidence goes in one folder. Our own auditors will ask for the same things next year."
 
 This is how you group the findings when you show them to the board:
 
@@ -113,14 +113,14 @@ You match each finding with a pattern:
 
 | Finding | Pattern | Owner |
 |---|---|---|
-| F1 | **Gatekeeper** | Charu Bedi |
-| F2 | **Federated Identity** | Darshan, with Lavanya on the buyer side |
-| F5 | **Health Endpoint Monitoring** | Ritesh, with Charu reviewing |
-| F4 | **External Configuration Store** | Kailash and Charu |
-| F6 | **Throttling** | Darshan |
-| F3 | **Quarantine** | Nakul Sood (he owns the catalogue import pipeline) |
+| F1 | **Gatekeeper** | Kiran |
+| F2 | **Federated Identity** | Amit, with Divya on the buyer side |
+| F5 | **Health Endpoint Monitoring** | Rohan, with Kiran reviewing |
+| F4 | **External Configuration Store** | Vivek and Kiran |
+| F6 | **Throttling** | Amit |
+| F3 | **Quarantine** | Rahul (he owns the catalogue import pipeline) |
 
-> **Aha!** Ritesh owns the health endpoint. He was hurt by this gap, so he gets the job of closing it. This is the fastest way to turn an embarrassing moment into real skill, as long as a senior person reviews the work.
+> **Aha!** Rohan owns the health endpoint. He was hurt by this gap, so he gets the job of closing it. This is the fastest way to turn an embarrassing moment into real skill, as long as a senior person reviews the work.
 
 ## Pattern: Gatekeeper
 
@@ -473,7 +473,7 @@ The algorithm, step by step:
 6. **Map claims** to NexusCommerce ideas: `tid` → buyer account, `roles` → permissions, `oid` → a user record created at first sign-in (just-in-time provisioning).
 7. **Check permission** for every request from those mapped claims.
 8. **Let leaving staff be removed at the source.** When the buyer disables a former employee, new sign-ins fail.
-9. **Offer a way for organisations with no IdP**, like Prerna's small paint company, through Entra External ID.
+9. **Offer a way for organisations with no IdP**, like Geeta's small paint company, through Entra External ID.
 
 ```mermaid
 sequenceDiagram
@@ -529,7 +529,7 @@ flowchart TB
 **When NOT to use it**: over-engineering traps:
 
 - **A few internal users.** Put them in your own staff tenant. No federation is needed.
-- **Machine-to-machine links.** Trisha's ERP is not a person. Use the client credentials flow with a certificate, or workload identity federation where both sides support it. Do not give an ERP a "service user" with a password.
+- **Machine-to-machine links.** Mary's ERP is not a person. Use the client credentials flow with a certificate, or workload identity federation where both sides support it. Do not give an ERP a "service user" with a password.
 - **Building your own token service.** Creating and checking tokens safely is a full-time job. Use an IdP.
 - **Thinking federation also decides permission.** A valid token proves *who* someone is, not *what* they may do in NexusCommerce.
 
@@ -1028,7 +1028,7 @@ template: {
 
 > **Production war story:** The first version of NexusCommerce's regional endpoint called LedgerPro "to be thorough". Front Door probed it from many edge locations. LedgerPro's licence allowed only a few sessions at the same time. Within an hour, LedgerPro was refusing invoices because the health probes had used up its sessions.
 >
-> Kailash found this in LedgerPro's own log. The fix was the rule above. LedgerPro moved to the deep endpoint and is reported as `Degraded`. The regional endpoint lost every dependency that Front Door cannot route around.
+> Vivek found this in LedgerPro's own log. The fix was the rule above. LedgerPro moved to the deep endpoint and is reported as `Degraded`. The regional endpoint lost every dependency that Front Door cannot route around.
 
 ## Pattern: External Configuration Store
 
@@ -1079,11 +1079,11 @@ flowchart LR
   INV["Container Apps<br/>invoicing replicas"] --> AC
 ```
 
-A change while running, such as Charu lowering a tenant's throttling limit during an incident, moves like this:
+A change while running, such as Kiran lowering a tenant's throttling limit during an incident, moves like this:
 
 ```mermaid
 sequenceDiagram
-  participant OP as Charu
+  participant OP as Kiran
   participant AC as App Configuration
   participant R1 as Orders replica 1
   participant R2 as Orders replica 2
@@ -1097,7 +1097,7 @@ sequenceDiagram
   Note over R1,R2: For up to one refresh interval the replicas disagree
 ```
 
-> **Aha!** Ritesh's 2 a.m. environment variable would have been a **sentinel change** in App Configuration. Everyone would see it. Every replica would get it. The store's history would record it with his name. It would be easy to undo in the morning. The fix for the incident was right. The *place* where it lived was wrong.
+> **Aha!** Rohan's 2 a.m. environment variable would have been a **sentinel change** in App Configuration. Everyone would see it. Every replica would get it. The store's history would record it with his name. It would be easy to undo in the morning. The fix for the incident was right. The *place* where it lived was wrong.
 
 > 🔗 **Deep dive:** For Key Vault itself, see [Services · Ch 10 — Step 3: Key Vault for the secrets that still must exist](#services-security/h-step-3-key-vault-for-the-secrets-that-still-must-exist). It covers RBAC, soft delete, purge protection and rotation with two active passwords.
 >
@@ -1326,7 +1326,7 @@ People often mix up four terms. They are related, but they are not the same:
 | Term | Whose protection | Scope | Typical action | NexusCommerce example |
 |---|---|---|---|---|
 | **Rate limiting** (the tool) | Yours | Requests per key in a time window | `429` with `Retry-After` | 400 requests per second per tenant at APIM |
-| **Throttling** (the pattern) | Yours | A consumer's **share of resources**: rate, how many at once, cost | Refuse, delay, give less or give lower priority | Trisha's ERP gets 60 price calculations at once, no more |
+| **Throttling** (the pattern) | Yours | A consumer's **share of resources**: rate, how many at once, cost | Refuse, delay, give less or give lower priority | Mary's ERP gets 60 price calculations at once, no more |
 | **Load shedding** (dropping work) | Yours | The **whole system** is overloaded, even if each consumer is within its limit | Drop the least important work for everyone | Supplier analytics exports pause during a peak |
 | **Rate Limiting pattern** (client side) | **Theirs** | You slow **your own** calls to stay under someone else's limit | Queue and smooth your outgoing calls | NexusCommerce never sends LedgerPro more than 20 calls per second |
 
@@ -1341,7 +1341,7 @@ People often mix up four terms. They are related, but they are not the same:
 - In a dry season, **everyone** is banned from using garden hoses, whatever their contract (load shedding).
 - The water company is also careful not to take more from the reservoir (water store) than its operator allows (the client-side Rate Limiting pattern).
 
-**Requests are not equal, so count cost, not calls.** Trisha's ERP loop made 1,800 requests per second. The real damage came from what those requests *were*: contract-price calculations, each pricing hundreds of SKUs. A product lookup and a price calculation for 46,000 SKUs are both "one request". So NexusCommerce limits three things:
+**Requests are not equal, so count cost, not calls.** Mary's ERP loop made 1,800 requests per second. The real damage came from what those requests *were*: contract-price calculations, each pricing hundreds of SKUs. A product lookup and a price calculation for 46,000 SKUs are both "one request". So NexusCommerce limits three things:
 
 1. **Rate**: requests per second per tenant (cheap to check, catches loops).
 2. **Concurrency**: requests running at the same time per tenant (catches slow, heavy calls that a rate limit lets through).
@@ -1389,15 +1389,15 @@ stateDiagram-v2
   UnderReview --> Throttled: no response yet, limits stay
 ```
 
-`UnderReview` is not a punishment. It alerts NexusCommerce's support team to call the tenant. A client that is throttled for 15 minutes without stopping almost always has a bug, just like Trisha's retry loop.
+`UnderReview` is not a punishment. It alerts NexusCommerce's support team to call the tenant. A client that is throttled for 15 minutes without stopping almost always has a bug, just like Mary's retry loop.
 
-**Trisha's loop again, with throttling in place.** At 10:14 the ERP starts looping. APIM limits the chain to 400 requests per second. The service limits it to 60 price calculations at once.
+**Mary's loop again, with throttling in place.** At 10:14 the ERP starts looping. APIM limits the chain to 400 requests per second. The service limits it to 60 price calculations at once.
 
 The cost budget is used up within two minutes. The ERP gets `429`s. Every other buyer's p95 stays at 300 ms.
 
-At 10:29 the tenant moves to `UnderReview`. Support calls Trisha's integration team, and they find that their retry code ignores `Retry-After`.
+At 10:29 the tenant moves to `UnderReview`. Support calls Mary's integration team, and they find that their retry code ignores `Retry-After`.
 
-> **Aha!** The throttle did not fix Trisha's bug. It **kept it inside** Trisha. That is the whole job: one consumer's problem stays that consumer's problem.
+> **Aha!** The throttle did not fix Mary's bug. It **kept it inside** Mary. That is the whole job: one consumer's problem stays that consumer's problem.
 
 ### Pattern boundaries
 
@@ -1412,7 +1412,7 @@ At 10:29 the tenant moves to `UnderReview`. Support calls Trisha's integration t
 **When NOT to use it**: over-engineering traps:
 
 - **In place of capacity.** If real demand that the contract allows is often throttled, you have too little capacity or need isolation ([Chapter 11](#dp-geode-stamps)).
-- **Limits per IP address used as tenant limits.** Trisha's ERP used 40 IP addresses. A whole retailer's head office may share one. Limit by the identity in the token.
+- **Limits per IP address used as tenant limits.** Mary's ERP used 40 IP addresses. A whole retailer's head office may share one. Limit by the identity in the token.
 - **The same limit for every endpoint.** A lookup and a price calculation need different budgets.
 - **Throttling calls between your own services** to "protect" them. Bulkheads and circuit breakers do that job ([Chapter 9](#dp-resilience)).
 
@@ -1438,7 +1438,7 @@ At 10:29 the tenant moves to `UnderReview`. Support calls Trisha's integration t
 | **Where the limit is defined** | In code or settings file | In the configuration store, read by both APIM and services |
 | **Typical failure** | None worth mentioning | A limit that silently doubles when replicas double |
 
-> **Watch out!** A concurrency limit of 60 per replica means **60 × replicas** in total. When autoscale goes from 4 to 12 replicas, Trisha's real limit triples from 240 to 720. Either divide the tenant's limit by the replica count when you read it, or enforce it in a shared store.
+> **Watch out!** A concurrency limit of 60 per replica means **60 × replicas** in total. When autoscale goes from 4 to 12 replicas, Mary's real limit triples from 240 to 720. Either divide the tenant's limit by the replica count when you read it, or enforce it in a shared store.
 
 ### Azure and C# implementation
 
@@ -1587,7 +1587,7 @@ app.MapPost("/api/prices/calculate", async (
 
 *(This shows only the outline: the `System.Threading.RateLimiting` APIs are as in .NET 10. Check the `PartitionedRateLimiter.Create` overloads for your version. Clean up old partitions from earlier limit versions. Idle limiters are cheap, but do not let them grow for ever.)*
 
-> **Watch out!** The degrade path above shows a **cached price for browsing only**. If you charge a buyer an old contract price because the pricing engine was busy, a throttling decision becomes a billing argument. Lavanya approved exactly which screens may show cached prices.
+> **Watch out!** The degrade path above shows a **cached price for browsing only**. If you charge a buyer an old contract price because the pricing engine was busy, a throttling decision becomes a billing argument. Divya approved exactly which screens may show cached prices.
 
 > 🔗 **Deep dive:** Sometimes Service Bus throttles *you*. To see throttling from that other side, read [Messaging · Ch 4 · Azure Service Bus — Throughput, throttling and the bill](#messaging-service-bus/h-10-throughput-throttling-and-the-bill). For a KQL query that shows who is being throttled, see [Agentic SDLC · Ch 9 — KQL: showback, throttling and an audit detection](#agentic-enterprise/h-7-kql-showback-throttling-and-an-audit-detection).
 
@@ -1642,7 +1642,7 @@ The Azure flow, from start to end:
 
 ```mermaid
 flowchart LR
-  SUP["Supplier portal<br/>Prerna's catalogue CSV"] -->|"valet key, write only"| IN["Blob Storage ingest<br/>incoming container"]
+  SUP["Supplier portal<br/>Geeta's catalogue CSV"] -->|"valet key, write only"| IN["Blob Storage ingest<br/>incoming container"]
   IN --> DEF["Defender for Storage<br/>malware scan on upload"]
   DEF --> EG["Event Grid<br/>scan result topic"]
   EG --> FN["Azure Functions<br/>release or quarantine"]
@@ -1669,7 +1669,7 @@ flowchart LR
 **When NOT to use it**: over-engineering traps:
 
 - **Small structured data** (a JSON order) that the gatekeeper checks by schema and that is never saved as a file. Checking it in the request is enough.
-- **Files that only the uploader ever reads back**, never parsed (read by code) and never shown to anyone else. Scanning still makes sense, but a full release process may be more than you need. (Be honest about "never": NexusCommerce's PO PDFs turned out to be read by Kailash's LedgerPro integration.)
+- **Files that only the uploader ever reads back**, never parsed (read by code) and never shown to anyone else. Scanning still makes sense, but a full release process may be more than you need. (Be honest about "never": NexusCommerce's PO PDFs turned out to be read by Vivek's LedgerPro integration.)
 - **As your only defence against malware.** Protection on users' devices and safe display in the browser still matter.
 
 **Hard limits and trade-offs:**
@@ -1872,7 +1872,7 @@ public sealed class ContentValidator : IContentValidator
 
 > **Production war story:** In the first week after go-live, a large supplier's catalogue images stayed in `Scanning` for 40 minutes. The Event Grid subscription for scan results had **no dead-letter destination** (a place for undelivered events) **and a short retry policy**. Nobody had noticed. The function was down during a deployment, Event Grid gave up, and the uploads waited for ever.
 >
-> The 30-minute timer function sent them to `NeedsReview`, so nothing unsafe was released. That is exactly what fail-closed is for. Nakul added a dead-letter container to the subscription and a replay job. The timer function's alert became a tile on the dashboard.
+> The 30-minute timer function sent them to `NeedsReview`, so nothing unsafe was released. That is exactly what fail-closed is for. Rahul added a dead-letter container to the subscription and a replay job. The timer function's alert became a tile on the dashboard.
 
 ## How these patterns combine
 
@@ -1952,7 +1952,7 @@ timeline
   Week 3 : Multi-tenant Entra app and app roles : The retailer's admins assign roles to a pilot group
   Week 4 : Quarantine pipeline live for all uploads : Health endpoints and probes in production
   Week 5 : Tenant throttling with quotas in App Configuration : Configuration snapshots per release
-  Week 6 : Retest by the retailer's testers : Evidence folder handed to Himani, contract signed
+  Week 6 : Retest by the retailer's testers : Evidence folder handed to Seema, contract signed
 ```
 
 ## Production guardrails
@@ -2015,7 +2015,7 @@ These stories show how checks, settings and rules can cause problems themselves.
 
 > **Production war story: the "temporary" debug entry.** Four months after the audit, Azure Policy flagged a Container Apps app with public ingress. An engineer had turned it on for the invoicing service "for ten minutes" to debug a LedgerPro callback, and forgot.
 >
-> The gatekeeper was fine, but the invoicing service could be reached around it. The policy ran in **audit** mode, so it only reported and did not stop anything. Charu changed the policy to **deny** for production subscriptions. She also added a written, time-limited way to debug callbacks through APIM.
+> The gatekeeper was fine, but the invoicing service could be reached around it. The policy ran in **audit** mode, so it only reported and did not stop anything. Kiran changed the policy to **deny** for production subscriptions. She also added a written, time-limited way to debug callbacks through APIM.
 
 > **Production war story: settings are code that skips the tests.** Some large internet companies have had well-known outages. Their own public reviews traced them to a **settings change sent everywhere at once**, not to a code release.
 >
@@ -2023,7 +2023,7 @@ These stories show how checks, settings and rules can cause problems themselves.
 
 > **Production war story: the WAF that blocked the timber.** On the day the WAF moved to Prevention mode, a timber supplier's catalogue update failed for every product. Their descriptions had phrases like "select grade" and "drop 1 per pack". The managed SQL injection rules matched them.
 >
-> Charu's team had planned for this. The WAF logs showed exactly which rule and which JSON field. One exclusion for that field went out within the hour. The lesson they wrote down: **detection mode first, real traffic in the logs, then prevention**. Your users' real data is stranger than any attacker's test text.
+> Kiran's team had planned for this. The WAF logs showed exactly which rule and which JSON field. One exclusion for that field went out within the hour. The lesson they wrote down: **detection mode first, real traffic in the logs, then prevention**. Your users' real data is stranger than any attacker's test text.
 
 ## Interview corner
 

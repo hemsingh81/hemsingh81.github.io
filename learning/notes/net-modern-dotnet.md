@@ -85,9 +85,9 @@ This story shows why the upgrade mattered. Eleven services had no support, and t
 
 ### Tuesday 1 December, 10:30: the column that stopped you
 
-The spreadsheet had 40 rows and a column named "TFM". Most cells in the column said `net10.0`. You were reading past it with your first coffee when the pattern broke: eleven cells said `net8.0`. One of them, `label-print`, had a note: "in-process, ask Tushar". Peak was fourteen days away.
+The spreadsheet had 40 rows and a column named "TFM". Most cells in the column said `net10.0`. You were reading past it with your first coffee when the pattern broke: eleven cells said `net8.0`. One of them, `label-print`, had a note: "in-process, ask Manoj". Peak was fourteen days away.
 
-You started at ParcelPath on Tuesday 1 December 2026. By 10:30 you had read access to Azure DevOps and to the spreadsheet of every service, kept by **Tushar Jadhav**, the platform lead. One column worried you.
+You started at ParcelPath on Tuesday 1 December 2026. By 10:30 you had read access to Azure DevOps and to the spreadsheet of every service, kept by **Manoj**, the platform lead. One column worried you.
 
 Eleven of ParcelPath's 40 services still targeted **.NET 8**. Support for .NET 8 ended on 10 November 2026, three weeks earlier, on the same day as .NET 9. The label-printing Azure Functions app was one of the eleven. It still used the **in-process model**, and support for that also ended on 10 November 2026.
 
@@ -101,11 +101,11 @@ pie title ParcelPath production services by runtime, 1 December 2026
 
 *More than a quarter of the services were on a runtime that will never get another security fix.*
 
-**Harshad Vyas**, the security engineer, had already seen this from his side. The image registry scanner had marked every one of the eleven images. "These are not tasks for later," he said. "They are systems with no security fixes."
+**Sanjay**, the security engineer, had already seen this from his side. The image registry scanner had marked every one of the eleven images. "These are not tasks for later," he said. "They are systems with no security fixes."
 
 ### What the eleven were
 
-Tushar took the list from the pipeline definitions, not from the wiki. That was the first good sign.
+Manoj took the list from the pipeline definitions, not from the wiki. That was the first good sign.
 
 | Service | Hosting | What it does | Peak exposure |
 |---|---|---|---|
@@ -128,7 +128,7 @@ The other services depend on these:
 
 ### What "out of support" actually means
 
-**Shirish Kamble**, the CTO, asked the question that every CTO asks: "It is running fine. What really changes?"
+**Vikram**, the CTO, asked the question that every CTO asks: "It is running fine. What really changes?"
 
 You explained it with a car. The car still drives on the day the maker stops making parts for it. What changes is that when something breaks next time, there is no part. For a runtime, the "part" is a security patch:
 
@@ -137,7 +137,7 @@ You explained it with a car. The car still drives on the day the maker stops mak
 - **Platforms move on.** App Service stops patching its built-in stacks after a runtime's support ends. Scanners and auditors report it. Library authors stop testing with it.
 - **Packages move on.** New package versions drop old target frameworks over time. So a security fix in a library you use may come only for `net10.0`.
 
-"So it does not break today," Shirish said. "The problem is this: if someone finds a security hole, we cannot fix it quickly."
+"So it does not break today," Vikram said. "The problem is this: if someone finds a security hole, we cannot fix it quickly."
 
 "Yes. And then the fix would be an urgent runtime upgrade, maybe during peak. That is the worst time to learn what the upgrade breaks."
 
@@ -152,31 +152,31 @@ You only find these with realistic traffic. Say you upgrade eleven services in t
 So you split the work:
 
 - **December, before the freeze: make the upgrade boring.** List everything and fix the SDK version. Use central package management, build shared libraries for both versions, and turn the breaking-change review into tests. Then **upgrade every service on a branch**. **Run it in staging under a load test with traffic bursts**. Nothing goes to production.
-- **During peak: limit the risk.** Shirish signs a written acceptance of the risk, and other protections are put in place. There is also a **break-glass plan** (emergency plan). Microsoft may announce a vulnerability (security hole) that matters for these services during peak. Then release the tested .NET 10 branch of each affected service through an emergency canary. The hard learning is already done.
+- **During peak: limit the risk.** Vikram signs a written acceptance of the risk, and other protections are put in place. There is also a **break-glass plan** (emergency plan). Microsoft may announce a vulnerability (security hole) that matters for these services during peak. Then release the tested .NET 10 branch of each affected service through an emergency canary. The hard learning is already done.
 - **January: release in waves.** From 4 January, waves ordered by risk go to production, each through a canary revision. On the way, `label-print` moves to the isolated worker and the two App Service APIs move to Container Apps ([Chapter 7](#net-hosting-aot) explains this hosting decision).
 
-"The .NET 8 upgrade matters more for the whole year than for these two weeks," you told Shirish. "It goes in January with a plan, not in peak week with only hope." He signed the risk acceptance that afternoon.
+"The .NET 8 upgrade matters more for the whole year than for these two weeks," you told Vikram. "It goes in January with a plan, not in peak week with only hope." He signed the risk acceptance that afternoon.
 
 The protections for the two peak weeks were small but real:
 
-- Each of the eleven is either behind Azure Front Door or has no public access at all. Harshad confirmed that the WAF (web application firewall) policy covered them.
-- Harshad subscribed to .NET security notices and the monthly release notes. His rule: review each one on the same day.
+- Each of the eleven is either behind Azure Front Door or has no public access at all. Sanjay confirmed that the WAF (web application firewall) policy covered them.
+- Sanjay subscribed to .NET security notices and the monthly release notes. His rule: review each one on the same day.
 - Each service's tested .NET 10 branch and image were kept up to date. So the emergency plan was just a deploy, not a project.
 
 ### December: what the staging upgrades found
 
-**Prachi Naik**, in her first year at ParcelPath, offered to do `scan-ingest-worker`. She worked with **Sumedha Bhosle**, who owns the tracking API and its performance. Prachi changed `net8.0` to `net10.0`, updated the Microsoft packages, fixed two compiler warnings and opened a pull request.
+**Neha**, in her first year at ParcelPath, offered to do `scan-ingest-worker`. She worked with **Kavita**, who owns the tracking API and its performance. Neha changed `net8.0` to `net10.0`, updated the Microsoft packages, fixed two compiler warnings and opened a pull request.
 
 It built, the unit tests passed and it was deployed to staging. The process did not ask her to do anything else. That was the real problem.
 
-**Yatin Shirodkar**'s smoke test (quick basic check) in staging caught a problem. It measures the first five minutes after a new revision starts. `scan-ingest-worker` was suddenly sending a huge number of calls to Azure SQL for its first two minutes.
+**Deepak**'s smoke test (quick basic check) in staging caught a problem. It measures the first five minutes after a new revision starts. `scan-ingest-worker` was suddenly sending a huge number of calls to Azure SQL for its first two minutes.
 
 - On .NET 8, the worker filled its carrier-code cache in the synchronous part of `ExecuteAsync`, before its first `await`. That part made start-up wait.
 - On .NET 10, **`BackgroundService` runs all of `ExecuteAsync` in the background**. So the readiness probe (the "I am ready" check) passed before the cache was full.
 
 This is a documented breaking change, and a sensible one. But the code had silently depended on the old behaviour for two years.
 
-Prachi felt terrible. Sumedha did not mind. "Your change was right. Our upgrade process was one line long: change the number. We will make it longer."
+Neha felt terrible. Kavita did not mind. "Your change was right. Our upgrade process was one line long: change the number. We will make it longer."
 
 `address-lookup`, the second trial service in staging, upgraded cleanly but showed two pipeline problems:
 
@@ -289,7 +289,7 @@ They were "on a supported version" but not on a supported patch. This check told
 
 ### Why .NET 10, not .NET 11
 
-Tushar argued for .NET 11 at the decision meeting, and he had good points. It is newer and faster in some places. Also, for the first time an STS release has **the same end-of-support date as the LTS before it** (14 November 2028). "If we are upgrading anyway, why not go to the newest?"
+Manoj argued for .NET 11 at the decision meeting, and he had good points. It is newer and faster in some places. Also, for the first time an STS release has **the same end-of-support date as the LTS before it** (14 November 2028). "If we are upgrading anyway, why not go to the newest?"
 
 **An everyday comparison:** you choose between two car models. One has been on the road for a year, with its first faults already fixed. The other was launched last month. The new one is a bit quicker and has better features, and both warranties end on the same date.
 
@@ -328,7 +328,7 @@ flowchart TD
 - **Shared libraries decide for you.** A `net11.0` service can use a library that targets `net10.0`, but not the other way round. Keep shared libraries on the common version, or build them for both.
 - **C# 15 is not available on `net10.0`.** A developer who wants unions in a `net10.0` service cannot get them by forcing `LangVersion`. That is a reason to record a `net11.0` exception, not to use a workaround.
 
-> **Mini-challenge:** in February, Devika asks for a new "retailer insights" service. Its developer wants to use C# 15 unions for the result types. All services are on .NET 10. Does the decision flow allow `net11.0`, and what must be written down?
+> **Mini-challenge:** in February, Divya asks for a new "retailer insights" service. Its developer wants to use C# 15 unions for the result types. All services are on .NET 10. Does the decision flow allow `net11.0`, and what must be written down?
 >
 > <details><summary>Answer</summary>
 >
@@ -520,7 +520,7 @@ That is exactly what a retailer's tracking page sees at 07:00 on a peak morning.
 
 > 🔗 **Deep dive:** [Chapter 2](#net-async-memory) teaches GC modes, DATAS tuning and container memory limits. For full answers, see [Q426. Disabling DATAS sizes the GC to the node](#sa-m09/h-q426-disabling-datas-sizes-the-gc-to-the-node) and [Q427. DATAS versus Server GC for burst latency](#sa-m09/h-q427-datas-versus-server-gc-for-burst-latency).
 
-Sumedha's rule for the waves: **load-test every upgraded service with bursts of traffic, not a steady load**. Compare p99 and GC pause time with the .NET 8 revision before you give it all the traffic.
+Kavita's rule for the waves: **load-test every upgraded service with bursts of traffic, not a steady load**. Compare p99 and GC pause time with the .NET 8 revision before you give it all the traffic.
 
 In staging, `scan-ingest-worker` on .NET 10 used about a third less memory per replica at steady load. During a burst of ten times the traffic, its p99 went up for about 20 seconds and then settled, as DATAS added heaps (illustrative). Both facts were written on its upgrade card.
 
@@ -576,7 +576,7 @@ The SDK is what breaks your pipeline, before anything reaches production:
 **Edge cases and exceptions:**
 
 - **Audit needs security data.** It depends on data from your package sources. A private feed may not provide it. If no other source does, the audit can check nothing, and you get no message. Check that restore on the build agent really reports audit results.
-- **Passing yesterday, failing today.** A new security warning can make restore fail with no code change. Have a rule to review it on the same day, as Harshad does, so a release does not get stuck on a Friday.
+- **Passing yesterday, failing today.** A new security warning can make restore fail with no code change. Have a rule to review it on the same day, as Sanjay does, so a release does not get stuck on a Friday.
 
 ### ASP.NET Core 10: what matters for APIs
 
@@ -674,7 +674,7 @@ An upgrade can change how working code behaves. This section covers the breaking
 
 Three say "fix before you move in", and one says "ask a specialist to check the roof". The comparison is not perfect: the surveyor looks only at your house. Breaking-change lists are written for every app at once, so you must sort them yourself.
 
-A breaking-change list is long, and most items will not affect you. The skill is sorting. You and Sumedha read the .NET 9 and .NET 10 lists, the ASP.NET Core 10 list and the EF Core 9 and 10 lists.
+A breaking-change list is long, and most items will not affect you. The skill is sorting. You and Kavita read the .NET 9 and .NET 10 lists, the ASP.NET Core 10 list and the EF Core 9 and 10 lists.
 
 You kept only the items that could affect an ASP.NET Core API on Linux containers with Azure SQL.
 
@@ -771,7 +771,7 @@ This section gives you a method you can repeat. You list, prepare, test, release
 
 ### Step 1: the inventory
 
-You cannot plan what you cannot see. Tushar's first script listed every target framework in ParcelPath's repositories. It read the code, not the wiki:
+You cannot plan what you cannot see. Manoj's first script listed every target framework in ParcelPath's repositories. It read the code, not the wiki:
 
 ```bash
 # Run from a folder that holds a clone of every ParcelPath service repo.
@@ -869,7 +869,7 @@ How it works:
 
 ParcelPath used it for the older App Service API, which had the messiest code. Its study found an obsolete `WebHostBuilder` start-up and a hand-written forwarded-headers setup. The eight Container Apps services are very similar. For them, a script that changed the shared props files was faster and more predictable.
 
-> **Watch out!** The agent is like a capable junior colleague, not a reviewer. Its commits go through the same pull request, tests and canary as anyone's. It also collects usage data (no source code, according to Microsoft). Harshad checked the opt-out settings for each environment before anyone used it on a ParcelPath repo.
+> **Watch out!** The agent is like a capable junior colleague, not a reviewer. Its commits go through the same pull request, tests and canary as anyone's. It also collects usage data (no source code, according to Microsoft). Sanjay checked the opt-out settings for each environment before anyone used it on a ParcelPath repo.
 
 > **Boundary check:** the agent works on code and builds. It cannot see behaviour under load. So it would not have found the `BackgroundService` start-up change or the `Application Name` pool split. Those come from the breaking-change review and the burst test, no matter who writes the code.
 
@@ -1349,7 +1349,7 @@ az functionapp create -g rg-parcelpath-prod -n label-print-flex \
 
 The isolated worker project uses the `Azure.Functions.Sdk` project SDK and a direct `Microsoft.Azure.Functions.Worker` reference. Microsoft's minimum for .NET 10 is 2.50.0 or later. Linux Consumption cannot run .NET 10, so it moves to Flex Consumption at the same time.
 
-[Chapter 7](#net-hosting-aot) covers that move and its cold starts. The GitHub Copilot upgrade agent has a special task for in-process to isolated, which Tushar used to make a first draft for review. The two App Service APIs do not need these commands at all.
+[Chapter 7](#net-hosting-aot) covers that move and its cold starts. The GitHub Copilot upgrade agent has a special task for in-process to isolated, which Manoj used to make a first draft for review. The two App Service APIs do not need these commands at all.
 
 In January they move to Container Apps and get the same revision canary as everything else.
 

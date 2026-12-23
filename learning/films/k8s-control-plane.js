@@ -3,7 +3,7 @@ LabFilm.kit("k8s-control-plane", `
 @title 🥁 👶
 - A drummer moves in next to a sleeping baby. Both are nice. Will it work? {shake 2}
 @stall
-r: At a quarter to two at night, Indira's phone woke her. {sign 📱 01:45}
+r: At a quarter to two at night, Kiran's phone woke her. {sign 📱 01:45}
 r: Customers couldn't pay. A nightly report had started, with 40 pods. {sign 40 pods at once}
 j: Then the report had a bug!
 p: My neighbour plays the drum very well. Only not next to a baby. {table 🥁👶}

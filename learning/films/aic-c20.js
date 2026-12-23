@@ -1,6 +1,6 @@
 /* The film of Chapter 20 of the AI Chronicles: the lunch box that said yes */
 (() => {
-  const T = window.LabFilm.people({ sarojini: ["w68", "Sarojini, a retired music teacher", { style: "knot", hair: "#e4e4e4", cloth: "#8a6a9e", shawl: "#b9a0cc", bindi: 1, skin: "#b97a4b" }] });
+  const T = window.LabFilm.people({ sarojini: ["w68", "Geeta, a retired music teacher", { style: "knot", hair: "#e4e4e4", cloth: "#8a6a9e", shawl: "#b9a0cc", bindi: 1, skin: "#b97a4b" }] });
   const room = (d) => d.room("#e3ebe6", "#b9c9bf");
   const tiffin = (d, id, x, y, s = 1, c = "") => d.g(id, x, y, `<path d="M-46 -112Q0 -160 46 -112" stroke="#8a939c" stroke-width="8" fill="none"/>${[-112, -74, -36].map((t) => `<rect x="-48" y="${t}" width="96" height="36" rx="9" fill="#c3ccd4" stroke="#8a939c" stroke-width="3"/><path d="M-32 ${t + 8}v20" stroke="#fff" stroke-width="7" stroke-linecap="round"/>`).join("")}<path d="M-50 -112V0M50 -112V0" stroke="#8a939c" stroke-width="5"/>`, { s, c });
   const keys = `<rect x="-150" y="-10" width="300" height="56" rx="10" fill="#4d5661"/>${[0, 1].map((r) => Array.from({ length: 9 }, (_, k) => `<rect x="${-140 + k * 26}" y="${-3 + r * 23}" width="21" height="17" rx="3" fill="#dfe5ea"/>`).join("")).join("")}<rect x="96" y="-3" width="46" height="40" rx="5" fill="#ffd54a"/><path d="M130 6v11h-20M116 11l-7 6l7 6" stroke="#22303c" stroke-width="3" fill="none"/>`;
@@ -25,10 +25,10 @@
           ${d.g("pens", 560, 350, ["#c2373f", "#2c4f66", "#2f7f7c", "#1f1b1a"].map((c, k) => `<rect x="${-30 + k * 16}" y="-18" width="8" height="46" rx="3" fill="${c}"/>`).join(""))}
           ${d.g("let", 200, 350, letter(0, 0))}
           ${d.sign("closed", 312, 150, ["Your deposit", "is closed"], { size: 26, fill: "#fff1cf" })}
-          ${d.g("proof", 312, 170, `<rect x="-112" y="-84" width="224" height="160" rx="8" fill="#fffdf6" stroke="#0004" stroke-width="2"/>${d.text(0, -46, "Accepted by:", { size: 20 })}${d.text(0, -16, "Harishankar", { size: 26, w: 800 })}${d.text(0, 46, "4 seconds", { size: 34, w: 800, fill: "#a8433a" })}`, { c: "h" })}
+          ${d.g("proof", 312, 170, `<rect x="-112" y="-84" width="224" height="160" rx="8" fill="#fffdf6" stroke="#0004" stroke-width="2"/>${d.text(0, -46, "Accepted by:", { size: 20 })}${d.text(0, -16, "Raju", { size: 26, w: 800 })}${d.text(0, 46, "4 seconds", { size: 34, w: 800, fill: "#a8433a" })}`, { c: "h" })}
           ${d.g("water", 390, 310, `<rect x="-15" y="-34" width="30" height="70" rx="9" fill="#9fd0e8"/><rect x="-8" y="-48" width="16" height="15" rx="3" fill="#3d6f8e"/>`, { c: "h" })}`,
         lines: [
-          { say: "In another branch, Sarojini, a retired music teacher, puts a letter on the counter.", do: (s) => { s.cam(180, 270, 1.35); } },
+          { say: "In another branch, Geeta, a retired music teacher, puts a letter on the counter.", do: (s) => { s.cam(180, 270, 1.35); } },
           { by: "sarojini", say: "I asked you not to close my deposit. It's for my granddaughter's wedding!", gap: 0.8, do: (s) => { s.cam(); s.show("closed"); } },
           { by: "harishankar", say: "That isn't possible, madam. In thirty-one years, I haven't made one mistake.", cap: "That isn't possible, madam. In 31 years, I haven't made one mistake.", gap: 0.8, do: (s) => { s.hide("closed"); s.cam(470, 220, 1.4); } },
           { say: "Then he sees his own name under the letter. Time on the screen: four seconds.", cap: "Then he sees his own name under the letter. Time on the screen: 4 seconds.", gap: 0.9, do: (s) => { s.cam(320, 185, 1.08); s.show("proof"); } },

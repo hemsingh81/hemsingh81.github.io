@@ -23,7 +23,7 @@
         ] },
       { name: "The question", draw: (d) => interview(d, `${d.g("knob", 430, 300, `${knobArt}<ellipse cx="-14" cy="34" rx="20" ry="12" fill="#b67a4c"/><ellipse cx="20" cy="33" rx="15" ry="11" fill="#b67a4c"/>`)}${d.sign("jump", 210, 52, ["8 ... 60 ... 8 ... 60", "every 2 minutes"], { fill: "#22303c", ink: "#ffd54a", size: 22 })}`),
         lines: [
-          { say: "Tanay has an interview today. He has a knob in his hand, and doesn't explain it.", gap: 0.8, do: (s) => s.cam(400, 215, 1.2) },
+          { say: "Rohan has an interview today. He has a knob in his hand, and doesn't explain it.", gap: 0.8, do: (s) => s.cam(400, 215, 1.2) },
           { by: "madhavi", say: "A platform reads events. The number of copies jumps between eight and sixty, every two minutes. Why?", cap: "A platform reads events. The number of copies jumps between 8 and 60, every 2 minutes. Why?", gap: 0.8, do: (s) => { s.cam(260, 190, 1.12); s.show("jump"); } },
           { by: "tanay", say: "Sixty copies, and then eight? They hardly have time to sit down!", cap: "60 copies, and then 8? They hardly have time to sit down!", gap: 0.8, do: (s) => { s.hide("jump"); s.look("tanay", 1.3); } },
         ] },
@@ -35,7 +35,7 @@
           ${d.g("queue", 0, 0, `${d.text(60, 224, "Waiting messages", { size: 17, fill: "#cfe0f0", a: "start" })}${Array.from({ length: 11 }, (_, k) => mail(68 + k * 30, 248)).join("")}`, { c: "h" })}
           ${d.who("chitralekha", 520, 262, 1.25)}${d.table()}${d.cups(440, 590)}`,
         lines: [
-          { say: "Chitralekha looks after this platform. She counts eight copies, and goes to get tea.", cap: "Chitralekha looks after this platform. She counts 8 copies, and goes to get tea.", gap: 0.4, do: (s) => s.cam() },
+          { say: "Kiran looks after this platform. She counts eight copies, and goes to get tea.", cap: "Kiran looks after this platform. She counts 8 copies, and goes to get tea.", gap: 0.4, do: (s) => s.cam() },
           { by: "chitralekha", say: "I'm back, and it's sixty. Who invited all these people?", cap: "I'm back, and it's 60. Who invited all these people?", gap: 0.8, do: (s) => { s.cam(); s.hide("n8"); s.show("n60", "extra"); } },
           { say: "Two minutes later, it's eight again. And the queue of messages isn't getting shorter.", cap: "2 minutes later, it's 8 again. And the queue of messages isn't getting shorter.", gap: 0.8, do: (s) => { s.hide("n60", "extra"); s.show("n8", "queue"); s.cam(); } },
         ] },
@@ -94,7 +94,7 @@
         lines: [
           { by: "tanay", say: "First I look for the owner of the number, and I keep only one.", gap: 0.5, do: (s) => s.show("l1") },
           { by: "tanay", say: "Then one scaler sees both signals: up fast, and down slowly.", gap: 0.5, do: (s) => s.show("l2") },
-          { say: "At home, his brother has the fan now. Tanay still has the knob.", gap: 0.8, do: (s) => { s.show("l3", "spin"); s.on("kn", "hop"); } },
+          { say: "At home, his brother has the fan now. Rohan still has the knob.", gap: 0.8, do: (s) => { s.show("l3", "spin"); s.on("kn", "hop"); } },
           { say: "That's the story in three minutes. The full answer is on the page.", gap: 0.4, do: (s) => { s.off("kn", "hop"); s.cam(); } },
         ] },
     ] };

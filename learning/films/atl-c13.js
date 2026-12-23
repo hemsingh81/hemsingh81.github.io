@@ -33,7 +33,7 @@
           ${d.g("crows", 476, 74, `<rect x="-66" y="-27" width="132" height="54" rx="14" fill="#fffdf6"/>${d.text(0, 9, "7 crows", { size: 28, w: 800 })}`, { c: "h" })}
           ${d.phone("own", 470, 296, `<rect x="-30" y="-52" width="60" height="30" rx="4" fill="#9fd3a8"/><g fill="#66727f"><circle cx="-20" cy="6" r="7"/><circle cy="6" r="7"/><circle cx="20" cy="6" r="7"/><circle cx="-20" cy="30" r="7"/><circle cy="30" r="7"/><circle cx="20" cy="30" r="7"/></g>`, { s: 0.7, c: "h" })}`,
         lines: [
-          { say: "Chitrangada's website shows prices to two million farmers. She opens it on a cheap phone.", cap: "Chitrangada's website shows prices to 2.1 million farmers. She opens it on a cheap phone.", gap: 0.4, do: (s) => { s.show("phone"); s.cam(190, 250, 1.3); } },
+          { say: "Sarah's website shows prices to two million farmers. She opens it on a cheap phone.", cap: "Sarah's website shows prices to 2.1 million farmers. She opens it on a cheap phone.", gap: 0.4, do: (s) => { s.show("phone"); s.cam(190, 250, 1.3); } },
           { say: "A lovely green field. A circle that turns. The rooster crows. And again.", gap: 0.5, do: (s) => { s.cam(); s.show("count"); s.on("cock", "hop"); setTimeout(() => s.set("num", "2"), 1500); setTimeout(() => s.set("num", "3"), 3000); } },
           { by: "chitrangada", say: "Seven crows! And our new page won a prize.", gap: 0.8, do: (s) => { s.off("cock", "hop"); s.hide("count", "field"); s.show("crows", "price", "cup"); } },
           { by: "farmer", say: "I ring your helpline. The woman there is quicker than the field!", gap: 0.8, do: (s) => { s.hide("crows"); s.show("own"); s.cam(470, 250, 1.35); } },

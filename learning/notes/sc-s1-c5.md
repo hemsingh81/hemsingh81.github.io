@@ -24,7 +24,7 @@ Here's the whole chapter in brief. A **lease** is permission to lead for a limit
 > [!TIP]
 > Want to solve the mystery yourself? Jump to section 1 and come back here later.
 
-Utsav Global is Haat's first sale in four regions at the same time. There are 112 million users and 3.8 million requests a second at the edge (the servers closest to users). There are 250,000 pairs of Yuvan's World Capsule.
+Utsav Global is Haat's first sale in four regions at the same time. There are 112 million users and 3.8 million requests a second at the edge (the servers closest to users). There are 250,000 pairs of Varun's World Capsule.
 
 How selling works:
 
@@ -93,7 +93,7 @@ The fix was:
 
 Then, in March 2028, a report for the board showed a problem. US shoppers waited 1,460 ms at checkout. Indian shoppers waited 410. One weak region also broke 31% of checkouts for 47 minutes.
 
-Shyam, with Yuvan on video, announced **Utsav Global**: one sale, four regions, a hundred million users, and 250,000 pairs of the World Capsule. The board had one condition: "No single region can take us down."
+Rajesh, with Varun on video, announced **Utsav Global**: one sale, four regions, a hundred million users, and 250,000 pairs of the World Capsule. The board had one condition: "No single region can take us down."
 
 ## 1 · The scene and the scale numbers
 
@@ -105,15 +105,15 @@ The Drop Room used to be a meeting room. Now it has:
 
 - a wall of screens;
 - a map of four regions;
-- a filter-coffee machine. Bhavani bought it and claimed it as "incident tooling".
+- a filter-coffee machine. Kiran bought it and claimed it as "incident tooling".
 
-Video tiles show the on-call engineers in Hyderabad, Dublin and Virginia. One more tile shows a production assistant at a mall in Dubai. Yuvan Malhotra is about to walk on stage there.
+Video tiles show the on-call engineers in Hyderabad, Dublin and Virginia. One more tile shows a production assistant at a mall in Dubai. Varun is about to walk on stage there.
 
 Utsav Global opens everywhere at once, at **20:30 IST**. That is 15:00 UTC, 15:00 in London and 10:00 in New York.
 
-The main product is **sku 310500, Yuvan's World Capsule** (sku means product code). Kanchana's cooperative and 31 partner cooperatives wove 250,000 pairs over eight months. The price is ₹9,999, $129 or €119 (illustrative).
+The main product is **sku 310500, Varun's World Capsule** (sku means product code). Geeta's cooperative and 31 partner cooperatives wove 250,000 pairs over eight months. The price is ₹9,999, $129 or €119 (illustrative).
 
-Prabhu stands at the map with a marker. Over the summer he designed the **allocator**, and he is very proud of it. It moves stock between regions as demand changes.
+Arjun stands at the map with a marker. Over the summer he designed the **allocator**, and he is very proud of it. It moves stock between regions as demand changes.
 
 "Each region sells from its own quota," he tells the board observer, who has no other part in the story. "Checkout does not need to cross the ocean. The allocator moves pairs from the reserve to where they sell fastest, every five seconds."
 
@@ -121,7 +121,7 @@ Prabhu stands at the map with a marker. Over the summer he designed the **alloca
 
 "A standby in Hyderabad takes over in ten seconds. Leadership uses a lease. We practised it 40 times."
 
-Ajay sits in the corner and opens page 14 of his notebook. In October he wrote one line there: *lease = promise about time. who checks it?* He never fully worked out what he meant.
+Rohan sits in the corner and opens page 14 of his notebook. In October he wrote one line there: *lease = promise about time. who checks it?* He never fully worked out what he meant.
 
 | Metric | Value |
 |---|---|
@@ -222,7 +222,7 @@ flowchart LR
 - The lease is kept in a 3-node coordination store, spread over in-west, in-south and eu-west.
 - Every new lease raises the **epoch**. On the day it was 42.
 
-This is the loop Prabhu wrote in June. It passed 40 practice failovers (switches to the backup).
+This is the loop Arjun wrote in June. It passed 40 practice failovers (switches to the backup).
 
 ```go
 // allocator/loop.go (June 2028)
@@ -268,7 +268,7 @@ The practice runs never tested one case: the old leader is **still running**, ca
 
 | Time (IST) | Event |
 |---|---|
-| 20:30:00 | Utsav opens. Edge 3.8M RPS. Load shedding keeps browse at 85% use. Checkout success 99.8%. Yuvan, on stage in Dubai: "Ten… nine…" |
+| 20:30:00 | Utsav opens. Edge 3.8M RPS. Load shedding keeps browse at 85% use. Checkout success 99.8%. Varun, on stage in Dubai: "Ten… nine…" |
 | 20:46:43 | The in-west allocator starts rebalancing cycle 211. It checks its lease: held, epoch 42. |
 | 20:46:58 | A fault at a network provider: **in-west cannot reach in-south and eu-west**. The path to us-east still works, on another provider. |
 | 20:47:08 | The lease ends at the coordination quorum (in-south and eu-west). |
@@ -278,9 +278,9 @@ The practice runs never tested one case: the old leader is **still running**, ca
 | 20:49:30 | The network break ends. |
 | 20:58:00 | eu-west sells all of its quota. us-east keeps selling far past the expected point. |
 | 21:06:12 | Alarm: `EscrowInvariantViolation sku=310500 issued=259,400 global_on_hand=250,000`. The check reads an analytics model fed by Kafka. It is **18 minutes behind** because copying was delayed. |
-| 21:07:00 | Bhavani declares SEV-1 (the most serious incident level). Coffee tumbler 11. |
+| 21:07:00 | Kiran declares SEV-1 (the most serious incident level). Coffee tumbler 11. |
 | 21:08:00 | Rebalancing is stopped. |
-| 21:09:00 | **Shyam:** Yuvan is counting down "last pairs" on stage. |
+| 21:09:00 | **Rajesh:** Varun is counting down "last pairs" on stage. |
 | 21:10:00 | The main SKU is paused everywhere. |
 | 21:12:00 | Checkouts already started are finished. Final count: **259,400 orders** for 250,000 pairs. |
 | 21:30:00 | Allocator fixed: it checks the lease before **every** grant; grants carry the epoch; regional stores refuse old epochs. |
@@ -291,34 +291,34 @@ The practice runs never tested one case: the old leader is **still running**, ca
 #incident-utsav-310500 (created 21:07)
 
 [TRIGGERED] EscrowInvariantViolation · sku=310500 issued=259,400 global_on_hand=250,000
-Service: escrow · Urgency: high · SEV-1 · 21:06:12 IST · Assigned: bhavani.menon
+Service: escrow · Urgency: high · SEV-1 · 21:06:12 IST · Assigned: kiran
 Note: source model lag 18m 04s
 
-bhavani.menon   21:07  seen. SEV-1. I am incident lead. if that number is true, we oversold 9,400 pairs.
-                       first: stop it getting worse. prabhu, can you stop rebalancing?
-prabhu.rao      21:08  allocator is now in --dry-run. no more grants. regions sell what they hold
-ajay.nair       21:08  the invariant model is 18 min behind. so this happened at about 20:48
-bhavani.menon   21:08  noted. janaki, get allocator logs from both regions 20:45-20:50
-shyam.k         21:09  Yuvan is on stage in Dubai, counting down to "last pairs".
+kiran           21:07  seen. SEV-1. I am incident lead. if that number is true, we oversold 9,400 pairs.
+                       first: stop it getting worse. arjun, can you stop rebalancing?
+arjun           21:08  allocator is now in --dry-run. no more grants. regions sell what they hold
+rohan           21:08  the invariant model is 18 min behind. so this happened at about 20:48
+kiran           21:08  noted. meera, get allocator logs from both regions 20:45-20:50
+rajesh          21:09  Varun is on stage in Dubai, counting down to "last pairs".
                        Should I tell him to stop counting?
-bhavani.menon   21:09  yes. pause the main SKU everywhere, now. Shyam: tell his
+kiran           21:09  yes. pause the main SKU everywhere, now. Rajesh: tell his
                        manager "sold out, thank you", nothing else
-shyam.k         21:09  doing it 🙏
-ajay.nair       21:10  main product paused. checkouts already started are finishing
-janaki.iyer     21:11  two leaders. look:
+rajesh          21:09  doing it 🙏
+rohan           21:10  main product paused. checkouts already started are finishing
+meera           21:11  two leaders. look:
                        20:47:55.204 allocator-in-west-0  epoch=42 grant reserve->us-east 4000
                        20:47:55.311 allocator-in-south-0 epoch=43 grant reserve->in-south 3000
-prabhu.rao      21:12  that is my code. the loop checks the lease once per cycle. a cycle
+arjun           21:12  that is my code. the loop checks the lease once per cycle. a cycle
                        took two minutes today. I have seen this problem before. I just
                        did not see it in my own code.
-bhavani.menon   21:12  noted, and it is not your fault. the system used a lease as if it
-                       was a fence. we fix the system. ajay, compare the grant records please
-ajay.nair       21:13  "We've achieved eventual consistency. Eventually, 9,400 people
+kiran           21:12  noted, and it is not your fault. the system used a lease as if it
+                       was a fence. we fix the system. rohan, compare the grant records please
+rohan           21:13  "We've achieved eventual consistency. Eventually, 9,400 people
                        will be disappointed."
-bhavani.menon   21:13  ajay
-ajay.nair       21:13  sorry. comparison in 10 min
-[voice note] kanchana.coop  21:20  (0:14, not laughing)
-                       "Sixty-three pairs three years ago, Shyam. Nine thousand four
+kiran           21:13  rohan
+rohan           21:13  sorry. comparison in 10 min
+[voice note] geeta.coop     21:20  (0:14, not laughing)
+                       "Sixty-three pairs three years ago, Rajesh. Nine thousand four
                        hundred now. Same mistake, but much bigger."
 ```
 
@@ -326,9 +326,9 @@ ajay.nair       21:13  sorry. comparison in 10 min
 
 The team compares what each region received with what was planned. Then they test every other theory.
 
-### Step 1 · What did each region actually receive? (Bhavani)
+### Step 1 · What did each region actually receive? (Kiran)
 
-Bhavani compares two things for each region:
+Kiran compares two things for each region:
 
 - the grants the region really applied;
 - the plan the allocator *meant* to run. She rebuilds it from the in-south leader's log after it took over.
@@ -349,7 +349,7 @@ GROUP  BY region ORDER BY region;
 
 us-east received **14,400**, but the plan said **6,400**. eu-west received 6,000 that no current plan contains.
 
-### Step 2 · Two leaders, one log (Janaki)
+### Step 2 · Two leaders, one log (Meera)
 
 ```plaintext
 20:47:09.002 allocator-in-south-0 lease acquired epoch=43 (previous holder in-west-0)
@@ -369,7 +369,7 @@ There were two processes, two epochs and two copies of the reserve. Both gave gr
 
 Both started with the same balance. Then they had two different histories.
 
-### Step 3 · The lease history (Prabhu)
+### Step 3 · The lease history (Arjun)
 
 ```plaintext
 $ coordctl lease history allocator/leader --since 20:40
@@ -381,7 +381,7 @@ $ coordctl lease history allocator/leader --since 20:40
 
 The coordination store worked correctly. It never had two leaders. The **allocator** had two, because the old leader was busy inside cycle 211 and never asked.
 
-> **Wait, why this?** *"The lease expired at 20:47:08. Why didn't that stop the old leader?"* — Ajay
+> **Wait, why this?** *"The lease expired at 20:47:08. Why didn't that stop the old leader?"* — Rohan
 >
 > **Reasoning and trade-offs:** A lease is a promise about time, made to the coordinator. The coordinator knew at 20:47:08 that it had ended. The old leader would learn this only at its next check. It checked once per cycle.
 > - **Guesses about time fail.** A process can run past its lease without noticing. The cause may be a long loop, a GC pause (the program stops to clean memory) or a slow network. Kleppmann's essay on distributed locking says exactly this, using a pause instead of a long loop.
@@ -389,7 +389,7 @@ The coordination store worked correctly. It never had two leaders. The **allocat
 > - **A fencing token solves it.** The coordinator gives a number that goes up with each new lease, 42 then 43. Every write carries it. The **storage** refuses any write with a number lower than one it has already seen. So the check moves from the writer, who can be wrong about time, to the data store, which cannot.
 > - **When a lease alone is enough:** when doing the work twice does no harm and only wastes effort. An example is C3's cache rebuild lock. Two rebuilders waste a query. Two allocators sell shoes that do not exist.
 
-### Step 4 · The network (Bhavani)
+### Step 4 · The network (Kiran)
 
 ```bash
 $ mtr -rwc 100 alloc-coord.in-south.haat.internal   # from in-west, replayed from flow logs
@@ -404,7 +404,7 @@ HOST                                    Loss%  Snt   Avg
 
 This was a **partial partition** (only some links broke). in-west could still reach us-east. Through us-east's copy link, it could reach eu-west. It could not reach the voters. This is the worst case. A fully cut-off leader would be harmless. This one could still write.
 
-### Step 5 · The grant ledger diff (Ajay)
+### Step 5 · The grant ledger diff (Rohan)
 
 | Grants from the global reserve, 20:47:09 to 20:48:43 | Units |
 |---|---|
@@ -436,17 +436,17 @@ sequenceDiagram
   Note over U,E: 29400 granted from a 20000 reserve
 ```
 
-### Red herring: "Clock skew made the reconciler double-count" (Ajay)
+### Red herring: "Clock skew made the reconciler double-count" (Rohan)
 
 A red herring is a clue that looks right but is wrong. Clock skew means server clocks do not agree. The reconciler is the program that counts and compares records.
 
 `chronyc tracking` shows that every allocator and applier server is within **2 ms**. Also, the reconciler counts by `grant_id`, not by time window. So clock differences cannot cause double counting. **Ruled out.**
 
-### Red herring: "The waiting room over-admitted" (Shyam)
+### Red herring: "The waiting room over-admitted" (Rajesh)
 
 The waiting room only decides who may *try*. It cannot create stock. Orders are exactly equal to the quota given out: 259,400 = 259,400. **Ruled out.**
 
-### Red herring: "A bot farm bought extra" (Janaki)
+### Red herring: "A bot farm bought extra" (Meera)
 
 Bots (automatic buying programs) can change *who* bought, never *how many*. The quota limits the count, and the quota was wrong. **Ruled out**. The bot team still gets a ticket.
 
@@ -475,7 +475,7 @@ Phase A limits the harm that night. Phase B changes who can move stock, and how.
 | Time | Action | Side effect or debt it creates |
 |---|---|---|
 | 21:08 | Stop rebalancing: allocator to `--dry-run` (plan only, change nothing) | Regions cannot borrow stock. us-east sells out of other SKUs early while in-west has unused units. |
-| 21:10 | Pause the main SKU everywhere | About 2 minutes of lost sales on the main product. Yuvan stops his countdown at "four". |
+| 21:10 | Pause the main SKU everywhere | About 2 minutes of lost sales on the main product. Varun stops his countdown at "four". |
 | 21:15 | Find the 9,400 extra orders: the newest orders in the regions that got grants with old epochs | People argue if this is fair. "Last in" can be defended, but nobody likes it. |
 | 21:30 | Quick allocator fix: check the lease before **each** grant, put the epoch on every grant, and make regional appliers refuse `epoch < last_epoch` | A quick fence without a ledger. The reserve still has two copies, and only the appliers check. |
 | Next day | 9,400 customers are offered a full refund plus a ₹2,000 / $25 voucher (illustrative), or a restock in 12 weeks | Refunds go through the provider with idempotency keys (so a repeat does nothing). 312 cases with two currencies need manual work. |
@@ -494,7 +494,7 @@ UPDATE regional_quota
    AND last_epoch <= :epoch;          -- a grant from epoch 42 after 43 → 0 rows → rejected
 ```
 
-Twelve cooperatives offered to weave extra pairs for the restock. Kanchana's cooperative took 2,400 of them. "We wove two hundred once," she told Shyam on the phone. "We can weave two thousand four hundred. Don't make me do it again."
+Twelve cooperatives offered to weave extra pairs for the restock. Geeta's cooperative took 2,400 of them. "We wove two hundred once," she told Rajesh on the phone. "We can weave two thousand four hundred. Don't make me do it again."
 
 ### Phase B · The permanent fix
 
@@ -572,7 +572,7 @@ The fence is checked twice: at the ledger, where the grant is made, and at the r
 
 No Kafka, no analytics model, no 18-minute delay. In the practice run, the problem was found in 5 s.
 
-> **Wait, why this?** *"Why not one global inventory database? No quotas, no allocator, nothing to split."* — Shyam
+> **Wait, why this?** *"Why not one global inventory database? No quotas, no allocator, nothing to split."* — Rajesh
 >
 > **Reasoning and trade-offs:** Then every reserve would cross an ocean, and every reserve would wait for one row.
 > - **Delay.** A reserve from us-east to a database in Mumbai takes about 190 ms there and back (illustrative), plus a consensus write. Distance alone uses much of the 900 ms checkout p99 target.
@@ -583,7 +583,7 @@ No Kafka, no analytics model, no 18-minute delay. In the practice run, the probl
 
 #### 4. Cells
 
-Haat stops thinking in regions and starts thinking in **cells**. A cell is a separate copy of the whole system. It serves some of the users and shares no data with other cells. Bhavani quotes AWS's example: with 10 cells, if one fails, 90% of requests are not affected.
+Haat stops thinking in regions and starts thinking in **cells**. A cell is a separate copy of the whole system. It serves some of the users and shares no data with other cells. Kiran quotes AWS's example: with 10 cells, if one fails, 90% of requests are not affected.
 
 - **64 cells**: in-west 24, in-south 16, eu-west 10, us-east 14.
 - Each cell is a full system: BFF (backend for the app screens), cart, checkout, an orders Postgres cluster with PgBouncer (a connection pool), and Redis.
@@ -593,7 +593,7 @@ Haat stops thinking in regions and starts thinking in **cells**. A cell is a sep
 
 #### 5. Moving 1.9 billion orders without a window
 
-A "window" here means planned downtime. The orders were on C4's 16 clusters split by user. They had to move into 64 cell clusters. Janaki used Stripe's four-step method, with GitHub's Scientist method for shadow reads:
+A "window" here means planned downtime. The orders were on C4's 16 clusters split by user. They had to move into 64 cell clusters. Meera used Stripe's four-step method, with GitHub's Scientist method for shadow reads:
 
 1. **Dual write.** The old clusters are still the true source. Every order write also goes to its new cell, as a copy.
 2. **CDC backfill** (CDC means copying database changes). 1.9 billion old rows are copied over three nights. The speed is limited so replica delay stays under 1 s.
@@ -662,13 +662,13 @@ sequenceDiagram
 - Load: **4.2M** edge RPS. Checkout success **99.6%**.
 - During load shedding, **31%** of browse traffic got slightly old pages from the edge, and nobody complained.
 
-Prabhu reads the 1,312 line twice. "Every one of those," he says, "is a pair we would have sold twice."
+Arjun reads the 1,312 line twice. "Every one of those," he says, "is a pair we would have sold twice."
 
 ## 6 · Wait, why this? Rapid-fire questions
 
 These questions test the big choices, such as cells and dual write.
 
-### Q1. "Why cells instead of bigger regions?" (Bhavani)
+### Q1. "Why cells instead of bigger regions?" (Kiran)
 
 **Reasoning and trade-offs:** A region failure affects many users. in-west alone is 24/64 = 37.5% of users. A cell is 1/64, about 1.6%.
 
@@ -684,7 +684,7 @@ The costs are real:
 
 **Bigger regions are better** at small scale. There, running 64 systems costs more in people time than the risk it removes.
 
-### Q2. "Why shed browse before checkout? Browsing is how people find things." (Ajay)
+### Q2. "Why shed browse before checkout? Browsing is how people find things." (Rohan)
 
 **Reasoning and trade-offs:** We measure success in orders.
 
@@ -694,7 +694,7 @@ The costs are real:
 
 **Protecting browse is better** at the very start of a sale, when people are looking and checkout queues are still empty. So Haat's shedding follows live server load and queue length, not a fixed order.
 
-### Q3. "Why dual write and CDC backfill instead of a weekend maintenance window?" (Janaki)
+### Q3. "Why dual write and CDC backfill instead of a weekend maintenance window?" (Meera)
 
 **Reasoning and trade-offs:** With four regions there is no shared weekend. Saturday night in Mumbai is Saturday morning in Virginia. A 6-hour stop would lose more orders and trust than three months of engineering cost.
 
@@ -706,9 +706,9 @@ Shadow reads also **prove** the new store is correct before anyone depends on it
 - the schema change is too big to run old and new side by side;
 - the business can really accept a short outage.
 
-### Q4. "Why not active-passive: one region live, one warm?" (Prabhu, devil's advocate)
+### Q4. "Why not active-passive: one region live, one warm?" (Arjun, devil's advocate)
 
-Active-passive means one region serves users and the other waits. Active-active means all regions serve users. Prabhu argues the other side on purpose.
+Active-passive means one region serves users and the other waits. Active-active means all regions serve users. Arjun argues the other side on purpose.
 
 **Reasoning and trade-offs:** With active-passive, you can use only half the capacity. Failover becomes a rare, scary event that nobody has practised under real load. Active-active uses every region every day. With escrow, each region can sell locally.
 
@@ -722,7 +722,7 @@ The review is signed, but one line in it matters for the next chapter.
 
 **Monday 15 January 2029, 09:40.** The data move finished three days ago. The Utsav incident review is signed. Weavers are making the restock pairs.
 
-One line in that review gave Bhavani a new weekly task: a "writer audit" (a list of everything that changes stock). She opens it with her first coffee of the week.
+One line in that review gave Kiran a new weekly task: a "writer audit" (a list of everything that changes stock). She opens it with her first coffee of the week.
 
 ```plaintext
 Writers to stock (last 30 days)       writes      share
@@ -735,19 +735,19 @@ Writers to stock (last 30 days)       writes      share
 
 She writes in her own notes: *who else writes stock? after the game day.*
 
-Ajay reads over her shoulder. He opens a new page in his notebook and writes the same question.
+Rohan reads over her shoulder. He opens a new page in his notebook and writes the same question.
 
-At 10:00 Shyam walks in with the board observer.
+At 10:00 Rajesh walks in with the board observer.
 
 "Good news," he says. "The board wants a **chaos game day** (breaking things on purpose to test) before we sign our biggest partnership yet. I can't say who yet. On Thursday we switch off a whole region, live. On Friday we have an incident-review trip to Coorg."
 
-"Which region?" Bhavani asks.
+"Which region?" Kiran asks.
 
 "in-south. Sixteen cells. The board observer will be in the room."
 
-"Is there coffee in Coorg?" Bhavani asks.
+"Is there coffee in Coorg?" Kiran asks.
 
-"It's a coffee estate," Shyam says.
+"It's a coffee estate," Rajesh says.
 
 "Then I'll come."
 

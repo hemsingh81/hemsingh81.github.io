@@ -33,7 +33,7 @@
           ${d.g("note", 222, 352, `<rect x="-86" y="-24" width="172" height="46" rx="4" fill="#fffdf6" transform="rotate(-2)"/>${d.text(0, 7, "We'll be ready!", { size: 20, w: 700 })}`, { c: "h" })}`,
         lines: [
           { say: "It's month zero. MelaPass is one rented desk above a sari shop.", do: (s) => { s.cam(520, 260, 1.5); setTimeout(() => s.cam(150, 220, 1.3), 2400); } },
-          { say: "Downstairs they sell saris. Upstairs, Ujwala has made a promise.", do: (s) => { s.cam(230, 270, 1.3); s.show("note"); } },
+          { say: "Downstairs they sell saris. Upstairs, Sunita has made a promise.", do: (s) => { s.cam(230, 270, 1.3); s.show("note"); } },
           { by: "ujwala", say: "Three festivals will sell their tickets with us. If we're ready in six weeks.", cap: "Three festivals will sell their tickets with us. If we're ready in 6 weeks.", gap: 0.7, do: (s) => { s.cam(220, 230, 1.35); s.show("cal"); s.move("flags", 0, -10); } },
           { say: "Her whole team has four people. One of them started last week.", do: (s) => { s.cam(); s.show("chairs", "four"); } },
         ] },
@@ -42,7 +42,7 @@
           ${d.g("cloud", 0, 0, Array.from({ length: 10 }, (_, k) => `<rect x="${490 + (k % 3) * 42 + (k > 8 ? 42 : 0)}" y="${152 + Math.floor(k / 3) * 32}" width="34" height="22" rx="5" fill="#b9bfc7" stroke="#8a929c" stroke-width="2"/>`).join(""), { c: "h" })}
           ${d.g("qm", 308, 110, d.text(0, 0, "?", { size: 44, w: 800, fill: "#a6583c" }), { c: "h" })}`,
         lines: [
-          { say: "Sudhir is the most experienced of them all. He draws two boxes, and puts the pen down.", do: (s) => { s.cam(300, 190, 1.15); s.show("a", "b"); } },
+          { say: "Arjun is the most experienced of them all. He draws two boxes, and puts the pen down.", do: (s) => { s.cam(300, 190, 1.15); s.show("a", "b"); } },
           { say: "Big companies use many small services. So why does he draw only two boxes?", gap: 0.9, do: (s) => { s.cam(); s.show("cloud", "qm"); } },
         ] },
       { name: "How it works", draw: (d) => `${system(d, "h")}${d.sign("six", 245, 290, "At most 6", { size: 20 })}`,

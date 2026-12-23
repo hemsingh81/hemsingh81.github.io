@@ -88,9 +88,9 @@ Here the story begins. Over one week, several signs show that the team cannot pr
 
 ### Monday, 10:10: "It said two different things"
 
-You've been at FinPulse for seventy minutes. Your badge works, your laptop doesn't, and Sunil Phatak, the customer success lead, is already standing at your desk with two screenshots on his phone.
+You've been at FinPulse for seventy minutes. Your badge works, your laptop doesn't, and Pankaj, the customer success lead, is already standing at your desk with two screenshots on his phone.
 
-You have been at FinPulse for seventy minutes. Your entry badge works, but your laptop does not. Sunil Phatak, the customer success lead, is already at your desk. He has two screenshots on his phone.
+You have been at FinPulse for seventy minutes. Your entry badge works, but your laptop does not. Pankaj, the customer success lead, is already at your desk. He has two screenshots on his phone.
 
 Two customers asked Pulse Assist, FinPulse's new AI assistant, the same thing. Can they still dispute (officially question) a card charge from ten weeks ago?
 
@@ -99,7 +99,7 @@ Two customers asked Pulse Assist, FinPulse's new AI assistant, the same thing. C
 
 For that customer, FinPulse *is* the bank. The cardholder agreement says 120 days for that card.
 
-"We launched on Thursday," Sunil says. "I have had forty-one tickets like this. My team does not trust it any more. And my team should be recommending it."
+"We launched on Thursday," Pankaj says. "I have had forty-one tickets like this. My team does not trust it any more. And my team should be recommending it."
 
 You open the settings.
 
@@ -137,13 +137,13 @@ That last note is the real problem. The logs do not keep the chunks, the prompt 
 
 ### Tuesday, 14:00: the test suite that failed correct answers
 
-On Tuesday, Kedar Athavale comes to find you. He is the AI engineer who built and released Pulse Assist. He has not slept since Thursday, and he looks very tired.
+On Tuesday, Nikhil comes to find you. He is the AI engineer who built and released Pulse Assist. He has not slept since Thursday, and he looks very tired.
 
-"I tested it," he says, before you ask. "Twenty prompts. I tried each one myself in the playground (a test screen). The answers were right, and Vasudha approved it."
+"I tested it," he says, before you ask. "Twenty prompts. I tried each one myself in the playground (a test screen). The answers were right, and Anita approved it."
 
 He is telling the truth. FinPulse had no evaluation process. Nobody asked him for one. Trying twenty prompts by hand was the whole process.
 
-At the weekend, Kedar wrote an automatic test suite (a set of tests). It has his twenty prompts, each with an expected answer. It compares them by exact string match (every character must be the same). He shows you the result. Seventeen of twenty fail.
+At the weekend, Nikhil wrote an automatic test suite (a set of tests). It has his twenty prompts, each with an expected answer. It compares them by exact string match (every character must be the same). He shows you the result. Seventeen of twenty fail.
 
 You read the failures together.
 
@@ -152,15 +152,15 @@ You read the failures together.
 
 Exact match cannot tell these two groups apart. So the suite does not help at all. It reports errors on fifteen good answers. It would also pass a wrong answer that used the expected words.
 
-"So tests don't work for LLMs," Kedar says.
+"So tests don't work for LLMs," Nikhil says.
 
 "Exact-match tests do not work for free text," you say. "The answer is not fewer tests. We need tests that score meaning, grounding (support in the documents) and safety. Use exact match only for things that are really exact: amounts, dates, account IDs." That is [Chapter 1](#llmops-why).
 
-> **Aha!** Kedar did not skip testing. He used the only kind of testing FinPulse had. That kind was made for deterministic software (the same input always gives the same output). An LLM app is different. Its output changes by chance, and its documents change too. It needs proof from many cases, not pass or fail on twenty.
+> **Aha!** Nikhil did not skip testing. He used the only kind of testing FinPulse had. That kind was made for deterministic software (the same input always gives the same output). An LLM app is different. Its output changes by chance, and its documents change too. It needs proof from many cases, not pass or fail on twenty.
 
 ### Wednesday: green dashboards, red customers
 
-On Wednesday morning, Mukesh Padhye shows his monitoring dashboard on the big screen. He leads SRE (keeping services running) and observability (seeing what the system does). Every tile is green.
+On Wednesday morning, Suresh shows his monitoring dashboard on the big screen. He leads SRE (keeping services running) and observability (seeing what the system does). Every tile is green.
 
 - Availability (time the service is up): 99.97%.
 - p95 latency (95 of 100 requests are faster than this): 2.1 seconds.
@@ -168,13 +168,13 @@ On Wednesday morning, Mukesh Padhye shows his monitoring dashboard on the big sc
 
 "From my side," he says, "the launch was perfect."
 
-Sunil, at the back of the room, now has sixty-three tickets.
+Pankaj, at the back of the room, now has sixty-three tickets.
 
-Both of them are right. Mukesh's dashboards measure the usual failures of web services: errors, timeouts and slowness. An LLM app can fail in a new way.
+Both of them are right. Suresh's dashboards measure the usual failures of web services: errors, timeouts and slowness. An LLM app can fail in a new way.
 
-It returns HTTP 200 (success), on time, with a smooth, confident, wrong answer. There is no groundedness score and no thumbs-down rate. So only Sunil's inbox shows the quality problem.
+It returns HTTP 200 (success), on time, with a smooth, confident, wrong answer. There is no groundedness score and no thumbs-down rate. So only Pankaj's inbox shows the quality problem.
 
-Vasudha Pendse is VP Engineering and head of the AI platform. She asks the question that starts every chapter of this track: "Is it good?"
+Anita is VP Engineering and head of the AI platform. She asks the question that starts every chapter of this track: "Is it good?"
 
 Nobody can answer with a number. There is no labelled test set (cases marked with correct answers). There is no baseline (starting score to compare with).
 
@@ -182,17 +182,17 @@ There is no score. The best answer anyone gives is "It is mostly good". "Mostly"
 
 ### Thursday, 16:00: "Can we turn on the agent?"
 
-On Thursday afternoon, Shantanu Gokarn, the CEO, joins the short daily meeting. He has had a good week with investors. The press release names Pulse Assist. It also names **Pulse Agent**, which will file disputes and change card limits for the customer. It should leave pilot (small trial) next month.
+On Thursday afternoon, Rajesh, the CEO, joins the short daily meeting. He has had a good week with investors. The press release names Pulse Assist. It also names **Pulse Agent**, which will file disputes and change card limits for the customer. It should leave pilot (small trial) next month.
 
 "Can we turn on the agent for everyone?" he asks.
 
 Nobody speaks. Pulse Agent uses the same untested prompts and retriever as Pulse Assist. It also has tools that move money.
 
-Archana Wagle leads security and the red team (the people who attack the system to test it). She says what everyone is thinking: "The assistant cannot even agree with itself about a dispute time limit. I do not want the agent *filing* disputes yet."
+Shweta leads security and the red team (the people who attack the system to test it). She says what everyone is thinking: "The assistant cannot even agree with itself about a dispute time limit. I do not want the agent *filing* disputes yet."
 
-You give Shantanu the honest answer. "Not until we can measure it. Give us a golden set, a gate and a trace for every answer. Then we will turn it on with numbers, not hope."
+You give Rajesh the honest answer. "Not until we can measure it. Give us a golden set, a gate and a trace for every answer. Then we will turn it on with numbers, not hope."
 
-Shantanu asks only one more question: "How long?" "The first gate in four weeks. The whole platform in eight months." 
+Rajesh asks only one more question: "How long?" "The first gate in four weeks. The whole platform in eight months." 
 
 This is the week that people will remember:
 
@@ -210,11 +210,11 @@ timeline
 
 On Friday, you bring the important people into one room:
 
-- Vasudha and Kedar;
-- Lata Inamdar, just named evaluation and quality lead;
-- Mukesh, Archana and Sunil;
-- Rohini Tambe, the CFO;
-- Prashant Dhamdhere, head of compliance (following laws and rules) and AI governance.
+- Anita and Nikhil;
+- Swati, just named evaluation and quality lead;
+- Suresh, Shweta and Pankaj;
+- Seema, the CFO;
+- Prakash, head of compliance (following laws and rules) and AI governance.
 
 You draw Pulse Assist and Pulse Agent as you understand them after four days. Half of the arrows end in question marks. Then you write three rules below the drawing.
 
@@ -222,14 +222,14 @@ You draw Pulse Assist and Pulse Agent as you understand them after four days. Ha
 > 2. **Grade the evidence, not the string.** Score meaning, grounding, task success and safety. Use exact match only for things that are really exact.
 > 3. **Every answer leaves a trace.** One ID links the prompt version, model version, chunks, tool calls, tokens and scores. It holds no card numbers.
 
-Mukesh adds a smaller fourth rule in the corner: **Production is the biggest eval set you'll ever have.** (Eval is short for evaluation.)
+Suresh adds a smaller fourth rule in the corner: **Production is the biggest eval set you'll ever have.** (Eval is short for evaluation.)
 "Sixty-three tickets is a labelled dataset," he says. "We just were not collecting it."
 
-Lata raises her hand. "Before we start: we have zero labelled test cases. Compliance wants high quality. Labelling by people at that quality would take months."
+Swati raises her hand. "Before we start: we have zero labelled test cases. Compliance wants high quality. Labelling by people at that quality would take months."
 
 That is the problem for week 2. You write it on the board and draw a box around it.
 
-> **Watch out!** You will see Kedar often in this track, mostly in the first and sixth chapters. He released the app and, later, merged a prompt edit. He is not the bad person in this story. FinPulse had no golden set, no gate and no registry (a list of versions). The real problem is a system that lets one engineer release an untested prompt to a million customers. Fix the system. Then the next engineer cannot make the same mistake.
+> **Watch out!** You will see Nikhil often in this track, mostly in the first and sixth chapters. He released the app and, later, merged a prompt edit. He is not the bad person in this story. FinPulse had no golden set, no gate and no registry (a list of versions). The real problem is a system that lets one engineer release an untested prompt to a million customers. Fix the system. Then the next engineer cannot make the same mistake.
 
 ## The premise
 
@@ -259,7 +259,7 @@ These are FinPulse's numbers. They are all illustrative (examples):
 | Pulse Agent | Pilot with about 5% of customers |
 | Knowledge base | About 3,800 policy and help documents |
 | Engineers | About 120, in ten teams |
-| AI platform team at the start | Kedar, two engineers, and now you |
+| AI platform team at the start | Nikhil, two engineers, and now you |
 
 ### Why evaluation needs one home
 
@@ -272,7 +272,7 @@ Before this track, evaluation was spread over many places on this site:
 
 Each one is right for its own case. Each one measures a little differently.
 
-FinPulse in launch week was the same. Kedar had an exact-match suite. Mukesh had uptime tiles. Sunil had a ticket count. Each measured something, but they did not agree on what "good" means.
+FinPulse in launch week was the same. Nikhil had an exact-match suite. Suresh had uptime tiles. Pankaj had a ticket count. Each measured something, but they did not agree on what "good" means.
 
 The fix for both is the same. **Define the measures, thresholds and gates once, in one place, and let every builder link to them.** This track owns *how good* and *how do we know*. The other tracks own *how to build*.
 
@@ -281,7 +281,7 @@ The fix for both is the same. **Define the measures, thresholds and gates once, 
 - **Not a RAG-building course.** You will not learn chunking (cutting documents), hybrid search or reranking (sorting results again) here. You learn only how to *measure* them. The RAG and LLM Applications track builds them, and this track scores them. If you need to build first, start at [the DocuMind AI story](#rag-story).
 - **Not an observability or SRE course.** Some topics belong to the [Observability and SRE track](#sre-story). These are SLOs (service targets), burn rates (how fast you use your error allowance), deep KQL (Azure query language) and incident management. Here you learn the signals special to LLMs.
 - **Not a security course.** [Security Ch 8](#sec-owasp-llm) explains how prompt injection (hidden instructions that trick the model) works, and the OWASP Top 10 for LLM Applications. This track measures attacks: attack success rate, how often the red team runs, and how well guardrails work.
-- **Not legal advice.** The EU AI Act and ISO/IEC 42001 appear because they force engineering decisions. These are logs, lineage (where data and results came from), risk levels and evaluation proof. Prashant's lawyers still make the final decision.
+- **Not legal advice.** The EU AI Act and ISO/IEC 42001 appear because they force engineering decisions. These are logs, lineage (where data and results came from), risk levels and evaluation proof. Prakash's lawyers still make the final decision.
 
 ## Meet the cast
 
@@ -291,23 +291,23 @@ Each person has one fixed role on every page of this track.
 
 | Who | Role | Where they shine | What they care about |
 |---|---|---|---|
-| **Shantanu Gokarn** | CEO | The launch-week question "can we turn on the agent?"; the board update in month 8 | Releasing AI that customers and partners trust, with no bad news in the press |
-| **Vasudha Pendse** | VP Engineering and head of the AI platform | Paying for the evaluation platform; the "no gate, no merge" rule ([Ch 6](#llmops-cicd-gates)) | One platform every team uses, not ten home-made ones |
-| **Kedar Athavale** | AI engineer who made the release tested only by trying it | The 20-prompt launch ([Ch 1](#llmops-why)); the prompt edit nobody reviewed ([Ch 6](#llmops-cicd-gates)); later the strongest supporter of the eval gate | Never releasing without tests again, and helping others avoid it too |
-| **Lata Inamdar** | Evaluation and quality lead. Owns the golden sets and the people who label data. | Building `pulse-golden-v3` ([Ch 2](#llmops-golden-datasets)). Tuning the judge so that kappa (an agreement score) goes from 0.31 to 0.72 ([Ch 4](#llmops-llm-judge)). | Labels people can trust, and judges that agree with them |
-| **Mukesh Padhye** | SRE and observability lead | Tracing, TTFT (time to first token) and drift alerts ([Ch 7](#llmops-telemetry)); the feedback loop | Dashboards that turn red when customers are unhappy, not only when servers are |
-| **Archana Wagle** | Security and red-team lead | The jailbreak and indirect injection (instructions hidden in a document) incidents, and the 14% attack success rate ([Ch 8](#llmops-guardrails)) | An attack success rate under 2%, measured every week, not once a year |
-| **Rohini Tambe** | CFO | The $120K token bill for one weekend ([Ch 9](#llmops-finops)) | Cost per resolved (solved) conversation, per tenant, every morning |
-| **Prashant Dhamdhere** | Head of compliance and AI governance. Owns the EU AI Act and ISO/IEC 42001 work. | Risk levels, audit trail (record for checkers) and lineage ([Ch 10](#llmops-governance)) | Proof that exists before anyone asks for it |
-| **Sunil Phatak** | Customer success lead | Brings the complaints that start Chapters 1, 3 and 7 | Customers who get the right answer the first time |
+| **Rajesh** | CEO | The launch-week question "can we turn on the agent?"; the board update in month 8 | Releasing AI that customers and partners trust, with no bad news in the press |
+| **Anita** | VP Engineering and head of the AI platform | Paying for the evaluation platform; the "no gate, no merge" rule ([Ch 6](#llmops-cicd-gates)) | One platform every team uses, not ten home-made ones |
+| **Nikhil** | AI engineer who made the release tested only by trying it | The 20-prompt launch ([Ch 1](#llmops-why)); the prompt edit nobody reviewed ([Ch 6](#llmops-cicd-gates)); later the strongest supporter of the eval gate | Never releasing without tests again, and helping others avoid it too |
+| **Swati** | Evaluation and quality lead. Owns the golden sets and the people who label data. | Building `pulse-golden-v3` ([Ch 2](#llmops-golden-datasets)). Tuning the judge so that kappa (an agreement score) goes from 0.31 to 0.72 ([Ch 4](#llmops-llm-judge)). | Labels people can trust, and judges that agree with them |
+| **Suresh** | SRE and observability lead | Tracing, TTFT (time to first token) and drift alerts ([Ch 7](#llmops-telemetry)); the feedback loop | Dashboards that turn red when customers are unhappy, not only when servers are |
+| **Shweta** | Security and red-team lead | The jailbreak and indirect injection (instructions hidden in a document) incidents, and the 14% attack success rate ([Ch 8](#llmops-guardrails)) | An attack success rate under 2%, measured every week, not once a year |
+| **Seema** | CFO | The $120K token bill for one weekend ([Ch 9](#llmops-finops)) | Cost per resolved (solved) conversation, per tenant, every morning |
+| **Prakash** | Head of compliance and AI governance. Owns the EU AI Act and ISO/IEC 42001 work. | Risk levels, audit trail (record for checkers) and lineage ([Ch 10](#llmops-governance)) | Proof that exists before anyone asks for it |
+| **Pankaj** | Customer success lead | Brings the complaints that start Chapters 1, 3 and 7 | Customers who get the right answer the first time |
 | **You** | FinPulse's new principal LLMOps architect | Every chapter | Proof over opinion, and gates that make the right action the easy action |
 
 These are the people outside FinPulse. The story names them by role only:
 
 | Who | Role in the story |
 |---|---|
-| **A compliance reviewer** | One of Prashant's team. In month 2, this person disagrees with the GPT judge on 61 of 200 answers. |
-| **The annotators** | A small team. Lata trains them to label answers with a rubric. |
+| **A compliance reviewer** | One of Prakash's team. In month 2, this person disagrees with the GPT judge on 61 of 200 answers. |
+| **The annotators** | A small team. Swati trains them to label answers with a rubric. |
 | **An enterprise partner bank** | In month 8, asks for ISO/IEC 42001 proof before it renews its contract |
 | **One scraping tenant** | A small-business account. In month 7, its software sends a flood of requests to Pulse Assist over a weekend. |
 | **An external red team** | Hired in month 6 to attack Pulse Agent. It uses the same tools that FinPulse's own team now uses. |
@@ -352,7 +352,7 @@ timeline
   Month 8 : EU AI Act and ISO 42001 evidence requests
 ```
 
-In week 1, Vasudha asks you to rank the biggest worries. You place every known risk on two axes (scales):
+In week 1, Anita asks you to rank the biggest worries. You place every known risk on two axes (scales):
 
 - how likely it is to hurt a customer this quarter;
 - how bad it would be.
@@ -440,7 +440,7 @@ flowchart LR
 
 **Observability.** Every request leaves an OpenTelemetry (a common monitoring standard) trace in Application Insights. It records the model, tokens, latency (delay), chunk IDs, tool calls and scores. Personal data is removed. Token numbers feed cost dashboards ([Chapters 7](#llmops-telemetry) and [9](#llmops-finops)).
 
-**Feedback Flywheel.** (A flywheel here means a loop that keeps improving the system.) The team sorts thumbs-down votes, escalations (cases passed to a person) and support tickets. Lata's annotators label them and turn them into new golden cases. So every production failure becomes a test that stops it from happening again.
+**Feedback Flywheel.** (A flywheel here means a loop that keeps improving the system.) The team sorts thumbs-down votes, escalations (cases passed to a person) and support tickets. Swati's annotators label them and turn them into new golden cases. So every production failure becomes a test that stops it from happening again.
 
 > **Aha!** Look at where the arrows go. In classic DevOps, monitoring helps the team handle incidents. In LLMOps, monitoring also feeds the *test set*. If the golden set never grows, you only test with last quarter's customers.
 
@@ -558,7 +558,7 @@ sequenceDiagram
 
 ### The evidence model as data
 
-In month 8, Prashant first asks for this: show how one production answer links back to the decisions that allowed it. You draw it as data. Every arrow is a foreign key (a link between database tables). Someone will query it during an audit (official check).
+In month 8, Prakash first asks for this: show how one production answer links back to the decisions that allowed it. You draw it as data. Every arrow is a foreign key (a link between database tables). Someone will query it during an audit (official check).
 
 ```mermaid
 erDiagram
@@ -604,11 +604,11 @@ The same feedback can also become a new `GOLDEN_CASE`. This loop is the whole tr
 
 ### The golden set at a glance
 
-Lata's golden set, `pulse-golden-v3`, supports every gate in this track. It has 600 cases:
+Swati's golden set, `pulse-golden-v3`, supports every gate in this track. It has 600 cases:
 
 - 400 from real production questions, with names removed;
 - 150 synthetic cases, made to fill gaps;
-- 50 adversarial (attack) cases, written with Archana's team.
+- 50 adversarial (attack) cases, written with Shweta's team.
 
 ```mermaid
 pie showData
@@ -628,7 +628,7 @@ Why that mix?
 
 ### What it felt like from the support desk
 
-Sunil asks you to see launch week as a customer saw it. This is one cardholder's dispute journey, before the platform existed. Sunil's team gave the scores, out of 5, from the ticket.
+Pankaj asks you to see launch week as a customer saw it. This is one cardholder's dispute journey, before the platform existed. Pankaj's team gave the scores, out of 5, from the ticket.
 
 ```mermaid
 journey
@@ -646,11 +646,11 @@ journey
     Dispute filed by hand: 4: Support agent
 ```
 
-The result was two answers, one ticket and a dispute filed by hand. The assistant made this conversation *more* expensive, not cheaper. So in month 7, Rohini's favourite measure is not cost per conversation. It is **cost per resolved conversation** ([Chapter 9](#llmops-finops), [cheat sheet](#llmops-cheatsheet/h-cost-per-resolved-conversation)).
+The result was two answers, one ticket and a dispute filed by hand. The assistant made this conversation *more* expensive, not cheaper. So in month 7, Seema's favourite measure is not cost per conversation. It is **cost per resolved conversation** ([Chapter 9](#llmops-finops), [cheat sheet](#llmops-cheatsheet/h-cost-per-resolved-conversation)).
 
 ### The eight-month programme
 
-This is the plan you show Shantanu at the end of launch week. The dates are not real. They are only there so the chart can draw. Read them as month 1, month 2 and so on. The dependencies (what must come first) are real. Nothing starts until the golden set exists.
+This is the plan you show Rajesh at the end of launch week. The dates are not real. They are only there so the chart can draw. Read them as month 1, month 2 and so on. The dependencies (what must come first) are real. Nothing starts until the golden set exists.
 
 ```mermaid
 gantt
@@ -973,7 +973,7 @@ This track will not just tell you that evaluation is important. It shows you exa
 
 It also does not pretend that FinPulse does everything right.
 
-- Lata's first synthetic batch leaks into the few-shot examples.
+- Swati's first synthetic batch leaks into the few-shot examples.
 - The first judge is biased, and nobody notices for a month.
 - Someone leaves content recording on after debugging. This puts card numbers into 2,317 trace spans.
 

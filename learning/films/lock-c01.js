@@ -36,7 +36,7 @@
           ${d.g("n22", 126, 214, `<rect x="-98" y="-62" width="196" height="124" rx="14" fill="#c0392b"/>${d.text(0, -8, "22", { size: 54, w: 800, fill: "#fff" })}${d.text(0, 20, "refunds changed", { size: 20, w: 700, fill: "#fff" })}${d.text(0, 46, "1,034,000 rupees", { size: 19, w: 700, fill: "#ffd9a8" })}`, { c: "h" })}
           ${d.g("bus", -170, 316, `<rect x="-130" y="-104" width="260" height="98" rx="16" fill="#e8a33d"/><rect x="-130" y="-34" width="260" height="12" fill="#c0392b"/>${[-112, -52, 8, 68].map((x) => `<rect x="${x}" y="-90" width="48" height="42" rx="5" fill="#dff0f8"/>`).join("")}<circle cx="32" cy="-62" r="13" fill="#bd8152"/><path d="M17 -62Q16 -80 32 -80Q48 -80 47 -62Q40 -72 32 -72Q24 -72 17 -62Z" fill="#2a1d1a"/><circle cx="-74" cy="-4" r="20" fill="#26303a"/><circle cx="74" cy="-4" r="20" fill="#26303a"/><circle cx="-74" cy="-4" r="8" fill="#cfd6dc"/><circle cx="74" cy="-4" r="8" fill="#cfd6dc"/>`, { c: "slow" })}`,
         lines: [
-          { say: "This is Kamakshi, from a travel company. And this is a pilot. He's made of cardboard.", gap: 0.5, do: (s) => s.cam(400, 210, 1.2) },
+          { say: "This is Mary, from a travel company. And this is a pilot. He's made of cardboard.", gap: 0.5, do: (s) => s.cam(400, 210, 1.2) },
           { by: "kamakshi", say: "I was at a travel fair when they called me. I didn't dare to leave him there!", gap: 0.6, do: (s) => { s.cam(420, 190, 1.35); s.on("captain", "hop"); } },
           { by: "kamakshi", say: "Somebody has changed the bank accounts of twenty-two refunds. In the name of my best colleague!", cap: "Somebody has changed the bank accounts of 22 refunds. In the name of my best colleague!", gap: 0.4, do: (s) => { s.off("captain", "hop"); s.cam(); s.show("n22"); } },
           { by: "kamakshi", say: "But this morning, she was on the bus!", gap: 0.8, do: (s) => { s.hide("n22"); s.move("bus", 320, 0); } },
@@ -57,9 +57,9 @@
           { by: "somnath", say: "He's a genius! He has broken the password!", gap: 0.3, do: (s) => s.cam(150, 230, 1.45) },
           { by: "trivikram", say: "Or he never needed it. She got a new one this morning.", gap: 0.4, do: (s) => { s.cam(400, 270, 1.3); s.show("s931"); } },
           { by: "ratnakar", say: "And sixteen minutes later, somebody was still working in her name.", gap: 0.7, do: (s) => { s.hide("s931"); s.show("s947"); s.cam(300, 270, 1.25); } },
-          { by: "damayanti", say: "Somnath, what does the captain's uniform prove?", gap: 0.5, do: (s) => { s.hide("s947"); s.cam(450, 200, 1.4); } },
+          { by: "damayanti", say: "Rohan, what does the captain's uniform prove?", gap: 0.5, do: (s) => { s.hide("s947"); s.cam(450, 200, 1.4); } },
           { by: "somnath", say: "That he's a pilot?", gap: 0.5, do: (s) => s.cam(200, 200, 1.4) },
-          { by: "damayanti", say: "He's cardboard, Somnath.", gap: 1, do: (s) => { s.cam(322, 180, 1.6); s.on("captain", "shake"); } },
+          { by: "damayanti", say: "He's cardboard, Rohan.", gap: 1, do: (s) => { s.cam(322, 180, 1.6); s.on("captain", "shake"); } },
         ] },
       { name: "You decide", draw: (d) => d.stopwatch(10, 20, "10:20, and the next file goes at 18:00") + d.sign("saved", 116, 190, ["13", "stopped"], { fill: "#c9f2d6", size: 34 }) + d.sign("gone", 524, 190, ["9", "gone"], { fill: "#ffd3d4", size: 34 }),
         lines: [

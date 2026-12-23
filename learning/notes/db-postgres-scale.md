@@ -64,7 +64,7 @@ A campaign starts, pods multiply and the server refuses new connections.
 
 ### Month 5, Thursday 19:02: the campaign starts
 
-It is 19:01 on a Thursday in month 5. In the office kitchen, someone has leaned a laptop against the kettle so the whole floor can watch ShopScale's first national TV advert. **Rukmini Oak** is not watching the advert.
+It is 19:01 on a Thursday in month 5. In the office kitchen, someone has leaned a laptop against the kettle so the whole floor can watch ShopScale's first national TV advert. **Kiran** is not watching the advert.
 
 She is watching the database connection graph on her second screen, because someone should. Sixty seconds until the advert starts.
 
@@ -74,13 +74,13 @@ The ledger API and the events ingest (receiving) service both run on Azure Kuber
 
 The database server is the same one as in month 4: an Azure Database for PostgreSQL flexible server, PostgreSQL 18, General Purpose, 16 vCores (virtual CPUs). Its `max_connections` is **1,000** in this example (the default and the maximum depend on the server size; check the current docs for yours).
 
-Nobody changed it, because nobody thought the database would be the problem. **Kamala Sundaram** had spent month 4 making the ledger small again. The server was using only 25% CPU.
+Nobody changed it, because nobody thought the database would be the problem. **Nisha** had spent month 4 making the ledger small again. The server was using only 25% CPU.
 
 At 19:02 the advert is shown. Page views go up ten times in ninety seconds.
 
 ### 19:06: "sorry, too many clients already"
 
-**Rukmini Oak** is paged (called by the alert system) at 19:06. The ledger API's error rate is 30% and rising. The application logs are full of one line:
+**Kiran** is paged (called by the alert system) at 19:06. The ledger API's error rate is 30% and rising. The application logs are full of one line:
 
 ```text
 Npgsql.PostgresException (0x80004005):
@@ -113,7 +113,7 @@ flowchart LR
 
 *A loop that feeds itself: slow queries make pools grow, more processes make queries slower, failed connections make pods restart, and restarted pods all reconnect at once.*
 
-When Rukmini looks at `pg_stat_activity`, almost all of the thousand places are taken, and most of those connections are doing nothing:
+When Kiran looks at `pg_stat_activity`, almost all of the thousand places are taken, and most of those connections are doing nothing:
 
 ```mermaid
 pie title The 1000 connection slots at 19.10
@@ -157,13 +157,13 @@ At 19:45, marketing asks for "page views per minute for the advert's landing pag
 
 ### 20:30: stabilised, and the review
 
-By 20:30 Rukmini and Kamala have made it stable with three emergency steps:
+By 20:30 Kiran and Nisha have made it stable with three emergency steps:
 
 1. **Turn off the JSONB search** with its feature flag (on/off switch). This frees 91 connections and most of the CPU.
 2. **Limit the pods' pools** by changing `Max Pool Size` to 15 in the ledger API's connection string and releasing it.
 3. **Turn on the built-in PgBouncer**, by changing a server parameter on flexible server, and point the events ingest service at port 6432.
 
-The next morning, **Prakash Bhandari** asks the question every CTO asks after an outage like this: "Do we need a bigger database?" Your answer in the review is no. The server had spare CPU until the flood of connections and the sequential scans started.
+The next morning, **Vikram** asks the question every CTO asks after an outage like this: "Do we need a bigger database?" Your answer in the review is no. The server had spare CPU until the flood of connections and the sequential scans started.
 
 The review finds four design gaps, and none of them is the size of the server:
 
@@ -237,7 +237,7 @@ A well-known starting point from the PostgreSQL community wiki says the same: ac
 
 #### Worked example: Little's law explains the 91
 
-Use the same law in reverse on campaign night. The fraud team as a whole refreshed the search about twice a second, and each run took about 45 seconds. L = 2 × 45 = **about 90 searches running**, which is almost exactly the 91 sessions Rukmini found.
+Use the same law in reverse on campaign night. The fraud team as a whole refreshed the search about twice a second, and each run took about 45 seconds. L = 2 × 45 = **about 90 searches running**, which is almost exactly the 91 sessions Kiran found.
 
 Nobody ran "too many" searches. Each search was just 3,000 times too slow. Little's law turned the slowness straight into connections.
 
@@ -710,7 +710,7 @@ quadrantChart
 - **An index on `metadata` only helps operators on `metadata` itself.** A condition on `metadata->'risk'->'flags'` is an expression. So a GIN index on the whole column cannot help it. Write it as a "contains" check on the column.
 - **A concurrent build waits for old transactions.** `CREATE INDEX CONCURRENTLY` waits for every transaction that might not see the new index. So one idle-in-transaction session can stop it for hours. Check `pg_stat_activity` first.
 
-> **Mini-challenge:** the original search used `metadata->'risk'->'flags' ? '3ds_challenge'`. Kamala builds a GIN `jsonb_path_ops` index on `metadata`. Does that condition use it?
+> **Mini-challenge:** the original search used `metadata->'risk'->'flags' ? '3ds_challenge'`. Nisha builds a GIN `jsonb_path_ops` index on `metadata`. Does that condition use it?
 >
 > <details><summary>Answer</summary>
 >
@@ -1225,7 +1225,7 @@ Here you see the same problem in SQL Server, PostgreSQL and Cosmos DB side by si
 How to read it:
 
 - **Each engine runs out of something different.** SQL Server and Azure SQL run out of worker threads and log throughput (how fast the log can be written). PostgreSQL runs out of connection places first. Cosmos DB runs out of RU/s on a busy partition ([Chapter 7](#db-cosmos-partitioning)). A good architect knows which limit comes next for each engine in use.
-- **PostgreSQL's many index types are its great strength.** SQL Server is stronger at analytics on one engine, thanks to columnstore. PostgreSQL's GIN, GiST and BRIN answer document, range and time-series questions. SQL Server handles these with workarounds. **Gangadhar Shenoy** has a favourite comparison. A BRIN index on a month of 170 million rows is much smaller than a megabyte. The same B-tree, in either engine, is gigabytes. It only works because the data arrives in order.
+- **PostgreSQL's many index types are its great strength.** SQL Server is stronger at analytics on one engine, thanks to columnstore. PostgreSQL's GIN, GiST and BRIN answer document, range and time-series questions. SQL Server handles these with workarounds. **Rahul** has a favourite comparison. A BRIN index on a month of 170 million rows is much smaller than a megabyte. The same B-tree, in either engine, is gigabytes. It only works because the data arrives in order.
 - **Partitioning means the same thing everywhere, with different tools.** SQL Server's sliding window uses `ALTER TABLE ... SWITCH` to move a partition out just by changing records. PostgreSQL uses `DETACH` and `DROP`. Cosmos DB partitions everything for you, by a key you cannot easily change. That is why [Chapter 7](#db-cosmos-partitioning) is about choosing it well.
 - **Cosmos DB has no pooling problem**, but it needs the same care in another form. Create the client once per application (a singleton, only one copy), never per request.
 

@@ -9,7 +9,7 @@
     <path d="${mood === "smile" ? "M-9 6q9 9 18 0" : "M-8 10h16"}" stroke="#1d1a19" stroke-width="3" fill="none" stroke-linecap="round"/>`, { s, c });
   const roofs = (col = "#1a1238") => `<path d="M0 400V322H70V296H150V330H214V306H296V338H360V300H452V326H520V290H596V318H640V400Z" fill="${col}"/><g fill="#ffd98a">${[[26, 344], [96, 322], [122, 322], [240, 332], [268, 332], [386, 326], [420, 326], [544, 316], [570, 316], [484, 350], [176, 356], [322, 362]].map(([x, y]) => `<rect x="${x}" y="${y}" width="13" height="16" rx="2"/>`).join("")}</g>`;
   const dusk = () => `<rect width="640" height="400" fill="#33276b"/><path d="M0 170H640V400H0Z" fill="#5b3a86"/><path d="M0 236H640V400H0Z" fill="#a34d7f"/><path d="M0 286H640V400H0Z" fill="#e8825a"/>${roofs()}`;
-  // Falguni has pink chalk on her nose
+  // Emma has pink chalk on her nose
   const falguni = (d, x, y, s) => d.who("falguni", x, y, s).replace('<g class="smile">', '<ellipse cx="1" cy="-59" rx="7.5" ry="6" fill="#ff7fb0"/><circle cx="9" cy="-52" r="2" fill="#ff9fc4"/><g class="smile">');
   const chalk = (y = 0) => `<rect x="-11" y="${y}" width="22" height="64" rx="6" fill="#ff8fbb"/><rect x="-11" y="${y}" width="8" height="64" rx="4" fill="#ffb7d2"/><path d="M-12 ${y + 12}h24" stroke="#f4e6c8" stroke-width="6"/>`;
   const machine = (d, id, x, y, w, h, inner, c = "") => d.g(id, x, y, `<rect x="${-w / 2}" y="${-h}" width="${w}" height="${h}" rx="9" fill="#46586a"/><g stroke="#2c3947" stroke-width="4">${Array.from({ length: Math.floor(h / 26) }, (_, k) => `<path d="M${-w / 2 + 9} ${-h + 18 + k * 26}h${w - 18}"/>`).join("")}</g>${inner}`, { c });
@@ -33,7 +33,7 @@
           ${machine(d, "m1", 296, 326, 42, 50, "", "h")}${machine(d, "m2", 372, 326, 84, 200, `<rect x="-34" y="-128" width="68" height="40" rx="6" fill="#ffd54a"/>${d.text(0, -99, "x 4", { size: 30, w: 800 })}`, "h")}
           ${d.g("string", 338, 0, `<path d="M0 0V126" stroke="#f7f1e2" stroke-width="6"/><path d="M0 0V126" stroke="#b69a6b" stroke-width="2" stroke-dasharray="7 5"/><g transform="translate(0 120) scale(1.7)">${chalk()}</g>`, { c: "h" })}`,
         lines: [
-          { say: "The next morning, Falguni comes to the architects. The game is hers. And her nose is pink.", gap: 0.4, do: (s) => s.cam(240, 210, 1.3) },
+          { say: "The next morning, Emma comes to the architects. The game is hers. And her nose is pink.", gap: 0.4, do: (s) => s.cam(240, 210, 1.3) },
           { by: "falguni", say: "At twenty-seven thousand players, everything stopped!", cap: "At 27,000 players, everything stopped!", gap: 0.3, do: (s) => { s.cam(); s.show("stop"); } },
           { by: "falguni", say: "So our database got a machine that's four times bigger. Tonight we're ready.", gap: 0.4, do: (s) => { s.hide("stop"); s.show("m1", "m2"); } },
           { by: "gargi", say: "And why is there chalk on your nose?", gap: 0.5, do: (s) => { s.hide("m1", "m2"); s.cam(400, 200, 1.25); } },
@@ -73,7 +73,7 @@
           { by: "dhananjay", say: "I looked at the price. Please sit down first.", gap: 0.6, do: (s) => s.cam(200, 240, 1.6) },
           { by: "nachiket", say: "Or is it robots? Some phones ask three hundred times a minute!", cap: "Or is it robots? Some phones ask 300 times a minute!", gap: 0.3, do: (s) => { s.cam(140, 245, 1.45); s.on("nachiket", "hop"); } },
           { by: "lopamudra", say: "That started after the freeze. Look: nearly all connections only wait.", gap: 0.5, do: (s) => { s.off("nachiket", "hop"); s.cam(320, 190, 1.2); s.show("wait"); } },
-          { by: "gargi", say: "Falguni, how many people can hold your chalk?", gap: 0.6, do: (s) => { s.hide("wait"); s.cam(500, 230, 1.45); } },
+          { by: "gargi", say: "Emma, how many people can hold your chalk?", gap: 0.6, do: (s) => { s.hide("wait"); s.cam(500, 230, 1.45); } },
           { by: "falguni", say: "One. Why? ... Oh!", cap: "One. Why? … Oh!", gap: 1, do: (s) => { s.show("oh"); s.cam(500, 190, 1.35); } },
         ] },
       { name: "You decide", draw: (d) => d.stopwatch(18, 50, "18:50, and the festival ends at 22:00"),

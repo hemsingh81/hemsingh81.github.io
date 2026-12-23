@@ -197,7 +197,7 @@ A firm of 300 people wants an app for training requests. Today a person writes a
 
 - **Pick.** No new system. Use the form and the shared list that the office software already has.
 - **Why.** 12 requests of 5 minutes make one hour a week. Four months for two people is more work than she'll do on this in ten years. No law and no large risk asks for more.
-- **Not.** The app. After the four months it needs a home, a login, tests and an owner. As Tukaram says, "Who wakes up when the confetti breaks?"
+- **Not.** The app. After the four months it needs a home, a login, tests and an owner. As Suresh says, "Who wakes up when the confetti breaks?"
 - **First step.** Ask her what really annoys her. It's probably missing information. A form with five required fields solves that before lunch.
 - **Look again when** there are more than 100 requests a week, or an auditor needs proof for each approval.
 - **Read more:** [Build, buy or partner](#ea-build-buy) and [Chapter 19 · The morning of six clients](#atl-c19).
@@ -367,7 +367,7 @@ A food delivery company gets 2,400 orders in the busiest hour of Friday. When an
 
 ### 16 · Sixty hotels and 22 boxes
 
-A hotel group has 60 hotels with 4,800 rooms, and 9 developers. Its own site and its travel partners all book in one system. Each booking first looks for a free room, and saves a moment later. Fourteen times a month, one room is sold twice, and two tired families meet at one door. The technical head brings a drawing of 22 services from a conference. Nachiket would have loved it, at least until Tuesday.
+A hotel group has 60 hotels with 4,800 rooms, and 9 developers. Its own site and its travel partners all book in one system. Each booking first looks for a free room, and saves a moment later. Fourteen times a month, one room is sold twice, and two tired families meet at one door. The technical head brings a drawing of 22 services from a conference. Rohan would have loved it, at least until Tuesday.
 
 **Stop and choose:** microservices, a modular monolith, or an actor for each room?
 
@@ -499,7 +499,7 @@ A company sells an app for physiotherapy exercises in 5 countries. It runs in on
 - **Pick.** Deployment stamps from one code base: one in each of the two strict countries, and one for the other three. A tiny global directory knows only which stamp to use.
 - **Why.** The law decides. A stamp keeps database, backups, logs and support tools inside the border. One code base keeps the work possible for 12 people.
 - **Not.** The column. The rows would still sit abroad, and so would each backup and log line. Splitting into services doesn't answer the question "where?".
-- **First step.** Follow one patient record through everything: e-mail, logs, error reports, analytics, support. Lopamudra puts a tag on each copy. Ask the lawyer about each one, and plan how the old copies and backups abroad are deleted.
+- **First step.** Follow one patient record through everything: e-mail, logs, error reports, analytics, support. Nisha puts a tag on each copy. Ask the lawyer about each one, and plan how the old copies and backups abroad are deleted.
 - **Look again when** a new country costs more than 4 weeks of work to open.
 - **Read more:** [Chapter 10 · The ship with twelve rooms](#atl-c10).
 

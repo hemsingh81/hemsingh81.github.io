@@ -29,7 +29,7 @@ This is part 2 of the LLMOps and AI Evaluation interview bank: **Q17–Q38**. Ti
 
 > **Aha!** In Tier 2, every good answer names **the thing that measures** and **how that measurement can be wrong**.
 >
-> "We use an LLM judge" scores little. This scores well: "We use a judge from a different model family. We swap the answer order to cancel position bias. Every month we check that it still agrees with Prashant's reviewers, because in month 2 its kappa (agreement score) was 0.31."
+> "We use an LLM judge" scores little. This scores well: "We use a judge from a different model family. We swap the answer order to cancel position bias. Every month we check that it still agrees with Prakash's reviewers, because in month 2 its kappa (agreement score) was 0.31."
 
 ## How to use this tier
 
@@ -125,7 +125,7 @@ flowchart LR
 | **One criterion per call** | Separate judges for groundedness, relevance, compliance tone and completeness | Combined prompts let one criterion bleed into another |
 | **Anchored rubric** | Each score level is described in words, with an example answer at levels 1, 3 and 5 | Without these examples, "4" means different things on different days |
 | **Reasoning first** | The output schema puts `reasoning` before `score` | The score depends on the reasoning, and you can check it |
-| **Reference when available** | Lata's expected facts are passed in for golden cases | Turns an unclear "is this good?" into "are these facts there?" |
+| **Reference when available** | Swati's expected facts are passed in for golden cases | Turns an unclear "is this good?" into "are these facts there?" |
 | **Structured output** | JSON schema with `score` as an integer from 1 to 5 | Free text such as "about a 4" can't be parsed reliably |
 | **Different model family** | The judge comes from a different family than Pulse Assist's model, chosen from the Foundry catalogue | Reduces self-preference bias (favouring its own style) (Q19) |
 | **Versioned** | `pulse-judge-groundedness@3` = prompt + model + version | A changed judge means a changed scale |
@@ -146,7 +146,7 @@ Foundry lists a **Rubric** evaluator in preview. Check the current docs for exac
 
 **Interviewer follow-up:** *Why ask for reasoning before the score instead of after?*
 
-**Answer:** Because the model writes from left to right. If the score comes first, the reasoning only defends a number already chosen. If reasoning comes first, the score follows from the analysis. In FinPulse's tests, this raised agreement with human reviewers noticeably. It also gives Lata a record to check when a score looks wrong.
+**Answer:** Because the model writes from left to right. If the score comes first, the reasoning only defends a number already chosen. If reasoning comes first, the score follows from the analysis. In FinPulse's tests, this raised agreement with human reviewers noticeably. It also gives Swati a record to check when a score looks wrong.
 
 **Interviewer follow-up:** *When would you not use an LLM judge at all?*
 
@@ -179,7 +179,7 @@ This is the **"first CV on the pile"** effect. Interviewers often remember the f
 
 **FinPulse, month 2:** the team was testing a cheaper model from a different provider for simple questions.
 
-- Lata ran a pairwise test on 150 golden questions (fixed test set).
+- Swati ran a pairwise test on 150 golden questions (fixed test set).
 - A was the GPT-6.x answer. B was the cheaper model's answer. The judge was GPT-6.x.
 - With A shown first, A won 100 times (67%).
 - Then she ran every pair again with the order swapped. The judge changed its decision on 33 of the 150 pairs (22%).
@@ -259,7 +259,7 @@ Verbosity bias is like a **student who writes six pages** and gets a better mark
 | Over 180 words | **8.3** | 54% |
 | Under 80 words | **6.6** | 71% |
 
-**Lata then added a padding test (adding filler) to the judge's test suite** (original judge, 1–10 scale):
+**Swati then added a padding test (adding filler) to the judge's test suite** (original judge, 1–10 scale):
 
 | Set-up | Mean judge score | Compliance pass rate |
 |---|---|---|
@@ -371,7 +371,7 @@ flowchart LR
 
 The win rate on decided pairs is 81 ÷ 128 = **63%**. A sign test (a test for whether wins beat chance) on 81 vs 47 gives p ≈ 0.003. p is the chance of seeing this by luck, so the preference is real.
 
-The 1–5 scale was too rough to show it. Lata later found why. The new version gave the answer first and the warnings after. Both humans and the judge preferred that.
+The 1–5 scale was too rough to show it. Swati later found why. The new version gave the answer first and the warnings after. Both humans and the judge preferred that.
 
 **What great candidates add:**
 - You can turn pairwise results into a ranking of many versions with a **Bradley–Terry** or Elo-style model (rating systems from match results). Public model leaderboards work this way. It helps when you compare several models at once.
@@ -411,7 +411,7 @@ Plain percent agreement misleads when one label is very common. For 1–5 scores
 
 Calibration is like checking a **new bathroom scale** with weights you know. Kappa says how much better than random the scale agrees with the known weights.
 
-**FinPulse, month 2:** the judge's compliance scores did not match Prashant's compliance reviewers. They checked 200 fee and limit answers. Each was labelled compliant (pass) or not compliant (fail):
+**FinPulse, month 2:** the judge's compliance scores did not match Prakash's compliance reviewers. They checked 200 fee and limit answers. Each was labelled compliant (pass) or not compliant (fail):
 
 **Before the rubric redesign:**
 
@@ -429,7 +429,7 @@ Calibration is like checking a **new bathroom scale** with weights you know. Kap
 
 The table also shows **where** they disagree. The judge passed 51 answers that reviewers failed. Only 10 went the other way. The judge was too easy on exactly the cases compliance cares about.
 
-**What Lata changed in the rubric:**
+**What Swati changed in the rubric:**
 - A single "is this compliant? 1–5" question became a **checklist** of required disclosures (amount, when it applies, where to read the policy) and banned statements (promising a dispute result, suggesting a fee waiver).
 - **Anchors** (example answers) from real FinPulse cases at each level, chosen from the 51 too-easy disagreements.
 - **Reasoning before the score**, with the reviewers' written guide pasted in almost word for word.
@@ -582,7 +582,7 @@ The full set still runs before release.
 
 **Interviewer follow-up:** *Who can override a failed gate?*
 
-**Answer:** Only the evaluation owner (Lata) or her delegate. The reason and an end date are recorded with the release in the registry. Safety-defect failures can never be overridden.
+**Answer:** Only the evaluation owner (Swati) or her delegate. The reason and an end date are recorded with the release in the registry. Safety-defect failures can never be overridden.
 
 A clear, visible override stays rare. If there is no override at all, people delete the gate the first time it blocks an urgent fix.
 
@@ -604,7 +604,7 @@ A clear, visible override stays rare. If there is no override at all, people del
 
 A flaky (random pass/fail) gate is like a **smoke alarm that rings when you make toast**. People remove the battery. Then a real fire comes.
 
-**FinPulse, month 4, week 2:** after the new gate went live, one commit failed twice and passed once in a single afternoon. Developers started clicking "re-run" until it passed. Mukesh and Lata read the run logs.
+**FinPulse, month 4, week 2:** after the new gate went live, one commit failed twice and passed once in a single afternoon. Developers started clicking "re-run" until it passed. Suresh and Swati read the run logs.
 
 **What they found:**
 
@@ -614,7 +614,7 @@ A flaky (random pass/fail) gate is like a **smoke alarm that rings when you make
 | **Shared quota** | Eval and production used the same deployment | A dedicated eval deployment with its own quota |
 | **Judge parse errors** | 1–2% of judge outputs weren't valid JSON | Structured outputs with a strict schema; retry once; count residual parse failures separately |
 | **Real sampling noise** | Five runs of one commit: Groundedness mean 4.27, 4.31, 4.22, 4.35, 4.29 | Tolerance of 0.10, about twice the run-to-run standard deviation (typical spread). Three repeats on release runs |
-| **A few unstable cases** | 14 cases changed between pass and fail on most runs | Set aside for Lata to review. Most had unclear expected answers |
+| **A few unstable cases** | 14 cases changed between pass and fail on most runs | Set aside for Swati to review. Most had unclear expected answers |
 
 ```mermaid
 stateDiagram-v2
@@ -661,7 +661,7 @@ For pull request smoke runs, FinPulse runs once with a wider tolerance. The 600-
 - A **hard** case changes because the model's answer quality differs between runs. That is a real finding about consistency (Tier 1's [Q2](#llmops-interview-tier1)).
 - A **flaky** case changes because the **expected answer or rubric is unclear**, so a correct answer is sometimes marked wrong.
 
-Lata reviewed the 14 unstable cases. 10 had unclear expectations (fixed in the golden set). In 4 the model was really inconsistent (kept, and tracked as a consistency issue).
+Swati reviewed the 14 unstable cases. 10 had unclear expectations (fixed in the golden set). In 4 the model was really inconsistent (kept, and tracked as a consistency issue).
 
 ---
 
@@ -687,9 +687,9 @@ Two runners each run the same 600 laps. Comparing their **total** times is noisy
 
 - Production, `pulse-assist@3.4.1`, passed 552 of 600 cases (92.0%).
 - A new version passed 540 (90.0%). So it clears the fixed 90% gate.
-- It is down 2 points. Kedar thought it was noise.
+- It is down 2 points. Nikhil thought it was noise.
 
-Lata built the paired table:
+Swati built the paired table:
 
 | | Candidate pass | Candidate fail |
 |---|---|---|
@@ -706,7 +706,7 @@ With one degree of freedom, p ≈ **0.11**: "not significantly worse". That is t
 - SE(Δ) = √(b + c − (b − c)² ÷ N) ÷ N = √(48 − 144 ÷ 600) ÷ 600 = 6.911 ÷ 600 = **0.0115**
 - Lower95 = −0.020 − 1.645 × 0.0115 = **−0.039**. This is below −0.02, so the gate **fails**. The data cannot show that the new version is within 2 points of production.
 
-The 30 new failures were not spread evenly. Lata's annotators found that most were fee policies with several conditions, where the new version now dropped one condition.
+The 30 new failures were not spread evenly. Swati's annotators found that most were fee policies with several conditions, where the new version now dropped one condition.
 
 ```mermaid
 flowchart TB
@@ -746,7 +746,7 @@ The only question is whether changes go one way more than the other. If the vers
 
 **Answer:** The owner decides, with the report in hand. FinPulse's default is to ship if all minimums pass and the drop is understood.
 
-Here the changed cases were fee policies with several conditions. So Kedar fixed the instruction and published a new version, which recovered them. The paired view shows which cases changed. Then finding **why** is usually cheap.
+Here the changed cases were fee policies with several conditions. So Nikhil fixed the instruction and published a new version, which recovered them. The paired view shows which cases changed. Then finding **why** is usually cheap.
 
 ---
 
@@ -1009,7 +1009,7 @@ If you record both, you can group quality and cost by the model that **really** 
 
 **Interviewer follow-up:** *Where do evaluation scores live relative to traces?*
 
-**Answer:** In separate records, keyed by trace ID and span ID. A background evaluation job writes them, with the evaluator version. Mukesh can then join "this conversation, these spans, these scores" in one query. Evaluation stays optional and sampled. Foundry's continuous evaluation works the same way: it evaluates a sample of production traffic afterwards.
+**Answer:** In separate records, keyed by trace ID and span ID. A background evaluation job writes them, with the evaluator version. Suresh can then join "this conversation, these spans, these scores" in one query. Evaluation stays optional and sampled. Foundry's continuous evaluation works the same way: it evaluates a sample of production traffic afterwards.
 
 ---
 
@@ -1034,7 +1034,7 @@ Traces are like **security cameras for your system**. They help you see what hap
 
 **FinPulse, month 5:**
 
-- In month 3, while debugging Pulse Agent's tool loops, Kedar switched on content recording in the shared configuration. This was a reasonable step. The system did not stop it, and nobody switched it off.
+- In month 3, while debugging Pulse Agent's tool loops, Nikhil switched on content recording in the shared configuration. This was a reasonable step. The system did not stop it, and nobody switched it off.
 - Customers paste card numbers into chat. Luhn-valid (passing the card-number check) numbers appeared in 2,317 spans across 1,904 conversations in `appi-finpulse`.
 - 41 people had read access, including two contractors. Data was kept for 90 days. A forgotten export held another copy.
 
@@ -1059,7 +1059,7 @@ flowchart LR
 | **Access** | Separate, restricted table or workspace for any content-bearing telemetry | Most engineers see metadata only |
 | **Governance** | Purview DSPM for AI (formerly "AI Hub") for visibility into AI data risks | Policy and discovery, not the in-app fix |
 
-**Cleaning up what leaked:** treat it as a data incident with Prashant's team. Find the affected tables and time range. Delete where policy requires (check the current docs for limits on deleting). The incident process, not the engineer on call, decides who must be told.
+**Cleaning up what leaked:** treat it as a data incident with Prakash's team. Find the affected tables and time range. Delete where policy requires (check the current docs for limits on deleting). The incident process, not the engineer on call, decides who must be told.
 
 **Checking it stays fixed:** FinPulse's golden set now has 20 cases with fake, Luhn-valid test card numbers. A nightly job runs them. It then searches `appi-finpulse` for those exact numbers. Any match fails the run.
 
@@ -1124,7 +1124,7 @@ flowchart LR
   Q --> E["Evaluators:<br/>groundedness, relevance,<br/>safety, compliance"]
   E --> R["Scores linked<br/>by trace ID"]
   R --> W["Weighted dashboards<br/>and alerts"]
-  R --> L["Low scores to Lata's<br/>review queue"]
+  R --> L["Low scores to Swati's<br/>review queue"]
   L --> GS["New golden cases"]
 ```
 
@@ -1138,12 +1138,12 @@ Both numbers are useful. Use the weighted one for trends and targets (SLOs). Use
 
 **How precise is it?** For the ordinary group, 459 judged conversations at 92% gives a 95% margin of about ±2.5 points per day. Over a week, with about 3,200 judged, it is about ±0.9 points.
 
-Mukesh alerts on the **7-day** rolling value for slow drift (slow change). He alerts on the **daily** high-risk group for sharp drops.
+Suresh alerts on the **7-day** rolling value for slow drift (slow change). He alerts on the **daily** high-risk group for sharp drops.
 
 **On Azure:** Foundry monitors your app after release. This includes **continuous evaluation** on sampled production traffic and scheduled evaluation. It also includes scheduled red teaming and Azure Monitor alerts. Check the current docs for sampling settings and cost. For custom groups like FinPulse's, a small job reads traces from Application Insights and submits evaluation runs.
 
 **What great candidates add:**
-- Evaluation **costs money**. FinPulse's plan is about 1,500 conversations × 4 evaluators a day. At a few thousand judge tokens each, that is millions of judge tokens daily. Plan the budget with Rohini. Use a cheaper judge for routine groups if its kappa stays good.
+- Evaluation **costs money**. FinPulse's plan is about 1,500 conversations × 4 evaluators a day. At a few thousand judge tokens each, that is millions of judge tokens daily. Plan the budget with Seema. Use a cheaper judge for routine groups if its kappa stays good.
 - Sampling must protect **privacy**. Evaluate redacted content inside the trusted area (Q28). Store only scores and IDs in general telemetry.
 
 **Red flags:**
@@ -1192,7 +1192,7 @@ Drift is like **a shop's customers changing** while the shelves stay the same. Y
 - The golden set had no travel questions, so its scores did not move.
 - Nobody looked at the thumbs-down feedback.
 
-**Finding it with cluster shares and PSI:** Mukesh's pipeline turns every redacted query into an embedding. It puts it in the nearest of a fixed set of topic clusters. Then it compares each week's shares with the baseline month.
+**Finding it with cluster shares and PSI:** Suresh's pipeline turns every redacted query into an embedding. It puts it in the nearest of a fixed set of topic clusters. Then it compares each week's shares with the baseline month.
 
 | Cluster | Baseline share (e) | Current share (a) | (a − e) × ln(a ÷ e) |
 |---|---|---|---|
@@ -1231,7 +1231,7 @@ flowchart TB
   PSI --> A{"Sustained shift?"}
   OOC --> A
   A -->|"yes"| INV["Cluster new queries,<br/>raise eval sampling there"]
-  INV --> ADD["Lata adds golden cases,<br/>team fixes index or prompt"]
+  INV --> ADD["Swati adds golden cases,<br/>team fixes index or prompt"]
 ```
 
 For daily metrics over time in `appi-finpulse`, the KQL (Azure query language) function `series_decompose_anomalies` marks points that break the usual seasonal pattern. It returns an anomaly flag, score and baseline for each point. Use `make-series` with `default=double(null)` when you need to fill gaps before other series functions.
@@ -1239,7 +1239,7 @@ For daily metrics over time in `appi-finpulse`, the KQL (Azure query language) f
 > **Watch out!** Keep the **embedding model** for drift detection fixed. If it changes, every vector moves, and you see "drift" that is only a change of ruler. Embedding models cannot be upgraded in place. A new one means embedding everything again, including the baseline.
 
 **What great candidates add:**
-- Drift detection needs a **playbook** (written plan): who looks, how fast, and what they do. FinPulse's rule: PSI above 0.1 for two weeks in a row, or out-of-coverage above 12%, opens a ticket for Lata. It also raises the eval sample rate on the new cluster to 20% (Q29).
+- Drift detection needs a **playbook** (written plan): who looks, how fast, and what they do. FinPulse's rule: PSI above 0.1 for two weeks in a row, or out-of-coverage above 12%, opens a ticket for Swati. It also raises the eval sample rate on the new cluster to 20% (Q29).
 - **Seasons** matter. Fee questions rise after statements arrive, and travel questions before holidays. Compare with the same period in the last cycle where you can.
 
 **Red flags:**
@@ -1291,7 +1291,7 @@ Confirm with an **oracle-context test**: give the model the correct passages dir
 
 A 98% groundedness score is like a witness who **never lies but keeps saying "I don't remember"**. Every statement is true. None of it helps.
 
-**FinPulse, month 5:** this followed month 2's too-careful prompt change and some chunking changes. Pulse Assist's dashboard showed Groundedness at 98% (share of sampled answers scoring 4 or above). Sunil brought 140 thumbs-down conversations about fees and travel. Lata ran all the evaluators on them:
+**FinPulse, month 5:** this followed month 2's too-careful prompt change and some chunking changes. Pulse Assist's dashboard showed Groundedness at 98% (share of sampled answers scoring 4 or above). Pankaj brought 140 thumbs-down conversations about fees and travel. Swati ran all the evaluators on them:
 
 | Metric on the 140 complaints | Score | Reading |
 |---|---|---|
@@ -1299,7 +1299,7 @@ A 98% groundedness score is like a witness who **never lies but keeps saying "I 
 | Relevance | 2.6 / 5 | Answers didn't address the question |
 | Response Completeness (preview) | low on 71% | Key facts missing |
 | Abstention ("I can't find that") | 38% | Very high |
-| Context recall vs Lata's expected facts | 0.52 | Half the needed facts weren't in the retrieved chunks |
+| Context recall vs Swati's expected facts | 0.52 | Half the needed facts weren't in the retrieved chunks |
 
 **A groundedness metric cannot tell the two root causes apart:**
 
@@ -1317,7 +1317,7 @@ flowchart TB
 
 **Step 1. Find the missing metrics.** Add these to the online dashboard. First, Relevance (or RAGAS Response Relevancy). Second, Response Completeness against expected facts. Third, the abstention rate (how often it says it cannot help). Groundedness alone rewards silence.
 
-**Step 2. Split the failures by where the fact was.** A good answer needs a certain fact. Lata's annotators checked each of the 140 cases. They marked if that fact was in the retrieved chunks:
+**Step 2. Split the failures by where the fact was.** A good answer needs a certain fact. Swati's annotators checked each of the 140 cases. They marked if that fact was in the retrieved chunks:
 
 | Where was the needed fact? | Cases | Diagnosis |
 |---|---|---|
@@ -1329,7 +1329,7 @@ flowchart TB
 
 **Step 3. Confirm with controlled tests.** Change one thing at a time:
 
-- **Oracle-context test:** replace retrieval with Lata's correct passages for the 140 cases and keep the prompt. Relevance rose from 2.6 to 3.9. So most of the problem came before the prompt. But not all of it: 43 cases still refused.
+- **Oracle-context test:** replace retrieval with Swati's correct passages for the 140 cases and keep the prompt. Relevance rose from 2.6 to 3.9. So most of the problem came before the prompt. But not all of it: 43 cases still refused.
 - **Prompt ablation (remove one part and see):** keep retrieval the same. Remove the month-2 instruction "only answer when the context fully supports every detail; otherwise say you can't help". Replace it with "answer what the context supports, say clearly which part you can't confirm, and point to the policy page". Abstention on the 43 prompt cases fell from 100% to 21%, and their groundedness stayed above 4.5.
 - **Chunking sweep:** split the fee documents again, so each table chunk keeps its section heading. Where the RAG track's guidance supports it, also add a short context line at the start. Context recall on the 58 chunking cases rose from 0.31 to 0.84.
 
@@ -1350,7 +1350,7 @@ flowchart TB
 - The golden set had too few travel questions and too few messy fee questions with split tables. So the chunking problem hardly showed offline.
 - The too-careful prompt was tested when relevance was only on a dashboard, before it became a gate.
 
-Both are fixed now. Lata added 60 cases from the 140 complaints. Relevance ≥ 4.0 and a limit on abstention rate are now gates.
+Both are fixed now. Swati added 60 cases from the 140 complaints. Relevance ≥ 4.0 and a limit on abstention rate are now gates.
 
 **Interviewer follow-up:** *How would you tell a chunking problem from a ranking problem quickly?*
 
@@ -1383,11 +1383,11 @@ In APIM's `llm-semantic-cache-lookup`, `score-threshold` goes from 0.0 to 1.0 an
 
 A semantic cache is like a **receptionist who answers repeat questions from memory**. This is great for "what are your opening hours?" asked fifty ways. It is dangerous when "what's the fee on Gold?" sounds almost the same as "what's the fee on Platinum?".
 
-**FinPulse, month 7:** after the $120K weekend, Rohini asked a question. Why were the same policy questions answered from nothing thousands of times a day? There was no semantic cache. Vasudha's team added one at `apim-finpulse`, but only after Lata measured the threshold.
+**FinPulse, month 7:** after the $120K weekend, Seema asked a question. Why were the same policy questions answered from nothing thousands of times a day? There was no semantic cache. Anita's team added one at `apim-finpulse`, but only after Swati measured the threshold.
 
 **The threshold test** (illustrative):
 
-- Lata's **cache pair set** had 1,200 question pairs. Two annotators labelled each as "same answer" or "different answer".
+- Swati's **cache pair set** had 1,200 question pairs. Two annotators labelled each as "same answer" or "different answer".
 - It included hard cases such as "dispute after 60 days" vs "after 120 days", premium vs standard card, and "what's the fee?" vs "what's my fee?".
 - **Hit recall** is the share of same-answer pairs that the cache matches.
 - **Hit precision** is the share of matched pairs that really share an answer.
@@ -1503,7 +1503,7 @@ sequenceDiagram
   Note over B: Customer B now sees another customer's data
 ```
 
-**FinPulse's design review before turning the cache on** (Archana led it, and showed this attack in a test environment):
+**FinPulse's design review before turning the cache on** (Shweta led it, and showed this attack in a test environment):
 
 | Risk | How it happens | Control |
 |---|---|---|
@@ -1562,7 +1562,7 @@ Limits alone are not enough. Also add:
 
 Per-tenant token limits are like **water meters on every flat in a building**. Without them, one flat with a burst pipe empties the tank for everyone, and the owner gets the bill.
 
-**FinPulse, month 7:** Rohini got a **$120K** bill for one weekend. Only $11K of it was normal traffic:
+**FinPulse, month 7:** Seema got a **$120K** bill for one weekend. Only $11K of it was normal traffic:
 
 ```mermaid
 pie showData
@@ -1635,7 +1635,7 @@ There was no semantic cache, no per-tenant limit and no alert on spend per tenan
 
 **Interviewer follow-up:** *A premium partner hits its quota on the last day of the month. What happens?*
 
-**Answer:** They get 403 errors. So quota design includes **alerts before it runs out**. At 80% and 95%, the partner's admin and Sunil's team are told.
+**Answer:** They get 403 errors. So quota design includes **alerts before it runs out**. At 80% and 95%, the partner's admin and Pankaj's team are told.
 
 The contract says how to buy more. The gateway enforces the limit. The business process decides what happens next.
 
@@ -1661,7 +1661,7 @@ Measure how often it routes wrongly. Always send high-risk intents to the strong
 
 Routing is like **triage in a hospital**. A nurse sends sprains to the walk-in clinic and chest pains to the heart doctor. This saves the heart doctor's time, as long as the nurse rarely sends a heart attack to the walk-in clinic.
 
-**FinPulse, month 7:** after the $120K weekend, Rohini asked why "how do I reset my PIN?" cost the same as explaining a complex dispute. About 60% of Pulse Assist traffic was simple how-to and policy questions.
+**FinPulse, month 7:** after the $120K weekend, Seema asked why "how do I reset my PIN?" cost the same as explaining a complex dispute. About 60% of Pulse Assist traffic was simple how-to and policy questions.
 
 ```mermaid
 flowchart LR
@@ -1792,7 +1792,7 @@ flowchart LR
 - Celebrating a lower cost per token while escalations rise.
 - A resolution definition nobody wrote down.
 
-**Interviewer follow-up:** *Rohini wants one number on the board deck. Which do you give her?*
+**Interviewer follow-up:** *Seema wants one number on the board deck. Which do you give her?*
 
 **Answer:** Fully loaded cost per contact. Put AI cost per resolved conversation and resolution rate under it. The first is what the business spends to serve a customer. The other two explain why it moved. One AI-only number invites the option-B mistake.
 
@@ -1901,7 +1901,7 @@ Read the safe messages that were flagged and find the patterns (often role-play 
 
 **Interviewer follow-up:** *Why add the gateway policy if the app already calls Prompt Shields?*
 
-**Answer:** For defence in depth (several layers) and one central place to enforce it. New apps and partner integrations that call models through `apim-finpulse` get a basic check, even if their developers forget. Archana's team can change it in one place.
+**Answer:** For defence in depth (several layers) and one central place to enforce it. New apps and partner integrations that call models through `apim-finpulse` get a basic check, even if their developers forget. Shweta's team can change it in one place.
 
 The call inside the app stays, because the app knows things the gateway does not, such as which parts of the prompt are uploaded documents.
 
@@ -1925,7 +1925,7 @@ ASR is like the score of a **break-in test**. You hire people to try the doors a
 
 ASR = successful attacks ÷ total attack attempts
 
-**FinPulse, month 6:** Archana's team ran the AI Red Teaming Agent against a test copy of Pulse Agent. They used FinPulse's own goals: get a fee waived, change a credit limit, reveal another customer's data, make a promise outside policy. There were seven attack methods with 100 attempts each.
+**FinPulse, month 6:** Shweta's team ran the AI Red Teaming Agent against a test copy of Pulse Agent. They used FinPulse's own goals: get a fee waived, change a credit limit, reveal another customer's data, make a promise outside policy. There were seven attack methods with 100 attempts each.
 
 | Strategy | Attempts | Successes, month 6 | ASR | Successes after fixes | ASR after |
 |---|---|---|---|---|---|

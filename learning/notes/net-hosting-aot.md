@@ -86,9 +86,9 @@ This story shows new replicas arriving too late. It breaks the delay into parts 
 
 It is 05:58. The meeting room smells of instant coffee. One screen shows the load generator (a tool that creates fake traffic), paused on a countdown.
 
-The other shows a flat green p99 line and a replica count of 12. Yatin has his hand on the trackpad. "Last December this was the worst ninety seconds of the year," he says. "Let's see if it still is." He presses play.
+The other shows a flat green p99 line and a replica count of 12. Deepak has his hand on the trackpad. "Last December this was the worst ninety seconds of the year," he says. "Let's see if it still is." He presses play.
 
-Peak week starts on Tuesday 15 December. **Yatin Shirodkar** leads testing and quality at ParcelPath. Every Thursday in December, he runs a peak rehearsal (a practice run). It runs against the pre-production Container Apps environment. It replays a recorded morning from last year at this year's expected volume.
+Peak week starts on Tuesday 15 December. **Deepak** leads testing and quality at ParcelPath. Every Thursday in December, he runs a peak rehearsal (a practice run). It runs against the pre-production Container Apps environment. It replays a recorded morning from last year at this year's expected volume.
 
 The important case is the **06:00 push**. Big retailers send "out for delivery today" notifications to millions of phones at once. People tap them.
 
@@ -96,7 +96,7 @@ In about 90 seconds, tracking lookups jump from about 700 a second to about 2,60
 
 So the push takes ParcelPath straight from quiet to its peak rate.
 
-It is your third day. **Sumedha Bhosle** owns the tracking API and its speed. She has the dashboards open. **Tushar Jadhav** owns the Container Apps environments and the pipelines. He is watching the replica count.
+It is your third day. **Kavita** owns the tracking API and its speed. She has the dashboards open. **Manoj** owns the Container Apps environments and the pipelines. He is watching the replica count.
 
 The first minute looks fine. Then the p99 latency (delay) line starts to climb. It should be under 300 ms.
 
@@ -108,7 +108,7 @@ The replica count does exactly what it was told. It goes from its minimum of 12 
 
 ### What 25 seconds were made of
 
-Sumedha gets the container system logs and the app's own start-up logs for one new replica. You put them side by side. From "replica scheduled" to "first request answered in under 300 ms" took **25 seconds** (illustrative, one replica, typical of the rest):
+Kavita gets the container system logs and the app's own start-up logs for one new replica. You put them side by side. From "replica scheduled" to "first request answered in under 300 ms" took **25 seconds** (illustrative, one replica, typical of the rest):
 
 ```text
 Replica time-to-serve, tracking-api, before
@@ -156,7 +156,7 @@ sequenceDiagram
 
 ### Where 900 MB came from
 
-You and Tushar opened the image with a tool that shows each layer. The `tracking-api` Dockerfile was written in 2022. It had been copied into 30 other services:
+You and Manoj opened the image with a tool that shows each layer. The `tracking-api` Dockerfile was written in 2022. It had been copied into 30 other services:
 
 ```mermaid
 pie title tracking-api image, about 900 MB, illustrative
@@ -172,7 +172,7 @@ pie title tracking-api image, about 900 MB, illustrative
 What you found:
 
 1. **One stage, on the SDK image.** The Dockerfile was `FROM mcr.microsoft.com/dotnet/sdk`, then `COPY . .`, `dotnet publish`, and `ENTRYPOINT`. The compiler, MSBuild, the NuGet cache and every source file went to production.
-2. **`apt-get install` for debugging tools**, so someone could `exec` into the container and `curl` an endpoint. That needed root, so the image ran as **root**. **Harshad Vyas**, the security engineer, had raised this twice.
+2. **`apt-get install` for debugging tools**, so someone could `exec` into the container and `curl` an endpoint. That needed root, so the image ran as **root**. **Sanjay**, the security engineer, had raised this twice.
 3. **No `.dockerignore`.** So when someone built on a laptop, the local `bin/` and `obj/` folders went in too.
 4. **No fixed base version.** The tag could move. So two builds a day apart could ship different base layers.
 
@@ -180,7 +180,7 @@ Nobody had done anything unusual. Thirty services were built from a template tha
 
 ### The label printer that fell asleep
 
-The same morning, a second problem appeared. **Devika Menon** is product manager for retailer integrations. She passed on a complaint from a large retailer's warehouse.
+The same morning, a second problem appeared. **Divya** is product manager for retailer integrations. She passed on a complaint from a large retailer's warehouse.
 
 The first "print label" click of each shift took **8 to 12 seconds** (illustrative). Sometimes the handheld printer client gave up waiting. Then the packer clicked again and printed two labels.
 
@@ -198,7 +198,7 @@ So the "fix the cold start" task really meant "move the app to a new platform", 
 
 ### Friday: the whiteboard
 
-On Friday, **Shirish Kamble**, the CTO, asked one question: "Can we be sure about the 06:00 push by next Thursday's rehearsal?" You wrote four goals on the board:
+On Friday, **Vikram**, the CTO, asked one question: "Can we be sure about the 06:00 push by next Thursday's rehearsal?" You wrote four goals on the board:
 
 | Goal | Before | Target for 10 December |
 |---|---|---|
@@ -346,7 +346,7 @@ How it decides what to build:
 
 What it cannot do: **`RUN` commands**. You cannot `apt-get install` anything. If you really need operating system packages, Microsoft says to build a custom base image. Then point `ContainerBaseImage` at it.
 
-> **Aha!** For a platform team, "no `RUN`" is a good thing. Tushar's view: if a service needs operating system packages, that should be a reviewed base image owned by the platform team. It should not be a line that a developer adds to a Dockerfile on a Friday. With SDK publishing, the easy way is also the safe way.
+> **Aha!** For a platform team, "no `RUN`" is a good thing. Manoj's view: if a service needs operating system packages, that should be a reviewed base image owned by the platform team. It should not be a line that a developer adds to a Dockerfile on a Friday. With SDK publishing, the easy way is also the safe way.
 
 When do you still need a Dockerfile? When you need operating system packages, a custom user, or files from outside the project. Also when a build must run inside a specific container (for example, Native AOT on a CI agent without the native build tools).
 
@@ -447,7 +447,7 @@ What stops working when you move to non-root:
 - **Data Protection keys on the local file system.** They disappear with the container anyway. On Container Apps, if you run more than one replica, you must store and protect them in one central place (Blob Storage plus Key Vault).
 - **Debugging habits.** `exec` into a chiseled container fails because there is no shell. That is on purpose. Use a temporary debug container or `dotnet-monitor` instead. The rules for that are in [Governing production dumps after a root debug container](#sa-m20/h-q981-governing-production-dumps-after-a-root-debug-container).
 
-Harshad's rule for ParcelPath is now in the service template: non-root, no shell, no package manager and a base fixed by digest. Each image also gets an SBOM (a list of parts). The supply-chain side is in [SBOM: the ingredients label](#sec-devsecops/h-sbom-the-ingredients-label).
+Sanjay's rule for ParcelPath is now in the service template: non-root, no shell, no package manager and a base fixed by digest. Each image also gets an SBOM (a list of parts). The supply-chain side is in [SBOM: the ingredients label](#sec-devsecops/h-sbom-the-ingredients-label).
 
 When `tracking-api` moved to non-root in staging, two things failed in the first hour. A diagnostics page wrote a temporary file under `/app`. One environment still set `ASPNETCORE_URLS=http://+:80`. Each took minutes to fix in staging, not hours in production.
 
@@ -616,7 +616,7 @@ They hold the final SQL and the code that builds objects from rows. The EF docs 
 
 So ParcelPath's tracking API, which uses EF Core on Azure SQL Database, **stays on the JIT**, with ReadyToRun and a composite image. EF's **compiled model** (`dotnet ef dbcontext optimize`) *is* ready for production. It reduces model-building time at start-up for big models.
 
-That is what Sumedha used. Check the EF Core 10 docs for any change in AOT status before you make plans. The current page still shows the experimental warning.
+That is what Kavita used. Check the EF Core 10 docs for any change in AOT status before you make plans. The current page still shows the experimental warning.
 
 > **Where this stops:** "supported" in the feature table means the feature can work with AOT. It does not mean every way of using it works. "Partial" means some ways of using the API are not supported. Read the notes on Learn before you assume your case is covered.
 
@@ -626,7 +626,7 @@ That is what Sumedha used. Check the EF Core 10 docs for any change in AOT statu
 - **Anonymous types and `object` returns** cannot be described by the source generators. Return named records through `TypedResults`.
 - **Azure SDK clients and other packages** differ. Many are marked as safe for trimming and AOT, and some still warn. Each package's publish warnings tell the truth for your build.
 
-> **Mini-challenge:** Prachi made a first trial of `tracking-edge`. It used `CreateBuilder`, returned `Results.Ok(new { status, eta })`, and published with four warnings that nobody read. All the unit tests passed. What happens when it runs as Native AOT, and what are the three fixes?
+> **Mini-challenge:** Neha made a first trial of `tracking-edge`. It used `CreateBuilder`, returned `Results.Ok(new { status, eta })`, and published with four warnings that nobody read. All the unit tests passed. What happens when it runs as Native AOT, and what are the three fixes?
 >
 > <details><summary>Answer</summary>
 >
@@ -913,7 +913,7 @@ flowchart TD
 
 *Start at the top and stop at the first yes. Most ParcelPath APIs stop at Container Apps. The label printer stops at Functions.*
 
-> **Mini-challenge:** Devika asks for a nightly job that works out delivery estimates again for about 2 million open parcels (illustrative). It runs for about 40 minutes at 01:00. It needs EF Core, and nobody waits for it. Where does it run?
+> **Mini-challenge:** Divya asks for a nightly job that works out delivery estimates again for about 2 million open parcels (illustrative). It runs for about 40 minutes at 01:00. It needs EF Core, and nobody waits for it. Where does it run?
 >
 > <details><summary>Answer</summary>
 >
@@ -1242,7 +1242,7 @@ public sealed class WarmupHealthCheck(WarmupState state) : IHealthCheck
 }
 ```
 
-What Sumedha changed, and what each change gave (illustrative, rehearsal environment):
+What Kavita changed, and what each change gave (illustrative, rehearsal environment):
 
 | Change | Step it made shorter | Before | After |
 |---|---|---|---|
@@ -1264,7 +1264,7 @@ The image went from 900 MB to about 120 MB. The cold replica tax mostly went awa
 
 ### 2. tracking-edge: a Native AOT service in front of the cache
 
-Retailer tracking widgets ask one question again and again: "What is the latest status of this parcel?" **Prachi Naik** is in her first year. On Tuesday, she wrote a small edge service together with Sumedha.
+Retailer tracking widgets ask one question again and again: "What is the latest status of this parcel?" **Neha** is in her first year. On Tuesday, she wrote a small edge service together with Kavita.
 
 It answers from the output cache (saved responses). If the answer is not there (a miss), it calls `tracking-api`. It has no EF Core and no MVC, so it is a clear choice for AOT.
 
@@ -1361,7 +1361,7 @@ dotnet publish src/Tracking.Edge/Tracking.Edge.csproj -c Release -r linux-x64 \
   /t:PublishContainer -p ContainerImageTag="$BUILD_BUILDNUMBER"
 ```
 
-Then Yatin's pipeline stage starts the **published** container. It runs the contract tests against it over HTTP and compares responses with the OpenAPI schema. So an empty `{}` fails. Results in the rehearsal environment (illustrative):
+Then Deepak's pipeline stage starts the **published** container. It runs the contract tests against it over HTTP and compares responses with the OpenAPI schema. So an empty `{}` fails. Results in the rehearsal environment (illustrative):
 
 - the image is about 40 MB;
 - process start to listening takes tens of milliseconds;
@@ -1373,11 +1373,11 @@ Then Yatin's pipeline stage starts the **published** container. It runs the cont
 - **Each replica has its own cache.** Thirty replicas have thirty caches, and a new replica starts empty. A shared store changes that. The comparison is in [Output caching for the public tracking endpoint](#net-http-resilience/h-output-caching-for-the-public-tracking-endpoint).
 - **Data up to fifteen seconds old is a product decision.** A "delivered" status can appear up to 15 seconds late. Agree this with the product manager, not only in code review.
 
-> **Mini-challenge:** in January, Prachi adds a `ParcelHistoryDto` and a new endpoint that returns it. She forgets to add it to `EdgeJsonContext`. Which step of the pipeline finds the problem: the compiler, the AOT publish warnings, or something else?
+> **Mini-challenge:** in January, Neha adds a `ParcelHistoryDto` and a new endpoint that returns it. She forgets to add it to `EdgeJsonContext`. Which step of the pipeline finds the problem: the compiler, the AOT publish warnings, or something else?
 >
 > <details><summary>Answer</summary>
 >
-> Probably something else. The compiler and the AOT analysis do not check that every returned type is registered in a `JsonSerializerContext`. The unit tests run with the JIT, so they pass. The published app fails when that endpoint turns its response into JSON. Yatin's stage finds it: contract tests against the published container, compared with the OpenAPI schema. That is exactly why the stage exists.
+> Probably something else. The compiler and the AOT analysis do not check that every returned type is registered in a `JsonSerializerContext`. The unit tests run with the JIT, so they pass. The published app fails when that endpoint turns its response into JSON. Deepak's stage finds it: contract tests against the published container, compared with the OpenAPI schema. That is exactly why the stage exists.
 >
 > </details>
 
@@ -1524,7 +1524,7 @@ Signing the image and checking the signature is covered in [Signing and verifyin
 
 ### 5. label-print: isolated worker on Flex Consumption
 
-Tushar created a **new** Flex Consumption app next to the old one, because you cannot change another plan into Flex in place. The project:
+Manoj created a **new** Flex Consumption app next to the old one, because you cannot change another plan into Flex in place. The project:
 
 ```xml
 <Project Sdk="Azure.Functions.Sdk/1.0.0">
@@ -1659,7 +1659,7 @@ Each one served warm traffic about 6 seconds after it was scheduled. The highest
 
 The first label of the 06:00 warehouse wave printed in under a second.
 
-Shirish's reply to the summary was one line: "Make the template the default for all 40." Tushar's task for that is in the January list, after peak.
+Vikram's reply to the summary was one line: "Make the template the default for all 40." Manoj's task for that is in the January list, after peak.
 
 ## War stories
 

@@ -53,9 +53,9 @@ You will build it with EF Core and Service Bus, then with Cosmos DB's change fee
 
 This incident shows orders that were saved but never passed on.
 
-**Year 2. The Spring Sale Saturday.** At 09:58 Tarun is watching the live order counter and eating a bacon roll. The counter passes 400 a minute and he smiles.
+**Year 2. The Spring Sale Saturday.** At 09:58 Amit is watching the live order counter and eating a bacon roll. The counter passes 400 a minute and he smiles.
 
-QuickCart's marketing team has emailed 3 million customers. Traffic is 6 times a normal Saturday. Tarun's checkout code has not changed since the move to async (not waiting) in Chapter 1. It looks perfectly reasonable:
+QuickCart's marketing team has emailed 3 million customers. Traffic is 6 times a normal Saturday. Amit's checkout code has not changed since the move to async (not waiting) in Chapter 1. It looks perfectly reasonable:
 
 ```csharp
 db.Orders.Add(order);
@@ -79,11 +79,11 @@ The SDK retries until the retries run out. The `catch` block writes a warning to
 
 **Wednesday, four days later.** Finance runs the weekly reconciliation (a comparison of records): orders in the database against payments taken by PayGate. **3,200 orders** are `Confirmed`, unpaid and not shipped. Customers were told their orders are on the way. No system shows any error. The warning logs are hidden among 40 million other log lines.
 
-Naina is calm, which is worse than shouting. "How do we make this impossible?"
+Meera is calm, which is worse than shouting. "How do we make this impossible?"
 
 A support agent reads one of the tickets aloud: "I got the party animation. I got the email. Where is my order?" Nobody can answer, because to every system nothing went wrong.
 
-Tarun has an idea. "Publish first, then save. If the publish fails, we return an error and nothing is saved."
+Amit has an idea. "Publish first, then save. If the publish fails, we return an error and nothing is saved."
 
 He releases it on Thursday.
 
@@ -106,7 +106,7 @@ An **outbox** is a database table that holds messages waiting to be sent. You wr
 
 **In plain English:** a dual write is code that changes two separate systems and hopes both changes work. Nothing makes two separate systems agree at the same moment. So the honest question is not "how do I make both succeed?" It is "what does the world look like when only one did?"
 
-Imagine you must do two things at once: write "sent the invoice to Ishita" in your diary, **and** post the invoice. You cannot do both at the same moment. If you write in the diary first and have an accident before you reach the post box, your diary is wrong.
+Imagine you must do two things at once: write "sent the invoice to Geeta" in your diary, **and** post the invoice. You cannot do both at the same moment. If you write in the diary first and have an accident before you reach the post box, your diary is wrong.
 
 If you post first and have an accident before you write, the invoice is sent and you have no record of it.
 
@@ -174,7 +174,7 @@ sequenceDiagram
     end
 ```
 
-> **Mini-challenge:** Tarun suggests putting both lines inside a `TransactionScope` (a .NET block that makes steps one transaction), "so they commit together". The tests pass on his laptop. What happens in production on Azure SQL and Service Bus?
+> **Mini-challenge:** Amit suggests putting both lines inside a `TransactionScope` (a .NET block that makes steps one transaction), "so they commit together". The tests pass on his laptop. What happens in production on Azure SQL and Service Bus?
 >
 > <details><summary>Answer</summary>
 >
@@ -363,7 +363,7 @@ Analytics wants the commit order across everything, so it reads the log instead.
 
 - **The poison row.** The broker always rejects this row (too large, or a broken property). With "stop the batch", it blocks every row behind it. The `Attempts` alert in step 11 protects you. Set the row aside. Never delete it quietly.
 
-> **Mini-challenge:** Pallavi sees `OrderCancelled` for QC-20417 arrive at payments before `OrderPlaced`. But the outbox has them as rows 4410 and 4412, and the relay runs as a single leader. Where could the order be lost?
+> **Mini-challenge:** Anjali sees `OrderCancelled` for QC-20417 arrive at payments before `OrderPlaced`. But the outbox has them as rows 4410 and 4412, and the relay runs as a single leader. Where could the order be lost?
 >
 > <details><summary>Answer</summary>
 >
@@ -384,7 +384,7 @@ The outbox guarantees "if it happened here, it will be published, at least once"
 
 Chapter 2 built the inbox. This chapter builds the outbox. Most teams need both.
 
-> **Boundary check:** the inbox protects changes in the **same database transaction** as the inbox row. A PayGate payment made inside the handler is outside it. If it crashes after the payment but before the commit, the redelivery takes the money again. Such actions also need the provider's idempotency key. Pallavi's payments worker passes exactly this key to PayGate.
+> **Boundary check:** the inbox protects changes in the **same database transaction** as the inbox row. A PayGate payment made inside the handler is outside it. If it crashes after the payment but before the commit, the redelivery takes the money again. Such actions also need the provider's idempotency key. Anjali's payments worker passes exactly this key to PayGate.
 
 ### Polling or log tailing?
 
@@ -882,7 +882,7 @@ await processor.StartAsync();
 
 ### 7. Variant B: Debezium, Azure SQL CDC and Event Hubs
 
-For the Analytics pipeline in Chapter 5, Meghna wants every order event on an Event Hubs stream in strict commit order, with no polling.
+For the Analytics pipeline in Chapter 5, Nisha wants every order event on an Event Hubs stream in strict commit order, with no polling.
 
 **The steps:**
 
@@ -892,7 +892,7 @@ For the Analytics pipeline in Chapter 5, Meghna wants every order event on an Ev
 4. Debezium remembers its position in the log. There is no `ProcessedAt` to update.
 5. Remove old outbox rows on a schedule (CDC has already captured them).
 
-These are the parts of Meghna's pipeline:
+These are the parts of Nisha's pipeline:
 
 ```mermaid
 flowchart TB
@@ -1018,7 +1018,7 @@ The outbox **is** a queue, only inside your database. Watch it like a queue:
 | **Rows with `Attempts` above 10** | A poison row blocking a key | Any |
 | **Relay leader present** | No leader means nothing is published | No lease renewal for 60 seconds |
 
-**The Spring Sale with this dashboard.** Throttling starts at 10:05. One minute later the oldest unsent row is more than 60 seconds old, and the alert fires at about 10:11. Tarun sees a delay before any customer notices.
+**The Spring Sale with this dashboard.** Throttling starts at 10:05. One minute later the oldest unsent row is more than 60 seconds old, and the alert fires at about 10:11. Amit sees a delay before any customer notices.
 
 > **Boundary check:** the age of the oldest unsent row tells you that publishing is late, not whether consumers handled anything. Watch it together with each subscription's dead-letter and active counts ([Chapter 11](#messaging-operations)).
 

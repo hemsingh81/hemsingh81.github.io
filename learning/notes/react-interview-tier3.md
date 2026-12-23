@@ -27,7 +27,7 @@ Every answer in Q41–Q58 uses PulseStream with 100 million daily users. **Pulse
 
 ## How principal-level answers differ
 
-Tejas Iyengar leads PulseStream's Web Platform team. He says it like this: *"A senior engineer tells me how `useTransition` works. A principal tells me which of our screens should use it, what it cannot fix, and how we will know in production that it helped."*
+Karan leads PulseStream's Web Platform team. He says it like this: *"A senior engineer tells me how `useTransition` works. A principal tells me which of our screens should use it, what it cannot fix, and how we will know in production that it helped."*
 
 | Lens | Senior answer | Principal answer |
 |---|---|---|
@@ -66,7 +66,7 @@ The **render phase** goes through a **work-in-progress** copy of the tree. It ca
 
 **Full answer:**
 
-Ira Deshpande's first app froze typing for 300 ms every time the comments panel re-rendered ([Chapter 1](#react-how-it-works)). The old reconciler called itself again and again (recursion), so once it started it could not stop. Fiber changed this into a loop over linked objects.
+Meera's first app froze typing for 300 ms every time the comments panel re-rendered ([Chapter 1](#react-how-it-works)). The old reconciler called itself again and again (recursion), so once it started it could not stop. Fiber changed this into a loop over linked objects.
 
 So React can pause, give the main thread back to the browser and continue later.
 
@@ -133,7 +133,7 @@ flowchart TB
   F -->|"tree complete"| H
 ```
 
-**Performance Tracks** in Chrome DevTools (React 19.2) show the scheduler's work grouped by priority, plus a Components track. With them, Tejas proved that the Mega Drop chat input rendered as blocking work, while the product grid rendered as a transition ([Chapter 11](#react-performance)).
+**Performance Tracks** in Chrome DevTools (React 19.2) show the scheduler's work grouped by priority, plus a Components track. With them, Karan proved that the Mega Drop chat input rendered as blocking work, while the product grid rendered as a transition ([Chapter 11](#react-performance)).
 
 **What great candidates add:**
 - They keep the **idea** (units of work, two phases, priorities) apart from the **implementation** (field names, lane bits, slice length).
@@ -145,7 +145,7 @@ flowchart TB
 - "The virtual DOM comparison makes React fast." The comparison is a cost. The gain is doing less work and planning it well.
 - Thinking that commit can be interrupted.
 
-**Follow-up:** *A transition render is halfway done when Kunal types in chat. What happens to the half-built tree?*
+**Follow-up:** *A transition render is halfway done when Raju types in chat. What happens to the half-built tree?*
 
 **Answer:** The key press gets a high-priority input lane, which is above the transition. At the next pause point React **throws away the work-in-progress tree** (it was never visible, so nothing leaks). It renders and commits the key press, then starts the transition again from the new current tree.
 
@@ -202,7 +202,7 @@ export function DropGrid({ products }: DropGridProps) {
 
 ```mermaid
 sequenceDiagram
-  participant K as Kunal
+  participant K as Raju
   participant R as React
   participant D as DOM
   K->>R: types s, urgent lane
@@ -215,7 +215,7 @@ sequenceDiagram
   R->>D: commit grid for sn
 ```
 
-Savita's slow phone just skips the grid in between. A fast laptop shows each one.
+Geeta's slow phone just skips the grid in between. A fast laptop shows each one.
 
 | Surprise | What happens | Fix |
 |---|---|---|
@@ -246,9 +246,9 @@ If an update from a store must not block, pass the selected value through `useDe
 
 **Answer:** No. A debounce always waits a fixed time, even on fast devices. `useDeferredValue` has no fixed delay.
 
-On Tejas's laptop the background render finishes almost at once. On Savita's phone it lags and skips values. It can be interrupted, and it does not touch the network.
+On Karan's laptop the background render finishes almost at once. On Geeta's phone it lags and skips values. It can be interrupted, and it does not touch the network.
 
-For search against Sid's API you still debounce the **fetch**, or cancel it with `AbortController`, and delay the **render**.
+For search against Amit's API you still debounce the **fetch**, or cancel it with `AbortController`, and delay the **render**.
 
 **Follow-up:** *One transition updates both React state and a Zustand store. What does the user see?*
 
@@ -285,7 +285,7 @@ flowchart TB
 
 **Where this hurts in a large codebase:**
 
-1. **No moves between parents.** A creator pins a comment, and it moves from the main list to a "Pinned" section. The parent is different, so React removes it and creates it again, and Kunal's half-typed reply is gone. Render both sections from one keyed list, or keep each comment's UI state outside the component, stored by ID.
+1. **No moves between parents.** A creator pins a comment, and it moves from the main list to a "Pinned" section. The parent is different, so React removes it and creates it again, and Raju's half-typed reply is gone. Render both sections from one keyed list, or keep each comment's UI state outside the component, stored by ID.
 2. **Changing a wrapper creates the child again.** `isLive ? <LiveFrame><Player /></LiveFrame> : <Player />` moves `Player` to a different depth when the Drop goes live, and ClipKit restarts the video. Keep the shape of the tree the same, and pass `isLive` as a prop.
 3. **Components defined inside components** get a new type on every render:
 
@@ -394,13 +394,13 @@ On Vite 8, `@vitejs/plugin-react` v6 removed Babel. So PulseBoard turns on the c
 - "The compiler makes broken rules safe." It depends on the rules being followed.
 - No starting measurement, so nobody can say if it helped.
 
-**Follow-up:** *After enabling it, Mihir's "refresh stats" effect stopped firing when Anushka changes the date range. Why?*
+**Follow-up:** *After enabling it, Rohan's "refresh stats" effect stopped firing when Priya changes the date range. Why?*
 
 **Answer:** The effect probably depended on an object that was **new on every render**. So it ran after every render, including the render after the date range changed. Now that object changes only when its real inputs change. The date range was not one of them (the code read it from a ref or a changeable variable).
 
 Make the dependency honest (`range.from`, `range.to`), or move the data loading into TanStack Query with the range in the key. The compiler showed a bug that was already there.
 
-**Follow-up:** *How do you prove to Ira it was worth it?*
+**Follow-up:** *How do you prove to Meera it was worth it?*
 
 **Answer:** Compare the same interactions before and after:
 
@@ -433,14 +433,14 @@ sequenceDiagram
   participant B as Browser
   participant N as Next.js server
   participant A as PulseStream API
-  B->>N: GET /c/anushka
+  B->>N: GET /c/priya
   N->>A: profile and top posts, in parallel
   A-->>N: data
   N->>N: Server Components to RSC payload
   N->>N: payload and Client Components to HTML
   N-->>B: streamed HTML with the payload inlined
   B->>B: hydrate Client Components only
-  B->>N: client navigation to /c/anushka/drops
+  B->>N: client navigation to /c/priya/drops
   N-->>B: RSC payload only
 ```
 
@@ -466,7 +466,7 @@ Wrap `getDrop` in React's `cache()`, so the page and `generateMetadata` share on
 | Layer | Scope | Controlled by | PulseStream use |
 |---|---|---|---|
 | React `cache()` | One request | Wrapping a function | `getDrop` called twice, loaded once |
-| `"use cache"` | Across requests, server | Directive, `cacheLife`, `cacheTag` | Creator header, hours, tag `creator:anushka` |
+| `"use cache"` | Across requests, server | Directive, `cacheLife`, `cacheTag` | Creator header, hours, tag `creator:priya` |
 | Prerendered shell | Build and refresh | Everything outside dynamic Suspense holes | Layout, menu, Drop description |
 | Router cache | One browser tab | Next.js page changes | Back to a profile without loading again |
 | Front Door | Everyone | Cache headers | Hashed JS, CSS, images |
@@ -487,7 +487,7 @@ export async function getCreatorHeader(handle: string): Promise<CreatorHeaderDto
 }
 ```
 
-After a bio change, Parth's Server Action calls `updateTag` with the same tag, so the editor sees their own change at once. `revalidateTag` now takes a profile as its second argument (the form with one argument is deprecated). Shape only: check the Next.js 16 docs.
+After a bio change, Vivek's Server Action calls `updateTag` with the same tag, so the editor sees their own change at once. `revalidateTag` now takes a profile as its second argument (the form with one argument is deprecated). Shape only: check the Next.js 16 docs.
 
 **What great candidates add:**
 - You cannot read `cookies()` and `headers()` inside a `"use cache"` block. Read them outside and pass them as arguments. The arguments become part of the cache key.
@@ -499,9 +499,9 @@ After a bio change, Parth's Server Action calls `updateTag` with the same tag, s
 - Passing database rows to Client Components.
 - "Next.js caches fetch by default." With Cache Components, you turn caching on yourself.
 
-**Follow-up:** *Anushka gains 3,000 followers a minute. Someone calls `updateTag("creator:anushka")` on every follow. What happens?*
+**Follow-up:** *Priya gains 3,000 followers a minute. Someone calls `updateTag("creator:priya")` on every follow. What happens?*
 
-**Answer:** Her cached profile is cleared 50 times a second, so the cache is never filled. You create your own flood of requests on Sid's API ([Caching](#sd-caching)). Treat "see my own change" and "keep data fresh" separately:
+**Answer:** Her cached profile is cleared 50 times a second, so the cache is never filled. You create your own flood of requests on Amit's API ([Caching](#sd-caching)). Treat "see my own change" and "keep data fresh" separately:
 
 - The follower's own "Following" state is personal. It lives in a dynamic hole and changes at once with `useOptimistic`.
 - The public count is approximate ("40.1M"), with a short `cacheLife` and no clearing on each follow.
@@ -538,7 +538,7 @@ The second problem needs **patch governance** (a process for updating fast). You
 
 The lesson: **your framework includes React's server packages**. Later warnings changed the safe version after the first fix, so you had to patch **again**, and fast.
 
-**Layer 1: protect every Server Function.** Parth's checkout reservation:
+**Layer 1: protect every Server Function.** Vivek's checkout reservation:
 
 **app/actions/reserve.ts**
 ```ts
@@ -587,7 +587,7 @@ Standard rules for all teams:
 - Do not capture secrets in actions defined inline.
 - Keep Next.js's origin checks for Server Actions on, and keep its allowed-origins setting strict (check the docs).
 
-**Layer 2: patch governance.** Nikhil Bose's rule since December 2025: *"A critical security warning in a framework that faces the internet is an incident, not a ticket."*
+**Layer 2: patch governance.** Suresh's rule since December 2025: *"A critical security warning in a framework that faces the internet is an incident, not a ticket."*
 
 ```mermaid
 flowchart LR
@@ -654,7 +654,7 @@ All three still pay for hydration.
 
 **Full answer:**
 
-The Mega Drop page has parts that rarely change (photos, description, creator header) and parts that change (live stock, Kunal's price, his cart, his follow state).
+The Mega Drop page has parts that rarely change (photos, description, creator header) and parts that change (live stock, Raju's price, his cart, his follow state).
 
 | | Classic SSR | Streaming SSR | Partial prerendering |
 |---|---|---|---|
@@ -665,7 +665,7 @@ The Mega Drop page has parts that rarely change (photos, description, creator he
 
 ```mermaid
 sequenceDiagram
-  participant B as Savita on a slow network
+  participant B as Geeta on a slow network
   participant F as Azure Front Door
   participant N as Next.js on App Service
   B->>F: GET /drops/mega
@@ -689,7 +689,7 @@ PulseStream's rules for the Drop page:
 
 **What great candidates add:**
 - Check that **every step on the way streams**. A proxy that collects the whole response, or a compression setting, can silently turn streaming into slow SSR. Test through Front Door.
-- Streaming helps Savita most: the page frame arrives while Sid's API is still working.
+- Streaming helps Geeta most: the page frame arrives while Amit's API is still working.
 - Every Client Component still downloads and hydrates.
 
 **Red flags:**
@@ -705,7 +705,7 @@ Search engines index the shell. That is why you check that the page exists **bef
 
 **Follow-up:** *Why not prerender everything and fetch dynamic parts on the client?*
 
-**Answer:** This works, but it has costs. It needs a second trip to the server after JavaScript loads (painful for Savita). It sends the data-loading code to the browser. It also needs sign-in for the API in the browser. Partial prerendering fills the holes in the **same response**, close to the API.
+**Answer:** This works, but it has costs. It needs a second trip to the server after JavaScript loads (painful for Geeta). It sends the data-loading code to the browser. It also needs sign-in for the API in the browser. Partial prerendering fills the holes in the **same response**, close to the API.
 
 PulseBoard is behind a login and needs no SEO, so loading data in the browser is still right there (Q48).
 
@@ -734,11 +734,11 @@ PulseStream Web (public, needs SEO, mobile) uses Next.js App Router with RSC, st
 | Question | PulseStream Web | PulseBoard |
 |---|---|---|
 | SEO, link previews | Critical | None: behind a login |
-| Slowest important user | Savita on a budget Android | Creator teams on laptops |
+| Slowest important user | Geeta on a budget Android | Creator teams on laptops |
 | Personalisation | Mixed | Total |
 | Interactivity | Small interactive parts: player, chat, buy box | Everywhere |
 | Sessions | Short visits from shared links | Long; tabs open for days |
-| Attack surface | Accepted, with patch governance (Q46) | Small: static files plus Sid's APIs |
+| Attack surface | Accepted, with patch governance (Q46) | Small: static files plus Amit's APIs |
 
 ```mermaid
 flowchart TB
@@ -774,7 +774,7 @@ The reason: Next.js hybrid rendering on Static Web Apps is still in preview, wit
 - "SPAs are slow." PulseBoard loads once and lives for hours.
 - Ignoring hosting and security consequences.
 
-**Follow-up:** *Aarav wants a public, shareable "creator year in review" page in PulseBoard. Where does it go?*
+**Follow-up:** *Mohan wants a public, shareable "creator year in review" page in PulseBoard. Where does it go?*
 
 **Answer:** In PulseStream Web. It is public, needs link previews and is mostly static. So make a prerendered route with `"use cache"`, a long `cacheLife` and one tag for each creator. PulseBoard links to it. Choose the rendering model for the **part of the product**, not for the team that asked.
 
@@ -810,7 +810,7 @@ In year 2, one `AppContext` re-rendered 1,400 components on every viewer count c
 
 | Kind | Home | Example |
 |---|---|---|
-| **Server data** | TanStack Query (PulseBoard), RSC + cache (Web) | Drops, Tanvi's revenue-by-day data |
+| **Server data** | TanStack Query (PulseBoard), RSC + cache (Web) | Drops, Nisha's revenue-by-day data |
 | **URL state** | Typed search params | Filters, date range, sort, tab |
 | **Form state** | React Hook Form + Zod | The 40-field Drop editor |
 | **Local UI** | `useState`, `useReducer` | Is this menu open? |
@@ -880,7 +880,7 @@ Rules that CI enforces:
 
 **Follow-up:** *Viewer counts arrive 20 times a second. Where do they go?*
 
-**Answer:** Never into Context or React state high in the tree. Use a very small external store fed by the socket. The two components that show the number read it with `useSyncExternalStore`. Update the visible number only a few times a second. Profile on a device like Savita's.
+**Answer:** Never into Context or React state high in the tree. Use a very small external store fed by the socket. The two components that show the number read it with `useSyncExternalStore`. Update the visible number only a few times a second. Profile on a device like Geeta's.
 
 **Follow-up:** *Someone renames the `sort` URL param to `order`, breaking bookmarks. How do you avoid that?*
 
@@ -899,7 +899,7 @@ Rules that CI enforces:
 3. **styled components** in `@pulse/ui`;
 4. **patterns** (data table, Drop card).
 
-Make the accessible way the easy way: components that are accessible by default, lint, axe in CI, and manual screen-reader tests. Run it like a product with an owner (Avni Chaturvedi), version numbers, codemods, a way for teams to contribute and numbers that show adoption.
+Make the accessible way the easy way: components that are accessible by default, lint, axe in CI, and manual screen-reader tests. Run it like a product with an owner (Simran), version numbers, codemods, a way for teams to contribute and numbers that show adoption.
 
 **Full answer:**
 
@@ -1045,10 +1045,10 @@ new Intl.NumberFormat("hi-IN", { style: "currency", currency: "INR" }).format(12
 | Decision | PulseStream's choice | Why |
 |---|---|---|
 | Library | FormatJS (`react-intl`); i18next is equally valid | One ICU syntax for web, server and email |
-| Locale in URL | `/es/c/anushka` with `hreflang` | Each language indexed; shared links keep it |
+| Locale in URL | `/es/c/priya` with `hreflang` | Each language indexed; shared links keep it |
 | Locale vs currency vs region | Separate settings | A Hindi speaker in Madrid may want euros |
 | Fallback | `es-MX` → `es` → `en` | Partly translated pages still make sense |
-| Layout and fonts | CSS logical properties, `dir` on `html`; split fonts with `unicode-range` | Right-to-left later without a rewrite. Savita does not download huge Chinese, Japanese and Korean fonts |
+| Layout and fonts | CSS logical properties, `dir` on `html`; split fonts with `unicode-range` | Right-to-left later without a rewrite. Geeta does not download huge Chinese, Japanese and Korean fonts |
 
 There are three safety checks. Run pseudo-localisation in CI (fake translations with accents and 30–40% longer text). Count missing keys for each language in real-user data. Help translators with `description` and screenshots.
 
@@ -1066,7 +1066,7 @@ There are three safety checks. Run pseudo-localisation in CI (fake translations 
 
 **Answer:** The design system's. Components must still work when text gets longer: no fixed widths for text, planned line breaks or cutting, and visual tests with the pseudo-localised text. Fix it once in `@pulse/ui`.
 
-**Follow-up:** *Kunal's account says Hindi, but he opens a friend's link to `/es/drops/mega`. Which language?*
+**Follow-up:** *Raju's account says Hindi, but he opens a friend's link to `/es/drops/mega`. Which language?*
 
 **Answer:** The URL wins for that page, because it is what was shared, and search engines need fixed URLs. Show a small "View in Hindi?" message that does not block the page, and remember his choice. Never redirect automatically on every visit.
 
@@ -1103,7 +1103,7 @@ The costs, in detail:
 - Two copies of React on a page cause "invalid hook call" errors and contexts that do not connect.
 - To share one React, every remote must match the host's version. So the React 19 upgrade (Q57) needs teams to work together anyway.
 - A remote can ship a breaking change at 3 p.m. and break the host in production, without any failed build.
-- Duplicate libraries cost Savita data.
+- Duplicate libraries cost Geeta data.
 - Two versions of `@pulse/ui` can appear on one page.
 
 The decision as a flowchart. It checks the cheaper fixes first:
@@ -1166,7 +1166,7 @@ The only split similar to a micro-frontend was the old CRA admin during its move
 - Stop regressions (things getting worse) in CI with lab checks and bundle budgets.
 - Review real-user data every week.
 
-Set the budgets for Savita, not for an average laptop.
+Set the budgets for Geeta, not for an average laptop.
 
 **Full answer:**
 
@@ -1219,7 +1219,7 @@ customEvents
 | Owners | A list links each page to a team. Alerts go to the owner |
 | Gates | Bundle size change and Lighthouse CI on every PR. Going over budget needs a speed owner's approval |
 | Real-user alerts | p75 INP over budget for two days on a top-20 page opens a ticket |
-| Releases and user groups | Data tagged with `appVersion` and compared between rings. Users like Savita have their own budget |
+| Releases and user groups | Data tagged with `appVersion` and compared between rings. Users like Geeta have their own budget |
 
 **What great candidates add:**
 - **Keep few different values**: group page paths into patterns, or dashboards become useless and expensive.
@@ -1245,7 +1245,7 @@ A long input delay usually means a long task from a third-party script. Long pro
 
 **Answer:** Set a budget and run a test. Load the tag late, give it to part of the users (A/B test), and compare p75 INP, LCP and conversion. Say it costs 60 ms of INP on cheap phones on the Drop page.
 
-Then it is a business trade-off that Ishaan and marketing leaders must approve, not a silent merge.
+Then it is a business trade-off that Rajesh and marketing leaders must approve, not a silent merge.
 
 **Follow-up:** *How do you stop slow creep that no single PR causes?*
 
@@ -1269,7 +1269,7 @@ Tag everything with the app version, remove personal data (PII), and alert on ne
 
 **Full answer:**
 
-Kunal taps "Buy", the spinner never stops, and he leaves. Sid's dashboards show no problem, because nothing reached the API. Frontend data shows the tap, the error or failed chunk, and any backend trace.
+Raju taps "Buy", the spinner never stops, and he leaves. Amit's dashboards show no problem, because nothing reached the API. Frontend data shows the tap, the error or failed chunk, and any backend trace.
 
 ```mermaid
 sequenceDiagram
@@ -1363,7 +1363,7 @@ Show the legal team the code, not a promise.
 
 **Full answer:**
 
-Dhruv's problem in year 4 was a wave of errors from old tabs after every deploy ([Chapter 16](#react-azure-deploy)). Anushka keeps PulseBoard open for days. **Version skew is the normal state of a web app.**
+Manoj's problem in year 4 was a wave of errors from old tabs after every deploy ([Chapter 16](#react-azure-deploy)). Priya keeps PulseBoard open for days. **Version skew is the normal state of a web app.**
 
 | Skew | Symptom | Fix |
 |---|---|---|
@@ -1402,7 +1402,7 @@ On the server side ([Deployments](#services-deployments)):
 
 - PulseStream Web deploys to an **App Service staging slot**, warms up, runs basic tests and swaps. Or it moves **Container Apps revisions** 5% → 25% → 100%, comparing errors and INP by version.
 - PulseBoard deploys to Static Web Apps in one step. Hashed assets are also kept in storage behind Front Door. So the chunks of build 41 live longer than build 42's release (check how your host treats old files).
-- Before big Drops, the team agrees with Ishaan on a period with no deploys.
+- Before big Drops, the team agrees with Rajesh on a period with no deploys.
 
 **What great candidates add:**
 - **N−1 in both directions**: a rollback also creates version skew.
@@ -1414,7 +1414,7 @@ On the server side ([Deployments](#services-deployments)):
 - Deleting old assets on every deploy.
 - A breaking API change in the same release as the client that needs it.
 
-**Follow-up:** *Rename `price` to `priceMinor` in Sid's API. Sequence it.*
+**Follow-up:** *Rename `price` to `priceMinor` in Amit's API. Sequence it.*
 
 **Answer:**
 
@@ -1431,7 +1431,7 @@ Each step is deployed and rolled back on its own.
 
 That is why the assets of both builds stay available. With a feature flag, you would not need the rollback at all.
 
-**Follow-up:** *Anushka's tab is nine days old and the API now requires a field it doesn't send. What should happen?*
+**Follow-up:** *Priya's tab is nine days old and the API now requires a field it doesn't send. What should happen?*
 
 **Answer:** The API returns a clear, typed "client too old" error. The fetch wrapper saves any unsaved draft on the device and asks her to refresh. Never fail silently, and never lose a creator's draft.
 
@@ -1453,7 +1453,7 @@ Error boundaries stay classes.
 
 **Full answer:**
 
-Create React App has been deprecated since 14 February 2025. The admin area has about 200 class components, HOCs and a slow build, and Aarav still needs three features this quarter.
+Create React App has been deprecated since 14 February 2025. The admin area has about 200 class components, HOCs and a slow build, and Mohan still needs three features this quarter.
 
 ```mermaid
 flowchart LR
@@ -1516,7 +1516,7 @@ There is a rule that avoids a feature stop: **new code is modern; old code becom
 
 Fix each group once, with a codemod where possible. Rewrite tests that check internal details so they check behaviour. You needed that anyway before converting classes.
 
-**Follow-up:** *Halfway through, Aarav needs a big new admin screen. Class or hooks?*
+**Follow-up:** *Halfway through, Mohan needs a big new admin screen. Class or hooks?*
 
 **Answer:** Hooks, TypeScript and TanStack Query. New code never adds to the list of old work. So the old area gets smaller every sprint, without stopping new features.
 
@@ -1568,7 +1568,7 @@ npx types-react-codemod@latest preset-19 ./apps/board/src
 
 | Piece | At PulseStream |
 |---|---|
-| Owner | Tejas's Web Platform team runs it; each team fixes its own packages |
+| Owner | Karan's Web Platform team runs it; each team fixes its own packages |
 | Single version | One React per app, pinned at the workspace level, so no page loads two |
 | Shared packages | A peer range covering 18.3 and 19, with CI running both |
 | Rollout | Rings by audience; error rate, crash-free sessions and INP by `appVersion` |
@@ -1599,7 +1599,7 @@ Set a time limit, so one library cannot block seven teams.
 
 **Answer:** Read the errors first. React 19 reports errors differently, so part of the rise may be old errors that you can **now see**. Compare the types of errors, not the numbers. For real regressions, roll the ring back (a deploy), fix and try again. Newly visible bugs are a good thing to fix.
 
-**Follow-up:** *Kriti's snapshot tests use `react-test-renderer` and flood CI with warnings. Plan?*
+**Follow-up:** *Swati's snapshot tests use `react-test-renderer` and flood CI with warnings. Plan?*
 
 **Answer:** Do not block the upgrade because of them. Move to behaviour tests with React Testing Library, team by team, starting with the most broken. Delete snapshots that nobody reads. They are why checkout once broke while 1,900 tests passed ([Chapter 14](#react-testing)).
 
@@ -1646,11 +1646,11 @@ If it is really close, build the same small piece in both for two weeks. Use a c
 - Deciding from a speed test.
 - Ignoring the existing code, skills and design system.
 
-**Follow-up:** *Ira says, "We always use React." The vendor team only knows Angular. What do you do?*
+**Follow-up:** *Meera says, "We always use React." The vendor team only knows Angular. What do you do?*
 
 **Answer:** Show the trade-off instead of winning an argument. Option one: React with paid time to learn, pair work and training on the standard way. Option two: Angular with a separate design-system version and less shared code.
 
-Write both in an ADR and let Ira decide with full information. Then budget for the weak point of the choice.
+Write both in an ADR and let Meera decide with full information. Then budget for the weak point of the choice.
 
 **Follow-up:** *Can both live on one page?*
 

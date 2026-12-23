@@ -77,11 +77,11 @@ Here's what was left open at the end of Chapter 5.
 
 Chapter 5 ended with two things on the table.
 
-**First:** Naveen's new config version panel showed one red row. It was shard group G3, LDOO's group. The leader ran config **v212**. The standby and witness ran **v211**. They had been different for twelve days. The ticket moved between the engine team and operations until nobody owned it.
+**First:** Suresh's new config version panel showed one red row. It was shard group G3, LDOO's group. The leader ran config **v212**. The standby and witness ran **v211**. They had been different for twelve days. The ticket moved between the engine team and operations until nobody owned it.
 
 **Second:** a letter from the regulator. Before Tvara Global may offer shares outside India, it must run a **chaos game day on the live system with a live failover**. The market supervision officer will watch it.
 
-Shankar booked a resort in Lonavala for a team meeting away from the office. Nobody mentioned the DRIFT row.
+Rajesh booked a resort in Lonavala for a team meeting away from the office. Nobody mentioned the DRIFT row.
 
 ## 1 · The scene and the scale numbers
 
@@ -91,9 +91,9 @@ The team meets at a rainy hill resort before the big test.
 
 It is raining the way it only rains in the Western Ghats hills during the monsoon. The meeting room smells of wet umbrellas and vada pav. A sales team used the whiteboard last, and it will not fully clean. A faint "Q3 PIPELINE!!" shows through everything written on it all weekend.
 
-Sahana takes the cap off a marker and writes one line across the top: **Who decided the order?** Under it she writes five chapter names from the team's own history. Then she gives the marker to Kumud.
+Meera takes the cap off a marker and writes one line across the top: **Who decided the order?** Under it she writes five chapter names from the team's own history. Then she gives the marker to Neha.
 
-Kumud has brought the Why Book, volume two. Volume one, 410 pages, is in her bag "for reference". Out of habit, Hari checks the page count of volume two: 3.
+Neha has brought the Why Book, volume two. Volume one, 410 pages, is in her bag "for reference". Out of habit, Arjun checks the page count of volume two: 3.
 
 By 11:00, the board is full.
 
@@ -105,9 +105,9 @@ By 11:00, the board is full.
 | The Hot Core (LDOO) | The gateway's saved copy | 4,870 "cancelled" orders were filled | Only the engine announces results; placement by cost |
 | Two Kings (BTC-USD) | Two engines at once | 9,640 trades cancelled | Terms, majority, fencing |
 
-"Six," Kumud says. "There's room for a sixth row."
+"Six," Neha says. "There's room for a sixth row."
 
-"There's always room for a sixth row," Hari says.
+"There's always room for a sixth row," Arjun says.
 
 **The exchange at the time of this meeting** (Chapter 5's size; Match v5 everywhere):
 
@@ -147,7 +147,7 @@ Match v5 is the Chapter 5 design:
 - a term (leader number) on everything;
 - settings sent as sequenced `CONFIG` inputs.
 
-The diagram in the design document did not show one thing: the dotted line that Kumud added on Saturday afternoon.
+The diagram in the design document did not show one thing: the dotted line that Neha added on Saturday afternoon.
 
 ```mermaid
 flowchart LR
@@ -164,14 +164,14 @@ flowchart LR
 
 This is how a settings change should work:
 
-1. An operations engineer writes a config change (for LDOO: band, tick, collar) and Nirmala approves it in the change tool.
+1. An operations engineer writes a config change (for LDOO: band, tick, collar) and Rekha approves it in the change tool.
 2. The operations screen sends it as a `CONFIG` command to the group's leader. The leader adds it to the log. When a majority has it, it is committed.
 3. Every copy applies the committed `CONFIG` at the same `seq` number. A replay applies it at the same place. The public market notice list is updated with the config version.
 
 This is how it really worked once, five weeks before game day:
 
 1. In Year 4, Month 7, news made LDOO's price jump. The bands had to be made tighter at once.
-2. An operations engineer had Nirmala's approval for the **content**. The engineer used `AdminOps.applyConfig(symbol, version)` on G3's leader. It is the `setBand` command from Chapter 4. In Year 4 it was extended to load a whole versioned config file, because it was faster than the operations screen.
+2. An operations engineer had Rekha's approval for the **content**. The engineer used `AdminOps.applyConfig(symbol, version)` on G3's leader. It is the `setBand` command from Chapter 4. In Year 4 it was extended to load a whole versioned config file, because it was faster than the operations screen.
 3. The leader's memory now said v212. The log still said v211. The engineer updated the market notice list to v212, because as far as anyone could see, v212 was in use.
 
 ```java
@@ -185,7 +185,7 @@ public String applyConfig(String symbol, int version) {
 }
 ```
 
-The panel that Naveen built in Chapter 5 saw the result: a leader at v212 and followers at v211. It showed this as DRIFT. It could not say why, and nobody owned the question.
+The panel that Suresh built in Chapter 5 saw the result: a leader at v212 and followers at v211. It showed this as DRIFT. It could not say why, and nobody owned the question.
 
 > **Aha!** A copied log promises that every copy that replays it ends in the same state. It promises nothing about data that the log never saw. "The journal is the truth" is true only if the journal is the **only** way in.
 
@@ -195,7 +195,7 @@ The test runs at 03:00 on a Sunday. Watch what an earlier emergency tool left be
 
 ### The mistake
 
-The live settings command was created at 21:45 on the Laddoo night. Hari and an operations engineer wrote it in 15 minutes, and it saved that night. Two weeks later, a proper sequenced `CONFIG` command replaced it.
+The live settings command was created at 21:45 on the Laddoo night. Arjun and an operations engineer wrote it in 15 minutes, and it saved that night. Two weeks later, a proper sequenced `CONFIG` command replaced it.
 
 The ticket to delete the old command was changed to "won't do: keep as emergency lever". A tool that had saved the night felt like insurance.
 
@@ -216,16 +216,16 @@ Tvara knew the principle. It is on the first page of [the matching-engine track]
 
 | Time | Event |
 |---|---|
-| Fri 10:00 | The team meeting opens. Sahana writes "Who decided the order?" above five chapter names; the board is full in an hour. |
-| Sat 16:00 | Nirmala and the market supervision officer approve the game day plan. The stop rules are printed and taped to the wall. |
-| Sun 02:55:00 | Checks before the test are all green: all 32 groups healthy, commit times normal, the kill switch (emergency stop) tested on a test symbol. Shankar puts the brass bell on the table, "for later". |
-| 03:00:00.000 | Naveen runs `kill -9` on G3's leader, copy r1 (term 77). |
+| Fri 10:00 | The team meeting opens. Meera writes "Who decided the order?" above five chapter names; the board is full in an hour. |
+| Sat 16:00 | Rekha and the market supervision officer approve the game day plan. The stop rules are printed and taped to the wall. |
+| Sun 02:55:00 | Checks before the test are all green: all 32 groups healthy, commit times normal, the kill switch (emergency stop) tested on a test symbol. Rajesh puts the brass bell on the table, "for later". |
+| 03:00:00.000 | Suresh runs `kill -9` on G3's leader, copy r1 (term 77). |
 | 03:00:00.640 | r2 is elected leader, **term 78**. Gateways and colocated market makers follow. The board is green. People on the call clap. |
 | 03:00:02.700 | Colocated market makers finish getting missed data from `tvara-snap`: 2.1 s after the election. |
 | 03:00:52 | First LDOO trade outside ±5%, at +6.1% from the reference price. The automatic stop check says nothing. |
-| 03:01:30 | Bhavesh's price program rejects trade prices smaller than the tick (₹18.4137 on a ₹0.01 tick). Dhara removes its LDOO prices. |
+| 03:01:30 | John's price program rejects trade prices smaller than the tick (₹18.4137 on a ₹0.01 tick). Dhara removes its LDOO prices. |
 | 03:02:40 | **Alert:** `ConfigEpochMismatch G3 LDOO expected v212 got v211`. The drift alarm, at last, calls someone. |
-| 03:02:55 | **CEO interruption.** Shankar, awake on the call in pyjamas: "Why is the officer frowning?" |
+| 03:02:55 | **CEO interruption.** Rajesh, awake on the call in pyjamas: "Why is the officer frowning?" |
 | 03:03:10 | A stop rule is declared broken. `tvara-guard` halts LDOO. r2 ran v211 for 3 min 10 s. |
 | 03:20:00 | 312 trades are cancelled; customers are told; the officer writes it down. |
 | 03:44:10 | v212 is applied as a sequenced `CONFIG` on G3; LDOO restarts. It was closed for 41 minutes. |
@@ -234,37 +234,37 @@ Tvara knew the principle. It is on the first page of [the matching-engine track]
 ### The war room
 
 ```plaintext
-#gameday-g3 (created Sat 16:10 by naveen.naidu)   observers: market-supervision officer
+#gameday-g3 (created Sat 16:10 by suresh)         observers: market-supervision officer
 
 [PagerDuty] TRIGGERED  #31188  tvara-config-prod  SEV-2 -> SEV-1
   ConfigEpochMismatch  group=G3 symbol=LDOO-INR
   expected: v212 (market notice registry)   leader reports: v211   for: 2m
-  since: 03:00:40           assigned: naveen.naidu (the brick)
+  since: 03:00:40           assigned: suresh (the brick)
 
-naveen.naidu       03:00  kill -9 g3-r1 sent. Timestamps or it didn't happen: 03:00:00.000.
-naveen.naidu       03:00  r2 leader, term 78, 640 ms. RPO 0. Dup trade IDs 0. All gateways on r2.
-shankar.agarwal    03:00  (applause emoji x 14)
-hari.iyengar       03:00  MM gap recovery done 03:00:02.7. Everything inside the hypothesis.
-kumud.patil        03:01  LDOO print at +6.1% from reference 03:00:52. published band is 5%?
-naveen.naidu       03:01  Abort check is green.
-kumud.patil        03:01  abort check reads the band from the leader. the leader says 10%.
-bhavesh.mehta      03:01  (Dhara, shared) Pulling LDOO. Your book is printing ₹18.4137.
+suresh             03:00  kill -9 g3-r1 sent. Timestamps or it didn't happen: 03:00:00.000.
+suresh             03:00  r2 leader, term 78, 640 ms. RPO 0. Dup trade IDs 0. All gateways on r2.
+rajesh             03:00  (applause emoji x 14)
+arjun              03:00  MM gap recovery done 03:00:02.7. Everything inside the hypothesis.
+neha               03:01  LDOO print at +6.1% from reference 03:00:52. published band is 5%?
+suresh             03:01  Abort check is green.
+neha               03:01  abort check reads the band from the leader. the leader says 10%.
+john               03:01  (Dhara, shared) Pulling LDOO. Your book is printing ₹18.4137.
                           Your tick is a paisa. Either you changed the tick or you're lying.
-sahana.s           03:02  We didn't change the tick. Not since v212. Naveen, config epoch on r2?
-naveen.naidu       03:02  r2 v211. r3 v211. r1 was v212. r1 is dead because we killed it.
-hari.iyengar       03:02  The failover restored the log. The log never had v212.
-naveen.naidu       03:02  The failover was perfect. It perfectly restored last month's opinion.
-shankar.agarwal    03:02  I'm in pyjamas. Why is the officer frowning?
-nirmala.chawla     03:02  Because "any trade outside the published band" is an abort condition,
+meera              03:02  We didn't change the tick. Not since v212. Suresh, config epoch on r2?
+suresh             03:02  r2 v211. r3 v211. r1 was v212. r1 is dead because we killed it.
+arjun              03:02  The failover restored the log. The log never had v212.
+suresh             03:02  The failover was perfect. It perfectly restored last month's opinion.
+rajesh             03:02  I'm in pyjamas. Why is the officer frowning?
+rekha              03:02  Because "any trade outside the published band" is an abort condition,
                           and we have trades outside the published band.
-nirmala.chawla     03:03  Calling it. Abort. Halt LDOO.
-naveen.naidu       03:03  HALT LDOO-INR sequenced 03:03:10.2, applied 03:03:10.2. Game day aborted.
+rekha              03:03  Calling it. Abort. Halt LDOO.
+suresh             03:03  HALT LDOO-INR sequenced 03:03:10.2, applied 03:03:10.2. Game day aborted.
 officer            03:05  Noted. Please send the band audit and the cause when you have it.
-kumud.patil        03:06  admin audit log: one AdminOps.applyConfig LDOO v212 on g3-r1, 5 weeks ago.
-sahana.s           03:07  So the DRIFT row was this. For twelve days before anyone looked, and three
+neha               03:06  admin audit log: one AdminOps.applyConfig LDOO v212 on g3-r1, 5 weeks ago.
+meera              03:07  So the DRIFT row was this. For twelve days before anyone looked, and three
                           weeks after.
-hari.iyengar       03:07  It was me who wrote that operation. On the Laddoo night. It saved us then.
-sahana.s           03:08  And we kept a door open that the system should never have had. That's on
+arjun              03:07  It was me who wrote that operation. On the Laddoo night. It saved us then.
+meera              03:08  And we kept a door open that the system should never have had. That's on
                           the system, not on you or on the engineer who used it.
 ```
 
@@ -274,7 +274,7 @@ The brass bell sat on the table, not rung, next to a plate of biscuits that nobo
 
 The team first checks that the takeover did its job. Then they look for what differs.
 
-The game day had a plan only for success. For this problem, Naveen, Hari and Kumud worked from the Lonavala meeting room until 05:30, in this order.
+The game day had a plan only for success. For this problem, Suresh, Arjun and Neha worked from the Lonavala meeting room until 05:30, in this order.
 
 ### Step 1 · Did the failover do what it promised?
 
@@ -319,7 +319,7 @@ g3-r3    witness     78    v211    51e0...b3d9   log seq 61,220,418,007
 
 The two copies still running agreed with each other and with the log. Only the stopped copy had ever had v212.
 
-> **Wait, why this?** *"Why not just forbid config changes during trading hours? Then nobody would reach for a hot tool at night."* — Kumud
+> **Wait, why this?** *"Why not just forbid config changes during trading hours? Then nobody would reach for a hot tool at night."* — Neha
 >
 > **Reasoning and trade-offs:**
 > - **Crypto has no trading hours.** Tvara 24x7 never closes. The LDOO change five weeks ago was a real emergency: a news event needed a tighter band at once.
@@ -344,7 +344,7 @@ v212 never entered the log. It was in one copy's memory, in an approved change t
 
 ### Step 5 · Every path to state
 
-If one door was open, were there others? Kumud and Hari searched the code for anything that changes the engine's data, or the saved views of it, without going through the sequencer.
+If one door was open, were there others? Neha and Arjun searched the code for anything that changes the engine's data, or the saved views of it, without going through the sequencer.
 
 ```bash
 $ rg -n --type java '@ManagedOperation|@PutMapping|@PostMapping' services/tvara-match services/tvara-seq
@@ -370,7 +370,7 @@ output hash (fresh):   e7c3...19aa
 output hash (r2 live): e7c3...19aa    MATCH, byte-identical
 ```
 
-A fresh engine given the same log made outputs exactly the same as r2, byte for byte. Replay was perfect. The input was not complete. "Replay proves consistency," Hari said. "It can't prove the log contains what you think it contains."
+A fresh engine given the same log made outputs exactly the same as r2, byte for byte. Replay was perfect. The input was not complete. "Replay proves consistency," Arjun said. "It can't prove the log contains what you think it contains."
 
 ### The root cause
 
@@ -380,7 +380,7 @@ A fresh engine given the same log made outputs exactly the same as r2, byte for 
 |---|---|
 | Leader r2 running LDOO config v211 while the market had been told v212 | 100% |
 | Election, copying or replay | 0% |
-| Server clocks showing different times | 0% ("It's never the clocks," Naveen said, before anyone asked) |
+| Server clocks showing different times | 0% ("It's never the clocks," Suresh said, before anyone asked) |
 
 Contributing factors, in the no-blame style that the team now uses:
 
@@ -416,7 +416,7 @@ replicas: r2 v212  r3 v212  (r1 rebuilt from snapshot + log: v212)
 $ git rm services/tvara-match/src/main/java/tvara/match/AdminOps.java scripts/ops/bust_trades.py
 ```
 
-At 09:30, after three hours of sleep, Shankar picked up the brass bell and rang it, once and loudly, for the deleted command. It was the first time it had rung in a room where something had just gone wrong.
+At 09:30, after three hours of sleep, Rajesh picked up the brass bell and rang it, once and loudly, for the deleted command. It was the first time it had rung in a room where something had just gone wrong.
 
 ### Phase B · The permanent fix
 
@@ -465,7 +465,7 @@ void verifyConfig() {
 
 **5. A "routes that change data" audit every three months.** There is a checklist and a rule in CI (the automatic build and test system). Any new code that writes engine memory, journals or saved views outside the command route fails the build, unless it is on a reviewed list of exceptions. That list is empty.
 
-> **Wait, why this?** *"Why run chaos in production at all? We just showed the officer a failure."* — Nirmala
+> **Wait, why this?** *"Why run chaos in production at all? We just showed the officer a failure."* — Rekha
 >
 > **Reasoning and trade-offs:**
 > - **The test system never had the forgotten route's data.** Staging (the test copy) was rebuilt from the log every night. So it never had a copy with settings the log did not know. Only the live system had the drift, and only the live system could show it.
@@ -564,7 +564,7 @@ flowchart LR
 | Observability (watching the system) | Exact hardware timestamps at each step; time charts up to p99.9; replay hash checks every night and all the time; programs that check the rules; drift alarm with an owner; game days | Every rule that must be true is a running check, not a document |
 | Multi-region | One book, one place (DC1); DC2 asynchronous, switched by hand with a new term | RPO 0 in DC1; up to 20 ms lost if a site is lost and DC2 takes over (a figure for this story) |
 
-**The twelve principles the season taught.** Sahana wrote them on the board on Sunday afternoon, over the faint "Q3 PIPELINE!!", and Kumud copied them into volume two.
+**The twelve principles the season taught.** Meera wrote them on the board on Sunday afternoon, over the faint "Q3 PIPELINE!!", and Neha copied them into volume two.
 
 1. **Someone must decide the order:** a sequencer, never threads, locks or clocks.
 2. **One writer per book.** Grow by splitting up books between shards, never by sharing one book.
@@ -579,7 +579,7 @@ flowchart LR
 11. **A busy book cannot be split.** Give it a core and make each message cheaper.
 12. **Leadership needs terms, a majority and fencing.** A paused leader must never act, and only the owner of the book answers.
 
-**Rehearsal results.** Fourteen days later, at 03:00 on a Sunday, with the same officer on the call, Naveen ran `kill -9` on G3's leader again.
+**Rehearsal results.** Fourteen days later, at 03:00 on a Sunday, with the same officer on the call, Suresh ran `kill -9` on G3's leader again.
 
 - Failover took **0.7 s** (term 81 → 82).
 - **RPO 0. 0 duplicate trade IDs. 0 trades outside** the published band.
@@ -594,7 +594,7 @@ These questions cover emergency tools, replay and testing.
 
 ### Q1. Why delete a tool that saved us in Chapter 4?
 
-*Asked by Shankar, who has good memories of the Laddoo night, except for the laddoos.*
+*Asked by Rajesh, who has good memories of the Laddoo night, except for the laddoos.*
 
 **Reasoning and trade-offs:** It saved one night. Later it cost 312 trades, a regulator's note and three months of trust. Its job was to change the safety controls of a live book in seconds. A sequenced `CONFIG` command now does that just as fast, and it can be replayed.
 
@@ -604,7 +604,7 @@ Keeping the old door "for emergencies" means keeping a route that makes the log 
 
 ### Q2. Why should I trust replay as proof of anything?
 
-*Asked by Bhavesh, who lost money at 03:01 because the log was "right".*
+*Asked by John, who lost money at 03:01 because the log was "right".*
 
 **Reasoning and trade-offs:** Replay proves **consistency**: the same inputs make the same outputs, byte for byte, checked by hash. Alone, it does not prove that the inputs were complete or that the rules were right. Tonight it repeated a wrong setting faithfully. So Tvara uses it with three other things:
 
@@ -618,7 +618,7 @@ Replay, rule checks and one door together give proof that someone can check.
 
 ### Q3. Why simulation testing instead of more integration tests?
 
-*Asked by Hari, who had written most of the integration tests.*
+*Asked by Arjun, who had written most of the integration tests.*
 
 **Reasoning and trade-offs:** Integration tests (tests of parts working together) check failures that someone thought of: `kill -9` the leader, cut a network link. Every serious incident this season came from a mix of events in an order nobody wrote down:
 
@@ -632,7 +632,7 @@ The cost is a large effort at the start: the code must run the same way every ti
 
 ### Q4. Would you build it the same way again?
 
-*Asked by Sahana, of herself, on the last evening.*
+*Asked by Meera, of herself, on the last evening.*
 
 **Reasoning and trade-offs:** Yes to the sequencer, the journal and terms. All of these were right, and each incident happened where they were missing or skipped.
 
@@ -652,9 +652,9 @@ The season closes over lunch in Mumbai.
 
 **Two weeks later. A Wednesday, 13:30. A restaurant in Fort, Mumbai.**
 
-The second game day passed. Tvara Global's application to offer shares went in with the officer's note attached. Kumud's Why Book volume two is on page 19. The last entry says: *"Who decides that the money arrived?"*
+The second game day passed. Tvara Global's application to offer shares went in with the officer's note attached. Neha's Why Book volume two is on page 19. The last entry says: *"Who decides that the money arrived?"*
 
-She wrote it because of a panel that Naveen put on the wall that morning. It is the first panel in four years that is not about the engine at all.
+She wrote it because of a panel that Suresh put on the wall that morning. It is the first panel in four years that is not about the engine at all.
 
 ```plaintext
 SETTLEMENT · INR payouts · last 30 days
@@ -663,15 +663,15 @@ SETTLEMENT · INR payouts · last 30 days
   client-money reconciliation:  manual, 3 people, 2 days behind
 ```
 
-Four per cent of payouts miss the daily cut-off time. The partner bank limits Tvara's requests when the market opens and closes, exactly when customers want their money. And checking that customer money matches the records, the thing that keeps Nirmala awake, is done by three people with spreadsheets, two days behind.
+Four per cent of payouts miss the daily cut-off time. The partner bank limits Tvara's requests when the market opens and closes, exactly when customers want their money. And checking that customer money matches the records, the thing that keeps Rekha awake, is done by three people with spreadsheets, two days behind.
 
-Across town, Shankar is having lunch with **Padma Chatterjee**. She is about to start **Kosh**, a core banking and worldwide payments ledger. She wants Tvara as her first big settlement customer.
+Across town, Rajesh is having lunch with **Sunita**. She is about to start **Kosh**, a core banking and worldwide payments ledger. She wants Tvara as her first big settlement customer.
 
-She talks about double-entry journals, idempotency keys (keys that make repeats safe) and zero data loss. Shankar has spent four years learning what "one door" means, and he nods at all of it.
+She talks about double-entry journals, idempotency keys (keys that make repeats safe) and zero data loss. Rajesh has spent four years learning what "one door" means, and he nods at all of it.
 
-He calls Nirmala from the car. "She says her ledger never loses a rupee."
+He calls Rekha from the car. "She says her ledger never loses a rupee."
 
-Nirmala has her red pen in her hand. She does not look up from the money-matching sheet. "Everyone says that on day one."
+Rekha has her red pen in her hand. She does not look up from the money-matching sheet. "Everyone says that on day one."
 
 Season 5 goes back to Kosh's first day.
 

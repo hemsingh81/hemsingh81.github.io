@@ -2,7 +2,7 @@
 title: Chapter 11 · When AKS beats Azure Container Apps, and when it doesn't
 track: Kubernetes and AKS
 date: 2026-12-02
-summary: Mahesh's month-10 debate turned into rules. It covers what Azure Container Apps really is inside (managed Kubernetes with KEDA, Envoy and Dapr, workload profiles, Consumption and Dedicated plans), twelve points where AKS and ACA differ, an illustrative cost crossover, a decision playbook with real examples, and how CloudCart runs both platforms side by side on one VNet, one registry, one identity model and one Git repository.
+summary: Vikram's month-10 debate turned into rules. It covers what Azure Container Apps really is inside (managed Kubernetes with KEDA, Envoy and Dapr, workload profiles, Consumption and Dedicated plans), twelve points where AKS and ACA differ, an illustrative cost crossover, a decision playbook with real examples, and how CloudCart runs both platforms side by side on one VNet, one registry, one identity model and one Git repository.
 ---
 
 Both AKS and Azure Container Apps can run your containers. This chapter helps you choose between them for each workload. The choice affects cost, speed and who looks after the platform.
@@ -82,31 +82,31 @@ By month 10, CloudCart is proud of its AKS platform. Nine months ago it was one 
 
 They run on the `system`, `apps` and `batch` pools, plus extra capacity that NAP adds. During flash sales, pods scale from 0 to 500 on the `orders` queue. Everything is deployed through Flux.
 
-Shekhar's security test findings are fixed. Indira's on-call team has had three quiet weeks in a row.
+Sanjay's security test findings are fixed. Kiran's on-call team has had three quiet weeks in a row.
 
-Then Malini Gadgil's loyalty squad arrives.
+Then Divya's loyalty squad arrives.
 
-Malini leads the new loyalty squad. It has five developers. All are strong in .NET and React. None has ever written a Kubernetes manifest (a config file). The business gives them a clear and urgent task. They have eight weeks to launch CloudCart Rewards:
+Divya leads the new loyalty squad. It has five developers. All are strong in .NET and React. None has ever written a Kubernetes manifest (a config file). The business gives them a clear and urgent task. They have eight weeks to launch CloudCart Rewards:
 
 - a `loyalty-api` for points balances;
 - a `rewards-worker` that reads order events and gives points;
 - a `partner-webhooks` receiver for two airline partners;
 - a nightly `points-expiry` job.
 
-On Monday of month 10, Malini sends a short message to Mahesh Ranganathan, the CTO. You are copied in.
+On Monday of month 10, Divya sends a short message to Vikram, the CTO. You are copied in.
 
 It arrives at 09:04, while you are still reading the weekend's alerts with your first coffee. The subject line is "Eleven days". The platform team's corner is quiet because everyone is busy with tickets.
 
-Malini's squad sits two rows away. A laptop on her desk shows the Container Apps portal with four green ticks. By 09:20 Mahesh has replied with one line: "Can we talk about this properly?" That line starts your month.
+Divya's squad sits two rows away. A laptop on her desk shows the Container Apps portal with four green ticks. By 09:20 Vikram has replied with one line: "Can we talk about this properly?" That line starts your month.
 
-> **Malini:** "We raised our platform request eleven days ago. We still don't have a namespace in production. I'm not blaming Sarita's team. They have far too much work. But on Friday one of my developers deployed all of Rewards to Container Apps in a test subscription in one afternoon. It scales to zero at night. Why are we waiting in a queue for Kubernetes?"
+> **Divya:** "We raised our platform request eleven days ago. We still don't have a namespace in production. I'm not blaming Ritu's team. They have far too much work. But on Friday one of my developers deployed all of Rewards to Container Apps in a test subscription in one afternoon. It scales to zero at night. Why are we waiting in a queue for Kubernetes?"
 
 ### What the eleven days were made of
 
-You ask Sarita Paranjape, the platform team lead, to explain the ticket. She does not argue. She is tired. Her team has four people. A new team needs all of this before its first pod runs in production on AKS:
+You ask Ritu, the platform team lead, to explain the ticket. She does not argue. She is tired. Her team has four people. A new team needs all of this before its first pod runs in production on AKS:
 
 1. A namespace with labels, a ResourceQuota and a LimitRange.
-2. Entra groups and RoleBindings (permission links) for the squad. Developers get `edit` in their own namespace and nothing across the cluster, after Shekhar's month 7 findings.
+2. Entra groups and RoleBindings (permission links) for the squad. Developers get `edit` in their own namespace and nothing across the cluster, after Sanjay's month 7 findings.
 3. A default-deny NetworkPolicy (block all), plus allow rules to the services they call.
 4. A Pod Security Admission label set to `restricted`.
 5. A user-assigned managed identity. A federated identity credential for each Kubernetes service account. Data access roles on Service Bus and Cosmos DB.
@@ -133,9 +133,9 @@ pie title Platform team tickets open in month 10, by type
 
 ### Tuesday: the counter-argument
 
-Sarita replies to Malini on Tuesday and copies Mahesh. Her reply is just as reasonable:
+Ritu replies to Divya on Tuesday and copies Vikram. Her reply is just as reasonable:
 
-> **Sarita:** "If loyalty goes to Container Apps, we will have two platforms. That means two ways to deploy, two ways to do identity, two sets of dashboards and two on-call runbooks. In six months a third team will want something as simple as Cloud Run, but it will need a CRD, and we will be back here. We spent nine months making AKS boring. Let's fix the setup process, not split the platform."
+> **Ritu:** "If loyalty goes to Container Apps, we will have two platforms. That means two ways to deploy, two ways to do identity, two sets of dashboards and two on-call runbooks. In six months a third team will want something as simple as Cloud Run, but it will need a CRD, and we will be back here. We spent nine months making AKS boring. Let's fix the setup process, not split the platform."
 
 She also has a list of things her team runs. She does not believe ACA can do them:
 
@@ -146,13 +146,13 @@ She also has a list of things her team runs. She does not believe ACA can do the
 - the GPU node pool the data team wants;
 - the operators (cert-manager and the Flux controllers).
 
-Govind Thakkar, the network engineer, adds one more worry: "Every new environment is a new subnet. I have already run out of subnet space once this year. I am not doing it twice."
+Manoj, the network engineer, adds one more worry: "Every new environment is a new subnet. I have already run out of subnet space once this year. I am not doing it twice."
 
-### Wednesday: Mahesh asks for rules, not a religion
+### Wednesday: Vikram asks for rules, not a religion
 
-Mahesh books a two-hour meeting for Friday. His invitation is clear:
+Vikram books a two-hour meeting for Friday. His invitation is clear:
 
-> **Mahesh:** "I don't want an AKS team and an ACA team throwing benchmarks at each other. I want a set of rules. A new team lead should be able to use them alone in ten minutes. The rules should say where their workload goes and why. Bring evidence on twelve dimensions. Malini argues for ACA, Sarita argues for AKS. Our new principal architect will chair, and write the rules."
+> **Vikram:** "I don't want an AKS team and an ACA team throwing benchmarks at each other. I want a set of rules. A new team lead should be able to use them alone in ten minutes. The rules should say where their workload goes and why. Bring evidence on twelve dimensions. Divya argues for ACA, Ritu argues for AKS. Our new principal architect will chair, and write the rules."
 
 That is you.
 
@@ -160,13 +160,13 @@ That is you.
 timeline
   title Month 10, from complaint to rules
   section Week 1
-    Monday : Malini's eleven-day namespace message
-    Tuesday : Sarita replies with the two-platform risk
-    Wednesday : Mahesh asks for rules on twelve dimensions
+    Monday : Divya's eleven-day namespace message
+    Tuesday : Ritu replies with the two-platform risk
+    Wednesday : Vikram asks for rules on twelve dimensions
     Friday : The debate, chaired by you
   section Week 2
     Monday : Loyalty pilot on ACA in the CloudCart VNet
-    Thursday : Shared landing zone for ACA agreed with Govind
+    Thursday : Shared landing zone for ACA agreed with Manoj
   section Week 3
     Tuesday : Rules published as an architecture decision record
     Friday : First graduation review of a borderline workload
@@ -176,23 +176,23 @@ timeline
 
 ### Friday: the debate
 
-You open the meeting with one slide. It lists the twelve points to compare. It also gives one promise: every claim in the room needs a test, a doc link or an invoice. Then Malini and Sarita speak.
+You open the meeting with one slide. It lists the twelve points to compare. It also gives one promise: every claim in the room needs a test, a doc link or an invoice. Then Divya and Ritu speak.
 
-**Malini's case for ACA**, in her words:
+**Divya's case for ACA**, in her words:
 
 - "Rewards is four things that keep no state: an API, a queue worker, a webhook receiver and a nightly job. Container Apps was built for exactly that."
 - "`partner-webhooks` gets about 200 calls a day. On AKS it holds two replicas and part of a node all night. On ACA it scales to zero."
 - "My developers know containers and health checks. They don't know RoleBindings, PSA labels or what a CRD is, and they should not need to. ACA's revisions, managed certificates, KEDA scaling, managed identity and Key Vault references cover our whole checklist."
 - "If we reach a limit, we move. It is the same container image."
 
-**Sarita's case for AKS**:
+**Ritu's case for AKS**:
 
 - "One platform means one set of guardrails. Every control we built after the security test lives in Kubernetes objects. ACA has different controls, and someone must prove they are equal."
 - "Per-second billing is great at low volume. At our core volumes, a well-packed node is cheaper. We have proven it."
 - "ACA hides the control plane. On the night it fails, we can't use `kubectl describe` to fix it. We raise a ticket."
 - "Two platforms mean double the upgrades, security work and on-call work."
 
-Indira, the on-call lead, then says the thing that ends the argument: "I don't care which platform. I care about what wakes me at 3 a.m. Its logs must be in the same place. Its alerts must look the same. Its runbook must start the same way."
+Kiran, the on-call lead, then says the thing that ends the argument: "I don't care which platform. I care about what wakes me at 3 a.m. Its logs must be in the same place. Its alerts must look the same. Its runbook must start the same way."
 
 By 11:00 the answer is mostly on the whiteboard. Both are right, about different workloads. The real cost is not two compute platforms. The real cost is two of **everything else**. So you decide that CloudCart will share everything around the compute. Then you write rules for what goes where.
 
@@ -200,7 +200,7 @@ By 11:00 the answer is mostly on the whiteboard. Both are right, about different
 
 The evidence from the meeting, in short:
 
-- **The slow point was onboarding (setting up a new team), not Kubernetes.** Nine of the ten setup steps could be templates. Sarita's team made this its own project: a template in the GitOps repository that creates a ready namespace.
+- **The slow point was onboarding (setting up a new team), not Kubernetes.** Nine of the ten setup steps could be templates. Ritu's team made this its own project: a template in the GitOps repository that creates a ready namespace.
 - **Rewards had no hard requirement for AKS.** ACA met every Rewards need by itself. It runs inside CloudCart's VNet, pulls from `crcloudcart` and uses managed identities.
 - **Core commerce had several hard requirements.** The search StatefulSet, DaemonSets, Cilium FQDN policies, operators and a future GPU workload all meant AKS.
 - **Cost depends on duty cycle and scale.** For small services that are mostly idle, ACA's bill was much lower. For the steady catalogue, and for the core services as they grow, well-packed AKS nodes were cheaper for each unit of compute. The `order-worker`, with its sudden peaks, came out about equal. All of these were illustrative estimates, not quotes.
@@ -229,7 +229,7 @@ The apartment comparison is not perfect. A tenant cannot move furniture into the
 
 > **Boundary check:** "it is Kubernetes inside" tells you about reliability, not about features. No setting on ACA reaches the hidden cluster, and no support ticket will install a CRD for you.
 
-> **Mini-challenge:** a developer in Malini's squad makes a claim. "ACA is Kubernetes, so I will just `kubectl apply` my Helm chart to it." What happens, and what does he do instead?
+> **Mini-challenge:** a developer in Divya's squad makes a claim. "ACA is Kubernetes, so I will just `kubectl apply` my Helm chart to it." What happens, and what does he do instead?
 
 <details><summary>Answer</summary>
 
@@ -280,7 +280,7 @@ flowchart TB
   ACR["Azure Container Registry"] --> ENV
 ```
 
-*What Malini's squad sees: apps, revisions, scale rules and a job. What they do not see: nodes, the API server, the CNI, Envoy's configuration and KEDA's operator.*
+*What Divya's squad sees: apps, revisions, scale rules and a job. What they do not see: nodes, the API server, the CNI, Envoy's configuration and KEDA's operator.*
 
 **In plain English:** an environment is a shared space for your apps: one network, one front door, one place for logs. The apps are tenants inside it.
 
@@ -305,7 +305,7 @@ So `rewards-worker` can call `http://loyalty-api` by name, with no DNS work. Bot
 
 **Edge cases and exceptions:**
 
-- **The subnet size is fixed when you create it.** You cannot resize an environment's subnet later. If it fills up, you need a new environment and a move. So Govind plans for growth on day one.
+- **The subnet size is fixed when you create it.** You cannot resize an environment's subnet later. If it fills up, you need a new environment and a move. So Manoj plans for growth on day one.
 - **Internal ingress can still be reached from the VNet.** "Internal" means not public. Any client with a network route to the environment's private IP can try. Limit this with NSGs, IP restrictions or authentication.
 - **Environment-level settings affect everything.** Changing the log destination, the VNet configuration or the Dapr components touches every app. Review these changes like cluster-level changes on AKS.
 
@@ -385,7 +385,7 @@ Three results follow:
 
 - **Image size now affects waiting time.** The 1.2 GB images from [Chapter 1](#k8s-containers) would hurt here. Use a chiseled `mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled` base image and a trimmed app. That can decide whether the partner waits or times out.
 - **Probes work as in [Chapter 3](#k8s-pod-lifecycle):** startup, liveness and readiness. A liveness probe still never checks the database.
-- **"Min replicas = 1" is a business decision.** The checkout page calls `loyalty-api`. So Malini sets a minimum of 2, and the checkout never waits for a cold start. For `partner-webhooks`, the partners agreed to retry, so zero is fine.
+- **"Min replicas = 1" is a business decision.** The checkout page calls `loyalty-api`. So Divya sets a minimum of 2, and the checkout never waits for a cold start. For `partner-webhooks`, the partners agreed to retry, so zero is fine.
 
 ### Workload profiles and plans
 
@@ -481,7 +481,7 @@ Everything in the lower box is both a feature **and** a task. That is the whole 
 
 ### How the hidden parts behave when things go wrong
 
-Here is one more point about the inside. Sarita raised it, and it matters at 3 a.m.
+Here is one more point about the inside. Ritu raised it, and it matters at 3 a.m.
 
 On AKS, when a pod will not start, you have many steps to investigate:
 
@@ -500,13 +500,13 @@ On ACA you have fewer steps:
 
 If the platform itself fails, you open a support case. Examples: an environment stuck in setup, strange Envoy routing, or a scaler that does not start.
 
-This is a different agreement, not a worse one. Indira's view: **a team that can't debug Kubernetes is safer on a platform where it doesn't have to.**
+This is a different agreement, not a worse one. Kiran's view: **a team that can't debug Kubernetes is safer on a platform where it doesn't have to.**
 
 **The everyday comparison:** a car with a sealed engine cover and a full warranty. You cannot fix the engine yourself, but you also cannot break it. The warranty pays when it fails. You must still read the dashboard lights and describe the problem well.
 
 #### Worked example: rewards-worker stuck at zero
 
-Illustrative. At 03:00 the `rewards` subscription has 4,000 messages, and `rewards-worker` shows 0 replicas. Indira's steps on ACA:
+Illustrative. At 03:00 the `rewards` subscription has 4,000 messages, and `rewards-worker` shows 0 replicas. Kiran's steps on ACA:
 
 1. **System logs** for the app: a scaler error, "unauthorised". It repeats at every check.
 2. **The identity:** the scale rule uses `id-rewards-worker-prod`. A clean-up the day before removed its role on the Service Bus namespace.
@@ -521,7 +521,7 @@ No support case was needed, because the fault was on CloudCart's side. On AKS th
 - **Chiseled images and `az containerapp exec`.** Console access needs a shell (command line) in the image. CloudCart's chiseled images have none. So the team uses logs, metrics and debug endpoints instead.
 - **Support response time is part of your SLO (service level target).** An app may need a platform ticket to recover. For such an app, compare the support plan's response time with the app's error budget (allowed failure time).
 
-> **Mini-challenge:** a platform upgrade runs on a Sunday night. Each `loyalty-api` replica restarts once, for a short time. Indira's on-call phone does not ring. Was that luck?
+> **Mini-challenge:** a platform upgrade runs on a Sunday night. Each `loyalty-api` replica restarts once, for a short time. Kiran's on-call phone does not ring. Was that luck?
 
 <details><summary>Answer</summary>
 
@@ -596,7 +596,7 @@ It fits ACA: a startup probe that allows time for the rebuild, a warm minimum so
 
 This is the heart of the chapter. It compares the two on twelve questions and turns the result into rules.
 
-In most chapters, this section shows what ACA hides for one topic. In this chapter it **is** the topic. Here are the twelve points from Mahesh's meeting, with what CloudCart found for each.
+In most chapters, this section shows what ACA hides for one topic. In this chapter it **is** the topic. Here are the twelve points from Vikram's meeting, with what CloudCart found for each.
 
 ```mermaid
 mindmap
@@ -669,8 +669,8 @@ flowchart LR
 
 **Edge cases and exceptions:**
 
-- **Traffic inside the VNet skips the firewall.** A `0.0.0.0/0` route to Azure Firewall does not catch traffic between subnets of the same VNet. This is because the VNet's own route is more exact. So ACA-to-AKS calls stay inside the spoke (your VNet) unless Govind adds routes for those ranges. Control these calls with NSGs and authentication.
-- **Each new trust zone is a new subnet.** "One environment for each trust zone" is good security. It also costs IP address space. That is why Govind wanted to agree the number of zones first.
+- **Traffic inside the VNet skips the firewall.** A `0.0.0.0/0` route to Azure Firewall does not catch traffic between subnets of the same VNet. This is because the VNet's own route is more exact. So ACA-to-AKS calls stay inside the spoke (your VNet) unless Manoj adds routes for those ranges. Control these calls with NSGs and authentication.
+- **Each new trust zone is a new subnet.** "One environment for each trust zone" is good security. It also costs IP address space. That is why Manoj wanted to agree the number of zones first.
 
 > **Interview tip:** someone may say "ACA has no network policies". The principal-level answer is "the environment is the policy boundary, so you design environments as trust zones". Then name the cost: more environments means more subnets. So it is also an IP planning decision.
 
@@ -682,7 +682,7 @@ flowchart LR
 
 Anything else lives outside, as an Azure service or your own app.
 
-**CloudCart finding:** this was Sarita's strongest argument for the core platform work. It did not matter for Rewards.
+**CloudCart finding:** this was Ritu's strongest argument for the core platform work. It did not matter for Rewards.
 
 Compare a fixed menu with your own kitchen. ACA's menu is good but fixed. AKS lets you cook anything, and you also do the washing up.
 
@@ -755,7 +755,7 @@ Often other pods, minimum counts or spare capacity keep them. Real savings come 
 
 #### 7. Cost at small vs massive scale (illustrative)
 
-Most debates go wrong here, because people compare only one line of the bill. Mahesh asked for a model with three lines: compute, platform people, and waste. All numbers below are **illustrative**.
+Most debates go wrong here, because people compare only one line of the bill. Vikram asked for a model with three lines: compute, platform people, and waste. All numbers below are **illustrative**.
 
 They are chosen to show the shape of the cost curve. They are not Azure prices. Use the Azure pricing calculator and your own invoices for real numbers.
 
@@ -801,7 +801,7 @@ quadrantChart
 What the model teaches:
 
 1. **At small scale, ACA wins by far**, because there is nothing to share AKS's fixed cost over. A new AKS cluster for one squad is almost never cheaper.
-2. **On an existing, well-run AKS cluster, the extra cost of a steady workload is low.** The fixed cost is already paid. This is Sarita's point, and it is right for steady load.
+2. **On an existing, well-run AKS cluster, the extra cost of a steady workload is low.** The fixed cost is already paid. This is Ritu's point, and it is right for steady load.
 3. **At large steady scale, packed nodes plus savings commitments are cheaper than per-second billing.** In the example, today's core is 600 units. It costs about the same as ACA Consumption once you count the fixed cost. The 1,500-unit plan is clearly cheaper on AKS. ACA Dedicated profiles make the gap much smaller. So compare against them too, not just against Consumption.
 4. **Waste decides it.** An AKS cluster used at only 35 per cent loses to ACA Consumption at almost any scale. A badly set ACA app with min replicas at 10 "just in case" loses to everything.
 
@@ -892,14 +892,14 @@ sequenceDiagram
   Note over AP,AC: Same user-assigned identity, same role assignment, two different routes to the token
 ```
 
-**CloudCart finding:** Shekhar did a short review of the ACA landing zone against the month 7 findings. The important ones were: IMDS (the VM's identity service) reachable from any pod, everyone has cluster-admin, no network policy, and privileged containers.
+**CloudCart finding:** Sanjay did a short review of the ACA landing zone against the month 7 findings. The important ones were: IMDS (the VM's identity service) reachable from any pod, everyone has cluster-admin, no network policy, and privileged containers.
 
 On ACA these either cannot happen by design, or environment-level controls cover them. He found one new problem: someone had created an app with external ingress and no IP restrictions in the sandbox. That became an Azure Policy.
 
 **Edge cases and exceptions:**
 
 - **External ingress is one setting away.** On ACA, one ingress setting on an app makes it public. No platform team reviews a Gateway change. Policy, not good intentions, keeps production environments internal.
-- **Secrets can be typed in.** ACA app secrets can hold plain values as well as Key Vault references. Shekhar's policy check reports plain secrets in production apps, because a value typed into a portal is never rotated (replaced).
+- **Secrets can be typed in.** ACA app secrets can hold plain values as well as Key Vault references. Sanjay's policy check reports plain secrets in production apps, because a value typed into a portal is never rotated (replaced).
 
 > **Mini-challenge:** a developer gives `rewards-worker` a system-assigned identity "to keep it simple", and gives it rights to receive from Service Bus. Six weeks later the app is deleted and created again during a rename. What breaks, and why does CloudCart's rule say user-assigned?
 
@@ -925,7 +925,7 @@ You also pay to collect this data, and you tune it.
 - logs to the same Log Analytics workspace;
 - metrics to the same Azure Monitor workspace.
 
-They use the same labels on the data (`service.name`, `deployment.environment`, `cloud.platform`). Indira's runbooks start with the same query on both platforms. The [Observability and SRE track](#sre-story) covers how to design SLO alerts.
+They use the same labels on the data (`service.name`, `deployment.environment`, `cloud.platform`). Kiran's runbooks start with the same query on both platforms. The [Observability and SRE track](#sre-story) covers how to design SLO alerts.
 
 > **Boundary check:** a shared backend gives you one place to look, not one data format. Table and column names are different between ACA and AKS logs. So shared queries need a mapping step (like the KQL `union` later in this chapter) and someone who maintains it.
 
@@ -937,7 +937,7 @@ Be honest about what you can move:
 - **Kubernetes manifests mostly work** on AKS, EKS and GKE. The parts that do not move are the useful ones: identity (Workload Identity annotations), storage classes, load balancer annotations, Gateway classes and managed add-ons.
 - **ACA definitions do not move.** The app's Bicep or Terraform is only for Azure. The ideas (revisions, scale rules, Dapr components) exist on other serverless container platforms, but the files do not.
 
-**CloudCart finding:** CloudCart has no need to run on several clouds. Mahesh's rule: "portable containers and open telemetry, yes; portable control planes, no". Nobody may argue for AKS because of portability, unless the business has a multi-cloud requirement with a date.
+**CloudCart finding:** CloudCart has no need to run on several clouds. Vikram's rule: "portable containers and open telemetry, yes; portable control planes, no". Nobody may argue for AKS because of portability, unless the business has a multi-cloud requirement with a date.
 
 > **Boundary check:** portable manifests do not make a portable platform. On any cloud, most of the work of a move is in identity, networking, storage and monitoring. None of that is in the Deployment YAML.
 
@@ -970,7 +970,7 @@ journey
     Debug a network policy denial: 1: Squad
 ```
 
-*Sarita's template work made the AKS path much shorter. It never became as short as the ACA path for a stateless app, and it does not need to.*
+*Ritu's template work made the AKS path much shorter. It never became as short as the ACA path for a stateless app, and it does not need to.*
 
 **CloudCart finding:** the loyalty squad would need about six weeks of Kubernetes learning to be safe on AKS. They have eight weeks to launch. That alone decided Rewards.
 
@@ -995,7 +995,7 @@ journey
 
 ### The decision playbook
 
-Mahesh asked for rules that a team lead can use alone in ten minutes. Here are the rules you wrote after the Friday meeting. In week 3 they became an architecture decision record (a written decision).
+Vikram asked for rules that a team lead can use alone in ten minutes. Here are the rules you wrote after the Friday meeting. In week 3 they became an architecture decision record (a written decision).
 
 **In plain English:** start simple. Move only when something forces you. Share the base. Never split one service across two platforms.
 
@@ -1033,7 +1033,7 @@ In week 3, the data team brings `recommendations-inference`. It is a model serve
 3. **Rule 3.** Image from `crcloudcart`, a user-assigned identity, logs to the shared workspace.
 4. **Written trigger for rule 4.** "If we need custom CUDA builds or scheduled training on the same GPUs, review for AKS."
 
-Ten minutes, one page, no meeting. That was Mahesh's test.
+Ten minutes, one page, no meeting. That was Vikram's test.
 
 > **Boundary check:** the rules decide *where*, not *how well*. A workload on the right platform can still fail with bad probes, no warm minimum or a wrong replica maximum. Choosing the platform is the first decision, not the last.
 
@@ -1105,7 +1105,7 @@ stateDiagram-v2
 
 ### Running both side by side
 
-Here is what "share everything around the compute" means in practice. Govind's network design, the platform team's registry and identity model, and the GitOps repository are all shared.
+Here is what "share everything around the compute" means in practice. Manoj's network design, the platform team's registry and identity model, and the GitOps repository are all shared.
 
 **In plain English:** two engines, one car. The roads, fuel, keys, dashboard and service history are shared. Only the engine is different.
 
@@ -1138,7 +1138,7 @@ flowchart TB
 
 #### Shared VNet
 
-- **Separate subnets in the same spoke.** AKS nodes have their own subnet (with Overlay, pods do not use VNet addresses). The ACA environment needs its own delegated subnet. Check the current docs for the minimum size on the workload profiles model, and plan for growth from day one. Govind made the ACA subnet big enough for a second environment, because he still remembered the month 3 /24 lesson. The planning method is in [CIDR planning and IPAM: the decision you can't undo](#az-hub-spoke/h-cidr-planning-and-ipam-the-decision-you-can-t-undo).
+- **Separate subnets in the same spoke.** AKS nodes have their own subnet (with Overlay, pods do not use VNet addresses). The ACA environment needs its own delegated subnet. Check the current docs for the minimum size on the workload profiles model, and plan for growth from day one. Manoj made the ACA subnet big enough for a second environment, because he still remembered the month 3 /24 lesson. The planning method is in [CIDR planning and IPAM: the decision you can't undo](#az-hub-spoke/h-cidr-planning-and-ipam-the-decision-you-can-t-undo).
 - **Internal ingress only.** The ACA environment is internal. Public traffic arrives through Azure Front Door with WAF (web firewall), via Private Link or the hub, the same as for AKS.
 - **One way out.** Both subnets send `0.0.0.0/0` (all traffic) to Azure Firewall in the hub through user-defined routes. So the allow-lists of the airline partners and the payment provider see the same outgoing IPs. See [Egress: NAT Gateway, SNAT and the end of default outbound access](#az-hub-spoke/h-egress-nat-gateway-snat-and-the-end-of-default-outbound-access).
 - **One private DNS setup.** Service Bus, Cosmos DB and Key Vault have private endpoints. Both platforms find them through the same private DNS zones linked to the spoke. The DNS trap is covered in [Private DNS zones, VNet links and 168.63.129.16](#az-private-endpoints-dns/h-private-dns-zones-vnet-links-and-168-63-129-16).
@@ -1178,7 +1178,7 @@ Image scanning and signing rules apply once. That makes a move cheap: the image 
 
 - **One user-assigned managed identity for each service in each environment.** IaC creates it with its data access roles, on either platform.
 - On AKS the identity gets a **federated credential** for the service account. On ACA it is attached to the app. When a service moves up, the identity and its roles do not change. Only the way it is attached changes.
-- People get access through the same Entra groups. Malini's squad has `Container Apps Contributor`-style rights on the Rewards resource group (limit this with a custom role; check the current built-in roles). They have read-only access to shared dashboards. They have no Kubernetes access, and they do not need it.
+- People get access through the same Entra groups. Divya's squad has `Container Apps Contributor`-style rights on the Rewards resource group (limit this with a custom role; check the current built-in roles). They have read-only access to shared dashboards. They have no Kubernetes access, and they do not need it.
 
 #### Shared GitOps
 

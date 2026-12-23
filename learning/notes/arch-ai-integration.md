@@ -58,27 +58,27 @@ MelaPass builds all of it early in year three, for two features: an "Ask MelaPas
 
 This story shows two features MelaPass wants: a help assistant for fans and a writing button for organisers. It also shows why a quick test version isn't enough.
 
-It is 08:40 on a Monday early in year three. For once, Rajendra Vaidya's phone has been quiet all weekend. The West Europe stamp (a full copy of the system) from [Chapter 9](#arch-change-scale-patterns/h-deployment-stamps) is live.
+It is 08:40 on a Monday early in year three. For once, Suresh's phone has been quiet all weekend. The West Europe stamp (a full copy of the system) from [Chapter 9](#arch-change-scale-patterns/h-deployment-stamps) is live.
 
-The waiting room handled the Diwali on the Common drop. For the first time in two years, there is no emergency. So Milind Dabholkar, the product manager, brings two ideas to the Monday meeting.
+The waiting room handled the Diwali on the Common drop. For the first time in two years, there is no emergency. So Mohan, the product manager, brings two ideas to the Monday meeting.
 
 **One: "Ask MelaPass".** On a drop day, the support inbox fills with the same questions. What time do the gates open? Can I bring a pushchair? Where is my ticket? The answers are already written in venue FAQs (common questions), event pages and policies. Fans just cannot find them.
 
-**Two: "Write it for me".** Small organisers type three short points. The event page looks empty, and tickets sell badly. Milind wants a button that turns their notes into a good description.
+**Two: "Write it for me".** Small organisers type three short points. The event page looks empty, and tickets sell badly. Mohan wants a button that turns their notes into a good description.
 
-Milind shows two screenshots on the big screen. The first is the support inbox on the morning of the last drop. There were 1,400 unread emails by 10:30.
+Mohan shows two screenshots on the big screen. The first is the support inbox on the morning of the last drop. There were 1,400 unread emails by 10:30.
 
 The top three subjects are "gate times?", "pushchair?" and "where is my ticket??" (illustrative). The second is an event page for a small Holi party in a church hall. Its whole description says: "Colours. Music. Food. Bring friends." It has sold eleven tickets.
 
-"We have already written an answer to every one of those emails," Milind says. "And that organiser has a lovely event. They just cannot write."
+"We have already written an answer to every one of those emails," Mohan says. "And that organiser has a lovely event. They just cannot write."
 
-Ujwala Sabnis, the founder, likes both ideas. "Fewer support emails and better event pages. What will it cost, and what could go wrong?"
+Sunita, the founder, likes both ideas. "Fewer support emails and better event pages. What will it cost, and what could go wrong?"
 
-Nobody had to guess for long. Rupali Gadre, the mobile developer, and Pournima Lele, the junior developer, had already built both features at a hackathon (a short coding event). Their prototype was clever and quick.
+Nobody had to guess for long. Pooja, the mobile developer, and Neha, the junior developer, had already built both features at a hackathon (a short coding event). Their prototype was clever and quick.
 
 The mobile app and the organiser portal called a model deployment in Microsoft Foundry directly. The prompt was in the app's code. The deployment's API key (secret password) was in the app's settings. In the demo, it looked like magic.
 
-Ujwala let them run a two-week private beta (early test) with about 2,000 fans and 40 organisers (illustrative). Rajendra Vaidya, who runs operations, wrote down what happened.
+Sunita let them run a two-week private beta (early test) with about 2,000 fans and 40 organisers (illustrative). Suresh, who runs operations, wrote down what happened.
 
 | # | What happened in the beta | Why it happened |
 |---|---|---|
@@ -88,11 +88,11 @@ Ujwala let them run a two-week private beta (early test) with about 2,000 fans a
 | 4 | Organisers clicked "Write it for me" three or four times each | A long description took about 40 seconds. The portal stopped waiting at 30, and every retry started a new writing job that cost full price |
 | 5 | Nobody could say how many tokens each feature used, or which prompt version wrote which text | There was no logging, no version on the prompt, and no way to tell the features apart in the usage charts |
 
-"The prototype did exactly what a prototype is for," said Sudhir Karnik, the principal cloud architect. "It proved that fans and organisers want this. Rupali and Pournima learned in two weeks what most companies learn in a year. Now we build it the way we built everything else: one problem, one part."
+"The prototype did exactly what a prototype is for," said Arjun, the principal cloud architect. "It proved that fans and organisers want this. Pooja and Neha learned in two weeks what most companies learn in a year. Now we build it the way we built everything else: one problem, one part."
 
-Pournima asked her usual question. "Couldn't we just use a bigger model? It would know the refund policy better."
+Neha asked her usual question. "Couldn't we just use a bigger model? It would know the refund policy better."
 
-"A bigger model is like a bigger server," Sudhir said. "It still does not know *our* refund policy. It still shares one quota. It is slower, and each question costs more. The model is not what is missing. Everything around it is."
+"A bigger model is like a bigger server," Arjun said. "It still does not know *our* refund policy. It still shares one quota. It is slower, and each question costs more. The model is not what is missing. Everything around it is."
 
 He pointed at the beta table. "Look at the 'why' column. Not one line says 'the model was not clever enough'. A leaked key is a security problem. A wrong refund answer is a missing-facts problem. A 429 is a capacity problem. The double clicks are a timeout problem. And 'nobody knows' is an observability (being able to see inside) problem. We have solved all of these before, for tickets and payments. We just have not solved them for this new dependency (outside service we rely on)."
 
@@ -121,7 +121,7 @@ On the left, the app talks straight to the model, and carries the key and the pr
 
 Every model call passes through an AI gateway that knows who is calling and how much they may spend.
 
-Then he wrote the seven parts on the board. There is one for each line of Rajendra's list, and a couple more that the list would need soon.
+Then he wrote the seven parts on the board. There is one for each line of Suresh's list, and a couple more that the list would need soon.
 
 | Piece | The one-line promise | Fixes beta problem |
 |---|---|---|
@@ -317,7 +317,7 @@ The gateway sits between the apps and the deployments. It asks Content Safety ab
 | 10:00:52 | `ai-api` gets the 429 | | Shows the fixed "most common answers" list, no retry |
 | 10:01:00 | A new minute | Counter resets | Questions flow again |
 
-Note two things. The 429 here comes from MelaPass's **own** budget, not from Foundry's quota. So moving to priority 2 would not help: the caller has used its share. And the budget fully protected the share of `ai-writer-worker`, which was Milind's one request.
+Note two things. The 429 here comes from MelaPass's **own** budget, not from Foundry's quota. So moving to priority 2 would not help: the caller has used its share. And the budget fully protected the share of `ai-writer-worker`, which was Mohan's one request.
 
 **Edge cases and exceptions:**
 
@@ -421,17 +421,17 @@ The FAQ operation also adds the semantic cache. The two lines that matter are th
 
 ### AI gateway: Real-World Use Case
 
-**The choice.** Ganesh asked whether MelaPass needed a second API Management instance. Not yet, said Sudhir. The AI gateway became an internal API, `ai-models`, on the existing `apim-melapass-prod-uks`.
+**The choice.** Amit asked whether MelaPass needed a second API Management instance. Not yet, said Arjun. The AI gateway became an internal API, `ai-models`, on the existing `apim-melapass-prod-uks`.
 
 Only `ai-api` or `ai-writer-worker` can reach it, with an Entra ID token. "If AI traffic ever competes with drop-day traffic for gateway capacity, we split it. Write that down as the trigger."
 
-Rajendra set up the pool. Priority 1 is the main deployment in `aif-melapass-prod-uks`. Priority 2 is a deployment of the same model in a second Foundry resource in another region, so it has its own quota.
+Suresh set up the pool. Priority 1 is the main deployment in `aif-melapass-prod-uks`. Priority 2 is a deployment of the same model in a second Foundry resource in another region, so it has its own quota.
 
-Where that second resource may be was a data protection question before it was a technical one. The data protection lead approved a region in writing, and Rajendra saved the approval next to the Bicep (Azure setup code). Check which regions offer your model, and which deployment types keep data where your contracts need it.
+Where that second resource may be was a data protection question before it was a technical one. The data protection lead approved a region in writing, and Suresh saved the approval next to the Bicep (Azure setup code). Check which regions offer your model, and which deployment types keep data where your contracts need it.
 
-Milind asked for one thing: "Drafts must never slow down fans." So `ai-api` got about two thirds of the tokens per minute, and `ai-writer-worker` got the rest (illustrative).
+Mohan asked for one thing: "Drafts must never slow down fans." So `ai-api` got about two thirds of the tokens per minute, and `ai-writer-worker` got the rest (illustrative).
 
-The leaked key is now impossible by design. No app holds a key, and Rajendra turned off key-based access on the Foundry resources.
+The leaked key is now impossible by design. No app holds a key, and Suresh turned off key-based access on the Foundry resources.
 
 **The result.** The first public drop with "Ask MelaPass" turned on was the Riverside T20 final. About 9,000 questions arrived in the first hour (illustrative). The main deployment hit its limit twice, for about 40 seconds each time.
 
@@ -449,7 +449,7 @@ Both times the breaker tripped, traffic moved to priority 2, and the error rate 
 
 > **Boundary check:** the gateway controls **who**, **how much** and **where to**. It cannot tell a right answer from a wrong one. It cannot make injection impossible: Prompt Shields is a classifier (a program that sorts text), and classifiers miss things. Its token limits are counted per gateway, not per company. Treat it as the door, not the whole house.
 
-> **Mini-challenge:** at 02:00, Rajendra's dashboard shows that `ai-writer-worker` got 40 replies with status 403 from the gateway. This happened during the night batch that rewrites old descriptions. Ganesh suggests adding a retry with longer waits. What should Rajendra check first, and is a retry ever right here?
+> **Mini-challenge:** at 02:00, Suresh's dashboard shows that `ai-writer-worker` got 40 replies with status 403 from the gateway. This happened during the night batch that rewrites old descriptions. Amit suggests adding a retry with longer waits. What should Suresh check first, and is a retry ever right here?
 
 <details><summary>Answer</summary>
 
@@ -458,7 +458,7 @@ A 403 from this gateway means one of two things:
 - a token **quota** for a longer period is used up; or
 - `llm-content-safety` **blocked** the input.
 
-Rajendra checks the reply body and the gateway logs to see which. If it is the quota, retrying only wastes time until the period resets. The fix is to plan the batch inside a budget, or give it its own counter key.
+Suresh checks the reply body and the gateway logs to see which. If it is the quota, retrying only wastes time until the period resets. The fix is to plan the batch inside a budget, or give it its own counter key.
 
 If it is content safety, the same input will be blocked every time, so a retry is useless. Those drafts are marked **NeedsEdit** with the reason. A retry is right for 429 with `Retry-After`, never for 403.
 
@@ -497,7 +497,7 @@ The **orchestration layer** is that head waiter in software. It is a **server se
 - **The conversation.** The history, cutting old parts, and a token budget for each turn.
 - **Checks and fallbacks** (backup answers). What happens when the answer fails a check, or the model is not available.
 
-At MelaPass this is `ai-api`, a new service on Azure Container Apps owned by Ganesh's team, plus its worker `ai-writer-worker` for slow jobs.
+At MelaPass this is `ai-api`, a new service on Azure Container Apps owned by Amit's team, plus its worker `ai-writer-worker` for slow jobs.
 
 **Why not in the frontend?** Everything in the frontend is public. Anyone who opens the app package or the browser's network tab can read a prompt or a key. Also, changing a prompt inside a mobile app takes days, because it needs a new app store release.
 
@@ -618,11 +618,11 @@ Three lines carry the design. The client's address is the gateway. The fan id co
 
 ### Orchestration layer: Real-World Use Case
 
-**The choice.** Rupali was happy, not upset. "I never wanted the prompt in the app. Every wording change needed an App Store review." With `ai-api`, the mobile app became a simple chat screen that shows text streaming from `mobile-bff`. Prompt changes now go out in an hour, after they pass the test gate described below.
+**The choice.** Pooja was happy, not upset. "I never wanted the prompt in the app. Every wording change needed an App Store review." With `ai-api`, the mobile app became a simple chat screen that shows text streaming from `mobile-bff`. Prompt changes now go out in an hour, after they pass the test gate described below.
 
-Pournima asked whether they needed an agent framework. "Both features need a prompt, a search and one tool," Sudhir said. "We give the AI more freedom when a feature needs it, not just because a framework exists."
+Neha asked whether they needed an agent framework. "Both features need a prompt, a search and one tool," Arjun said. "We give the AI more freedom when a feature needs it, not just because a framework exists."
 
-**A worked change, v7 to v8.** Rupali noticed a problem. Fans asked "is there step-free access?", and the answer hid the lift location in the third sentence. She opened a pull request that changed one line of the prompt: "Answer the question asked in your first sentence."
+**A worked change, v7 to v8.** Pooja noticed a problem. Fans asked "is there step-free access?", and the answer hid the lift location in the third sentence. She opened a pull request that changed one line of the prompt: "Answer the question asked in your first sentence."
 
 The automated test run (CI) added its result to the pull request (all illustrative):
 
@@ -630,11 +630,11 @@ The automated test run (CI) added its result to the pull request (all illustrati
 - the "answer in the first sentence" check: up from 71% to 93% of the golden set;
 - refusing attacks: no change.
 
-Ganesh approved it. The release carried `help-assistant` **v8**, and the canary (a small first group of users) ran for a day. Total time: one afternoon, and no app release.
+Amit approved it. The release carried `help-assistant` **v8**, and the canary (a small first group of users) ran for a day. Total time: one afternoon, and no app release.
 
 **The result.** After launch, the team changed the help prompt eleven times in the first month (illustrative). Each change was a pull request with a test result. Twice the test gate blocked a change that sounded better but answered worse.
 
-Rajendra could answer "which prompt wrote this?" for any answer in seconds, from the `prompt_version` field on the trace.
+Suresh could answer "which prompt wrote this?" for any answer in seconds, from the `prompt_version` field on the trace.
 
 ### Orchestration layer: Trade-offs (Pros & Cons)
 
@@ -860,7 +860,7 @@ Any one layer could fail. For the false offer to reach the event page, all four 
 
 > **Interview tip:** if asked "how do you stop prompt injection?", do not say "with a better system prompt". Say: "You cannot stop it fully, so you limit what a successful attack can do. Check inputs with Prompt Shields. Mark outside text as data. Give tools the fewest rights, with identity from code. Check outputs in code. Put a person in front of anything public or that cannot be undone."
 
-> **Mini-challenge:** Milind wants to save organisers a step: "If a draft passes every rule check, publish it automatically. They can edit later." What do you say, and is there any form of this you would accept?
+> **Mini-challenge:** Mohan wants to save organisers a step: "If a draft passes every rule check, publish it automatically. They can edit later." What do you say, and is there any form of this you would accept?
 
 <details><summary>Answer</summary>
 
@@ -949,7 +949,7 @@ The portal gets its answer in milliseconds, then checks a status link. The slow 
 | Queue at its peak | about 90 drafts |
 | Time to clear the queue | 90 ÷ 6 = **15 minutes** |
 
-Suppose Milind wants the last organiser to wait 5 minutes and not 15. There are only three choices: a bigger token budget (more workers), shorter drafts (fewer tokens each, so faster), or a faster model. More replicas without more budget only turns waiting in the queue into 429s at the gateway.
+Suppose Mohan wants the last organiser to wait 5 minutes and not 15. There are only three choices: a bigger token budget (more workers), shorter drafts (fewer tokens each, so faster), or a faster model. More replicas without more budget only turns waiting in the queue into 429s at the gateway.
 
 **The token budget sets the replica limit.** This is the ambassador lesson from [Chapter 7](#arch-resilience/h-ambassador) again. KEDA (the tool that scales on events) would happily grow `ai-writer-worker` to 30 replicas if 300 organisers clicked at once. 30 replicas would go far past the drafts' token budget at the gateway and start getting 429s.
 
@@ -1051,9 +1051,9 @@ Note what is missing: there is no retry loop around the model call. The gateway'
 
 ### Async generation: Real-World Use Case
 
-**The problem.** In the beta, a long description took about 40 seconds. The portal stopped waiting at 30, and organisers clicked again. Rajendra counted 3.4 writing jobs for every draft an organiser really kept (illustrative). Some organisers saw an error page while a good draft was being written in the background.
+**The problem.** In the beta, a long description took about 40 seconds. The portal stopped waiting at 30, and organisers clicked again. Suresh counted 3.4 writing jobs for every draft an organiser really kept (illustrative). Some organisers saw an error page while a good draft was being written in the background.
 
-**The choice.** Ganesh first suggested raising all timeouts to 90 seconds. Sudhir pointed to the shrinking time budgets from [Chapter 7](#arch-resilience/h-timeout). "Ninety seconds at every step means a stuck writing job holds a place at every step. And the organiser still watches a spinner." Milind liked the buzzer for another reason: organisers could ask for a draft and go on setting up seat maps.
+**The choice.** Amit first suggested raising all timeouts to 90 seconds. Arjun pointed to the shrinking time budgets from [Chapter 7](#arch-resilience/h-timeout). "Ninety seconds at every step means a stuck writing job holds a place at every step. And the organiser still watches a spinner." Mohan liked the buzzer for another reason: organisers could ask for a draft and go on setting up seat maps.
 
 The help assistant stayed direct (synchronous) and streamed, because a fan at the gate wants words in a second, not a ticket number.
 
@@ -1114,7 +1114,7 @@ That decision is written down with the data protection lead's approval.
 
 > **Watch out!** "Log everything, we'll remove private data later" is how a card number ends up in a record. Decide what content you save **before** go-live, remove private data before sending it out, and keep content out of the general logs.
 
-**A worked trace.** A fan emails support: "your assistant told me the Monsoon Beats gates open at 18:00; they opened at 17:00." Rajendra finds the reason in four steps. He does this without ever having saved the fan's words. Here is how.
+**A worked trace.** A fan emails support: "your assistant told me the Monsoon Beats gates open at 18:00; they opened at 17:00." Suresh finds the reason in four steps. He does this without ever having saved the fan's words. Here is how.
 
 1. Support finds the conversation's correlation id from the fan's account and the time.
 2. The trace shows `help-assistant` **v10**, deployment `chat-small` at **priority 2** (the backup), 5 sources found, **0 cited**.
@@ -1156,7 +1156,7 @@ flowchart LR
 
 > **Boundary check:** a golden set proves only what it contains. Passing it means "no worse on the questions we thought of", not "correct". Live grading checks only a sample, so a rare failure can stay hidden for weeks. And thumbs-down buttons are pressed by annoyed people, not by a fair mix of fans.
 
-> **Mini-challenge:** prompt v9 scores 0.91 groundedness on the 300 questions, against 0.90 for v7. Correctness is the same. On the 60 attack prompts, v9 refuses 57 and v7 refused 59. Ganesh says, "Average it out, v9 is better overall." Do you release it?
+> **Mini-challenge:** prompt v9 scores 0.91 groundedness on the 300 questions, against 0.90 for v7. Correctness is the same. On the 60 attack prompts, v9 refuses 57 and v7 refused 59. Amit says, "Average it out, v9 is better overall." Do you release it?
 
 <details><summary>Answer</summary>
 
@@ -1363,11 +1363,11 @@ An **anti-pattern** is a common design that looks fine but causes trouble. Each 
 
 These short stories show how AI features can go wrong in real use. Look for the lesson in each one.
 
-> **War story: the gate time from the wrong event.** A month after launch, a fan asked "what time do the gates open?" on the Holi Colour Run page. The fan was told 17:30, which was the Riverside T20 gate time. The FAQ operation's semantic cache was separated by language but not by event. The two questions had exactly the same words. Nobody was harmed, but three fans arrived early. Ganesh added `vary-by` on the event id. Rajendra added a golden-set case that asks the same question for two events. The cache lifetime was reduced to 10 minutes. The lesson: "similar question" is not "same answer".
+> **War story: the gate time from the wrong event.** A month after launch, a fan asked "what time do the gates open?" on the Holi Colour Run page. The fan was told 17:30, which was the Riverside T20 gate time. The FAQ operation's semantic cache was separated by language but not by event. The two questions had exactly the same words. Nobody was harmed, but three fans arrived early. Amit added `vary-by` on the event id. Suresh added a golden-set case that asks the same question for two events. The cache lifetime was reduced to 10 minutes. The lesson: "similar question" is not "same answer".
 
 > **War story: the fireworks that were not booked.** This was in the second week of "Write it for me". A draft for a small Diwali event promised "a spectacular fireworks finale". The organiser's notes said nothing about fireworks, and the park did not allow them. The rule checker did not catch it, because "fireworks" is not a name or a date. The organiser caught it at the review step and reported it with the "this isn't right" button. The team added "only describe features listed in the notes" to the prompt. They also added a check for activity words that are not in the notes, and three cases to the golden set. The human check did its job, and the other layers learned from it.
 
-> **War story, from the wider world:** in February 2024, a Canadian tribunal (court) gave its ruling in *Moffatt v. Air Canada*. It said the airline was responsible for wrong information its website chatbot gave a customer about a bereavement fare (a ticket price after a family death). It rejected the argument that the chatbot was separate from the company. Ujwala printed the summary and pinned it next to the refund policy. The lesson for every AI feature: what your assistant says, your company said. Ground it, check it, and link to the real policy.
+> **War story, from the wider world:** in February 2024, a Canadian tribunal (court) gave its ruling in *Moffatt v. Air Canada*. It said the airline was responsible for wrong information its website chatbot gave a customer about a bereavement fare (a ticket price after a family death). It rejected the argument that the chatbot was separate from the company. Sunita printed the summary and pinned it next to the refund policy. The lesson for every AI feature: what your assistant says, your company said. Ground it, check it, and link to the real policy.
 
 ## Interview corner
 
@@ -1431,7 +1431,7 @@ First, the key is public, so anyone can use up MelaPass's quota. Fix: no keys at
 Second, the prompt is public, has no version and needs a store release to change. Fix: prompts with versions in the server orchestration service.
 </details>
 
-**2. Rajendra adds a second deployment of the same model, in the same region and subscription, as priority 2 in the backend pool. On the next drop, both start returning 429 at the same moment. Why?**
+**2. Suresh adds a second deployment of the same model, in the same region and subscription, as priority 2 in the backend pool. On the next drop, both start returning 429 at the same moment. Why?**
 
 <details><summary>Answer</summary>
 
@@ -1458,7 +1458,7 @@ One. The portal creates one request id for the click, and every repeat carries t
 So only one message goes into the queue. Service Bus duplicate detection on the draft id is a second protection, and the worker checks "already done?" before writing.
 </details>
 
-**5. Milind wants to turn on semantic caching for every help question, "to save tokens". What do you say?**
+**5. Mohan wants to turn on semantic caching for every help question, "to save tokens". What do you say?**
 
 <details><summary>Answer</summary>
 

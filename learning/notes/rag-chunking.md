@@ -79,7 +79,7 @@ It is 11:05 on a wet Wednesday, in a glass meeting room at Halden Freight. The c
 
 Her board meets at two, and she needs one fact first: if Brightwater Systems leaked their customers' data, how much money can Halden get back? She types the question. The answer arrives very quickly.
 
-By month 4, paying customers use DocuMind's contract-analysis product. Sushma Karve, head of product for contract analysis, has signed three big customers on one feature: "Ask your contracts". A customer's legal team types a question, and the assistant answers with citations to the exact clause.
+By month 4, paying customers use DocuMind's contract-analysis product. Divya, head of product for contract analysis, has signed three big customers on one feature: "Ask your contracts". A customer's legal team types a question, and the assistant answers with citations to the exact clause.
 
 On Wednesday morning, the head lawyer of Halden Freight, one of those customers, asks an important question:
 
@@ -96,7 +96,7 @@ Clause 12.1 begins with six words that the model did not weigh properly: "Except
 
 A data leak is exactly that kind of breach. So the supplier's liability for leaking customer data has **no limit**.
 
-That afternoon, Mrunal Ghate, DocuMind's own legal expert, is checking a sample of customer conversations. She started this weekly quality check after the invented-citation incident in month 2. She stops on this one.
+That afternoon, Rekha, DocuMind's own legal expert, is checking a sample of customer conversations. She started this weekly quality check after the invented-citation incident in month 2. She stops on this one.
 
 "This isn't a hallucination," she writes in the incident channel. "It's worse. Every word is true, and the conclusion is wrong. A lawyer would get struck off (lose their licence) for this answer."
 
@@ -104,7 +104,7 @@ That afternoon, Mrunal Ghate, DocuMind's own legal expert, is checking a sample 
 
 You open the record of the request. Search returned five chunks. Clause 12.1 was the top one, with a strong similarity score, because it talks about liability, caps and claims, just like the question. Clause 12.3 was not in the top five. It was not even in the top fifty.
 
-The reason is the chunker. The production pipeline still uses the splitter from Nilesh Bapat's weekend prototype: chunks of 1,000 characters with no overlap, cut wherever the count ends. Nilesh built it in a weekend to show that the idea worked, and it did. Nobody had looked at it again, because nothing had visibly broken.
+The reason is the chunker. The production pipeline still uses the splitter from Nikhil's weekend prototype: chunks of 1,000 characters with no overlap, cut wherever the count ends. Nikhil built it in a weekend to show that the idea worked, and it did. Nobody had looked at it again, because nothing had visibly broken.
 
 In the Halden Freight MSA (master services agreement), clause 12 crosses a page break. A long repeated header and a table of defined terms sit in the middle of it. The 1,000-character window put 12.1 and 12.2 in one chunk and 12.3 in the next.
 
@@ -131,7 +131,7 @@ sequenceDiagram
 
 ### Thursday 09:30: two versions, one answer
 
-While you are still writing up the clause incident, Satish Limaye, head of customer support operations, sends a second problem. A different tenant, a building-services company, uses DocuMind to answer staff questions about its policies. A staff member asked:
+While you are still writing up the clause incident, Pankaj, head of customer support operations, sends a second problem. A different tenant, a building-services company, uses DocuMind to answer staff questions about its policies. A staff member asked:
 
 > "How quickly do we have to tell a customer about a security incident?"
 
@@ -147,17 +147,17 @@ Nothing in the index said which version was current. There was no `version` fiel
 
 ### Thursday 14:00: the review
 
-Anand Deshmukh, the CTO, calls a review. Nilesh is there, and he expects blame. He gets none.
+Vikram, the CTO, calls a review. Nikhil is there, and he expects blame. He gets none.
 
 You start with the point that matters: "The prototype did what a prototype should. Our system let a prototype's chunker run in production for three months, with no test that could catch this. That is a system problem, and we fix the system."
 
-Gitanjali Sathe, the search engineer, has tested the clause problem across all documents that morning. She writes a quick check. For every clause that contains "except as provided in", "subject to" or "notwithstanding" (despite), is the clause it refers to in the same chunk?
+Anjali, the search engineer, has tested the clause problem across all documents that morning. She writes a quick check. For every clause that contains "except as provided in", "subject to" or "notwithstanding" (despite), is the clause it refers to in the same chunk?
 
 In **41%** of cases, it is not. This figure is illustrative, but it is typical for legal text cut by a character counter.
 
-Ketaki Bhave, head of security and compliance, raises a third worry. Under GDPR, erasing a document means removing every chunk of every version. Chunks have a `docId`, but nothing links the versions. So the erasure job finds the latest upload and misses the older ones.
+Shweta, head of security and compliance, raises a third worry. Under GDPR, erasing a document means removing every chunk of every version. Chunks have a `docId`, but nothing links the versions. So the erasure job finds the latest upload and misses the older ones.
 
-Mrunal brings the golden set (test questions with known answers) that she has built since month 2. It has 240 contract questions, each with the clause or clauses a correct answer must cite. Gitanjali runs it on the current index.
+Rekha brings the golden set (test questions with known answers) that she has built since month 2. It has 240 contract questions, each with the clause or clauses a correct answer must cite. Anjali runs it on the current index.
 
 **Recall@5 is 0.61**: for 39% of questions, at least one needed clause is missing from the top five chunks. For questions that need two clauses, recall@5 falls to 0.38 (illustrative figures).
 
@@ -181,9 +181,9 @@ pie showData
   "Other" : 10
 ```
 
-The pie chart shows how Gitanjali grouped the 94 golden-set misses (illustrative numbers). The biggest part is the clause problem. The second is versions. The table part is the price-table problem from Chapter 4: the parser was fixed, but the chunker still separated tables from their header rows.
+The pie chart shows how Anjali grouped the 94 golden-set misses (illustrative numbers). The biggest part is the clause problem. The second is versions. The table part is the price-table problem from Chapter 4: the parser was fixed, but the chunker still separated tables from their header rows.
 
-Anand gives you a clear task at the end. Rebuild chunking and metadata for the `contracts-v2` index. Prove it on Mrunal's golden set. Do not release until both incidents are impossible because of the design, not just unlikely.
+Vikram gives you a clear task at the end. Rebuild chunking and metadata for the `contracts-v2` index. Prove it on Rekha's golden set. Do not release until both incidents are impossible because of the design, not just unlikely.
 
 ### What "impossible by construction" means here
 
@@ -191,7 +191,7 @@ Anand gives you a clear task at the end. Rebuild chunking and metadata for the `
 
 - A clause and the clause it depends on must reach the model together, **whatever** the top-k ranking does. So search returns a bigger unit than the one it matched (parent-child), and clear cross-references are followed at question time.
 - An old version must be **unable** to reach the model for a "what applies now?" question. So the query has a date filter, and it runs inside the vector search, not after it.
-- One tenant's chunks must be **unable** to reach another tenant. A tenant filter already did this. But the review found that one code path applied it as a post-filter. Ketaki says the release cannot happen until this is fixed.
+- One tenant's chunks must be **unable** to reach another tenant. A tenant filter already did this. But the review found that one code path applied it as a post-filter. Shweta says the release cannot happen until this is fixed.
 
 The rest of this chapter shows how to build each of these.
 
@@ -630,7 +630,7 @@ negligence; or (d) fraud.
 
 Now the chunk's vector is about "liability cap exceptions, data protection breach". That is close to the question "is liability capped for a data leak?". The context also goes into the BM25 field, so a keyword search for "liability cap data protection" finds it too.
 
-In Gitanjali's test, c-12.3 moved from rank 63 to rank 2 for the incident question.
+In Anjali's test, c-12.3 moved from rank 63 to rank 2 for the incident question.
 
 The cost is one model call per chunk during loading. **Prompt caching** makes it affordable. Put the whole document first in the prompt (the same for every chunk of that document) and the chunk last.
 
@@ -675,7 +675,7 @@ The sticky-note example is not perfect. A colleague who writes a note has unders
 | Total input for the document | About 6 million tokens at the full rate | About 20,000 at the full rate, then about 6 million cached |
 | Output | 300 × up to 100 tokens, about 30,000 | The same |
 
-Cached input costs less and is faster. So the layout decides whether contextual retrieval costs almost nothing or shows up clearly in Pradyumna's cost report. Check your own deployment's price for cached tokens.
+Cached input costs less and is faster. So the layout decides whether contextual retrieval costs almost nothing or shows up clearly in Manoj's cost report. Check your own deployment's price for cached tokens.
 
 > **Boundary check:** contextual retrieval improves **ranking**, not logic. c-12.3 rose from 63rd to 2nd, but if only three chunks are returned it can still be left out. You must also generate it again whenever the document changes, because each note describes the whole document.
 
@@ -1032,7 +1032,7 @@ How the databases handle it:
 - **Azure SQL**'s DiskANN index (v3) added iterative filtering for the same reason.
 - **Cosmos DB** applies the `WHERE` clause inside the query. With `tenantId` as partition key, the tenant filter also sends the query to one partition, which is even cheaper. See [Hierarchical partition keys](#db-cosmos-partitioning/h-hierarchical-partition-keys).
 
-> **Watch out!** Security filters must **always** be pre-filters, or you must use separate indexes. A post-filtered access check does not leak data by itself, because it still removes forbidden chunks. But empty results push people to "fix" them by raising k or dropping the filter in a backup path. That is how the leaks in Chapter 10 happen. The review found exactly such a backup path in DocuMind's code: "if fewer than 3 results, retry without filters". Ketaki had it removed the same day.
+> **Watch out!** Security filters must **always** be pre-filters, or you must use separate indexes. A post-filtered access check does not leak data by itself, because it still removes forbidden chunks. But empty results push people to "fix" them by raising k or dropping the filter in a backup path. That is how the leaks in Chapter 10 happen. The review found exactly such a backup path in DocuMind's code: "if fewer than 3 results, retry without filters". Shweta had it removed the same day.
 
 The beginner's version of this idea is [Vector search with filters: pre vs post](#azure-semantic-search/h-vector-search-with-filters-pre-vs-post).
 
@@ -1115,7 +1115,7 @@ This section says when the clever methods pay off and when a simple cut is enoug
 > - add a context header to every chunk, and a generated context where misses are expensive;
 > - copy tenant, access, version and dates onto every chunk so the query can pre-filter on them.
 
-> **Mini-challenge:** Satish's team wants the support knowledge base, 4,000 product articles edited several times a day, to get the same treatment as contracts, including generated context notes. Which parts do you give them, and which do you hold back?
+> **Mini-challenge:** Pankaj's team wants the support knowledge base, 4,000 product articles edited several times a day, to get the same treatment as contracts, including generated context notes. Which parts do you give them, and which do you hold back?
 
 <details><summary>Answer</summary>
 
@@ -1700,7 +1700,7 @@ public static partial class ClauseSplitter
 
 ### 9. Measuring it: the golden-set check
 
-Every chunking change runs on Mrunal's golden set before release. The check is small. Recall@5 asks: did all needed clauses reach the model? MRR asks: how high was the first needed clause? Full evaluation pipelines are in the [LLMOps and AI Evaluation track](#llmops-story). This is just enough to choose a chunking method.
+Every chunking change runs on Rekha's golden set before release. The check is small. Recall@5 asks: did all needed clauses reach the model? MRR asks: how high was the first needed clause? Full evaluation pipelines are in the [LLMOps and AI Evaluation track](#llmops-story). This is just enough to choose a chunking method.
 
 ```python
 def recall_at_k(returned_clauses: list[set[str]], required: list[set[str]], k: int = 5) -> float:

@@ -64,22 +64,22 @@ One cart shows three numbers. The story finds how many copies of the truth were 
 
 ### Saturday 10:12, year 3: three numbers, one cart
 
-It is the first weekend of the EU launch sale. Ishita is one of QuickCart's most loyal customers. She adds a USB-C cable from the product page. The **header badge says 2**. She adds another from the "Frequently bought together" box. Then she opens the **mini-cart drawer: 1**. She clicks **View cart: 3**.
+It is the first weekend of the EU launch sale. Geeta is one of QuickCart's most loyal customers. She adds a USB-C cable from the product page. The **header badge says 2**. She adds another from the "Frequently bought together" box. Then she opens the **mini-cart drawer: 1**. She clicks **View cart: 3**.
 
 She still checks out and pays for three cables. Then she emails support three screenshots: *"Your cart said 2, then 1, then 3. Which one is real?"*
 
-By Monday, support has marked **214 tickets** as "cart count wrong". Hema Wadhwa, the CFO (finance head), sees another problem. Cart abandonment (people leaving without buying) on the EU sale is **11 points** higher than at home.
+By Monday, support has marked **214 tickets** as "cart count wrong". Seema, the CFO (finance head), sees another problem. Cart abandonment (people leaving without buying) on the EU sale is **11 points** higher than at home.
 
-Pallavi Shah leads payments. She tells Hema, "We charged correctly. Only the cart page showed the truth. The other two screens were guessing."
+Anjali leads payments. She tells Seema, "We charged correctly. Only the cart page showed the truth. The other two screens were guessing."
 
 ### Four copies, four bugs
 
-Riya Malhotra leads the Storefront team. She spends Monday morning finding the cause. There are four reasons, and none is a spelling mistake:
+Pooja leads the Storefront team. She spends Monday morning finding the cause. There are four reasons, and none is a spelling mistake:
 
 1. **The badge** reads `cartCount$`, a counter. The product card adds to it after it posts to the API. Another team built the "Frequently bought together" box. It posts directly and never changes the counter.
 2. **The mini-cart** is a new component. So in Angular 22 it is `OnPush` by default. Its parent adds the new line into the *same* cart object and sends it again. The reference (the object's address in memory) is the same. So the mini-cart thinks nothing changed.
 3. **The cart page** ignores all of that and calls `/api/cart` itself. It is correct, but only because it does not rely on the other copies.
-4. **A second tab.** Ishita had the product open in another tab. Nothing tells one tab what the other tab did.
+4. **A second tab.** Geeta had the product open in another tab. Nothing tells one tab what the other tab did.
 
 All of it goes through one service. Everyone calls it "the god service" (one service that does everything):
 
@@ -107,7 +107,7 @@ A search shows that **61 files** call `.next(` on this service, **212 times** in
 
 ### Six levels of props
 
-At the same time, Yash Saxena, the junior developer, has just released "loyalty price" on the category page. He had to get one true/false value to the price tag. To do that, he added an input to five components that do not use it:
+At the same time, Rohan, the junior developer, has just released "loyalty price" on the category page. He had to get one true/false value to the price tag. To do that, he added an input to five components that do not use it:
 
 ```text
 StorefrontShell   currency, cart, isSignedIn, onAddToCart
@@ -119,13 +119,13 @@ StorefrontShell   currency, cart, isSignedIn, onAddToCart
             `- AddToCartButton  uses cart, onAddToCart
 ```
 
-Yash says, "It works, but I am scared to rename anything." He is right to be scared. This is **prop drilling**: passing data through layers that only pass it on.
+Rohan says, "It works, but I am scared to rename anything." He is right to be scared. This is **prop drilling**: passing data through layers that only pass it on.
 
 ### The whiteboard
 
-Naina Oberoi, the CTO (technology head), asks one question: "How many places hold the cart?"
+Meera, the CTO (technology head), asks one question: "How many places hold the cart?"
 
-Riya counts on the whiteboard: `cartCount$`, `cart$`, the cart page's own field, the mini-cart's input copy, `localStorage`, and the server. That is **six**.
+Pooja counts on the whiteboard: `cartCount$`, `cart$`, the cart page's own field, the mini-cart's input copy, `localStorage`, and the server. That is **six**.
 
 "Which one is right?"
 
@@ -448,7 +448,7 @@ You set it up with `provideStore()`, `provideState(...)`, `provideEffects(...)` 
 You really need it when you have:
 
 - **many teams** that need one strict pattern that everyone must follow;
-- an **audit or event history**, where you must know "what happened, in what order" (Pallavi would love that for refunds);
+- an **audit or event history**, where you must know "what happened, in what order" (Anjali would love that for refunds);
 - **time-travel debugging** of complex flows;
 - **many effects** across the app that react to the same events, such as analytics, undo/redo and websocket sync.
 
@@ -486,7 +486,7 @@ protected readonly orders = injectQuery(() => ({
 }));
 ```
 
-**A worked example.** With `staleTime: 60_000`, Gopal's orders are fetched at 07:00:00. He returns at 07:00:40. The saved list shows at once, with no request. He returns at 07:01:30. The list shows at once, and a background request swaps in the new list.
+**A worked example.** With `staleTime: 60_000`, Pankaj's orders are fetched at 07:00:00. He returns at 07:00:40. The saved list shows at once, with no request. He returns at 07:01:30. The list shows at once, and a background request swaps in the new list.
 
 > **Boundary check:** stale-while-revalidate shows old data on purpose. That is fine for a product list. It is not fine for the last item in stock, or a price at payment. The server must check those again.
 
@@ -498,11 +498,11 @@ protected readonly orders = injectQuery(() => ({
 
 **The everyday analogy:** a waiter writes your order on the kitchen board before the chef checks the fridge. If there is no more fish, the waiter removes **your fish**, not every order at the table.
 
-Asha's phone takes 1.8 seconds to get an answer for add-to-cart. An **optimistic update** changes the screen *now*, expecting success. Then it matches the screen with the server's answer:
+Radha's phone takes 1.8 seconds to get an answer for add-to-cart. An **optimistic update** changes the screen *now*, expecting success. Then it matches the screen with the server's answer:
 
 ```mermaid
 sequenceDiagram
-  participant U as Ishita
+  participant U as Geeta
   participant B as Add to cart button
   participant S as CartStore
   participant API as Cart API
@@ -525,7 +525,7 @@ Two small points separate a demo from real production code:
 1. **Undo by doing the opposite, not by restoring an old copy.** Restoring "the cart before this add" also removes a *second* add made in the meantime. Undo *only this change* (subtract the quantity you added). Then undo stays correct even when changes overlap.
 2. **Do not jump to an old server answer.** Two adds are on the way, and the first answer arrives. It does not include the second add yet. If you show the server's cart now, the badge jumps 3, 2, 3. Instead, **count the writes still on the way**. Keep the newest server cart (by `version`). Apply it when the count reaches zero.
 
-**A worked example**, using `settle` from the production code. Ishita's cart is version 17 with one cable. She taps Add twice, quickly.
+**A worked example**, using `settle` from the production code. Geeta's cart is version 17 with one cable. She taps Add twice, quickly.
 
 | Event | Badge | In flight | Newest server cart |
 |---|---|---|---|
@@ -534,7 +534,7 @@ Two small points separate a demo from real production code:
 | Tap 1 succeeds: server cart v18, 2 cables | 3 (saved for later, no jump) | 1 | v18 |
 | Tap 2 succeeds: server cart v19, 3 cables | 3 (changes to v19) | 0 | none |
 
-> **Boundary check:** show success early only for changes that almost always work and are cheap to undo, like cart quantities. It is wrong for payments and refunds. Pallavi wants "processing" until the money has really moved.
+> **Boundary check:** show success early only for changes that almost always work and are cheap to undo, like cart quantities. It is wrong for payments and refunds. Anjali wants "processing" until the money has really moved.
 
 **Edge case:** **editing a line that does not exist on the server yet.** A temporary `tmp-` line has no server id. So the cart page disables its buttons until the server answers. Without that, "remove" would send a `DELETE` for an id the server has never seen.
 
@@ -567,7 +567,7 @@ Send a **hint, not data**: "cart is now version 18". A tab that is behind reload
 
 Tab B reloads to 18 and announces 18. Tab A ignores it, because it is not newer.
 
-> **Boundary check:** `BroadcastChannel` only reaches tabs of the **same origin in the same browser profile**. Ishita's phone and laptop never hear each other. Only the server keeps devices in step.
+> **Boundary check:** `BroadcastChannel` only reaches tabs of the **same origin in the same browser profile**. Geeta's phone and laptop never hear each other. Only the server keeps devices in step.
 
 **Edge case:** **the tab that writes `localStorage` does not get its own `storage` event.** Only other tabs get it. That is right for keeping tabs in step, but it confuses people who test in one tab.
 
@@ -577,7 +577,7 @@ Tab B reloads to 18 and announces 18. Tab A ignores it, because it is not newer.
 
 **The everyday analogy:** the contacts in your phone. Messages do not each save a copy of your friend's name. They keep a link to the contact. Rename the contact once, and every chat shows the new name.
 
-Gopal, an operations manager, watches Admin's live orders screen for ten hours a day. The same customer and the same product appear in dozens of orders.
+Pankaj, an operations manager, watches Admin's live orders screen for ten hours a day. The same customer and the same product appear in dozens of orders.
 
 - If you store them **nested** (one inside another), updating a product's stock means searching every order.
 - If you store them **normalised** (each item once, by ID), an update changes one place:
@@ -586,13 +586,13 @@ Gopal, an operations manager, watches Admin's live orders screen for ten hours a
 Nested: copies everywhere
 orders: [
   { id: QC-20417,
-    customer: { name: 'Ishita' },
+    customer: { name: 'Geeta' },
     lines: [ { product: {...} } ] } ]
 
 Normalised: one copy, look up by id
 orders:    { QC-20417: { customerId: c-7,
                          lineIds: [l1, l2] } }
-customers: { c-7: { name: 'Ishita' } }
+customers: { c-7: { name: 'Geeta' } }
 products:  { p-42: { name: 'USB-C cable',
                      stock: 18 } }
 ```
@@ -970,7 +970,7 @@ export const CartSignalStore = signalStore(
 );
 ```
 
-**`src/app/admin/orders/orders-store.ts`**: Gopal's live screen, with entities, `rxMethod`, `signalMethod` and a live feed. The orders page provides it. So leaving the page destroys the store and closes the feed. No more six-hour leaks.
+**`src/app/admin/orders/orders-store.ts`**: Pankaj's live screen, with entities, `rxMethod`, `signalMethod` and a live feed. The orders page provides it. So leaving the page destroys the store and closes the feed. No more six-hour leaks.
 
 ```ts
 import { computed, inject } from '@angular/core';
@@ -1289,11 +1289,11 @@ export class CategoryPage {
 >
 > Each test is five lines and runs in milliseconds ([Chapter 14](#ng-testing)).
 
-> **Mini-challenge:** Yash wants to "share it with the reports page". He changes `OrdersStore` to `signalStore({ providedIn: 'root' }, ...)`. Everything still works. What problem has quietly returned?
+> **Mini-challenge:** Rohan wants to "share it with the reports page". He changes `OrdersStore` to `signalStore({ providedIn: 'root' }, ...)`. Everything still works. What problem has quietly returned?
 
 <details><summary>Answer</summary>
 
-The six-hour leak. A root store is never destroyed. So the `EventSource` feed opened in `onInit` stays open for as long as the tab is open, long after Gopal leaves the page. Keep it provided by the page, and give the reports page its own copy.
+The six-hour leak. A root store is never destroyed. So the `EventSource` feed opened in `onInit` stays open for as long as the tab is open, long after Pankaj leaves the page. Keep it provided by the page, and give the reports page its own copy.
 
 </details>
 
@@ -1318,15 +1318,15 @@ This incident shows why cancelling a request doesn't cancel the work on the serv
 > [!CAUTION]
 > Don't use `switchMap` for add-to-cart or other writes. The server may already have handled the request.
 
-> **Production war story:** *The cart that cancelled itself.* Before the rewrite, Yash's first SignalStore draft used `switchMap` for add-to-cart. Ishita tapped "+" three times quickly. `switchMap` cancelled the first two requests in the browser. But the server had already received and handled them. The screen showed 1 and the server had 3. It was the same bug the chapter started with, in a new form. Yash found it himself in the network tab, and the operator table above is his.
+> **Production war story:** *The cart that cancelled itself.* Before the rewrite, Rohan's first SignalStore draft used `switchMap` for add-to-cart. Geeta tapped "+" three times quickly. `switchMap` cancelled the first two requests in the browser. But the server had already received and handled them. The screen showed 1 and the server had 3. It was the same bug the chapter started with, in a new form. Rohan found it himself in the network tab, and the operator table above is his.
 >
 > **Lesson:** cancelling an HTTP request stops you *listening*. It does not take the request back. Writes use `mergeMap` or `concatMap`, and the browser matches its data with the server.
 
-This is what Yash saw in the network tab:
+This is what Rohan saw in the network tab:
 
 ```mermaid
 sequenceDiagram
-  participant I as Ishita
+  participant I as Geeta
   participant S as Draft SignalStore
   participant API as Cart API
   I->>S: tap plus
@@ -1341,7 +1341,7 @@ sequenceDiagram
   Note over I,API: the UI shows 1, the server cart has 3
 ```
 
-> **Production war story:** *The effect that ate the cart.* The first version of `CartSync` saved the cart with a plain `effect(() => write(store.cart()))`. The effect first ran before the saved copy was restored. So it saved an empty cart over every returning shopper's saved one. Badges showed 0 until the API answered. On Asha's slow connection, she saw "your cart is empty" for three seconds.
+> **Production war story:** *The effect that ate the cart.* The first version of `CartSync` saved the cart with a plain `effect(() => write(store.cart()))`. The effect first ran before the saved copy was restored. So it saved an empty cart over every returning shopper's saved one. Badges showed 0 until the API answered. On Radha's slow connection, she saw "your cart is empty" for three seconds.
 >
 > **Lesson:** effects run once at once. Only save after a `restored` signal is true. Read that signal *first*, so the effect tracks it.
 
@@ -1394,7 +1394,7 @@ That old copy was made before the second add too. Restoring it would remove a ch
 
 </details>
 
-4. Filters for Gopal's order list: a signal in a service, or query params?
+4. Filters for Pankaj's order list: a signal in a service, or query params?
 
 <details><summary>Answer</summary>
 

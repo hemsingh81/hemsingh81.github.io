@@ -71,31 +71,31 @@ Some of these words come from the personnel office, and some from the server roo
 
 **Tuesday, 1 September 2026, 16:35. Tala Chabi, Lucknow.**
 
-"What do they know?" asks Damayanti.
+"What do they know?" asks Sunita.
 
-It takes Shrinivas Kamath a moment to answer. He's the head of IT at Godown Grid, and he hasn't slept well for a week.
+It takes Robert a moment to answer. He's the head of IT at Godown Grid, and he hasn't slept well for a week.
 
 "In August, the limits of nine stores went wrong at night. A limit says how much grain a store may take. If it's too low, the gate stays closed. 46 trucks were sent away. Some drivers waited for two days." He turns a page. "Every change was made by one account. GG-0417. It belongs to a planner who left us on 31 March. His name is..."
 
-"Don't tell me," says Damayanti.
+"Don't tell me," says Sunita.
 
 "Pardon?"
 
 "Not yet. At the moment you have a number and not a person. If I hear a name, I'll start to imagine a face. Let's call him *the colleague*."
 
-"Everybody here uses his name," says Shrinivas, a little ashamed. "On 24 August, somebody wrote in the staff chat: *we all know who it was.* 140 people read it."
+"Everybody here uses his name," says Robert, a little ashamed. "On 24 August, somebody wrote in the staff chat: *we all know who it was.* 140 people read it."
 
-"Oh," says Trivikram. That's a long speech for him.
+"Oh," says Sanjay. That's a long speech for him.
 
-"He was unhappy with some decisions in February," says Shrinivas. "And his last mail to the team says, *You'll miss my limits when I'm gone.* With a smiling face."
+"He was unhappy with some decisions in February," says Robert. "And his last mail to the team says, *You'll miss my limits when I'm gone.* With a smiling face."
 
-Somnath has already opened the red notebook. *Guess 1: revenge. Hoodie possible.*
+Rohan has already opened the red notebook. *Guess 1: revenge. Hoodie possible.*
 
-Digambar stands at the end of the table with four glasses. "In my cousin's shop, the scale was wrong for a year," he says. "Everybody was angry with the boy at the counter. It was the scale." He puts a glass in front of Somnath, on top of the word *revenge*.
+Gopal stands at the end of the table with four glasses. "In my cousin's shop, the scale was wrong for a year," he says. "Everybody was angry with the boy at the counter. It was the scale." He puts a glass in front of Rohan, on top of the word *revenge*.
 
-"One more thing," says Shrinivas. "Every one of us has a mug with the staff number. His is still on the shelf, 0417, with a blue duck. Since the chat, nobody wants to touch it."
+"One more thing," says Robert. "Every one of us has a mug with the staff number. His is still on the shelf, 0417, with a blue duck. Since the chat, nobody wants to touch it."
 
-Damayanti asks for the numbers.
+Sunita asks for the numbers.
 
 | Metric | Value |
 |---|---|
@@ -108,11 +108,11 @@ Damayanti asks for the numbers.
 | Systems where the colleague had an account | 23 |
 | Closed on his last day | 1, the remote access |
 
-"We need proof that he did it, for the lawyer," says Shrinivas.
+"We need proof that he did it, for the lawyer," says Robert.
 
 "We'll look for what happened," she says. "If it's proof, you'll get it. If it's something else, you'll get that. Is that all right?"
 
-It's quiet for a while. "Yes," says Shrinivas. "Actually, I'd prefer something else."
+It's quiet for a while. "Yes," says Robert. "Actually, I'd prefer something else."
 
 **Your guess.** The account of a colleague who left in March writes limits at night in August. Why?
 
@@ -204,7 +204,7 @@ The account without a person has many brothers and sisters.
 
 ### Why it looked right
 
-Ten years ago, there were 12 stores and four systems. Shrinivas made every account himself, and he knew each person. Then the company grew, and each new system came with its own user list.
+Ten years ago, there were 12 stores and four systems. Robert made every account himself, and he knew each person. Then the company grew, and each new system came with its own user list.
 
 Harvest is a busy time, and everybody wants the trucks to move. A new account needed a form, a meeting and three weeks. So people solved small problems with what they had, and their bosses said thank you.
 
@@ -212,7 +212,7 @@ And when someone left? The personnel office collected the badge and the laptop. 
 
 ### What happened
 
-Ratnakar puts it together from Shrinivas's mails.
+Suresh puts it together from Robert's mails.
 
 | Time | Event |
 |---|---|
@@ -223,30 +223,30 @@ Ratnakar puts it together from Shrinivas's mails.
 | 24 August | *We all know who it was*, says the staff chat |
 | 25 August | Somebody in the office puts the colleague's harvest bonus on hold, "until this is clear" |
 | 26 August | His new employer asks for a reference. No one answers |
-| 1 September | Shrinivas calls Tala Chabi |
+| 1 September | Robert calls Tala Chabi |
 
-"Up, down, up, down," says Shrinivas. "It feels as if somebody is laughing at us."
+"Up, down, up, down," says Robert. "It feels as if somebody is laughing at us."
 
 ### The war room
 
-In the evening, the team drives to the main office in Kanpur. Damayanti opens a new chat with only seven people in it. The first line is a rule.
+In the evening, the team drives to the main office in Kanpur. Sunita opens a new chat with only seven people in it. The first line is a rule.
 
 ```plaintext
 #gg-0417                            Tuesday, 7 people, closed
 
-damayanti   19:02  rule 1: we write the number, never the name
-damayanti   19:02  rule 2: nothing leaves this chat until we know
-ratnakar    19:04  first wrong night: 11 aug. season start: 10 aug
-somnath     19:05  he waited for the harvest to hurt them most!
-kalindi     19:06  may i ask how "he" knew the start date?
-shrinivas   19:07  everyone knows it. it's on the calendar
-trivikram   19:09  who else has the password of 0417?
-shrinivas   19:10  nobody. of course. why would they?
-trivikram   19:10  that's an opinion. i'll write "unknown"
-padmaja     19:12  is anything automatic running under 0417?
-shrinivas   19:15  i don't think so
-padmaja     19:15  also "unknown" then
-shrinivas   19:18  tonight at 2 it'll happen again. 85 gates open at 5
+sunita      19:02  rule 1: we write the number, never the name
+sunita      19:02  rule 2: nothing leaves this chat until we know
+suresh      19:04  first wrong night: 11 aug. season start: 10 aug
+rohan       19:05  he waited for the harvest to hurt them most!
+shweta      19:06  may i ask how "he" knew the start date?
+robert      19:07  everyone knows it. it's on the calendar
+sanjay      19:09  who else has the password of 0417?
+robert      19:10  nobody. of course. why would they?
+sanjay      19:10  that's an opinion. i'll write "unknown"
+ritu        19:12  is anything automatic running under 0417?
+robert      19:15  i don't think so
+ritu        19:15  also "unknown" then
+robert      19:18  tonight at 2 it'll happen again. 85 gates open at 5
 ```
 
 ### You decide
@@ -271,7 +271,7 @@ Choose first, then open the box.
 
 ## 4 · Following the tracks
 
-At 19:45, Trivikram sets the lock. Two planners make coffee and wait for 02:10.
+At 19:45, Sanjay sets the lock. Two planners make coffee and wait for 02:10.
 
 ### Step 1 · One name, two rhythms
 
@@ -297,9 +297,9 @@ ORDER  BY changes DESC;
 | app-server-2 | limit-calc 1.4 | 189 | 21 | 02:10:00 | 02:10:07 |
 | control-room-pc | web browser | 23 | 8 | 02:35:12 | 03:48:50 |
 
-"189 and 23 make 212," says Ratnakar. "Nine stores in 21 nights, that's 189. Every night within seven seconds."
+"189 and 23 make 212," says Suresh. "Nine stores in 21 nights, that's 189. Every night within seven seconds."
 
-"No human being is that punctual," says Kalindi. She looks at his watch. "I beg your pardon."
+"No human being is that punctual," says Shweta. She looks at his watch. "I beg your pardon."
 
 - The first rhythm is a machine. It's never late, never tired, and it always touches all nine stores.
 - The second rhythm is a person. It comes on 8 nights only, at different times.
@@ -317,29 +317,29 @@ store 37     by                    old      new
 17 aug 02:10 limit-calc 1.4        7,500    4,000
 ```
 
-"The machine makes it wrong," says Somnath slowly. "And the person makes it... right?"
+"The machine makes it wrong," says Rohan slowly. "And the person makes it... right?"
 
-Shrinivas checks. Store 37 got a second hall in spring. Its true size is 7,500 tonnes. The machine doesn't know about the new hall. The person does.
+Robert checks. Store 37 got a second hall in spring. Its true size is 7,500 tonnes. The machine doesn't know about the new hall. The person does.
 
 All nine stores were enlarged this spring. All 23 changes by hand go to the true size. Not one of them did any harm.
 
-"That's a strange kind of revenge," says Damayanti.
+"That's a strange kind of revenge," says Sunita.
 
 ### Step 3 · The mug
 
-On Wednesday at 07:20, Somnath comes running. "Mug 0417! It's *wet*! It's still warm! He was here tonight!"
+On Wednesday at 07:20, Rohan comes running. "Mug 0417! It's *wet*! It's still warm! He was here tonight!"
 
 They all look at the blue duck. It does look very pleased with itself.
 
-"May I ask the kitchen?" says Kalindi. She comes back with a woman in a warm jacket, the night supervisor of the control room. She has just finished her shift, and she's holding a tea bag.
+"May I ask the kitchen?" says Shweta. She comes back with a woman in a warm jacket, the night supervisor of the control room. She has just finished her shift, and she's holding a tea bag.
 
 "Is that forbidden?" she asks. "My own mug broke in April. He'd left his here. I always wash it."
 
-Nobody says anything for a second. Then Damayanti pulls out a chair for her.
+Nobody says anything for a second. Then Sunita pulls out a chair for her.
 
-"Before we ask you anything," she says, "one thing. Nobody will lose their job because of an honest answer in this room. Shrinivas?"
+"Before we ask you anything," she says, "one thing. Nobody will lose their job because of an honest answer in this room. Robert?"
 
-"I promise it," says Shrinivas. "In writing, if you like."
+"I promise it," says Robert. "In writing, if you like."
 
 Then she tells them. When a truck stands at a gate at three in the morning, the driver calls the control room. She can see that the limit is wrong. But her own account may only *read*. She asked for the right to correct it, in 2024 and again in 2025. Both requests were closed with "please use the normal process". The normal process starts at 9 a.m.
 
@@ -349,7 +349,7 @@ The shift book lies in the control room. There are 23 lines, each with a time, a
 
 ### Step 4 · The list that he left
 
-So what's the machine? Padmaja finds it on a server. It's a small night job that calculates the limits of all stores. The planner built it in 2023, ten days before the harvest. There was no time for the form, so he ran it under his own account. His boss had agreed.
+So what's the machine? Ritu finds it on a server. It's a small night job that calculates the limits of all stores. The planner built it in 2023, ten days before the harvest. There was no time for the form, so he ran it under his own account. His boss had agreed.
 
 Did anybody else know? The answer lies in a shared mailbox called `planning@`. After a reorganisation in February, no one had been given the task of reading it. On Friday, 27 March, the colleague sent his handover list to this address: 19 points. The team had ticked 16 of them, because he'd gone through these with them in person. Three were open. This is one of the three.
 
@@ -363,13 +363,13 @@ Did anybody else know? The answer lies in a shared mailbox called `planning@`. A
     also after I've left. My number is below. :)
 ```
 
-Nobody speaks. Shrinivas reads it twice. Then he takes off his glasses and cleans them for a long time.
+Nobody speaks. Robert reads it twice. Then he takes off his glasses and cleans them for a long time.
 
 "He told us," he says. "He told us exactly this. And he offered to help."
 
-"What did we trust?" asks Damayanti.
+"What did we trust?" asks Sunita.
 
-"A name," says Shrinivas. "And I never checked it."
+"A name," says Robert. "And I never checked it."
 
 ### Red herring: "You'll miss my limits when I'm gone"
 
@@ -379,11 +379,11 @@ Now the team checks it like any other idea. Did GG-0417 come from outside even o
 
 And the mail? In the original, there's one more line, which nobody had quoted: *"So please look at point 14 on my list!"* **Ruled out.**
 
-"Should we ask him where he was in those nights?" asks Somnath.
+"Should we ask him where he was in those nights?" asks Rohan.
 
-"No," says Damayanti. "He doesn't need an alibi. *We* needed evidence, and we've got it. It has never pointed at him."
+"No," says Sunita. "He doesn't need an alibi. *We* needed evidence, and we've got it. It has never pointed at him."
 
-Somnath crosses out *revenge* in the red notebook. He goes over it until the word can't be read.
+Rohan crosses out *revenge* in the red notebook. He goes over it until the word can't be read.
 
 ### The root cause
 
@@ -399,9 +399,9 @@ The job was built to help. The password was given to help. The 23 corrections we
 
 ## 5 · The repair
 
-"Which repair first?" asks Padmaja.
+"Which repair first?" asks Ritu.
 
-"The person," says Damayanti. "Accounts can wait until lunch."
+"The person," says Sunita. "Accounts can wait until lunch."
 
 ### Phase A · Stop the harm
 
@@ -411,12 +411,12 @@ This is the order of Wednesday and Thursday.
 |---|---|
 | Correct the nine sizes; the two planners release the limits by hand each night | Two short nights, for one week |
 | Release the harvest bonus and send the reference, on Wednesday before noon | None. It should never have stopped |
-| Shrinivas calls the colleague, and then visits him | One hour that he's afraid of |
+| Robert calls the colleague, and then visits him | One hour that he's afraid of |
 | Write a correction in the same staff chat, to the same 140 people | Some people are embarrassed. That's all right |
 | Give the night supervisor her own right to correct a limit | Ten minutes of work, after two years of waiting |
 | Block GG-0417 for good, once the job has a new identity | The old records stay readable |
 
-The apology is the hardest part. Shrinivas writes four drafts. In the first one, there's an *if*: "If you feel that you've been treated unfairly..." Damayanti crosses it out with her hairpin.
+The apology is the hardest part. Robert writes four drafts. In the first one, there's an *if*: "If you feel that you've been treated unfairly..." Sunita crosses it out with her hairpin.
 
 "No *if*," she says. "What did we do? That it was wrong. What we've put right. And then stop. Don't ask him to make you feel better."
 
@@ -424,7 +424,7 @@ Before the message goes out, he asks the colleague what he wants to have in it. 
 
 > *On 24 August, it was said here that a former colleague had changed our limits. This was wrong. He had nothing to do with it. He warned us about this exact fault in March, in writing, and we didn't read it. We also held back his bonus and a reference. Both have been put right. I'm sorry that I didn't stop the rumour on the first day. It was my job.*
 >
-> *Shrinivas Kamath*
+> *Robert*
 
 Under it, the person who wrote the sentence of 24 August adds two words: "Me too."
 
@@ -456,7 +456,7 @@ It finds 388 of 6,214 accounts.
 | Shared accounts | 74 | Replaced by personal ones where possible |
 | Unknown | 47 | Blocked for 30 days, then deleted. Four people called |
 
-171 + 96 + 74 + 47 = 388. The planner's job was one of the 96. "So we have 95 more point fourteens," says Shrinivas.
+171 + 96 + 74 + 47 = 388. The planner's job was one of the 96. "So we have 95 more point fourteens," says Robert.
 
 The query has a blind spot: jobs under the names of people who still work here. For those, each owner is asked.
 
@@ -560,9 +560,9 @@ Once a year, each manager got a table with 900 lines and a button *approve all*.
 
 A record now shows the identity, the person or job behind it, the machine, and the reason. If someone acts for another person, both names are there.
 
-> **Wait, why this?** Somnath asks: *"Why don't we simply forbid sharing passwords? One line in the rules, and a punishment."*
+> **Wait, why this?** Rohan asks: *"Why don't we simply forbid sharing passwords? One line in the rules, and a punishment."*
 >
-> **Reasons** (Trivikram, who hangs up a key while he speaks):
+> **Reasons** (Sanjay, who hangs up a key while he speaks):
 > - There *was* such a line. The trucks stood at the gate anyway.
 > - A shared password is a sign: somebody needs a right and can't get it. If you punish it, you lose the sign and keep the need.
 > - So ask first, "What did you need it for?" Then give the right a proper form.
@@ -670,35 +670,35 @@ Decide the border between the two together with the workers, and not only with t
 
 **Tuesday, 13 October, 09:05. Tala Chabi.**
 
-A small parcel has come from the colleague. Shrinivas has asked for his permission to send the address, and he's on the screen now, with a clean pair of glasses.
+A small parcel has come from the colleague. Robert has asked for his permission to send the address, and he's on the screen now, with a clean pair of glasses.
 
 Inside is the mug. The blue duck is still smiling. But next to the number 0417, someone has painted a line in small red letters: *Ask first who's drinking.*
 
-"I took it to him, with a box of sweets," says Shrinivas. "I'd learned my sentence by heart. He listened to the end. Then he said that the worst thing wasn't the money. It was that in five months, no one had called him. *You had my number*, he said."
+"I took it to him, with a box of sweets," says Robert. "I'd learned my sentence by heart. He listened to the end. Then he said that the worst thing wasn't the money. It was that in five months, no one had called him. *You had my number*, he said."
 
-"And then?" asks Kalindi.
+"And then?" asks Shweta.
 
-"Then he asked whether the new halls are nice." Shrinivas has to look away for a moment. "He's helping his sister with her tree nursery now. He's given me a lemon tree. He says I should water it before I make a decision."
+"Then he asked whether the new halls are nice." Robert has to look away for a moment. "He's helping his sister with her tree nursery now. He's given me a lemon tree. He says I should water it before I make a decision."
 
-"How's the night supervisor?" asks Trivikram.
+"How's the night supervisor?" asks Sanjay.
 
 "She has a mug of her own. We asked what she'd like to have on it. She wanted a truck." He smiles. "And she's the deputy of the night job now. She reads the handover mailbox, too. Every day."
 
-Somnath turns a page in the red notebook. "*I had a motive, a mail and a wet mug,*" he reads. "*I had everything except a reason to believe it. The log said a number, and I read a man.*"
+Rohan turns a page in the red notebook. "*I had a motive, a mail and a wet mug,*" he reads. "*I had everything except a reason to believe it. The log said a number, and I read a man.*"
 
-"Who's going to write the label?" asks Damayanti.
+"Who's going to write the label?" asks Sunita.
 
-"He should," says Somnath, and points at the mug.
+"He should," says Rohan, and points at the mug.
 
-So the label carries the duck's sentence, a little longer. Trivikram takes a key from his own ring, the one marked *spare, belongs to nobody*. He looks at it with sudden suspicion, and hangs it on the board.
+So the label carries the duck's sentence, a little longer. Sanjay takes a key from his own ring, the one marked *spare, belongs to nobody*. He looks at it with sudden suspicion, and hangs it on the board.
 
 *"We trusted the name on the account. Nobody asked who was drinking."*
 
 The mug goes to the window, between a plastic dog and a red shoe.
 
-Then the telephone rings. Before Somnath has said "Tala Chabi", they can all hear something in the background, thin and steady. *Brrrp. Brrrp. Brrrp.*
+Then the telephone rings. Before Rohan has said "Tala Chabi", they can all hear something in the background, thin and steady. *Brrrp. Brrrp. Brrrp.*
 
-"Is that an alarm?" asks Ratnakar.
+"Is that an alarm?" asks Suresh.
 
 "Where?" says a very calm voice. "Oh, that. That's always there."
 

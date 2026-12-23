@@ -80,26 +80,26 @@ This story shows search that gets strange for German users while nothing looks b
 
 ### Month 5, Monday 08:50: the German answers go strange
 
-The month-4 chunking rebuild works well. Recall@5 on Mrunal Ghate's golden set (a list of test questions with known answers) has gone from 0.61 to 0.92. Sushma Karve has signed two more contract-analysis tenants, one in Germany and one in Poland.
+The month-4 chunking rebuild works well. Recall@5 on Rekha's golden set (a list of test questions with known answers) has gone from 0.61 to 0.92. Divya has signed two more contract-analysis tenants, one in Germany and one in Poland.
 
-On Monday morning, Satish Limaye's support team starts sending on strange conversations. German-speaking users of the contract assistant get answers that name the right contract but the wrong clauses:
+On Monday morning, Pankaj's support team starts sending on strange conversations. German-speaking users of the contract assistant get answers that name the right contract but the wrong clauses:
 
 - a question about notice periods returns the data protection clause;
 - a question about payment terms returns a list of definitions.
 
 English-speaking users are fine. Nothing is down. Latency (response time) is normal. There are no errors in the logs.
 
-By 11:00, Gitanjali Sathe sees a pattern. For German tenants, the vector half of the hybrid query returns chunks that look almost random. The keyword half (BM25) still finds good matches.
+By 11:00, Anjali sees a pattern. For German tenants, the vector half of the hybrid query returns chunks that look almost random. The keyword half (BM25) still finds good matches.
 
 Hybrid search joins the two lists with reciprocal rank fusion (a way to merge rankings). So the BM25 hits keep the answers *believable*. That is why nobody noticed for three days. Pure vector search would have failed clearly. Hybrid search failed quietly.
 
 ### 11:20: two maps in one library
 
-It takes another hour to find the cause. In week 3 of month 5, users complained about German and Polish search quality. Nilesh Bapat was asked to test Cohere's `embed-v-4-0`, which is sold through Azure and supports ten languages.
+It takes another hour to find the cause. In week 3 of month 5, users complained about German and Polish search quality. Nikhil was asked to test Cohere's `embed-v-4-0`, which is sold through Azure and supports ten languages.
 
 His offline test on 400 German questions looked good. At stand-up, the team agreed: "re-embed the German tenants and see if it helps".
 
-Nilesh wrote a job. It read each German tenant's chunks from `contracts-v2` and embedded them with `embed-v-4-0` at 1,024 dimensions. Then it merged the new vectors back into the same `contentVector` field. He ran it on Friday evening so it would finish over the weekend. It finished without a single error.
+Nikhil wrote a job. It read each German tenant's chunks from `contracts-v2` and embedded them with `embed-v-4-0` at 1,024 dimensions. Then it merged the new vectors back into the same `contentVector` field. He ran it on Friday evening so it would finish over the weekend. It finished without a single error.
 
 Nobody changed the query path. On Monday, German users' questions were still embedded with `text-embedding-3-large` at 1,024 dimensions. They were compared with chunk vectors made by a completely different model.
 
@@ -122,15 +122,15 @@ flowchart LR
 
 > **Aha!** Nothing in the vector index can tell you which model made a vector. A vector is just a list of numbers. If you do not record the model on every chunk and check it at query time, the system will compare two unrelated things. It will still return a confident score.
 
-Nilesh felt very bad. You said clearly in the channel: "He was asked to run an experiment and he ran it. The system had no guard that said 'this field only accepts vectors from model X'. It had no separate index for experiments, and no check on the query side. We will build all three." The fix for the German tenants was a rollback (going back to the old state).
+Nikhil felt very bad. You said clearly in the channel: "He was asked to run an experiment and he ran it. The system had no guard that said 'this field only accepts vectors from model X'. It had no separate index for experiments, and no check on the query side. We will build all three." The fix for the German tenants was a rollback (going back to the old state).
 
 Their chunks were embedded again with `text-embedding-3-large` from the stored text. This took nine hours.
 
 ### Wednesday 14:10: the index that wouldn't fit
 
-While the German rollback runs, Pradyumna Kale, the platform and SRE lead, raises a different warning. The number of contracts has grown fast. With the new tenants and the parent-child children from month 4, `contracts-v2` will reach about 40 million child chunks within the quarter.
+While the German rollback runs, Manoj, the platform and SRE lead, raises a different warning. The number of contracts has grown fast. With the new tenants and the parent-child children from month 4, `contracts-v2` will reach about 40 million child chunks within the quarter.
 
-The first design, taken from the prototype, stored full 3,072-dimension float32 vectors (4 bytes per number). Pradyumna has done the maths:
+The first design, taken from the prototype, stored full 3,072-dimension float32 vectors (4 bytes per number). Manoj has done the maths:
 
 ```text
 40,000,000 vectors × 3,072 dimensions × 4 bytes = 491.5 GB of raw vectors
@@ -142,13 +142,13 @@ That is before the HNSW graph, the keyword indexes, and replicas (extra copies f
 - The vector index must be held in memory to be fast.
 - At full precision, `contracts-v2` would need at least two S3 partitions just for vectors, multiplied by every replica.
 
-Pradyumna's example estimate for the search tier alone is more than the rest of the platform together.
+Manoj's example estimate for the search tier alone is more than the rest of the platform together.
 
 "We are paying to keep 3,072 numbers per chunk in memory," he says, "and nobody has measured whether we need more than a third of them."
 
 ### Thursday 10:00: the metric that ran backwards
 
-The third problem appears in the same week. Pradyumna's team has been testing PostgreSQL with pgvector as a cheaper store for the `support-kb` index. They want to know if DocuMind can run small tenants without a search service. Satish's agents test it and report that "it always finds the *least* relevant article".
+The third problem appears in the same week. Manoj's team has been testing PostgreSQL with pgvector as a cheaper store for the `support-kb` index. They want to know if DocuMind can run small tenants without a search service. Pankaj's agents test it and report that "it always finds the *least* relevant article".
 
 The query was:
 
@@ -160,7 +160,7 @@ LIMIT 5;
 
 pgvector's `<#>` operator returns the **negative** inner product (the dot product with a minus sign). So `ORDER BY ... ASC` gives the most similar rows first, and the index can be used. Sorting it `DESC` returned the least similar rows. It also stopped the HNSW index from being used. So the query was slow as well as wrong.
 
-Gitanjali reviews the test code. She finds a less obvious problem in an AI Search experiment next to it.
+Anjali reviews the test code. She finds a less obvious problem in an AI Search experiment next to it.
 
 - To save re-embedding cost, someone made existing 3,072-dimension vectors shorter by keeping only the first 1,024 numbers.
 - They set the test index's measure to `dotProduct`, "because OpenAI vectors are normalised, so it's the same as cosine and a bit faster".
@@ -183,7 +183,7 @@ timeline
 
 ### Friday: the review
 
-Anand Deshmukh, the CTO, wants one standard, not three fixes. The review produces it:
+Vikram, the CTO, wants one standard, not three fixes. The review produces it:
 
 | Finding | Root cause | Standard |
 |---|---|---|
@@ -194,7 +194,7 @@ Anand Deshmukh, the CTO, wants one standard, not three fixes. The review produce
 | Sliced vectors used with dot product | Manual truncation without re-normalising | Use the `dimensions` parameter (or re-normalise); use `cosine` unless there's a measured reason not to |
 | No decision on where vectors live | Each team picked its own store | A documented choice per workload: AI Search, Cosmos DB, PostgreSQL, Azure SQL or Redis |
 
-Jayashree Mokashi, the CEO, asks the main question of this chapter: "Why does a list of numbers need this much engineering?"
+Sunita, the CEO, asks the main question of this chapter: "Why does a list of numbers need this much engineering?"
 
 The honest answer has two parts. The numbers only mean something for the model that made them and the measure you use. And the index that searches them trades memory, speed and accuracy. You have to choose that trade on purpose. The rest of this chapter shows how.
 
@@ -343,7 +343,7 @@ OpenAI wrote a launch post for the `-3` models. It reported a test with `-3-larg
 
 Azure AI Search accepts 1–3,072 dimensions for `-3-large` fields and 1–1,536 for `-3-small`. It can also cut vectors for you. The `truncationDimension` setting on a compression configuration stores a shorter, quantised copy while you keep sending full vectors. This is useful for experiments.
 
-You must measure the trade-off, not guess it. Gitanjali ran Mrunal's golden set at four settings (example results):
+You must measure the trade-off, not guess it. Anjali ran Rekha's golden set at four settings (example results):
 
 | `-3-large` dimensions | Raw float32 at 40M | Recall@5 | MRR |
 |---|---|---|---|
@@ -651,7 +651,7 @@ The steps:
 Three guards change "please be careful" into "this cannot happen":
 
 - **The model tag stays with the vector.** Every chunk has `embeddingModel`. Every index records its model. The query service reads the target index's model from configuration and **refuses** to send a query vector from any other model. This one check would have stopped the German incident at the first query.
-- **Experiments never write to production indexes.** Experiments get their own index (cheap on a small sample). Only the ingestion service's managed identity (an Azure login for a service, with no password) can write to production indexes. Nilesh's job would have failed with a 403 (access denied).
+- **Experiments never write to production indexes.** Experiments get their own index (cheap on a small sample). Only the ingestion service's managed identity (an Azure login for a service, with no password) can write to production indexes. Nikhil's job would have failed with a 403 (access denied).
 - **Embed again from text. Never convert vectors.** You cannot convert vectors between models. Store the chunk text (and the contextual prefix), so you can always embed again.
 
 > **Interview tip:** you may be asked "how do you change embedding models?" A strong answer uses three terms early: **new index**, **dual-write** and **alias**. Then talk about backfill speed, shadow evaluation by group, and a rollback window. A candidate who says "re-embed the documents and update the vectors" has just described the month-5 incident.

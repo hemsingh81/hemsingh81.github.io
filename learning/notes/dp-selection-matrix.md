@@ -59,11 +59,11 @@ This section shows a system with a very large number of parts. The question is w
 
 ### Tuesday, 08:50: the poster with forty-one boxes
 
-It is year 4. NexusCommerce now sells in three geographies. Trisha's hardware chain alone orders from 600 suppliers. Prerna's paint company has grown from 40 products to 900.
+It is year 4. NexusCommerce now sells in three geographies. Mary's hardware chain alone orders from 600 suppliers. Geeta's paint company has grown from 40 products to 900.
 
 You have called the first formal **architecture review board** (ARB). An ARB is a small group of senior engineers who review decisions that are expensive to undo.
 
-Charu printed the current architecture diagram on large A1 paper and stuck it on the wall:
+Kiran printed the current architecture diagram on large A1 paper and stuck it on the wall:
 
 - 41 deployable services;
 - 11 deployment stamps across the home region, the EU and APAC;
@@ -72,32 +72,32 @@ Charu printed the current architecture diagram on large A1 paper and stuck it on
 
 Nobody can read it from more than a metre away.
 
-Vaibhav opens the meeting. *"Four years ago I could draw our architecture on a napkin. Now I need a poster. Before anyone says it: nobody says 'rewrite'."*
+Vikram opens the meeting. *"Four years ago I could draw our architecture on a napkin. Now I need a poster. Before anyone says it: nobody says 'rewrite'."*
 
 ### 09:05: the quarter's incident list
 
-Charu reads out the six incidents that led to this meeting.
+Kiran reads out the six incidents that led to this meeting.
 
-1. **Release 4.12, 23:40.** The team changed the credit limit from whole units to decimals. Seven services had to be released together. Two went back to the old version; five did not. Checkout was down for 2 hours 50 minutes, and 312 of Trisha's orders were stuck.
-2. **The renamed field.** `OrderChanged` has 23 subscribers, and nobody owns the list. Someone renamed `supplierRef` to `supplierId`. The supplier payout read model (projection) broke without any warning for two days. Prerna's payout statement showed zero. Finding every subscriber needed a text search (grep) across nine repositories.
-3. **The bank details that "went back".** The admin screens for supplier sign-up were built with CQRS and a read model "to match the house style". The delay of the read model reached 40 seconds. Prerna updated her bank details, saw the old ones after a refresh, and typed them in again. This started two compliance checks again and froze her payout for a week.
+1. **Release 4.12, 23:40.** The team changed the credit limit from whole units to decimals. Seven services had to be released together. Two went back to the old version; five did not. Checkout was down for 2 hours 50 minutes, and 312 of Mary's orders were stuck.
+2. **The renamed field.** `OrderChanged` has 23 subscribers, and nobody owns the list. Someone renamed `supplierRef` to `supplierId`. The supplier payout read model (projection) broke without any warning for two days. Geeta's payout statement showed zero. Finding every subscriber needed a text search (grep) across nine repositories.
+3. **The bank details that "went back".** The admin screens for supplier sign-up were built with CQRS and a read model "to match the house style". The delay of the read model reached 40 seconds. Geeta updated her bank details, saw the old ones after a refresh, and typed them in again. This started two compliance checks again and froze her payout for a week.
 4. **The rename that took a whole sprint.** The catalogue admin was event-sourced (stored as a list of events) in year 2. It now holds 19 million events for 240,000 products. Renaming one field took a sprint of upcasters (code that converts old event versions into new ones). Rebuilding the search projection takes six hours.
 5. **The ShipWise brownout (partial outage).** Polly tried again three times in the Orders service. Dapr's resiliency policy tried again three times in the sidecar. Service Bus delivered again up to ten times. That is up to 90 attempts for one shipment booking. ShipWise limited NexusCommerce's rate for an hour.
 6. **The forgotten stamp.** One APAC stamp still runs .NET 8, whose support ended on 10 November. The stamp templates had slowly become four different versions across 11 stamps.
 
-Kailash adds a seventh, without being asked. *"The LedgerPro anti-corruption layer is 46,000 lines now. It has its own status code table that nobody dares to touch. We built a wall to keep LedgerPro out. Now the wall is the legacy."*
+Vivek adds a seventh, without being asked. *"The LedgerPro anti-corruption layer is 46,000 lines now. It has its own status code table that nobody dares to touch. We built a wall to keep LedgerPro out. Now the wall is the legacy."*
 
-Himani has one question. *"Cloud spending is up 38% year on year. Order volume is up 12%. Which of these boxes am I paying for that we do not need?"*
+Seema has one question. *"Cloud spending is up 38% year on year. Order volume is up 12%. Which of these boxes am I paying for that we do not need?"*
 
-Lavanya has another. *"Every time I ask for a new contract-price rule, I am told it touches 'the pricing saga'. Pricing is not a saga. It is a calculation."*
+Divya has another. *"Every time I ask for a new contract-price rule, I am told it touches 'the pricing saga'. Pricing is not a saga. It is a calculation."*
 
-Ritesh speaks quietly. *"I added the third retry layer. The ticket said 'make shipment booking more reliable'."*
+Rohan speaks quietly. *"I added the third retry layer. The ticket said 'make shipment booking more reliable'."*
 
-> **Aha!** Ritesh did exactly what the ticket asked. Nothing in the code, the dashboards or the docs showed him the two retry layers that already existed. This is a failure of the architecture, not of a junior developer. Good architecture makes earlier decisions *visible*.
+> **Aha!** Rohan did exactly what the ticket asked. Nothing in the code, the dashboards or the docs showed him the two retry layers that already existed. This is a failure of the architecture, not of a junior developer. Good architecture makes earlier decisions *visible*.
 
 ### 09:40: the diagnosis
 
-Darshan disagrees. *"Every one of these patterns solved a real problem on the day we added it."*
+Amit disagrees. *"Every one of these patterns solved a real problem on the day we added it."*
 
 *"That is exactly the point,"* you say. *"Every pattern solved a problem. None came with a written limit, or a date to check if it was still worth its cost. Patterns rarely fail because they are wrong. They fail because people use them outside their limit, or because they meet another pattern that nobody planned for."*
 
@@ -306,7 +306,7 @@ flowchart TB
 
 > **Aha!** See the order inside each answer: the cheapest pattern comes first. "Cache-aside first, then materialized view, then CQRS" is a ladder. You climb one step only when measurements show the step below is not enough.
 
-> **Mini-challenge:** Lavanya wants buyers to see "price valid until" on every catalogue line, calculated again whenever a contract changes. There are about 50,000 reads for every one contract change. On which step of the read ladder do you start, and what is the hard boundary?
+> **Mini-challenge:** Divya wants buyers to see "price valid until" on every catalogue line, calculated again whenever a contract changes. There are about 50,000 reads for every one contract change. On which step of the read ladder do you start, and what is the hard boundary?
 
 <details><summary>Answer</summary>
 
@@ -326,7 +326,7 @@ The skill is to give each pattern **one job at one seam**, and then check where 
 
 ### Composition 1: Hexagonal + Outbox + Saga orchestration + Claim check
 
-**The problem.** Trisha's chain places quarterly "planogram" (store shelf layout) orders: 4,000 lines across 600 stores, plus a **PO pack**. The pack holds a signed purchase order PDF, store layout drawings and a spreadsheet that shares items between stores.
+**The problem.** Mary's chain places quarterly "planogram" (store shelf layout) orders: 4,000 lines across 600 stores, plus a **PO pack**. The pack holds a signed purchase order PDF, store layout drawings and a spreadsheet that shares items between stores.
 
 Packs are from 20 MB to 140 MB. Checkout must hold credit, reserve stock and authorise payment through PayRail. Then each supplier gets their own pages of the pack.
 
@@ -402,7 +402,7 @@ sequenceDiagram
 
 1. **The blob is written before the transaction.** If the order transaction fails, the blob is an orphan (nobody uses it). Upload into a `staging/` path with a blob index tag `state=pending`. A lifecycle rule deletes pending blobs after 48 hours. The saga's first step changes the tag to `committed`.
 2. **The orchestrator needs its own claim check.** Durable Functions saves every orchestrator input and output in its history. So pass the 120-byte `DocumentRef`, never the document. If not, each replay pulls the pack through storage again.
-3. **Compensation never deletes the PO pack.** If PayRail refuses the payment, the saga releases stock and credit. The signed PO stays, under an immutability (no change, no delete) policy, because Himani's auditors need it for seven years.
+3. **Compensation never deletes the PO pack.** If PayRail refuses the payment, the saga releases stock and credit. The signed PO stays, under an immutability (no change, no delete) policy, because Seema's auditors need it for seven years.
 4. **Every step is safe to repeat.** Each activity uses `orderId:step` as its idempotency key. The PayRail call carries PayRail's own idempotency key. Authorisation is the **pivot**: after this step the saga only goes forward.
 5. **The claim token is not a SAS.** Internal consumers read with a managed identity limited to the container. Suppliers get a short read-only SAS for their pages only, created when asked (the valet key).
 6. **Quarantine guards the supplier step.** The orchestrator waits for a "scan clean" event from Defender for Storage through Event Grid, with a 30-minute timer. A malware result ends the saga with compensations.
@@ -446,7 +446,7 @@ flowchart TB
   REC -.-> NL
 ```
 
-The ARB gave Kailash's ACL two strict rules.
+The ARB gave Vivek's ACL two strict rules.
 
 - First, **translation only**: if a change needs an `if` about business meaning, the rule moves into the business code (domain).
 - Second, **an end date**: every mapping table notes which function it serves. When that function moves, the mapping is deleted.
@@ -472,7 +472,7 @@ gantt
   Delete LedgerPro adapter and flag :d2, after d1, 15d
 ```
 
-Each switch has a success test that Himani signed. The difference between the two systems' numbers stays below 0.01% of invoice value for **two month-ends**. Month-end is when LedgerPro's batch problems appear.
+Each switch has a success test that Seema signed. The difference between the two systems' numbers stays below 0.01% of invoice value for **two month-ends**. Month-end is when LedgerPro's batch problems appear.
 
 > **Watch out!** Branch by abstraction with no date to remove the flag is just two code paths for ever. Teams skip the last bar on the chart, "Delete LedgerPro adapter and flag". Put it in the plan on day one.
 
@@ -480,7 +480,7 @@ Each switch has a success test that Himani signed. The difference between the tw
 
 ### Composition 3: CQRS + Index table + Materialized view + Cache-aside
 
-**The problem.** Orders live in Cosmos DB, partitioned by buyer. That is perfect for buyers and very bad for suppliers. "All orders for Prerna" must ask every partition. At 09:00, 500 suppliers open their dashboards at the same time, and the RU (Cosmos DB cost units) bill jumps.
+**The problem.** Orders live in Cosmos DB, partitioned by buyer. That is perfect for buyers and very bad for suppliers. "All orders for Geeta" must ask every partition. At 09:00, 500 suppliers open their dashboards at the same time, and the RU (Cosmos DB cost units) bill jumps.
 
 **The combination.** CQRS is the big decision: supplier analytics gets its own read models, and the write side never serves analytics. The other three patterns each answer one kind of query:
 
@@ -514,7 +514,7 @@ flowchart LR
   BFF --> IDX
 ```
 
-**Where they meet: delays add up.** Every layer adds delay, and the delays add on top of each other. Nakul measured each one:
+**Where they meet: delays add up.** Every layer adds delay, and the delays add on top of each other. Rahul measured each one:
 
 | Layer | Typical delay | Worst case allowed |
 |---|---|---|
@@ -580,13 +580,13 @@ Second, there must be **one combiner per client**. The buyer app combines in its
 
 Third, it must be impossible to go around the gatekeeper. The Container Apps environment is internal. Origins sit behind Private Link, and APIM checks Front Door's `X-Azure-FDID` header.
 
-> **Boundary check:** the gateway answers "is this a valid NexusCommerce token, and is this tenant under its limit?" Here is another question: "may this person at Trisha's chain approve an order above their branch limit?". Only the Orders service can answer it. That needs business data.
+> **Boundary check:** the gateway answers "is this a valid NexusCommerce token, and is this tenant under its limit?" Here is another question: "may this person at Mary's chain approve an order above their branch limit?". Only the Orders service can answer it. That needs business data.
 
 > 🔗 **Deep dive:** Zero trust principles are already explained in detail in [Services · Ch 10 · Security, secrets and governance — Zero trust in three principles](#services-security/h-zero-trust-in-three-principles).
 
 ### Composition 5: Deployment stamps + Sharding + a read-only geode
 
-**The problem.** In year 4 the company grew into the EU and APAC. Trisha's promotion made every buyer slow. A region outage took everyone down.
+**The problem.** In year 4 the company grew into the EU and APAC. Mary's promotion made every buyer slow. A region outage took everyone down.
 
 **The combination.** Tenants are **split across stamps**. Each buyer has a home stamp, recorded in a small global stamp directory. Inside a stamp, Cosmos DB partitions by buyer with hierarchical keys (keys in levels).
 
@@ -714,7 +714,7 @@ The fix was a rule, not a library: **one retry layer per hop (step), owned by th
 
 ### Deep look 2: CQRS and read-your-own-writes
 
-Prerna's bank details "went back" because she read her own change from a projection that was 40 seconds behind. Here are the techniques, cheapest first:
+Geeta's bank details "went back" because she read her own change from a projection that was 40 seconds behind. Here are the techniques, cheapest first:
 
 | Technique | How it works | Where NexusCommerce uses it |
 |---|---|---|
@@ -828,7 +828,7 @@ They are grouped in the same way as the matrix.
 - **Read:** [System Design · Ch 4 · Trade-offs and alternatives](#sd-replication-sharding/h-trade-offs-and-alternatives).
 
 **13. The wrong partition key**
-- **Symptom:** one hot partition (Trisha's), and supplier queries that ask every partition.
+- **Symptom:** one hot partition (Mary's), and supplier queries that ask every partition.
 - **Cause:** a key chosen for only one way of reading, or by date.
 - **Fix:** hierarchical partition keys, an index table, or a synthetic (made-up, combined) key. Change the sharding with a change feed migration.
 - **Read:** [Services · Ch 3 · Designing the Cosmos DB partition key](#services-data/h-designing-the-cosmos-db-partition-key-the-decision-you-can-t-easily-undo) and [Chapter 5](#dp-sharding-index-static).
@@ -856,7 +856,7 @@ They are grouped in the same way as the matrix.
 **17. A workflow for a calculation**
 - **Symptom:** "the pricing saga": one calculation split across three services, with events and compensations.
 - **Cause:** distributed patterns used for something that fits in one function.
-- **Fix:** pricing is a pure function (same input, same output) inside the process, behind a port. Lavanya's next rule took two days, not three weeks.
+- **Fix:** pricing is a pure function (same input, same output) inside the process, behind a port. Divya's next rule took two days, not three weeks.
 - **Read:** [Chapter 1](#dp-layered-hexagonal-clean).
 
 ### Integration and the edge
@@ -969,7 +969,7 @@ They are grouped in the same way as the matrix.
 - **Fix:** a simple liveness check, a readiness check for what *this* instance needs, and dependency health sent to dashboards, not to the load balancer.
 - **Read:** [Chapter 12](#dp-ops-security).
 
-> **Mini-challenge:** Ritesh suggests adding a circuit breaker to the Orders service's calls to TaxCalc. The law requires TaxCalc's tax amount on every invoice. Which anti-pattern may he fall into, and what would a useful fallback look like?
+> **Mini-challenge:** Rohan suggests adding a circuit breaker to the Orders service's calls to TaxCalc. The law requires TaxCalc's tax amount on every invoice. Which anti-pattern may he fall into, and what would a useful fallback look like?
 
 <details><summary>Answer</summary>
 
@@ -1087,7 +1087,7 @@ stateDiagram-v2
 
 A **complexity budget** is a limit on added parts. It makes you pay attention to the cost of each one.
 
-Himani asked, "which boxes am I paying for that we don't need?". She needed an answer in words that finance understands. The ARB borrowed the idea of an error budget and created a **complexity budget**.
+Seema asked, "which boxes am I paying for that we don't need?". She needed an answer in words that finance understands. The ARB borrowed the idea of an error budget and created a **complexity budget**.
 
 Each pattern costs points:
 
@@ -1135,9 +1135,9 @@ The bottom-right quarter became the list of things to remove. Over the next two 
 - dropped the service mesh trial and used Container Apps' built-in mTLS, and Dapr where it was already worth it;
 - merged three credit services into one.
 
-Himani's cloud spending fell 17%, while order volume kept growing.
+Seema's cloud spending fell 17%, while order volume kept growing.
 
-> **Aha!** The real power of the budget is not the maths. "Should we add CQRS here?" became "is CQRS worth two of our twelve points?". Any engineer, including Ritesh, can argue that question with data.
+> **Aha!** The real power of the budget is not the maths. "Should we add CQRS here?" became "is CQRS worth two of our twelve points?". Any engineer, including Rohan, can argue that question with data.
 
 ## War stories
 
@@ -1145,11 +1145,11 @@ These stories show choices that went wrong.
 
 > **Production war story:** *The release train of seven services.* For release 4.12, seven services had to be released together. They were: Credit, CreditHold, CreditLimitHistory, Orders, Pricing, Invoicing and the buyer BFF. All seven shared `Common.Domain.Money`.
 >
-> Darshan's team studied one year of commits to see which services change together. The three credit services changed together in 91% of pull requests.
+> Amit's team studied one year of commits to see which services change together. The three credit services changed together in 91% of pull requests.
 >
 > The ARB merged them into one Credit service with three internal modules and NetArchTest rules between them. It replaced the shared money type with a contract for each context. Releases that needed lockstep fell from 31% to 4% within a quarter.
 
-> **Production war story:** *The global store that stopped three stamps.* During Trisha's spring promotion, every stamp tried to add replicas. At start-up, new replicas called one global App Configuration store, and it was being throttled.
+> **Production war story:** *The global store that stopped three stamps.* During Mary's spring promotion, every stamp tried to add replicas. At start-up, new replicas called one global App Configuration store, and it was being throttled.
 >
 > The replicas failed their readiness checks. So the stamps could not add capacity exactly when they needed it. Nothing was "down", but three stamps ran out of capacity.
 >

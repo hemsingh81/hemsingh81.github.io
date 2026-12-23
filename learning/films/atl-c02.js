@@ -31,7 +31,7 @@
           ${d.g("fork", 455, 350, `<rect x="-24" y="-18" width="38" height="26" rx="4" fill="#f0b429"/><path d="M-18 -18v-16h18l8 16" stroke="#7a5a10" stroke-width="4" fill="none"/><path d="M18 -32V10H36" stroke="#444" stroke-width="5" fill="none"/><circle cx="-16" cy="10" r="8" fill="#333"/><circle cx="8" cy="10" r="8" fill="#333"/>`, { c: "h" })}
           ${d.num("n140", 320, 80, "140", "laundry shops")}${d.num("n83", 320, 80, "83", "boxes in one drawing")}`,
         lines: [
-          { say: "Pundalik works for a laundry with one hundred and forty shops.", cap: "Pundalik works for a laundry with 140 shops.", gap: 0.4, do: (s) => { s.cam(220, 180, 1.2); s.show("n140"); } },
+          { say: "John works for a laundry with one hundred and forty shops.", cap: "John works for a laundry with 140 shops.", gap: 0.4, do: (s) => { s.cam(220, 180, 1.2); s.show("n140"); } },
           { by: "pundalik", say: "Everything is in here! Eighty-three boxes!", cap: "Everything is in here! 83 boxes!", gap: 0.5, do: (s) => { s.hide("n140"); s.cam(); s.show("n83"); } },
           { by: "maitreyi", say: "What's the purple line?", gap: 0.6, do: (s) => { s.hide("n83"); s.show("purple"); s.cam(330, 270, 1.2); } },
           { by: "pundalik", say: "That's... important. I think.", gap: 0.8, do: (s) => s.cam(180, 230, 1.4) },
@@ -62,11 +62,11 @@
           { by: "pundalik", say: "I followed the drawing exactly. Twice!", gap: 0.4, do: (s) => s.cam(170, 230, 1.4) },
           { by: "nachiket", say: "Could we draw it new, quickly?", gap: 0.4, do: (s) => s.cam(440, 250, 1.5) },
           { by: "tukaram", say: "No. What does the machine say? Ask it what it's running.", gap: 0.5, do: (s) => s.cam(380, 250, 1.6) },
-          { by: "gargi", say: "The drawing is wrong, Pundalik. Not you.", gap: 0.8, do: (s) => s.cam(540, 240, 1.6) },
+          { by: "gargi", say: "The drawing is wrong, John. Not you.", gap: 0.8, do: (s) => s.cam(540, 240, 1.6) },
         ] },
       { name: "You decide", draw: (d) => d.stopwatch(2, 54, "02:54, and the night shift ends at 05:00"),
         lines: [
-          { say: "Now you. The pile of towels grows. What do you tell Pundalik?", gap: 0.2, ask: [
+          { say: "Now you. The pile of towels grows. What do you tell John?", gap: 0.2, ask: [
             { l: "A", t: "Put the drawing away. Ask the machines which one prints labels, and restart only that one" },
             { l: "B", t: "Restart every machine near the word \"labels\", one after the other" },
             { l: "C", t: "Wait for the morning. A colleague who helped with the drawing starts at nine" }] },

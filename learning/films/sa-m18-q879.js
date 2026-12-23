@@ -25,7 +25,7 @@
         ] },
       { name: "The interview", draw: (d) => interview(d, `${d.g("pk", 512, 298, pocket)}${d.g("think", 330, 92, `<rect x="-96" y="-62" width="192" height="116" rx="30" fill="#fff"/><circle cx="62" cy="68" r="10" fill="#fff"/><circle cx="80" cy="88" r="6" fill="#fff"/>${d.text(0, -38, "Kitchen", { size: 19, w: 800 })}<g transform="translate(0 6)">${ring(1.1)}</g><path d="M-70 36H70" stroke="#a8743f" stroke-width="7"/>`)}${d.sign("thirty", 290, 54, "30 administrators outside", { fill: "#ffd54a", size: 21 })}`),
         lines: [
-          { say: "Tanay's door closed behind him. His spare key hangs in the kitchen.", gap: 0.8 },
+          { say: "Rohan's door closed behind him. His spare key hangs in the kitchen.", gap: 0.8 },
           { by: "madhavi", say: "A new sign-in rule locks out all thirty administrators of a company.", cap: "A new sign-in rule locks out all 30 administrators of a company.", gap: 0.4, do: (s) => { s.hide("think"); s.show("thirty"); s.cam(280, 180, 1.08); } },
           { by: "madhavi", say: "The emergency accounts are locked out too. How do you get back in?", gap: 0.8, do: (s) => { s.cam(); s.on("pk", "hop"); } },
         ] },

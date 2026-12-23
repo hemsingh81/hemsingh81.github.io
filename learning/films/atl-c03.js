@@ -25,7 +25,7 @@
           <path d="M108 292l12 -6M130 312l13 3M164 288l10 8M112 318l9 -9M168 314l12 -5M148 298l8 -10" stroke="#f4f1f6" stroke-width="2.5" stroke-linecap="round"/>${d.table()}${d.cups(232, 420)}
           ${d.sign("free", 210, 80, "Days 1 to 7: free", { size: 26, fill: "#e3f6e6" })}${d.num("n23", 320, 80, "23", "working days")}`,
         lines: [
-          { say: "Bhargavi comes from a company that gives loans to students.", gap: 0.4, do: (s) => s.cam(180, 220, 1.35) },
+          { say: "Sarah comes from a company that gives loans to students.", gap: 0.4, do: (s) => s.cam(180, 220, 1.35) },
           { by: "bhargavi", say: "Our late fee got kinder. The first seven days are free now.", gap: 0.4, do: (s) => { s.cam(); s.show("free"); } },
           { by: "bhargavi", say: "Two sentences! It took us twenty-three working days.", cap: "It took us 23 working days.", gap: 0.7, do: (s) => { s.hide("free"); s.show("n23"); } },
           { by: "nachiket", say: "You need clean architecture. Everywhere! I read about it on Monday.", gap: 0.6, do: (s) => { s.hide("n23"); s.cam(330, 220, 1.4); } },

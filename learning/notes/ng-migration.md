@@ -60,9 +60,9 @@ Dock door 6 (a loading door), NorthStar's biggest warehouse. A night-shift super
 
 The night shift notices the problem first. Every shipping label for one carrier (delivery company) has last month's carrier code. The carrier's sorting hub rejects them. By 03:00, **214 parcels** are waiting on the wrong side of the dock door.
 
-QuickCart bought NorthStar Logistics in year 3. NorthStar's warehouse portal came with it. 400 warehouse staff use this app every day to pick, pack, label and load. It is an **Angular 8** app. Jayant Verma is NorthStar's last platform engineer. Nobody else at QuickCart has ever deployed the app.
+QuickCart bought NorthStar Logistics in year 3. NorthStar's warehouse portal came with it. 400 warehouse staff use this app every day to pick, pack, label and load. It is an **Angular 8** app. Arjun is NorthStar's last platform engineer. Nobody else at QuickCart has ever deployed the app.
 
-**02:58.** The on-call engineer wakes Jayant. In four minutes Jayant finds the bug: a carrier code written directly in `carrier-codes.ts`. It is a one-line fix.
+**02:58.** The on-call engineer wakes Arjun. In four minutes Arjun finds the bug: a carrier code written directly in `carrier-codes.ts`. It is a one-line fix.
 
 **03:05.** He pushes it. The pipeline (the automatic build) fails:
 
@@ -73,11 +73,11 @@ gyp ERR! stack Error: `make` failed with exit code: 2
 Node Sass does not yet support your current environment
 ```
 
-Last week, Manav Sethi removed the old build machines. He is the platform engineer on Chetan Mehta's team who owns builds and deploys. The new machine images do not have Node 10. The portal's libraries do not install on any newer Node.
+Last week, Manoj removed the old build machines. He is the platform engineer on Suresh's team who owns builds and deploys. The new machine images do not have Node 10. The portal's libraries do not install on any newer Node.
 
-**03:31.** Jayant gets his own laptop, which still has Node 10 through `nvm`. `ng build --prod` takes **6 minutes 40 seconds**.
+**03:31.** Arjun gets his own laptop, which still has Node 10 through `nvm`. `ng build --prod` takes **6 minutes 40 seconds**.
 
-**03:52.** Manav is also awake now. He copies the `dist` folder by hand onto the old NorthStar web server.
+**03:52.** Manoj is also awake now. He copies the `dist` folder by hand onto the old NorthStar web server.
 
 **04:18.** Labels print correctly. The night shift relabels 214 parcels by hand.
 
@@ -86,13 +86,13 @@ This is the night as a sequence. It also shows where the only working build mach
 ```mermaid
 sequenceDiagram
   participant OC as On-call engineer
-  participant J as Jayant
+  participant J as Arjun
   participant CI as New build agents
-  participant L as Jayant's laptop
-  participant M as Manav
+  participant L as Arjun's laptop
+  participant M as Manoj
   participant WS as Old NorthStar web server
   Note over OC: 02:47 labels print with last month's carrier code
-  OC->>J: 02:58 wakes Jayant
+  OC->>J: 02:58 wakes Arjun
   J->>J: finds the hard-coded carrier code in four minutes
   J->>CI: 03:05 pushes the one-line fix
   CI-->>J: red, node-sass will not install without Node 10
@@ -104,23 +104,23 @@ sequenceDiagram
 
 ### The post-mortem
 
-Naina Oberoi, QuickCart's CTO, reads the timeline twice.
+Meera, QuickCart's CTO, reads the timeline twice.
 
-> "So only one machine on Earth can build a system that 400 people use every day, and it is Jayant's laptop. What happens at 3 a.m. when Jayant is on a beach?"
+> "So only one machine on Earth can build a system that 400 people use every day, and it is Arjun's laptop. What happens at 3 a.m. when Arjun is on a beach?"
 
-Jayant shrugs. "My laptop is also seven years old."
+Arjun shrugs. "My laptop is also seven years old."
 
-Then Radhika Pandey, product manager for QuickCart Admin, adds a second problem. "Gopal's fulfilment centre (order packing warehouse) starts to use NorthStar's pick lists next quarter. He already works in QuickCart Admin ten hours a day. He will not use two apps, two logins and two designs. The portal must **join Admin** this year."
+Then Divya, product manager for QuickCart Admin, adds a second problem. "Pankaj's fulfilment centre (order packing warehouse) starts to use NorthStar's pick lists next quarter. He already works in QuickCart Admin ten hours a day. He will not use two apps, two logins and two designs. The portal must **join Admin** this year."
 
 "The warehouses are also adding two docks," she says. "I need **dock scheduling** (booking times for trucks) shipped next quarter. If it is late, trucks wait on the road. So we cannot stop feature work."
 
-Hema Wadhwa, the CFO, asks about money. "One team says rewrite it. That is four developers for nine months, with no new features until it is done. What does your option cost?"
+Seema, the CFO, asks about money. "One team says rewrite it. That is four developers for nine months, with no new features until it is done. What does your option cost?"
 
 Everyone looks at you.
 
 ### What you find on day one
 
-You and Jayant spend a morning checking everything. This is the portal, honestly:
+You and Arjun spend a morning checking everything. This is the portal, honestly:
 
 | Area | What's there |
 |---|---|
@@ -135,11 +135,11 @@ You and Jayant spend a morning checking everything. This is the portal, honestly
 | Build | Webpack builder, 6 min 40 s, main bundle 2.9 MB |
 | Risky dependencies | An abandoned barcode-scanner wrapper compiled only for the old View Engine; `@angular/flex-layout`, which has reached end of life; `node-sass` |
 
-"Fourteen major versions behind," Jayant says. "Can we just set everything to 22 in `package.json` and fix what breaks?"
+"Fourteen major versions behind," Arjun says. "Can we just set everything to 22 in `package.json` and fix what breaks?"
 
 "We could," you say. "Then we would spend three months looking at 4,000 compiler errors. We would not know which change caused which. Instead we will go up one step at a time, and the warehouses will never notice."
 
-That afternoon you give Hema a number: **two developers for about five months**. Jayant works with them, and features keep shipping the whole time. This chapter shows how.
+That afternoon you give Seema a number: **two developers for about five months**. Arjun works with them, and features keep shipping the whole time. This chapter shows how.
 
 ## How it works in plain English
 
@@ -158,7 +158,7 @@ If you go up one step at a time, you hold the handrail all the way. If you jump 
 
 The v9 migrations expect v8 code. The v15 migrations expect v14 code. If you skip the middle, nobody changes your code into the form that the next migration expects.
 
-The example is not perfect: real stairs do not move. Angular adds new steps at the top (one new major a year from v22). The bottom steps break as Node versions and build images move on. So if you stand still, you slowly fall behind. Jayant's build machine showed this at 03:05.
+The example is not perfect: real stairs do not move. Angular adds new steps at the top (one new major a year from v22). The bottom steps break as Node versions and build images move on. So if you stand still, you slowly fall behind. Arjun's build machine showed this at 03:05.
 
 > **Aha!** `ng update` does not only "change the version numbers". It changes the version numbers **and runs the code changes that the Angular team wrote for exactly this hop**. If you skip a hop, you skip its code changes.
 
@@ -190,7 +190,7 @@ You cannot plan a climb if you do not know how high the stairs are and which ste
 4. **The safety net.** Which tests exist, pass, and cover the journeys that matter? Skipped and flaky tests count as missing.
 5. **Baseline metrics.** Build time, bundle size, test run time, production error rate.
 
-**A worked example: Jayant's morning of `grep`** (a text search command). A few commands gave most of the answers. He ran them on the whole repository, not only on `src/`:
+**A worked example: Arjun's morning of `grep`** (a text search command). A few commands gave most of the answers. He ran them on the whole repository, not only on `src/`:
 
 | Question | Command | What it found |
 |---|---|---|
@@ -210,7 +210,7 @@ You cannot plan a climb if you do not know how high the stairs are and which ste
 
 > **Aha!** The most useful safety net for an upgrade is **end-to-end tests in a tool that does not care which Angular version is below**. A Playwright test clicks through "pick, pack, label" on the Angular 8 portal. The same test runs, without changes, on the Angular 22 portal. It is the one test set that stays useful at every hop.
 
-So before the first `ng update`, Aditi Menon (QA, quality testing) and Jayant write **25 Playwright smoke tests**. They cover the main warehouse tasks: log in, open a pick list, scan, confirm, print a label, load a truck.
+So before the first `ng update`, Swati (QA, quality testing) and Arjun write **25 Playwright smoke tests**. They cover the main warehouse tasks: log in, open a pick list, scan, confirm, print a label, load a truck.
 
 They run on the current Angular 8 portal and they pass. Now every hop must keep them passing.
 
@@ -259,7 +259,7 @@ Three habits keep each hop boring. That is exactly what you want:
 - **Peer dependency conflicts.** npm 7 and later stop the install with `ERESOLVE` when a library does not accept the new Angular. `--force` or `--legacy-peer-deps` hides the error, but the problem is still there. Treat it as a third-party blocker.
 - **Several projects in one workspace.** The migrations run on every project in `angular.json`. A library that you also publish to other teams forces them to upgrade, unless its peer range stays honest.
 
-> **Mini-challenge:** on the v9 hop, the install fails with `ERESOLVE`. The barcode wrapper says it accepts only `@angular/core ^8.0.0`. Jayant wants to use `--force`. What should he check first, and what should he do instead?
+> **Mini-challenge:** on the v9 hop, the install fails with `ERESOLVE`. The barcode wrapper says it accepts only `@angular/core ^8.0.0`. Arjun wants to use `--force`. What should he check first, and what should he do instead?
 
 <details><summary>Answer</summary>
 
@@ -305,7 +305,7 @@ Rung 3 is the frontend version of [branch by abstraction](#dp-strangler-acl/h-pa
 
 ### The landmarks between v8 and v22
 
-You do not need to remember every release. You need to know which hops need extra work. You and Jayant put this map on the wall. Use it to know where to look, then check the update guide for each hop.
+You do not need to remember every release. You need to know which hops need extra work. You and Arjun put this map on the wall. Use it to know where to look, then check the update guide for each hop.
 
 | Hop | What changes that matters for a legacy app |
 |---|---|
@@ -388,7 +388,7 @@ Check the RxJS peer dependency range in your target Angular version's `package.j
 - **`lastValueFrom` on a stream that never completes** never finishes: no error, no timeout, just a promise that waits forever. Use `firstValueFrom`, or limit the stream with `take` or `timeout`.
 - **Two copies of RxJS.** A library that lists RxJS 6 as a normal dependency, not a peer, brings its own copy. Observables do not work well between two copies, and the bundle grows. `npm ls rxjs` should show one version.
 
-> **Mini-challenge:** on the pack screen, Jayant changes `await this.scanner.scans$.pipe(take(1)).toPromise()` to `await lastValueFrom(this.scanner.scans$)`. He removes `take(1)` because "lastValueFrom already takes one value". The unit tests pass. What happens on a real handheld?
+> **Mini-challenge:** on the pack screen, Arjun changes `await this.scanner.scans$.pipe(take(1)).toPromise()` to `await lastValueFrom(this.scanner.scans$)`. He removes `take(1)` because "lastValueFrom already takes one value". The unit tests pass. What happens on a real handheld?
 
 <details><summary>Answer</summary>
 
@@ -601,13 +601,13 @@ Dock scheduling is built directly in QuickCart Admin on v22. Admin's router and 
 
 Each move is behind a flag that you can switch back.
 
-**A worked example: the answer to Hema's question**, using the numbers from the post-mortem:
+**A worked example: the answer to Seema's question**, using the numbers from the post-mortem:
 
 | | Rewrite | Climb plus strangler |
 |---|---|---|
-| People and time | 4 developers for 9 months: 36 developer-months | 2 developers for about 5 months: 10 developer-months, plus Jayant pairing |
+| People and time | 4 developers for 9 months: 36 developer-months | 2 developers for about 5 months: 10 developer-months, plus Arjun pairing |
 | Dock scheduling, due next quarter | Waits for the rewrite, or gets built twice | Built once, in Admin on v22, on time |
-| First value in production | Month 9 | Phase 0: CI builds the portal, so Jayant's laptop leaves the critical path in week one |
+| First value in production | Month 9 | Phase 0: CI builds the portal, so Arjun's laptop leaves the critical path in week one |
 | If something goes wrong | Undo one giant switch-over | Roll back one hop, or switch off one flag |
 
 > **Boundary check:** a strangler has a cost. Two apps run side by side. Users notice every join between them: sign-in, styles, the Back button, bookmarks. It is worth it when the apps must merge anyway, as here. If the old app has no clean places to split, for example one route that does everything, you cannot move it route by route.
@@ -682,11 +682,11 @@ So every hop is first practised at one site on a quiet shift.
 - number of NgModules;
 - Playwright pass rate;
 - build time and bundle size;
-- production error rate from Application Insights ([Chapter 16](#ng-azure-deploy)), which Chetan Mehta's SRE team watches after every hop.
+- production error rate from Application Insights ([Chapter 16](#ng-azure-deploy)), which Suresh's SRE team watches after every hop.
 
 **Risk.** Every hop goes first to one warehouse on a quiet shift (a canary). The previous build is one click away ([Services: deployments](#services-deployments)). Nothing is deployed in the two weeks before Black Friday.
 
-**Communication.** Each week, one page goes to Naina, Hema and Radhika: version, hops left, numbers, risks, and what the warehouses will notice (ideally nothing). Gopal hears about every canary at his site before it happens.
+**Communication.** Each week, one page goes to Meera, Seema and Divya: version, hops left, numbers, risks, and what the warehouses will notice (ideally nothing). Pankaj hears about every canary at his site before it happens.
 
 **A worked example: one hop, start to finish** (the days are illustrative):
 
@@ -694,15 +694,15 @@ So every hop is first practised at one site on a quiet shift.
 |---|---|
 | Monday | The update captain branches, runs `ng update` with `--create-commits`, works through the guide's manual steps |
 | Tuesday | Build, lint, unit tests and the 25 Playwright smoke tests are green; merge to `main` |
-| Wednesday night | Canary at one warehouse on its quietest shift; Chetan's team watches the error rate |
+| Wednesday night | Canary at one warehouse on its quietest shift; Suresh's team watches the error rate |
 | Thursday | All warehouses |
 | Friday | Dashboard and the one-page update; next captain picks up the next hop |
 
-At about one hop a week, fourteen hops take about fourteen weeks. Add about six weeks for phase 0 and the final modernise-and-merge work. That is the five months you promised Hema.
+At about one hop a week, fourteen hops take about fourteen weeks. Add about six weeks for phase 0 and the final modernise-and-merge work. That is the five months you promised Seema.
 
 > **Boundary check:** a regular rhythm does not mean equal risk. Three hops need a longer canary and a calmer week: 8 → 9 (Ivy), 15 → 16 (the `ngcc` wall) and 21 → 22 (OnPush default, removed APIs). Also plan backwards from freeze dates. If a risky hop would land two weeks before Black Friday, it waits.
 
-> **Mini-challenge:** Jayant wants to run the control flow schematic at v17 "while we're there", because the hop is small. With the rule "get current, then get modern", should you?
+> **Mini-challenge:** Arjun wants to run the control flow schematic at v17 "while we're there", because the hop is small. With the rule "get current, then get modern", should you?
 
 <details><summary>Answer</summary>
 
@@ -771,7 +771,7 @@ All code below comes from the portal's real upgrade. "Before" code is Angular 8 
 # Phase 0 · make it buildable and safe (on v8)
 git switch -c upgrade/phase-0
 echo "10" > .nvmrc && nvm use            # pin the Node the current version needs
-npm ci && npx ng build --prod             # CI now does this in a container, not on Jayant's laptop
+npm ci && npx ng build --prod             # CI now does this in a container, not on Arjun's laptop
 npm init playwright@latest                # Playwright beside the app; 25 smoke tests
 npx ng update @angular/core@8 @angular/cli@8   # latest 8.x first
 
@@ -1227,7 +1227,7 @@ This is one request for pick lists, with the flag on and with it off:
 
 ```mermaid
 sequenceDiagram
-  participant G as Gopal's browser
+  participant G as Pankaj's browser
   participant FD as Azure Front Door
   participant AD as QuickCart Admin router
   participant FF as FeatureFlags

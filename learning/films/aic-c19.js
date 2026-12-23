@@ -1,6 +1,6 @@
 /* The film of Chapter 19 of the AI Chronicles: the night of ten million */
 (() => {
-  const T = window.LabFilm.people({ girija: ["w52", "Girija, a grandmother", { style: "knot", hair: "#e4e4e4", cloth: "#7a2f38", shawl: "#8f2f3f", bindi: 1, skin: "#a96b3d" }] });
+  const T = window.LabFilm.people({ girija: ["w52", "Radha, a grandmother", { style: "knot", hair: "#e4e4e4", cloth: "#7a2f38", shawl: "#8f2f3f", bindi: 1, skin: "#a96b3d" }] });
   const room = (d) => d.room("#e3ebe6", "#b9c9bf");
   const horse = (d, id, x, y, s = 1) => d.g(id, x, y, `<path d="M-46 0L-38 44M-22 4L-24 46M20 4L26 46M42 0L50 42" stroke="#f4f1ea" stroke-width="13" stroke-linecap="round"/><ellipse cy="-8" rx="58" ry="30" fill="#fbf9f3"/><path d="M32 -20L48 -74Q62 -92 76 -70L94 -52Q92 -40 76 -44L56 -6Z" fill="#fbf9f3"/><path d="M50 -74L46 -94L62 -80Z" fill="#fbf9f3"/><circle cx="68" cy="-66" r="3.5" fill="#3b2416"/><path d="M48 -76Q28 -52 34 -22" stroke="#c9b9a0" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M-56 -14Q-84 -4 -72 28" stroke="#d8cbb3" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M-34 -34H22L28 12Q-6 24 -40 12Z" fill="#d9a92f"/><path d="M-38 6Q-6 18 26 6" stroke="#a8433a" stroke-width="5" fill="none"/>${[-30, -6, 18].map((a) => `<circle cx="${a}" cy="20" r="6" fill="#f1cf6a" stroke="#8a6a2a" stroke-width="2"/>`).join("")}`, { s });
   const spark = (d, id, x, y) => d.g(id, x, y, `<g stroke="#ffe9b0" stroke-width="4" stroke-linecap="round">${[[-40, 0], [0, 12], [40, -4]].map(([a, b]) => `<path d="M${a - 8} ${b}h16M${a} ${b - 8}v16"/>`).join("")}</g>`, { c: "h" });
@@ -29,7 +29,7 @@
           ${d.sign("count", 320, 140, "Known: 37, calling: 38", { size: 28, fill: "#22303c", ink: "#ffd54a" })}
           ${d.g("note", 320, 214, `<rect x="-92" y="-32" width="184" height="62" rx="4" fill="#ffe27a" transform="rotate(-3)"/>${d.text(0, 7, "Low priority. Friday.", { size: 18, w: 800 })}`, { c: "h" })}`,
         lines: [
-          { say: "In the morning, the team practises. Sulochana has planted twelve faults. All twelve are found.", cap: "In the morning, the team practises. Sulochana has planted 12 faults. All 12 are found.", do: (s) => { s.show("twelve"); } },
+          { say: "In the morning, the team practises. Swati has planted twelve faults. All twelve are found.", cap: "In the morning, the team practises. Swati has planted 12 faults. All 12 are found.", do: (s) => { s.show("twelve"); } },
           { by: "sulochana", say: "And this card is empty. It's for the thing that I didn't think of.", gap: 0.8, do: (s) => { s.hide("twelve"); s.show("empty"); s.cam(190, 200, 1.45); } },
           { by: "abhimanyu", say: "We know thirty-seven programs that call Saarthi. But thirty-eight are calling.", cap: "We know 37 programs that call Saarthi. But 38 are calling.", gap: 0.8, do: (s) => { s.hide("empty"); s.show("count"); s.cam(420, 190, 1.25); } },
           { say: "It's one tiny call a minute. So they write a note: low priority, Friday.", cap: "It's 1 tiny call a minute. So they write a note: low priority, Friday.", gap: 0.8, do: (s) => { s.cam(320, 180, 1.2); s.show("note"); } },
@@ -40,7 +40,7 @@
           ${d.g("dots", 325, 322, `<g fill="#3d6f8e"><circle cx="-11" r="4.5"/><circle r="4.5"/><circle cx="11" r="4.5"/></g>`, { c: "h" })}
           ${d.g("big", 490, 150, `<rect x="-128" y="-92" width="256" height="184" rx="14" fill="#0f1830" stroke="#8a93a6" stroke-width="4"/>${Array.from({ length: 37 }, (_, k) => `<circle cx="${-105 + (k % 10) * 23.3}" cy="${-68 + Math.floor(k / 10) * 22}" r="7" fill="#35c46a"/>`).join("")}<rect x="-108" y="28" width="216" height="24" rx="8" fill="#ff9f6b"/>${d.text(0, 78, "Urgent lane: full", { size: 20, w: 800, fill: "#fff" })}`, { c: "h" })}`,
         lines: [
-          { say: "One in the morning. Girija has lost her husband in the crowd.", do: (s) => { s.cam(260, 260, 1.4); } },
+          { say: "One in the morning. Radha has lost her husband in the crowd.", do: (s) => { s.cam(260, 260, 1.4); } },
           { by: "girija", say: "He wears a green shawl. I asked the phone. Now I'm waiting for an answer.", gap: 0.8, do: (s) => { s.show("dots"); s.cam(300, 280, 1.55); } },
           { say: "The lane for urgent questions is full. But all thirty-seven programs look normal. Who fills it?", cap: "The lane for urgent questions is full. But all 37 programs look normal. Who fills it?", gap: 0.9, do: (s) => { s.cam(); s.show("big"); } },
         ] },

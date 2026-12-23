@@ -85,7 +85,7 @@ A one-line migration blocks writes for minutes. The review explains why.
 
 ### Month 8, Tuesday 14:05: a one-line migration
 
-At 14:06 on a quiet Tuesday, Rukmini is eating a sandwich. Her phone alerts her: checkout error rate 38%. She opens the dashboard.
+At 14:06 on a quiet Tuesday, Kiran is eating a sandwich. Her phone alerts her: checkout error rate 38%. She opens the dashboard.
 
 CPU is 12%. Log write is 4%. Data IO (disk reading and writing) is almost flat.
 
@@ -134,14 +134,14 @@ timeline
     14.05 : Migration starts, DROP INDEX asks for a Sch-M lock on dbo.Orders
           : A finance report that began at 13.58 still holds a Sch-S lock
           : Every new checkout INSERT queues behind the Sch-M request
-    14.06 : Checkout error rate alert pages Rukmini
+    14.06 : Checkout error rate alert pages Kiran
     14.09 : 1,800 blocked sessions, connection pools exhausted in 40 pods
   section Working
-    14.10 : Rukmini kills the finance report, the head blocker she can see
+    14.10 : Kiran kills the finance report, the head blocker she can see
           : The migration gets Sch-M and starts the UPDATE on 400 million rows
-    14.14 : Gangadhar joins and finds the UPDATE has touched 9 percent of rows
+    14.14 : Rahul joins and finds the UPDATE has touched 9 percent of rows
   section Recovery
-    14.17 : Gangadhar kills the migration session
+    14.17 : Rahul kills the migration session
           : Accelerated database recovery rolls back almost instantly
           : Writes resume, the queue drains in 40 seconds
 ```
@@ -168,7 +168,7 @@ These are two different lessons, so look at each part on its own:
 
 ### Why killing it was fast
 
-Gangadhar Shenoy stopped the migration at 14:17. He knew one thing that saved ShopScale another hour. **Accelerated database recovery (ADR)** is on in Azure SQL Database. ADR is a feature that makes undo very fast.
+Rahul stopped the migration at 14:17. He knew one thing that saved ShopScale another hour. **Accelerated database recovery (ADR)** is on in Azure SQL Database. ADR is a feature that makes undo very fast.
 - Without ADR, undoing changes to 36 million rows means reversing each one from the log. That takes about as long as making them.
 - With ADR, the engine keeps old row versions in a permanent store. So the rollback is almost instant.
 - Writes started again within seconds.
@@ -177,7 +177,7 @@ Gangadhar Shenoy stopped the migration at 14:17. He knew one thing that saved Sh
 
 ### The incident review
 
-Prakash Bhandari asked what every CTO asks: "Who ran a migration in the middle of the day?" Rukmini Oak ran the blameless review (find the cause, do not blame people). She answered correctly: the pipeline did, exactly as it was designed to.
+Vikram asked what every CTO asks: "Who ran a migration in the middle of the day?" Kiran ran the blameless review (find the cause, do not blame people). She answered correctly: the pipeline did, exactly as it was designed to.
 
 The developer made a reasonable change. EF Core generated a correct script. The review checklist did not ask "what lock does this take, and for how long?".
 
@@ -424,10 +424,10 @@ The two-step rule (constraint) is very useful for zero-downtime work in PostgreS
 
 > **Interview tip:** you may be asked "is `ALTER TABLE ADD COLUMN` safe?". A strong answer starts: "it depends on the default and the engine version". It ends: "on any busy table, use a lock timeout with retries. Even a metadata-only change needs the exclusive lock".
 
-**A worked example: Kamala's ledger amounts.** The payments team wants `ledger.entries.amount` to have four decimal places instead of two.
+**A worked example: Nisha's ledger amounts.** The payments team wants `ledger.entries.amount` to have four decimal places instead of two.
 
 - **The tempting one-line change:** `ALTER TABLE ledger.entries ALTER COLUMN amount TYPE numeric(19,4)`. Changing the *scale* (number of decimal places) is not binary-coercible. So PostgreSQL rewrites the table and rebuilds every index under ACCESS EXCLUSIVE. The ledger would be offline for hours.
-- **What Kamala does instead:** she adds `unit_amount_usd numeric(19,4)` (metadata-only). She backfills in batches. She adds `CHECK (unit_amount_usd IS NOT NULL) NOT VALID`. She runs `VALIDATE CONSTRAINT`, which does not block writes. Then `SET NOT NULL`. This is script 5 below.
+- **What Nisha does instead:** she adds `unit_amount_usd numeric(19,4)` (metadata-only). She backfills in batches. She adds `CHECK (unit_amount_usd IS NOT NULL) NOT VALID`. She runs `VALIDATE CONSTRAINT`, which does not block writes. Then `SET NOT NULL`. This is script 5 below.
 
 > **Boundary check:** only a few changes are "binary-coercible".
 > - Widening `varchar(n)`, or removing its limit, counts.
@@ -673,7 +673,7 @@ The table gives the release order clearly:
 - **Scheduled jobs and other services count as app versions too.** A nightly job that writes `Price` is an N-1 writer until it is updated. Put it in the table.
 - **Rollback can go further back.** If your release process can go back two versions, the schema must also support N-2 until that period ends.
 
-> **Mini-challenge:** Vasant wants to save a release. He would ship the expand (add `UnitPriceUsd`) and app N (dual-write) together, "schema first, then pods". Using the table, what can go wrong?
+> **Mini-challenge:** Amit wants to save a release. He would ship the expand (add `UnitPriceUsd`) and app N (dual-write) together, "schema first, then pods". Using the table, what can go wrong?
 >
 > <details><summary>Answer</summary>
 >
@@ -1006,7 +1006,7 @@ Check the current docs for its options, and which extensions your Azure Database
 
 Cosmos DB for NoSQL never asks for a schema. So teams may think they have none. They do.
 
-It lives in the app code that reads documents, and it changes each time a property is renamed. Jyoti Mahajan's catalogue and cart team met this in month 8 too. The payments rounding work meant cart lines had to move from `price` to `unitPriceUsd` plus a `currency`.
+It lives in the app code that reads documents, and it changes each time a property is renamed. Vivek's catalogue and cart team met this in month 8 too. The payments rounding work meant cart lines had to move from `price` to `unitPriceUsd` plus a `currency`.
 
 The Cosmos DB pattern has three parts:
 
@@ -1045,7 +1045,7 @@ flowchart TB
 
 Cosmos details that matter:
 
-- **RU cost.** RU (request unit) is the price of work in Cosmos DB. Rewriting a document costs write RUs based on its size and indexed properties. Backfilling millions of documents shows up on Narendra Bhide's bill. Mark backfill requests **low priority** using **priority-based execution** (GA, meaning fully released; provisioned throughput only, not serverless). Then user traffic is slowed last when the container is busy.
+- **RU cost.** RU (request unit) is the price of work in Cosmos DB. Rewriting a document costs write RUs based on its size and indexed properties. Backfilling millions of documents shows up on Ashok's bill. Mark backfill requests **low priority** using **priority-based execution** (GA, meaning fully released; provisioned throughput only, not serverless). Then user traffic is slowed last when the container is busy.
 - **Partial updates.** The patch API can add or rename a property without sending the whole document, so less data is sent. The write is still not free. Check the current docs for how patch is charged.
 - **Changing the partition key** (the property that spreads data) used to mean "create a new container and copy". **Changing partition keys** is now GA (announced 2026-06-02). Before using it on a large container, check the current docs for how it runs, its cost and its requirements.
 - **Deletes during a container-to-container copy.** The default **latest version** change feed mode does not show deletes. The **all versions and deletes** mode (GA for NoSQL on 2026-06-02) does. But it needs continuous backup, and covers only changes within the backup period.
@@ -1099,7 +1099,7 @@ How ShopScale set it up:
 
 - **Flags in Azure App Configuration** with .NET feature management. Changing a flag needs no new release and is recorded. The flag names match the change: `orderlines.read-unitpriceusd`, `orderlines.read-fulfilment-table`.
 - **Migrations run as a separate pipeline step**, never when the app starts. Forty pods each calling `Database.Migrate()` at start means forty schema changes racing each other. (On AKS, Azure's Kubernetes service, this is usually a job that runs before the release; see the [Kubernetes track](#k8s-gitops).)
-- **Each step has a check.** The expand step scans the migration for risky commands. The backfill step checks the app versions running. The contract step checks the waiting period and needs approval from Gangadhar or Kamala.
+- **Each step has a check.** The expand step scans the migration for risky commands. The backfill step checks the app versions running. The contract step checks the waiting period and needs approval from Rahul or Nisha.
 - **Remove flags after contract.** A flag left behind becomes a second code path that nobody tests.
 
 **The everyday analogy:** changing a stage set in a theatre. New scenery comes on behind the curtain first. Actors move to it on a signal (the flag). Old scenery leaves only after the scene is played. Remove the old set first, and the actors walk into an empty stage.
@@ -1239,7 +1239,7 @@ ORDER BY StatementNo;
 
 ### 2. T-SQL: find the head blocker in seconds
 
-This is what Rukmini needed at 14:09: the source of the blocking chain, not the blocked sessions.
+This is what Kiran needed at 14:09: the source of the blocking chain, not the blocked sessions.
 
 ```sql
 WITH chain AS (

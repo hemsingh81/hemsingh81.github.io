@@ -3,7 +3,7 @@ LabFilm.kit("react-server-state", `
 @title 📷 🚆
 - You took a photo of the train times last month. It's a very good photo. Is the train still at ten past nine? {hop 1}
 @stall
-r: Anushka opened her dashboard. She needed one number, for a call in twenty minutes. {sign 📞 One number, please}
+r: Priya opened her dashboard. She needed one number, for a call in twenty minutes. {sign 📞 One number, please}
 r: The page asked the server 23 times. It jumped, and it took 6.2 seconds. {num 6.2 | seconds for one page}
 j: Then every part should keep its own copy!
 p: If everybody has his own photo, who has the newest one? {table 📷📷}

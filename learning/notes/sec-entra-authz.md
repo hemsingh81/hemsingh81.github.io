@@ -58,9 +58,9 @@ This story shows how access goes wrong when identity is not designed on purpose.
 
 ### Month 1, Monday 09:20: the merchant in the people picker
 
-**Usha Raman** is VaultPay's compliance and audit manager. She is three weeks into SOC 2 (a security audit standard) readiness. In the weekly security review she asks a simple question: "Can you give me the list of everyone who can sign in to our Microsoft 365 tenant?"
+**Rekha** is VaultPay's compliance and audit manager. She is three weeks into SOC 2 (a security audit standard) readiness. In the weekly security review she asks a simple question: "Can you give me the list of everyone who can sign in to our Microsoft 365 tenant?"
 
-**Aniket Pawar**, the identity engineer, runs the export while she waits. The CSV file takes a while to open. He scrolls, frowns and scrolls again. Then he shows everyone the row count: 41,300. VaultPay has 380 employees.
+**Vivek**, the identity engineer, runs the export while she waits. The CSV file takes a while to open. He scrolls, frowns and scrolls again. Then he shows everyone the row count: 41,300. VaultPay has 380 employees.
 
 The other 40,900 are **merchant users**. Four years ago, the merchant portal needed a login. The quickest way was to create each merchant's staff as **member users** in the company's own Entra tenant.
 
@@ -71,7 +71,7 @@ Later they were created as **B2B guests** (invited outside users), with a custom
 - the staff Conditional Access policy blocked legacy (old) authentication. It also blocked a merchant's very old accounting plug-in. So someone added an **exclusion group** (people the policy skips) with 6,000 merchant users in it. Two VaultPay contractors ended up in that group too;
 - licence reports, access reviews and joiner-mover-leaver processes all had to remove 99% of the directory first.
 
-> **Auditor's view:** "Logical access to production systems is restricted to authorised personnel" is a SOC 2 Common Criteria control (CC6.1). Here the "personnel" directory holds forty thousand customers and an exclusion group with no owner. The auditor cannot sample it in any useful way. Usha writes the first finding of the audit work before lunch.
+> **Auditor's view:** "Logical access to production systems is restricted to authorised personnel" is a SOC 2 Common Criteria control (CC6.1). Here the "personnel" directory holds forty thousand customers and an exclusion group with no owner. The auditor cannot sample it in any useful way. Rekha writes the first finding of the audit work before lunch.
 
 ### Tuesday 14:05: the tenant nobody onboarded
 
@@ -105,7 +105,7 @@ Fix both. The registry check stops strangers. The stable key stops one user pret
 
 ### Wednesday: 212 app roles
 
-**Revati Dixit** is the API team lead. Her team still remembers the BOLA (broken object level authorisation) incident in their invoices API. One merchant could read another merchant's invoices by changing an ID.
+**Anjali** is the API team lead. Her team still remembers the BOLA (broken object level authorisation) incident in their invoices API. One merchant could read another merchant's invoices by changing an ID.
 
 The team's fix was to add more roles. The admin React app's registration now has **212 app roles**. Examples are `Invoices.Read.EU`, `Invoices.Read.UK`, `Invoices.Approve.Under5k`, `Invoices.Approve.Under50k` and `Support.Tier2.Payments.ReadOnly`.
 
@@ -119,11 +119,11 @@ For three months, the app treated that engineer as having no group permissions. 
 
 ### Thursday: the question the roles can't answer
 
-**Shobha Venkat**, the CTO, brings a new product requirement that the role design cannot handle. VaultPay is launching "accountant access". A merchant can invite an outside accounting firm.
+**Meera**, the CTO, brings a new product requirement that the role design cannot handle. VaultPay is launching "accountant access". A merchant can invite an outside accounting firm.
 
 The firm's staff can see that merchant's invoices. They see only the ledgers they were given, and only until the work ends. One accounting firm already serves 140 VaultPay merchants.
 
-"What role do I give the accountant?" Revati asks. There is no such role. The answer depends on a chain of **relationships**:
+"What role do I give the accountant?" Anjali asks. There is no such role. The answer depends on a chain of **relationships**:
 
 - this user works for this firm;
 - this firm has an active engagement (agreed work) with this merchant;
@@ -131,18 +131,18 @@ The firm's staff can see that merchant's invoices. They see only the ledgers the
 
 That is not a role, and it is not quite an attribute. It is a graph (things connected by links).
 
-### What Mukund wrote in the risk register
+### What Sanjay wrote in the risk register
 
-**Mukund Saran**, the CISO (head of security), ends the week with four entries:
+**Sanjay**, the CISO (head of security), ends the week with four entries:
 
 | ID | Risk | Likelihood | Impact | Owner |
 |---|---|---|---|---|
-| IAM-07 | Customers and staff share one directory. Customer accounts can read staff directory data. They are also caught in staff policy exceptions | High | High | Aniket Pawar |
-| IAM-08 | Multi-tenant merchant API accepts any Entra tenant and maps users by email | High | Critical | Revati Dixit |
-| IAM-09 | Role explosion (212 roles) and group overage make access unreviewable and occasionally wrong | High | Medium | Aniket Pawar |
+| IAM-07 | Customers and staff share one directory. Customer accounts can read staff directory data. They are also caught in staff policy exceptions | High | High | Vivek |
+| IAM-08 | Multi-tenant merchant API accepts any Entra tenant and maps users by email | High | Critical | Anjali |
+| IAM-09 | Role explosion (212 roles) and group overage make access unreviewable and occasionally wrong | High | Medium | Vivek |
 | IAM-10 | No model for object-level, relationship-based access (accountant feature) | Medium | High | You |
 
-Then he turns to you. "Brijesh needs a clean SOC 2 report for the large company deals. Give me a target design by Friday."
+Then he turns to you. "Rajesh needs a clean SOC 2 report for the large company deals. Give me a target design by Friday."
 
 ```mermaid
 flowchart LR
@@ -179,7 +179,7 @@ Three facts matter for architecture:
 
 The walled city picture has one limit. Real cities share roads and trade freely. Entra tenants share nothing by default. Every link between them is a clear decision that an auditor can see. Examples are a guest invitation, a multi-tenant consent or a cross-tenant access setting. That is exactly what you want.
 
-#### Worked example: Usha's export, after the split
+#### Worked example: Rekha's export, after the split
 
 | Question | Month 1, one tenant | After the split, three tenants |
 |---|---|---|
@@ -250,7 +250,7 @@ flowchart TB
 
 The **app publisher tenant** is a design choice, not a requirement. Many software vendors (ISVs) register multi-tenant apps in their workforce tenant. VaultPay chose a separate tenant.
 
-The reason: people who can edit a multi-tenant app's redirect URIs and credentials can affect *every customer tenant* that consented. Aniket wanted only five named engineers, using PIM. He did not want anyone with the Application Developer role in a directory of 380 people.
+The reason: people who can edit a multi-tenant app's redirect URIs and credentials can affect *every customer tenant* that consented. Vivek wanted only five named engineers, using PIM. He did not want anyone with the Application Developer role in a directory of 380 people.
 
 #### Worked example: a café owner signs up after the split
 
@@ -267,7 +267,7 @@ The reason: people who can edit a multi-tenant app's redirect URIs and credentia
 - **A different issuer and host.** External tenant tokens come from a `ciamlogin.com` authority. An API that trusts only the workforce issuer rejects them. Give each authentication scheme its own authority.
 - **B2C custom policies with no direct match.** Some Identity Experience Framework journeys do not map one-to-one. List them all before you promise a migration date.
 
-> **Mini-challenge:** Shobha asks about the 40,900 merchant users. "Guests see less. Can we just change them from members to guests in the workforce tenant?" What do you say?
+> **Mini-challenge:** Meera asks about the 40,900 merchant users. "Guests see less. Can we just change them from members to guests in the workforce tenant?" What do you say?
 
 <details><summary>Answer</summary>
 
@@ -319,7 +319,7 @@ Changing the manual changes every shop. Closing one shop does not affect the oth
 Two practical results:
 
 - **To block an app in your tenant, disable or delete its service principal.** Do not try to delete the application object, which you may not own.
-- **App role assignments are per tenant.** Assigning Revati the `Invoices.Approver` role in the workforce tenant gives her nothing in a customer's tenant, and vice versa.
+- **App role assignments are per tenant.** Assigning Anjali the `Invoices.Approver` role in the workforce tenant gives her nothing in a customer's tenant, and vice versa.
 
 #### Worked example: a garden-centre chain onboards, then pauses
 
@@ -464,7 +464,7 @@ The defences are all in the workforce tenant:
 An email reaches a VaultPay finance analyst: "Your invoice viewer needs reauthorising." The link opens a real Microsoft consent screen for "VaultPay Invoice Viewer". It is an attacker's multi-tenant app asking for `Mail.Read` and `Files.Read.All`.
 
 - **Month 1:** user consent is open. The analyst clicks Accept. The attacker's app now reads their mailbox with a refresh token (a token that gets new tokens). MFA never played any part.
-- **After the fix:** user consent is limited to verified publishers and low-risk permissions. The screen says "Need admin approval" and offers a request form. The request reaches Aniket's team. They see an unverified publisher asking for mail access, and they refuse it.
+- **After the fix:** user consent is limited to verified publishers and low-risk permissions. The screen says "Need admin approval" and offers a request form. The request reaches Vivek's team. They see an unverified publisher asking for mail access, and they refuse it.
 
 > **Boundary check:** limiting consent stops *new* grants. It does nothing about grants already given. It also does not stop an admin from approving something harmful. Review existing grants. Treat the admin consent queue as a security control with a named owner.
 
@@ -493,7 +493,7 @@ Most Entra designs go wrong here. All three end up as strings in the token, and 
 The rules VaultPay chose:
 
 1. **Every API checks at the start for a scope (delegated tokens) or an app role (app-only tokens).** A token with neither should not get past the authentication middleware. This stops someone reusing here a token made for a different client and API.
-2. **Business roles are app roles, assigned to groups.** The code checks `roles` contains `Invoices.Approver`. Aniket assigns the role to the `sg-finance-approvers-uk` group on the service principal. The code never sees group IDs.
+2. **Business roles are app roles, assigned to groups.** The code checks `roles` contains `Invoices.Approver`. Vivek assigns the role to the `sg-finance-approvers-uk` group on the service principal. The code never sees group IDs.
 3. **Roles are broad.** "Approver" yes. "Approver for UK invoices under £5,000" no. The *conditions* belong in ABAC policy. The *object relationships* belong in ReBAC (later in this chapter).
 4. **Groups in tokens are a last choice.** If you use them, include only groups assigned to the application.
 
@@ -641,7 +641,7 @@ That last point is the important limit. Say a one-hour access token is issued. T
 
 | Who and where | What CA evaluates | Outcome |
 |---|---|---|
-| Revati, compliant laptop, passkey | Phishing-resistant strength met, device compliant | Token issued, no prompt |
+| Anjali, compliant laptop, passkey | Phishing-resistant strength met, device compliant | Token issued, no prompt |
 | A contractor, personal laptop | Device not compliant | Blocked. Told to use Windows 365 |
 | An attacker with a phished password, unfamiliar country | High sign-in risk, no passkey | Blocked before MFA is even offered |
 
@@ -711,9 +711,9 @@ Check the current External ID docs for the MFA and passkey options that external
 
 #### Worked example: one phishing email, two outcomes
 
-Usha gets a believable email: "your evidence portal session expired". It links to a proxy that copies the Entra sign-in page.
+Rekha gets a believable email: "your evidence portal session expired". It links to a proxy that copies the Entra sign-in page.
 
-- **With SMS MFA:** she types her password, and the proxy passes it on. She types the SMS code, and the proxy passes that on too. It keeps the session cookie. The attacker is signed in as Usha.
+- **With SMS MFA:** she types her password, and the proxy passes it on. She types the SMS code, and the proxy passes that on too. It keeps the session cookie. The attacker is signed in as Rekha.
 - **With a passkey:** she types her username. Her browser asks the authenticator for a passkey for the proxy's domain. There is none. So nothing is signed and the proxy has nothing to pass on. The page just fails.
 
 > **Boundary check:** phishing-resistant sign-in protects the sign-in, not what happens later. Malware on the device can steal a session cookie or token. That is still a stolen session. Also, the strongest method is only as strong as the weakest way to *register* or *recover* one.
@@ -815,7 +815,7 @@ That middle row is why VaultPay keeps high-risk admin tokens short. It also hold
 - **Split-tunnel VPNs and different outgoing IPs.** Entra and the resource may see one user at different IP addresses. Then location rules can reject a real user. Check the current docs on IP address variation before you enforce location policies with CAE.
 - **Clients must say they can cope.** Only clients that declare the `cp1` capability get CAE tokens and handle claims challenges. Older clients get normal short tokens.
 
-> **Mini-challenge:** Mukund wants staff access to Microsoft 365 cut "within minutes" when a laptop is reported stolen. CAE is on. Which action should the runbook start: disabling the device in Intune, or revoking the user's sessions?
+> **Mini-challenge:** Sanjay wants staff access to Microsoft 365 cut "within minutes" when a laptop is reported stolen. CAE is on. Which action should the runbook start: disabling the device in Intune, or revoking the user's sessions?
 
 <details><summary>Answer</summary>
 
@@ -995,7 +995,7 @@ sequenceDiagram
 
 *Broad checks at the edge, detailed checks next to the data. The gateway cannot do object-level checks, because it does not know which merchant owns INV-88231.*
 
-> **Aha!** BOLA (OWASP API1) exists because the PEP at the gateway cannot see the object. Only code that has *loaded the invoice* knows its owner. So the fix for Revati's bug lives in a resource-based handler inside the service. "We check tokens at APIM" is never a full answer to "how do you prevent BOLA?". [Chapter 7](#sec-owasp-web-api) walks through the attack and the pen test finding.
+> **Aha!** BOLA (OWASP API1) exists because the PEP at the gateway cannot see the object. Only code that has *loaded the invoice* knows its owner. So the fix for Anjali's bug lives in a resource-based handler inside the service. "We check tokens at APIM" is never a full answer to "how do you prevent BOLA?". [Chapter 7](#sec-owasp-web-api) walks through the attack and the pen test finding.
 
 > **Boundary check:** if the PDP is a separate service, every decision needs a network call. That adds delay, and a dependency that must fail closed. Caching decisions brings back the old-answer problem. Keep the PDP inside the app unless relationships really need a shared service.
 
@@ -1127,7 +1127,7 @@ Copy this into your identity standard and fill in the right-hand column. VaultPa
 | Redirect URIs | Exact HTTPS URIs; no wildcards; no `localhost` in production apps | Separate dev registrations for local work |
 | Sign-in audience | Single tenant unless a named customer needs SSO | Only the merchant API is multi-tenant |
 | Assignment required | On, for every internal app | On, assigned by group |
-| User consent | Verified publishers and low-risk permissions only; admin consent workflow on | On, reviewed weekly by Aniket's team |
+| User consent | Verified publishers and low-risk permissions only; admin consent workflow on | On, reviewed weekly by Vivek's team |
 | Token claims | `roles` over `groups`; optional claims justified per app | Groups claim removed from every app |
 | User key in every database | `tid` + `oid`, never email | Migration completed in month 2 |
 
@@ -1148,7 +1148,7 @@ For every API that accepts tokens from more than one tenant. Tick each item in c
 
 ### Template 3: the VaultPay invoice authorisation matrix
 
-This matrix is the agreement between product, security and Revati's team. App roles are the columns. Conditions and relationships are written out.
+This matrix is the agreement between product, security and Anjali's team. App roles are the columns. Conditions and relationships are written out.
 
 | Action on an invoice | Merchant.Viewer | Merchant.Admin | Invoices.Approver | Accountant (ReBAC) | Support.Agent | Conditions (ABAC) |
 |---|---|---|---|---|---|---|
@@ -1181,15 +1181,15 @@ The full STRIDE method (a way to list threats) is in [Chapter 6](#sec-threat-mod
 
 | Threat | Example at VaultPay | Control | Owner |
 |---|---|---|---|
-| **S**poofing | A user from an unknown tenant calls the merchant API with a valid token | `tid` registry check, admin-consent onboarding with `state` | Revati Dixit |
-| **S**poofing | Account linking by email lets a foreign tenant user claim a merchant identity | Key on `tid` + `oid`; never link by email | Revati Dixit |
-| **T**ampering | Someone edits the merchant API's redirect URIs to an attacker domain | Publisher tenant, PIM-only owners, audit alert on app changes | Aniket Pawar |
-| **R**epudiation | "I never approved that £48,000 invoice" | Approval requires step-up; log `oid`, `tid`, `acrs`, auth time | Revati Dixit |
-| **I**nformation disclosure | Member merchant users read the staff directory | Customers moved to an external tenant | Aniket Pawar |
-| **I**nformation disclosure | 403 on another merchant's invoice confirms it exists | Return 404 for object-level denial | Revati Dixit |
-| **D**enial of service | Group overage makes a 12 KB token that a proxy rejects | App roles instead of groups | Aniket Pawar |
-| **E**levation of privilege | Consent phishing grants a malicious app mail access | User consent restricted, admin consent workflow | Aniket Pawar |
-| **E**levation of privilege | Standing Global Administrator for three engineers | PIM, phishing-resistant MFA, access reviews | Mukund Saran |
+| **S**poofing | A user from an unknown tenant calls the merchant API with a valid token | `tid` registry check, admin-consent onboarding with `state` | Anjali |
+| **S**poofing | Account linking by email lets a foreign tenant user claim a merchant identity | Key on `tid` + `oid`; never link by email | Anjali |
+| **T**ampering | Someone edits the merchant API's redirect URIs to an attacker domain | Publisher tenant, PIM-only owners, audit alert on app changes | Vivek |
+| **R**epudiation | "I never approved that £48,000 invoice" | Approval requires step-up; log `oid`, `tid`, `acrs`, auth time | Anjali |
+| **I**nformation disclosure | Member merchant users read the staff directory | Customers moved to an external tenant | Vivek |
+| **I**nformation disclosure | 403 on another merchant's invoice confirms it exists | Return 404 for object-level denial | Anjali |
+| **D**enial of service | Group overage makes a 12 KB token that a proxy rejects | App roles instead of groups | Vivek |
+| **E**levation of privilege | Consent phishing grants a malicious app mail access | User consent restricted, admin consent workflow | Vivek |
+| **E**levation of privilege | Standing Global Administrator for three engineers | PIM, phishing-resistant MFA, access reviews | Sanjay |
 
 ## Microsoft Entra and Azure implementation
 
@@ -1466,7 +1466,7 @@ Why this design works:
 
 - The controller never has an `if (invoice.MerchantId == ...)`. If it did, the next endpoint would forget it. That is how the original BOLA bug happened.
 - Every rule in the authorisation matrix matches a line you can unit test with a fake `ClaimsPrincipal` and a fake `Invoice`.
-- Refusals are logged with the `tid`/`oid` key. This is the evidence Usha needs for SOC 2.
+- Refusals are logged with the `tid`/`oid` key. This is the evidence Rekha needs for SOC 2.
 
 > **Try this yourself:** write three xUnit tests for this handler:
 >
@@ -1711,7 +1711,7 @@ These short stories show how app ownership, roles and policies go wrong. Read th
 
 > **War story:** *The token that said "Global Reader".* A team built an internal dashboard. It read the `wids` claim (directory role template IDs). It made the user an "admin" in the app if they had *any* directory role. A helpdesk technician with the Password Administrator role became an admin of the finance dashboard. **Lesson:** directory roles are for running Entra, not your app. Define app roles for your app and assign them on purpose.
 
-> **War story:** *Report-only saved the weekend.* VaultPay's first draft of CA04 (compliant device for internal apps) targeted "all cloud apps", not just the internal ones. In report-only mode, the sign-in logs showed a problem. It would have blocked every contractor from the HR system. It would also have blocked the auditors from the evidence portal on the Monday Usha's fieldwork started. Aniket made the target resources narrower and enforced it a week later with no incident. **Lesson:** every CA policy starts in report-only, and someone reads the report.
+> **War story:** *Report-only saved the weekend.* VaultPay's first draft of CA04 (compliant device for internal apps) targeted "all cloud apps", not just the internal ones. In report-only mode, the sign-in logs showed a problem. It would have blocked every contractor from the HR system. It would also have blocked the auditors from the evidence portal on the Monday Rekha's fieldwork started. Vivek made the target resources narrower and enforced it a week later with no incident. **Lesson:** every CA policy starts in report-only, and someone reads the report.
 
 ## Interview corner
 

@@ -4,7 +4,7 @@ LabFilm.kit("services-compute", `
 - You'd like a glass of milk. Do you buy a cow? {hop 2}
 @stall
 r: SwiftBite ran about twelve services, in four different ways. {sign 🧩 12 services, 4 ways}
-r: One Saturday night, Sanjana got four alert calls. {sign 📟 4 calls in one night}
+r: One Saturday night, Ritu got four alert calls. {sign 📟 4 calls in one night}
 j: Put everything on Kubernetes! The machines there cost less.
 p: My cousin bought a cow, because milk was expensive. Now he gets up at four. {table 🐄🥛}
 @place | 🏨 App Service | 🚕 Functions | 🛋️ Container Apps | 🏢 Kubernetes

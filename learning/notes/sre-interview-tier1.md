@@ -99,9 +99,9 @@ Keep the [SRE and KQL cheat sheet](#sre-cheatsheet) open. For the story behind e
 
 **PulsePay in one paragraph.** PulsePay is a UK and EU payment and checkout platform for online shops: payment links, card checkout, payouts and fraud checks. About 40 microservices run on AKS and Azure Container Apps. They talk through Service Bus and Event Hubs, with Azure SQL, Cosmos DB and Azure Managed Redis behind them.
 
-In week 1, a settings change by Mandar Bhagwat on `payments-svc` was released without a canary and caused a **45-minute blackout**. Fifteen engineers were on a call, every dashboard was green, and nobody could say which service had failed.
+In week 1, a settings change by Amit on `payments-svc` was released without a canary and caused a **45-minute blackout**. Fifteen engineers were on a call, every dashboard was green, and nobody could say which service had failed.
 
-Anjali Wagh, the on-call engineer, already got **400 Slack alerts a night**. Sharad Gharpure, the CTO, asked you to help. You and Sayali Jog, the new SRE lead, build the SRE practice from that night onwards.
+Anjali, the on-call engineer, already got **400 Slack alerts a night**. Vikram, the CTO, asked you to help. You and Kiran, the new SRE lead, build the SRE practice from that night onwards.
 
 > **Try this yourself:** for each question, answer the follow-ups first, before you read the full answer. If you can answer the follow-ups, you know the topic. If you cannot, the full answer shows which idea you were missing.
 
@@ -173,7 +173,7 @@ If even that is missing, I look at the edge: Front Door logs by status and back 
 
 The failure is in the logic (settings, a dependency, a certificate, a quota), not a lack of resources.
 
-**Interviewer follow-up:** *Sharad asks: "So should we stop monitoring CPU?"*
+**Interviewer follow-up:** *Vikram asks: "So should we stop monitoring CPU?"*
 
 **Answer:** No, but stop **paging** on it. CPU, memory and saturation (how full something is) are causes, not symptoms. They belong on a diagnosis dashboard that you open after a symptom alert fires, and in capacity planning tickets.
 
@@ -243,7 +243,7 @@ It is interesting because it links "this span was slow" to "this function used t
 
 The fastest way to tell them apart is `AppDependencies` for that `OperationId`. If there is a client span with a failure and no server span, the request died on the way or the context was not passed on. If there is no client span either, the caller has no instrumentation.
 
-**Interviewer follow-up:** *Aparna asks why you can't just derive everything from logs and drop metrics, to save a product.*
+**Interviewer follow-up:** *Seema asks why you can't just derive everything from logs and drop metrics, to save a product.*
 
 **Answer:** You can create metrics from logs. But you pay for every byte of every event to get a number. You could count that number inside the program for almost nothing. A counter for "checkouts by result" costs a few time series.
 
@@ -384,7 +384,7 @@ PulsePay set its own bucket limits on the duration histogram that include 800 ms
 
 Check the pod restart events at the same minute, and fix the query to use `rate()` or `increase()`. Then ask the real question: why did the worker restart? (An out-of-memory kill or a failed health check deserves a ticket.)
 
-**Interviewer follow-up:** *Ninad wants to add `MerchantId` as a label on the duration histogram "so we can see slow merchants". What do you say?*
+**Interviewer follow-up:** *Manoj wants to add `MerchantId` as a label on the duration histogram "so we can see slow merchants". What do you say?*
 
 **Answer:** No. PulsePay has about 48,000 active merchants. A histogram already multiplies the number of series by its number of buckets.
 
@@ -585,7 +585,7 @@ flowchart LR
 |---|---|---|
 | API | Library authors and service code | Span names, attributes, metric instruments |
 | SDK or distro | Each service team, from a shared template | Resource attributes, sampler, exporter endpoint |
-| Collector | Ninad Sapre, platform team | Pipelines, redaction, tail sampling, routing |
+| Collector | Manoj, platform team | Pipelines, redaction, tail sampling, routing |
 
 **Where the Microsoft distros fit.** A distro (distribution) is an SDK already set up for a back end. Microsoft now guides **new** .NET, Node.js and Python apps to the **Microsoft OpenTelemetry Distro** (packages `Microsoft.OpenTelemetry`, `@microsoft/opentelemetry` and `microsoft-opentelemetry`).
 
@@ -718,7 +718,7 @@ This is why you also watch a **business** signal (approval rate by card scheme a
 
 An SLO is not the only reason to open an incident.
 
-**Interviewer follow-up:** *Vidya asks: "If our SLO is 99.9%, why not promise merchants 99.9% in the SLA too?"*
+**Interviewer follow-up:** *Divya asks: "If our SLO is 99.9%, why not promise merchants 99.9% in the SLA too?"*
 
 **Answer:** Because then, the first time you miss the SLO, you also owe credits, with no early warning. Set the SLA lower (say 99.5% with credits). Then the SLO warns you first, and the error budget rules have time to work before money is paid.
 
@@ -860,7 +860,7 @@ If the bug causes errors that use budget, the answer changes: the fix *saves* bu
 
 The size of the problem tells you whether the risk is worth it.
 
-**Interviewer follow-up:** *Chandrakant asks why the budget isn't zero. "Why allow any failures at all?"*
+**Interviewer follow-up:** *Pankaj asks why the budget isn't zero. "Why allow any failures at all?"*
 
 **Answer:** Because 100% is impossible, and trying to reach it is expensive. Every extra nine costs more spare systems, more process and slower delivery, while users cannot tell 99.99% from 99.999% through their own weak Wi-Fi.
 
@@ -1141,7 +1141,7 @@ The comparison: a health check is a pilot's checklist before the flight: are the
 | **Measured from** | Inside the cluster or the edge | As close to the user as possible |
 | **How it fails** | Too simple: green while broken; too deep: restarts that spread | Too far from the user: misses failures at the edge |
 
-Why week 1's health checks were wrong: `/healthz` of `payments-svc` returned 200 if the process was running. Mandar's settings change cut the limit of acquirer connections from 200 to 4 per pod. This only harmed real authorisation calls.
+Why week 1's health checks were wrong: `/healthz` of `payments-svc` returned 200 if the process was running. Amit's settings change cut the limit of acquirer connections from 200 to 4 per pod. This only harmed real authorisation calls.
 
 They waited for a connection until `checkout-api` stopped waiting after 10 seconds. The process was healthy. The product was down.
 
@@ -1181,7 +1181,7 @@ The fix is not "make the health check deeper". A liveness probe that calls the c
 
 Usually you do not want that. It is better if readiness checks only local state, the app handles database errors with retries and a circuit breaker, and the SLI shows the real harm. Removing pods from service makes sense only when *this* pod is broken and others are not.
 
-**Interviewer follow-up:** *Sharad wants a single "health" light on the exec dashboard. What do you put behind it?*
+**Interviewer follow-up:** *Vikram wants a single "health" light on the exec dashboard. What do you put behind it?*
 
 **Answer:** The SLOs, not probes.
 
@@ -1257,7 +1257,7 @@ If there is a clear, harmless cause, write it in the alert's ticket and sleep. I
 
 Do not close it without a note: the alert review needs the record.
 
-**Interviewer follow-up:** *Chandrakant wants every alert to go to both the team channel and his phone "for visibility". What do you say?*
+**Interviewer follow-up:** *Pankaj wants every alert to go to both the team channel and his phone "for visibility". What do you say?*
 
 **Answer:** Give him information, not pages. A daily or weekly SLO summary and a dashboard show him trends without waking him for every small problem. Pages should go to the people who can act, on a schedule.
 

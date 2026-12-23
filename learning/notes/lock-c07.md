@@ -73,15 +73,15 @@ These words come back all the time.
 
 **Tuesday, 7 July 2026, 11:41. Tala Chabi, Lucknow. It's raining sideways.**
 
-The door sticks in the wet season, so Damayanti has closed it with her shoulder. The telephone rings. Ratnakar looks at his watch. "Eleven forty-five. Minus four. Eleven forty-one," he says aloud, and writes it down.
+The door sticks in the wet season, so Sunita has closed it with her shoulder. The telephone rings. Suresh looks at his watch. "Eleven forty-five. Minus four. Eleven forty-one," he says aloud, and writes it down.
 
-"Bhairav Thakur, platform lead at Gaadi Seva," says a voice. "We take bookings for car repair shops. I've got a very polite question. If our deploy key is deploying, and none of us is deploying... who is?"
+"David, platform lead at Gaadi Seva," says a voice. "We take bookings for car repair shops. I've got a very polite question. If our deploy key is deploying, and none of us is deploying... who is?"
 
-He turns his camera on. In the middle of a tidy desk stands a small plastic dog, the kind that people put in the back window of a car. Its head is on a spring. Each time Bhairav touches the table, the dog nods.
+He turns his camera on. In the middle of a tidy desk stands a small plastic dog, the kind that people put in the back window of a car. Its head is on a spring. Each time David touches the table, the dog nods.
 
-"That's our build monitor," says Bhairav, a bit embarrassed. "There's a little motor in it. When a build is fine, it nods. Fourteen developers are very fond of it."
+"That's our build monitor," says David, a bit embarrassed. "There's a little motor in it. When a build is fine, it nods. Fourteen developers are very fond of it."
 
-"And today?" asks Kalindi.
+"And today?" asks Shweta.
 
 "Today it nodded all morning."
 
@@ -91,13 +91,13 @@ At 11:20, the cloud sent him a mail. *Request denied by policy: 8 virtual machin
 
 "So I asked in the chat, who's deploying? Everybody answered 'not me'. That's when I stopped drinking my coffee."
 
-"Better take tea," says Digambar. He puts four glasses on the table, between the laptop and the wet umbrellas. Then he looks at the screen. "Nice dog. Does it ever say no?"
+"Better take tea," says Gopal. He puts four glasses on the table, between the laptop and the wet umbrellas. Then he looks at the screen. "Nice dog. Does it ever say no?"
 
-"No," says Bhairav slowly. "It's only got the one spring."
+"No," says David slowly. "It's only got the one spring."
 
-Damayanti asks her question, and waits. "What did we trust?"
+Sunita asks her question, and waits. "What did we trust?"
 
-While he thinks, Padmaja asks for the numbers.
+While he thinks, Ritu asks for the numbers.
 
 | Metric | Value |
 |---|---|
@@ -110,7 +110,7 @@ While he thinks, Padmaja asks for the numbers.
 | Build machine | One, their own, called *garage*. It's never restarted without need |
 | Rights of the deploy key | "Contributor" on the whole production subscription |
 
-"One thousand one hundred and eighty-seven," says Somnath. "And 23 of them invited."
+"One thousand one hundred and eighty-seven," says Rohan. "And 23 of them invited."
 
 He opens his red notebook. *Guess 1: a genius in a hoodie sits in a car outside their office.* He underlines *car*. It seems to fit the theme.
 
@@ -186,7 +186,7 @@ If you switch install scripts off, the other two remain.
 
 ### Who trusts whom
 
-This table asks Damayanti's question for every arrow in the first drawing.
+This table asks Sunita's question for every arrow in the first drawing.
 
 | Who | Trusts what | Is it checked? | By whom |
 |---|---|---|---|
@@ -216,7 +216,7 @@ OWASP put software supply chain failures at number 3 of its Top 10:2025.
 
 ### Why it looked right
 
-Three years ago, Gaadi Seva had four developers. They built on a laptop and copied files by hand. Then Bhairav made one job for everything. A change is merged, and seven minutes later it's live. It was a big step forward.
+Three years ago, Gaadi Seva had four developers. They built on a laptop and copied files by hand. Then David made one job for everything. A change is merged, and seven minutes later it's live. It was a big step forward.
 
 The last step needs the key. So he wrote it at the top, once, for all steps. It was the shortest way.
 
@@ -245,7 +245,7 @@ jobs:
 
 ### What happened
 
-Ratnakar collected these times later.
+Suresh collected these times later.
 
 | Time | Event |
 |---|---|
@@ -259,7 +259,7 @@ Ratnakar collected these times later.
 | 11:04 | The deploy identity signs in from an address that nobody knows |
 | 11:06 to 11:19 | It reads the settings of 6 applications |
 | 11:20 | It asks for 8 virtual machines in a far region. A policy says no, and a mail goes out |
-| 11:41 | Bhairav calls Tala Chabi |
+| 11:41 | David calls Tala Chabi |
 
 `dosti-dates` turns "2026-07-08" into "tomorrow". *Dosti* means friendship. It's 40 lines long, and nobody at Gaadi Seva had ever heard of it. The calendar on their booking page uses it.
 
@@ -270,21 +270,21 @@ The chat fills quickly, and nobody hides.
 ```plaintext
 #garage-is-strange                                       Tuesday
 
-bhairav     11:43  nobody is deploying. the key is deploying
-ratnakar    11:44  please nobody restart anything yet. write times
-somnath     11:45  someone very clever broke the secret store?
-trivikram   11:46  or someone was simply given the key
-padmaja     11:46  what can this key do?
-bhairav     11:47  contributor. all of production. i know. i know
-padmaja     11:47  then it can read settings. are there passwords in them?
-bhairav     11:48  database, payment partner, text messages, storage. four
-padmaja     11:48  so it isn't one key any more. it's five
-kalindi     11:49  may i ask what changed today, please?
-bhairav     11:49  31 packages. we read the notes. all green
-kalindi     11:50  whose notes?
-bhairav     11:50  the authors' notes
-ratnakar    11:51  key first seen 11:04. release build at 10:03. one hour
-bhairav     11:51  the dog is nodding again. a new build has started!!
+david       11:43  nobody is deploying. the key is deploying
+suresh      11:44  please nobody restart anything yet. write times
+rohan       11:45  someone very clever broke the secret store?
+sanjay      11:46  or someone was simply given the key
+ritu        11:46  what can this key do?
+david       11:47  contributor. all of production. i know. i know
+ritu        11:47  then it can read settings. are there passwords in them?
+david       11:48  database, payment partner, text messages, storage. four
+ritu        11:48  so it isn't one key any more. it's five
+shweta      11:49  may i ask what changed today, please?
+david       11:49  31 packages. we read the notes. all green
+shweta      11:50  whose notes?
+david       11:50  the authors' notes
+suresh      11:51  key first seen 11:04. release build at 10:03. one hour
+david       11:51  the dog is nodding again. a new build has started!!
 ```
 
 ### You decide
@@ -309,7 +309,7 @@ Choose first, then open the box.
 
 ## 4 · Following the tracks
 
-At 12:02, the key is dead. Padmaja did it herself, and she took away the role of the deploy identity too. "Fifty-eight minutes," says Ratnakar. "From 11:04 to 12:02."
+At 12:02, the key is dead. Ritu did it herself, and she took away the role of the deploy identity too. "Fifty-eight minutes," says Suresh. "From 11:04 to 12:02."
 
 Now they want to know how the key got out.
 
@@ -335,11 +335,11 @@ AADServicePrincipalSignInLogs
 
 - The visitor used the key that ends with 9b70. That's the *new* one, from Monday evening.
 
-"Whoever has it got it after Monday, 18:10," says Trivikram. He puts one of his 40 keys on the table. The label says *spare, cellar, 2019*.
+"Whoever has it got it after Monday, 18:10," says Sanjay. He puts one of his 40 keys on the table. The label says *spare, cellar, 2019*.
 
 ### Step 2 · Where has this key ever been?
 
-Trivikram asks this for every key. He says that a key has a biography.
+Sanjay asks this for every key. He says that a key has a biography.
 
 | Place | Was 9b70 there? | How do we know? |
 |---|---|---|
@@ -351,7 +351,7 @@ Trivikram asks this for every key. He says that a key has a biography.
 
 So the key has only been in the store and in one job: the release build at 10:03.
 
-"Six minutes," says Kalindi. "May I look at these six minutes, please?"
+"Six minutes," says Shweta. "May I look at these six minutes, please?"
 
 ### Step 3 · What did the garage do in those six minutes?
 
@@ -370,7 +370,7 @@ time      from    to                       bytes_out  seen_before
 - Both times it was during `npm ci`.
 - The second message was much bigger.
 
-"It asked twice," says Ratnakar quietly. "The first time, the pocket was empty."
+"It asked twice," says Suresh quietly. "The first time, the pocket was empty."
 
 ### Step 4 · Which of the 31?
 
@@ -405,17 +405,17 @@ A date helper with 40 lines doesn't need an install script. And this version was
 
 They open the package on a separate machine without a network, and they only read it. The 40 lines are unchanged. Beside them is one new file of 380 kilobytes. It was squeezed into one unreadable line, and the install script calls it.
 
-The registry removed version 2.4.1 at 14:20, five hours after it appeared. The author, who looks after the package for free in the evenings, had lost the account to a visitor. Kalindi's mail to the author begins with *thank you for your work*.
+The registry removed version 2.4.1 at 14:20, five hours after it appeared. The author, who looks after the package for free in the evenings, had lost the account to a visitor. Shweta's mail to the author begins with *thank you for your work*.
 
 ### Red herring: "The key was on a laptop that evening"
 
-On Monday at 17:20, a developer copied the deploy key from the team's password safe to his laptop. He'd started at Gaadi Seva eight days earlier. A release had failed, and Bhairav had asked him to try it by hand. He repaired it at 17:41. Then he took the laptop home by train.
+On Monday at 17:20, a developer copied the deploy key from the team's password safe to his laptop. He'd started at Gaadi Seva eight days earlier. A release had failed, and David had asked him to try it by hand. He repaired it at 17:41. Then he took the laptop home by train.
 
 The young developer turned pale and said, "Then it was me."
 
 But the query in step 1 has already answered. The key on the laptop ended with 4e1c. That was the old one. It was switched off at 18:10 on Monday, when the new one was made. The visitor used 9b70, and 9b70 has never been on any laptop. **Ruled out.**
 
-"You did what you were asked, and you repaired it," Bhairav tells him in front of everyone. Then he adds a line to his list. Nobody should ever *need* to copy a deploy key.
+"You did what you were asked, and you repaired it," David tells him in front of everyone. Then he adds a line to his list. Nobody should ever *need* to copy a deploy key.
 
 ### The root cause
 
@@ -431,9 +431,9 @@ The author isn't to blame, and neither are the reviewer or the new developer. Ea
 
 ## 5 · The repair
 
-"I want to delete the garage," says Padmaja. Her eyes shine.
+"I want to delete the garage," says Ritu. Her eyes shine.
 
-"First a copy of the disk," says Ratnakar. "Then the garage."
+"First a copy of the disk," says Suresh. "Then the garage."
 
 ### Phase A · Stop the harm
 
@@ -450,7 +450,7 @@ This is the order of Tuesday afternoon.
 
 The visitor had seen the settings, so all four secrets counted as known. The database accepts connections only from inside, and the change log shows that nobody touched this rule. So the password was useless from outside. The payment partner refused one call from the unknown address. No customer data left the house, as far as the logs can show.
 
-"Three walls held," says Damayanti. "The region policy, the closed database, and the partner's address list. Write that down too. People should know what worked."
+"Three walls held," says Sunita. "The region policy, the closed database, and the partner's address list. Write that down too. People should know what worked."
 
 ### Phase B · Close the door for good
 
@@ -617,11 +617,11 @@ AADServicePrincipalSignInLogs
 | project TimeGenerated, IPAddress, ResourceDisplayName, ResultType
 ```
 
-A single row wakes Bhairav up.
+A single row wakes David up.
 
-> **Wait, why this?** Somnath asks: *"If the build has no key any more, why do we need the waiting time and all the rest?"*
+> **Wait, why this?** Rohan asks: *"If the build has no key any more, why do we need the waiting time and all the rest?"*
 >
-> **Reasons** (Padmaja, while she deletes a machine):
+> **Reasons** (Ritu, while she deletes a machine):
 > - The empty pocket protects *our cloud*. It doesn't protect *our customers*. A bad package can still travel inside the release and run in their browsers.
 > - So the waiting time and the short list of packages protect the product. The split protects the keys. You need both.
 > - *When the simple way is better:* a hobby page without keys and without customers can stay in one job.
@@ -654,7 +654,7 @@ flowchart TD
 
 ### Did it work?
 
-On a Friday, they replay the bad day with a harmless package of their own, in a test copy of the pipeline. Bhairav has signed the permission. The package looks for a key and tries to send it out.
+On a Friday, they replay the bad day with a harmless package of their own, in a test copy of the pipeline. David has signed the permission. The package looks for a key and tries to send it out.
 
 | Measure | Before | After |
 |---|---|---|
@@ -732,19 +732,19 @@ Watch that the fast lane stays special. If half of all updates use it, it's just
 
 A parcel has come from Gaadi Seva. Nobody opens it at once. This has become a habit.
 
-"Sender?" asks Trivikram.
+"Sender?" asks Sanjay.
 
-"Bhairav called and said that he sent it," says Kalindi. "I called him back on his known number."
+"David called and said that he sent it," says Shweta. "I called him back on his known number."
 
 Inside is the plastic dog. Around its neck hangs a small sign. *Retired. Nodded 4,316 times. Was asked the wrong question every time.*
 
-"We have a new one," says Bhairav on the screen. It's a cat. "The motor turns its head from left to right. It does this whenever the build job asks for a key. So far, it has moved twice. Both times it was me."
+"We have a new one," says David on the screen. It's a cat. "The motor turns its head from left to right. It does this whenever the build job asks for a key. So far, it has moved twice. Both times it was me."
 
-Ratnakar puts the dog on the window sill. The rain drums, the sill shakes, and the dog agrees with everything.
+Suresh puts the dog on the window sill. The rain drums, the sill shakes, and the dog agrees with everything.
 
-Somnath opens the red notebook and crosses out *hoodie* and *car park*. Under them he writes: *We let 1,187 people into the kitchen, and the keys were on the table.* He thinks for a moment. "They weren't even bad people," he says. "One of them had just lost his own key."
+Rohan opens the red notebook and crosses out *hoodie* and *car park*. Under them he writes: *We let 1,187 people into the kitchen, and the keys were on the table.* He thinks for a moment. "They weren't even bad people," he says. "One of them had just lost his own key."
 
-"That's a good sentence," says Damayanti. "Somebody at the start of the chain had this day as well."
+"That's a good sentence," says Sunita. "Somebody at the start of the chain had this day as well."
 
 She takes an old car key from the drawer, with a hairpin and some patience, because the drawer sticks too. On the paper label she writes one sentence and hangs it on the board.
 
@@ -754,7 +754,7 @@ The dog nods.
 
 Then the telephone rings. It's a woman who speaks very calmly, in the way of people who aren't calm at all.
 
-"Mandira Ghosh, from Shiksha Setu. We organise school admissions. A mother typed her daughter's name into a search engine this morning. She was looking for a swimming certificate." A pause. "She found us. She found *all* of us."
+"Lisa, from Shiksha Setu. We organise school admissions. A mother typed her daughter's name into a search engine this morning. She was looking for a swimming certificate." A pause. "She found us. She found *all* of us."
 
 **→ Next: [Case 8 · The cupboard on the pavement](#lock-c08)**
 

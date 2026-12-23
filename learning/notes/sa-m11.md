@@ -1248,7 +1248,7 @@ await db.ExecuteAsync("UNLINK", key);
 >
 > **Quick answer:** Not always. Freeing an expired key can also happen on the main thread. It depends on lazy-free settings that the managed service doesn't let you see. Never let a huge key reach its TTL. Trim it, or `UNLINK` it at a time you choose.
 
-> 🔗 **Go deeper:** [The celebrity problem, solved for Anushka](#sd-case-news-feed/h-deep-dive-2-the-celebrity-problem-solved-for-anushka) · [Timeline storage in Redis, and rebuilding it](#sd-case-news-feed/h-deep-dive-3-timeline-storage-in-redis-and-rebuilding-it)
+> 🔗 **Go deeper:** [The celebrity problem, solved for Priya](#sd-case-news-feed/h-deep-dive-2-the-celebrity-problem-solved-for-priya) · [Timeline storage in Redis, and rebuilding it](#sd-case-news-feed/h-deep-dive-3-timeline-storage-in-redis-and-rebuilding-it)
 
 ### Q516. Four-megabyte pages saturate bandwidth, not CPU
 

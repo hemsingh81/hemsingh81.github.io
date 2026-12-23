@@ -57,7 +57,7 @@
           { say: "The pricing part is new since this evening. To undo it, three bosses must say yes.", gap: 0.5, do: (s) => { s.show("new", "yes"); s.cam(470, 290, 1.4); } },
           { say: "All parts are green, and shoppers can't pay. How is that possible?", gap: 0.9, do: (s) => { s.cam(); s.show("stuck"); } },
         ] },
-      { name: "Tanay thinks aloud", draw: (d) => `${room(d)}${d.g("h", 408, 318, hand(0, 0))}${torch(d, "tor", 408, 312, 1, "", blue)}
+      { name: "Rohan thinks aloud", draw: (d) => `${room(d)}${d.g("h", 408, 318, hand(0, 0))}${torch(d, "tor", 408, 312, 1, "", blue)}
           ${[[356, 104], [420, 82], [500, 86], [566, 150], [584, 240], [350, 180]].map(([x, y], k) => torch(d, "m" + k, x, y, 0.8, "h", "#c4764a", (k - 2) * 14)).join("")}
           ${d.g("down", 320, 318, `<g transform="rotate(90)"><rect x="-10" y="-22" width="20" height="10" rx="3" fill="#dfe6ee"/><rect x="-7" y="-13" width="14" height="34" rx="4" fill="${blue}"/></g>`, { c: "h" })}`,
         lines: [

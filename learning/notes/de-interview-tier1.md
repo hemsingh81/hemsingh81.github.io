@@ -115,13 +115,13 @@ ETL is still useful when data must be cleaned or masked before it is allowed to 
 
 The comparison: ETL is a cook who cuts the vegetables at the market and brings home only the cooked dish. If the recipe changes, you go back to the market. ELT is a cook who brings all the shopping home and puts it in the fridge. If the recipe changes, you open the fridge.
 
-**OmniRetail's week-1 crisis:** Dinesh Lokhande's nightly chain was classic ETL, and it had worked for six years.
+**OmniRetail's week-1 crisis:** Rahul's nightly chain was classic ETL, and it had worked for six years.
 
 1. At 01:00, a cron job (scheduled task) on a Linux VM exported yesterday's orders from Azure SQL to CSV files.
 2. A SQL Agent job called `NightlySalesRollup` loaded them into staging (a holding area) on a reporting SQL Server.
 3. A stored procedure of 2,400 lines cleaned, joined and totalled them into `rpt.DailySales`.
 
-Only the summary was kept. The procedure ran out of tempdb space (temporary database space) at 05:52 and failed at 06:00. There was no raw copy to restart from, so the instructions said to run the whole chain again from step 1. Shubhangi Nerurkar's 7:00 AM executive dashboard had no Sunday.
+Only the summary was kept. The procedure ran out of tempdb space (temporary database space) at 05:52 and failed at 06:00. There was no raw copy to restart from, so the instructions said to run the whole chain again from step 1. Anita's 7:00 AM executive dashboard had no Sunday.
 
 ```mermaid
 flowchart LR
@@ -179,7 +179,7 @@ WHERE order_id IS NOT NULL;
 - "ETL is old, so we never transform before loading." (Then where is the personal data masked?)
 - Treating ELT as a tool choice ("we use dbt, so we do ELT"), not a choice about *where* the transform runs.
 
-**Interviewer follow-up:** *Kalpana Bhonsle, the governance lead, says customer emails and phone numbers must never reach the lake as readable text. Does ELT still work?*
+**Interviewer follow-up:** *Rekha, the governance lead, says customer emails and phone numbers must never reach the lake as readable text. Does ELT still work?*
 
 **Answer:** Yes, as EtLT. During loading, you do the one transform that must happen first: hash or tokenise the direct identifiers in the copy step. Or you write them to a separate, very restricted bronze table that only the identity-matching job can read.
 
@@ -219,7 +219,7 @@ At OmniRetail, the choice comes from each use:
 |---|---|---|
 | Executive sales dashboard at 7:00 AM | Yesterday, complete and correct | Nightly batch, with an hourly refresh for the current day |
 | Store replenishment | Within an hour | Hourly batch or incremental streaming with `availableNow` |
-| Stock levels and prices for Abhay's chatbot | Minutes, or it quotes yesterday's prices | Streaming from CDC |
+| Stock levels and prices for Nikhil's chatbot | Minutes, or it quotes yesterday's prices | Streaming from CDC |
 | Fraud signals on online payments | Seconds | Streaming, possibly real-time mode |
 
 ```mermaid
@@ -262,7 +262,7 @@ For delays under one second, Structured Streaming has a real-time mode, which be
 - "Streaming means Kafka."
 - No mention of cost: an always-on cluster for data that is read once a day.
 
-**Interviewer follow-up:** *Shubhangi asks for a "real-time" executive dashboard. What do you ask before you build anything?*
+**Interviewer follow-up:** *Anita asks for a "real-time" executive dashboard. What do you ask before you build anything?*
 
 **Answer:** Three questions. What decision will someone make differently if the number is five minutes old, not an hour old? Who looks at it, and how often?
 
@@ -312,7 +312,7 @@ At OmniRetail, each layer has a fixed place. In the ADLS Gen2 account `stomnilak
 | **silver** | One table per business object: `silver.orders`, `silver.dim_customer` (SCD2), `silver.products` | Types and checks applied; duplicates removed by business key; contracts enforced; quarantine for bad rows | Engineers, analysts, data scientists |
 | **gold** | `gold.fact_sales`, shared dimensions, daily totals, features | Grain stated; agreed metric meanings; a named owner; tested | BI, executives, the chatbot, ML |
 
-**How the layers fixed the week-1 schema crisis.** A marketplace supplier added a `loyalty_points` column into the middle of its CSV file. Dinesh's loader matched columns by position, so discounts went into the tax column.
+**How the layers fixed the week-1 schema crisis.** A marketplace supplier added a `loyalty_points` column into the middle of its CSV file. Rahul's loader matched columns by position, so discounts went into the tax column.
 
 Then its nightly 90-day reload silently rewrote ninety days of history. With medallion, the raw rows stay untouched in bronze. Silver's schema check stops the bad batch at the gate.
 
@@ -337,7 +337,7 @@ After the fix, you rebuild silver and gold for the affected days **from bronze**
 
 Doing it in bronze would destroy the raw proof you need for replay or audit. Doing it in gold means five teams write five slightly different rules.
 
-**Interviewer follow-up:** *Bharat Ketkar, the CDO, asks why the storage bill went up when you "just reorganised folders". What do you tell him?*
+**Interviewer follow-up:** *Vikram, the CDO, asks why the storage bill went up when you "just reorganised folders". What do you tell him?*
 
 **Answer:** Medallion stores the same facts more than once on purpose, because cheap storage buys cheap recovery and fast reads. Then I show how we control the cost:
 
@@ -371,7 +371,7 @@ The comparison: a light switch and a doorbell. Pressing "on" twice leaves the li
 
 The instructions said "rerun from step 1", so at 06:40 the night operator did. The rerun inserted everything again. At 07:55 the dashboard showed Sunday at **$8.2M**, but the real figure was **$4.1M**.
 
-Dinesh's procedure was not careless. It was safe while it ran as one transaction. It became unsafe when someone split it in two to stop the log growing.
+Rahul's procedure was not careless. It was safe while it ran as one transaction. It became unsafe when someone split it in two to stop the log growing.
 
 ```mermaid
 sequenceDiagram
@@ -445,7 +445,7 @@ A MERGE that sets full values from a de-duplicated source is naturally idempoten
 
 If you ever start a new checkpoint, change the `txnAppId`. If not, Delta will skip batches it thinks it has already seen.
 
-**Interviewer follow-up:** *Dinesh asks, kindly, why his job worked for six years if it was "wrong".*
+**Interviewer follow-up:** *Rahul asks, kindly, why his job worked for six years if it was "wrong".*
 
 **Answer:** Because for six years nothing failed in the middle of the insert. The procedure ran as one transaction until it was split to stop the log growing. And the data was small enough that the job finished long before anyone looked.
 
@@ -783,13 +783,13 @@ A quick test: if you would **add or average** it, it is probably a fact measure.
 **Week 1, "what is revenue?"** The board report showed three numbers for the same week (illustrative):
 
 - finance's **$26.4M**: after returns, discounts and tax, by posting date,
-- Shubhangi's BI dashboard's **$28.9M**: total order value by order date, including cancelled orders,
+- Anita's BI dashboard's **$28.9M**: total order value by order date, including cancelled orders,
 - e-commerce's **$27.7M**: after discounts, by dispatch date.
 
-The fix was not technical. Finance's meaning won, Shubhangi became its named owner, and you wrote it into gold as one column:
+The fix was not technical. Finance's meaning won, Anita became its named owner, and you wrote it into gold as one column:
 
 ```sql
--- gold.fact_sales measures: finance's definition, owned by Shubhangi, recorded in the data contract
+-- gold.fact_sales measures: finance's definition, owned by Anita, recorded in the data contract
 --   gross_amount    = what the line was sold for, before discounts, tax included
 --   discount_amount = all line and order-level discounts allocated to the line
 --   tax_amount      = sales tax and VAT on the line
@@ -865,9 +865,9 @@ It breaks in four classic ways. **Hard deletes cannot be seen.** **Rows saved la
 
 The comparison: a bookmark in an account book. Each night you read from the bookmark to the last line written, then move the bookmark. Two things can go wrong. Someone tears out a page (a delete). Or someone writes a line *above* your bookmark after you moved it (a late save with an old time).
 
-**OmniRetail's month-1 crisis:** Dinesh's hourly extract ran `SELECT * FROM dbo.Orders WHERE ModifiedAt > @last_run` on the production database. `Orders` has about 600 million rows and had no index on `ModifiedAt`. So each run scanned for 38 minutes, then locked the whole table, leaving 212 sessions waiting.
+**OmniRetail's month-1 crisis:** Rahul's hourly extract ran `SELECT * FROM dbo.Orders WHERE ModifiedAt > @last_run` on the production database. `Orders` has about 600 million rows and had no index on `ModifiedAt`. So each run scanned for 38 minutes, then locked the whole table, leaving 212 sessions waiting.
 
-Checkout p95 (95 of 100 requests are faster than this) went from 300 ms to 9 seconds. 1,400 shopping baskets were given up in one hour. Umesh Bendre, the DBA, had good reason to fear reporting queries.
+Checkout p95 (95 of 100 requests are faster than this) went from 300 ms to 9 seconds. 1,400 shopping baskets were given up in one hour. Suresh, the DBA, had good reason to fear reporting queries.
 
 Worse, finance found 3,100 cancelled orders, worth about $210K, still counted as sales. An archiving job deletes cancelled orders completely, and a watermark cannot see a row that no longer exists.
 
@@ -943,7 +943,7 @@ That row is never loaded. `MIN_ACTIVE_ROWVERSION()` stops exactly this, because 
 
 Then it is skipped for ever. Reading the limit first fixes the range: everything up to it is read now, and everything after it is read next time. With `MIN_ACTIVE_ROWVERSION()` you also stop below any transaction that is still open.
 
-**Interviewer follow-up:** *Umesh refuses to add a `rowversion` column to a 300-million-row ERP table. What are your options?*
+**Interviewer follow-up:** *Suresh refuses to add a `rowversion` column to a 300-million-row ERP table. What are your options?*
 
 **Answer:** Several options, cheapest first.
 
@@ -1031,13 +1031,13 @@ The slot keeps the WAL (change log) until the reader confirms it. So a reader th
 - No retention plan for change tables or replication slots.
 - Applying changes in arrival order rather than commit order.
 
-**Interviewer follow-up:** *Umesh asks: "What will CDC cost my production database?"*
+**Interviewer follow-up:** *Suresh asks: "What will CDC cost my production database?"*
 
 **Answer:** A test gives the honest numbers, but the general picture is this. The log is already written for every transaction. So CDC adds a log reader job, extra writes into change tables, and storage for the retention time (a few days by default).
 
 It also means the log cannot be cut until the capture job has read it, so a stuck capture job makes the log grow. It is far lighter than an hourly `SELECT *` over the whole table.
 
-I would turn it on for one table. I would watch CPU, log size and capture delay for a week with Umesh. I would agree an alert on capture delay before we use it more widely.
+I would turn it on for one table. I would watch CPU, log size and capture delay for a week with Suresh. I would agree an alert on capture delay before we use it more widely.
 
 **Interviewer follow-up:** *The source team adds a column to `dbo.Orders`. What happens to your SQL Server CDC feed?*
 
@@ -1238,7 +1238,7 @@ The self-hosted IR also needs network access to the ERP. The only inbound traffi
 3. Format conversion: writing Parquet uses a lot of CPU on the self-hosted IR node.
 4. The network path to Azure.
 
-The usual fixes are these. Add a node or use a bigger VM. Turn on source partitioning. Copy only changes with CDC or Change Tracking instead of full tables. And run during the ERP's quiet time agreed with Umesh.
+The usual fixes are these. Add a node or use a bigger VM. Turn on source partitioning. Copy only changes with CDC or Change Tracking instead of full tables. And run during the ERP's quiet time agreed with Suresh.
 
 ---
 ### Q13. What trigger types does ADF offer, and when would you use a tumbling window trigger instead of a schedule trigger?
@@ -1362,7 +1362,7 @@ The comparison: a Parquet folder is a pile of books on a table. Anyone can add o
 
 A book belongs to the collection only when the catalogue says so. Changes are written as numbered entries, and you can read the catalogue as it was last Tuesday.
 
-**OmniRetail's month-4 crisis:** two jobs wrote to the same Parquet folder of store sales. The nightly store-sales job rewrote Monday's partition. At the same time, Dinesh's returns-correction script (moved to hourly the week before) rewrote the same partition with late refunds.
+**OmniRetail's month-4 crisis:** two jobs wrote to the same Parquet folder of store sales. The nightly store-sales job rewrote Monday's partition. At the same time, Rahul's returns-correction script (moved to hourly the week before) rewrote the same partition with late refunds.
 
 Each one deleted files the other had just written. The `gold.fact_sales` build listed the folder halfway through and failed with `FileNotFoundException`. The 06:20 rerun read both writers' files.
 

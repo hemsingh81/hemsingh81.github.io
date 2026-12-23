@@ -5,7 +5,7 @@
     engineer: ["m88", "The engineer", { style: "curly", hair: "#221b19", glasses: 1, cloth: "#b0812f", skin: "#a96b3d" }],
     manager: ["w87", "The delivery manager", { style: "bob", hair: "#4a413d", glasses: 1, cloth: "#94485f", skin: "#c58a5a" }],
     sponsor: ["m87", "The sponsor", { style: "side", hair: "#7a736e", moustache: "#7a736e", cloth: "#46698a", skin: "#b97a4b" }],
-    arjun: ["m89", "Arjun, senior developer"], meera: ["w85", "Meera, senior developer"] });
+    arjun: ["m89", "Arjun, senior developer"], meera: ["w85", "Anjali, senior developer"] });
   const room = (d, o = {}) => d.room("#efe8d8", "#c9b48f", o);
   const flag = (d, id, x, y, t, fill, c = "") => { const W = t.length * 9 + 26; return d.g(id, x, y, `<path d="M0 0V-62" stroke="#7a4b2a" stroke-width="5" stroke-linecap="round"/><rect x="0" y="-70" width="${W}" height="30" rx="4" fill="${fill}" stroke="#0003"/>${d.text(W / 2, -49, t, { size: 16.5, w: 800 })}`, { c }); };
   const melon = (d, id, x, y, s = 1, c = "") => d.g(id, x, y, `<ellipse cy="70" rx="100" ry="10" fill="#0003"/><ellipse rx="108" ry="76" fill="#3f8a3a"/><g stroke="#255c28" stroke-width="11" fill="none" stroke-linecap="round"><path d="M-78 -46q-18 46 0 92M-40 -66q-20 66 0 132M0 -73q-14 36 2 73t-2 73M40 -66q20 66 0 132M78 -46q18 46 0 92"/></g><ellipse rx="108" ry="76" fill="url(#fl-skin)"/><path d="M-4 -76q2 -16 16 -18" stroke="#5f3820" stroke-width="6" fill="none" stroke-linecap="round"/>`, { s, c });
@@ -108,7 +108,7 @@
           ${flag(d, "green", 400, 350, "Green", "#8fe0a0")}${flag(d, "amber", 400, 350, "Amber", "#ffc04d", "h")}
           ${d.g("list", 320, 114, `<rect x="-120" y="-94" width="240" height="188" rx="10" fill="#fffdf6" stroke="#d8cdb8" stroke-width="3"/>${["Month-end speed", "Team skills", "Cost", "Risk"].map((t, k) => d.text(0, -52 + k * 42, t, { size: 22, w: 700 })).join("")}`, { c: "h" })}
           ${d.drum("d1", 256, 266, "Store 1", { w: 100, c: "h" })}${d.drum("d2", 384, 266, "Store 2", { w: 100, c: "h" })}
-          ${d.g("sig", 320, 362, `<rect x="-130" y="-22" width="260" height="44" rx="8" fill="#fffdf6"/>${d.text(-62, 8, "Arjun", { size: 24, w: 600, fill: "#2f5d8c" })}${d.text(62, 8, "Meera", { size: 24, w: 600, fill: "#a5366f" })}<path d="M-104 14h84M20 14h84" stroke="#0005" stroke-width="2"/>`, { c: "h" })}
+          ${d.g("sig", 320, 362, `<rect x="-130" y="-22" width="260" height="44" rx="8" fill="#fffdf6"/>${d.text(-62, 8, "Arjun", { size: 24, w: 600, fill: "#2f5d8c" })}${d.text(62, 8, "Anjali", { size: 24, w: 600, fill: "#a5366f" })}<path d="M-104 14h84M20 14h84" stroke="#0005" stroke-width="2"/>`, { c: "h" })}
           ${d.g("day", 0, 0, `<circle cx="120" cy="130" r="42" fill="#ffd54a"/><circle cx="520" cy="130" r="42" fill="#46586a"/><circle cx="538" cy="118" r="34" fill="#efe8d8"/><path d="M180 130H460" stroke="#8a5a35" stroke-width="3" stroke-dasharray="8 8"/>`, { c: "h" })}
           ${d.g("note", 180, 130, `<rect x="-26" y="-32" width="52" height="64" rx="5" fill="#fffdf6" stroke="#8a5a35" stroke-width="3"/><path d="M-15 -14h30M-15 0h30M-15 14h20" stroke="#0005" stroke-width="3"/>`, { c: "h slow" })}
           ${d.sign("before", 170, 262, "Before: several a week", { fill: "#ffd9cf", size: 20 })}${d.sign("after", 470, 262, "Now: about 1 a week", { fill: "#cdeed3", size: 20 })}
@@ -117,7 +117,7 @@
         lines: [
           { by: "architect", say: "The project isn't green. I know it's hard to say. I'll help you.", gap: 0.5, do: (s) => { s.cam(220, 240, 1.3); s.move("pa", 40, 0); s.move("pm", -40, 0); } },
           { by: "sponsor", say: "Thank you for your honest words. Let's do it in two steps.", gap: 0.5, do: (s) => { s.cam(); s.show("sp", "amber"); s.hide("green"); } },
-          { say: "Arjun and Meera first agree what's important. Then they compare both designs, together.", gap: 0.4, do: (s) => { s.hide("pa", "pm", "ps", "amber"); s.show("list", "j1", "j2"); } },
+          { say: "Arjun and Anjali first agree what's important. Then they compare both designs, together.", gap: 0.4, do: (s) => { s.hide("pa", "pm", "ps", "amber"); s.show("list", "j1", "j2"); } },
           { say: "They choose two stores, with Arjun's simple ideas. Both names are on the page.", gap: 0.5, do: (s) => s.show("d1", "d2", "sig") },
           { say: "Every evening, one team writes a note for the other. Broken builds fall to about one a week.", gap: 0.5, do: (s) => { s.hide("list", "j1", "j2", "d1", "d2", "sig"); s.show("day", "note", "before", "after"); s.move("note", 280, 0); } },
           { say: "The price: some reports come three weeks later. But the main ones are there on the first planned date.", gap: 0.8, do: (s) => { s.hide("day", "note", "before", "after"); s.show("cal", "rest"); } },

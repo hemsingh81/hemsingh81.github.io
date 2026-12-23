@@ -29,7 +29,7 @@
           <g data-id="graph" class="h"><rect x="190" y="14" width="260" height="150" rx="14" fill="#22303cf2"/>${d.bars("b", 210, 46, 215, [["Programming: 4 days", 4, "4", "#a9ecc4"], ["Until it's live: 19 days", 19, "19", "#ffb08a"]], { c: "" })}</g>
           ${d.num("forty", 320, 90, "40", "services, 11 people")}`,
         lines: [
-          { say: "Vasundhara runs the software for eleven hundred hotels. She looks for the first key.", cap: "Vasundhara runs the software for 1,100 hotels. She looks for the first key.", gap: 0.4, do: (s) => s.look("vasundhara", 1.35) },
+          { say: "Lisa runs the software for eleven hundred hotels. She looks for the first key.", cap: "Lisa runs the software for 1,100 hotels. She looks for the first key.", gap: 0.4, do: (s) => s.look("vasundhara", 1.35) },
           { by: "vasundhara", say: "We wanted one small thing. Guests come early, and pay a little more.", gap: 0.4, do: (s) => { s.cam(); s.show("early"); } },
           { by: "vasundhara", say: "Four days of programming. But it needs nineteen days to go out!", cap: "4 days of programming. But it needs 19 days to go out!", gap: 0.8, do: (s) => { s.cam(); s.hide("early"); s.show("graph"); } },
           { by: "gargi", say: "And how many services do you have?", gap: 0.6, do: (s) => { s.hide("graph"); s.look("gargi", 1.3); } },
@@ -62,7 +62,7 @@
           { by: "nachiket", say: "Is it the network? Or are eleven people too few?", cap: "Is it the network? Or are 11 people too few?", gap: 0.5, do: (s) => { s.look("nachiket", 1.4); s.show("net"); } },
           { by: "tukaram", say: "Which box is broken? None!", gap: 0.6, do: (s) => { s.hide("net"); s.look("tukaram", 1.5); } },
           { by: "lopamudra", say: "Six services, and none can go alone. Not forward, and not back.", gap: 0.5, do: (s) => { s.cam(); s.show("board"); } },
-          { by: "gargi", say: "Vasundhara, look at your cupboard.", gap: 0.7, do: (s) => { s.hide("board"); s.cam(); s.show("cloud"); } },
+          { by: "gargi", say: "Lisa, look at your cupboard.", gap: 0.7, do: (s) => { s.hide("board"); s.cam(); s.show("cloud"); } },
           { by: "vasundhara", say: "Oh!", gap: 1, do: (s) => s.cam(470, 170, 1.4) },
         ] },
       { name: "You decide", draw: (d) => d.stopwatch(10, 0, "Friday, 10:00, and the board wants one plan"),

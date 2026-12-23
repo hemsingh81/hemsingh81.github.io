@@ -52,50 +52,50 @@ A release day with a long manual list goes wrong. The story shows where each mis
 
 **Year 4, week 30. Thursday, 15:30. Release day.**
 
-Manav has two monitors and a cold cup of chai. The left one shows the runbook (the step-by-step guide). The right one shows four terminal tabs with almost the same prompts.
+Manoj has two monitors and a cold cup of chai. The left one shows the runbook (the step-by-step guide). The right one shows four terminal tabs with almost the same prompts.
 
-Tarun's team is waiting for a refunds fix. Support has asked for it for a week. Nothing about this afternoon feels risky. That is the risk.
+Amit's team is waiting for a refunds fix. Support has asked for it for a week. Nothing about this afternoon feels risky. That is the risk.
 
-Manav opens the wiki page "Storefront and Admin deploy runbook (v7)". It has **14 steps**. Step 3 says "build each environment separately". Every environment needs its own build. This is because the API URLs are in `environment.staging.ts`, `environment.prod-eu.ts`, `environment.prod-us.ts` and `environment.prod-apac.ts`. The CLI puts the right file in at build time.
+Manoj opens the wiki page "Storefront and Admin deploy runbook (v7)". It has **14 steps**. Step 3 says "build each environment separately". Every environment needs its own build. This is because the API URLs are in `environment.staging.ts`, `environment.prod-eu.ts`, `environment.prod-us.ts` and `environment.prod-apac.ts`. The CLI puts the right file in at build time.
 
-So Manav runs `ng build` four times on his laptop. Each build takes six minutes. Then he zips each output and uploads it. Before each upload, he deletes the old files "to keep things clean".
+So Manoj runs `ng build` four times on his laptop. Each build takes six minutes. Then he zips each output and uploads it. Before each upload, he deletes the old files "to keep things clean".
 
-**16:40.** Production EU is live. Manav moves on to the US.
+**16:40.** Production EU is live. Manoj moves on to the US.
 
-**16:52.** At a fulfilment centre (a warehouse that packs orders), Gopal clicks **Refunds** in QuickCart Admin. His tab has been open since 07:00. Nothing happens. He clicks again. Nothing. The browser console says this, but Gopal never opens it:
+**16:52.** At a fulfilment centre (a warehouse that packs orders), Pankaj clicks **Refunds** in QuickCart Admin. His tab has been open since 07:00. Nothing happens. He clicks again. Nothing. The browser console says this, but Pankaj never opens it:
 
 ```text
 TypeError: Failed to fetch dynamically imported module:
 https://admin.quickcart.example/chunk-7QF3K2LM.js
 ```
 
-Gopal's tab still runs **this morning's** `main.js`. That file knows that the refunds code is in `chunk-7QF3K2LM.js`. That chunk was deleted at 16:40.
+Pankaj's tab still runs **this morning's** `main.js`. That file knows that the refunds code is in `chunk-7QF3K2LM.js`. That chunk was deleted at 16:40.
 
 Some other users see an even stranger error. The server has an SPA fallback: for a missing file, it sends `index.html`. So it answered the missing `.js` request with `index.html`.
 
 The browser expected a JavaScript module but got `text/html`, and it complained.
 
-**17:05.** Production US goes live. Manav uploaded the build from the wrong terminal tab: the **staging** build.
+**17:05.** Production US goes live. Manoj uploaded the build from the wrong terminal tab: the **staging** build.
 
-**17:31.** Hema, the CFO, messages Naina: "US sales stopped at 17:05. Is something wrong?" For 26 minutes, US shoppers sent orders to the **staging API** (the test system). 58 of them saw a green "Order confirmed" page.
+**17:31.** Seema, the CFO, messages Meera: "US sales stopped at 17:05. Is something wrong?" For 26 minutes, US shoppers sent orders to the **staging API** (the test system). 58 of them saw a green "Order confirmed" page.
 
-> **Pallavi:** Were any of them charged?
+> **Anjali:** Were any of them charged?
 >
 > **Vivek:** No. Staging talks to PayGate's sandbox (test system), so no real money moved. But 58 customers think they have ordered, and nothing will ship.
 >
-> **Pallavi:** At least nobody was charged twice. Or once.
+> **Anjali:** At least nobody was charged twice. Or once.
 
 Support spends the evening sending 58 apology emails. At the same time, 37 tickets arrive from Admin users: "Refunds button does nothing", "page goes blank when I click Orders".
 
 **18:10.** Post-incident call.
 
-> **Chetan:** How many users hit those chunk errors?
+> **Suresh:** How many users hit those chunk errors?
 >
-> **Manav:** I don't know. The API dashboards were green the whole time. The errors happen in browsers, and we don't collect anything from browsers.
+> **Manoj:** I don't know. The API dashboards were green the whole time. The errors happen in browsers, and we don't collect anything from browsers.
 >
-> **Naina:** So the honest answer to "what happens at 3 a.m.?" is "support tickets tell us at 9 a.m."
+> **Meera:** So the honest answer to "what happens at 3 a.m.?" is "support tickets tell us at 9 a.m."
 >
-> **Manav:** And rolling back means rebuilding last week's commit four times. About 40 minutes.
+> **Manoj:** And rolling back means rebuilding last week's commit four times. About 40 minutes.
 
 You write five problems on the whiteboard:
 
@@ -167,7 +167,7 @@ flowchart LR
   MAIN -.->|"fetched at startup"| CFG["config.json<br/>no-cache"]
 ```
 
-**A worked example: a one-line fix to refunds.** Tarun's team changes one line in the refunds screen. This is what the next build renames:
+**A worked example: a one-line fix to refunds.** Amit's team changes one line in the refunds screen. This is what the next build renames:
 
 | File | New name? | Why |
 |---|---|---|
@@ -176,7 +176,7 @@ flowchart LR
 | `index.html` | Same name, new content | It points at the new `main` |
 | The other 40 chunks and `styles-*.css` | No | Not a byte changed |
 
-A returning user downloads two small files and gets everything else from cache. The bad side: Gopal's open tab still has the old `main`. It still asks for the old refunds chunk.
+A returning user downloads two small files and gets everything else from cache. The bad side: Pankaj's open tab still has the old `main`. It still asks for the old refunds chunk.
 
 > **Boundary check:** a hash only proves "same bytes", not "same behaviour". An upgrade of Angular or the build tool renames almost every file. So the release after an upgrade hurts old tabs and cold (empty) caches the most.
 
@@ -231,7 +231,7 @@ flowchart TB
 - **`routes`** add rules for each path: required roles, redirects, rewrites and response headers.
 - **`globalHeaders`** add headers to every response: security headers such as CSP and HSTS.
 - **Built-in authentication (sign-in).** SWA can sign users in with **Microsoft Entra ID** at `/.auth/login/aad`. It shows the signed-in user at `/.auth/me`. Routes can require roles such as `authenticated`, or custom roles that you assign. For Admin, no anonymous request ever reaches the app's files.
-- **Preview environments.** Every pull request gets its own temporary URL with that PR's build. Radhika can try a new refunds screen before it merges.
+- **Preview environments.** Every pull request gets its own temporary URL with that PR's build. Divya can try a new refunds screen before it merges.
 - **Linked backends.** SWA can forward `/api/*` to an Azure Functions app, App Service, Container Apps or API Management. Then the SPA and its API share an origin (same web address). Check which plans support it.
 
 **A worked example: four requests to Admin, after the fix.**
@@ -311,7 +311,7 @@ The `--max-replicas 40` limit leaves spare room for slower responses under load.
 - **Traffic is split for each request, not for each shopper.** HTML from revision 42 can ask for a chunk that only revision 42 has. The next request may go to revision 41. Serve hashed files from a store that every revision can read (Blob behind Front Door, uploaded before traffic moves). Check the docs before you rely on session affinity (one user stays on one server) with multiple revisions.
 - **Cold replicas.** A new replica must start Node and load the server bundle before it is useful. So add replicas early (use a lower limit), not late.
 
-QuickCart chose Container Apps for the storefront for two reasons. Black Friday needs fast and strong scale-out. And revision-based canaries fit how Tarun's team wants to release. App Service with slots is an equally good choice. The comparison table in the trade-offs section shows when each one wins.
+QuickCart chose Container Apps for the storefront for two reasons. Black Friday needs fast and strong scale-out. And revision-based canaries fit how Amit's team wants to release. App Service with slots is an equally good choice. The comparison table in the trade-offs section shows when each one wins.
 
 ### Azure Front Door: one front door for everything
 
@@ -355,11 +355,11 @@ If you do not, attackers simply go around your WAF. For the networking backgroun
 
 ### Why old tabs break after a deploy
 
-This is Gopal's afternoon as a sequence:
+This is Pankaj's afternoon as a sequence:
 
 ```mermaid
 sequenceDiagram
-  participant G as Gopal's tab
+  participant G as Pankaj's tab
   participant H as Host
   Note over G,H: 07:00 release 41 is live
   G->>H: GET index.html and main-41.js
@@ -383,10 +383,10 @@ The cause is the same every time: **the tab is older than the files on the serve
 There are three layers of defence, from the server to the browser:
 
 1. **Keep old files for a while.** Do not delete the old releases' hashed files when you deploy. Hashed names cannot clash. Keep the last few releases (or the last 14 days). This costs a little storage and saves every old tab. On Blob, simply never delete. Some hosts replace the whole site at once, such as SWA or a new container image. There, **merge** recent releases' hashed files into the new artefact before you deploy.
-2. **Recover in the app.** Catch chunk-load failures in the router with `withNavigationErrorHandler`, and in `@defer` with an `@error` block. Do not reload without telling the user (Radhika might have 40 minutes of unsaved edits, [Chapter 7](#ng-routing)). Show "A new version is available. Reload to continue." Stop endless reload loops.
+2. **Recover in the app.** Catch chunk-load failures in the router with `withNavigationErrorHandler`, and in `@defer` with an `@error` block. Do not reload without telling the user (Divya might have 40 minutes of unsaved edits, [Chapter 7](#ng-routing)). Show "A new version is available. Reload to continue." Stop endless reload loops.
 3. **Keep each tab on one version with a service worker** (a browser script that can cache files). `@angular/service-worker` downloads **all** files of a version first and serves them from its cache. So an old tab keeps working on its old version. `SwUpdate` tells you when a new version is ready, so you can ask the user to reload. `unrecoverable` tells you when a tab cannot continue.
 
-The service worker is perfect for **QuickCart Admin**: Gopal's 10-hour tabs are exactly the case it is made for. Be careful with the **SSR storefront**. A service worker that answers page loads from its cache sends the client-side shell, not fresh server-rendered HTML.
+The service worker is perfect for **QuickCart Admin**: Pankaj's 10-hour tabs are exactly the case it is made for. Be careful with the **SSR storefront**. A service worker that answers page loads from its cache sends the client-side shell, not fresh server-rendered HTML.
 
 Read the navigation section of the service worker guide before you add one to an SSR app. QuickCart uses layers 1 and 2 for the storefront and all three for Admin.
 
@@ -469,7 +469,7 @@ flowchart LR
 Key ideas:
 
 - **OIDC federated credentials.** Do not store a long-lived Azure secret in GitHub. Instead, the workflow asks GitHub for a short-lived **OpenID Connect token** and exchanges it for an Azure token. In Microsoft Entra ID, add a **federated credential** (a trust rule) to an app registration or a user-assigned managed identity. It trusts only one repo and **environment** (for example `repo:quickcart/frontend:environment:storefront-production`). There is no secret to leak, rotate or forget. The workflow needs `permissions: id-token: write`.
-- **Environments and approvals.** GitHub environments (`storefront-staging`, `storefront-production`) have their own variables and secrets. They can require reviewers. Chetan's team approves production. Nobody approves staging.
+- **Environments and approvals.** GitHub environments (`storefront-staging`, `storefront-production`) have their own variables and secrets. They can require reviewers. Suresh's team approves production. Nobody approves staging.
 - **The SWA deploy action** (`Azure/static-web-apps-deploy`) uploads a folder that you already built (`skip_app_build: true`). It creates preview environments for PRs and closes them when the PR closes. It signs in with the SWA **deployment token** stored as a secret. Newer setups can use a GitHub-based deployment authorisation policy instead (check the SWA docs).
 - **Azure DevOps** works the same way. It has multi-stage YAML pipelines and **environments** with approvals and checks. Its service connections use **workload identity federation** (the same OIDC idea).
 
@@ -497,7 +497,7 @@ A code rollback is instant with slots and revisions. Data is not. A release may 
 
 ### Real-user monitoring with Application Insights
 
-Server monitoring saw nothing on crisis day, because **nothing failed on a server**. The failures happened in Gopal's browser. **Real-user monitoring** (RUM) means the app itself reports what users experience.
+Server monitoring saw nothing on crisis day, because **nothing failed on a server**. The failures happened in Pankaj's browser. **Real-user monitoring** (RUM) means the app itself reports what users experience.
 
 **An everyday example:** server monitoring is the kitchen's thermometer. RUM is asking the guests if the soup was cold when it arrived. The kitchen can be at the perfect temperature while every bowl goes through a cold corridor.
 
@@ -509,7 +509,7 @@ The **Application Insights JavaScript SDK** (a code library; the npm package `@m
 
 **Correlation** (linking related events) is the magic. Turn on W3C trace context. Then the SDK adds a `traceparent` header to calls to your API.
 
-The ASP.NET Core BFF (which uses OpenTelemetry, see [Observability and correlation IDs](#services-observability)) continues the same trace. In Application Insights you can then follow one click on **Refund** as **one** end-to-end operation. It goes from Gopal's browser, through the BFF, to the payments API and Service Bus.
+The ASP.NET Core BFF (which uses OpenTelemetry, see [Observability and correlation IDs](#services-observability)) continues the same trace. In Application Insights you can then follow one click on **Refund** as **one** end-to-end operation. It goes from Pankaj's browser, through the BFF, to the payments API and Service Bus.
 
 ```mermaid
 sequenceDiagram
@@ -525,7 +525,7 @@ sequenceDiagram
   Note over B,P: one operation id links browser, BFF and API telemetry
 ```
 
-**A worked example: the refund that "did nothing".** With RUM on, Gopal's click on **Refund** becomes one operation in Application Insights:
+**A worked example: the refund that "did nothing".** With RUM on, Pankaj's click on **Refund** becomes one operation in Application Insights:
 
 | Step | Recorded by | Duration | Outcome |
 |---|---|---|---|
@@ -539,7 +539,7 @@ Before RUM, this was a support ticket that said "Refund button broken". Now it i
 Three things to get right:
 - **CORS** (browser rules for calls between sites). For an API on another origin, its CORS policy must allow the correlation headers. These are `traceparent`, `tracestate`, and the SDK's older `Request-Id` and `Request-Context` if you keep them.
 - **Third parties.** Never send correlation headers to domains that you do not own. PayGate's API will reject the unknown header in its CORS preflight (the check before the real call). Exclude those domains clearly.
-- **Core Web Vitals** (Google's page speed measures). The `web-vitals` library reports LCP, INP and CLS from real users. Send each one as a metric with the route and rating. Then you can see Asha's real LCP on a cheap Android phone, not on your laptop ([Chapter 12](#ng-ssr)).
+- **Core Web Vitals** (Google's page speed measures). The `web-vitals` library reports LCP, INP and CLS from real users. Send each one as a metric with the route and rating. Then you can see Radha's real LCP on a cheap Android phone, not on your laptop ([Chapter 12](#ng-ssr)).
 
 > **Aha!** The connection string in the browser is not a secret. It only says where telemetry (monitoring data) goes, and it is public by design. That also means anyone can send junk data to it. Use connection strings (the older instrumentation-key method is retired). Use sampling in a sensible way. Treat browser telemetry as input that you cannot trust.
 
@@ -562,7 +562,7 @@ Catalog's half-finished filter panel from [Chapter 15](#ng-micro-frontends) coul
 **A worked example: the new refund flow, released with a flag.**
 
 - Release 44 ships `newRefundFlow` switched off for everyone.
-- On Monday the BFF turns it on only for Gopal's fulfilment centre (a filter on a group).
+- On Monday the BFF turns it on only for Pankaj's fulfilment centre (a filter on a group).
 - On Wednesday it goes to 25% of Admin users. The team compares the refund error rate of the two groups.
 - On Friday it is at 100%.
 
@@ -629,7 +629,7 @@ flowchart TB
 | Browser errors visible to on-call | no | yes, alerting on spikes |
 | Preview environment per PR | no | yes |
 
-> **Mini-challenge:** The new pipeline is live. Manav sees that Front Door caches `config.json` for days, so a config change takes very long to reach users. The origin sends `Cache-Control: no-cache`. What are two likely causes, and how do you fix them?
+> **Mini-challenge:** The new pipeline is live. Manoj sees that Front Door caches `config.json` for days, so a config change takes very long to reach users. The origin sends `Cache-Control: no-cache`. What are two likely causes, and how do you fix them?
 
 <details><summary>Answer</summary>
 
@@ -686,11 +686,11 @@ These tables compare hosting, config and deploy methods.
 | **Pros** | Invisible to users | Cheap; works on every host | Strongest guarantee; enables update prompts |
 | **Cons** | Storage grows; needs a retention rule | Users still see a prompt | Cache-invalidation mistakes are painful; must serve `ngsw.json` uncached |
 
-This is Gopal's afternoon again, now with layers 1 and 3 in place on Admin:
+This is Pankaj's afternoon again, now with layers 1 and 3 in place on Admin:
 
 ```mermaid
 sequenceDiagram
-  participant G as Gopal's tab
+  participant G as Pankaj's tab
   participant SW as Service worker
   participant H as Static Web Apps
   Note over G,H: 07:00 release 41 is live, and the service worker has cached every chunk
@@ -702,7 +702,7 @@ sequenceDiagram
   G->>G: banner offers Reload or Later
   G->>SW: click Refunds, import chunk-7QF3K2LM.js
   SW-->>G: served from the release 41 cache
-  Note over G: Gopal reloads when it suits him and moves to release 42
+  Note over G: Pankaj reloads when it suits him and moves to release 42
 ```
 
 **Compared with other tools:** Next.js, Nuxt and SvelteKit have adapters for specific hosts. Some hosts include "skew protection", which keeps a client on the files of its own version. Angular's SSR output is a plain Node server (Express by default).
@@ -1306,7 +1306,7 @@ For `@defer` blocks, give each one an `@error` sub-block (for example "This sect
 }
 ```
 
-`installMode: "prefetch"` for the `app` group downloads **every** chunk of a version. So Gopal's tab never asks the server for a chunk that is gone. The two extra `navigationUrls` exclusions are important on SWA.
+`installMode: "prefetch"` for the `app` group downloads **every** chunk of a version. So Pankaj's tab never asks the server for a chunk that is gone. The two extra `navigationUrls` exclusions are important on SWA.
 
 Without them, the service worker would answer `/.auth/login/aad` with the cached `index.html`, and sign-in would break without any error. `config.json` is not listed, so it always comes from the network.
 
@@ -1358,7 +1358,7 @@ export class AppUpdates {
       this.#notice.offerReload('unrecoverable');
     });
 
-    // Gopal keeps his tab open for 10 hours: check periodically, not just at startup
+    // Pankaj keeps his tab open for 10 hours: check periodically, not just at startup
     interval(CHECK_EVERY_MS)
       .pipe(takeUntilDestroyed(this.#destroyRef))
       .subscribe(() => {
@@ -1732,7 +1732,7 @@ jobs:
   canary:
     needs: image
     runs-on: ubuntu-latest
-    environment: storefront-production   # required reviewers: Chetan's team
+    environment: storefront-production   # required reviewers: Suresh's team
     steps:
       - uses: azure/login@v2
         with:
@@ -2010,13 +2010,13 @@ In Front Door routing, the most exact pattern wins, so `/api/*` and `/remotes/*`
 
 This incident shows how a monitoring tool can break payments.
 
-> **Production war story:** **The header PayGate did not expect.** A week after RUM went live, Pallavi's dashboard showed a problem. Card payments failed for every shopper in the 25% sample, and only for them. The Application Insights SDK added correlation headers to **every** call to another origin, including PayGate's tokenisation (card-to-token) endpoint. PayGate's CORS preflight did not allow `traceparent` or `Request-Id`. So the browser blocked the request before it left. Because of sampling, it looked random.
+> **Production war story:** **The header PayGate did not expect.** A week after RUM went live, Anjali's dashboard showed a problem. Card payments failed for every shopper in the 25% sample, and only for them. The Application Insights SDK added correlation headers to **every** call to another origin, including PayGate's tokenisation (card-to-token) endpoint. PayGate's CORS preflight did not allow `traceparent` or `Request-Id`. So the browser blocked the request before it left. Because of sampling, it looked random.
 >
 > Fix: `correlationHeaderExcludedDomains` for PayGate's domains. Even better, turn on correlation only for QuickCart's own API hosts. Also add a test that runs the payment step with telemetry **on**. Lesson: telemetry is code that runs in production. Test it like code.
 
 > **Production war story:** **The index.html that was cached for a year (a well-known public pattern).** This mistake is common across the industry. A CDN rule says "cache `/*` for one year, immutable", because the hashed files should have that. But `index.html` is included too. After the next deploy, returning visitors still load the old `index.html` from their **browser** cache. It points to old chunks that are deleted later. Clearing the CDN does not help, because the old copy is in millions of browsers that you cannot reach. Teams must wait for the cache to end, or move to a different URL. You can only prevent it: never put a long `max-age` on unhashed files, and check the header in the pipeline.
 
-> **Production war story:** **The preview environment that Google found.** QuickCart's first SWA preview environments were public by default. One PR's preview had a link to itself on a test page. Weeks later, a search for "QuickCart refunds" showed a preview URL, with a staging banner. No customer data leaked, because previews only use staging. But Chetan made three rules that day:
+> **Production war story:** **The preview environment that Google found.** QuickCart's first SWA preview environments were public by default. One PR's preview had a link to itself on a test page. Weeks later, a search for "QuickCart refunds" showed a preview URL, with a staging banner. No customer data leaked, because previews only use staging. But Suresh made three rules that day:
 >
 > - previews require sign-in;
 > - every preview response has `X-Robots-Tag: noindex`;
@@ -2108,7 +2108,7 @@ Traffic is split for each request. So the chunk request went to the old revision
 - **Build once, deploy many**: runtime `config.json` or server env vars, validated at startup. Secrets stay in Key Vault, on servers.
 - CI/CD with **GitHub Actions and OIDC** (or Azure DevOps with workload identity federation), PR preview environments and approvals.
 - Rollback in seconds with **slots**, **revisions and traffic splitting**, or a **kept artefact**.
-- **Real-user monitoring** with the Application Insights browser SDK, correlated with backend traces, plus Core Web Vitals from real phones like Asha's.
+- **Real-user monitoring** with the Application Insights browser SDK, correlated with backend traces, plus Core Web Vitals from real phones like Radha's.
 - Evaluate **feature flags** from App Configuration on the server; send results, not rules.
 - Set **CSP, HSTS** and friends in SWA config, the SSR server or Front Door rules.
 

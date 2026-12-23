@@ -70,7 +70,7 @@ How to read each row:
 | **Event sourcing** | History is lost and you cannot replay what happened | Audit, questions about the past, money records (credit-limit changes) | Simple catalogue admin screens. Data you must delete when asked. | Events are kept forever. You must handle versions, snapshots and replay time. Asking "what is true now?" is awkward. | Cosmos DB with the change feed; Marten on PostgreSQL; EventStoreDB, rebranded KurrentDB (check the name) | [Ch 4](#dp-cqrs-event-sourcing) |
 | **Materialized view** | Slow queries are calculated again on every request | Reads that join many aggregates or services | The read must always be fully up to date | Data can be a little old. Rebuilding costs money when the shape changes. | Cosmos DB change feed plus Azure Functions | [Ch 4](#dp-cqrs-event-sourcing) |
 | **Sharding** | One database cannot hold or serve all the data | You need more storage or speed than one partition or server gives | You have not yet tried indexes, caching and a bigger server | The shard key is very hard to change. Queries across shards are expensive. Busy keys cause problems. | Cosmos DB partition keys and hierarchical partition keys; Azure SQL Database with a shard map | [Ch 5](#dp-sharding-index-static) |
-| **Index table** | Searches use a field that is not the shard key | "All orders for supplier Prerna" when data is partitioned by buyer | An index inside one partition works, or the query is rare enough to search everywhere | The index is a little behind and needs its own writes and storage | A second Cosmos DB container fed by the change feed | [Ch 5](#dp-sharding-index-static) |
+| **Index table** | Searches use a field that is not the shard key | "All orders for supplier Geeta" when data is partitioned by buyer | An index inside one partition works, or the query is rare enough to search everywhere | The index is a little behind and needs its own writes and storage | A second Cosmos DB container fed by the change feed | [Ch 5](#dp-sharding-index-static) |
 | **Static content hosting** | App servers are busy sending images and PDFs | Files that rarely change and are often read | Content that needs a permission check on each request (use a valet key) | Removing old cached copies is hard. Anything private needs SAS, never a public container. | Blob Storage static website plus Azure Front Door | [Ch 5](#dp-sharding-index-static) |
 
 ### Integration, decomposition and the edge (Chapters 6–8)
@@ -190,7 +190,7 @@ People often learn them together, so they think they are one pattern. But they a
 | **What it changes** | **How** you read and write: two models | **What** you store: events instead of current state |
 | **Needs the other?** | No. CQRS with a normal write side that stores current state is common and cheap. | Almost always needs CQRS, because replaying events to answer a query is slow |
 | **Main cost** | Read models are a little behind | Events are kept forever: versioning, snapshots, upcasting (converting old events), erasing |
-| **At NexusCommerce** | Supplier analytics and the catalogue read model | Himani's credit-limit ledger, and nothing else |
+| **At NexusCommerce** | Supplier analytics and the catalogue read model | Seema's credit-limit ledger, and nothing else |
 
 ```mermaid
 flowchart LR
@@ -272,7 +272,7 @@ At NexusCommerce they work together in one flow:
 
 ```mermaid
 sequenceDiagram
-  participant P as Prerna's supplier app
+  participant P as Geeta's supplier app
   participant API as Upload API
   participant B as Blob Storage
   participant EG as Event Grid
@@ -349,7 +349,7 @@ flowchart TB
   end
   subgraph stamps["Deployment stamps"]
     s1["Stamp A<br/>tenants 1 to 400"] --> d1["Own data"]
-    s2["Stamp B<br/>Trisha's chain"] --> d2["Own data"]
+    s2["Stamp B<br/>Mary's chain"] --> d2["Own data"]
   end
   subgraph aa["Active-active pair"]
     r1["Region 1 live"] -.->|"replication both ways"| r2["Region 2 live"]
@@ -648,7 +648,7 @@ How to spend the budget:
 - **Top-left first.** Timeouts, health endpoints, valet keys, an outbox and a hexagonal core are cheap and pay back very quickly. Most teams do not spend enough here.
 - **Top-right needs a written reason.** This covers orchestrated sagas, deployment stamps, sharding and event sourcing for a ledger (money records). Before you release them, have a named crisis, an owner, a dashboard and a runbook (step-by-step help for problems).
 - **Bottom-right needs a "no".** "Event sourcing everywhere", two-phase commit across cloud services, a service mesh for six services and active-active writes without a plan for clashes. These cost more than they give.
-- **Check the positions every year.** A pattern can move right when the person who understood it leaves. Darshan's saga is cheap while Darshan is in the team.
+- **Check the positions every year.** A pattern can move right when the person who understood it leaves. Amit's saga is cheap while Amit is in the team.
 
 ## Anti-pattern quick list
 
@@ -692,16 +692,16 @@ Ask these before you add anything new. They help you avoid patterns you don't ne
 
 The NexusCommerce architecture review board asks these questions about every proposal. Each question has a person in the room who will ask it if you do not.
 
-1. **What crisis does this fix, in numbers?** Name the incident, the measurement or the deadline. "It is best practice" is not an answer. *(Vaibhav)*
-2. **What is the cheapest thing that might work instead?** An index, a timeout, a cache, a module boundary, or a bigger SKU (size of server) for a month. *(Vaibhav)*
+1. **What crisis does this fix, in numbers?** Name the incident, the measurement or the deadline. "It is best practice" is not an answer. *(Vikram)*
+2. **What is the cheapest thing that might work instead?** An index, a timeout, a cache, a module boundary, or a bigger SKU (size of server) for a month. *(Vikram)*
 3. **Where does it stop?** Write the boundary in one sentence: which bounded context, which aggregate, which traffic. *(You)*
-4. **What consistency do we give up, and who will notice?** Say it in business words: "the supplier dashboard can be up to a minute behind". *(Lavanya)*
-5. **Who runs it at 3 a.m.?** Which dashboard, which alert, which runbook, which on-call list (who is on duty). *(Charu)*
-6. **What does it cost, and can an auditor follow it?** Servers, licences, people's time, and the audit trail (record of who did what). *(Himani)*
-7. **How do we test it, including when it fails?** Unit, contract and failure-injection (break it on purpose) tests, on your machine and in a stamp. *(Darshan)*
-8. **How do we follow one request through it?** Correlation IDs and trace context on every new step and queue. *(Charu)*
-9. **Could Ritesh explain it, and change it safely?** If only one person understands it, it is a risk, not a pattern. *(Ritesh)*
-10. **How do we remove it?** What is the way out, how long would it take, and what data must we move? *(Vaibhav)*
+4. **What consistency do we give up, and who will notice?** Say it in business words: "the supplier dashboard can be up to a minute behind". *(Divya)*
+5. **Who runs it at 3 a.m.?** Which dashboard, which alert, which runbook, which on-call list (who is on duty). *(Kiran)*
+6. **What does it cost, and can an auditor follow it?** Servers, licences, people's time, and the audit trail (record of who did what). *(Seema)*
+7. **How do we test it, including when it fails?** Unit, contract and failure-injection (break it on purpose) tests, on your machine and in a stamp. *(Amit)*
+8. **How do we follow one request through it?** Correlation IDs and trace context on every new step and queue. *(Kiran)*
+9. **Could Rohan explain it, and change it safely?** If only one person understands it, it is a risk, not a pattern. *(Rohan)*
+10. **How do we remove it?** What is the way out, how long would it take, and what data must we move? *(Vikram)*
 
 Write the answers down. A one-page proposal is enough.
 

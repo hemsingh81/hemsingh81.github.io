@@ -56,29 +56,29 @@ A board question reveals that two teams do the same job with payments. This sect
 
 It is 17:52 on the last Thursday of **month 1**. You have cleared the old review queue. Office hours are running. The first eight principles are out for comment. You are starting to feel useful, and you have just put your coat on.
 
-Then **Anirudh Bhalla**, the CEO, forwards an email from a board member. It is one line, under a slide from the quarterly board pack that lists "Payments platform investment".
+Then **Rajesh**, the CEO, forwards an email from a board member. It is one line, under a slide from the quarterly board pack that lists "Payments platform investment".
 
 *"Why do we have two payment services? Is this why the cloud bill went up?"*
 
-Anirudh adds one line of his own: *"Can someone answer this in English by Monday? I'm cc'ing Kamini, Sushant, Nitin and Mohit."*
+Rajesh adds one line of his own: *"Can someone answer this in English by Monday? I'm cc'ing Seema, Vikram, Sandeep and Amit."*
 
-You take your coat off again. Within four minutes, Nitin and Mohit have both replied to everyone. Each wrote a technical paragraph about why their service should stay.
+You take your coat off again. Within four minutes, Sandeep and Amit have both replied to everyone. Each wrote a technical paragraph about why their service should stay.
 
 A board member would not understand a single word of either one. You have one weekend to give the CEO a sentence he can say to the board.
 
 ### Friday, 09:00: two languages in one room
 
-Sushant books a meeting room and gets everyone into it. The answers come quickly, and they are all true.
+Vikram books a meeting room and gets everyone into it. The answers come quickly, and they are all true.
 
-**Nitin Ahluwalia**, VP Engineering for Commerce, goes first. "Ours is `commerce-payments`. It runs on AKS with Azure SQL. It is event-driven. It handles card authorisation and 3-D Secure. It connects to the acquirer through a gRPC adapter. We built it for checkout on our merchant products. Now it also takes premiums for policies bought online. It is built to scale. The other one is basically a batch system."
+**Sandeep**, VP Engineering for Commerce, goes first. "Ours is `commerce-payments`. It runs on AKS with Azure SQL. It is event-driven. It handles card authorisation and 3-D Secure. It connects to the acquirer through a gRPC adapter. We built it for checkout on our merchant products. Now it also takes premiums for policies bought online. It is built to scale. The other one is basically a batch system."
 
-**Mohit Chawla** is the engineering manager whose team built the other one. He speaks calmly. "Ours is `payhub`. It collects insurance premiums by card and Direct Debit. It runs on Azure Functions and Cosmos DB, and it is not batch. It handles retries and dunning (chasing failed payments). `commerce-payments` does not. And we could not wait nine weeks for the review board to say if we were allowed to build it."
+**Amit** is the engineering manager whose team built the other one. He speaks calmly. "Ours is `payhub`. It collects insurance premiums by card and Direct Debit. It runs on Azure Functions and Cosmos DB, and it is not batch. It handles retries and dunning (chasing failed payments). `commerce-payments` does not. And we could not wait nine weeks for the review board to say if we were allowed to build it."
 
-"We did wait," says Nitin. "We were approved in week ten. By then `payhub` was in production, and nobody on the board knew it existed."
+"We did wait," says Sandeep. "We were approved in week ten. By then `payhub` was in production, and nobody on the board knew it existed."
 
 Both take card payments for small-business insurance premiums. Both talk to the same acquirer (the bank that processes card payments). Both have their own refund flow, their own fraud rules and their own on-call rota.
 
-**Kamini Sarin**, the CFO, has been taking notes. She puts her pen down. "I have heard about AKS, gRPC, Functions and Cosmos DB. I have not heard what it costs us to have two. I have not heard what we would save with one, or what the customer would notice. The board member is really asking if we spend money on the right things. Can anyone tell me what the £400K a month is buying, by what the business does?"
+**Seema**, the CFO, has been taking notes. She puts her pen down. "I have heard about AKS, gRPC, Functions and Cosmos DB. I have not heard what it costs us to have two. I have not heard what we would save with one, or what the customer would notice. The board member is really asking if we spend money on the right things. Can anyone tell me what the £400K a month is buying, by what the business does?"
 
 Silence.
 
@@ -113,7 +113,7 @@ The box in the middle does not exist yet. This chapter's job is to build it.
 
 ### The weekend: what you find when you look
 
-Over the weekend, you take the payments area apart with **Saurabh Kohli**, the senior engineer you are mentoring. You find **14 microservices**. Saurabh lists them on a whiteboard. Next to each one, you write in plain words what it does for the business.
+Over the weekend, you take the payments area apart with **Arjun**, the senior engineer you are mentoring. You find **14 microservices**. Arjun lists them on a whiteboard. Next to each one, you write in plain words what it does for the business.
 
 By Saturday lunchtime the pattern is clear:
 
@@ -124,9 +124,9 @@ By Saturday lunchtime the pattern is clear:
 
 Also, a separate `payment-notifications` service sends receipts. At the same time, the customer communications team pays for NotifyHub, a notifications SaaS, to send everything else.
 
-"So the answer to the board member," Saurabh says, "is that we built the same thing twice. We organised by product, and nobody owned the part in the middle."
+"So the answer to the board member," Arjun says, "is that we built the same thing twice. We organised by product, and nobody owned the part in the middle."
 
-"That is the answer," you agree. "Now we need to say it so that Anirudh can repeat it to the board in one sentence. And Kamini must be able to put a number on it."
+"That is the answer," you agree. "Now we need to say it so that Rajesh can repeat it to the board in one sentence. And Seema must be able to put a number on it."
 
 > **Aha!** "Why do we have two payment services?" is not a technology question. It is an **ownership** question. Two value streams, *Get covered* and *Get paid*, both need to take money. Nobody named "take money" as one capability with one owner. So the duplication happened automatically.
 
@@ -153,7 +153,7 @@ Here is a quick test sheet for naming capabilities.
 | Draft name | Problem | Better capability name |
 |---|---|---|
 | "Payments Service" | That is an application | **Collect payment** and **Disburse funds** |
-| "Nitin's team" | That is a team | Whatever the team *does*, such as **Process card payment** |
+| "Sandeep's team" | That is a team | Whatever the team *does*, such as **Process card payment** |
 | "Use ClaimFlow" | That is a vendor product | **Manage claim** |
 | "Kubernetes" | That is technology | Not a business capability at all |
 | "Improve onboarding" | That is a project | **Onboard merchant** |
@@ -164,12 +164,12 @@ Most people name capabilities as **verb plus noun**, or as a noun phrase for an 
 
 > **Watch out!** The most common mistake is to copy the org chart and call it a capability map. If your L1 capabilities match your VPs exactly, you have just drawn the org chart again. The test: would this map still be correct after a reorganisation? If not, start again.
 
-**Worked example: naming the payhub satellites.** ("Satellites" here means the small services around `payhub`.) On Saturday morning, Saurabh's first whiteboard draft used service names. You tested each with the three questions (how? who? where?):
+**Worked example: naming the payhub satellites.** ("Satellites" here means the small services around `payhub`.) On Saturday morning, Arjun's first whiteboard draft used service names. You tested each with the three questions (how? who? where?):
 
-| Saurabh's first label | Fails on | Capability name |
+| Arjun's first label | Fails on | Capability name |
 |---|---|---|
 | "payhub-vault" | How: it is an application | **Tokenise card** |
-| "Mohit's DD stuff" | Who: it is a team | **Manage payment mandates** and **Collect by Direct Debit** |
+| "Amit's DD stuff" | Who: it is a team | **Manage payment mandates** and **Collect by Direct Debit** |
 | "the Functions retry job" | How: it is technology | **Retry and dunning** |
 
 The new list did something the service names could not do. It put `payhub-vault` and `card-tokeniser` in the same row. Two different names, one ability.
@@ -238,7 +238,7 @@ mindmap
 
 There are two more L1 areas, *Finance and corporate* and *Data and insight*. They are in the full table. They are supporting capabilities: necessary, but not where NexaCorp competes.
 
-> **Mini-challenge:** Mohit says, "Premium collection is an insurance thing. It should sit under Policy administration, not Money movement." Is he right?
+> **Mini-challenge:** Amit says, "Premium collection is an insurance thing. It should sit under Policy administration, not Money movement." Is he right?
 
 <details><summary>Answer</summary>
 
@@ -397,7 +397,7 @@ Fixing one stage moves the whole stream by about 20 points. That is why the chap
 
 **The everyday analogy:** a hospital's list of equipment. List every scanner by what it does and which ward bought it. You may find that two wards on the same corridor each bought an expensive ultrasound machine, and each sits unused half the week. Nobody planned it; each ward solved its own problem. Where the comparison fails: two machines can be shared from tomorrow. Two payment services with two token vaults cannot. Joining them is a migration (a planned move), not a change to a calendar.
 
-Now put the applications on top. For each L3 capability, list the applications, services or SaaS products that support it. Saurabh's whiteboard becomes this table for the payments area. It is the most important document you will make this month.
+Now put the applications on top. For each L3 capability, list the applications, services or SaaS products that support it. Arjun's whiteboard becomes this table for the payments area. It is the most important document you will make this month.
 
 | Microservice | Owning team | What it does in plain words | L3 capability |
 |---|---|---|---|
@@ -531,7 +531,7 @@ NexaCorp's money should go next to the bottom-right box: **Payment processing** 
 
 > **Watch out!** Heatmaps are opinions with colours. Every score needs a written method and an owner. If not, the first VP who dislikes a red square will ask "says who?", and they will be right to ask. Agree the scoring rules with the VPs *before* you colour anything.
 
-**Worked example: scoring *Payment processing* in public.** You score it with Nitin and Mohit in the room, using the agreed method:
+**Worked example: scoring *Payment processing* in public.** You score it with Sandeep and Amit in the room, using the agreed method:
 
 | Measure | Method | Evidence | Score |
 |---|---|---|---|
@@ -551,9 +551,9 @@ Nobody argued with the colours, because each one came from a rule they had agree
 
 #### The spend heatmap, and why tagging comes first
 
-Kamini's question was about money, so the spend heatmap matters most to her. Here is the problem: in month 1 you cannot build it, because about a third of NexaCorp's Azure resources have no useful tags (labels on cloud resources).
+Seema's question was about money, so the spend heatmap matters most to her. Here is the problem: in month 1 you cannot build it, because about a third of NexaCorp's Azure resources have no useful tags (labels on cloud resources).
 
-You and Ankita spend two weeks tagging resource groups by `capability` and `cost-centre` (the Azure section shows how). The first rough split of the £400K looks like this.
+You and Ritu spend two weeks tagging resource groups by `capability` and `cost-centre` (the Azure section shows how). The first rough split of the £400K looks like this.
 
 ```mermaid
 pie title Azure spend by value stream after first tagging pass, illustrative
@@ -616,11 +616,11 @@ Here is how a capability-based investment decision now moves through quarterly p
 
 ```mermaid
 sequenceDiagram
-    participant CEO as Anirudh CEO
-    participant CFO as Kamini CFO
+    participant CEO as Rajesh CEO
+    participant CFO as Seema CFO
     participant EA as You
-    participant VPC as Nitin VP Commerce
-    participant VPP as Gayatri VP Product
+    participant VPC as Sandeep VP Commerce
+    participant VPP as Divya VP Product
     CEO->>EA: Which capabilities block the EU merchant goal?
     EA->>VPP: Validate the gaps against product discovery
     VPP-->>EA: Onboarding and payment methods confirmed
@@ -636,11 +636,11 @@ sequenceDiagram
 
 Notice who is missing: nobody asks which programming language either service uses. Those questions matter, and an RFC and an ADR will answer them in [Chapter 3](#ea-adr-rfc). But they are not the board's questions.
 
-Notice also what Kamini *does not* do: she does not release a big budget just because of a heatmap. The full consolidation needs a business case with costs, and getting it past her is a separate story in [Chapter 9](#ea-exec-communication).
+Notice also what Seema *does not* do: she does not release a big budget just because of a heatmap. The full consolidation needs a business case with costs, and getting it past her is a separate story in [Chapter 9](#ea-exec-communication).
 
 #### Answering the CEO in his language
 
-By Monday, Anirudh has his answer. It is one paragraph, written so he can repeat it word for word:
+By Monday, Rajesh has his answer. It is one paragraph, written so he can repeat it word for word:
 
 > *"We have two payment services because two of our teams both needed to take money from customers. One team serves insurance customers and one serves our payments products. We never made one team responsible for taking money. It costs us roughly twice as much to run and secure. It doubles the size of our card-security audit. And every new way to pay, like open banking for the EU, gets built twice. From today we stop building payment features twice. We are forming one team to own taking money. We cannot double our EU merchants on time without joining the two services, so we will bring you a plan with costs. Finance will report savings only after the old service is switched off."*
 
@@ -681,8 +681,8 @@ For payments:
 
 In 1968, Melvin Conway noticed that organisations which design systems produce designs that copy their own communication structures. It is now called **Conway's law**, and NexaCorp is a perfect example.
 
-- Nitin's Commerce organisation needed to take card payments. It built a payment service.
-- The insurance engineering group, where Mohit's team sits, needed to take premiums. It built a payment service.
+- Sandeep's Commerce organisation needed to take card payments. It built a payment service.
+- The insurance engineering group, where Amit's team sits, needed to take premiums. It built a payment service.
 - The two groups had different leaders, different planning cycles and no shared meeting. They did not talk much. So the systems did not either.
 
 Nobody decided to have two payment services. The org chart decided.
@@ -690,8 +690,8 @@ Nobody decided to have two payment services. The org chart decided.
 ```mermaid
 flowchart TB
     subgraph org["Org structure, month 1"]
-        O1["Commerce org<br/>Nitin"]
-        O2["Insurance engineering<br/>includes Mohit's team"]
+        O1["Commerce org<br/>Sandeep"]
+        O2["Insurance engineering<br/>includes Amit's team"]
         O3["Finance integrations"]
     end
     subgraph sys["System structure, month 1"]
@@ -711,7 +711,7 @@ Do you want one payments platform? Create one team that owns it, with a clear in
 
 > 🔗 **Deep dive:** For Conway's law applied to service boundaries, with a worked example, see [Services · Ch 2 · Conway's Law: your architecture will copy your org chart](#services-breaking-monolith/h-conway-s-law-your-architecture-will-copy-your-org-chart). To learn how a team actually finds the natural dividing lines in a business area, see [Services · Ch 2 · Event storming: how SwiftBite found its seams](#services-breaking-monolith/h-event-storming-how-swiftbite-found-its-seams).
 
-> **Ivory tower alert:** The inverse Conway manoeuvre is a powerful idea, and enterprise architects love it a little too much. You do not own the org chart. Sushant and the VPs do. Your job is to show them the link between team design and system design, with evidence, and to recommend. If you redraw teams on an architecture slide without the people who lead them, you will lose every supporter you have.
+> **Ivory tower alert:** The inverse Conway manoeuvre is a powerful idea, and enterprise architects love it a little too much. You do not own the org chart. Vikram and the VPs do. Your job is to show them the link between team design and system design, with evidence, and to recommend. If you redraw teams on an architecture slide without the people who lead them, you will lose every supporter you have.
 
 **Worked example: tracing the reconciliation mess.** Why does `recon-batch` "reconcile both, badly", while `payhub` also reconciles inside itself?
 
@@ -728,7 +728,7 @@ Three steps, all about how teams talk, none about technology. The fix is not a b
 - **Vendors are teams too.** NotifyHub's product team is part of your communication structure. The thin `notify-adapter` in Chapter 4 is a decision based on Conway's law: one NexaCorp team talks to the vendor, so that twenty teams do not have to.
 - **Remote teams in many time zones.** Talking gets harder as time zones get further apart. So systems split along time zones unless you design the interfaces on purpose.
 
-> **Mini-challenge:** Sushant suggests keeping both payment teams as they are and running a "consolidation project" with a shared Jira board. Using Conway's law, predict what happens within a year.
+> **Mini-challenge:** Vikram suggests keeping both payment teams as they are and running a "consolidation project" with a shared Jira board. Using Conway's law, predict what happens within a year.
 
 <details><summary>Answer</summary>
 
@@ -751,7 +751,7 @@ Without one team that owns the shared capability, the old communication structur
 | Team type | What it does | NexaCorp examples |
 |---|---|---|
 | **Stream-aligned** | Works on one flow of work, usually a value stream, product or user journey. Owns it from start to end and delivers straight to customers. Most teams should be this type. | Quote and bind; Merchant onboarding; Claims intake; Premium billing and collections; Checkout and acceptance |
-| **Platform** | Provides internal services that make life easier for stream-aligned teams. They use it like a product, and can help themselves | Cloud platform, which is Ankita's team; Data platform, under Tanuja |
+| **Platform** | Provides internal services that make life easier for stream-aligned teams. They use it like a product, and can help themselves | Cloud platform, which is Ritu's team; Data platform, under Nisha |
 | **Enabling** | Specialists who help stream-aligned teams learn a new skill, then step back. Temporary by design, for each piece of work. | Architecture and engineering enablement, which is you; Security engineering |
 | **Complicated-subsystem** | Owns a part that needs deep specialist knowledge, such as maths or a hard protocol, so stream-aligned teams do not need it | Pricing and risk models, which is actuarial (insurance maths) rating; Fraud and risk scoring |
 
@@ -773,13 +773,13 @@ The third idea is the one that changes minds: **a team can only own as much as i
 - **Extraneous**: distracting work that is not the job, such as fighting a deployment pipeline or working out which of two token vaults to use.
 - **Germane**: useful learning about the business area itself, such as how merchants really use payouts.
 
-The goal is to **make extraneous load as small as possible** (that is what the platform and paved road are for). Then teams have room for germane load. Today Mohit's team owns premium billing logic *and* card authorisation *and* a token vault *and* Direct Debit mandates *and* dunning *and* reconciliation.
+The goal is to **make extraneous load as small as possible** (that is what the platform and paved road are for). Then teams have room for germane load. Today Amit's team owns premium billing logic *and* card authorisation *and* a token vault *and* Direct Debit mandates *and* dunning *and* reconciliation.
 
 That is too much intrinsic load for one team of seven. It is one reason their incident rate is high.
 
 > **Aha!** Cognitive load is the most convincing argument for team design you will ever make, because engineering managers *feel* it. "Your team owns too much to be good at any of it" works far better than "this breaks the capability model".
 
-**Worked example: Mohit's team, before and after.**
+**Worked example: Amit's team, before and after.**
 
 | Owned by Premium billing | Before | After Payments core forms |
 |---|---|---|
@@ -793,7 +793,7 @@ That is too much intrinsic load for one team of seven. It is one reason their in
 
 Each removed row is intrinsic load given to a team built for it. The extra "which vault?" question also disappears completely. The journey chart later in this chapter shows this as "ship premium features without card plumbing" (without the low-level card work).
 
-> **Boundary check:** Team Topologies gives you words and rules of thumb, not an org design. It will not tell you who reports to whom, how to handle performance or pay, or how big a team should be in your situation. Those stay with Sushant and the VPs.
+> **Boundary check:** Team Topologies gives you words and rules of thumb, not an org design. It will not tell you who reports to whom, how to handle performance or pay, or how big a team should be in your situation. Those stay with Vikram and the VPs.
 
 **Edge cases and exceptions:**
 
@@ -840,7 +840,7 @@ This picture has a few choices made on purpose:
 - **Payments core is drawn as a complicated-subsystem team.** Card processing, card scheme rules and PCI DSS scope need deep specialist knowledge. You could also say it is a platform team. The interaction matters more than the label: X-as-a-Service, with a well-documented API. So the stream-aligned teams do not need to understand acquirer connections.
 - **Premium billing and Payments core work closely for two quarters.** They are moving premium collection onto the shared capability, and that needs close work. This joint work has an end date. After that it becomes X-as-a-Service.
 - **Architecture enablement helps, then leaves.** Your team helps Payments core set up its interface, ADRs and fitness functions (automated design checks). Then it steps back.
-- **The PCI DSS scope gets smaller.** One token vault, owned by one team, means much less to audit. *Team Topologies* calls regulatory compliance a **fracture plane**: a natural place to split, or here to join, responsibilities. Jagdish is suddenly your strongest supporter.
+- **The PCI DSS scope gets smaller.** One token vault, owned by one team, means much less to audit. *Team Topologies* calls regulatory compliance a **fracture plane**: a natural place to split, or here to join, responsibilities. Sanjay is suddenly your strongest supporter.
 
 The full map of all 22 teams is in the templates section.
 
@@ -859,16 +859,16 @@ At the enterprise level, the decision is: *one capability, one owning team, one 
 
 > 🔗 **Deep dive:** The migration patterns are in [Design Patterns · Ch 6 · Pattern: Strangler Fig](#dp-strangler-acl/h-pattern-strangler-fig) and [Design Patterns · Ch 6 · Pattern: Anti-Corruption Layer](#dp-strangler-acl/h-pattern-anti-corruption-layer). Managing event schemas across many teams is in [Messaging · Principal interview · Q45 · governing schema evolution across forty teams](#messaging-interview-principal/h-q45-forty-teams-publish-events-how-do-you-govern-schema-evolution-so-nobody-breaks-anybody-at-2-am).
 
-Here is how the change felt to Mohit's team over the next quarter, from the retrospective (look-back meeting) notes.
+Here is how the change felt to Amit's team over the next quarter, from the retrospective (look-back meeting) notes.
 
 ```mermaid
 journey
     title Premium billing team through the payments consolidation
     section Month 1
-      Hear the board question about two services: 2: Mohit, Team
+      Hear the board question about two services: 2: Amit, Team
       Feel blamed for building the second one: 1: Team
     section Month 2
-      See the capability map show nobody owned payments: 4: Mohit
+      See the capability map show nobody owned payments: 4: Amit
       Agree the team owns too much: 4: Team
     section Months 3 to 4
       Collaborate with Payments core on migration: 3: Team, Payments core
@@ -879,7 +879,7 @@ journey
 
 The low point is month 1, when the talk is about *who* built the wrong thing. It gets better in month 2, when the capability map changes the talk to *what nobody owned*. This move from blame to structure is one of the most valuable things a capability map does.
 
-> **War story:** On the Friday of the meeting, Nitin and Mohit both left sure that the other team's service should be retired. By the next Wednesday, after one hour with the application-to-capability table, they were arguing about the *interface* of a shared service instead. The table did not answer the technical question. It changed which question they were arguing about.
+> **War story:** On the Friday of the meeting, Sandeep and Amit both left sure that the other team's service should be retired. By the next Wednesday, after one hour with the application-to-capability table, they were arguing about the *interface* of a shared service instead. The table did not answer the technical question. It changed which question they were arguing about.
 
 > **Boundary check:** the team map is a proposal for leaders to decide on, not an architecture deliverable. The inverse Conway manoeuvre changes people's jobs. It needs volunteers, time and the leaders' names on it, as the war stories below show.
 
@@ -1143,7 +1143,7 @@ including retries, mandates and refunds of collected amounts.
 **Review date:** end of quarter 2.
 ```
 
-> **Mini-challenge:** Gayatri reads the one-pager and asks, "Why is Collect payment *supporting* and not *core*? Payments are our business." What do you say?
+> **Mini-challenge:** Divya reads the one-pager and asks, "Why is Collect payment *supporting* and not *core*? Payments are our business." What do you say?
 
 <details><summary>Answer</summary>
 
@@ -1198,7 +1198,7 @@ erDiagram
     }
 ```
 
-The last few links are what make it useful: **capability, application and team are tags on Azure resources**. That is how a box on a map becomes a number in Kamini's spreadsheet.
+The last few links are what make it useful: **capability, application and team are tags on Azure resources**. That is how a box on a map becomes a number in Seema's spreadsheet.
 
 ### SAP LeanIX and Ardoq: EA repositories for capabilities
 
@@ -1284,7 +1284,7 @@ resourcecontainers
 
 - **A resource moves between resource groups.** If its tags change to the new group's tags, its cost history splits across two capabilities. Record moves in the change log. Do not compare months before and after the move without adjusting.
 - **One resource really serves two capabilities.** Tag it to the main one, or to `shared-platform` with a cost allocation rule. Never put two values in one tag, because reports cannot split them.
-- **Tags added later.** Before you promise Kamini a clean history, check the current Cost Management docs for how far back tag inheritance applies to usage records.
+- **Tags added later.** Before you promise Seema a clean history, check the current Cost Management docs for how far back tag inheritance applies to usage records.
 
 ### Cost Management views by capability
 
@@ -1331,13 +1331,13 @@ Read about a capability map that was really an org chart.
 
 > **War story: the map that was really an org chart.** NexaCorp's first try at a capability map was drawn by the old EA team two years earlier. It had six L1 boxes: Commerce, Insurance, Platform, Data, Finance and People. These were the six VPs' organisations. When Commerce took over partner sales in a reorganisation, the map was wrong immediately and nobody updated it. **Lesson:** the test for a capability map is whether it stays the same after a reorganisation. If your L1s are named after departments, start again from what the business *does*.
 
-> **War story: the heatmap that started a war.** In month 2, you send round a technical health heatmap with *Claims assessment* coloured red. The VP who owns it hears about it from a colleague before he hears it from you. He arrives in Sushant's office very angry. The score was fair, but the method had never been agreed and he had never seen it. **Lesson:** heatmaps are political. Agree the scoring method with every capability owner first. Show each owner their own colours privately before anyone else sees them. Present red as "where we should invest", not "who failed".
+> **War story: the heatmap that started a war.** In month 2, you send round a technical health heatmap with *Claims assessment* coloured red. The VP who owns it hears about it from a colleague before he hears it from you. He arrives in Vikram's office very angry. The score was fair, but the method had never been agreed and he had never seen it. **Lesson:** heatmaps are political. Agree the scoring method with every capability owner first. Show each owner their own colours privately before anyone else sees them. Present red as "where we should invest", not "who failed".
 
 > **War story: the inverse Conway manoeuvre that skipped the people.** You once worked with another company. There, an architecture team redrew 12 teams around a beautiful new set of bounded contexts in a slide deck. Leadership approved it in one meeting.
 >
 > Six engineers left in the next quarter. Two of them were among only three people who understood the settlement engine. On paper the new team boundaries were right. But nobody had thought about the cognitive load of the moved engineers, and nobody had asked them.
 >
-> **Lesson:** the inverse Conway manoeuvre is a *change management* task (helping people through change), not a drawing task. NexaCorp's Payments core is made of volunteers, with a two-quarter collaboration period. Mohit and Nitin present the plan together.
+> **Lesson:** the inverse Conway manoeuvre is a *change management* task (helping people through change), not a drawing task. NexaCorp's Payments core is made of volunteers, with a two-quarter collaboration period. Amit and Sandeep present the plan together.
 
 ## Interview corner
 
@@ -1382,7 +1382,7 @@ The capability IDs in the policy should be exported from the capability map, so 
 
 ## Check your understanding
 
-1. **"Nitin's team" and "Payments Service" both fail as capability names. Why?**
+1. **"Sandeep's team" and "Payments Service" both fail as capability names. Why?**
 
 <details><summary>Answer</summary>
 
@@ -1414,7 +1414,7 @@ Not for long. Conway's law brings the old structure back unless one team owns th
 
 </details>
 
-5. **Which would you build first for Kamini: the spend heatmap or the tagging policy?**
+5. **Which would you build first for Seema: the spend heatmap or the tagging policy?**
 
 <details><summary>Answer</summary>
 
@@ -1431,7 +1431,7 @@ The tagging policy. Without `capability` and `cost-centre` tags, a third of reso
 - **Capability-based planning pays for gaps, not projects.** Link every investment to a strategic goal and a capability.
 - **You cannot switch off Conway's law.** If you want one payments platform, you need one team that owns it.
 - **Team Topologies gives the words**: four team types, three interaction modes and cognitive load as the limit.
-- **Connect the map to Azure.** Capability tags enforced by policy are what turn a diagram into Kamini's numbers.
+- **Connect the map to Azure.** Capability tags enforced by policy are what turn a diagram into Seema's numbers.
 
 ## Next steps
 

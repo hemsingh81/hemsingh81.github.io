@@ -36,7 +36,7 @@
           { by: "bhavani", say: "This coffee machine is a work tool. I've written it down like that.", gap: 0.8, do: (s) => { s.show("tool"); s.cam(470, 290, 1.5); } },
           { by: "prabhu", say: "I'm proud of this one. Pairs move by themselves to the region that sells fastest.", gap: 0.6, do: (s) => { s.cam(230, 130, 1.3); s.show("box"); s.move("box", 144, -6); } },
           { say: "Thirty-six minutes after the start, an alarm comes. Nine thousand four hundred pairs too many are sold.", cap: "36 minutes after the start, an alarm comes. 9,400 pairs too many are sold.", gap: 0.8, do: (s) => { s.cam(); s.hide("box", "tool"); s.show("late", "n94"); } },
-          { by: "shyam", say: "Yuvan is on stage in Dubai, counting down! Should I tell him to stop?", gap: 0.8, do: (s) => { s.hide("n94"); s.show("ph", "stage"); s.cam(470, 190, 1.2); } },
+          { by: "shyam", say: "Varun is on stage in Dubai, counting down! Should I tell him to stop?", gap: 0.8, do: (s) => { s.hide("n94"); s.show("ph", "stage"); s.cam(470, 190, 1.2); } },
         ] },
       { name: "The puzzle", draw: (d) => `${wall(d)}
           ${[0, 1, 2, 3].map((k) => { const x = 66 + k * 84; return `<rect x="${x - 34}" y="220" width="68" height="70" fill="#fffdf6" stroke="#8a5a35" stroke-width="3"/><path d="M${x - 40} 222L${x} 188L${x + 40} 222Z" fill="#c2784a"/><rect x="${x - 10}" y="256" width="20" height="34" fill="#8a5a35"/>`; }).join("")}
@@ -113,7 +113,7 @@
         lines: [
           { by: "prabhu", say: "An old leader doesn't know that he's old.", gap: 0.6, do: (s) => s.show("l1") },
           { say: "So give every leader a number. And let the storage check it.", gap: 1.1, do: (s) => s.show("l2", "l3") },
-          { by: "shyam", say: "Yuvan stopped at four. He says it was the longest four of his life.", cap: "Yuvan stopped at 4. He says it was the longest 4 of his life.", gap: 1, do: (s) => { s.hide("token", "master"); s.show("st"); } },
+          { by: "shyam", say: "Varun stopped at four. He says it was the longest four of his life.", cap: "Varun stopped at 4. He says it was the longest 4 of his life.", gap: 1, do: (s) => { s.hide("token", "master"); s.show("st"); } },
           { say: "That's the story in three minutes. The chapter shows you how to build it.", gap: 0.4, do: (s) => s.cam() },
         ] },
     ] };

@@ -11,7 +11,7 @@ p: In my first kitchen, nobody wrote on the jars. Whose mistake was that? {table
 - The week went on like this. Half of the bill had no owner. {hot 1}
 - On Tuesday, a new network couldn't reach the internet. {cool 1} {show 2}
 - On Thursday, a security check found open doors. {show 3}
-- Mangesh had built it all, quickly and well. But nobody had given him a list. {hot 1 2 3}
+- Amit had built it all, quickly and well. But nobody had given him a list. {hot 1 2 3}
 @compare 🎁 Default setting | 🏭 Real use
 - Azure fills in many settings for you. These are the defaults. {hot left}
 - They help you to start quickly. {left Quick to start}

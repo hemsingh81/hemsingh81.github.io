@@ -34,7 +34,7 @@ The questions cover:
 - landing zones, technical debt, compliance, and data and AI governance;
 - how you prove that modernisation really works.
 
-> **Aha!** In Tier 2, every good answer has a **number** and a **name**. The number is a cost per unit, a percentage or a date. The name is the person who owns the decision. "We should optimise cloud costs" scores nothing. "Cost per payment transaction, owned by Nitin, reviewed every month with Vandana" scores well.
+> **Aha!** In Tier 2, every good answer has a **number** and a **name**. The number is a cost per unit, a percentage or a date. The name is the person who owns the decision. "We should optimise cloud costs" scores nothing. "Cost per payment transaction, owned by Sandeep, reviewed every month with Anita" scores well.
 
 ## How to use this tier
 
@@ -92,7 +92,7 @@ You start with Inform, because you cannot improve what nobody owns. You build a 
 
 **Full answer:**
 
-In month 5, NexaCorp's Azure bill reached about **£400K a month**. It was growing three times faster than revenue. Kamini asked which feature was burning money, and nobody could tell her. This is a clear failure of the Inform phase.
+In month 5, NexaCorp's Azure bill reached about **£400K a month**. It was growing three times faster than revenue. Seema asked which feature was burning money, and nobody could tell her. This is a clear failure of the Inform phase.
 
 ```mermaid
 flowchart TB
@@ -106,9 +106,9 @@ What each phase meant at NexaCorp, in the order you would do it:
 
 | Phase | First 90 days at NexaCorp | Owner |
 |---|---|---|
-| **Inform** | Tag (label) policy, costs divided by capability and team, first unit measure (cost per payment transaction), weekly cost report for each team | Vandana with Ankita's platform team |
-| **Optimize** | Right-size (match the size to the need) the top 20 resources. Turn off non-production at night. Check how much log data is stored. Then commit to reservations or savings plans for the steady base load | Teams, coached by Vandana |
-| **Operate** | Budgets and alerts for each team, cost as one of the triggers for architecture review, a monthly FinOps review with Kamini and Sushant | Vandana, Kamini, Sushant |
+| **Inform** | Tag (label) policy, costs divided by capability and team, first unit measure (cost per payment transaction), weekly cost report for each team | Anita with Ritu's platform team |
+| **Optimize** | Right-size (match the size to the need) the top 20 resources. Turn off non-production at night. Check how much log data is stored. Then commit to reservations or savings plans for the steady base load | Teams, coached by Anita |
+| **Operate** | Budgets and alerts for each team, cost as one of the triggers for architecture review, a monthly FinOps review with Seema and Vikram | Anita, Seema, Vikram |
 
 The 2025 version of the Framework added **Scopes** as a core part. So a practice can use FinOps for more than public cloud (rented software, licences, data centres, AI spend). It describes **Domains** as the business results of the practice, each made of capabilities.
 
@@ -117,14 +117,14 @@ In an interview, name them in general terms. Check the current framework pages b
 **What great candidates add:**
 - The phases are a **loop**. Different parts of the systems can be in different phases at the same time.
 - FinOps is about **value**, not only cutting. Spending more on a capability that grows revenue is a good FinOps result.
-- The first hire is a FinOps lead who understands both finance and engineering, like Vandana. It is not a tool.
+- The first hire is a FinOps lead who understands both finance and engineering, like Anita. It is not a tool.
 
 **Red flags:**
 - Treating FinOps as "the cost-cutting project".
 - Buying reservations before anyone knows what is running.
 - Putting FinOps only in finance, with no ownership in engineering.
 
-**Interviewer / CTO follow-up:** *Kamini wants 20% off the bill in a quarter. Is that realistic?*
+**Interviewer / CTO follow-up:** *Seema wants 20% off the bill in a quarter. Is that realistic?*
 
 **Answer:** Perhaps, but say how. In a system that grew fast, quick wins often find real savings. Look at unused resources, oversized non-production and disks not attached to anything. Also look at log storage and commitments for the steady base load.
 
@@ -132,7 +132,7 @@ But promise a **range** only after two weeks of looking, not before. And link th
 
 **Interviewer / CTO follow-up:** *Where does FinOps report: CFO or CTO?*
 
-**Answer:** Either can work if both support it. At NexaCorp, Vandana reports into engineering (Sushant) with a "dotted line" (a second, weaker link) to Kamini, because engineering controls the things that change cost. Both attend the monthly review. If FinOps belongs only to the CFO, engineers see it as policing.
+**Answer:** Either can work if both support it. At NexaCorp, Anita reports into engineering (Vikram) with a "dotted line" (a second, weaker link) to Seema, because engineering controls the things that change cost. Both attend the monthly review. If FinOps belongs only to the CFO, engineers see it as policing.
 
 > 🔗 **Deep dive:** to see how FinOps works day to day at the level of one service, read [Services · Interview, principal · Q56 · cost per order and the FinOps operating model](#services-interview-principal/h-q56-what-s-swiftbite-s-cost-per-order-and-how-would-you-set-up-a-finops-operating-model).
 
@@ -148,7 +148,7 @@ A rising unit cost is a warning. Choose units that senior leaders already follow
 
 **Full answer:**
 
-The total bill told Kamini nothing useful. Unit costs did:
+The total bill told Seema nothing useful. Unit costs did:
 
 | Capability | Unit | Why this unit | Illustrative trend, months 1–5 |
 |---|---|---|---|
@@ -189,13 +189,13 @@ This cut cost per quote by more than half (illustrative), with no infrastructure
 
 **Interviewer / CTO follow-up:** *What if the business can't give you volumes per month?*
 
-**Answer:** Use a proxy (a stand-in number) that I can measure myself, such as API calls to the "take payment" endpoint from Azure Monitor. Meanwhile I work with Tanuja's data team to get the real volume from the ledger. Mark the proxy clearly. Replace it within a quarter.
+**Answer:** Use a proxy (a stand-in number) that I can measure myself, such as API calls to the "take payment" endpoint from Azure Monitor. Meanwhile I work with Nisha's data team to get the real volume from the ledger. Mark the proxy clearly. Replace it within a quarter.
 
 **Interviewer / CTO follow-up:** *Cost per transaction went up 15% this month. What do you do?*
 
 **Answer:** I break it into parts: did cost go up, did volume go down, or both? Then I check the causes (a new feature, a price change, a commitment that ended, a change in logging).
 
-I talk to the owning team before I talk to Kamini. Then I come back with the cause and the fix together.
+I talk to the owning team before I talk to Seema. Then I come back with the cause and the fix together.
 
 ---
 
@@ -300,7 +300,7 @@ I report the part with no owner openly, as a percentage, with a target.
 ```mermaid
 timeline
   title NexaCorp's path from showback to selective chargeback
-  Month 5 : Vandana joins : Tagging standard : First cost view per team
+  Month 5 : Anita joins : Tagging standard : First cost view per team
   Month 6 : Weekly showback email per team : Allocation at 70 percent
   Month 8 : Unit costs in the monthly review : Budgets and alerts per team
   Year 2 : Allocation above 90 percent : Chargeback only for business units with their own profit and loss
@@ -318,11 +318,11 @@ The trap you should point out: chargeback can **punish good behaviour**. If team
 - Charging teams for shared platforms in a way that leads to duplication.
 - Showback reports that nobody reads.
 
-**Interviewer / CTO follow-up:** *Nitin says his team's costs went up because other teams use his payments service. How do you handle that in showback?*
+**Interviewer / CTO follow-up:** *Sandeep says his team's costs went up because other teams use his payments service. How do you handle that in showback?*
 
-**Answer:** This is why I keep a **provider** view (who runs it) separate from a **consumer** view (who uses it). I show Nitin's team its total cost and its cost per transaction. I show the teams that use it their share, by number of transactions.
+**Answer:** This is why I keep a **provider** view (who runs it) separate from a **consumer** view (who uses it). I show Sandeep's team its total cost and its cost per transaction. I show the teams that use it their share, by number of transactions.
 
-Nitin is judged on unit cost, not total cost. More use is a success, not a problem.
+Sandeep is judged on unit cost, not total cost. More use is a success, not a problem.
 
 **Interviewer / CTO follow-up:** *What does a good weekly showback message look like?*
 
@@ -389,7 +389,7 @@ Where both apply, Azure uses the reservation discount before the savings plan. T
 
 **Interviewer / CTO follow-up:** *Who decides on commitments, and who pays if they go unused?*
 
-**Answer:** Vandana recommends and Kamini approves (it is a financial commitment). The cost is held centrally, not charged to one team, so teams are not punished for architecture changes that the company wanted. Utilisation is reported every month.
+**Answer:** Anita recommends and Seema approves (it is a financial commitment). The cost is held centrally, not charged to one team, so teams are not punished for architecture changes that the company wanted. Utilisation is reported every month.
 
 **Interviewer / CTO follow-up:** *You're about to modernise half the estate. Should you commit at all?*
 
@@ -468,7 +468,7 @@ Two things to say clearly in an interview:
 
 **Interviewer / CTO follow-up:** *Which lever would you pull first at NexaCorp, and why?*
 
-**Answer:** The quote engine waste and log ingestion. Both need little effort, have a big effect and show results within a month. They also earn Kamini's trust for the slower merge work.
+**Answer:** The quote engine waste and log ingestion. Both need little effort, have a big effect and show results within a month. They also earn Seema's trust for the slower merge work.
 
 ---
 
@@ -511,7 +511,7 @@ Why this is an EA subject, not only a choice of FinOps tool:
 FOCUS defines shared columns such as billed cost, effective cost, list cost, charge category, service and region. Check the current specification for exact column names. Microsoft Cost Management supports FOCUS exports. The FinOps toolkit also includes Power BI reports, workbooks and the Azure Optimization Engine. Its parts change, so check the current toolkit docs.
 
 **What great candidates add:**
-- Treat cost data as a **data product** owned by Vandana and published for every team.
+- Treat cost data as a **data product** owned by Anita and published for every team.
 - Start simple. Cost Management views and exports may be enough for months. A hub is worth it when you need history, several sources and your own joins at large scale.
 - FOCUS helps with **AI and SaaS spend**, which often grows fastest and is hardest to see.
 
@@ -601,7 +601,7 @@ Most engineers want work that matters, not one particular thing to build. I prai
 
 **Interviewer / CTO follow-up:** *A vendor offers a 40% discount if you sign for three years today. What do you do?*
 
-**Answer:** I refuse the deadline. A real discount is still there after a two-week check. I run the scorecard and check the exit terms (getting data out, notice periods, limits on price rises at renewal). I get Jagdish's security review, then negotiate. Pressure from a sales period is not a business reason.
+**Answer:** I refuse the deadline. A real discount is still there after a two-week check. I run the scorecard and check the exit terms (getting data out, notice periods, limits on price rises at renewal). I get Sanjay's security review, then negotiate. Pressure from a sales period is not a business reason.
 
 ---
 
@@ -673,7 +673,7 @@ The line most often left out is **people**. Engineering time is NexaCorp's rares
 - Looking only one year ahead for a decision that lasts many years.
 - One single estimate with no range.
 
-**Interviewer / CTO follow-up:** *Kamini challenges your loaded engineering cost. What do you do?*
+**Interviewer / CTO follow-up:** *Seema challenges your loaded engineering cost. What do you do?*
 
 **Answer:** Use her number. The rate should come from finance, not from architecture. Agree it once and use it for every TCO. If it changes the answer, then the choice was too close to decide on cost alone, and I say so.
 
@@ -829,7 +829,7 @@ Keep data in formats that are easy to move. Use containers and open standards wh
 
 **Answer:** Open the exit plan. Check the trigger. Confirm that the data export works today.
 
-Tell Jagdish about the risk to data access. Ask the legal team about change-of-control clauses (contract terms for when ownership changes). Start a time-limited study of the fallback option.
+Tell Sanjay about the risk to data access. Ask the legal team about change-of-control clauses (contract terms for when ownership changes). Start a time-limited study of the fallback option.
 
 You do not move on Monday. You make sure that you *could*.
 
@@ -896,9 +896,9 @@ More often, the talk shows that Azure SQL or Cosmos DB works well. Either way it
 
 **Interviewer / CTO follow-up:** *How does the radar help hiring and security?*
 
-**Answer:** With fewer Adopt technologies, job adverts describe one clear set of tools, and new people learn them in weeks, not months. Jagdish's team updates and scans a small, known set of runtimes (software that runs the code).
+**Answer:** With fewer Adopt technologies, job adverts describe one clear set of tools, and new people learn them in weeks, not months. Sanjay's team updates and scans a small, known set of runtimes (software that runs the code).
 
-That is how I would explain the radar to Anirudh: the cost of hiring, and the size of the attack surface (the places an attacker could get in).
+That is how I would explain the radar to Rajesh: the cost of hiring, and the size of the attack surface (the places an attacker could get in).
 
 ---
 
@@ -912,7 +912,7 @@ For EA, it is the most powerful governance tool there is. If the paved road cont
 
 **Full answer:**
 
-Ankita's platform team owns NexaCorp's paved road. This is what is on it:
+Ritu's platform team owns NexaCorp's paved road. This is what is on it:
 
 ```mermaid
 flowchart TB
@@ -961,7 +961,7 @@ The platform is treated as a **product**: it has a roadmap, users (the 22 teams)
 
 **Answer:** Find out what is missing. Often it is one feature (a type of queue, a runtime version) that a team needs. Add it, or write down an "off-road, with these responsibilities" way. If the complaint is about guardrails that protect PCI or data, I explain why they stay, and make them faster, not looser.
 
-**Interviewer / CTO follow-up:** *How big should Ankita's platform team be for 260 engineers?*
+**Interviewer / CTO follow-up:** *How big should Ritu's platform team be for 260 engineers?*
 
 **Answer:** There is no fixed ratio, but a common range is about 5–10% of engineering. So something like 12–25 people across landing zones, CI/CD, developer portal (one website for developer tools) and monitoring, growing as use grows. Justify it with time saved per team, not with a ratio.
 
@@ -1017,12 +1017,12 @@ The actions that came out, filled in:
 
 | Application | Capability | Value | Fitness | TIME | Action and date | Owner |
 |---|---|---|---|---|---|---|
-| Commerce payment service | Premium collection | 5 | 4 | Invest | Becomes the single payment service, Q3 | Nitin |
-| Second payment service | Premium collection | 2 | 3 | Eliminate | Migrate merchants onto Commerce service, retire by Q4 | Mohit |
+| Commerce payment service | Premium collection | 5 | 4 | Invest | Becomes the single payment service, Q3 | Sandeep |
+| Second payment service | Premium collection | 2 | 3 | Eliminate | Migrate merchants onto Commerce service, retire by Q4 | Amit |
 | LedgerOne core | Policy admin, payments | 4 | 1 | Migrate | Strangle by capability over 6 quarters | Enterprise architect |
-| Old partner portal | Partner onboarding | 1 | 1 | Eliminate | Switch off after partner API migration, Q3 | Gayatri |
+| Old partner portal | Partner onboarding | 1 | 1 | Eliminate | Switch off after partner API migration, Q3 | Divya |
 | Internal HR tool | People | 2 | 4 | Tolerate | No investment; review yearly | Corporate IT |
-| Legacy reporting jobs | Regulatory reporting | 2 | 2 | Eliminate | Replace with data platform reports, Q4 | Tanuja |
+| Legacy reporting jobs | Regulatory reporting | 2 | 2 | Eliminate | Replace with data platform reports, Q4 | Nisha |
 ```
 
 **What great candidates add:**
@@ -1037,7 +1037,7 @@ The actions that came out, filled in:
 
 **Interviewer / CTO follow-up:** *Who has the authority to retire an application?*
 
-**Answer:** The business owner of the capability, with the CTO's support. EA recommends and organises. It does not own the switch. At NexaCorp, retirements were approved in the portfolio review every quarter, led by Sushant. Kamini attended, because retirements free up budget.
+**Answer:** The business owner of the capability, with the CTO's support. EA recommends and organises. It does not own the switch. At NexaCorp, retirements were approved in the portfolio review every quarter, led by Vikram. Seema attended, because retirements free up budget.
 
 **Interviewer / CTO follow-up:** *How do you stop the portfolio growing back?*
 
@@ -1112,7 +1112,7 @@ The principle you would state: **spend redesign effort only where the business g
 - Lift and shift everything, then wonder why the bill went up.
 - Choosing an R by technology ("all .NET apps get rehosted") instead of by business case.
 
-**Interviewer / CTO follow-up:** *Kamini asks why the cloud bill went up after a lift-and-shift. What do you tell her?*
+**Interviewer / CTO follow-up:** *Seema asks why the cloud bill went up after a lift-and-shift. What do you tell her?*
 
 **Answer:** The moved VMs were sized for the peak of the old data centre. They run 24/7 and still need their old licences and updates. So we pay cloud prices for data-centre habits.
 
@@ -1120,7 +1120,7 @@ The savings come from the next steps: right-sizing, autoscale, Hybrid Benefit, r
 
 **Interviewer / CTO follow-up:** *How do you decide the order of modernisation?*
 
-**Answer:** By value gained for each unit of effort, adjusted for risk and dependencies. At NexaCorp, the payment capability came first, because it made possible a smaller PCI scope and retiring the duplicate. Both Kamini and Jagdish cared about these. Low-value, low-risk applications followed in a background "retire and replatform" stream of work.
+**Answer:** By value gained for each unit of effort, adjusted for risk and dependencies. At NexaCorp, the payment capability came first, because it made possible a smaller PCI scope and retiring the duplicate. Both Seema and Sanjay cared about these. Low-value, low-risk applications followed in a background "retire and replatform" stream of work.
 
 ---
 
@@ -1185,7 +1185,7 @@ How it runs in a large company:
 - Replacing by technical layer (move the database first) instead of by capability.
 - No rule against new features in the old system.
 
-**Interviewer / CTO follow-up:** *Halfway through, run costs are higher than before. Kamini wants to stop. What do you say?*
+**Interviewer / CTO follow-up:** *Halfway through, run costs are higher than before. Seema wants to stop. What do you say?*
 
 **Answer:** We predicted this. I show her the forecast line in the business case. Then I show what has already been switched off, and the cost line when wave 3 is complete. I also show what stopping now would cost: two systems with no end date.
 
@@ -1231,15 +1231,15 @@ timeline
 
 What makes people believe it:
 
-1. **Results, not tasks.** Each row is something that Anirudh or Kamini cares about.
+1. **Results, not tasks.** Each row is something that Rajesh or Seema cares about.
 2. **Honest certainty.** "Now" is promised. "Later" is a plan and will change.
 3. **A "stopping" row.** People do not believe a roadmap that only adds things.
-4. **A fixed rhythm.** It is reviewed in quarterly planning with Sushant, Gayatri and Nitin. Changes are explained, not hidden.
+4. **A fixed rhythm.** It is reviewed in quarterly planning with Vikram, Divya and Sandeep. Changes are explained, not hidden.
 5. **Linked to capability investment.** Every row matches a problem area on the heatmap (Tier 1, Q9).
 
 **What great candidates add:**
 - Different readers need different views: one page of results for the board, a capability view for VPs, detailed plans inside teams.
-- Match the technology roadmap to the **product roadmap**. If not, the two compete for the same teams. Gayatri should own the "Next" column together with you.
+- Match the technology roadmap to the **product roadmap**. If not, the two compete for the same teams. Divya should own the "Next" column together with you.
 - See [Chapter 5](#ea-tech-strategy) and [Chapter 9](#ea-exec-communication) for how to present it.
 
 **Red flags:**
@@ -1247,11 +1247,11 @@ What makes people believe it:
 - A roadmap of technologies ("adopt Kubernetes") instead of results.
 - No link to money or teams.
 
-**Interviewer / CTO follow-up:** *Gayatri says the roadmap takes teams away from features. How do you resolve it?*
+**Interviewer / CTO follow-up:** *Divya says the roadmap takes teams away from features. How do you resolve it?*
 
-**Answer:** Make the split of team time clear. Agree it in quarterly planning, for example 70% product, 20% platform and modernisation, 10% debt. Show what each modernisation item makes possible for product: with one payment service, Gayatri can launch merchant features in one place instead of two.
+**Answer:** Make the split of team time clear. Agree it in quarterly planning, for example 70% product, 20% platform and modernisation, 10% debt. Show what each modernisation item makes possible for product: with one payment service, Divya can launch merchant features in one place instead of two.
 
-If she still disagrees, Sushant decides, with both cases on one page.
+If she still disagrees, Vikram decides, with both cases on one page.
 
 **Interviewer / CTO follow-up:** *The "Now" column slipped. What do you do?*
 
@@ -1271,7 +1271,7 @@ The Cloud Adoption Framework's model separates **platform** landing zones (ident
 
 **Full answer:**
 
-NexaCorp grew up with a few shared subscriptions. One of them held both production payments and a data science sandbox (test area). This is the landing zone design you would agree with Ankita:
+NexaCorp grew up with a few shared subscriptions. One of them held both production payments and a data science sandbox (test area). This is the landing zone design you would agree with Ritu:
 
 ```mermaid
 flowchart TB
@@ -1333,7 +1333,7 @@ Accelerators (ready starting code) in Bicep and Terraform, and Azure Verified Mo
 
 **Answer:** First, run the new policies in **audit** mode on the current subscriptions to see the gap. Move workloads in waves. Start with new and low-risk ones.
 
-Then move production payments into the PCI group, with Jagdish's team involved. Some resources can move between subscriptions. Others must be deployed again, which is easier if they are already defined as code.
+Then move production payments into the PCI group, with Sanjay's team involved. Some resources can move between subscriptions. Others must be deployed again, which is easier if they are already defined as code.
 
 Check the current docs for which resource types support moving.
 
@@ -1390,9 +1390,9 @@ This is the register you would introduce, filled in:
 
 | ID | Item | Capability | Quadrant | Interest (ongoing cost or risk) | Fix estimate | Decision | Owner | Review |
 |---|---|---|---|---|---|---|---|---|
-| TD-01 | Two payment services | Premium collection | Reckless, inadvertent | Double PCI scope, double on-call, ~£20K a month run (illustrative) | 2 quarters | Fix: consolidation wave 1 | Nitin | Monthly |
+| TD-01 | Two payment services | Premium collection | Reckless, inadvertent | Double PCI scope, double on-call, ~£20K a month run (illustrative) | 2 quarters | Fix: consolidation wave 1 | Sandeep | Monthly |
 | TD-02 | Services share the payments database | Payments | Reckless, deliberate | Every schema change needs 4 teams; 2 incidents last quarter | 1 quarter | Fix with consolidation | Payments lead | Monthly |
-| TD-03 | Manual PCI evidence collection | Risk and compliance | Reckless, deliberate | ~6 engineer-weeks per audit | 6 weeks | Fix: policy and Defender for Cloud evidence | Jagdish's team | Quarterly |
+| TD-03 | Manual PCI evidence collection | Risk and compliance | Reckless, deliberate | ~6 engineer-weeks per audit | 6 weeks | Fix: policy and Defender for Cloud evidence | Sanjay's team | Quarterly |
 | TD-04 | Single-region ledger | Payments | Prudent, deliberate | Low today; blocks EU active-active | 2–3 quarters | Accept until EU trigger (ADR-014) | Enterprise architect | Quarterly |
 | TD-05 | Quote API without caching | Quote and buy | Reckless, inadvertent | Major driver of cost per quote | 2 weeks | Fix now | Pricing team | Done |
 ```
@@ -1409,7 +1409,7 @@ This is the register you would introduce, filled in:
 - A register with 400 items and no decisions.
 - Asking for a "tech debt sprint" with no measured result.
 
-**Interviewer / CTO follow-up:** *How do you get Kamini to fund debt repayment?*
+**Interviewer / CTO follow-up:** *How do you get Seema to fund debt repayment?*
 
 **Answer:** Put the interest into her language. That means running cost (£ a month), delay (weeks of extra lead time on a revenue feature) and risk (audit findings, chance of incidents). TD-01 and TD-03 together make a clear business case: lower running cost, a cheaper audit and a smaller PCI scope.
 
@@ -1468,7 +1468,7 @@ The exact self-assessment questionnaire or type of assessment depends on how you
 **What great candidates add:**
 - **Compliance by design:** if the paved road and landing zones carry the controls, evidence becomes a report, not a project.
 - Map each control once and reuse it. Many SOC 2, ISO/IEC 27001:2022 and PCI controls overlap.
-- The architect is not the lawyer. Know enough to ask the right question, and involve Jagdish, the DPO (data protection officer) and the legal team early.
+- The architect is not the lawyer. Know enough to ask the right question, and involve Sanjay, the DPO (data protection officer) and the legal team early.
 
 **Red flags:**
 - "We're compliant because we're on Azure." The shared responsibility model (Azure does part, you do part) says this is not true.
@@ -1479,7 +1479,7 @@ The exact self-assessment questionnaire or type of assessment depends on how you
 
 **Answer:** No, for anything that may contain card data or personal data you do not need. People often forget that logs are part of PCI and GDPR scope.
 
-I offer logs with a fixed structure and hidden fields, and correlation IDs (one ID that follows a request). I also offer debug logging that is switched on by a flag and kept for a short time, with Jagdish's agreement.
+I offer logs with a fixed structure and hidden fields, and correlation IDs (one ID that follows a request). I also offer debug logging that is switched on by a flag and kept for a short time, with Sanjay's agreement.
 
 **Interviewer / CTO follow-up:** *How do you make the next SOC 2 audit cheaper?*
 
@@ -1511,11 +1511,11 @@ In month 7, teams at NexaCorp were starting AI pilots with customer data. Nobody
 
 | Layer | What it means | NexaCorp implementation |
 |---|---|---|
-| **Ownership** | Every data domain (area) has a business owner and a technical steward (caretaker) | A data owner for each L1 capability (payments data: Nitin's area; claims data: the claims lead) |
+| **Ownership** | Every data domain (area) has a business owner and a technical steward (caretaker) | A data owner for each L1 capability (payments data: Sandeep's area; claims data: the claims lead) |
 | **Inventory and catalogue** | Know what data exists and where | Microsoft Purview data map that scans Azure SQL, storage and the data platform |
 | **Classification** | Public, internal, confidential, restricted; flags for personal and special-category data | Purview sensitivity labels and classifications |
 | **Policy** | Access, keeping time, location and DLP for each class | Entra groups for access, retention rules, Purview DLP, Azure Policy for region |
-| **AI use case register** | Every AI use case written down with purpose, data, model, risk level and owner | A simple register checked by Tanuja, Jagdish and you |
+| **AI use case register** | Every AI use case written down with purpose, data, model, risk level and owner | A simple register checked by Nisha, Sanjay and you |
 | **AI guardrails** | Approved models and endpoints, a gateway (one controlled entry point), logging, testing, human checks where needed | Approved model list; an AI gateway; testing before go-live |
 
 ```mermaid
@@ -1558,13 +1558,13 @@ Purview's product names have been changing (data map, unified catalog, informati
 
 **Interviewer / CTO follow-up:** *A team already has a pilot using real customer data in an unapproved tool. What do you do this week?*
 
-**Answer:** Limit the damage without punishing anyone. Stop new data going in. Work with Jagdish to find out what was shared and whether we must report it.
+**Answer:** Limit the damage without punishing anyone. Stop new data going in. Work with Sanjay to find out what was shared and whether we must report it.
 
 Then move the use case to the approved pattern quickly, so the team does not lose speed. Then ask why they went around the process. Usually the approved way did not exist yet.
 
 **Interviewer / CTO follow-up:** *Who owns the AI use case register?*
 
-**Answer:** Tanuja, as Head of Data, runs it. Jagdish shares ownership of the risk levels. I make sure it links to the capability map and the architecture forum. Each use case has a business owner who is responsible for its results.
+**Answer:** Nisha, as Head of Data, runs it. Sanjay shares ownership of the risk levels. I make sure it links to the capability map and the architecture forum. Each use case has a business owner who is responsible for its results.
 
 ---
 
@@ -1586,7 +1586,7 @@ Report a one-page scorecard every quarter with trends, and always link progress 
 
 **Full answer:**
 
-This is the NexaCorp modernisation scorecard as Sushant and Kamini would see it in quarter 4:
+This is the NexaCorp modernisation scorecard as Vikram and Seema would see it in quarter 4:
 
 | Measure | Baseline (month 4) | Quarter 4 (illustrative) | Target (year 2) | Why it matters |
 |---|---|---|---|---|
@@ -1595,8 +1595,8 @@ This is the NexaCorp modernisation scorecard as Sushant and Kamini would see it 
 | LedgerOne capabilities strangled (replaced) | 0 of 6 | 2 of 6 | 6 of 6 | Progress through the long middle |
 | Database engines | 8 | 5 | 3 | Security and hiring |
 | Front-end frameworks | 5 | 3 | 2 | Hiring and consistent design |
-| Change lead time, payments | 3 weeks | 4 days | Under 2 days | Speed for Gayatri |
-| Cost per payment transaction | 100 (index) | 74 | 60 | Kamini's number |
+| Change lead time, payments | 3 weeks | 4 days | Under 2 days | Speed for Divya |
+| Cost per payment transaction | 100 (index) | 74 | 60 | Seema's number |
 | Legacy run cost retired | £0 | £35K a month | £90K a month | Pays for the programme |
 | PCI in-scope subscriptions | 11 | 4 | 2 | Audit cost and risk |
 
@@ -1637,7 +1637,7 @@ How you would report it:
 
 I make switch-off dates main milestones, and report "cost retired" separately from "traffic moved".
 
-**Interviewer / CTO follow-up:** *Anirudh asks: "Are we done yet?" What's your answer?*
+**Interviewer / CTO follow-up:** *Rajesh asks: "Are we done yet?" What's your answer?*
 
 **Answer:** "For payments, nearly: one service, smaller PCI scope, faster changes, and the cost is leaving the bill. For LedgerOne, a third of the way, finishing in year 2. Modernisation never fully ends, but this programme does, and here's the date we switch LedgerOne off."
 
@@ -1657,7 +1657,7 @@ I make switch-off dates main milestones, and report "cost retired" separately fr
 | Copy the TCO, scorecard, exit plan, roadmap and debt register templates | [The template library](#ea-templates) |
 | Read the full chapters behind these answers | [Chapter 4](#ea-build-buy), [Chapter 5](#ea-tech-strategy), [Chapter 6](#ea-finops), [Chapter 7](#ea-governance), [Chapter 8](#ea-data-ai) |
 
-> **Mini-challenge:** Kamini gives you two minutes. Using only measures from this page, explain why merging the payment services is worth paying for.
+> **Mini-challenge:** Seema gives you two minutes. Using only measures from this page, explain why merging the payment services is worth paying for.
 
 <details><summary>Answer</summary>
 

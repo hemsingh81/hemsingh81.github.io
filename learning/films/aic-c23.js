@@ -1,7 +1,7 @@
 /* The film of Chapter 23 of the AI Chronicles: a real page, but not his page */
 (() => {
   const T = window.LabFilm.people({
-    bhagirath: ["m59", "Bhagirath, a retired bus conductor", { style: "short", hair: "#8d8681", moustache: "#8d8681", cloth: "#9a8a52", trim: "#d9cc99", skin: "#a96b3d" }] });
+    bhagirath: ["m59", "Raju, a retired bus conductor", { style: "short", hair: "#8d8681", moustache: "#8d8681", cloth: "#9a8a52", trim: "#d9cc99", skin: "#a96b3d" }] });
   const room = (d) => d.room("#e3ebe6", "#b9c9bf");
   const hall = () => `<rect width="640" height="400" fill="#4a3526"/>${[40, 100, 160, 220].map((y) => `<path d="M0 ${y}H640" stroke="#7a5536" stroke-width="7"/>${Array.from({ length: 36 }, (_, k) => `<rect x="${k * 18 + 2}" y="${y - 40 + (k % 3) * 5}" width="13" height="${36 - (k % 3) * 5}" fill="${["#8f6a45", "#a9804f", "#6f5138", "#b0946a"][(k + y / 20) % 4 | 0]}"/>`).join("")}`).join("")}<rect width="640" height="70" fill="#20150f99"/><rect x="262" y="24" width="116" height="186" rx="56" fill="#f6e3b0"/><path d="M320 24V210M262 110H378" stroke="#7a5536" stroke-width="6"/><path d="M262 210L140 400H500L378 210Z" fill="#fff2c022"/><path d="M0 320H640V400H0Z" fill="#8a6441"/>`;
   const cat = (d, id, x, y, s = 1) => d.g(id, x, y, `<ellipse cx="0" cy="-22" rx="56" ry="30" fill="#e8933d"/><path d="M-20 -48q6 14 0 26M2 -52q6 14 0 28M24 -48q6 14 0 26" stroke="#c46f22" stroke-width="6" fill="none"/><path d="M52 -16Q70 6 30 6" stroke="#e8933d" stroke-width="12" fill="none" stroke-linecap="round"/><circle cx="-44" cy="-22" r="26" fill="#f0a24e"/><path d="M-66 -34L-62 -58L-46 -46ZM-40 -46L-24 -58L-22 -32Z" fill="#f0a24e"/><path d="M-56 -22q5 5 10 0M-40 -22q5 5 10 0" stroke="#4a2c17" stroke-width="3" fill="none"/>${d.g("eye" + id, -35, -22, `<circle r="6" fill="#fff"/><circle r="3" fill="#2a1d10"/>`, { c: "h" })}<path d="M-46 -12q3 4 6 0" stroke="#4a2c17" stroke-width="2" fill="none"/>`, { s });
@@ -24,7 +24,7 @@
       { name: "The race", draw: (d) => `${hall()}${d.who("purushottam", 140, 262, 1.25)}${d.who("vaidehi", 830, 262, 1.2)}${d.table()}
           ${screen(d, 420, 246)}${d.g("cup", 290, 314, cup)}
           ${d.g("glass", 420, 236, `<circle r="20" fill="#20303f" stroke="#ffd54a" stroke-width="6"/><path d="M14 14L30 30" stroke="#ffd54a" stroke-width="8" stroke-linecap="round"/>`, { c: "h" })}
-          ${d.g("cmp", 0, 0, `<rect x="90" y="40" width="460" height="200" rx="18" fill="#13263ff5"/>${d.bars("b", 130, 90, 370, [["Purushottam: 30 min", 1800, "30 min", "#8fc1ff"], ["Saarthi: 20 s", 20, "20 s", "#ffd166"]], { c: "" })}`, { c: "h" })}
+          ${d.g("cmp", 0, 0, `<rect x="90" y="40" width="460" height="200" rx="18" fill="#13263ff5"/>${d.bars("b", 130, 90, 370, [["Robert: 30 min", 1800, "30 min", "#8fc1ff"], ["Saarthi: 20 s", 20, "20 s", "#ffd166"]], { c: "" })}`, { c: "h" })}
           ${d.g("card", 140, 200, `<rect x="-42" y="-28" width="84" height="56" rx="6" fill="#fffdf6" stroke="#8a6a3a"/><circle r="18" fill="none" stroke="#3b5ea5" stroke-width="4"/><circle r="8" fill="#3b5ea5"/>`, { c: "h" })}`,
         lines: [
           { say: "Today there's a race. The old record keeper walks. Saarthi, the new assistant, searches.", do: (s) => { s.show("glass"); s.move("purushottam", -55, 0); } },
@@ -40,7 +40,7 @@
           ${d.g("pg", 320, 180, `<rect x="-66" y="-84" width="132" height="168" rx="6" fill="#fffdf6" stroke="#b9a87a" stroke-width="2"/><path d="M-50 -60H50M-50 -40H30M-50 20H50M-50 50H50M0 6V66" stroke="#9a8f74" stroke-width="3"/>${d.g("six", 0, -8, `<rect x="-30" y="-20" width="60" height="34" rx="8" fill="#ffd54a00"/>${d.text(0, 6, "₹6", { size: 24, w: 800 })}`)}${d.g("glow", 0, -8, `<rect x="-30" y="-20" width="60" height="34" rx="8" fill="none" stroke="#e8a33d" stroke-width="5"/>`, { c: "h" })}`, { c: "h" })}
           ${[0, 1, 2, 3, 4, 5].map((k) => d.g("co" + k, 230 + k * 24, 348, `<circle r="11" fill="#eaa624" stroke="#a9741a" stroke-width="2"/>`, { c: "h" })).join("")}`,
         lines: [
-          { say: "Later, Bhagirath asks about an old tax for his house in Ward Twelve.", cap: "Later, Bhagirath asks about an old tax for his house in Ward 12.", do: (s) => s.show("ward") },
+          { say: "Later, Raju asks about an old tax for his house in Ward Twelve.", cap: "Later, Raju asks about an old tax for his house in Ward 12.", do: (s) => s.show("ward") },
           { by: "saarthi", say: "The rate was six rupees for each square foot.", cap: "The rate was ₹6 for each square foot.", do: (s) => { s.hide("ward"); s.show("rate", "pg"); s.cam(420, 200, 1.15); } },
           { by: "bhagirath", say: "Here's the exact money. I borrowed a part of it from my neighbour.", gap: 0.8, do: (s) => { s.show("co0", "co1", "co2", "co3", "co4", "co5"); s.cam(230, 250, 1.35); } },
           { say: "Saarthi even shows him the page. The page is real. The six is really on it. But the old record keeper only shakes his head. Why?", cap: "Saarthi shows him the page. It's real, and the 6 is on it. But the old record keeper only shakes his head. Why?", gap: 1, do: (s) => { s.hide("rate"); s.show("glow"); s.cam(320, 185, 1.6); } },
@@ -101,7 +101,7 @@
         lines: [
           { say: "Now every piece gets a stamp: its ward and its years.", gap: 0.8, do: (s) => { s.show("slip", "stamp"); s.move("stamp", 0, 170); } },
           { by: "saarthi", say: "Which ward is your house in?", gap: 0.8, do: (s) => { s.hide("slip", "stamp"); s.show("which"); s.send([[548, 334], [396, 334]], { t: "12", fill: "#c9f2d6", wait: 1400, ms: 1100 }); } },
-          { say: "Right answers rise from seventy-one percent to ninety-four. And Bhagirath pays four rupees, not six.", cap: "Right answers rise from 71% to 94%. And Bhagirath pays ₹4, not ₹6.", gap: 0.8, do: (s) => { s.hide("which", "notices", "cut", "pieces", "search", "saarthi"); s.show("cmp"); } },
+          { say: "Right answers rise from seventy-one percent to ninety-four. And Raju pays four rupees, not six.", cap: "Right answers rise from 71% to 94%. And Raju pays ₹4, not ₹6.", gap: 0.8, do: (s) => { s.hide("which", "notices", "cut", "pieces", "search", "saarthi"); s.show("cmp"); } },
           { say: "The price: a new index, and each question costs a little more.", gap: 0.8, do: (s) => { s.hide("cmp"); s.show("price"); } },
         ] },
       { name: "The lesson", draw: (d) => d.lesson("A note in the red book", "Similar isn't the same as right.", "Label every piece. Ask back.", " ", `

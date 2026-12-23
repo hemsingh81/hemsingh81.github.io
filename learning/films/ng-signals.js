@@ -3,7 +3,7 @@ LabFilm.kit("ng-signals", `
 @title 🚶 🎨 👤
 - He paints his shadow on the street. Then he goes home. The shadow stays there. {hop 1}
 @stall
-r: In a warehouse, Gopal had a big screen with 300 small parts. Each time he moved the mouse, it froze. {sign 🖱️ 300 parts, one mouse}
+r: In a warehouse, Pankaj had a big screen with 300 small parts. Each time he moved the mouse, it froze. {sign 🖱️ 300 parts, one mouse}
 j: Because it's so big?
 r: No. The program worked everything out again. For nothing! {sign 🔁 Everything again, for nothing}
 j: Then I'd write down each total, and change it by hand.

@@ -86,7 +86,7 @@ Saarthi can now repair itself without hiding its wounds.
 - The source owns the time stamp, so old data can't look new.
 - Checks from outside compare Saarthi with the real world every 10 minutes.
 - One open wish was left: 380 visitors a day tried to teach Saarthi something. It thanked them and forgot.
-- Vaidehi has promised a journalist that Saarthi will learn "from every single pilgrim".
+- Sunita has promised a journalist that Saarthi will learn "from every single pilgrim".
 
 ## 1 · The scene and the scale numbers
 
@@ -98,23 +98,23 @@ The shelves hold 640 single slippers, 88 walking sticks and one blue umbrella. T
 
 "It's mine," says a man in a white cap.
 
-"What's written inside?" asks Jahnavi. She helps at this desk for half an hour each evening. It's the only quiet place at the fair, she says.
+"What's written inside?" asks Mary. She helps at this desk for half an hour each evening. It's the only quiet place at the fair, she says.
 
 The man thinks. "Made in India?"
 
 "No. Good evening, sir."
 
-He's the eleventh person who claims it. Abhimanyu watches from a plastic chair. "Eleven people say it's theirs," he says. "Isn't that proof of something?"
+He's the eleventh person who claims it. Rohan watches from a plastic chair. "Eleven people say it's theirs," he says. "Isn't that proof of something?"
 
-"It's proof that it's a nice umbrella," says Jahnavi. "Eleven voices are only voices. I ask one question that only the owner can answer."
+"It's proof that it's a nice umbrella," says Mary. "Eleven voices are only voices. I ask one question that only the owner can answer."
 
-Abhimanyu laughs and writes that in his notebook. He doesn't yet see that it's about his own code.
+Rohan laughs and writes that in his notebook. He doesn't yet see that it's about his own code.
 
 He shows her his tablet. "Look what Saarthi learned today. The tap in sector 6. A new tea stall that opens at four. The short way to camp 9. Eighty-four new facts, and I checked them. Seventy-nine are right."
 
 "And the other five?"
 
-"Small things," says Abhimanyu. "The tea stall opens at five."
+"Small things," says Rohan. "The tea stall opens at five."
 
 These are the numbers for the next day, a normal busy Saturday.
 
@@ -221,9 +221,9 @@ Everything below happens on Saturday, day 6.
 | 06:41 | The shared memory now says: `bridge:3 = closed`. |
 | 06:45 | Saarthi sends the first visitor to Bridge 5. The sign boards change too. |
 | 09:00 | Bridge 3 opens in both directions. Almost nobody comes. |
-| 12:55 | Dinanath, the keeper of Bridge 3, calls the control room. "Is it a holiday? My bridge is empty." |
+| 12:55 | Sonu, the keeper of Bridge 3, calls the control room. "Is it a holiday? My bridge is empty." |
 | 13:05 | The people counters confirm it: 700 an hour instead of 7,200. |
-| 13:24 | Abhimanyu finds the fact and deletes it. |
+| 13:24 | Rohan finds the fact and deletes it. |
 | 13:28 | **The fact is back.** |
 | 13:40 | The team must choose what to do. |
 | 13:45 | Writing to the shared memory stops. The claim is blocked. |
@@ -238,28 +238,28 @@ The chat begins with a very bored bridge keeper.
 ```plaintext
 #mela-warroom                                      Saturday, day 6
 
-jahnavi.shukla    12:58  Dinanath at Bridge 3 says his bridge is empty. He has read the
+mary              12:58  Sonu at Bridge 3 says his bridge is empty. He has read the
                          newspaper twice. Is something closed?
-balram.chauhan    12:59  nothing in the bridge feed. phone at 3%. eating samosa, will look
-jahnavi.shukla    13:05  Counters. Bridge 3: 700 an hour. Bridge 5: long, slow line.
-abhimanyu.tiwari  13:12  Saarthi says "Bridge 3 is closed, please use Bridge 5"
-jahnavi.shukla    13:12  Closed by whom? I'm the one who closes bridges.
-abhimanyu.tiwari  13:22  found it. shared memory. confidence 0.99, support 1,889 visitors
-sulochana.d       13:23  1,889 people say so, and the bridge disagrees. I believe the bridge.
-abhimanyu.tiwari  13:24  deleted
-balram.chauhan    13:28  it's back
-abhimanyu.tiwari  13:28  but why??
-arundhati.sen     13:29  19 messages in 18 minutes, nearly the same words, then a flood.
+suresh            12:59  nothing in the bridge feed. phone at 3%. eating samosa, will look
+mary              13:05  Counters. Bridge 3: 700 an hour. Bridge 5: long, slow line.
+rohan             13:12  Saarthi says "Bridge 3 is closed, please use Bridge 5"
+mary              13:12  Closed by whom? I'm the one who closes bridges.
+rohan             13:22  found it. shared memory. confidence 0.99, support 1,889 visitors
+swati             13:23  1,889 people say so, and the bridge disagrees. I believe the bridge.
+rohan             13:24  deleted
+suresh            13:28  it's back
+rohan             13:28  but why??
+shweta            13:29  19 messages in 18 minutes, nearly the same words, then a flood.
                          This looks like an attack. What if someone lies?
-madhavan.kurup    13:30  or what if someone is just loud
-sahadev.barua     13:31  my student heard it in class, said it aloud, then heard himself
-kamlesh.agrawal   13:33  "forty-one thousand people, two point four kilometres each..."
-vaidehi.rathore   13:34  Kamlesh. How far is that together?
-kamlesh.agrawal   13:35  nearly two and a half times around the Earth
-vaidehi.rathore   13:35  please don't put that in the newsletter
-sulochana.d       13:37  37 visitors wrote "I'm standing on it, it's open". Where did they go?
-abhimanyu.tiwari  13:38  never 10 in one hour, so the counter ignored them
-sulochana.d       13:38  So we failed 37 good students because the rest copied louder.
+vikram            13:30  or what if someone is just loud
+nikhil            13:31  my student heard it in class, said it aloud, then heard himself
+ashok             13:33  "forty-one thousand people, two point four kilometres each..."
+sunita            13:34  Ashok. How far is that together?
+ashok             13:35  nearly two and a half times around the Earth
+sunita            13:35  please don't put that in the newsletter
+swati             13:37  37 visitors wrote "I'm standing on it, it's open". Where did they go?
+rohan             13:38  never 10 in one hour, so the counter ignored them
+swati             13:38  So we failed 37 good students because the rest copied louder.
 ```
 
 ### You decide
@@ -303,7 +303,7 @@ The bridge was open and working. The flow fell only after 06:41, when the fact a
 
 ### Step 2 · Read the fact's own record
 
-Abhimanyu looks at the row in the shared memory.
+Rohan looks at the row in the shared memory.
 
 ```json
 {
@@ -367,17 +367,17 @@ sequenceDiagram
 
 The visitor only asked a polite question. The claim reader saw the words "Bridge 3 is closed" and counted a witness.
 
-This also explains 13:28. Abhimanyu had deleted the fact and all its reports. But visitors were still asking about the "closed" bridge, and ten of them in four minutes were enough.
+This also explains 13:28. Rohan had deleted the fact and all its reports. But visitors were still asking about the "closed" bridge, and ten of them in four minutes were enough.
 
 ### Step 4 · Meet the first witness
 
 Where did the 19 relatives get it? The team didn't need any private data. Fourteen of the 19 messages began with the same three words: *"Fufa-ji says that…"*
 
-"Oh no," says Madhavan. "He's here."
+"Oh no," says Vikram. "He's here."
 
 They find him in camp 14, on the best chair, with tea. He has an offended face, but it's his normal one.
 
-"Fufa-ji," says Abhimanyu, "did you say that Bridge 3 is closed?"
+"Fufa-ji," says Rohan, "did you say that Bridge 3 is closed?"
 
 "It is closed."
 
@@ -389,7 +389,7 @@ They find him in camp 14, on the best chair, with tea. He has an offended face, 
 
 "I didn't look at the other people," says Fufa-ji with dignity. "I was busy being stopped."
 
-Abhimanyu writes it down slowly. The one witness hadn't lied. He had told the truth about himself, and everyone had heard it as the truth about the bridge.
+Rohan writes it down slowly. The one witness hadn't lied. He had told the truth about himself, and everyone had heard it as the truth about the bridge.
 
 "And my umbrella is gone too," adds Fufa-ji. "This is a very badly organised river."
 
@@ -407,7 +407,7 @@ The feed speaks only when something changes. The rumour spoke every 14 seconds. 
 
 ### Step 6 · Where else did the fact go?
 
-A wrong fact travels. Abhimanyu searches every place that reads the shared memory.
+A wrong fact travels. Rohan searches every place that reads the shared memory.
 
 | Place | What was found |
 |---|---|
@@ -419,15 +419,15 @@ A wrong fact travels. Abhimanyu searches every place that reads the shared memor
 
 The last two rows made the room quiet. Visitors had *liked* the wrong answer, because it was quick, clear and kind. One day later, the rumour would have been trained into the model.
 
-"A thumbs up says how an answer feels," says Sulochana. "It doesn't say if it's true. I had students with wonderful handwriting."
+"A thumbs up says how an answer feels," says Swati. "It doesn't say if it's true. I had students with wonderful handwriting."
 
 ### Red herring: "Someone attacked us"
 
-Arundhati's idea was serious. Nineteen messages in 18 minutes with nearly the same words can be a planned attack. In 2016, Microsoft's chatbot Tay was [misused by a group of people](https://blogs.microsoft.com/blog/2016/03/25/learning-tays-introduction/) within its first 24 hours.
+Shweta's idea was serious. Nineteen messages in 18 minutes with nearly the same words can be a planned attack. In 2016, Microsoft's chatbot Tay was [misused by a group of people](https://blogs.microsoft.com/blog/2016/03/25/learning-tays-introduction/) within its first 24 hours.
 
 The proof against it: the messages came from normal visitors who also asked about breakfast, a lost charger and toilets. They named their source openly. No one gained anything. **Ruled out**, as the cause.
 
-But Arundhati keeps the point. "It wasn't an attack. It *would have worked* as an attack. With 19 people and no skill."
+But Shweta keeps the point. "It wasn't an attack. It *would have worked* as an attack. With 19 people and no skill."
 
 ### Red herring: "The bridge feed sent a wrong status"
 
@@ -465,7 +465,7 @@ All these steps happen on Saturday afternoon.
 | 14:20 | Send a correction to 6,100 people who are still on the way | 900 people answer "So was it closed or not?" |
 | 15:00 | Remove this week's thumbs-up chats from the training export | Sunday's training is cancelled |
 
-Dinanath calls at 14:15. "They're back," he says happily. "All of them. At once."
+Sonu calls at 14:15. "They're back," he says happily. "All of them. At once."
 
 ### Phase B · The permanent fix
 
@@ -549,7 +549,7 @@ While a claim is in quarantine, no visitor hears it. How hard the check is depen
 | Bridge, gate, train | thousands walk wrong | **official source only**. One claim starts a call to the keeper | when the status changes |
 | About a person | someone is hurt or shamed | never shared. A person at the desk handles it | not saved |
 
-> **Wait, why this?** *"Why not ask the model how sure it is, and only keep claims above 0.9?"* asks Abhimanyu.
+> **Wait, why this?** *"Why not ask the model how sure it is, and only keep claims above 0.9?"* asks Rohan.
 >
 > **Reasons:**
 > - Our confidence was 0.99 on Saturday. It measured how *often* we heard the claim, not how *well* anyone knew it.
@@ -602,7 +602,7 @@ Nobody can read 1.24 million questions. So the system chooses 300 a day, and thr
 
 Three hundred questions chosen only by chance would find about 12 mistakes. The mix finds 57, nearly five times as many.
 
-But only the first row may be used to *measure* quality. The other rows are full of hard cases on purpose. Sulochana writes "4% mistakes, not 19%" on the board, twice.
+But only the first row may be used to *measure* quality. The other rows are full of hard cases on purpose. Swati writes "4% mistakes, not 19%" on the board, twice.
 
 Four rules protect the learning itself:
 
@@ -651,7 +651,7 @@ flowchart LR
 
 On the same real day, 4,600 tips became 310 different claims. Volunteers checked 118 of them. Now 96 new facts are live, and 22 claims were wrong.
 
-"Slower, and better," says Sulochana. "Nine out of ten. The three true ones that expired will write me a sad letter."
+"Slower, and better," says Swati. "Nine out of ten. The three true ones that expired will write me a sad letter."
 
 ## 6 · Wait, why this? Rapid-fire questions
 
@@ -659,7 +659,7 @@ The new rules cost time and work, so people ask why.
 
 ### Q1. Isn't learning from users too dangerous? Why not stop it completely?
 
-*Arundhati asks. She'd sleep better.*
+*Shweta asks. She'd sleep better.*
 
 **Short answer:** learning isn't the danger. Learning **without a check** is.
 
@@ -671,7 +671,7 @@ Stop it completely when nobody has time to check, or when a wrong fact can hurt 
 
 ### Q2. Why does an official source always win? Officials are wrong sometimes.
 
-*Jahnavi asks. She knows her officials.*
+*Mary asks. She knows her officials.*
 
 **Short answer:** because someone owns an official fact and can correct it. Nobody owns a rumour.
 
@@ -683,7 +683,7 @@ If your official source is often late, use a sensor first. A people counter that
 
 ### Q3. Why does a fact need an end date if it was checked?
 
-*Sahadev asks. "My students don't forget the alphabet after 24 hours."*
+*Nikhil asks. "My students don't forget the alphabet after 24 hours."*
 
 **Short answer:** checked means "true at 10:00". It doesn't mean "true for ever".
 
@@ -695,12 +695,12 @@ Facts that really don't change can live long: the number of bridges, or the posi
 
 ### Q4. Why not train the model every night with everything we learn?
 
-*Vaidehi asks. "It learns every night" sounds beautiful on a slide.*
+*Sunita asks. "It learns every night" sounds beautiful on a slide.*
 
 **Short answer:** facts belong in a store, where you can change them in seconds. Behaviour belongs in training, where change is slow and tested.
 
 - A wrong row can be withdrawn. A wrong weight can't be pulled out.
-- Nightly training means nightly risk, and Sulochana's exam takes half a day to mark.
+- Nightly training means nightly risk, and Swati's exam takes half a day to mark.
 - With 57 corrected mistakes a day, one night's data is too small to teach much. A week gives about 400.
 
 Frequent training is better when patterns move fast, such as spam messages, and when you have an automatic and trusted test. Remember the rule from Part 3: don't teach the fertiliser.
@@ -725,33 +725,33 @@ Now I ask everybody, "Did you see it yourself?" Fufa-ji finds this question insu
 
 A shy young man stands in front of the shelves. "I've come for my uncle's umbrella," he says. "A blue one. With a duck."
 
-He's number twelve. Jahnavi doesn't even look up. "What's written inside?"
+He's number twelve. Mary doesn't even look up. "What's written inside?"
 
 The young man sighs. "It says: *Property of Fufa-ji. Do not touch. I will know.*"
 
-Jahnavi opens the umbrella and reads it. Then she hands it over with both hands, like a prize. "Eleven voices," she says to Abhimanyu. "And one witness."
+Mary opens the umbrella and reads it. Then she hands it over with both hands, like a prize. "Eleven voices," she says to Rohan. "And one witness."
 
-At the next table, Sahadev is editing the prompt, as he does every night. He reads the bad chats of the day and changes two or three lines. This is version 61. His tea is cold, and his eyes are red.
+At the next table, Nikhil is editing the prompt, as he does every night. He reads the bad chats of the day and changes two or three lines. This is version 61. His tea is cold, and his eyes are red.
 
 ```plaintext
 prompt history
   versions        61
-  written by      sahadev.barua (61)
+  written by      nikhil (61)
   usual time      00:30 to 02:30
   score, last     72.0
 ```
 
 "Sixty-one nights," he says. "It's always the same work. Read, change a line, test, read again."
 
-Abhimanyu looks up. "The machine can read. It can change a line. It can test." He stops, a little afraid of his own idea. "Couldn't Saarthi do that itself? Every night, while you sleep?"
+Rohan looks up. "The machine can read. It can change a line. It can test." He stops, a little afraid of his own idea. "Couldn't Saarthi do that itself? Every night, while you sleep?"
 
-Sahadev puts down his cup very slowly. Nobody has said the word *sleep* to him for weeks.
+Nikhil puts down his cup very slowly. Nobody has said the word *sleep* to him for weeks.
 
-Sulochana takes off her glasses. "A student," she says, "who writes his own exam, marks it, and then changes the school rules at night."
+Swati takes off her glasses. "A student," she says, "who writes his own exam, marks it, and then changes the school rules at night."
 
-"Only the prompt," says Abhimanyu.
+"Only the prompt," says Rohan.
 
-"Yes," says Sulochana. "They always say that."
+"Yes," says Swati. "They always say that."
 
 **→ Next: [Chapter 18 · The prompt that wrote itself](#aic-c18)**
 
@@ -988,7 +988,7 @@ The check proves that it was true at one moment. Things change, and people rarel
 
 </details>
 
-8. **It wasn't an attack. Why did the team still take Arundhati's worry seriously?**
+8. **It wasn't an attack. Why did the team still take Shweta's worry seriously?**
 
 <details><summary>Answer</summary>
 

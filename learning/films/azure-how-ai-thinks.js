@@ -3,7 +3,7 @@ LabFilm.kit("azure-how-ai-thinks", `
 @title 🦜 💬
 - It speaks beautifully, and it's always sure. But does it know? {hop 1}
 @stall
-r: Sameer asked the new AI helper about a warranty. {sign How long is the warranty?}
+r: Pankaj asked the new AI helper about a warranty. {sign How long is the warranty?}
 r: It answered at once, with a number of years. The document has 40 pages, and that number isn't there. {sign 📄 40 pages, no such number}
 j: Then it's broken. A computer can't just invent something!
 p: My neighbour's parrot says good morning at midnight. It sounds very sure. {table 🦜🌙}

@@ -90,7 +90,7 @@ flowchart TB
   l1 --> l2 --> l3 --> l4 --> l5 --> l6 --> l7
 ```
 
-> **Aha!** A scan reads everything. A seek goes straight to the rows. The week 1 flash sale was on steps three and seven at the same time. Random GUID inserts made almost every insert miss the memory and go to remote storage. Every commit waited in line for the log. Gangadhar's fix moved the busy pages back to step one. With a sequential (always increasing) key, inserts go into the same few pages, and those stay in memory. See [Chapter 1](#db-storage-internals).
+> **Aha!** A scan reads everything. A seek goes straight to the rows. The week 1 flash sale was on steps three and seven at the same time. Random GUID inserts made almost every insert miss the memory and go to remote storage. Every commit waited in line for the log. Rahul's fix moved the busy pages back to step one. With a sequential (always increasing) key, inserts go into the same few pages, and those stay in memory. See [Chapter 1](#db-storage-internals).
 
 ## Page, extent and partition size facts
 
@@ -172,7 +172,7 @@ flowchart LR
   lp1 --> item
 ```
 
-> **Watch out!** RU/s (request units per second) is set per container, but enforced per physical partition. ShopScale's `carts` container had 60,000 RU/s on six physical partitions, so each got 10,000. Merchant 40017's single logical partition was throttled (refused) at 10,000, while the other 50,000 RU/s were not used. That is Jyoti's "429s while usage is low" in [Chapter 7](#db-cosmos-partitioning).
+> **Watch out!** RU/s (request units per second) is set per container, but enforced per physical partition. ShopScale's `carts` container had 60,000 RU/s on six physical partitions, so each got 10,000. Merchant 40017's single logical partition was throttled (refused) at 10,000, while the other 50,000 RU/s were not used. That is Vivek's "429s while usage is low" in [Chapter 7](#db-cosmos-partitioning).
 
 ## Choosing an Azure SQL deployment option
 
@@ -278,7 +278,7 @@ flowchart TB
 
 `(OrderDate, MerchantId)` works badly, because the range on the first column stops the seek from using the second.
 
-**SARGability (can the query use the index?), in one rule:** never put the indexed column inside a function or a type conversion. `WHERE YEAR(OrderDate) = 2026` scans. `WHERE OrderDate >= '2026-01-01' AND OrderDate < '2027-01-01'` seeks. Comparing an `nvarchar` parameter with a `varchar` column can do the same harm without showing it. That is Vasant's month-2 incident in [Chapter 3](#db-execution-plans).
+**SARGability (can the query use the index?), in one rule:** never put the indexed column inside a function or a type conversion. `WHERE YEAR(OrderDate) = 2026` scans. `WHERE OrderDate >= '2026-01-01' AND OrderDate < '2027-01-01'` seeks. Comparing an `nvarchar` parameter with a `varchar` column can do the same harm without showing it. That is Amit's month-2 incident in [Chapter 3](#db-execution-plans).
 
 > **Interview tip:** A common follow-up is: "you added a covering index and reads got 250 times faster, but inserts got 40% slower and the log grew. Why?". First name the cause. Every insert now writes one more B+ tree. That means more log records, more pages in memory, maybe more page splits, and longer locks. Then name the balance. Measure the write cost with the index. Keep only indexes that are worth it in Query Store. Think about a filtered index, fewer `INCLUDE` columns or a separate read model. The full model answer is in [Interview bank · Tier 2](#db-interview-tier2).
 
@@ -318,7 +318,7 @@ flowchart TB
   q4 -->|"no"| fix
 ```
 
-> **Aha!** Cosmos DB cannot join two items. This is a design choice, not a missing feature. A join across partitions would mean every read asks many machines. Jyoti's 12-container model did these joins in the app, with one network call per container. That is where much of the $25,000 went. The fix is to design for reading. Put data that is read together inside one item. Make a second container where a different read needs a different key. See [Chapter 8](#db-cosmos-modeling).
+> **Aha!** Cosmos DB cannot join two items. This is a design choice, not a missing feature. A join across partitions would mean every read asks many machines. Vivek's 12-container model did these joins in the app, with one network call per container. That is where much of the $25,000 went. The fix is to design for reading. Put data that is read together inside one item. Make a second container where a different read needs a different key. See [Chapter 8](#db-cosmos-modeling).
 
 ## Isolation level matrix across the three engines
 
@@ -391,7 +391,7 @@ In PostgreSQL, every `UPDATE` writes a new copy (version) of the row. The old on
 
 VACUUM is the cleanup. It marks that space as reusable. It also "freezes" old rows, so transaction IDs can safely start again from the beginning.
 
-Autovacuum runs VACUUM for you when a table passes a limit. The full story, including Kamala's 400 GB ledger, is in [Chapter 5](#db-postgres-mvcc).
+Autovacuum runs VACUUM for you when a table passes a limit. The full story, including Nisha's 400 GB ledger, is in [Chapter 5](#db-postgres-mvcc).
 
 **When it starts, in one formula:** autovacuum cleans a table when the number of dead tuples is more than:
 
@@ -460,7 +460,7 @@ The "lock" column shows what gets blocked while the tool runs. `ACCESS EXCLUSIVE
 > 1. `SELECT relname, n_live_tup, n_dead_tup, last_autovacuum FROM pg_stat_user_tables ORDER BY n_dead_tup DESC LIMIT 10;`
 > 2. `SELECT pid, state, xact_start, now() - xact_start AS age FROM pg_stat_activity WHERE xact_start IS NOT NULL ORDER BY xact_start LIMIT 5;`
 >
-> Is the oldest transaction hours old? Does the top table have millions of dead tuples? Then you have found Kamala's month 4 problem.
+> Is the oldest transaction hours old? Does the top table have millions of dead tuples? Then you have found Nisha's month 4 problem.
 
 ## Cosmos DB partition key checklist and RU rules of thumb
 
@@ -512,7 +512,7 @@ quadrantChart
 |---|---|
 | **A 1 KB point read costs about 1 RU** | A point read is by `id` and partition key. It is the cheapest thing Cosmos DB can do, so design for it. |
 | **Writes cost several times a read** | Illustrative: a 1 KB insert with default indexing costs around five times a 1 KB point read. Measure yours from the request charge in the response. |
-| **Every indexed path is a write cost** | By default every path is indexed. Remove paths you never filter or sort on to cut write RUs. Jyoti's team found that indexing everything doubled write RUs in [Chapter 8](#db-cosmos-modeling). |
+| **Every indexed path is a write cost** | By default every path is indexed. Remove paths you never filter or sort on to cut write RUs. Vivek's team found that indexing everything doubled write RUs in [Chapter 8](#db-cosmos-modeling). |
 | **You pay for what a query reads, not what it returns** | A query that reads 10,000 items to return 10 pays for 10,000. |
 | **Queries across partitions pay for each partition** | Each physical partition visited adds cost, even if it returns nothing. |
 | **Strong and Bounded staleness reads cost more** | About twice the RUs of the weaker levels, because they read from more copies. Check the consistency docs. |

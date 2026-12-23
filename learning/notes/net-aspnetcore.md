@@ -67,9 +67,9 @@ This story shows a real symptom: a tracking page with another retailer's logo. I
 
 ### Tuesday 1 December: the cache that never cached
 
-You arrive at ParcelPath on Tuesday 1 December 2026. Peak week (the busiest week) is two weeks away. **Shirish Kamble** is the CTO who hired you. He gives you one line: "Get us through peak week without making the news." By lunchtime `tracking-api` has stopped responding at a load close to peak. You spend the afternoon on that incident ([Ch 2](#net-async-memory)).
+You arrive at ParcelPath on Tuesday 1 December 2026. Peak week (the busiest week) is two weeks away. **Vikram** is the CTO who hired you. He gives you one line: "Get us through peak week without making the news." By lunchtime `tracking-api` has stopped responding at a load close to peak. You spend the afternoon on that incident ([Ch 2](#net-async-memory)).
 
-There is a quieter service you have not looked at yet. `retailer-config-api` holds each retailer's **rules**: display name, logo, colours, support contact, returns address and notification settings. Retailers' tracking pages call it to get their own branding. `tracking-api` calls it to label every response. It belongs to the retailer-integrations squad, in **Devika Menon**'s product area.
+There is a quieter service you have not looked at yet. `retailer-config-api` holds each retailer's **rules**: display name, logo, colours, support contact, returns address and notification settings. Retailers' tracking pages call it to get their own branding. `tracking-api` calls it to label every response. It belongs to the retailer-integrations squad, in **Divya**'s product area.
 
 Its busiest code path goes through a class called `RetailerRulesCache`. Back in October (illustrative), a developer on the squad was profiling (measuring) the code. They saw something odd: the cache never had a hit.
 
@@ -109,23 +109,23 @@ On Wednesday morning, early Christmas orders bring more traffic than at any time
 
 So in its first few minutes, almost every request is a cache miss. Each miss goes to the database through the shared context, and many happen at the same moment.
 
-At 10:05, the e-commerce lead at a homeware retailer phones Devika. There is no hello. "Why is your tracking page telling my customers to send their returns to somebody else's warehouse?" Devika opens the page while the lead is still talking.
+At 10:05, the e-commerce lead at a homeware retailer phones Divya. There is no hello. "Why is your tracking page telling my customers to send their returns to somebody else's warehouse?" Divya opens the page while the lead is still talking.
 
 A sports retailer's logo sits where the homeware logo should be. Below it is a returns address in another city. One shopper has already phoned the homeware retailer.
 
 They asked why their parcel should go back to a sports shop.
 
-Devika brings in **Sumedha Bhosle** and **Harshad Vyas**. Sumedha owns `tracking-api` and knows how it calls `retailer-config-api`. Harshad is the security engineer. From the first minute, Harshad treats it as a data incident. One retailer's settings were shown to another retailer. The next field in that same table could have been something more serious.
+Divya brings in **Kavita** and **Sanjay**. Kavita owns `tracking-api` and knows how it calls `retailer-config-api`. Sanjay is the security engineer. From the first minute, Sanjay treats it as a data incident. One retailer's settings were shown to another retailer. The next field in that same table could have been something more serious.
 
 ### 10:21: branding off, and the questions
 
-At 10:21, Sumedha switches off the retailer-branding feature flag (an on/off switch for a feature). Tracking pages now show plain ParcelPath branding. Sumedha also restarts every `retailer-config-api` replica to empty the caches. The wrong logos disappear. The bug is still there. The flag only hides it.
+At 10:21, Kavita switches off the retailer-branding feature flag (an on/off switch for a feature). Tracking pages now show plain ParcelPath branding. Kavita also restarts every `retailer-config-api` replica to empty the caches. The wrong logos disappear. The bug is still there. The flag only hides it.
 
-Two questions follow. Harshad asks, "How many?" Shirish asks, "Why now?"
+Two questions follow. Sanjay asks, "How many?" Vikram asks, "Why now?"
 
-Answering "how many" takes until the evening. `retailer-config-api` logged the caller's retailer on every request. It did not log whose rules it returned. Harshad's team works out the answer from database telemetry (recorded measurements) and cache timings. Between 09:58 and 10:21, about 340 tracking-page loads across 9 retailers (illustrative) showed another retailer's branding.
+Answering "how many" takes until the evening. `retailer-config-api` logged the caller's retailer on every request. It did not log whose rules it returned. Sanjay's team works out the answer from database telemetry (recorded measurements) and cache timings. Between 09:58 and 10:21, about 340 tracking-page loads across 9 retailers (illustrative) showed another retailer's branding.
 
-Each wrong entry stayed in a replica's cache until it expired, at most 10 minutes. That is why one retailer saw it "for a few minutes". The rules table held no shopper's personal data, so this was not a personal-data breach. Harshad still tells the affected retailers, because their contracts require it.
+Each wrong entry stayed in a replica's cache until it expired, at most 10 minutes. That is why one retailer saw it "for a few minutes". The rules table held no shopper's personal data, so this was not a personal-data breach. Sanjay still tells the affected retailers, because their contracts require it.
 
 "Why now" has a clearer answer, and you find it by 11:40. The singleton had been live since October. The bug is a race (the result depends on timing).
 
@@ -133,7 +133,7 @@ It only happens when two cache misses for **different** retailers hit the **same
 
 ### 16:40: the hotfix
 
-The code fix is one line: put `AddScoped` back. This throws the cache away again, but it closes the leak. Devika wants branding back on before the evening traffic.
+The code fix is one line: put `AddScoped` back. This throws the cache away again, but it closes the leak. Divya wants branding back on before the evening traffic.
 
 At 16:40 the hotfix (urgent fix) reaches production. It got there through an old classic release pipeline with production rights and no approval step. That is a second incident, and it is the subject of [Ch 9](#net-azure-devops).
 
@@ -141,7 +141,7 @@ This chapter is about why the bug existed and how to stop the next one.
 
 ### What the review found
 
-On Thursday morning you run the review of the leak. **Prachi Naik** is in her first year and still shaken from Tuesday. She asks the question you want everyone to ask: "How did it pass every test for two months?"
+On Thursday morning you run the review of the leak. **Neha** is in her first year and still shaken from Tuesday. She asks the question you want everyone to ask: "How did it pass every test for two months?"
 It is the right question, and it has an exact answer.
 
 ```mermaid
@@ -193,8 +193,8 @@ The first reaction is to tell reviewers to check lifetime changes more carefully
 The framework has a check that rejects this exact registration at start-up: **scope validation**. By default it is on only when the host environment is `Development`. At ParcelPath:
 
 - Developers run services with `ASPNETCORE_ENVIRONMENT=Local`. This habit comes from the days when `appsettings.Development.json` pointed at shared cloud resources.
-- **Yatin Shirodkar**'s integration tests use `WebApplicationFactory` with the environment set to `Testing`. They load one retailer and send one request at a time.
-- **Tushar Jadhav**'s platform team runs the staging load test. It uses one fake retailer token.
+- **Deepak**'s integration tests use `WebApplicationFactory` with the environment set to `Testing`. They load one retailer and send one request at a time.
+- **Manoj**'s platform team runs the staging load test. It uses one fake retailer token.
 - Production is named `Production`.
 
 So the check never ran anywhere. No test ever sent two retailers at once. The developer and both reviewers did what the system allowed. The system has to change, not the people.
@@ -203,14 +203,14 @@ The 16:40 hotfix closed the leak by going back to scoped. That also brought back
 
 | # | Action | Owner | Done by |
 |---|---|---|---|
-| 1 | Turn on `ValidateScopes` and `ValidateOnBuild` in every environment. Do it through the shared hosting extensions in `ParcelPath.Common`. | Tushar | Mon 7 Dec |
-| 2 | Add a CI test that creates every registered service inside a scope | Yatin | Mon 7 Dec |
-| 3 | Add a two-retailer isolation test: requests for different retailers at the same time, with an empty cache | Yatin | Tue 8 Dec |
-| 4 | Make `RetailerContext` fail closed (refuse when unsure). Middleware sets it once, from the checked token. It throws if read before that. | Sumedha | Tue 8 Dec |
-| 5 | Rebuild the cache properly. A singleton holds a read-only copy per retailer. Each load uses its own new context. | Sumedha | Tue 8 Dec |
-| 6 | Add an endpoint filter that blocks any response with another retailer's data. Add a metric and an alert. | Sumedha | Wed 9 Dec |
-| 7 | Alert on any `DbContext` concurrency exception, in every service | Tushar | Wed 9 Dec |
-| 8 | Retailer notifications and the incident record | Harshad | Fri 4 Dec |
+| 1 | Turn on `ValidateScopes` and `ValidateOnBuild` in every environment. Do it through the shared hosting extensions in `ParcelPath.Common`. | Manoj | Mon 7 Dec |
+| 2 | Add a CI test that creates every registered service inside a scope | Deepak | Mon 7 Dec |
+| 3 | Add a two-retailer isolation test: requests for different retailers at the same time, with an empty cache | Deepak | Tue 8 Dec |
+| 4 | Make `RetailerContext` fail closed (refuse when unsure). Middleware sets it once, from the checked token. It throws if read before that. | Kavita | Tue 8 Dec |
+| 5 | Rebuild the cache properly. A singleton holds a read-only copy per retailer. Each load uses its own new context. | Kavita | Tue 8 Dec |
+| 6 | Add an endpoint filter that blocks any response with another retailer's data. Add a metric and an alert. | Kavita | Wed 9 Dec |
+| 7 | Alert on any `DbContext` concurrency exception, in every service | Manoj | Wed 9 Dec |
+| 8 | Retailer notifications and the incident record | Sanjay | Fri 4 Dec |
 
 ```mermaid
 timeline
@@ -218,7 +218,7 @@ timeline
   October : RetailerRulesCache becomes a singleton : Hit rate 0 to 99 percent
   October to December : Concurrency warnings filed as noise
   2 December 09.58 : Scale-out creates six cold replicas
-  2 December 10.05 : A retailer calls Devika
+  2 December 10.05 : A retailer calls Divya
   2 December 10.21 : Branding flag off, replicas restarted
   2 December 16.40 : Unapproved hotfix back to scoped, see Ch 9
   3 December : Review and eight actions
@@ -267,7 +267,7 @@ Example: the same `retailer-config-api` image, started with each of ParcelPath's
 | `ASPNETCORE_ENVIRONMENT` | Scope validation by default | User secrets loaded | `appsettings.{env}.json` it looks for |
 |---|---|---|---|
 | `Local` (laptops) | Off | No | `appsettings.Local.json` |
-| `Testing` (Yatin's suite) | Off | No | `appsettings.Testing.json` |
+| `Testing` (Deepak's suite) | Off | No | `appsettings.Testing.json` |
 | `Staging` | Off | No | `appsettings.Staging.json` |
 | `Production` | Off | No | `appsettings.Production.json` |
 | `Development` (used by nobody) | **On** | Yes | `appsettings.Development.json` |
@@ -940,7 +940,7 @@ Paste this into the pull request template for any change to a `Program.cs` or a 
 
 ### Template 4: the two-retailer isolation test
 
-This test would have caught the incident, whatever its cause. It runs in Yatin's integration tests against a real SQL Server in a container. ([Ch 10](#net-testing) covers Testcontainers and `WebApplicationFactory`.) What matters is the shape of the traffic. There are two retailers and many requests at once. They start with an empty cache, and repeat on new hosts.
+This test would have caught the incident, whatever its cause. It runs in Deepak's integration tests against a real SQL Server in a container. ([Ch 10](#net-testing) covers Testcontainers and `WebApplicationFactory`.) What matters is the shape of the traffic. There are two retailers and many requests at once. They start with an empty cache, and repeat on new hosts.
 
 ```csharp
 public sealed class RetailerIsolationTests
@@ -1230,7 +1230,7 @@ Why this is safe:
 - The refresher is a singleton too. It holds only `IServiceScopeFactory`, which is also a singleton. It creates and disposes of a scope each time.
 - The request code looks up rules **by the verified retailer key**. So there is no shared "current retailer" that can change.
 
-The cost is old data for a short time. A retailer's new logo appears within one refresh interval (60 seconds, illustrative). Devika agreed this is fine for branding.
+The cost is old data for a short time. A retailer's new logo appears within one refresh interval (60 seconds, illustrative). Divya agreed this is fine for branding.
 
 ### 4. Endpoints: groups, filters, TypedResults and validation
 
@@ -1360,7 +1360,7 @@ Infrastructure as code (IaC) is covered in the Azure Infrastructure track's [IaC
 
 ### 7. The pipeline gate
 
-Tushar adds one stage to every service's Azure DevOps pipeline. It builds, then runs the container test and the isolation test with `ASPNETCORE_ENVIRONMENT=Production`. A captive dependency now fails the pull request. The pipeline details are in [Ch 9](#net-azure-devops).
+Manoj adds one stage to every service's Azure DevOps pipeline. It builds, then runs the container test and the isolation test with `ASPNETCORE_ENVIRONMENT=Production`. A captive dependency now fails the pull request. The pipeline details are in [Ch 9](#net-azure-devops).
 
 ```yaml
 - script: |

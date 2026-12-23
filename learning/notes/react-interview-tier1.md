@@ -76,11 +76,11 @@ The answers use the PulseStream story from [The PulseStream frontend story](#rea
 
 You will meet:
 
-- Ira (the CTO who wrote the first `App.tsx`, 1,800 lines long);
-- Tejas (the first frontend hire);
-- Mihir (the junior developer whose bugs teach the best lessons);
-- Avni (design systems and accessibility);
-- Kunal, the viewer in Pune who always finds the bug first.
+- Meera (the CTO who wrote the first `App.tsx`, 1,800 lines long);
+- Karan (the first frontend hire);
+- Rohan (the junior developer whose bugs teach the best lessons);
+- Simran (design systems and accessibility);
+- Raju, the viewer in Pune who always finds the bug first.
 
 For quick syntax checks, keep the [Modern React cheat sheet](#react-cheatsheet) open.
 
@@ -100,7 +100,7 @@ For quick syntax checks, keep the [Modern React cheat sheet](#react-cheatsheet) 
 
 **Full answer:**
 
-Go back to PulseStream's launch week. Ira's first prototype updated the live comments panel **imperatively** (step by step, by hand). Every socket event changed the DOM directly.
+Go back to PulseStream's launch week. Meera's first prototype updated the live comments panel **imperatively** (step by step, by hand). Every socket event changed the DOM directly.
 
 ```ts
 // live-comments.ts — the launch-week prototype, imperative
@@ -287,7 +287,7 @@ On the server, putting data into a script tag also needs correct escaping. Pulse
 
 **Full answer:**
 
-In month 2, Avni found **14 copies of "Card"** in the PulseStream code, and a `ProductCard` with 23 true/false props. The fix started with one small, honest component:
+In month 2, Simran found **14 copies of "Card"** in the PulseStream code, and a `ProductCard` with 23 true/false props. The fix started with one small, honest component:
 
 ```tsx
 // Card.tsx
@@ -336,7 +336,7 @@ We do not use `React.FC`. In older type definitions it silently added a `childre
 
 If rendering changes its inputs, those repeated calls damage the data. Worse, props often point to the parent's state. So changing them changes the parent's data without telling React.
 
-Mihir had exactly this bug in month 3:
+Rohan had exactly this bug in month 3:
 
 ```tsx
 // the bug: sorts the parent's array in place
@@ -441,7 +441,7 @@ Avoid a `useEffect` that copies the prop into state. It renders once with the ol
 
 **Answer:** Store the server's end time `endsAt` (a prop) and a `now` value that ticks. Calculate "seconds left" from the two. A countdown that you store and reduce every second drifts (slowly becomes wrong).
 
-Browsers slow timers in background tabs. So when Kunal comes back after two minutes, a counting-down number is wrong, but `endsAt - now` is always right.
+Browsers slow timers in background tabs. So when Raju comes back after two minutes, a counting-down number is wrong, but `endsAt - now` is always right.
 
 ---
 
@@ -457,7 +457,7 @@ On the next render, `useState` returns the new value. React **batches** (groups)
 
 **Full answer:**
 
-Month 3. Mihir built the quantity control with a long-press "repeat" feature. The handler ran `setQty(qty + 1)` three times during the same render. The viewer saw +1, not +3. Each call said "set it to 1 + 1", because `qty` stays the same for that render:
+Month 3. Rohan built the quantity control with a long-press "repeat" feature. The handler ran `setQty(qty + 1)` three times during the same render. The viewer saw +1, not +3. Each call said "set it to 1 + 1", because `qty` stays the same for that render:
 
 ```tsx
 function addThree() {
@@ -514,7 +514,7 @@ sequenceDiagram
 Two more details that interviewers like:
 
 - **Lazy initialisers.** `useState(readDraft())` calls `readDraft` on *every* render and ignores the result after the first. `useState(() => readDraft())` calls it once.
-- **Bail-outs** (skipping work). React compares the new value with the old one using `Object.is`. If you set the same value, React can skip the re-render. That is also why changing an object directly fails. Mihir's `cart.items.push(item); setCart(cart)` passed the same object. React saw no change and the screen did not update. Create a new object instead: `setCart({ ...cart, items: [...cart.items, item] })`.
+- **Bail-outs** (skipping work). React compares the new value with the old one using `Object.is`. If you set the same value, React can skip the re-render. That is also why changing an object directly fails. Rohan's `cart.items.push(item); setCart(cart)` passed the same object. React saw no change and the screen did not update. Create a new object instead: `setCart({ ...cart, items: [...cart.items, item] })`.
 
 **What great candidates add:**
 - The setter function never changes between renders, so it is safe to leave it out of effect dependencies.
@@ -548,9 +548,9 @@ So React pairs the wrong component with the wrong data. State, focus and typed i
 
 **Full answer:**
 
-Launch week again. Ira rewrote the comments panel in React. To remove a console warning, she used `key={index}`.
+Launch week again. Meera rewrote the comments panel in React. To remove a console warning, she used `key={index}`.
 
-During a live Drop, a moderator deleted a spam comment. Kunal was halfway through typing a reply to the comment *below* it. His draft disappeared, and a "liked" heart that he never clicked appeared on a different comment.
+During a live Drop, a moderator deleted a spam comment. Raju was halfway through typing a reply to the comment *below* it. His draft disappeared, and a "liked" heart that he never clicked appeared on a different comment.
 
 Here is what React saw. Each row keeps a "liked" flag and a reply draft in local state:
 
@@ -558,14 +558,14 @@ Here is what React saw. Each row keeps a "liked" flag and a reply draft in local
 Before the delete                       After the delete, with key = index
 key 0  "Nice drop!"                     key 0  "Nice drop!"            (same instance)
 key 1  "FREE SHOES ->"   liked: yes     key 1  "When does it ship?"    reuses key 1's state: liked: yes
-key 2  "When does it ship?"             key 2  (gone)                  Kunal's draft is destroyed
+key 2  "When does it ship?"             key 2  (gone)                  Raju's draft is destroyed
        draft: "Tomorrow, I think"
 ```
 
 React matched by key:
 
 - Keys 0 and 1 still exist, so it **reused** those rows and only gave key 1 new props.
-- Key 2 disappeared, so it **unmounted** (removed) that row, together with Kunal's draft.
+- Key 2 disappeared, so it **unmounted** (removed) that row, together with Raju's draft.
 
 React did exactly what the keys said. But the keys described positions, not comments. [Chapter 1](#react-how-it-works) explains reconciliation step by step.
 
@@ -584,7 +584,7 @@ Now deleting `c-102` unmounts exactly that row, and every other row keeps its ow
 - **Stable** across renders: the same item always gets the same key.
 - Put the key on the **outermost** element returned from `map`.
 - If you return several elements per item, use `<Fragment key={item.id}>`; the short `<>` syntax can't take a key.
-- Generate IDs when data is **created** (`crypto.randomUUID()` when Kunal posts), never during render.
+- Generate IDs when data is **created** (`crypto.randomUUID()` when Raju posts), never during render.
 
 Index keys are acceptable only for lists that never reorder, filter, insert or delete, and whose items hold no state. A fixed footer menu is one example.
 
@@ -600,7 +600,7 @@ Index keys are acceptable only for lists that never reorder, filter, insert or d
 
 **Follow-up:** *The API returns comments without IDs. What now?*
 
-**Answer:** First, ask Sid's team to add them. An ID that the server owns is the right fix. It survives reloading the data, and moderation, likes and replies can point to the same comment.
+**Answer:** First, ask Amit's team to add them. An ID that the server owns is the right fix. It survives reloading the data, and moderation, likes and replies can point to the same comment.
 
 Until then, give each comment an ID when it **enters** the client (once, when the message arrives on the socket) and store it with the comment. Never create it with random values during render. Be careful with content hashes: two identical "🔥🔥🔥" comments would get the same one.
 
@@ -610,7 +610,7 @@ Until then, give each comment an ID when it **enters** the client (once, when th
 
 **Follow-up:** *How can you use a key on purpose?*
 
-**Answer:** Use it to reset a component's state when its identity changes. When Kunal moves from one Drop's chat to another, `<ChatComposer key={dropId} />` gives him a new, empty message box. No effect is needed to clear the draft. The same works for an edit form: `<EditDropForm key={drop.id} drop={drop} />` makes sure the form never shows half-edited values from the previous Drop.
+**Answer:** Use it to reset a component's state when its identity changes. When Raju moves from one Drop's chat to another, `<ChatComposer key={dropId} />` gives him a new, empty message box. No effect is needed to clear the draft. The same works for an edit form: `<EditDropForm key={drop.id} drop={drop} />` makes sure the form never shows half-edited values from the previous Drop.
 
 ---
 
@@ -693,7 +693,7 @@ Where the value lives on each key press, in the chat message box and in the repo
 
 ```mermaid
 sequenceDiagram
-  participant K as Kunal
+  participant K as Raju
   participant D as DOM input
   participant R as React state
   alt Controlled chat composer
@@ -750,7 +750,7 @@ Handlers receive a `SyntheticEvent`: a wrapper that works the same in all browse
 
 ```mermaid
 flowchart TB
-  U["Kunal taps Like"] --> B["Native click bubbles up the DOM"]
+  U["Raju taps Like"] --> B["Native click bubbles up the DOM"]
   B --> R["React's listener on the root container"]
   R --> F["React finds the fiber for the target"]
   F --> CP["Capture phase<br/>onClickCapture handlers, top down"]
@@ -791,7 +791,7 @@ export function CommentRow({ id, text, liked, onOpenThread, onToggleLike }: Comm
 }
 ```
 
-(Avni insisted that "open thread" is a real `button`, not a clickable `li`. You cannot reach a click handler on a list item with the keyboard. See [Chapter 13](#react-a11y-design-system).)
+(Simran insisted that "open thread" is a real `button`, not a clickable `li`. You cannot reach a click handler on a list item with the keyboard. See [Chapter 13](#react-a11y-design-system).)
 
 **What changed in React 17**, and why interviewers still ask:
 - Listeners moved from `document` to the **root container**. So several React apps (or React versions) can now live on one page. This matters for micro-frontends ([Chapter 17](#react-architecture)).
@@ -898,7 +898,7 @@ export function DropStatusPanel({ drop }: { drop: DropState }) {
 
 The key goes on the `li` (the outermost element in the callback), not on `ProductTile` inside it. Never `.sort()` a prop array during render. Use `toSorted()`.
 
-**Conditional rendering unmounts.** `{chatOpen && <LiveChat />}` destroys the state of `LiveChat` every time the panel closes. Kunal loses his draft and scroll position. Options:
+**Conditional rendering unmounts.** `{chatOpen && <LiveChat />}` destroys the state of `LiveChat` every time the panel closes. Raju loses his draft and scroll position. Options:
 - Move the draft up to a parent so it survives.
 - Hide it with CSS. Everything stays mounted and its effects keep running (the WebSocket stays open).
 - Use `<Activity mode="hidden">` (React 19.2). It hides the UI, keeps the state and runs effect cleanups while hidden. When it is visible again, the effects start again.
@@ -910,7 +910,7 @@ stateDiagram-v2
   state "Visible, effects running" as Visible
   state "Hidden, state kept, effects cleaned up" as Hidden
   state "Unmounted, draft and scroll gone" as Gone
-  [*] --> Visible: Kunal opens the chat panel
+  [*] --> Visible: Raju opens the chat panel
   Visible --> Hidden: Activity mode hidden
   Hidden --> Visible: Activity mode visible, effects set up again
   Visible --> Gone: closed with a conditional render
@@ -935,7 +935,7 @@ stateDiagram-v2
 
 **Answer:**
 
-- CSS `display: none` keeps everything mounted and running, including the chat socket and timers. This uses battery on Savita's cheap phone.
+- CSS `display: none` keeps everything mounted and running, including the chat socket and timers. This uses battery on Geeta's cheap phone.
 - Moving state up keeps the draft but loses the scroll position, and the list is created again.
 - `<Activity mode="hidden">` keeps state, hides the DOM and runs effect cleanups. So the socket can disconnect while hidden. When shown again, the effects set up again.
 
@@ -1068,7 +1068,7 @@ sequenceDiagram
   E->>S: Cleanup, disconnect room B
 ```
 
-Without the cleanup, moving from Drop A to Drop B leaves the old connection open. Kunal sees messages from both rooms mixed together.
+Without the cleanup, moving from Drop A to Drop B leaves the old connection open. Raju sees messages from both rooms mixed together.
 
 **Dependencies** decide when the effect runs again. React compares each one with `Object.is`:
 - `[dropId]`: after the first commit, and whenever `dropId` changes.
@@ -1169,7 +1169,7 @@ function stopRepeat() {
 
 If you stored the timer ID in state, every change would cause a useless re-render, because nothing on screen shows it.
 
-**The rule that people miss:** do not read or write `ref.current` during rendering. React cannot see refs, so a render that depends on one can show old output. React Compiler also expects you to follow this rule. Mihir once showed `renderCount.current` on screen and spent an afternoon asking why the number was one behind.
+**The rule that people miss:** do not read or write `ref.current` during rendering. React cannot see refs, so a render that depends on one can show old output. React Compiler also expects you to follow this rule. Rohan once showed `renderCount.current` on screen and spent an afternoon asking why the number was one behind.
 
 **What great candidates add:**
 - A ref is just a `{ current }` object that stays the same, created once for each component on screen. A variable at module level is shared by all of them.
@@ -1222,7 +1222,7 @@ Stop moving it up when the common parent is so high that you pass props through 
 
 **Full answer:**
 
-On the Drop page, three components need the quantity: the quantity control, the price summary and the Buy button. In month 3 each kept its own copy. Kunal could see "Qty 3" next to the total for one item. Moving the state up fixed it:
+On the Drop page, three components need the quantity: the quantity control, the price summary and the Buy button. In month 3 each kept its own copy. Raju could see "Qty 3" next to the total for one item. Moving the state up fixed it:
 
 ```mermaid
 flowchart TB
@@ -1380,7 +1380,7 @@ Inheritance hides behaviour in parent classes and ties everything to one class t
 
 Month 2: the `ProductCard` had 23 true/false props: `isCompact`, `showBadge`, `hasTimer`, `isDropCard` and so on. Someone tried `class CompactProductCard extends ProductCard` to change one method. The next change to the base class broke three subclasses.
 
-Avni and Tejas rebuilt it as **compound components**: small parts that share state through Context, and that callers arrange as they like.
+Simran and Karan rebuilt it as **compound components**: small parts that share state through Context, and that callers arrange as they like.
 
 ```tsx
 // Drop.tsx
@@ -1576,7 +1576,7 @@ It must be a **class component** with `static getDerivedStateFromError` (to show
 
 During a Drop in year 3, a broken chat message with a `null` author crashed `ChatMessageRow`. There was no boundary. So React did what it has done since React 16 for uncaught render errors: it removed the whole tree.
 
-Kunal saw an empty white page, and the Buy button disappeared too, in the middle of the Drop.
+Raju saw an empty white page, and the Buy button disappeared too, in the middle of the Drop.
 
 ```tsx
 // ErrorBoundary.tsx — the one class component we keep
@@ -1614,7 +1614,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 </ErrorBoundary>
 ```
 
-**Where you put boundaries is a product decision.** One boundary at the root gives you a nicer crash page and nothing else. PulseStream puts one around each independent part (chat, video player, recommendations). Then a failure in one never breaks checkout. The `key={dropId}` resets the boundary when Kunal moves to another Drop.
+**Where you put boundaries is a product decision.** One boundary at the root gives you a nicer crash page and nothing else. PulseStream puts one around each independent part (chat, video player, recommendations). Then a failure in one never breaks checkout. The `key={dropId}` resets the boundary when Raju moves to another Drop.
 
 The year 3 crash, with the boundaries in place:
 
@@ -1743,11 +1743,11 @@ export function ReportCommentForm({ commentId }: { commentId: string }) {
 }
 ```
 
-What happens when Kunal submits that form:
+What happens when Raju submits that form:
 
 ```mermaid
 sequenceDiagram
-  participant K as Kunal
+  participant K as Raju
   participant F as Report form
   participant B as SubmitButton
   participant A as Action

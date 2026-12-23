@@ -69,9 +69,9 @@ Three weeks after the flash sale, ShopScale's checkout database runs on vCore Hy
 
 On Tuesday morning, customer support sends on a sudden rise in complaints. The **"My orders"** page in the mobile app spins for five or six seconds before it shows anything. At lunchtime it starts to time out.
 
-**Rukmini Oak** sees CPU on the primary rise from 30% to 75%, with no more orders than usual. The Hyperscale compute's reads from page servers (the storage servers) grow ten times.
+**Kiran** sees CPU on the primary rise from 30% to 75%, with no more orders than usual. The Hyperscale compute's reads from page servers (the storage servers) grow ten times.
 
-The page's default tab is **"In progress"**: the shopper's orders that are paid but not yet delivered. **Vasant Purohit**'s team released a new design of it the evening before. Query Store captured this query:
+The page's default tab is **"In progress"**: the shopper's orders that are paid but not yet delivered. **Amit**'s team released a new design of it the evening before. Query Store captured this query:
 
 ```sql
 SELECT o.OrderId, o.OrderDate, o.Status, o.TotalAmount, o.CurrencyCode, o.MerchantId, o.ItemCount
@@ -83,7 +83,7 @@ ORDER BY o.OrderDate DESC
 OFFSET 0 ROWS FETCH NEXT 20 ROWS ONLY;
 ```
 
-**Gangadhar Shenoy** gets the actual execution plan (the steps the database really used) and the IO (disk and memory read) numbers for one shopper:
+**Rahul** gets the actual execution plan (the steps the database really used) and the IO (disk and memory read) numbers for one shopper:
 
 ```text
 Table 'Orders'. Scan count 3, logical reads 1,612,407, physical reads 38,950,
@@ -130,7 +130,7 @@ pie title Where the 1.6 million logical reads went, illustrative
 
 ### Why the optimizer chose it
 
-Gangadhar shows the estimated and actual row counts in the plan. The optimizer **guessed about 1,500 rows** would come out of the Status index seek, not 500,000. For 1,500 rows, 1,500 key lookups is a sensible plan. For 500,000 it is a disaster.
+Rahul shows the estimated and actual row counts in the plan. The optimizer **guessed about 1,500 rows** would come out of the Status index seek, not 500,000. For 1,500 rows, 1,500 key lookups is a sensible plan. For 500,000 it is a disaster.
 
 The guess was wrong because of `YEAR(o.OrderDate) = YEAR(SYSUTCDATETIME())`. The database keeps statistics (a histogram, or summary of values) on the `OrderDate` column, not on `YEAR()` of it. So the optimizer cannot use them. It uses a **fixed guess** for how many rows match. The guess was much too low.
 
@@ -156,7 +156,7 @@ timeline
   section Tuesday
     09.10 : Support tickets about a spinning orders page
     11.20 : CPU at 75 percent, page server reads up tenfold
-    11.45 : Gangadhar captures the plan, 500,000 key lookups
+    11.45 : Rahul captures the plan, 500,000 key lookups
     12.30 : Hotfix, the date predicate rewritten as a range
     14.00 : Covering index built online and resumable
     14.40 : My orders p99 back to 20 ms
@@ -193,7 +193,7 @@ Table 'Orders'. Scan count 1, logical reads 5, physical reads 0.
 
 From 1.6 million page reads to **5**. The seek goes straight to this shopper's rows. They are already in date order and have every column the page needs, so there are no lookups and no sort.
 
-**Prakash Bhandari** asks the question that every CTO asks next: "Great. So why don't we just index everything?" The rest of this chapter is the answer. In week 3, ShopScale learns it the hard way.
+**Vikram** asks the question that every CTO asks next: "Great. So why don't we just index everything?" The rest of this chapter is the answer. In week 3, ShopScale learns it the hard way.
 
 ## Storage engine and core mechanics
 
@@ -403,7 +403,7 @@ Changes that ShopScale made:
 
 **Implicit conversion** (the database changing a type on its own) is the one that is easy to miss. Suppose `Status` is `varchar(20)` and the application sends an `nvarchar` parameter. SQL Server must then convert the *column* to `nvarchar` (its type priority rules go that way), and the seek may become a scan.
 
-[Chapter 3](#db-execution-plans) starts with exactly that bug in Vasant's checkout search.
+[Chapter 3](#db-execution-plans) starts with exactly that bug in Amit's checkout search.
 
 > **Mini-challenge:** an index exists on `dbo.Orders (MerchantId, Status, OrderDate)`. Which of these can seek on all three columns? (a) `MerchantId = 40017 AND Status = 'Paid' AND OrderDate >= @from`. (b) `MerchantId = 40017 AND OrderDate >= @from`. (c) `Status = 'Paid' AND OrderDate >= @from`. (d) `MerchantId = 40017 AND Status IN ('Paid','Packed') AND OrderDate >= @from`.
 
@@ -524,7 +524,7 @@ ShopScale added a non-clustered columnstore on `dbo.OrderLines` for the merchant
 
 ### Write amplification: the index tax
 
-Back to Prakash's question: "Why don't we just index everything?" Write amplification means one change causes many writes.
+Back to Vikram's question: "Why don't we just index everything?" Write amplification means one change causes many writes.
 
 Every index is updated **immediately, inside the same transaction** as the write. For one insert into `dbo.Orders`:
 

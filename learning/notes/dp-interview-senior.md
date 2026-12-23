@@ -78,7 +78,7 @@ Keep the [Pattern boundaries cheat sheet](#dp-cheatsheet) open while you practis
 
 **Full answer:**
 
-Year 1: NexusCommerce's checkout was choreographed across **7 handlers**. Adding "hold credit" meant changing three services. When Trisha's order got stuck, Darshan needed four log queries and 40 minutes to find which handler had silently dropped it.
+Year 1: NexusCommerce's checkout was choreographed across **7 handlers**. Adding "hold credit" meant changing three services. When Mary's order got stuck, Amit needed four log queries and 40 minutes to find which handler had silently dropped it.
 
 ```mermaid
 flowchart TB
@@ -153,7 +153,7 @@ The order: every step that can fail for a business reason goes *before* the pivo
 
 **Full answer:**
 
-The year 1 incident happened because payment capture ran **before** stock reservation: Trisha's card was charged, then Inventory said no. The new checkout:
+The year 1 incident happened because payment capture ran **before** stock reservation: Mary's card was charged, then Inventory said no. The new checkout:
 
 | Step | Type | Compensation |
 |---|---|---|
@@ -181,7 +181,7 @@ stateDiagram-v2
   Rejected --> [*]
 ```
 
-The key move is splitting PayRail into **authorise** (can be undone by voiding it) and **capture** (the pivot). A refund after capture is technically possible. But it costs fees, appears on Trisha's statement and needs reconciliation (matching the records). So the design treats capture as the point of no return.
+The key move is splitting PayRail into **authorise** (can be undone by voiding it) and **capture** (the pivot). A refund after capture is technically possible. But it costs fees, appears on Mary's statement and needs reconciliation (matching the records). So the design treats capture as the point of no return.
 
 > **Watch out!** If a step after the pivot can fail for a *business* reason (a wrong delivery address), it is not retriable. Move that check before the pivot.
 
@@ -228,7 +228,7 @@ Richardson's fixes are:
 
 Three examples from NexusCommerce:
 
-- **Lost update:** the checkout saga is about to set order 1042 to Confirmed while Trisha's colleague cancels it. The last write wins, and a cancelled order is shipped.
+- **Lost update:** the checkout saga is about to set order 1042 to Confirmed while Mary's colleague cancels it. The last write wins, and a cancelled order is shipped.
 - **Dirty read:** saga A holds 12,000 of credit. Saga B, for another order, sees too little credit and is rejected. Then saga A compensates and releases the hold. B was refused for credit that was never really used.
 - **Fuzzy read:** a promotion ends between T1 (pricing) and invoicing, and the invoice shows a different price from the order.
 
@@ -366,7 +366,7 @@ The screen problem, solved with a version token:
 
 ```mermaid
 sequenceDiagram
-  participant T as Trisha's browser
+  participant T as Mary's browser
   participant W as Orders write API
   participant R as Orders read API
   participant P as Projector
@@ -425,7 +425,7 @@ Never change a live read model in place under load.
 
 **Full answer:**
 
-NexusCommerce's credit accounts are event-sourced for Himani's audit record. Trisha's chain creates a hold and a release for each order, thousands of events a month. So loading one account got slower every week.
+NexusCommerce's credit accounts are event-sourced for Seema's audit record. Mary's chain creates a hold and a release for each order, thousands of events a month. So loading one account got slower every week.
 
 **Fix 1, short streams ("closing the books").** One stream per account per period. A new period starts with `PeriodOpened`, which carries the limit and open holds forward. Streams stay small for ever.
 
@@ -455,7 +455,7 @@ private static CreditLimitChanged ToV2(CreditLimitChangedV1 v1) =>
     new(v1.AccountId, new Money(v1.NewLimit, "GBP"), v1.ChangedBy, v1.Reason); // every V1 limit was GBP
 ```
 
-> **Watch out!** Copy-and-change rewrites history. For a store used for audit, like Himani's, auditors may rightly ask why the "unchangeable" log changed. Upcasting keeps the original bytes.
+> **Watch out!** Copy-and-change rewrites history. For a store used for audit, like Seema's, auditors may rightly ask why the "unchangeable" log changed. Upcasting keeps the original bytes.
 
 > 🔗 **Deep dive:** Upcaster chains for messages are already explained in [Messaging · Ch 10 · Schemas, testing and migration — 4. An upcaster chain](#messaging-schemas/h-4-an-upcaster-chain). Event sourcing trade-offs are in [Chapter 4](#dp-cqrs-event-sourcing).
 
@@ -473,7 +473,7 @@ private static CreditLimitChanged ToV2(CreditLimitChangedV1 v1) =>
 
 **Interviewer follow-up:** *A bug wrote wrong events for a week. Can you fix them?*
 
-**Answer:** Add correcting events (`CreditLimitCorrected`, with a reason) and do not edit the old ones. Projections calculate again, and the audit record shows both the mistake and the fix. That is exactly what Himani's auditors want to see. The rare exception is a legal duty to delete, handled by crypto-shredding, not by editing.
+**Answer:** Add correcting events (`CreditLimitCorrected`, with a reason) and do not edit the old ones. Projections calculate again, and the audit record shows both the mistake and the fix. That is exactly what Seema's auditors want to see. The rare exception is a legal duty to delete, handled by crypto-shredding, not by editing.
 
 ---
 
@@ -487,7 +487,7 @@ A CQRS read model is often built as a materialized view, but you can use materia
 
 **Full answer:**
 
-Prerna's supplier dashboard needs "units sold per product per day, with product names". That joins Ordering data and Catalogue data, and runs thousands of times each morning. Calculating it on every request was the 9 a.m. problem.
+Geeta's supplier dashboard needs "units sold per product per day, with product names". That joins Ordering data and Catalogue data, and runs thousands of times each morning. Calculating it on every request was the 9 a.m. problem.
 
 ```mermaid
 flowchart LR
@@ -518,7 +518,7 @@ Totals are where materialized views cause trouble: "add 12 to Tuesday's total" c
 
 **Interviewer follow-up:** *A product is renamed. The view stored the old name in 2 million rows. Now what?*
 
-**Answer:** First, ask Lavanya a business question: should old rows show the name *at the time of sale* (invoices usually do) or the *current* name (dashboards usually do)? For current names, do not copy the name at all.
+**Answer:** First, ask Divya a business question: should old rows show the name *at the time of sale* (invoices usually do) or the *current* name (dashboards usually do)? For current names, do not copy the name at all.
 
 Store the product ID and find the name at query time from a small reference cache. Updating 2 million rows on every rename is the trap.
 
@@ -542,9 +542,9 @@ For the other ways, keep copies of the data partitioned differently (index table
 
 **Full answer:**
 
-Year 2: NexusCommerce's Cosmos DB `orders` container was partitioned by `buyerId`. "My orders" for a buyer was a cheap query on one partition. But "all orders for supplier Prerna" had to ask **every** partition, and the RU bill jumped.
+Year 2: NexusCommerce's Cosmos DB `orders` container was partitioned by `buyerId`. "My orders" for a buyer was a cheap query on one partition. But "all orders for supplier Geeta" had to ask **every** partition, and the RU bill jumped.
 
-Meanwhile Trisha's chain, the biggest buyer, made one logical partition hot during promotions. It was getting close to the storage limit for one logical partition (check the current limit).
+Meanwhile Mary's chain, the biggest buyer, made one logical partition hot during promotions. It was getting close to the storage limit for one logical partition (check the current limit).
 
 ```mermaid
 quadrantChart
@@ -564,9 +564,9 @@ quadrantChart
 
 What NexusCommerce did:
 
-1. **Hierarchical partition key** `/buyerId/orderMonth`: buyer queries still go to that buyer's partitions, and Trisha's chain can grow past the limit of one logical partition.
+1. **Hierarchical partition key** `/buyerId/orderMonth`: buyer queries still go to that buyer's partitions, and Mary's chain can grow past the limit of one logical partition.
 2. **A second container partitioned by `supplierId`**, fed by the change feed, holding order lines per supplier (one order can have lines from many suppliers). Supplier queries then used one partition.
-3. **Trisha's chain moved to its own stamp** later, as the strongest separation ([Q39](#dp-interview-senior/h-q39-what-are-deployment-stamps-and-how-are-they-different-from-geodes-and-plain-scale-out)).
+3. **Mary's chain moved to its own stamp** later, as the strongest separation ([Q39](#dp-interview-senior/h-q39-what-are-deployment-stamps-and-how-are-they-different-from-geodes-and-plain-scale-out)).
 
 > 🔗 **Deep dive:** For shard key theory, see [System Design · Ch 4 · Replication, partitioning and sharding — Choosing a shard key](#sd-replication-sharding/h-choosing-a-shard-key) and [Hot-key fixes](#sd-replication-sharding/h-hot-key-fixes). For the Cosmos DB decision, see [Services · Ch 3 · Who owns the data? — Designing the Cosmos DB partition key](#services-data/h-designing-the-cosmos-db-partition-key-the-decision-you-can-t-easily-undo).
 
@@ -668,7 +668,7 @@ On a small container with few physical partitions, asking all of them may be che
 
 **Full answer:**
 
-Year 2: Charu's numbers showed that most requests to the app servers were for product images and price-list PDFs. Every image request competed with checkout for the same instances.
+Year 2: Kiran's numbers showed that most requests to the app servers were for product images and price-list PDFs. Every image request competed with checkout for the same instances.
 
 ```mermaid
 flowchart LR
@@ -768,7 +768,7 @@ Edge cases worth naming:
 
 **What great candidates add:**
 - Sticky routing should follow the *consistency boundary* (a buyer's account book), not the user's session.
-- Reconciliation is what lets Himani sign off: matching totals per buyer per day, not "it seems fine".
+- Reconciliation is what lets Seema sign off: matching totals per buyer per day, not "it seems fine".
 
 **Red flags:**
 - Writing to both systems from the facade.
@@ -917,7 +917,7 @@ Microsoft's catalogue says honestly that a separate ACL adds delay and is one mo
 > 🔗 **Deep dive:** The full design is in [Chapter 6 · Strangler fig, branch by abstraction and anti-corruption layer](#dp-strangler-acl).
 
 **What great candidates add:**
-- The team that owns the integration (Kailash's) owns the ACL, with characterisation tests that record LedgerPro's real behaviour.
+- The team that owns the integration (Vivek's) owns the ACL, with characterisation tests that record LedgerPro's real behaviour.
 - Mappings that change often should be data (customer codes in a table). Stable ones can be code (status codes).
 
 **Red flags:**
@@ -926,7 +926,7 @@ Microsoft's catalogue says honestly that a separate ACL adds delay and is one mo
 
 **Interviewer follow-up:** *LedgerPro returns a status nobody has seen before. What happens?*
 
-**Answer:** The translator throws an error. The message goes to a quarantine or dead-letter queue with the original data, and Kailash is alerted. Mapping it to "Issued" would silently damage invoices. Add the code after finance confirms what it means.
+**Answer:** The translator throws an error. The message goes to a quarantine or dead-letter queue with the original data, and Vivek is alerted. Mapping it to "Issued" would silently damage invoices. Add the code after finance confirms what it means.
 
 **Interviewer follow-up:** *Is the LedgerPro proxy an ACL, an ambassador or an adapter?*
 
@@ -1157,7 +1157,7 @@ On Container Apps it is **managed**: Azure upgrades the Dapr version and you can
 
 **Full answer:**
 
-Charu looked at Dapr for the nine services in different languages:
+Kiran looked at Dapr for the nine services in different languages:
 
 | What NexusCommerce gets | What it gives up |
 |---|---|
@@ -1312,7 +1312,7 @@ flowchart LR
   RP["Supplier reports<br/>separate Container App"] --> RM["Read model<br/>not the checkout database"]
 ```
 
-The same idea works at larger sizes. Supplier reports run in their own Container App against a read model, so the 9 a.m. rush cannot starve checkout. Trisha's bulk imports have their own queue and consumers. Deployment stamps are the largest bulkhead of all.
+The same idea works at larger sizes. Supplier reports run in their own Container App against a read model, so the 9 a.m. rush cannot starve checkout. Mary's bulk imports have their own queue and consumers. Deployment stamps are the largest bulkhead of all.
 
 > 🔗 **Deep dive:** This is already explained in detail. See [System Design · Ch 8 · Rate limiting and fault tolerance — Bulkheads: isolate the blast radius](#sd-resilience/h-bulkheads-isolate-the-blast-radius). Also see [Services · Ch 5 · Idempotency, retries and sagas — Bulkheads, fallbacks and load shedding](#services-resilience/h-bulkheads-fallbacks-and-load-shedding).
 
@@ -1431,13 +1431,13 @@ A **geode** lets any node serve any user, with data copied everywhere. **Plain s
 
 **Full answer:**
 
-Year 4: Trisha's chain ran a promotion and slowed down every other buyer. A region outage took everyone down. EU and APAC buyers needed their data to stay in their region.
+Year 4: Mary's chain ran a promotion and slowed down every other buyer. A region outage took everyone down. EU and APAC buyers needed their data to stay in their region.
 
 ```mermaid
 flowchart TB
   FD["Azure Front Door"] --> TR["Tenant router<br/>tenant to stamp lookup"]
   TR --> S1["Stamp EU-1<br/>shared buyers"]
-  TR --> S2["Stamp EU-2<br/>Trisha's chain, dedicated"]
+  TR --> S2["Stamp EU-2<br/>Mary's chain, dedicated"]
   TR --> S3["Stamp APAC-1<br/>shared buyers"]
   G["Global services<br/>identity, tenant catalogue, supplier catalogue"] -.-> S1
   G -.-> S2
@@ -1475,7 +1475,7 @@ flowchart TB
 
 Practise it and automate it. It is the riskiest regular task in a stamp design.
 
-**Interviewer follow-up:** *Suppliers sell to buyers in every stamp. How does Prerna see all her orders?*
+**Interviewer follow-up:** *Suppliers sell to buyers in every stamp. How does Geeta see all her orders?*
 
 **Answer:** Data across stamps needs a clear global path: each stamp publishes order events to a global read model for supplier views. That is the limit: when most data is shared between tenants, stamps become painful. A geode or a shared data layer may fit better.
 

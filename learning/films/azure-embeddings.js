@@ -3,7 +3,7 @@ LabFilm.kit("azure-embeddings", `
 @title 🗺️ 🧓
 - Two people look for the same house, with two different maps. Will they meet? {shake 2}
 @stall
-r: Nandini had 40,000 old tickets. What do people complain about most? {sign 🎫 40,000 tickets}
+r: Kavya had 40,000 old tickets. What do people complain about most? {sign 🎫 40,000 tickets}
 r: She searched for the word rattle. But others wrote buzzing, or grinding. {sign rattle? buzzing? grinding?}
 j: Then we make a list of all possible words!
 p: In my street, the shops with fruit stand together. You don't need their names. {table 🍎🍌}

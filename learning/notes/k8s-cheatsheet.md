@@ -301,7 +301,7 @@ kubectl get clusterrolebindings -o wide | grep cluster-admin          # who hold
 
 `can-i` still works with Azure RBAC for Kubernetes authorisation turned on. The API server asks Azure through its authorisation webhook (a call to another service). Roles given in Azure don't appear as Kubernetes RoleBindings.
 
-So when you audit, check both `kubectl` and `az role assignment list`. In month 7, Shekhar found that every developer had cluster-admin (full access). One `can-i --list` proved it ([Chapter 8](#k8s-security)).
+So when you audit, check both `kubectl` and `az role assignment list`. In month 7, Sanjay found that every developer had cluster-admin (full access). One `can-i --list` proved it ([Chapter 8](#k8s-security)).
 
 ### Nodes: cordon, drain and taints
 
@@ -432,7 +432,7 @@ az aks update -g rg-cloudcart-prod-uks -n aks-cloudcart-prod-uks \
   --tier premium --k8s-support-plan AKSLongTermSupport
 ```
 
-Sarita's upgrade order, every time:
+Ritu's upgrade order, every time:
 
 ```mermaid
 flowchart LR
@@ -557,7 +557,7 @@ Codes above 128 mean "killed by a signal". Subtract 128 to get the signal number
 > - `lastState.terminated.reason` is `OOMKilled`: the kernel killed the process for using too much memory.
 > - The reason is `Error` with 137: the kubelet killed it with SIGKILL. Usually it ignored SIGTERM for the whole grace period.
 >
-> Bhaskar's midnight incident in [Chapter 3](#k8s-pod-lifecycle) was the first kind. The 15 seconds of dropped connections during rollouts were linked to the second.
+> Amit's midnight incident in [Chapter 3](#k8s-pod-lifecycle) was the first kind. The 15 seconds of dropped connections during rollouts were linked to the second.
 
 ### Pending reasons
 
@@ -779,7 +779,7 @@ The CNI decides where pod IP addresses come from. This one choice decides:
 - whether anything outside the cluster can reach a pod directly;
 - how much of your VNet (virtual network) the cluster uses.
 
-It's very hard to change later. That is why Govind's month 3 migration took six weeks.
+It's very hard to change later. That is why Manoj's month 3 migration took six weeks.
 
 ```mermaid
 flowchart TD
@@ -867,7 +867,7 @@ Each Gateway API resource in one sentence:
 | Resource | Owned by | What it says |
 |---|---|---|
 | `GatewayClass` | The platform (AKS or the AGC controller) | "This kind of gateway exists" |
-| `Gateway` | Sarita's platform team, in `platform` | "Listen on these hostnames and ports, with these certificates" |
+| `Gateway` | Ritu's platform team, in `platform` | "Listen on these hostnames and ports, with these certificates" |
 | `HTTPRoute` | Each product team, in its own namespace | "Send `/basket` to `basket-api`" |
 | `ReferenceGrant` | The namespace being referenced | "Routes from that namespace may point at my Service or Secret" |
 
@@ -1008,7 +1008,7 @@ securityContext:
 
 This is a short comparison of the two platforms, point by point.
 
-Mahesh's month 10 debate compared the two platforms on 12 points. The short version:
+Vikram's month 10 debate compared the two platforms on 12 points. The short version:
 
 | Dimension | AKS | Azure Container Apps |
 |---|---|---|

@@ -59,18 +59,18 @@ This story shows why PulseStream needs short links: the long ones look broken in
 It is year 5. PulseStream has just reached **100 million daily active users**. Every video, every Drop and every creator profile has a **Share** button. Until now, that button made URLs like this:
 
 ```plaintext
-https://www.pulsestream.app/v/7f3c9e2a-41b8-4d0e-9a61-2b7c1e5d8f04?ref=share&src=android&cr=anushka.rathore&utm_campaign=drop-autumn
+https://www.pulsestream.app/v/7f3c9e2a-41b8-4d0e-9a61-2b7c1e5d8f04?ref=share&src=android&cr=priya&utm_campaign=drop-autumn
 ```
 
-Ishaan Kapoor, the CEO, holds his phone up in the Monday product meeting.
+Rajesh, the CEO, holds his phone up in the Monday product meeting.
 
-The screen shows a screenshot from last night. It is Anushka's preview post. PulseStream's link is spread over four lines of the caption box. The end of the link is cut off and shows "...".
+The screen shows a screenshot from last night. It is Priya's preview post. PulseStream's link is spread over four lines of the caption box. The end of the link is cut off and shows "...".
 
-"Anushka shared her new Drop preview on three other platforms last night. **Two of them cut the link off** at the question mark. One of them showed it as a long block of nonsense. We lost maybe a third of the clicks. I want short links. `pls.to/something`. By the autumn Drop."
+"Priya shared her new Drop preview on three other platforms last night. **Two of them cut the link off** at the question mark. One of them showed it as a long block of nonsense. We lost maybe a third of the clicks. I want short links. `pls.to/something`. By the autumn Drop."
 
-Ira Deshpande, the CTO, turns to you. "Short links are easy. But we need short links for a hundred million people. Creators must see click reports. The links must never break. Spammers must not be able to misuse them. That needs a real design. Can you have one on the whiteboard by Thursday?"
+Meera, the CTO, turns to you. "Short links are easy. But we need short links for a hundred million people. Creators must see click reports. The links must never break. Spammers must not be able to misuse them. That needs a real design. Can you have one on the whiteboard by Thursday?"
 
-Sid Nair leads Core Platform. He adds the part that nobody wanted to say. "Also, last week a botnet (a network of hijacked computers) attacked our comment API. In one hour it sent **2.3 million** junk calls from fake accounts. We need a proper rate limiter. Today each pod (one running copy of the app) keeps its own count in memory. That is not enough. If we build a public short-link service, it will need a rate limiter first."
+Amit leads Core Platform. He adds the part that nobody wanted to say. "Also, last week a botnet (a network of hijacked computers) attacked our comment API. In one hour it sent **2.3 million** junk calls from fake accounts. We need a proper rate limiter. Today each pod (one running copy of the app) keeps its own count in memory. That is not enough. If we build a public short-link service, it will need a rate limiter first."
 
 So this case study has two parts:
 
@@ -104,7 +104,7 @@ Functional requirements are the things the system must do.
 |---|---|---|
 | F1 | Create a short link for any PulseStream URL (verified creators can also use external URLs) | Returns `https://pls.to/<code>` |
 | F2 | Redirect `pls.to/<code>` to the long URL | The busiest path |
-| F3 | Optional **custom alias** (a name the creator chooses) for verified creators | `pls.to/anushka-drop` |
+| F3 | Optional **custom alias** (a name the creator chooses) for verified creators | `pls.to/priya-drop` |
 | F4 | Optional **expiry** (end) date | Default: content links never expire. Campaign links expire after 30 days. |
 | F5 | **Click analytics** for the link owner | Clicks per day, country, platform, referrer (where the click came from), unique visitors (an estimate is fine) |
 | F6 | Owners and Trust & Safety (the team that stops abuse) can **disable** a link | Must work everywhere within a minute |
@@ -129,7 +129,7 @@ These say how well the system must work.
 | Durability | A created link **never** points somewhere else | Links are printed on posters and placed in old posts |
 | Limiter overhead (extra time) | p99 under **2 ms** added to each request | It runs on every API call |
 | Limiter accuracy | Within about **5%** of the set limit | Being exact costs too much (see below) |
-| Scale | 100M DAU (daily active users). One viral link can spike to 10×. | Anushka has 40 million followers |
+| Scale | 100M DAU (daily active users). One viral link can spike to 10×. | Priya has 40 million followers |
 
 ### Out of scope
 
@@ -145,7 +145,7 @@ We will not build these:
 > - "Within about 5%" means the limiter may allow 31 comments a minute when the limit is 30.
 > - Some rules must be exact, such as a cap on OTPs (one-time passwords). Those need a different, slower design.
 
-> **Mini-challenge:** Ishaan asks to let creators "fix a typo" in where a link points. What do you offer instead?
+> **Mini-challenge:** Rajesh asks to let creators "fix a typo" in where a link points. What do you offer instead?
 
 <details><summary>Answer</summary>
 
@@ -194,7 +194,7 @@ average read QPS  = 1,000,000,000 / 86,400
                   ~ 11,600 redirects/s
 peak read QPS     = 11,600 x 5 ~ 58,000 redirects/s
 single viral link = could be 50,000+/s on ONE code
-                    when Anushka posts
+                    when Priya posts
 ```
 
 ### Storage over 5 years
@@ -315,7 +315,7 @@ Content-Type: application/json
 
 {
   "longUrl": "https://www.pulsestream.app/v/7f3c9e2a-...",
-  "alias": "anushka-drop",                     ← optional, verified creators only
+  "alias": "priya-drop",                       ← optional, verified creators only
   "expiresAt": "…",                            ← optional
   "campaign": "drop-autumn"                    ← optional analytics tag
 }
@@ -750,13 +750,13 @@ PulseStream uses a mix of the two.
 3. Browsers do not keep it for long. So disabling a link works within about a minute (F6).
 4. Analytics come from **two places**. The redirect service sends events when the edge does not have the link. Front Door's access logs (sent through diagnostic settings) cover the clicks the edge answers.
 
-> **Aha!** For a very busy link, the edge handles almost everything. Say Anushka's link gets 50,000 clicks a second, and each edge POP asks for it at most once a minute. Then the origin sees **one request per minute per POP** for that link. The CDN (content delivery network, the edge servers) *is* the hot-key solution.
+> **Aha!** For a very busy link, the edge handles almost everything. Say Priya's link gets 50,000 clicks a second, and each edge POP asks for it at most once a minute. Then the origin sees **one request per minute per POP** for that link. The CDN (content delivery network, the edge servers) *is* the hot-key solution.
 
 > **Watch out!** You may be tempted to set a long `max-age` on redirects to save money. Then your 302 acts like a 301. Disabling a harmful link then takes as long as the cache lifetime. Keep it short. **Purge** the edge when Trust & Safety disables a link (Front Door can purge cached paths).
 
 **Worked example:**
 
-1. Anushka's preview gets 50,000 clicks a second. That is 3 million a minute.
+1. Priya's preview gets 50,000 clicks a second. That is 3 million a minute.
 2. Say 100 Front Door points of presence serve it (illustrative).
 3. Each one asks the origin once a minute.
 4. So the origin sees about 100 requests a minute. That is under 2 a second.
@@ -767,7 +767,7 @@ Cosmos DB does not even notice.
 
 ### Deep dive 3: custom aliases, expiry and immutability
 
-**Custom aliases** (`pls.to/anushka-drop`) are stored in the same container and share the same set of codes as random ones.
+**Custom aliases** (`pls.to/priya-drop`) are stored in the same container and share the same set of codes as random ones.
 
 **The everyday analogy:** a personal number plate. It is yours. It must pass a rude-words check. And the office never gives the same plate to someone else while old photos still show it.
 
@@ -785,8 +785,8 @@ Cosmos DB does not even notice.
 
 **Edge cases and exceptions:**
 
-- **An expired alias, registered again.** Say `anushka-drop` expires and a stranger registers it. Now every old poster points at the stranger's page. That is repointing by another route. Never give an alias to a different owner.
-- **Capital letters.** Someone types `pls.to/Anushka-Drop`. Aliases are stored in lower case. So the redirect must lower-case alias lookups (codes with a `-`, or not 7 characters long). It must never lower-case random codes.
+- **An expired alias, registered again.** Say `priya-drop` expires and a stranger registers it. Now every old poster points at the stranger's page. That is repointing by another route. Never give an alias to a different owner.
+- **Capital letters.** Someone types `pls.to/Priya-Drop`. Aliases are stored in lower case. So the redirect must lower-case alias lookups (codes with a `-`, or not 7 characters long). It must never lower-case random codes.
 
 **Immutability** means a link cannot be changed. pls.to links can be disabled, but they **can never be repointed**. Why so strict?
 
@@ -1130,7 +1130,7 @@ public sealed class TokenBucketLimiter(IConnectionMultiplexer redis, ILogger<Tok
 public sealed record LimitDecision(bool Allowed, int Limit, int Remaining, TimeSpan RetryAfter, bool Degraded);
 ```
 
-**Worked example:** Kunal is on the free tier for comments. His bucket holds 10 tokens and refills 0.5 a second. During Anushka's live stream he sends 12 comments in 6 seconds.
+**Worked example:** Raju is on the free tier for comments. His bucket holds 10 tokens and refills 0.5 a second. During Priya's live stream he sends 12 comments in 6 seconds.
 
 1. He spends 12 tokens.
 2. He earns 3 back during those 6 seconds.
@@ -1448,7 +1448,7 @@ resource links 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers@20
 
 > **Boundary check:** the limit per IP (1,000 a minute) is counted per point of presence or per policy. This depends on the tier and setup (check the current docs). So it only slows a flood. It is not an exact limit. Exact limits belong in the service limiter.
 
-> **Mini-challenge:** 5,000 students on one campus network click Anushka's link within a minute. What does the WAF rule do?
+> **Mini-challenge:** 5,000 students on one campus network click Priya's link within a minute. What does the WAF rule do?
 
 <details><summary>Answer</summary>
 

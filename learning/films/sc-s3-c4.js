@@ -85,7 +85,7 @@
           ${d.g("why", 220, 358, `<rect x="-78" y="-26" width="156" height="50" rx="6" fill="#2f5d8c"/>${d.text(0, 6, "The Why Book", { size: 19, w: 800, fill: "#fff" })}`)}
           ${d.rule("A block is a promise.", "It is true from the first second.")}`,
         lines: [
-          { by: "kishore", say: "I saw a lane problem. Gauravi saw a person. We needed both.", gap: 0.8, do: (s) => { s.cam(320, 215, 1.08); s.on("gauravi", "hop"); } },
+          { by: "kishore", say: "I saw a lane problem. Rekha saw a person. We needed both.", gap: 0.8, do: (s) => { s.cam(320, 215, 1.08); s.on("gauravi", "hop"); } },
           { say: "A block is a promise. It must be true from the first second.", gap: 1.1, do: (s) => { s.off("gauravi", "hop"); s.cam(); s.show("rule"); } },
         ] },
       { name: "The repair", draw: (d) => `${d.grid()}<path data-id="direct" class="h" d="M305 70H492" stroke="#ffd54a" stroke-width="6"/>

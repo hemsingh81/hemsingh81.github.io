@@ -70,11 +70,11 @@ This section follows a launch week that went wrong. Old prices, a replayed morni
 
 In year 3, ApexWealth & Trade launches trading. It offers US shares in the app, with fractional shares ("buy $50 of NorthPeak"). It offers Indian shares through a broker partner, and FIX connections for institutional (professional) clients. The first of these is ApexWealth's own **Apex Balanced Growth Fund**.
 
-**Hrishikesh Apte**, head of trading technology, has prepared for eleven months. Load tests passed at five times the expected volume. Every broker's certification script (a test: "send this order, expect this reply") passed. On Monday, **Vishwanath Kamat** buys the first share himself.
+**Vikram**, head of trading technology, has prepared for eleven months. Load tests passed at five times the expected volume. Every broker's certification script (a test: "send this order, expect this reply") passed. On Monday, **Rajesh** buys the first share himself.
 
 Tuesday is the day it all goes wrong, in four different ways, before lunch.
 
-At 09:40 on Tuesday, Hrishikesh stands behind the trading desk with a coffee he has not touched. Four dashboards are all green. Order volume is twice Monday's. The app's price tiles keep changing quickly, like an airport departures board. "Boring is good," he tells you. "Boring is what we built for."
+At 09:40 on Tuesday, Vikram stands behind the trading desk with a coffee he has not touched. Four dashboards are all green. Order volume is twice Monday's. The app's price tiles keep changing quickly, like an airport departures board. "Boring is good," he tells you. "Boring is what we built for."
 
 Two minutes later, one tile stops changing. Nobody notices, because a price that does not move looks exactly like a price that is fine.
 
@@ -106,7 +106,7 @@ It restarts expecting the client's next message to be number 1. The client's sys
 
 The client, also following the rules, resends the morning's messages marked **PossDupFlag = Y** ("you may already have this"). These include 46 **NewOrderSingle** (new order) messages for orders already accepted and often filled.
 
-The order system identifies orders by its own internal ID and never checks the client's **ClOrdID**. So it creates 46 new orders. Hrishikesh uses the institutional kill switch (emergency stop) at 10:19.
+The order system identifies orders by its own internal ID and never checks the client's **ClOrdID**. So it creates 46 new orders. Vikram uses the institutional kill switch (emergency stop) at 10:19.
 
 Before that, **31** of the orders have traded a second time: **92,400 shares** across nine companies, about **$3.8 million** of buying nobody asked for.
 
@@ -133,17 +133,17 @@ timeline
 
 ### 11:30: the parent order that took its child's status
 
-At 11:30 **Smita Chandran**'s team sends a rebalancing order for the fund: buy **60,000 NPKIND** with a VWAP algorithm. VWAP means volume-weighted average price: spread the buying in line with market volume, so you do not push the price.
+At 11:30 **Anita**'s team sends a rebalancing order for the fund: buy **60,000 NPKIND** with a VWAP algorithm. VWAP means volume-weighted average price: spread the buying in line with market volume, so you do not push the price.
 
 One trading service, **TradeCore**, holds the fund's order *and* cuts it into child orders, all in one table with one status column. When the first 2,000-share child fills at 11:34, a database join on a shared reference updates the parent's row too.
 
-Smita's screen says **Filled**. At 11:52 a broker rejects another child, and the parent says **Rejected**. Smita's trader reasonably sends the order again, while the algorithm keeps working on the first one.
+Anita's screen says **Filled**. At 11:52 a broker rejects another child, and the parent says **Rejected**. Anita's trader reasonably sends the order again, while the algorithm keeps working on the first one.
 
 By the end of the day the fund has bought **104,000 NPKIND** instead of 60,000. This also breaks the fund's limit on one company from [Chapter 6](#fin-rebalancing-risk).
 
 ### 18:30: the fills that never arrived
 
-At 18:30, **Venkatesh Gowda**, who runs operations and reconciliation (matching records), compares positions with the brokers' **drop copies**. A drop copy is a second, read-only stream of every execution report, for an independent record. He finds **1,140 breaks** (mismatches): shares the broker says a customer owns but ApexWealth's books do not, or the opposite.
+At 18:30, **Pankaj**, who runs operations and reconciliation (matching records), compares positions with the brokers' **drop copies**. A drop copy is a second, read-only stream of every execution report, for an independent record. He finds **1,140 breaks** (mismatches): shares the broker says a customer owns but ApexWealth's books do not, or the opposite.
 
 ```mermaid
 pie title The 1,140 position breaks on launch Tuesday, by cause
@@ -159,11 +159,11 @@ The handler looked at **OrdStatus** and recorded the whole quantity when it beca
 
 ### The incident review
 
-At 21:00 Hrishikesh opens the review. **Damodar Pai**, the Chief Risk Officer, asks: "How many customers hold positions we can't see? What would this have cost on a volatile day?" **Sudha Kelkar**, head of compliance, has a question too. She asks if the 112 NPKIND customers were treated fairly and what must be reported.
+At 21:00 Vikram opens the review. **Prakash**, the Chief Risk Officer, asks: "How many customers hold positions we can't see? What would this have cost on a volatile day?" **Rekha**, head of compliance, has a question too. She asks if the 112 NPKIND customers were treated fairly and what must be reported.
 
-**Padmini Chitnis** has the cost: **$27,300** to undo the duplicate institutional buying, and **$41,880** to repay the 112 NPKIND customers the gap between shown and filled prices. (All amounts are illustrative.)
+**Seema** has the cost: **$27,300** to undo the duplicate institutional buying, and **$41,880** to repay the 112 NPKIND customers the gap between shown and filled prices. (All amounts are illustrative.)
 
-Padmini's repayment figure uses the numbers on this page.
+Seema's repayment figure uses the numbers on this page.
 
 - The 112 orders bought **55,840 shares** in total (illustrative; a few large orders made up much of it).
 - Each share cost $41.95 − $41.20 = **$0.75** more than the price on screen.
@@ -181,7 +181,7 @@ But the ClOrdID check protects the money whatever the session layer does. The ot
 
 </details>
 
-Hrishikesh says what needs to be said first: "The contractor who built the gateway did what our load test rewarded. The developer who wrote the handler built what the certification script tested, and the script only had full fills. The system let all of this through. We're here to fix the system."
+Vikram says what needs to be said first: "The contractor who built the gateway did what our load test rewarded. The developer who wrote the handler built what the certification script tested, and the script only had full fills. The system let all of this through. We're here to fix the system."
 
 **You** are asked to lead the fix. Your first slide has four lines:
 
@@ -311,7 +311,7 @@ flowchart LR
 - **The algorithm finishes early.** A VWAP that has bought 60,000 shares by 14:00 must stop. The EMS reports "done for the day", and the OMS marks the parent Filled from CumQty, not just because the EMS says so.
 - **A child the OMS has never heard of.** If the EMS retries a timed-out child with a new ClOrdID, both children may fill. Record every child against its parent before sending it. The EMS must keep the total of open child quantities at or below the parent's LeavesQty.
 
-> **Mini-challenge:** at 11:52, after the fix, a broker rejects one of the fund's 2,000-share child orders. What does Smita's screen show for the parent?
+> **Mini-challenge:** at 11:52, after the fix, a broker rejects one of the fund's 2,000-share child orders. What does Anita's screen show for the parent?
 
 <details><summary>Answer</summary>
 
@@ -336,7 +336,7 @@ The SEC only **proposed** removing it on 11 June 2026, and no final decision has
 
 Best execution (getting the client a good deal) is the duty behind all this. FINRA Rule 5310 requires "reasonable diligence to ascertain the best market". It weighs the market's nature, the order's size and type, the markets checked, how reachable the quotes are and the order's terms.
 
-The SOR is where those words become code. Sudha looks there first when a customer complains.
+The SOR is where those words become code. Rekha looks there first when a customer complains.
 
 | Factor | Example for 300 NPKIND buy | Weight in ApexWealth's SOR |
 |---|---|---|
@@ -1133,7 +1133,7 @@ An ExecID is unique only within the broker that made it. Two brokers can both se
 
 </details>
 - `EXECUTION` is an **append-only ledger table** in Azure SQL Database. The database digest proves no row was changed.
-- `ORDER_EVENT` is the history Sudha reads when a customer asks "what happened to my order?". Making it the main source of truth is event sourcing; the trade-offs are in [Event Sourcing](#dp-cqrs-event-sourcing/h-pattern-event-sourcing).
+- `ORDER_EVENT` is the history Rekha reads when a customer asks "what happened to my order?". Making it the main source of truth is event sourcing; the trade-offs are in [Event Sourcing](#dp-cqrs-event-sourcing/h-pattern-event-sourcing).
 
 ### The order state machine
 

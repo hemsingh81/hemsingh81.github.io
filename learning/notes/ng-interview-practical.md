@@ -75,7 +75,7 @@ Some habits that score well:
 - modern style (signals, `inject()`, built-in control flow);
 - cleanup;
 - communication;
-- product sense: asking "what should happen if...?" and thinking about Asha on a slow phone.
+- product sense: asking "what should happen if...?" and thinking about Radha on a slow phone.
 
 **Red flags:** typing in silence for ten minutes; `any` everywhere; `setTimeout` to "fix" timing; template methods that subscribe; no error state; arguing with the interviewer's hint.
 
@@ -229,7 +229,7 @@ protected readonly results = httpResource<ProductHit[]>(() => {
 
 ### Drill 2 · Find and fix a memory leak
 
-**The prompt:** *"Gopal keeps QuickCart Admin open ten hours a day. His tab grows by about 40 MB an hour and crashes after lunch. This ticker component is created every time he switches dashboard tabs. Find the leaks, fix them, and tell me how you would prove that the fix works."*
+**The prompt:** *"Pankaj keeps QuickCart Admin open ten hours a day. His tab grows by about 40 MB an hour and crashes after lunch. This ticker component is created every time he switches dashboard tabs. Find the leaks, fix them, and tell me how you would prove that the fix works."*
 
 ```ts
 // order-ticker.component.ts · the code you're given
@@ -457,7 +457,7 @@ To use it with Signal Forms, write `form(signal({ price: null as number | null }
 
 ### Drill 4 · An auth interceptor with single-flight refresh
 
-**The prompt:** *"Our access tokens expire after 15 minutes. When Gopal's dashboard wakes up, 14 requests start at once, all get 401 (not signed in), and all 14 try to refresh the token. Write an interceptor that refreshes exactly once and retries every failed request with the new token."*
+**The prompt:** *"Our access tokens expire after 15 minutes. When Pankaj's dashboard wakes up, 14 requests start at once, all get 401 (not signed in), and all 14 try to refresh the token. Write an interceptor that refreshes exactly once and retries every failed request with the new token."*
 
 **Hint:** The refresh must be one **shared** observable that every waiting request subscribes to.
 
@@ -535,7 +535,7 @@ The retry happens **outside** the `catchError` that started it, so a second 401 
 
 **What great candidates add:**
 - If the refresh fails, delete the tokens and send the user to sign in once, not 14 times.
-- A retry after 401 is safe, even for a `POST`: the server refused it before it did any work. Other payment retries need idempotency keys (keys that stop double actions; this is Pallavi's rule).
+- A retry after 401 is safe, even for a `POST`: the server refused it before it did any work. Other payment retries need idempotency keys (keys that stop double actions; this is Anjali's rule).
 - Even better: the BFF pattern from [Chapter 9](#ng-http), where tokens never reach JavaScript.
 
 **Follow-up:** *Why `shareReplay` and not `share`?*
@@ -550,7 +550,7 @@ The retry happens **outside** the `catchError` that started it, so a second 401 
 
 ### Drill 5 · A cart store with signals and optimistic updates
 
-**The prompt:** *"Build the cart store. Changing a quantity must feel instant, even on Asha's slow connection. If the server refuses it, put things back and tell the user. The header badge and the cart page must always agree."*
+**The prompt:** *"Build the cart store. Changing a quantity must feel instant, even on Radha's slow connection. If the server refuses it, put things back and tell the user. The header badge and the cart page must always agree."*
 
 **Hint:** Keep what the server confirmed separate from what you show in advance (optimistically), and build the visible cart from both.
 
@@ -624,7 +624,7 @@ How the visible cart is built from two sources, and what each server result does
 
 ```mermaid
 flowchart TB
-  tap["Asha taps plus<br/>setQty"] -->|"at once"| pend["pending map<br/>optimistic quantity"]
+  tap["Radha taps plus<br/>setQty"] -->|"at once"| pend["pending map<br/>optimistic quantity"]
   tap --> api["Server call"]
   api -->|"success"| conf["confirmed<br/>replaced with the server cart"]
   api -->|"success or failure"| clr["Pending entry cleared<br/>a failure snaps back"]
@@ -641,7 +641,7 @@ Adding a **new** line is not optimistic on purpose. You need the server's price 
 - Every view reads the same `computed` values. So the badge, mini-cart and cart page cannot disagree: the bug from [Chapter 10](#ng-state) cannot happen.
 - Optimism is for cheap changes that you can undo. Never for payments or refunds.
 
-**Follow-up:** *Asha taps + twice quickly: quantity 2, then 3. The responses arrive 3 first, then 2. What does she see, and is the server right?*
+**Follow-up:** *Radha taps + twice quickly: quantity 2, then 3. The responses arrive 3 first, then 2. What does she see, and is the server right?*
 
 **Answer:** She sees 3: the response for 2 is ignored, because a newer request owns that SKU (product code). But the **server** might have handled them in the other order and stored 2. Fix both sides.
 
@@ -655,7 +655,7 @@ Send a cart version (or `If-Match` ETag), so the server refuses old writes. Or q
 
 ### Drill 6 · Render 10,000 rows smoothly
 
-**The prompt:** *"Gopal's order list has 10,000 rows. Scrolling is jerky, and typing in the filter box is slow by a second. Make it smooth."*
+**The prompt:** *"Pankaj's order list has 10,000 rows. Scrolling is jerky, and typing in the filter box is slow by a second. Make it smooth."*
 
 **Hint:** The browser is slow at keeping 10,000 rows of DOM, not at keeping 10,000 objects. Draw only what is visible.
 
@@ -746,7 +746,7 @@ The order timeline is a heavy chart, so `@defer` loads its code only when someon
 
 ### Drill 7 · An OnPush bug hunt
 
-**The prompt:** *"After the v22 upgrade, Yash removed the `Eager` line from this component, as the migration plan says. Now the low-stock badges and the 'updated at' time freeze. Find every reason."*
+**The prompt:** *"After the v22 upgrade, Rohan removed the `Eager` line from this component, as the migration plan says. Now the low-stock badges and the 'updated at' time freeze. Find every reason."*
 
 ```ts
 // low-stock.ts · the code you're given
@@ -839,7 +839,7 @@ Then ask the vendor for a version ready for v22. See debugging scenario 5.
 
 ### Drill 8 · `canMatch` and `canDeactivate` guards
 
-**The prompt:** *"Two things. One: a shopper must never even download the Admin code, and a seller and an operator should get different dashboards at the same URL. Two: Radhika lost 40 minutes of product edits by pressing Back by mistake. Stop that happening."*
+**The prompt:** *"Two things. One: a shopper must never even download the Admin code, and a seller and an operator should get different dashboards at the same URL. Two: Divya lost 40 minutes of product edits by pressing Back by mistake. Stop that happening."*
 
 **Hint:** `canMatch` decides if a route is considered at all. `canDeactivate` asks the component before you leave.
 
@@ -1333,7 +1333,7 @@ Leave five minutes for follow-ups. Draw while you talk: first a box diagram, the
 
 ### Design 1 · QuickCart Admin's live order dashboard
 
-**The prompt:** *"Design Gopal's live order dashboard. Operations staff keep it open ten hours a day on shared warehouse PCs. It shows about 300 widgets: counters, charts and order lists, all updating live. On Black Friday, there are up to 50 order events a second."*
+**The prompt:** *"Design Pankaj's live order dashboard. Operations staff keep it open ten hours a day on shared warehouse PCs. It shows about 300 widgets: counters, charts and order lists, all updating live. On Black Friday, there are up to 50 order events a second."*
 
 **Short answer:** A zoneless, OnPush Admin SPA. It loads a snapshot (current state) from the BFF, then receives a SignalR stream (live push) of numbered events. Events are collected and applied once per screen frame to a signal store, with one entry per order ID.
 
@@ -1387,7 +1387,7 @@ enqueue(event: OrderEvent): void {
 - **Memory:** remove finished orders older than two hours, use fixed-size buffers for chart data, and `takeUntilDestroyed` everywhere (Drill 2).
 - **Accessibility:** never read out every order. A polite summary at most every 30 seconds; urgent messages only for alerts. Colour is never the only signal. Respect `prefers-reduced-motion`.
 - **Security:** BFF cookie sign-in. The hub only joins groups for warehouses that the user's role allows. Customer names are hidden unless needed.
-- **Observability:** Application Insights custom numbers for event delay (now minus `at`), reconnects, missing sequence numbers and update time, on a dashboard that Chetan's team watches.
+- **Observability:** Application Insights custom numbers for event delay (now minus `at`), reconnects, missing sequence numbers and update time, on a dashboard that Suresh's team watches.
 
 **Follow-up:** *The connection drops for five minutes. What happens?*
 
@@ -1399,19 +1399,19 @@ If not, the client loads the snapshot again. Meanwhile a banner says "Live updat
 
 **Answer:** Yes, because work grows with screen frames, not with events. There are at most about 60 store updates a second, and each calculates totals once. If profiling still shows long tasks, move the totals to the server (send totals, not raw events) or to a Web Worker (background thread). Load test it by replaying last year's event log.
 
-**Follow-up:** *Gopal opens the dashboard in four tabs. Four connections?*
+**Follow-up:** *Pankaj opens the dashboard in four tabs. Four connections?*
 
 **Answer:** By default, yes, which is usually fine for a few hundred staff. If it matters, one tab can own the connection and share events with the others through a `BroadcastChannel`. When that tab closes, the others choose a new owner. This adds complexity, so do it only if the numbers ask for it.
 
 ### Design 2 · The Black Friday product page
 
-**The prompt:** *"Design QuickCart's product page for Black Friday. It must rank in search, look right in link previews, have good Core Web Vitals on Asha's cheap Android phone, and handle 20 times normal traffic at midnight."*
+**The prompt:** *"Design QuickCart's product page for Black Friday. It must rank in search, look right in link previews, have good Core Web Vitals on Radha's cheap Android phone, and handle 20 times normal traffic at midnight."*
 
 **Short answer:** Server-render product pages (prerender the best sellers). Cache the anonymous HTML for a short time at Azure Front Door. Hydrate step by step, so the phone runs as little JavaScript as possible. Personal and fast-changing parts (stock, recommendations) load after hydration. Prices are always checked again at add-to-cart.
 
 ```mermaid
 flowchart LR
-  A["Asha on a budget phone"] --> FD["Azure Front Door<br/>WAF and edge cache"]
+  A["Radha on a budget phone"] --> FD["Azure Front Door<br/>WAF and edge cache"]
   FD -->|"hashed static assets<br/>cached for a year"| ST["Static assets"]
   FD -->|"anonymous product HTML<br/>short edge TTL"| SSR["SSR storefront<br/>Container Apps"]
   SSR --> BFF["BFF"]
@@ -1461,7 +1461,7 @@ The buy box and reviews are in the server HTML (good for SEO) but cost no JavaSc
 
 **Follow-up:** *Prices change at midnight. How do you avoid showing a stale price?*
 
-**Answer:** Use short cache lifetimes for product HTML, and purge (clear) the changed product paths when prices change. After hydration, the buy box asks a small price endpoint and updates if it differs. And the shown price is never trusted: the server calculates it again at add-to-cart and at checkout. Pallavi can sleep well.
+**Answer:** Use short cache lifetimes for product HTML, and purge (clear) the changed product paths when prices change. After hydration, the buy box asks a small price endpoint and updates if it differs. And the shown price is never trusted: the server calculates it again at add-to-cart and at checkout. Anjali can sleep well.
 
 **Follow-up:** *How do you add personalisation without breaking the cache?*
 
@@ -1471,7 +1471,7 @@ The buy box and reviews are in the server HTML (good for SEO) but cost no JavaSc
 
 **Answer:** Measure real users' LCP, INP and CLS by route and device type with the Application Insights browser SDK. Also run test requests per region, and watch the edge cache hit ratio, origin CPU and error rate per release.
 
-Put it all on one dashboard, with alert limits agreed with Chetan's team before. Then review the next week.
+Put it all on one dashboard, with alert limits agreed with Suresh's team before. Then review the next week.
 
 ### Design 3 · A multi-team micro-frontend platform
 

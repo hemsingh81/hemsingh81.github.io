@@ -146,7 +146,7 @@ flowchart TB
 
 **CloudCart's week-1 crisis:** the team used containers like VMs. Images had SSH servers and a full SDK (developer tools), at 1.2 GB each. Then someone found that a developer's shell inside `order-worker` ran as **UID 0** (the root user).
 
-Shekhar posted "possible container breakout" in the platform channel. It was not a breakout (an escape to the host). It was **root in the container**.
+Sanjay posted "possible container breakout" in the platform channel. It was not a breakout (an escape to the host). It was **root in the container**.
 
 Without user namespaces, that is UID 0 on the host kernel too. Only namespaces, removed capabilities (special rights) and seccomp (a filter on system calls) hold it back. This was not a breach.
 
@@ -281,7 +281,7 @@ It matters when a runtime sizes itself from the wrong number. Modern .NET reads 
 
 You can tune this with `DOTNET_GCHeapHardLimitPercent`. A runtime or native library may ignore the cgroup and use memory as if it had 64 GB. Then the kernel kills it at 512 MiB with exit code 137.
 
-That is the same 512 MiB limit that Bhaskar's basket service hit at midnight in Q10.
+That is the same 512 MiB limit that Amit's basket service hit at midnight in Q10.
 
 **Interviewer follow-up:** *Two containers in the same pod both bind port 8080. What happens?*
 
@@ -809,7 +809,7 @@ spec:
     pods: "200"
 ```
 
-**CloudCart's week-1 state:** in the first test cluster, namespaces were only folders, not walls. Every developer was cluster-admin (full rights), so namespaces would not have helped anyway. By month 7, Shekhar's security test (Tier 2, Q28–Q30) proved the point. Namespaces became walls only after RBAC, network policies and PSA were added to them.
+**CloudCart's week-1 state:** in the first test cluster, namespaces were only folders, not walls. Every developer was cluster-admin (full rights), so namespaces would not have helped anyway. By month 7, Sanjay's security test (Tier 2, Q28–Q30) proved the point. Namespaces became walls only after RBAC, network policies and PSA were added to them.
 
 **Namespace vs cluster per team:** namespaces give **soft multi-tenancy** (light separation of users of one cluster). That is fine for CloudCart's own squads, who trust each other and share on-call. For users you cannot trust, or for separate compliance areas such as card data, use at least **separate node pools**, and often separate clusters.
 
@@ -977,11 +977,11 @@ flowchart LR
   end
 ```
 
-**Bhaskar's midnight `OOMKilled`, month 2:** the shared service template gave every container a **128 MiB memory request and a 512 MiB limit**, whatever it did. Nobody had measured `basket-api`. On a normal day it used about 420 MiB.
+**Amit's midnight `OOMKilled`, month 2:** the shared service template gave every container a **128 MiB memory request and a 512 MiB limit**, whatever it did. Nobody had measured `basket-api`. On a normal day it used about 420 MiB.
 
 At midnight a job published the next day's promotions. The service loaded them into a memory cache with no size limit. Since the loyalty campaign started, the cache had grown from 40,000 to 310,000 rules.
 
-The pod went over 512 MiB, and the kernel killed it inside its cgroup with exit code 137. Bhaskar was paged for a service he had not changed in weeks. The defaults allowed it: a template limit that nobody had measured, and no memory alert.
+The pod went over 512 MiB, and the kernel killed it inside its cgroup with exit code 137. Amit was paged for a service he had not changed in weeks. The defaults allowed it: a template limit that nobody had measured, and no memory alert.
 
 After the fix, the pod had a 1 GiB request and limit, the cache had a size limit, and `.NET`'s GC respected the container limit.
 
@@ -1155,7 +1155,7 @@ A ConfigMap is a **note on the staff noticeboard**. A Secret is the **same note 
 | Update propagation | Mounted files update after a delay. Env vars **never** update without a restart | Same |
 | `immutable: true` | Supported. Reduces watch load on the API server | Supported |
 
-**CloudCart's month-5 crisis:** Shekhar found `checkout-secrets.yaml` in the deployment repository, with base64 values. He found 27 live secrets in the repository's history, including SQL passwords. Decoding one took one line:
+**CloudCart's month-5 crisis:** Sanjay found `checkout-secrets.yaml` in the deployment repository, with base64 values. He found 27 live secrets in the repository's history, including SQL passwords. Decoding one took one line:
 
 ```bash
 echo 'UEBzc3cwcmQhMjAyNg==' | base64 -d      # anyone with repo read access sees the SQL password
@@ -1339,7 +1339,7 @@ This is the guide CloudCart pinned in the on-call channel:
 | Status or reason | What it means | First command | Usual CloudCart cause |
 |---|---|---|---|
 | `CrashLoopBackOff` | Container stops again and again. The kubelet waits longer each time | `kubectl logs --previous`, `describe` for exit code | Missing config key, database not reachable at start, liveness storm (Q9) |
-| `OOMKilled`, exit **137** | Over its memory limit, killed by the kernel | `describe` → Last State | Bhaskar's basket cache at midnight (Q10) |
+| `OOMKilled`, exit **137** | Over its memory limit, killed by the kernel | `describe` → Last State | Amit's basket cache at midnight (Q10) |
 | Exit **143** | SIGTERM, then exit | Usually a normal shutdown | Rolling update or scale-in |
 | Exit **137** without OOMKilled | SIGKILL after `terminationGracePeriodSeconds` | Check shutdown time and liveness | App ignores SIGTERM |
 | `ErrImagePull` → `ImagePullBackOff` | Download failed, retrying with waits | `describe` → Events | Spelling mistake in tag; kubelet identity has no **AcrPull** on `crcloudcart`; private endpoint DNS for ACR |

@@ -41,7 +41,7 @@ This part shows what changes at the top level. You now talk about what the agent
 > [!TIP]
 > For every control you name, say what evidence would show that it works.
 
-Girish explained it clearly when he interviewed for the job you now have:
+Sandeep explained it clearly when he interviewed for the job you now have:
 
 > *"A senior engineer tells me how to get the agent to write the code. An architect tells me what the agent is allowed to touch, what it costs, how we'd know it behaved badly, and who signs for what it ships."*
 
@@ -174,7 +174,7 @@ To stop them:
 
 Then use the gateway, OTel and Azure DevOps logs to list every call and change in that time.
 
-**Interviewer / CTO follow-up:** *Pranav asks: "What's the SwiftLaunch version of this?"*
+**Interviewer / CTO follow-up:** *Vikram asks: "What's the SwiftLaunch version of this?"*
 
 **Answer:**
 
@@ -379,7 +379,7 @@ So I would check the current docs. I would design so that using it later means c
 Running it as a person causes problems:
 
 - it breaks when that person leaves;
-- the audit record is unclear ("did Sachin do this, or his bot?");
+- the audit record is unclear ("did Karan do this, or his bot?");
 - it usually has far more access than the job needs.
 
 On-behalf-of is for live sessions, where a person is present and their rights should apply.
@@ -643,7 +643,7 @@ The **monthly quota per cost centre** is a second `llm-token-limit` rule. It use
 
 **Chargeback.** `llm-emit-token-metric` sends input and output token numbers to Application Insights, with your labels. Check that it reads Anthropic Messages usage on your tier. Test with streaming on, because Claude Code streams. If it does not work, read the `usage` object in an outbound rule and send it with `emit-metric`.
 
-Each month, Bhavna does this:
+Each month, Seema does this:
 
 - multiplies tokens by a price list to get an **estimate** per cost centre;
 - takes the real CCU invoice from Cost Management and splits it in the same proportions.
@@ -908,7 +908,7 @@ The target is two weeks for a typical server. A local (stdio) server that only t
 
 ---
 
-### Q49. Shalini asks: "If an agent does something wrong, can we reconstruct exactly what happened?" Design audit and observability.
+### Q49. Shweta asks: "If an agent does something wrong, can we reconstruct exactly what happened?" Design audit and observability.
 
 > **The idea:** You need to follow one action from request to code. Keep separate records and give them a shared key to join them.
 
@@ -1015,7 +1015,7 @@ A middle way:
 
 ## Part C · Cost, models and risk
 
-### Q50. Bhavna wants every token to have an owner and no surprises. Design cost governance.
+### Q50. Seema wants every token to have an owner and no surprises. Design cost governance.
 
 > **The idea:** First know what one unit of work costs. Then set limits at more than one level, including one that really stops spending.
 
@@ -1081,7 +1081,7 @@ Common causes are:
 
 Then ask the key question: did the output change too? If merged PRs tripled and cost per merged PR is the same, that is success, not waste.
 
-**Interviewer / CTO follow-up:** *Pranav has a fixed $1,500 a month for six engineers. How does he stay under it?*
+**Interviewer / CTO follow-up:** *Vikram has a fixed $1,500 a month for six engineers. How does he stay under it?*
 
 **Answer:** That is about $250 per engineer.
 
@@ -1545,7 +1545,7 @@ Claude can write a draft. The author signs it.
 
 **Interviewer / CTO follow-up:** *Your enterprise developers love Claude Code, so PR volume rose 300%. Senior engineers are exhausted from reviewing AI-written PRs. How do you redesign your agent pipeline to remove the review delays without lowering quality?*
 
-**Answer:** This is ApexBank's [Chapter 10](#agentic-change-roi) story, where Alok, the lead reviewer, could not cope any more. I would redesign in five steps, in this order, and keep quality the same all the way.
+**Answer:** This is ApexBank's [Chapter 10](#agentic-change-roi) story, where Deepak, the lead reviewer, could not cope any more. I would redesign in five steps, in this order, and keep quality the same all the way.
 
 1. **Study the data before changing anything.** Where did the 300% come from: many tiny PRs, a few huge ones, or bots? How long does each review take, how often is work redone, and who does the reviews? The usual finding is that a few seniors do a large share of all reviews. A big part of the PRs are tiny changes that did not need them.
 2. **Reduce the number at the start.**
@@ -1581,7 +1581,7 @@ Stacked PRs are the approved way to split big changes. WIP limits stop the flood
 
 ---
 
-### Q57. Madhav asks you to design the paved road for agentic development. What's in it, and how do you measure it?
+### Q57. Manoj asks you to design the paved road for agentic development. What's in it, and how do you measure it?
 
 > **The idea:** People choose the path that is easiest. So make the safe way the easy way, and treat it as a product.
 
@@ -1656,7 +1656,7 @@ Do not force people to use it. Forced use produces the poor-quality PRs that exh
 
 **Interviewer / CTO follow-up:** *How does SwiftLaunch make a standard setup with no platform team?*
 
-**Answer:** One template repo, one shared `CLAUDE.md`, a `.claude/` folder of skills that everyone uses, and one managed-settings file. Tara owns it with about 10% of her time, with a 30-minute review each month of what works. The [day-1 to day-30 playbook](#agentic-small-team) is exactly this.
+**Answer:** One template repo, one shared `CLAUDE.md`, a `.claude/` folder of skills that everyone uses, and one managed-settings file. Ritu owns it with about 10% of her time, with a 30-minute review each month of what works. The [day-1 to day-30 playbook](#agentic-small-team) is exactly this.
 
 ---
 
@@ -1664,7 +1664,7 @@ Do not force people to use it. Forced use produces the poor-quality PRs that exh
 
 > **The idea:** A review is not a tour of parts. Show what could go wrong, what stops it and which decisions you need.
 
-The board is Girish (chair), Shalini, Rekha, Madhav, Bhavna and Hemant. Each will test their own area. A strong candidate follows a clear structure and ends with decisions, not applause.
+The board is Sandeep (chair), Shweta, Rekha, Manoj, Seema and Arjun. Each will test their own area. A strong candidate follows a clear structure and ends with decisions, not applause.
 
 **Short answer:** Eleven parts in 30 minutes:
 
@@ -1725,7 +1725,7 @@ flowchart TB
 
 **5. Identity (3 minutes).** Users sign in through Entra and Conditional Access. Pipelines use workload identity federation. Agents have their own managed identities and sponsors. The gateway uses its own identity to reach Foundry. No token is passed on, and duties are separated (Q43).
 
-**6. Threats, controls and evidence (4 minutes).** Shalini and Rekha will read this table twice:
+**6. Threats, controls and evidence (4 minutes).** Shweta and Rekha will read this table twice:
 
 | Threat | Control | Evidence |
 |---|---|---|
@@ -1787,7 +1787,7 @@ It also limits reviewer load and tracks safety numbers (change failure rate, def
 
 Pausing means moving everyone back in managed settings. So it takes hours, not weeks.
 
-**Interviewer / CTO follow-up:** *Pranav asks: "Which 20% of this should SwiftLaunch copy?"*
+**Interviewer / CTO follow-up:** *Vikram asks: "Which 20% of this should SwiftLaunch copy?"*
 
 **Answer:** Six things:
 

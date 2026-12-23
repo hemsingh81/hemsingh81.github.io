@@ -37,7 +37,7 @@ Start with your situation in the first column. Then follow the link.
 |---|---|
 | Someone says a method name and you need the main idea | [The frameworks on one line](#ea-cheatsheet/h-the-frameworks-on-one-line) |
 | You need to decide how much process a decision needs | [Decision trees](#ea-cheatsheet/h-decision-trees) |
-| You are writing for Anirudh or Kamini tonight | [Translate tech into business](#ea-cheatsheet/h-translate-tech-into-business) |
+| You are writing for Rajesh or Seema tonight | [Translate tech into business](#ea-cheatsheet/h-translate-tech-into-business) |
 | You are planning your week, or your first 90 days | [The architect's weekly rhythm](#ea-cheatsheet/h-the-architect-s-weekly-rhythm) and [the 30-60-90 day plan](#ea-cheatsheet/h-a-30-60-90-day-plan-for-a-new-enterprise-architect) |
 | Your architecture work seems to slow people down | [Anti-pattern quick list](#ea-cheatsheet/h-anti-pattern-quick-list) |
 
@@ -88,8 +88,8 @@ The TOGAF Standard, 10th Edition (The Open Group, 2022) comes in parts. **Fundam
 
 | Phase | One line | What you would really do at NexaCorp |
 |---|---|---|
-| **Preliminary** | Set up the work: scope, principles, governance (rules and who decides), tools | Agree with Sushant what EA is for. Write ten principles, not thirty-one |
-| **A · Architecture Vision** | Set the scope, the people involved and the target result; get approval to continue | Answer Anirudh's one line on one page |
+| **Preliminary** | Set up the work: scope, principles, governance (rules and who decides), tools | Agree with Vikram what EA is for. Write ten principles, not thirty-one |
+| **A · Architecture Vision** | Set the scope, the people involved and the target result; get approval to continue | Answer Rajesh's one line on one page |
 | **B · Business Architecture** | Describe capabilities (what the business does), value streams and organisation | Build the capability map at levels 1 and 2 |
 | **C · Information Systems Architecture** | Data and application design | Link the 14 payment services and 30 databases to capabilities and owners |
 | **D · Technology Architecture** | Platforms, infrastructure and standards | The tech radar, the paved road and landing zones |
@@ -456,7 +456,7 @@ flowchart TB
 | A team picks its database engine from the radar's "Adopt" ring | A short team ADR |
 | A team wants a database engine that is on "Hold" | An ADR that argues for the exception, checked by the small review |
 | A new company-wide standard (broker, front-end framework, identity) | An RFC with a period for comments, then an ADR |
-| Anything above your spending limit, or that changes PCI scope (systems that must follow card rules) | RFC, ADR and a one-page memo for Sushant or Kamini |
+| Anything above your spending limit, or that changes PCI scope (systems that must follow card rules) | RFC, ADR and a one-page memo for Vikram or Seema |
 
 ### Build, buy or open source
 
@@ -554,14 +554,14 @@ flowchart TB
   q3 -->|"no"| joint
 ```
 
-This is a good joint escalation from Chapter 10. Nitin and Gayatri disagreed about what came first: combining the payment services or a new broker API.
+This is a good joint escalation from Chapter 10. Sandeep and Divya disagreed about what came first: combining the payment services or a new broker API.
 
 ```mermaid
 sequenceDiagram
-  participant N as Nitin, VP Engineering
-  participant G as Gayatri, VP Product
+  participant N as Sandeep, VP Engineering
+  participant G as Divya, VP Product
   participant Y as You
-  participant S as Sushant, CTO
+  participant S as Vikram, CTO
   N->>Y: Consolidation first, or on-call breaks
   G->>Y: Broker API first, or we lose the partner deal
   Y->>N: Cost and incident data for both orders
@@ -608,7 +608,7 @@ Executives do not reject technical work. They reject technical *words*. Every ar
 | "We should pay down the debt in the auth layer." | "Our identity setup is the most likely route for a data breach. This closes it." | Risk |
 | "Kubernetes would give us flexibility." | "We'd need about four more engineers to run it. Container Apps gives us most of the benefit without them." | Cost |
 
-> **Try this Monday:** Take the last technical proposal you wrote. Mark every word Kamini would not use. Replace each one with a number in pounds, days, incidents or customers.
+> **Try this Monday:** Take the last technical proposal you wrote. Mark every word Seema would not use. Replace each one with a number in pounds, days, incidents or customers.
 
 ## Two skeletons to copy
 
@@ -646,7 +646,7 @@ A one-page memo, answer first:
 **Options:** 1) Do nothing. 2) Consolidate to five services (recommended). 3) Buy a platform.
 **Cost and return:** About 60% fewer payment incidents; payback in about 14 months; one audit scope instead of two.
 **Risk if we wait:** Each new payment method is built twice, and the next audit finds both.
-**What I need from you:** A decision on Thursday, and Nitin's teams protected for two quarters.
+**What I need from you:** A decision on Thursday, and Sandeep's teams protected for two quarters.
 ```
 
 ## The architect's weekly rhythm
@@ -670,7 +670,7 @@ timeline
 | **Monday** | Read every open ADR and RFC; unblock the oldest | When a decision waits, a team waits |
 | **Tuesday** | Two hours of open office hours; join two team stand-ups (short daily meetings) | You learn what really happens; teams learn you are useful |
 | **Wednesday** | The small review: 45 minutes, only cross-team decisions, results published the same day | One regular time is better than random meetings |
-| **Thursday** | One-to-one talks with Sushant and one other executive; the FinOps review with Vandana | You stay informed about the business, and money stays on the list |
+| **Thursday** | One-to-one talks with Vikram and one other executive; the FinOps review with Anita | You stay informed about the business, and money stays on the list |
 | **Friday** | Three hours of writing time with no interruptions; publish one document (an ADR, a radar update, a memo) | Architects who do not write cannot help many teams |
 | **Monthly** | Update the capability heat map; review the tech-debt list; mentoring sessions | Slow changes need less frequent checks |
 | **Quarterly** | New tech radar; update the roadmap; ask teams about your work | Shows that you change your mind when the facts change |
@@ -767,9 +767,9 @@ gantt
 
 | Phase | Goal | Do | Avoid | Evidence you're on track |
 |---|---|---|---|---|
-| **Days 1 to 30 · Listen** | Understand the business, the people and the problems | Meet every team lead and executive; ask the same three questions; record starting numbers for lead time, cost and incidents; draft a level-1 capability map with business leaders; send Anirudh one page | Drawing a future design; announcing standards; criticising the people before you | Leaders correct your capability map, which means they are reading it |
+| **Days 1 to 30 · Listen** | Understand the business, the people and the problems | Meet every team lead and executive; ask the same three questions; record starting numbers for lead time, cost and incidents; draft a level-1 capability map with business leaders; send Rajesh one page | Drawing a future design; announcing standards; criticising the people before you | Leaders correct your capability map, which means they are reading it |
 | **Days 31 to 60 · Decide** | Make decisions faster and make them last | Start ADRs in repos; replace the old board with a small weekly review and a five-day promise; agree ten principles; deliver one visible quick win, such as solving a stuck decision | Reviewing everything; writing anything of 40 pages | Typical (median) decision time goes down; teams write ADRs without being asked |
-| **Days 61 to 90 · Enable** | Turn the most common decisions into defaults | Publish radar v1; agree the paved road scope with Ankita; get costs by team running with finance; agree the year's roadmap with Sushant | Forcing the paved road before it is better than the other way | A team chooses the paved road without being told; Kamini asks to see unit cost |
+| **Days 61 to 90 · Enable** | Turn the most common decisions into defaults | Publish radar v1; agree the paved road scope with Ritu; get costs by team running with finance; agree the year's roadmap with Vikram | Forcing the paved road before it is better than the other way | A team chooses the paved road without being told; Seema asks to see unit cost |
 
 > **Try this Monday:** However long you have been in your job, write your own three questions for team leads. Book the first five coffees. Nobody regrets listening.
 

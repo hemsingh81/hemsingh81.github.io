@@ -203,7 +203,7 @@ timeline
 
 ### Scenario 2: Persuading a senior developer to adopt a new standard
 
-**The situation:** Vikram, a respected senior developer, refuses to use the new logging standard: "Our way works fine."
+**The situation:** Amit, a respected senior developer, refuses to use the new logging standard: "Our way works fine."
 
 **Using influence principles honestly:**
 - **Liking and respect:** "You've built most of the core services. Your opinion carries weight here."
@@ -211,7 +211,7 @@ timeline
 - **Commitment:** "At the retro, we all agreed faster incident response was a priority."
 - **Ownership (a personal currency):** "Would you review the standard and suggest changes before we finalise it? If it's not good enough for you, it's not good enough."
 
-**Result:** Vikram suggests two improvements, and the team accepts them. He becomes a strong supporter of the standard.
+**Result:** Amit suggests two improvements, and the team accepts them. He becomes a strong supporter of the standard.
 
 > **Limit:** influence can fail. If the standard is required (security or audit), do not keep persuading forever. Use the team's agreed way to decide, as in [Enterprise Architecture · Ch 3 · ADRs and RFC culture — Who decides: the advice process, DACI and RAPID](#ea-adr-rfc/h-who-decides-the-advice-process-daci-and-rapid).
 

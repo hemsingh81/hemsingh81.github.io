@@ -89,7 +89,7 @@ The prototype sent about 10,300 input tokens per question: 40 chunks in order of
 
 ## RAG vs long context vs fine-tuning
 
-This table answers Jayashree's question from month 1. You can use more than one option. DocuMind uses RAG for knowledge and long context for close reading of one contract.
+This table answers Sunita's question from month 1. You can use more than one option. DocuMind uses RAG for knowledge and long context for close reading of one contract.
 
 | Dimension | RAG | Long context (send whole documents) | Fine-tuning |
 |---|---|---|---|
@@ -435,7 +435,7 @@ stateDiagram-v2
   Refuse --> [*]
 ```
 
-> **Aha!** Sushma asks for the "top 5 themes across 10,000 contracts". This is not a search question: no short list of results can stand for 10,000 documents. It needs something built in advance (GraphRAG group summaries, or one summary per contract), or a batch map-reduce job (work on each part, then combine). [Chapter 8](#rag-agentic-graphrag) gives the cost of both.
+> **Aha!** Divya asks for the "top 5 themes across 10,000 contracts". This is not a search question: no short list of results can stand for 10,000 documents. It needs something built in advance (GraphRAG group summaries, or one summary per contract), or a batch map-reduce job (work on each part, then combine). [Chapter 8](#rag-agentic-graphrag) gives the cost of both.
 
 ## Tool-calling checklist
 

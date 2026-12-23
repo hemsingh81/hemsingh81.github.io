@@ -2,7 +2,7 @@
 title: Chapter 5 · Signals, the new reactive core
 track: Angular
 date: 2026-12-01
-summary: How Gopal's 300-widget live dashboard hit a 600 ms INP under Zone.js and template getters, how signals build a lazy, memoised, glitch-free reactive graph, when to reach for signal, computed, linkedSignal, effect and untracked (and when not to), and the strictly typed Angular 22 store that fixed it.
+summary: How Pankaj's 300-widget live dashboard hit a 600 ms INP under Zone.js and template getters, how signals build a lazy, memoised, glitch-free reactive graph, when to reach for signal, computed, linkedSignal, effect and untracked (and when not to), and the strictly typed Angular 22 store that fixed it.
 ---
 
 A signal is a value that knows who is reading it. So when it changes, Angular redoes only the work that depends on it. This chapter shows how that fixed a frozen live dashboard at QuickCart.
@@ -24,7 +24,7 @@ A **signal** is a value in a box that knows who is reading it. When the value ch
 
 This chapter:
 
-- takes apart Gopal's frozen warehouse dashboard;
+- takes apart Pankaj's frozen warehouse dashboard;
 - explains the reactive graph (push the "dirty" flag, pull the value);
 - rebuilds the dashboard with `signal`, `computed`, `linkedSignal`, `effect` and `untracked`.
 
@@ -54,7 +54,7 @@ This story shows a screen that freezes when the user moves the mouse. A recordin
 
 ### Year 2, fulfilment centre, 06:40
 
-QuickCart Admin has been live for six weeks. The screen the team is proudest of is the **live order dashboard**. Its most regular user is **Gopal**, the operations manager at QuickCart's biggest fulfilment centre (the warehouse that packs orders).
+QuickCart Admin has been live for six weeks. The screen the team is proudest of is the **live order dashboard**. Its most regular user is **Pankaj**, the operations manager at QuickCart's biggest fulfilment centre (the warehouse that packs orders).
 
 He opens it at 06:40 on the shared warehouse PC next to the packing tables. He keeps it open for ten hours.
 
@@ -68,23 +68,23 @@ The dashboard has **300 widgets**:
 
 During the busy morning period there are about **4,200 open orders**. The live feed sends three or four order updates each second.
 
-**07:15.** The busy period starts. Gopal moves his mouse over the throughput chart to see the 07:00 time slot. The tooltip (small pop-up box) follows the cursor very slowly.
+**07:15.** The busy period starts. Pankaj moves his mouse over the throughput chart to see the 07:00 time slot. The tooltip (small pop-up box) follows the cursor very slowly.
 
 **07:22.** He clicks **Late only**. Nothing happens. He clicks again. Then both clicks run at once: the filter switches on and immediately off again.
 
-**07:31.** Gopal calls the Admin team. "It's fine when I don't touch it. As soon as I move the mouse, everything freezes."
+**07:31.** Pankaj calls the Admin team. "It's fine when I don't touch it. As soon as I move the mouse, everything freezes."
 
-**09:05.** Radhika Pandey, the product manager for Admin, records it as P1 (highest priority): *Dashboard unusable during the morning wave.*
+**09:05.** Divya, the product manager for Admin, records it as P1 (highest priority): *Dashboard unusable during the morning wave.*
 
-**09:40.** Chetan Mehta, the SRE lead, opens the monitoring of real users. The team collects Core Web Vitals (Google's page speed measures) from the browser with the `web-vitals` library. For `/admin/dashboard`, **INP at the 75th percentile is 610 ms**.
+**09:40.** Suresh, the SRE lead, opens the monitoring of real users. The team collects Core Web Vitals (Google's page speed measures) from the browser with the `web-vitals` library. For `/admin/dashboard`, **INP at the 75th percentile is 610 ms**.
 
 This means 1 in 4 interactions is at least that slow. web.dev calls up to 200 ms "good" and over 500 ms "poor".
 
-> **Key idea:** INP (Interaction to Next Paint) measures clicks, taps and key presses, not mouse moves. So why did *moving the mouse* hurt? Because every mouse move kept the main thread (the browser's one main worker) busy. When Gopal finally clicked, his click had to wait behind that work. Then it started a large amount of work of its own.
+> **Key idea:** INP (Interaction to Next Paint) measures clicks, taps and key presses, not mouse moves. So why did *moving the mouse* hurt? Because every mouse move kept the main thread (the browser's one main worker) busy. When Pankaj finally clicked, his click had to wait behind that work. Then it started a large amount of work of its own.
 
 ### The trace
 
-Yash Saxena, the junior developer who built half the tiles, records a performance trace (a recording of where time goes) while moving the mouse over the chart. Every `mousemove` event shows the same pattern:
+Rohan, the junior developer who built half the tiles, records a performance trace (a recording of where time goes) while moving the mouse over the chart. Every `mousemove` event shows the same pattern:
 
 ```text
 mousemove (chart library listener)       0.2 ms
@@ -98,7 +98,7 @@ mousemove (chart library listener)       0.2 ms
 
 Mouse moves arrive much faster than one every 38 ms. So the checks run almost one after another. About 24 of them fit into each second (24 × 38 ms is about 910 ms).
 
-So the main thread is busy about 90% of the time while Gopal moves the mouse. Yash adds one line to a getter, just to see:
+So the main thread is busy about 90% of the time while Pankaj moves the mouse. Rohan adds one line to a getter, just to see:
 
 ```ts
 get lateCount(): number {
@@ -149,11 +149,11 @@ ngOnInit(): void {
 }
 ```
 
-> **Watch out!** Do you see the `subscribe` with no cleanup? Remember it. It causes trouble for Gopal again in [Chapter 6](#ng-rxjs).
+> **Watch out!** Do you see the `subscribe` with no cleanup? Remember it. It causes trouble for Pankaj again in [Chapter 6](#ng-rxjs).
 
 ### The post-mortem
 
-Naina Oberoi, the CTO, asks her two usual questions. "What does it cost to fix? And do we need to rewrite it?"
+Meera, the CTO, asks her two usual questions. "What does it cost to fix? And do we need to rewrite it?"
 
 "No rewrite," you say. "Three things went wrong at the same time."
 
@@ -161,11 +161,11 @@ Naina Oberoi, the CTO, asks her two usual questions. "What does it cost to fix? 
 2. **Every component used the check-always setting.** This was the default before v22, and v22 calls it `ChangeDetectionStrategy.Eager`. So every check went through all 300 widgets.
 3. **Templates called getters that calculate from the start every time.** Angular cannot know that `lateCount` depends only on `orders`, `zone` and the clock. So it calls the getter every time. Also, the code changed the data by **mutation** (changed in place). So nothing showed Angular that it had changed.
 
-"So Angular checks everything again every time someone moves," Naina says.
+"So Angular checks everything again every time someone moves," Meera says.
 
 "Exactly. We need Angular to know *what depends on what*. Then a change to zone A3 updates the A3 tile and nothing else. That is what signals do."
 
-> **Small test:** Yash's first idea is to save `lateCount` in a field that `ngOnInit` fills once. Does that fix Gopal's morning?
+> **Small test:** Rohan's first idea is to save `lateCount` in a field that `ngOnInit` fills once. Does that fix Pankaj's morning?
 
 <details><summary>Answer</summary>
 
@@ -242,7 +242,7 @@ Inside, Angular builds a graph (points joined by lines).
 
 How does Angular know who reads what, with no dependency arrays? While a consumer runs, Angular marks it as the **active consumer**. Every signal read during that run records a link to it. When the run finishes, these links *are* the dependency list.
 
-This is Gopal's rebuilt dashboard as a graph:
+This is Pankaj's rebuilt dashboard as a graph:
 
 ```mermaid
 flowchart LR
@@ -456,7 +456,7 @@ Yes: `statuses: ['new', 'new']` and `statuses: ['new', 'picking']`. They have th
 
 **The everyday example:** a framed photo in a gallery. The guard only checks "is it the same frame?". Draw a moustache on the photo and nothing is reported. Replace the frame and the guard notices at once.
 
-This is the most common signals bug, and Yash met it on day two:
+This is the most common signals bug, and Rohan met it on day two:
 
 ```ts
 const orders = signal<Order[]>([]);
@@ -763,7 +763,7 @@ effect(() => {
 });
 ```
 
-Without `untracked`, the effect would also depend on `filteredOrders`. It would write a log line on every order change: about 125,000 lines during Gopal's working day.
+Without `untracked`, the effect would also depend on `filteredOrders`. It would write a log line on every order change: about 125,000 lines during Pankaj's working day.
 
 It has a less obvious use too. It protects against **dependencies added by accident** in code that you call. If `this.#log.info()` reads a signal inside (for example, the current user), that read silently becomes a dependency of your effect. It does not if the call is inside `untracked`.
 
@@ -901,7 +901,7 @@ flowchart TB
   q4 -->|"server data that arrives later"| res["resource or httpResource"]
 ```
 
-> **Small test:** choose the tool for each item on Gopal's dashboard. The items are: (a) the list of carriers, loaded once for each shift; (b) whether Late only is ticked; (c) how many rows are visible; (d) barcode scans, ignoring repeats within half a second; (e) the tab title.
+> **Small test:** choose the tool for each item on Pankaj's dashboard. The items are: (a) the list of carriers, loaded once for each shift; (b) whether Late only is ticked; (c) how many rows are visible; (d) barcode scans, ignoring repeats within half a second; (e) the tab title.
 
 <details><summary>Answer</summary>
 
@@ -1127,7 +1127,7 @@ export class OrderDashboardStore {
     );
   });
 
-  /** Keeps Gopal's selection while it stays visible; otherwise falls back to the first row. */
+  /** Keeps Pankaj's selection while it stays visible; otherwise falls back to the first row. */
   readonly selectedId = linkedSignal<readonly Order[], string | null>({
     source: this.filteredOrders,
     computation: (visible, previous) => {
@@ -1458,11 +1458,11 @@ export class OrderDashboard {
 }
 ```
 
-> **Small test:** while tidying, Yash moves `readonly #storage = inject(BROWSER_STORAGE);` below `#filters` "so the state is at the top". It compiles and the tests pass. What breaks?
+> **Small test:** while tidying, Rohan moves `readonly #storage = inject(BROWSER_STORAGE);` below `#filters` "so the state is at the top". It compiles and the tests pass. What breaks?
 
 <details><summary>Answer</summary>
 
-Gopal's saved filters no longer come back. Fields are filled from top to bottom. So `#filters` calls `#restoreFilters()` while `#storage` is still `undefined`.
+Pankaj's saved filters no longer come back. Fields are filled from top to bottom. So `#filters` calls `#restoreFilters()` while `#storage` is still `undefined`.
 
 The optional chain (`?.`) quietly returns `undefined`, and the store uses `DEFAULT_FILTERS` every morning. No error is thrown. That is why the code has the comment "first: #filters reads it on init".
 
@@ -1482,7 +1482,7 @@ The data and widgets are the same, measured on the same warehouse PC during the 
 | Main thread busy while hovering | \~90% | \~5% |
 | INP p75 on `/admin/dashboard` | 610 ms | 90 ms |
 
-Two days later, Gopal said: "I forgot the dashboard existed. That's a compliment."
+Two days later, Pankaj said: "I forgot the dashboard existed. That's a compliment."
 
 ### Production guardrails
 
@@ -1496,7 +1496,7 @@ Two days later, Gopal said: "I forgot the dashboard existed. That's a compliment
 - [ ] Anything read back from storage or the URL is **checked** before it becomes state.
 - [ ] Your own `equal` functions are **cheap and honest**, and have unit tests.
 - [ ] Required inputs are never read in a constructor.
-- [ ] The INP of heavy screens, from real users, is on Chetan's dashboard. It sends an alert when the 75th percentile is over 200 ms.
+- [ ] The INP of heavy screens, from real users, is on Suresh's dashboard. It sends an alert when the 75th percentile is over 200 ms.
 
 ## War stories
 
@@ -1505,7 +1505,7 @@ This incident shows why effects that copy values are risky.
 > [!CAUTION]
 > Two effects that write to each other can loop for ever and freeze the page.
 
-> **Production war story:** *The effect that kept starting itself.* A month after the rebuild, Yash added an "edit order note" panel. One effect copied the selected order into a `draft` signal. A second effect copied `draft` back into the store "to keep the list the same". Each write started the other effect. At 14:20 on a Tuesday, Gopal's dashboard used a whole CPU core at 100% and froze. The fix removed both effects. The draft became a `linkedSignal` over `selectedOrder`, and saving became a clear `save()` command. New review rule: **an effect that writes a signal must explain why it cannot be a `computed` or `linkedSignal`.**
+> **Production war story:** *The effect that kept starting itself.* A month after the rebuild, Rohan added an "edit order note" panel. One effect copied the selected order into a `draft` signal. A second effect copied `draft` back into the store "to keep the list the same". Each write started the other effect. At 14:20 on a Tuesday, Pankaj's dashboard used a whole CPU core at 100% and froze. The fix removed both effects. The draft became a `linkedSignal` over `selectedOrder`, and saving became a clear `save()` command. New review rule: **an effect that writes a signal must explain why it cannot be a `computed` or `linkedSignal`.**
 
 > **Production war story:** *The counter that stopped at 37.* One morning, the "late" counter on carrier lane 4 stayed at 37 for an hour. But the lane was clearly getting empty. A helper did `lane.orders.splice(i, 1)` on an array held inside a signal, to take out a finished order. The reference was the same, so there was no notification. The saved value stayed 37. The quick fix was a spread (`...`) to copy the array. The lasting fix was to type all signal state as `readonly`, so the compiler rejects `splice` and `push`.
 
@@ -1589,7 +1589,7 @@ The effect also depends on `filteredOrders`, so it logs on every feed message, a
 7. **Effects are the last tool you use.** Use them to send things out of the signal world, never to copy state. Use `afterRenderEffect` for DOM work, and `untracked` to keep dependency lists honest.
 8. **Signals in templates make updates targeted:** the work depends on what changed, not on the page size.
 
-Next: the dashboard is fast. But Gopal's browser tab crashes after six hours, the search box shows results for "head" after you have typed "headphones", and a double-click refunds Ishita twice. Go to [Chapter 6: RxJS mastery and signal interop](#ng-rxjs).
+Next: the dashboard is fast. But Pankaj's browser tab crashes after six hours, the search box shows results for "head" after you have typed "headphones", and a double-click refunds Geeta twice. Go to [Chapter 6: RxJS mastery and signal interop](#ng-rxjs).
 
 ## Next steps
 

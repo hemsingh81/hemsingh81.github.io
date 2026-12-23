@@ -70,7 +70,7 @@ Within one day of being shared, it has cost PulsePay one incident record and one
 
 It starts, as these things often do, with a page at night.
 
-At 03:07 on a Tuesday in month 8, Anjali Wagh's phone buzzes. It is a real page, from the payouts burn-rate alert that you and Sayali Jog built in month 3. Anjali is on call.
+At 03:07 on a Tuesday in month 8, Anjali's phone buzzes. It is a real page, from the payouts burn-rate alert that you and Kiran built in month 3. Anjali is on call.
 
 She has had some calmer months. The number of alerts has fallen from 400 a night to two or three a week, so when the phone rings now, it usually matters.
 
@@ -86,37 +86,37 @@ About 640 payouts missed the 15-minute target that night. The payouts SLO (99.5%
 
 ### Month 8, Wednesday 10:00: the draft
 
-In the same week, Sharad Gharpure, PulsePay's CTO, is preparing for the board's risk committee. The committee wants a written report of every major incident of the year, with causes and actions. This is part of a review of operational resilience (the ability to keep running).
+In the same week, Vikram, PulsePay's CTO, is preparing for the board's risk committee. The committee wants a written report of every major incident of the year, with causes and actions. This is part of a review of operational resilience (the ability to keep running).
 
 There is a clear gap. The **week-1 blackout** was never written up. This was the 45 minutes when checkouts failed for PulsePay's merchants and 15 engineers argued on a call.
 
 At the time, everyone was too busy fixing what it had shown.
 
-Chandrakant Mahale, Head of Operations, offers that his team will write it. They are careful and fast. By Wednesday morning a draft is in the shared drive. Its summary says:
+Pankaj, Head of Operations, offers that his team will write it. They are careful and fast. By Wednesday morning a draft is in the shared drive. Its summary says:
 
-> **Root cause:** human error. Backend engineer M. Bhagwat pushed an untested configuration change to production in the middle of the night without operations approval, cutting the acquirer connection limit and causing a checkout outage.
+> **Root cause:** human error. Backend engineer Amit pushed an untested configuration change to production in the middle of the night without operations approval, cutting the acquirer connection limit and causing a checkout outage.
 >
 > **Actions:**
-> 1. M. Bhagwat to complete configuration-management training.
+> 1. Amit to complete configuration-management training.
 > 2. All production configuration changes to require written approval from the Head of Operations.
 > 3. No production changes outside business hours.
 > 4. Engineers reminded to test changes properly before deploying.
 
-Every fact in that summary is true. Mandar Bhagwat did change the connection limit. The change did reach production at 02:44.
+Every fact in that summary is true. Amit did change the connection limit. The change did reach production at 02:44.
 
 It did cause the outage. And the document is almost completely useless. A sensible engineer made a one-line change meant for a sandbox (test system). The document explains nothing about why it could cut PulsePay's checkout capacity. It fell to about half of that night's demand across the UK and EU.
 
 And nothing in its list of actions would have stopped it.
 
-Chandrakant is not being cruel. He learnt operations at a company where every incident report ended with a name and a disciplinary note, and he believes that this is what responsibility looks like. He has also wanted a deploy freeze (no releases) since week 1, and the draft gives him one.
+Pankaj is not being cruel. He learnt operations at a company where every incident report ended with a name and a disciplinary note, and he believes that this is what responsibility looks like. He has also wanted a deploy freeze (no releases) since week 1, and the draft gives him one.
 
 ### Wednesday 16:30: two quiet consequences
 
 By the afternoon, about 30 people have read the draft. Two things happen that nobody connects at first.
 
-Mandar sends Sayali a short message: "Can you take me off the approvers list for payments-svc config? I'd rather not be the name on the next one." He is one of the three people who best understand the database layer of the payments service.
+Amit sends Kiran a short message: "Can you take me off the approvers list for payments-svc config? I'd rather not be the name on the next one." He is one of the three people who best understand the database layer of the payments service.
 
-Sayali is doing her weekly review of the payouts SLO dashboard and sees the dip on Tuesday night. She searches the incident log and finds nothing. She asks Anjali, who tells her the truth at once.
+Kiran is doing her weekly review of the payouts SLO dashboard and sees the dip on Tuesday night. She searches the incident log and finds nothing. She asks Anjali, who tells her the truth at once.
 
 She restarted the worker and it worked. After reading the draft that morning, she did not want her name in a document like that for a lost connection that she could not explain.
 
@@ -133,37 +133,37 @@ timeline
     03.41 : Anjali restarts the worker, queue drains
     04.10 : Backlog cleared, page closed as transient, no record
   section Wednesday
-    10.00 : Blackout postmortem draft names Mandar as root cause
-    16.30 : Mandar asks to leave the approvers list
-    17.10 : Sayali finds an SLO dip with no incident record
+    10.00 : Blackout postmortem draft names Amit as root cause
+    16.30 : Amit asks to leave the approvers list
+    17.10 : Kiran finds an SLO dip with no incident record
   section Friday
-    09.00 : Sharad asks two questions
+    09.00 : Vikram asks two questions
 ```
 
-### Friday 09:00: Sharad's two questions
+### Friday 09:00: Vikram's two questions
 
-Sharad has read the draft, heard about the restart and spoken to Mandar. He calls you, Sayali and Chandrakant into his office.
+Vikram has read the draft, heard about the restart and spoken to Amit. He calls you, Kiran and Pankaj into his office.
 
-> **Sharad:** "I'm not taking this draft to the board. Not because it's wrong, but because it doesn't answer the only two questions they'll ask. One: will this happen again? Two: how would we know before our merchants do?"
+> **Vikram:** "I'm not taking this draft to the board. Not because it's wrong, but because it doesn't answer the only two questions they'll ask. One: will this happen again? Two: how would we know before our merchants do?"
 
-He turns to Chandrakant.
+He turns to Pankaj.
 
-> **Sharad:** "Chandrakant, I know you wrote what you thought I'd want. That's on me as much as you. We never told anyone what a good postmortem looks like."
+> **Vikram:** "Pankaj, I know you wrote what you thought I'd want. That's on me as much as you. We never told anyone what a good postmortem looks like."
 
 Then to you.
 
-> **Sharad:** "You have two weeks. I want the blackout written up properly and a template everyone uses. I want a way to know the actions actually get done. And I want a plan to find the next blackout before it finds us."
+> **Vikram:** "You have two weeks. I want the blackout written up properly and a template everyone uses. I want a way to know the actions actually get done. And I want a plan to find the next blackout before it finds us."
 
 ### What you write on the whiteboard
 
-You walk back to the team area with Sayali and write four lines on the whiteboard:
+You walk back to the team area with Kiran and write four lines on the whiteboard:
 
-1. **Rewrite the blackout postmortem.** Blameless, contributing factors, actions that change the system. Mandar reads it before anyone else. (The story of the night itself is in [Chapter 1](#sre-pillars) and [the PulsePay story](#sre-story).)
+1. **Rewrite the blackout postmortem.** Blameless, contributing factors, actions that change the system. Amit reads it before anyone else. (The story of the night itself is in [Chapter 1](#sre-pillars) and [the PulsePay story](#sre-story).)
 2. **Publish a template and a process.** When we write one, who reviews it, where it is kept.
 3. **Track the actions like an SLO.** Owners, due dates, the share that gets closed, repeated incidents.
 4. **Start chaos engineering.** One GameDay this month, then Chaos Studio experiments. Begin with the lost link of the payout-worker.
 
-Chandrakant reads it and, to his credit, says: "Put my name next to item 2. If we're changing how this works, operations should own the process."
+Pankaj reads it and, to his credit, says: "Put my name next to item 2. If we're changing how this works, operations should own the process."
 
 ## How it works under the hood
 
@@ -204,7 +204,7 @@ flowchart LR
 
 Both circles make themselves stronger. The blame circle gets worse at every turn, because each punishment teaches people to share less. The learning circle gets better, because each blameless review teaches people that sharing is safe and useful. Anjali's quiet restart is what the first turn of the blame circle looks like.
 
-> **Aha!** Blame does not only feel bad. It **destroys data**. Within 24 hours, the draft about Mandar cost PulsePay the incident record for the stopped payout-worker. A document caused a real loss of information about the system.
+> **Aha!** Blame does not only feel bad. It **destroys data**. Within 24 hours, the draft about Amit cost PulsePay the incident record for the stopped payout-worker. A document caused a real loss of information about the system.
 
 The safety researcher Sidney Dekker calls the two attitudes the **old view** and the **new view** of human error. In the old view, people are the weak part of a system that is otherwise safe, and the fix is to control them with rules and punishment.
 
@@ -219,14 +219,14 @@ Where the comparison fails: a road junction does not change while you are not lo
 | Before the draft | After the draft | What was lost |
 |---|---|---|
 | Anjali would have opened an incident for the payout stall | "Transient, restarted" in a comment box | The only record of a failure that will repeat |
-| Mandar approved `payments-svc` config changes | Asked to be removed from the approvers list | One of three people who understand the database layer, no longer reviewing |
+| Amit approved `payments-svc` config changes | Asked to be removed from the approvers list | One of three people who understand the database layer, no longer reviewing |
 | People said on their own "I changed something, could that be it?" | Nobody has tested this yet, but people learnt the lesson | The kind of sentence that ended the blackout at 03:27 |
 
 None of these losses appears on a dashboard. That is why blame is so expensive: its cost is information that you never see.
 
 > **Boundary check:** blameless does not mean no criticism. A blameless review can, and should, say clearly that a change was risky, a runbook was ignored or a decision was poor. But it does not stop there, and it does not punish the person. The test: would the document read the same if a different, equally good engineer had been on shift?
 
-> **Mini-challenge:** rewrite each sentence from the draft so that it keeps the fact and removes the blame. (a) "M. Bhagwat pushed an untested configuration change." (b) "Engineers to be reminded to test changes properly." (c) "No production changes outside business hours."
+> **Mini-challenge:** rewrite each sentence from the draft so that it keeps the fact and removes the blame. (a) "Amit pushed an untested configuration change." (b) "Engineers to be reminded to test changes properly." (c) "No production changes outside business hours."
 >
 > <details><summary>Answer</summary>
 >
@@ -288,12 +288,12 @@ The **comfort zone** (safe but no standards) is no better: that is the team that
 **Edge cases and exceptions:**
 
 - **Safety is local.** Inside one company, one manager's team can be generative while the next team is bureaucratic. Measure and fix it team by team, not with one survey score for the whole company.
-- **Senior people set the mood.** Chandrakant's draft did not come from bad intent; it came from the habits of an old employer. When a senior leader acts on the old view, fix it with a private talk and a better template, as Sharad did. A public correction would teach everyone that there is a new person to fear.
+- **Senior people set the mood.** Pankaj's draft did not come from bad intent; it came from the habits of an old employer. When a senior leader acts on the old view, fix it with a private talk and a better template, as Vikram did. A public correction would teach everyone that there is a new person to fear.
 - **Contractors and new people feel it least.** They feel the least right to speak up. PulsePay's facilitators (meeting leaders) ask them directly in reviews, so politeness does not hide what they saw.
 
 ### The postmortem lifecycle
 
-A postmortem is a small project with a clear life cycle. This is PulsePay's, which you will publish as part of the process that Chandrakant now owns.
+A postmortem is a small project with a clear life cycle. This is PulsePay's, which you will publish as part of the process that Pankaj now owns.
 
 ```mermaid
 stateDiagram-v2
@@ -328,13 +328,13 @@ The rules behind each state:
 
 **The everyday comparison:** a hospital's regular meeting to review deaths and serious problems. Cases are chosen by clear rules, one doctor prepares the case, the department reviews it together, and changes in practice are followed. Nobody can decide in private that their own case does not need discussion.
 
-**A worked example: Anjali's near-miss through the life cycle.** The stopped payout-worker, after Sayali found it:
+**A worked example: Anjali's near-miss through the life cycle.** The stopped payout-worker, after Kiran found it:
 
 | State | When | What happened |
 |---|---|---|
-| Triggered | Wednesday 17:10 | Sayali starts it: the dip used a clear part of the payouts budget, and it is a near-miss that nobody understood |
+| Triggered | Wednesday 17:10 | Kiran starts it: the dip used a clear part of the payouts budget, and it is a near-miss that nobody understood |
 | Drafting | Thursday | Anjali owns it, with the short template, because she was closest and wants to |
-| Review | Not needed | Short path: Sayali reads it; nobody asks for a meeting |
+| Review | Not needed | Short path: Kiran reads it; nobody asks for a meeting |
 | Published | Friday | PM-2026-031, readable by all of engineering |
 | Tracking | Month 8 | One action: cause the stall again at GameDay 1. It closed when the experiment caused it again and the fix was released |
 
@@ -348,13 +348,13 @@ The rules behind each state:
 
 ### The 5 Whys, and where it breaks
 
-The **5 Whys** comes from Toyota's production system. You state the problem and ask "why?" again and again, until you reach something you can fix. It is simple, fast and much better than nothing. This is the version of Chandrakant's team for the blackout:
+The **5 Whys** comes from Toyota's production system. You state the problem and ask "why?" again and again, until you reach something you can fix. It is simple, fast and much better than nothing. This is the version of Pankaj's team for the blackout:
 
 ```mermaid
 flowchart TB
   W0["Checkouts failed for 45 minutes"] --> W1["Why? payments-svc could not<br/>get acquirer connections"]
   W1 --> W2["Why? The limit was cut<br/>from 200 to 4 per pod"]
-  W2 --> W3["Why? Mandar changed<br/>the config value"]
+  W2 --> W3["Why? Amit changed<br/>the config value"]
   W3 --> W4["Why? He was fixing a<br/>sandbox socket complaint"]
   W4 --> W5["Why? He did not check<br/>which profiles it reached"]
   W5 --> RC["Root cause: human error"]
@@ -363,8 +363,8 @@ flowchart TB
 Every step is true, but the chain still fails in four common ways:
 
 1. **It follows one chain.** Real incidents have branches. Why did a sandbox setting reach production? Why did it reach every pod at once? Why did PulsePay learn about it from a merchant, 17 minutes later? Why did the dashboards stay green? Why did it take 40 minutes to find the change? The 5 Whys chooses one path and ignores the others.
-2. **It stops at a person.** "Why did Mandar not check?" feels like an answer, so people stop. It is not an answer. The order in which configuration profiles (groups of settings) merged was written down nowhere. Nothing showed which environments a change would reach. The change looked like a sandbox fix, because it was meant to be one.
-3. **The answer depends on who is asking.** Ask five people and you get five chains. Chandrakant's team, because of their past experience, moved towards a person.
+2. **It stops at a person.** "Why did Amit not check?" feels like an answer, so people stop. It is not an answer. The order in which configuration profiles (groups of settings) merged was written down nowhere. Nothing showed which environments a change would reach. The change looked like a sandbox fix, because it was meant to be one.
+3. **The answer depends on who is asking.** Ask five people and you get five chains. Pankaj's team, because of their past experience, moved towards a person.
 4. **It suffers from hindsight** (knowing the result afterwards). Once you know the result, the mistake seems obvious. Before the outage, the change was a one-line difference with a sensible description, which answered a real complaint from the acquirer's sandbox team.
 
 > **Interview tip:** If an interviewer asks about the 5 Whys, do not reject it. Say it is a good **way to start a discussion** and a poor **method of analysis** for complex systems. Then explain why, and describe what you use instead: a timeline, several "whys" at each branch, and contributing factors.
@@ -383,7 +383,7 @@ Every step is true, but the chain still fails in four common ways:
 > - Why? Nobody owned the measures of reliability that users feel.
 > - Why? There was no SLO practice.
 >
-> This chain ends at a gap in the organisation, not at Mandar. The same incident, with a different first symptom, gives a completely different "root cause". That is the weakness of the method: the answer depends on where you start. So you need every branch, not one.
+> This chain ends at a gap in the organisation, not at Amit. The same incident, with a different first symptom, gives a completely different "root cause". That is the weakness of the method: the answer depends on where you start. So you need every branch, not one.
 >
 > </details>
 
@@ -424,7 +424,7 @@ flowchart LR
   G3 --> O
 ```
 
-Now the picture is different. Mandar's change is the **trigger**, the event that happened to start it. The **conditions** that turned a trigger into a 45-minute blackout are eight separate holes in eight separate slices.
+Now the picture is different. Amit's change is the **trigger**, the event that happened to start it. The **conditions** that turned a trigger into a 45-minute blackout are eight separate holes in eight separate slices.
 
 - Remove any one of the holes in change safety, and the value never reaches every production pod at once.
 - Remove the holes in detection, and the outage lasts minutes.
@@ -459,16 +459,16 @@ Dekker's practical advice is to replace "why did he do that?" with **"how did it
 
 **In plain English:** nobody comes to work planning to cause an outage. If a sensible person did something that turned out badly, the useful question is what made it look sensible, because you can change that.
 
-When you talk to Mandar for the rewrite, the story is very different from the draft:
+When you talk to Amit for the rewrite, the story is very different from the draft:
 
-- On the Wednesday of week 1, the acquirer's sandbox team complained that PulsePay's test environment opened too many network connections (sockets) to them. It was a fair complaint, and fixing it was Mandar's job that day.
+- On the Wednesday of week 1, the acquirer's sandbox team complained that PulsePay's test environment opened too many network connections (sockets) to them. It was a fair complaint, and fixing it was Amit's job that day.
 - `payments-svc` read its settings from a shared configuration file with several profiles (sandbox, staging, production), which were merged at start-up. He added `MaxConnectionsPerServer: 4` to the acquirer client settings, meaning it for the sandbox profile.
 - The order in which profiles merged had never been written down. In practice, his value also applied to production. Before the change, each production pod could keep 200 connections to the acquirer. After it, four.
 - Configuration changes did not go through the deployment pipeline at all. A script sent them to all six `payments-svc` pods at once, with no canary, no automatic rollback and no deployment marker on any dashboard. Image changes and configuration changes looked completely different from outside; only one of them left a record.
 - Nothing checked the value. No schema (rule for allowed values) said what a sensible connection limit was for production. Nothing compared the new limit with the about 140 authorisations a second that a flash sale could bring at night.
-- At 03:27, on the noisy 15-person incident call, Mandar read the chat history and said: "I pushed a config change to `payments-svc` at 02:44. It touched the acquirer client. Could that be it?" That was the moment the incident turned.
+- At 03:27, on the noisy 15-person incident call, Amit read the chat history and said: "I pushed a config change to `payments-svc` at 02:44. It touched the acquirer client. Could that be it?" That was the moment the incident turned.
 
-A useful test for any "human error" finding is the **substitution test**. Replace this person with another good engineer with the same knowledge, in the same conditions. Could they have done the same thing? For Mandar, the answer is clearly yes. So the problem is in the conditions.
+A useful test for any "human error" finding is the **substitution test**. Replace this person with another good engineer with the same knowledge, in the same conditions. Could they have done the same thing? For Amit, the answer is clearly yes. So the problem is in the conditions.
 
 ```mermaid
 flowchart TB
@@ -510,16 +510,16 @@ The higher a fix is, the more reliable it is, because it does not depend on some
 
 | Contributing factor | Draft's action | Level | Systemic action | Level |
 |---|---|---|---|---|
-| Connection limit cut to 4 with no check | Mandar to attend training | 5 | Value checks per environment: the production acquirer limit must cover the measured peak of parallel requests, with spare room; CI fails if not | 2 |
-| Config pushed by a script, no canary | Head of Ops approves every config change | 4 | Configuration goes through the same pipeline as code, with Mandar's canary controlled by the SLO (1%, then 10%, then all) and automatic rollback if the error budget burns | 2 and 3 |
+| Connection limit cut to 4 with no check | Amit to attend training | 5 | Value checks per environment: the production acquirer limit must cover the measured peak of parallel requests, with spare room; CI fails if not | 2 |
+| Config pushed by a script, no canary | Head of Ops approves every config change | 4 | Configuration goes through the same pipeline as code, with Amit's canary controlled by the SLO (1%, then 10%, then all) and automatic rollback if the error budget burns | 2 and 3 |
 | Undocumented profile merge order | (none) | | One file per environment, no hidden merging; every pull request shows how the final settings change in each environment | 1 |
 | 17 minutes before PulsePay knew | (none) | | A page on the burn rate of checkout success | 3 |
 | 40 minutes to find the change | (none) | | Every deploy and config push puts a marker on every service dashboard and in the incident channel | 3 |
 | A change at 02:44 | No changes outside business hours | 4 | Keep releasing, with small changes and fast rollback; stop releases only when the error budget is used up | 3 |
 
-Notice two things. The system actions are more work at the start. And none of them name Mandar, because none of them depend on him.
+Notice two things. The system actions are more work at the start. And none of them name Amit, because none of them depend on him.
 
-> **Watch out!** "Add an approval step" is the most popular behaviour fix and often the worst. Approvers see a one-line change with a sensible title and approve it, exactly as Mandar's reviewer did. You have added delay and a false feeling of safety. If an approval is needed, give the approver something that a machine cannot check: the purpose and the risk, not the format.
+> **Watch out!** "Add an approval step" is the most popular behaviour fix and often the worst. Approvers see a one-line change with a sensible title and approve it, exactly as Amit's reviewer did. You have added delay and a false feeling of safety. If an approval is needed, give the approver something that a machine cannot check: the purpose and the risk, not the format.
 
 **In plain English:** the best fix makes the mistake impossible or harmless. The worst fix asks people to try harder. All other fixes are in between.
 
@@ -553,7 +553,7 @@ PulsePay's fix is to treat follow-through as a reliability target with its own S
 
 Three more measures keep it honest:
 
-- **Repeat-incident rate:** the share of incidents whose contributing factors match an open action from an earlier postmortem. This number shows the cost of not closing actions, and Sharad reads it.
+- **Repeat-incident rate:** the share of incidents whose contributing factors match an open action from an earlier postmortem. This number shows the cost of not closing actions, and Vikram reads it.
 - **Action age:** the oldest open P0 and P1 items, per team.
 - **Dropped actions:** actions can be dropped, but only with a written reason and the agreement of the service owner. This is healthier than leaving them forgotten.
 
@@ -589,7 +589,7 @@ The pie chart above shows the types of the 12 actions in the rewritten blackout 
 | P1 | 30 | 25 | 83% | 90% | Breaching: five late |
 | P2 | 16 | 10 closed, 3 dropped with reasons | 81% | 75% | Met |
 
-The missed P1 target is the useful line. Four of the five late P1s belong to one team that had three SEV2s that quarter. This means "too busy", not "careless". Sharad's answer is to remove one feature from that team's plan, not to send a reminder.
+The missed P1 target is the useful line. Four of the five late P1s belong to one team that had three SEV2s that quarter. This means "too busy", not "careless". Vikram's answer is to remove one feature from that team's plan, not to send a reminder.
 
 > **Boundary check:** people can cheat follow-through numbers. Teams can split one hard action into five easy ones, close actions with a weak fix, or set very late due dates. Every quarter, check a few closed actions and ask "would this have stopped the incident?". Also watch the repeat-incident rate, which is much harder to cheat.
 
@@ -643,7 +643,7 @@ The safety comes only from the blast radius and abort conditions, not from a gen
 2. **Hypothesis:** if `fraud-svc` is 600 ms slower, checkout p99 stays under 800 ms, because after a 300 ms timeout it uses a score from rules only.
 3. **Add the fault:** at 11:15, a 600 ms delay on every `fraud-svc` pod.
 4. **Watch:** by 11:16, checkout p99 is 1.6 s. The timeout fires after 300 ms, but the retry policy tries three more times: 4 × 300 ms = 1.2 s spent only on fraud checks.
-5. **Abort:** Ninad stops the fault at the abort limit, and you confirm that the steady state is back before anyone continues.
+5. **Abort:** Manoj stops the fault at the abort limit, and you confirm that the steady state is back before anyone continues.
 6. **Learn:** the "because" part was wrong. The fix is one total time limit for the call, and running the experiment again proves it.
 
 It took twenty minutes, no merchant noticed, and you found a failure that would have turned the next real `fraud-svc` slowdown into a checkout incident.
@@ -776,17 +776,17 @@ The roles are like incident command, with two extra ones:
 
 | Role | Who at GameDay 1 | Job |
 |---|---|---|
-| **GameDay lead** | Sayali Jog | Owns the plan, the timeline and the decision to abort |
-| **Fault operator** | Ninad Sapre | Starts and stops faults; nobody else touches Chaos Studio |
+| **GameDay lead** | Kiran | Owns the plan, the timeline and the decision to abort |
+| **Fault operator** | Manoj | Starts and stops faults; nobody else touches Chaos Studio |
 | **Observer and scribe** | You | Writes down what happened, what was surprising and every time |
-| **On-call responder** | Anjali Wagh | Responds as she would to a real page, using real runbooks |
-| **Incident commander** | Chandrakant Mahale | Takes command if anything becomes a real incident |
-| **Comms** | Ashwini Kher | Has the status page draft ready, in case an abort is needed |
+| **On-call responder** | Anjali | Responds as she would to a real page, using real runbooks |
+| **Incident commander** | Pankaj | Takes command if anything becomes a real incident |
+| **Comms** | Kavya | Has the status page draft ready, in case an abort is needed |
 
 GameDay 1's results:
 
 - **Pod kill:** steady state held. Good, and now automated as a weekly repeat test.
-- **Fraud-svc delay:** the hypothesis **failed**. `checkout-api` had a 300 ms timeout on the HTTP client, but the retry policy wrapped it with three retries. So a slow `fraud-svc` became 1.2 s of waiting. Checkout p99 reached 1.6 s within a minute. Ninad stopped the fault at the abort limit. Fix: one total time limit for the call, not a timeout per attempt. The Design Patterns track covers these patterns in its [circuit breaker, bulkhead, timeout and retry chapter](#dp-resilience).
+- **Fraud-svc delay:** the hypothesis **failed**. `checkout-api` had a 300 ms timeout on the HTTP client, but the retry policy wrapped it with three retries. So a slow `fraud-svc` became 1.2 s of waiting. Checkout p99 reached 1.6 s within a minute. Manoj stopped the fault at the abort limit. Fix: one total time limit for the call, not a timeout per attempt. The Design Patterns track covers these patterns in its [circuit breaker, bulkhead, timeout and retry chapter](#dp-resilience).
 - **Payout-worker lost link:** the hypothesis **failed**, and the test repeated Anjali's Tuesday stall exactly. The worker's processor stopped after a link error it could not recover from, and never restarted. Its liveness probe (health check) only checked that the HTTP server answered. Fix: the worker now reports the processor's health to the probe and restarts the processor after fatal errors. A new SLI alert fires on "queue has messages and nothing completed for 5 minutes".
 
 Anjali's quiet restart in month 8 became a published near-miss review, a repeated fault and a fix. That is the whole system working.
@@ -798,7 +798,7 @@ Anjali's quiet restart in month 8 became a published near-miss review, a repeate
 **Edge cases and exceptions:**
 
 - **Surprise GameDays need agreement.** Paging an on-call engineer with a fault nobody announced can feel like a trick, and that damages the trust this chapter is about. Tell the team that surprise exercises will happen in a certain week, and agree a code word that ends the exercise at once.
-- **Confusing the practice with a real problem, and the other way round.** A merchant notices a slow checkout during a GameDay and calls support. Ashwini needs to know the GameDay time and the expected symptoms in advance, and support needs a script.
+- **Confusing the practice with a real problem, and the other way round.** A merchant notices a slow checkout during a GameDay and calls support. Kavya needs to know the GameDay time and the expected symptoms in advance, and support needs a script.
 - **Results that are not written down.** A quick talk afterwards with no scribe is forgotten by Monday. The scribe's notes become a short postmortem, with actions tracked like any others.
 
 ### Azure Chaos Studio: how it works
@@ -922,7 +922,7 @@ Agent-based is like a person on the floor with a smoke machine. They can create 
 
 ### The PulsePay fault catalogue
 
-This is the first list of faults that you and Ninad build, ordered from safest to boldest:
+This is the first list of faults that you and Manoj build, ordered from safest to boldest:
 
 | Fault | Tool | Real-world event it simulates | Hypothesis (short) |
 |---|---|---|---|
@@ -1041,11 +1041,11 @@ These are templates for reviews, actions and experiments that you can copy.
 
 ### The PulsePay week-1 blackout postmortem, complete
 
-You and Sayali write this postmortem in month 8, and Mandar reads it first. It replaces the draft. It is long on purpose: it is the example that every PulsePay team now copies.
+You and Kiran write this postmortem in month 8, and Amit reads it first. It replaces the draft. It is long on purpose: it is the example that every PulsePay team now copies.
 
 [Chapter 1](#sre-pillars) tells the story of the night. Here it is written the way a postmortem should be. Merchant counts, payment volumes and failure counts are illustrative.
 
-Before anyone else saw it, Mandar read it and asked for one change. He wanted his name in the timeline at 03:27, where he connected his change to the outage. "If we're doing this properly, I want people to see that saying it out loud helped."
+Before anyone else saw it, Amit read it and asked for one change. He wanted his name in the timeline at 03:27, where he connected his change to the outage. "If we're doing this properly, I want people to see that saying it out loud helped."
 
 ---
 
@@ -1058,8 +1058,8 @@ Before anyone else saw it, Mandar read it and asked for one change. He wanted hi
 | **Incident window** | Week 1, Thursday, 02:47 to 03:32 UK time (45 minutes) |
 | **Services affected** | `payments-svc` (cause), `checkout-api` (where shoppers saw failures) |
 | **Services not affected** | `payout-worker`, `merchant-api` read paths, `notification-worker` |
-| **Postmortem owner** | Sayali Jog (SRE lead) |
-| **Contributors** | Mandar Bhagwat, Anjali Wagh, Ninad Sapre, Chandrakant Mahale, Ashwini Kher, the principal SRE |
+| **Postmortem owner** | Kiran (SRE lead) |
+| **Contributors** | Amit, Anjali, Manoj, Pankaj, Kavya, the principal SRE |
 | **Review meeting** | Month 8, Tuesday; facilitated by the principal SRE |
 | **Written** | Month 8. The incident was not formally reviewed at that time. This document was rebuilt from chat logs, the log of the configuration push script, support tickets and telemetry that was still kept. Some times are accurate to within a minute. |
 
@@ -1094,8 +1094,8 @@ PulsePay heard about the incident from a merchant's phone call, 17 minutes after
 
 | Time | Event |
 |---|---|
-| Wed, daytime | The acquirer's sandbox team reports that PulsePay's test environment opens too many network connections to them. Mandar takes the task. |
-| Wed, afternoon | Mandar adds `MaxConnectionsPerServer: 4` to the acquirer client part of the shared configuration file of `payments-svc`, meaning it for the sandbox profile. A colleague reviews the one-line change. No check knows what a sensible production value is, or which profiles the value will reach. |
+| Wed, daytime | The acquirer's sandbox team reports that PulsePay's test environment opens too many network connections to them. Amit takes the task. |
+| Wed, afternoon | Amit adds `MaxConnectionsPerServer: 4` to the acquirer client part of the shared configuration file of `payments-svc`, meaning it for the sandbox profile. A colleague reviews the one-line change. No check knows what a sensible production value is, or which profiles the value will reach. |
 | Thu 02:44 | The configuration push script sends the change to all six production `payments-svc` pods at once. It runs outside the deployment pipeline: no canary, no automatic rollback, no deployment marker. |
 | 02:47 | Demand is about 140 authorisations a second. Capacity is now about 69. Requests wait in a queue for a connection inside `payments-svc`. |
 | 02:50 | `checkout-api` calls start hitting their 10-second timeout and return 504s. Shoppers retry. `payments-svc` CPU **drops** from 31% to 18%; memory stays at 41%. |
@@ -1107,7 +1107,7 @@ PulsePay heard about the incident from a merchant's phone call, 17 minutes after
 | 03:15 | Fifteen engineers have joined. Nobody is named incident commander. Infrastructure dashboards are green. The "Checkout health" dashboard shows "No data" (as it has for two weeks). The `checkout-api` trace stops at the edge of `payments-svc`. |
 | 03:15 to 03:22 | People on the call argue whether the problem is `checkout-api`, `payments-svc` or the acquirer. The `payments-svc` team points out that CPU is at 18%. |
 | 03:22 | `checkout-api` is restarted. Failures get worse for about two minutes while new pods start up. |
-| 03:27 | **Mandar joins, reads the chat history and says:** "I pushed a config change to `payments-svc` at 02:44. It touched the acquirer client. Could that be it?" **Cause identified: 40 minutes after impact began.** |
+| 03:27 | **Amit joins, reads the chat history and says:** "I pushed a config change to `payments-svc` at 02:44. It touched the acquirer client. Could that be it?" **Cause identified: 40 minutes after impact began.** |
 | 03:29 | The configuration change is rolled back with the push script. |
 | 03:32 | Pods take the old value again, the queue empties and checkouts succeed again. **Harm ends: 45 minutes.** |
 
@@ -1143,7 +1143,7 @@ We found no single root cause. Together, these conditions turned a sensible one-
 **What went well**
 
 - After people suspected the change, it was confirmed and rolled back within two minutes, and recovery followed within five.
-- Mandar said that his change might be the cause, in front of 15 people, on a stressful call in the middle of the night. That one action ended the incident. We want everyone to feel safe to do exactly this.
+- Amit said that his change might be the cause, in front of 15 people, on a stressful call in the middle of the night. That one action ended the incident. We want everyone to feel safe to do exactly this.
 - Anjali opened a call within five minutes of being told, although she had weeks of tiredness from alerts.
 - No money moved wrongly. Failed authorisations failed cleanly.
 
@@ -1151,25 +1151,25 @@ We found no single root cause. Together, these conditions turned a sensible one-
 
 - The change arrived at night. At the UK evening peak, demand is higher (for example, about 1.6 times the flash-sale level), so the failure would have been worse and faster.
 - The flash-sale merchant phoned. Without that call, nobody at PulsePay might have noticed until morning.
-- Mandar was still awake and saw the call. If he had been asleep, finding the cause would probably have taken much longer.
+- Amit was still awake and saw the call. If he had been asleep, finding the cause would probably have taken much longer.
 - `payout-worker` does not call the acquirer, so payouts were not affected. That separation was by chance, not by design.
 
 **Action items**
 
 | ID | Action | Level | Priority | Owner | Due | Status |
 |---|---|---|---|---|---|---|
-| A1 | One configuration file per environment, no hidden profile merging; CI shows the final configuration per environment | Eliminate | P0 | Ninad Sapre | Done month 2 | Closed |
-| A2 | Rules for `payments-svc` configuration with allowed ranges per environment (production acquirer limit at least 50 per pod); CI enforces this for every service | Guardrail | P0 | Mandar Bhagwat | Done month 2 | Closed |
-| A3 | Pull requests show how the final configuration changes in each environment, so reviewers see which environments change | Guardrail | P1 | Ninad Sapre | Done month 3 | Closed |
-| A4 | Configuration goes through the deployment pipeline with the canary controlled by the SLO (1%, 10%, then all) and automatic rollback if the budget burns; the push script is removed | Guardrail | P0 | Mandar Bhagwat | Done month 2 | Closed |
-| A5 | Sandbox and production are deployed in separate steps, with a waiting period between them to watch for problems | Eliminate | P1 | Ninad Sapre | Done month 3 | Closed |
-| A6 | Checkout success-rate and p99 SLOs with multi-window burn-rate paging | Detect | P0 | Sayali Jog | Done month 3 | Closed |
-| A7 | Structured logging and one OpenTelemetry setup across services, so traces cross `payments-svc` | Detect | P1 | Sayali Jog | Done month 3 | Closed |
-| A8 | A limit on the number of label values per metric; CI rejects IDs with no limit, such as `MerchantId`, as metric labels | Guardrail | P1 | Ninad Sapre | Done month 2 | Closed |
-| A9 | Deployment and configuration markers on every service dashboard, and a "recent changes" panel in the incident channel | Detect | P1 | Ninad Sapre | Done month 4 | Closed |
-| A10 | Metrics for use and waiting time, with alerts, for every connection pool (acquirer, SQL, HTTP clients) | Detect | P1 | Mandar Bhagwat | Month 9 | Open |
-| A11 | Incident command roles, severity matrix and status-page duty (see [Chapter 8](#sre-incident-command)) | Procedure | P0 | Chandrakant Mahale | Done month 6 | Closed |
-| A12 | Postmortem facilitator training for six engineers, including blameless interviewing | Training | P2 | Sayali Jog | Month 10 | Open |
+| A1 | One configuration file per environment, no hidden profile merging; CI shows the final configuration per environment | Eliminate | P0 | Manoj | Done month 2 | Closed |
+| A2 | Rules for `payments-svc` configuration with allowed ranges per environment (production acquirer limit at least 50 per pod); CI enforces this for every service | Guardrail | P0 | Amit | Done month 2 | Closed |
+| A3 | Pull requests show how the final configuration changes in each environment, so reviewers see which environments change | Guardrail | P1 | Manoj | Done month 3 | Closed |
+| A4 | Configuration goes through the deployment pipeline with the canary controlled by the SLO (1%, 10%, then all) and automatic rollback if the budget burns; the push script is removed | Guardrail | P0 | Amit | Done month 2 | Closed |
+| A5 | Sandbox and production are deployed in separate steps, with a waiting period between them to watch for problems | Eliminate | P1 | Manoj | Done month 3 | Closed |
+| A6 | Checkout success-rate and p99 SLOs with multi-window burn-rate paging | Detect | P0 | Kiran | Done month 3 | Closed |
+| A7 | Structured logging and one OpenTelemetry setup across services, so traces cross `payments-svc` | Detect | P1 | Kiran | Done month 3 | Closed |
+| A8 | A limit on the number of label values per metric; CI rejects IDs with no limit, such as `MerchantId`, as metric labels | Guardrail | P1 | Manoj | Done month 2 | Closed |
+| A9 | Deployment and configuration markers on every service dashboard, and a "recent changes" panel in the incident channel | Detect | P1 | Manoj | Done month 4 | Closed |
+| A10 | Metrics for use and waiting time, with alerts, for every connection pool (acquirer, SQL, HTTP clients) | Detect | P1 | Amit | Month 9 | Open |
+| A11 | Incident command roles, severity matrix and status-page duty (see [Chapter 8](#sre-incident-command)) | Procedure | P0 | Pankaj | Done month 6 | Closed |
+| A12 | Postmortem facilitator training for six engineers, including blameless interviewing | Training | P2 | Kiran | Month 10 | Open |
 
 Most of these actions were finished between month 1 and month 6, as part of the SRE programme, before this postmortem was written. They are listed here so the link between incident and action is clear.
 
@@ -1183,7 +1183,7 @@ Most of these actions were finished between month 1 and month 6, as part of the 
 
 ---
 
-That is the document that Sharad takes to the board. The chair of the risk committee asks one question: "What's the status of A10?" That is the right question.
+That is the document that Vikram takes to the board. The chair of the risk committee asks one question: "What's the status of A10?" That is the right question.
 
 ```mermaid
 timeline
@@ -1198,7 +1198,7 @@ timeline
     03.04 : Anjali is told
     03.09 : Bridge call opens, no commander
     03.22 : Wrong service restarted
-    03.27 : Mandar connects his change
+    03.27 : Amit connects his change
   section Recovery
     03.29 : Change rolled back
     03.32 : Checkout recovered
@@ -1277,7 +1277,7 @@ The review meeting is where a blameless culture is won or lost. Rules for the fa
 1. **Start with the prime directive.** Norm Kerth's "prime directive" for team reviews works well. Whatever we find, we believe that everyone did the best job they could, given what they knew at the time, their skills, the resources available and the situation.
 2. **No "should have" about people.** "He should have tested it" becomes "what would have let anyone test this?". "She should have noticed" becomes "what would have made this easy to notice?".
 3. **Ask "how", not "why".** "Why did you do that?" sounds like blame. "How did you decide what to do next?" invites a story.
-4. **Look for the second story.** The first story is "Mandar changed a value". The second story is how several things combined: the merge order of the shared file, a one-line review, the push script and the green dashboards.
+4. **Look for the second story.** The first story is "Amit changed a value". The second story is how several things combined: the merge order of the shared file, a one-line review, the push script and the green dashboards.
 5. **Protect the people closest to the incident.** Talk to them in private first. Let them review the document before it is published.
 6. **End with actions and owners**, ordered using the hierarchy of controls.
 
@@ -1920,7 +1920,7 @@ function tagExperiment() {
 }
 ```
 
-Then make sure that experiment traces survive sampling, **without** raising sampling to 100%. PulsePay's OTel Collector gateway, owned by Ninad, keeps every trace that has this attribute:
+Then make sure that experiment traces survive sampling, **without** raising sampling to 100%. PulsePay's OTel Collector gateway, owned by Manoj, keeps every trace that has this attribute:
 
 ```yaml
 processors:
@@ -2053,7 +2053,7 @@ A healthy list starts with removing the danger and adding guardrails (one file p
 
 </details>
 
-2. Apply the substitution test to Mandar's change. What does the answer tell you?
+2. Apply the substitution test to Amit's change. What does the answer tell you?
 
 <details><summary>Answer</summary>
 

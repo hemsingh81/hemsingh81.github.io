@@ -76,8 +76,8 @@ The map shows one pin, then a loading icon. She waits four seconds and writes a 
 
 By month 4, AetherCorp's landing zone (its prepared Azure setup) is taking shape.
 
-- Ishwar Batra has management groups and policy in place from Chapters 1 and 2.
-- Madhuri Sule has the hub, Azure Firewall and the Private DNS fix from Chapters 3 and 4.
+- Manoj has management groups and policy in place from Chapters 1 and 2.
+- Ritu has the hub, Azure Firewall and the Private DNS fix from Chapters 3 and 4.
 - The customer logistics portal, **ShipTrack**, still runs in one region, **UK South**. It runs on AKS behind an Application Gateway v2 with WAF.
 
 Then the sales team signs three large Dutch and German shippers. Within two weeks, many support tickets say the same thing: the portal is slow from Rotterdam, Hamburg and Lyon.
@@ -85,7 +85,7 @@ Then the sales team signs three large Dutch and German shippers. Within two week
 - Pages that load in under a second in Manchester take three or four seconds in the EU.
 - The shipment-tracking map makes dozens of small API calls. It is the worst.
 
-The CIO, Jitendra Kaul, asks for "a quick fix before the quarterly review". A contractor on the application team does what many people try first.
+The CIO, Sandeep, asks for "a quick fix before the quarterly review". A contractor on the application team does what many people try first.
 
 ### The quick fix, step 1: Traffic Manager in front of an L7 app
 
@@ -96,7 +96,7 @@ This is what really happens:
 - **The API calls did not get faster.** The West Europe copy still reads and writes the **Azure SQL** database in UK South. Before, the browser made one trip between regions. Now every page makes dozens of database round trips between regions. Some EU pages get *slower*.
 - **Failover (moving to the other copy) is slow to take effect.** The UK South gateway restarts during a patch window. Traffic Manager sees this within its probe interval and changes its DNS answer. But the DNS servers at two customers keep the old answer well past the TTL (how long an answer may be cached). Their users see errors for many minutes after Traffic Manager has "failed over".
 - **The health check gives a false answer.** The Traffic Manager endpoint monitor checks `/` on each Application Gateway. `/` is the static `index.html` of the single-page app. The web container still serves it while the tracking API returns 500 errors. So Traffic Manager reports both endpoints healthy during a real API outage.
-- **The data-transfer cost grows.** Database traffic between regions is billed. Sunanda Ghai, the finance controller, will see this cost again in Chapter 8.
+- **The data-transfer cost grows.** Database traffic between regions is billed. Seema, the finance controller, will see this cost again in Chapter 8.
 
 **The everyday analogy:** it is like opening a bank branch in Rotterdam while the money vault stays in Manchester. The counter is closer. But every cash request is now a phone call across the North Sea.
 
@@ -109,7 +109,7 @@ With illustrative numbers, for one map refresh:
 
 ### The quick fix, step 2: double-WAF everything
 
-Then a penetration-test (planned attack test) report reaches Akhil Dhar. Its finding is fair: the regional gateways have public IPs, so anyone can go around the edge and reach them directly. The team responds by adding **Azure Front Door Premium** with a WAF policy in front of Traffic Manager.
+Then a penetration-test (planned attack test) report reaches Sanjay. Its finding is fair: the regional gateways have public IPs, so anyone can go around the edge and reach them directly. The team responds by adding **Azure Front Door Premium** with a WAF policy in front of Traffic Manager.
 
 They also keep **WAF_v2** on both Application Gateways "for defence in depth" (many layers of protection).
 
@@ -136,7 +136,7 @@ flowchart LR
 
 *The month-4 "quick fix": three routing steps, three WAF policies, a database in another region, and the original gap still open.*
 
-Madhuri shows the diagram in the design review. She asks one question: "Which of these boxes is really doing the global load balancing?" Nobody can give a clear answer.
+Ritu shows the diagram in the design review. She asks one question: "Which of these boxes is really doing the global load balancing?" Nobody can give a clear answer.
 
 - Front Door sends traffic to a Traffic Manager hostname, and Traffic Manager routes by DNS.
 - Front Door looks up that name from its own edge sites, not from the user's DNS server.
@@ -183,12 +183,12 @@ This matters to architects in two ways:
 
 **Worked example** (timings are illustrative):
 
-- At 14:00 Akhil Dhar merges a small WAF exclusion for the EDI partner.
+- At 14:00 Sanjay merges a small WAF exclusion for the EDI partner.
 - At 14:02 the pipeline says "Succeeded", because ARM has accepted it.
 - At 14:03 the partner's upload is still blocked.
 - At 14:09 the upload succeeds. The change was still reaching the points of presence until then.
 
-Akhil's runbook line: "Succeeded means ARM has it, not every edge. Wait, then test from more than one place."
+Sanjay's runbook line: "Succeeded means ARM has it, not every edge. Wait, then test from more than one place."
 
 > **Boundary check:** this split protects running traffic from control-plane problems. It does not protect you from your own bad change. A wrong route or a WAF rule that is too broad is copied to every edge exactly as written. Protect yourself with staged rollouts, Detection mode (log only, do not block) and a tested rollback.
 
@@ -493,7 +493,7 @@ ShipTrack's probe teaches that **what the probe checks** matters more than how o
 - **Probes that hit a sign-in page** get `401` and mark the back end unhealthy. Remove the health path from authentication and from bot challenges.
 - **Slow starters** pass a simple probe before their caches are ready. Report "ready" only when the instance really is ready.
 
-> **Mini-challenge:** Lalit suggests adding "can I reach Azure SQL?" to `/healthz/ready`. What happens during a 90-second database failover?
+> **Mini-challenge:** Rahul suggests adding "can I reach Azure SQL?" to `/healthz/ready`. What happens during a 90-second database failover?
 
 <details><summary>Answer</summary>
 
@@ -616,7 +616,7 @@ stateDiagram-v2
 1. The partner's XML has a free-text remarks field that says `Fragile -- do not stack; pallets 1 OR 2`.
 2. In Detection, the log shows an SQL comment rule and an SQL keyword rule matching on `manifestXml`.
 3. Their scores add up and pass the limit (check the current docs for severities).
-4. Akhil excludes those two rule IDs on `manifestXml` only.
+4. Sanjay excludes those two rule IDs on `manifestXml` only.
 
 Every other field is still checked, and so is every other rule on that field. That is what "narrow" means.
 
@@ -959,7 +959,7 @@ flowchart LR
 
 *One global edge, one WAF, no public origins, and a readable database copy in West Europe so EU reads stay in the EU.*
 
-The database change also mattered. It is a readable geo-replica (a copy in another region) for tracking queries, which mostly read. Writes still go to UK South. Lalit Moorthy owns it, and Chapter 7 discusses it under BCDR (business continuity and disaster recovery).
+The database change also mattered. It is a readable geo-replica (a copy in another region) for tracking queries, which mostly read. Writes still go to UK South. Rahul owns it, and Chapter 7 discusses it under BCDR (business continuity and disaster recovery).
 
 It mattered as much as the edge change. Front Door made the connection fast, and the replica made the queries local.
 
@@ -1585,7 +1585,7 @@ These stories show how a traffic setup can fail. Look at what each check was rea
 > - The Application Gateway WAF there had never been tuned. The Front Door WAF had the exclusion.
 > - The incident review did not blame the person who added the second WAF. It asked why no single person owned WAF policy.
 >
-> Now Akhil Dhar owns WAF policy as code in one repository. The regional gateways run Standard_v2 without WAF on the internet path. The cost of checking twice is gone from the bill.
+> Now Sanjay owns WAF policy as code in one repository. The regional gateways run Standard_v2 without WAF on the internet path. The cost of checking twice is gone from the bill.
 
 ## Interview corner
 

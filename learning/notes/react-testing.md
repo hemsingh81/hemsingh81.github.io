@@ -2,7 +2,7 @@
 title: Chapter 14 · Testing strategy
 track: React
 date: 2026-12-01
-summary: A release breaks mobile checkout while 1,912 tests pass. So Kriti rebuilds PulseStream's testing around the testing trophy. It uses Vitest, React Testing Library, user-event and MSW for integration tests, Playwright for stable end-to-end runs, and accessibility, visual and contract checks in CI.
+summary: A release breaks mobile checkout while 1,912 tests pass. So Swati rebuilds PulseStream's testing around the testing trophy. It uses Vitest, React Testing Library, user-event and MSW for integration tests, Playwright for stable end-to-end runs, and accessibility, visual and contract checks in CI.
 ---
 
 Tests can all pass while real users cannot pay. This chapter shows how to write tests that fail when the product breaks. You'll learn which kinds of test are worth your time.
@@ -61,7 +61,7 @@ Vitest      1,912 passed   0 failed   coverage 84%
 Playwright    141 passed   9 flaky    3 skipped
 ```
 
-**21:00.** Anushka Rathore's Winter Capsule Drop (a timed sale) opens. Kunal is on his phone in Pune. He picks a hoodie, fills in his address and taps **"Pay ₹2,598"**.
+**21:00.** Priya's Winter Capsule Drop (a timed sale) opens. Raju is on his phone in Pune. He picks a hoodie, fills in his address and taps **"Pay ₹2,598"**.
 
 Nothing happens. He taps six more times. There is no spinner, error or vibration.
 
@@ -69,20 +69,20 @@ The panel at the bottom just shows the price, as if it did not hear him.
 
 **21:04.** Support tickets arrive: *"Pay button does nothing."* All of them are from phones.
 
-**21:12.** Nikhil Bose (SRE lead) gets an urgent alert. On mobile web, orders for each checkout visit have fallen from 3.1% to 0.2%. Desktop is normal.
+**21:12.** Suresh (SRE lead) gets an urgent alert. On mobile web, orders for each checkout visit have fallen from 3.1% to 0.2%. Desktop is normal.
 
-**21:26.** Dhruv Sinha (platform engineer) rolls back the release (returns to the old version). By 21:31, mobile orders recover. Since 18:40, about 38,000 mobile checkout tries had failed. Most of them were in the first half hour of the biggest Drop of the quarter.
+**21:26.** Manoj (platform engineer) rolls back the release (returns to the old version). By 21:31, mobile orders recover. Since 18:40, about 38,000 mobile checkout tries had failed. Most of them were in the first half hour of the biggest Drop of the quarter.
 
-**Friday, 10:00. The post-mortem** (a review after a problem). Tejas Iyengar (Web Platform lead) shows two trees on the screen.
+**Friday, 10:00. The post-mortem** (a review after a problem). Karan (Web Platform lead) shows two trees on the screen.
 
-Mihir Agarwal's redesign moved the order summary and the Pay button into a **bottom sheet** (a panel fixed to the bottom of the phone screen). The sheet is rendered with `createPortal` into `document.body` ([Chapter 4](#react-refs)).
+Rohan's redesign moved the order summary and the Pay button into a **bottom sheet** (a panel fixed to the bottom of the phone screen). The sheet is rendered with `createPortal` into `document.body` ([Chapter 4](#react-refs)).
 
 - In the **React** tree, the button is still inside `CheckoutForm`.
 - In the **DOM** tree, it is no longer inside the `form` element.
 
 A `type="submit"` button with no form around it, and no `form` attribute, submits nothing.
 
-> **Tejas:** "React events move up through portals following the React tree. The browser's form submit follows the DOM. The button looked fine and did nothing."
+> **Karan:** "React events move up through portals following the React tree. The browser's form submit follows the DOM. The button looked fine and did nothing."
 
 Then the harder question: why did 1,912 tests not notice?
 
@@ -92,17 +92,17 @@ Then the harder question: why did 1,912 tests not notice?
 - 1,140 of the 1,912 tests were **snapshots**. The redesign changed a snapshot of 600 lines. The change was approved with `vitest -u` (accept the new snapshot).
 - Seven weeks earlier, the Playwright checkout test was turned off with `test.skip`: *"flaky, fix later"*. Also, the E2E tests ran on desktop Chrome only.
 
-> **Mihir:** "I approved that snapshot. It was 600 lines. I did not read it."
+> **Rohan:** "I approved that snapshot. It was 600 lines. I did not read it."
 >
 > **You:** "Nobody reads snapshots of 600 lines. That is the fault of the snapshot, not yours."
 >
-> **Ira Deshpande (CTO):** "We have 1,912 tests, and not one of them behaves like a customer."
+> **Meera (CTO):** "We have 1,912 tests, and not one of them behaves like a customer."
 
-Kriti Bansal (QA and test automation engineer) started on Monday. She spent her first week reading the tests.
+Swati (QA and test automation engineer) started on Monday. She spent her first week reading the tests.
 
-> **Kriti:** "These tests do not fail when checkout breaks. They fail when you rename a class. I prefer 400 tests that behave like Kunal to 1,900 that look at the inside."
+> **Swati:** "These tests do not fail when checkout breaks. They fail when you rename a class. I prefer 400 tests that behave like Raju to 1,900 that look at the inside."
 
-The decision: Kriti owns the testing plan and the E2E platform. Tejas's team owns the shared test helpers. Every bug fix starts with a failing test. A user must be able to describe it in one sentence.
+The decision: Swati owns the testing plan and the E2E platform. Karan's team owns the shared test helpers. Every bug fix starts with a failing test. A user must be able to describe it in one sentence.
 
 > **Aha!** A test that cannot fail when the user is harmed is worse than no test. It costs time **and** makes you feel safe when you are not.
 
@@ -119,7 +119,7 @@ A test is a bet. You pay to write it, run it and look after it. It pays you back
 
 Your component has two users:
 
-- the **end user** (Kunal, who clicks and reads);
+- the **end user** (Raju, who clicks and reads);
 - the **developer user** (the code that renders it and passes props).
 
 **Implementation details** are all the things neither of them can see. These are internal state, which child got which props, how many times a hook ran, class names and DOM structure.
@@ -330,7 +330,7 @@ The rules we follow:
 
 The risk is **drift** (moving apart): the real API changes but the handlers do not. Section 12 handles this.
 
-**A real-life worked example.** Kriti's cart outage test changes one handler to return a 503.
+**A real-life worked example.** Swati's cart outage test changes one handler to return a 503.
 
 1. The real `useCartQuery` calls the real `apiFetch`, which builds the real URL.
 2. MSW answers 503.
@@ -441,7 +441,7 @@ A **flaky test** passes and fails on the same code. Its usual causes are below.
 | Other companies' services | The video CDN is slow | `page.route` to block or fake it |
 | Environment | Fonts, time zones, locales | Fix `locale` and `timezoneId` in config |
 
-Kriti's rules:
+Swati's rules:
 
 1. A test that passes only on retry is **flaky**. CI reports it on the pull request.
 2. A flaky test gets the `@quarantine` tag (set aside), an owner and a ticket. Quarantined tests still run every night but do not block merges.
@@ -481,7 +481,7 @@ Rule 4 alone would have saved the Winter Capsule Drop.
 - does it still look right (visual);
 - do the front end and the API still agree on the shape of the data (contract).
 
-**The everyday analogy:** a contract test is like a standard for electric plugs. Sid's team makes the socket and PulseStream Web makes the plug. Both are tested against the same written shape, so they fit before anyone tries them in the wall.
+**The everyday analogy:** a contract test is like a standard for electric plugs. Amit's team makes the socket and PulseStream Web makes the plug. Both are tested against the same written shape, so they fit before anyone tries them in the wall.
 
 **Accessibility.** Component tests use role queries and axe-core (Chapter 13). Playwright runs `@axe-core/playwright` on the top pages in each locale. It also runs keyboard paths: the size picker with arrow keys, and focus returning when a dialog closes.
 
@@ -489,7 +489,7 @@ Rule 4 alone would have saved the Winter Capsule Drop.
 
 So CI creates and compares images inside the same container image (a packaged environment). Hide changing parts such as countdown timers and viewer counts, and turn off animations. Services built on Storybook do the same for each component; check their docs.
 
-**Contract testing with the .NET API.** MSW handlers are only as true as their test data. Sid's team renamed `totalMinor` to `amountMinor`. Every web test still passed, and staging (the test copy of the site) broke. The options:
+**Contract testing with the .NET API.** MSW handlers are only as true as their test data. Amit's team renamed `totalMinor` to `amountMinor`. Every web test still passed, and staging (the test copy of the site) broke. The options:
 
 - **Consumer-driven contracts** with Pact: the web tests record the requests and responses they need. The ASP.NET Core build checks that the API still gives them (check the Pact docs for the .NET checker).
 - **Schema-first:** ASP.NET Core publishes an OpenAPI document (a description of the API). The web build creates TypeScript types or Zod schemas from it. MSW test data is typed with `satisfies` against those types, so a renamed field fails `tsc` (the type check). A small set of `@smoke` Playwright tests (quick basic checks) also runs against staging.
@@ -498,7 +498,7 @@ PulseStream chose schema-first, because it reuses tools that both teams already 
 
 ```mermaid
 flowchart LR
-  api["ASP.NET Core API<br/>Sid's team"] --> oas["OpenAPI document"]
+  api["ASP.NET Core API<br/>Amit's team"] --> oas["OpenAPI document"]
   oas --> gen["Web build generates<br/>TypeScript types or Zod schemas"]
   gen --> fx["MSW fixtures<br/>typed with satisfies"]
   fx --> tsc{"tsc passes?"}
@@ -835,7 +835,7 @@ import { CheckoutForm } from "./checkout-form";
 import type { CheckoutState, DeliveryValues } from "./types";
 
 async function fillDelivery(user: UserEvent) {
-  await user.type(screen.getByLabelText("Full name"), "Kunal");
+  await user.type(screen.getByLabelText("Full name"), "Raju");
   await user.type(screen.getByLabelText("Mobile number"), "9000000000");
   await user.type(screen.getByLabelText("Delivery address"), "12 FC Road, Pune");
   await user.type(screen.getByLabelText("PIN code"), "411004");
@@ -878,7 +878,7 @@ describe("checkout edge cases", () => {
     await user.click(payButton());
 
     expect(await screen.findByRole("alert")).toHaveTextContent("PayFlex declined this payment");
-    expect(screen.getByLabelText("Full name")).toHaveValue("Kunal");
+    expect(screen.getByLabelText("Full name")).toHaveValue("Raju");
   });
 
   it("sends one order even if the viewer taps Pay twice", async () => {
@@ -907,7 +907,7 @@ describe("checkout edge cases", () => {
 });
 ```
 
-> **Watch out!** The declined payment test found a *second* bug on its first run. React 19 resets uncontrolled forms (forms where the browser holds the values) after an action. So Kunal's address disappeared after every declined payment. The fix: the action sends the values back in its state.
+> **Watch out!** The declined payment test found a *second* bug on its first run. React 19 resets uncontrolled forms (forms where the browser holds the values) after an action. So Raju's address disappeared after every declined payment. The fix: the action sends the values back in its state.
 
 > **Watch out!** In the double tap test, the first `toHaveBeenCalledTimes(1)` alone can mislead you. `useActionState` runs queued submissions one after another. So a second tap that got through would call `placeOrder` only **after** the first one finishes. The check at the end is what proves there is one order.
 
@@ -1074,7 +1074,7 @@ vi.mock("@/server/orders-api", () => ({ createOrder: vi.fn() }));
 
 function deliveryForm(overrides: Record<string, string> = {}): FormData {
   const form = new FormData();
-  const values = { name: "Kunal", phone: "9000000000", address: "12 FC Road, Pune", pin: "411004", ...overrides };
+  const values = { name: "Raju", phone: "9000000000", address: "12 FC Road, Pune", pin: "411004", ...overrides };
   for (const [key, value] of Object.entries(values)) form.set(key, value);
   return form;
 }
@@ -1100,7 +1100,7 @@ describe("placeOrder", () => {
     vi.mocked(createOrder).mockResolvedValueOnce({ kind: "declined", reason: "insufficient_funds" });
     const state = await placeOrder({ status: "idle" }, deliveryForm());
 
-    expect(state).toMatchObject({ status: "declined", values: { name: "Kunal", pin: "411004" } });
+    expect(state).toMatchObject({ status: "declined", values: { name: "Raju", pin: "411004" } });
   });
 });
 ```
@@ -1166,7 +1166,7 @@ export class CheckoutPage {
   }
 
   async fillDelivery() {
-    await this.page.getByLabel("Full name").fill("Kunal");
+    await this.page.getByLabel("Full name").fill("Raju");
     await this.page.getByLabel("Mobile number").fill("9000000000");
     await this.page.getByLabel("Delivery address").fill("12 FC Road, Pune");
     await this.page.getByLabel("PIN code").fill("411004");
@@ -1231,7 +1231,7 @@ test.describe("checkout", { tag: "@critical" }, () => {
     await checkout.payButton().click();
 
     await expect(page.getByRole("alert")).toContainText("declined");
-    await expect(page.getByLabel("Full name")).toHaveValue("Kunal");
+    await expect(page.getByLabel("Full name")).toHaveValue("Raju");
   });
 
   test("checkout survives a dead video CDN and analytics", async ({ page, checkout }) => {
@@ -1427,7 +1427,7 @@ flowchart LR
   end
 ```
 
-> **Production war story: green on retry.** Before Kriti's rules, PulseStream's E2E tests ran with three retries and passed if any try passed. There was a real race in the Drop countdown: the Buy button became active one render too early. It failed about 1 run in 5, so every run passed in the end. With the new rules, the test was reported as flaky on its first day, and the race was fixed in one afternoon.
+> **Production war story: green on retry.** Before Swati's rules, PulseStream's E2E tests ran with three retries and passed if any try passed. There was a real race in the Drop countdown: the Buy button became active one render too early. It failed about 1 run in 5, so every run passed in the end. With the new rules, the test was reported as flaky on its first day, and the race was fixed in one afternoon.
 
 > **Production war story: the time zone that broke Tuesdays.** A PulseBoard test checked "Drop starts tomorrow". It passed in Pune. In CI it failed every night after 18:30 UTC (midnight in Pune). The CI computers use UTC, and the date had already changed in IST. The fix: set a fixed time zone (Playwright's `timezoneId`, and `TZ` for Vitest), and pass fake "now" values to date logic instead of reading the clock.
 
@@ -1484,7 +1484,7 @@ Neither. It is **flaky**: reported on the pull request and quarantined with an o
 
 </details>
 
-5. Sid's team renames `totalMinor` to `amountMinor`. Which layer should go red first?
+5. Amit's team renames `totalMinor` to `amountMinor`. Which layer should go red first?
 
 <details><summary>Answer</summary>
 

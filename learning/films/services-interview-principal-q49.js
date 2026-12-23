@@ -12,7 +12,7 @@
   const player = (d, id, x, cloth, style) => d.person(id, x, 290, { s: 0.75, style, cloth, skin: "#b97a4b", hair: "#1f1b1a" });
   const band = (d) => `${player(d, "m1", 92, "#3d6f8e", "bob")}${player(d, "m2", 204, "#4f7a55", "short")}${player(d, "m3", 436, "#7d5a94", "bun")}${player(d, "m4", 548, "#b0812f", "curly")}`;
   const lead = (d, x, y, s = 0.95) => d.person("boss", x, y, { s, style: "side", hair: "#a09891", cloth: "#22303c", skin: "#bd8050" });
-  // Sanjana only appears in pictures: short bob, dark green jacket, headset
+  // Ritu only appears in pictures: short bob, dark green jacket, headset
   const sanjana = (d, id, x, y, s) => d.g(id, x, y, `${d.person(id + "p", 0, 0, { s, style: "bob", hair: "#1f1b1a", cloth: "#2f5d46", skin: "#b97a4b", bindi: true })}<g transform="scale(${s})" fill="none" stroke="#5b6470" stroke-width="5"><path d="M-33 -52Q-34 -102 0 -102Q34 -102 33 -52"/><path d="M-33 -46Q-32 -26 -10 -26"/><circle cx="-33" cy="-52" r="6" fill="#5b6470"/><circle cx="33" cy="-52" r="6" fill="#5b6470"/></g>`);
   const soup = `<path d="M-18 -2H18Q16 16 0 16Q-16 16 -18 -2Z" fill="#c2572b"/><ellipse cy="-2" rx="18" ry="5" fill="#f0b45a"/><path d="M-5 -10q-5 -7 0 -12M7 -10q-5 -7 0 -12" stroke="#c99a62" stroke-width="3" fill="none"/>`;
   const app = (d, c) => `${d.wire("w1", 152, 80, 212, 80, c)}${d.wire("w2", 348, 80, 448, 126, c)}${d.wire("w3", 280, 108, 280, 147, c)}`;
@@ -59,15 +59,15 @@
           { say: "And one small box says: maybe you'd like this soup?", gap: 0.8, do: (s) => { s.show("ideas", "w4", "bowl"); s.on("ideas", "hot"); } },
           { say: "It asks the same database. For every guest, all evening.", gap: 0.8, do: (s) => { s.off("ideas", "hot"); s.show("w5"); [0, 1, 2, 3, 4].forEach((k) => s.send([[280, 290], [500, 180]], { t: "soup?", wait: 200 + k * 500 })); s.show("busy"); s.on("db", "hot"); } },
         ] },
-      { name: "Tanay's idea", draw: (d) => `${room(d)}
+      { name: "Rohan's idea", draw: (d) => `${room(d)}
           ${d.g("baton", 408, 304, baton)}
           ${d.g("drum", 318, 336, drumOf(0, 0, 0.75), { c: "h" })}
-          ${d.g("pic", 0, 0, `<rect x="34" y="20" width="108" height="100" rx="8" fill="#fffdf6" stroke="#8a6a4a" stroke-width="4"/>${sanjana(d, "sj", 88, 108, 0.62)}${d.sign("sjn", 88, 140, "Sanjana", { size: 18, c: "" })}`, { c: "h" })}`,
+          ${d.g("pic", 0, 0, `<rect x="34" y="20" width="108" height="100" rx="8" fill="#fffdf6" stroke="#8a6a4a" stroke-width="4"/>${sanjana(d, "sj", 88, 108, 0.62)}${d.sign("sjn", 88, 140, "Ritu", { size: 18, c: "" })}`, { c: "h" })}`,
         lines: [
           { by: "tanay", say: "I'd look for the bug myself. I'm very quick on the keyboard!", do: (s) => { s.show("drum"); s.cam(380, 250, 1.25); } },
           { by: "madhavi", say: "And who hears the whole orchestra, while you play the drum?", gap: 0.8, do: (s) => { s.cam(240, 240, 1.2); } },
           { by: "tanay", say: "Then I take the baton, and I lead the call!", gap: 0.6, do: (s) => { s.hide("drum"); s.cam(420, 220, 1.3); s.move("baton", -80, -116, 1.4); } },
-          { by: "madhavi", say: "Sanjana already leads it. What does she need from you?", gap: 0.8, do: (s) => { s.cam(220, 170, 1.15); s.show("pic"); } },
+          { by: "madhavi", say: "Ritu already leads it. What does she need from you?", gap: 0.8, do: (s) => { s.cam(220, 170, 1.15); s.show("pic"); } },
           { by: "tanay", say: "Hmm. Not my hands. Maybe the things that I know.", gap: 0.8, do: (s) => { s.hide("pic"); s.cam(360, 230, 1.12); s.move("baton", 0, 0, 1); } },
         ] },
       { name: "You decide", draw: (d) => d.stopwatch(8, 20, "The final is on, and orders are failing"),
@@ -75,11 +75,11 @@
           { say: "Now you. You're the architect on this call. What do you do?", gap: 0.2, ask: [
             { l: "A", t: "Find the bug first, and then repair it" },
             { l: "B", t: "Tell the team to restart all copies of the order service at once" },
-            { l: "C", t: "Suggest to Sanjana: turn off the ideas box" }] },
+            { l: "C", t: "Suggest to Ritu: turn off the ideas box" }] },
           { best: "C", say: "", gap: 0.7, answers: {
             A: "Good for later. But the guests are hungry now, and the search can take long. C is better: stop the harm first, with a safe switch.",
             B: "Careful! Then the quick memory is empty, and all copies run to the database together. C is better: stop the harm first, with a safe switch.",
-            C: "Good choice! It's quick, it's safe, and nobody needs the soup idea to pay. And Sanjana decides, not you." } },
+            C: "Good choice! It's quick, it's safe, and nobody needs the soup idea to pay. And Ritu decides, not you." } },
         ] },
       { name: "The cause", draw: (d) => `${hall}${band(d)}${violin(92, 320, 0.9)}${trumpet(204, 316)}${trumpet(436, 316)}${violin(548, 320, 0.9)}${drumOf(320, 268, 0.9)}
           ${d.g("notes", 0, 0, [[60, 60, "#ffd54a"], [130, 120, "#8fc1ff"], [190, 40, "#ffb59f"], [250, 110, "#a9ecc4"], [320, 50, "#d5b8ff"], [390, 130, "#ffd54a"], [450, 46, "#8fc1ff"], [510, 110, "#ffb59f"], [580, 64, "#a9ecc4"], [290, 170, "#8fc1ff"], [150, 190, "#d5b8ff"], [480, 184, "#ffd54a"]].map(([x, y, c]) => note(x, y, c, 1.2)).join(""))}
@@ -100,14 +100,14 @@
           ${d.who("tanay", 70, 330, 0.85)}${sanjana(d, "sj", 576, 330, 0.85)}
           ${d.bars("load", 30, 132, 160, [["Before", 3, "", "#ffbf80"], ["Now", 2, "", "#a9ecc4"]])}
           ${d.sign("well", 500, 34, "Checkout: back after 4 minutes", { size: 16, fill: "#c9f2d6" })}
-          ${d.sign("dev", 170, 368, "Made by Dev", { size: 18 })}
+          ${d.sign("dev", 170, 368, "Made by Amit", { size: 18 })}
           ${d.sign("noideas", 420, 320, "Ideas: off tonight", { size: 20, fill: "#ffd9a8" })}
           ${d.page("review", 446, 300, ["Repair", "Owner", "Date"], { head: "Review", c: "h" })}`,
         lines: [
-          { by: "tanay", say: "Sanjana, we can turn off the ideas box. Checkout and tracking stay alive.", gap: 0.6, do: (s) => { s.show("glow"); } },
-          { say: "Sanjana says yes. Chitralekha turns the switch.", do: (s) => { s.hide("glow", "on"); s.show("off"); s.hide("bowl", "w5", "w4"); } },
+          { by: "tanay", say: "Ritu, we can turn off the ideas box. Checkout and tracking stay alive.", gap: 0.6, do: (s) => { s.show("glow"); } },
+          { say: "Ritu says yes. Kiran turns the switch.", do: (s) => { s.hide("glow", "on"); s.show("off"); s.hide("bowl", "w5", "w4"); } },
           { say: "The database has a third less work. Four minutes later, the checkout is well again.", cap: "The database has 1/3 less work. 4 minutes later, the checkout is well again.", gap: 0.8, do: (s) => { s.show("load", "well"); } },
-          { by: "chitralekha", say: "Dev built this switch months ago. Tonight I'd like to send him a soup.", gap: 0.8, do: (s) => { s.show("dev", "bowl"); s.move("bowl", -200, 46); } },
+          { by: "chitralekha", say: "Amit built this switch months ago. Tonight I'd like to send him a soup.", gap: 0.8, do: (s) => { s.show("dev", "bowl"); s.move("bowl", -200, 46); } },
           { say: "The price: no ideas for the guests tonight. And you must build such switches early.", gap: 0.6, do: (s) => { s.hide("load", "bowl", "dev"); s.show("noideas"); } },
           { say: "A few days later, they talk about it. Nobody asks who did it. Every repair gets an owner and a date.", gap: 0.8, do: (s) => { s.hide("noideas", "well"); s.show("review"); } },
         ] },
@@ -121,7 +121,7 @@
           { by: "tanay", say: "Help the leader, and don't take the baton.", do: (s) => s.show("l1") },
           { by: "tanay", say: "First stop the harm. Then look for the cause.", do: (s) => s.show("l2") },
           { by: "chitralekha", say: "And build the switch before you need it.", do: (s) => s.show("l3") },
-          { say: "Tanay plays the triangle now. One sound, at the right moment.", gap: 0.8, do: (s) => { s.show("ting"); s.on("tri", "shake"); } },
+          { say: "Rohan plays the triangle now. One sound, at the right moment.", gap: 0.8, do: (s) => { s.show("ting"); s.on("tri", "shake"); } },
           { say: "That's the story in three minutes. The full answer is on the page.", do: (s) => { s.off("tri", "shake"); } },
         ] },
     ] };

@@ -81,9 +81,9 @@ Remember these two rules before you read more. **Premium SSD v2 cannot be an OS 
 
 This story starts with a storage bill that doubled. It shows why the way you store data matters.
 
-It is Monday, 09:30, in the meeting room in Manchester. Jeevan's first slide is one bar chart. One bar is twice as tall as it was a month ago.
+It is Monday, 09:30, in the meeting room in Manchester. Ashok's first slide is one bar chart. One bar is twice as tall as it was a month ago.
 
-"This," he says, pointing at it, "is mostly videos that nobody has opened since the day they were uploaded." Across the table, Sanika has a browser open. It plays a paid course video from a plain URL, with no sign-in at all. She turns her laptop round and says nothing.
+"This," he says, pointing at it, "is mostly videos that nobody has opened since the day they were uploaded." Across the table, Shweta has a browser open. It plays a paid course video from a plain URL, with no sign-in at all. She turns her laptop round and says nothing.
 
 It is **month 3** at HorizonCloud.
 
@@ -91,32 +91,32 @@ It is **month 3** at HorizonCloud.
 - Horizon Shop has been taking orders since month 1.
 - The auditors have just told the finance team which records it must keep, and for how long.
 
-Pushpa Hardikar, the CEO, opens the Monday review. Jeevan Pawaskar, the FinOps (cloud cost) analyst, has three slides.
+Sunita, the CEO, opens the Monday review. Ashok, the FinOps (cloud cost) analyst, has three slides.
 
-The first slide is the storage bill. It has doubled in a month. It is now the third-largest line on the Azure invoice. Jeevan found that almost all of it comes from one storage account, `sthorizonlearn01`.
+The first slide is the storage bill. It has doubled in a month. It is now the third-largest line on the Azure invoice. Ashok found that almost all of it comes from one storage account, `sthorizonlearn01`.
 
 This account holds every raw lecture video that instructors upload, every converted copy that the video player plays, and every thumbnail (small preview picture). All of it is in the **Hot** tier.
 
 The raw uploads are read only once, in their first hour, by the transcoder (the program that converts video). After that nobody touches them. But they cost the same as files read every minute.
 
-The second slide is a finding from Sanika Barve, the security engineer. Mangesh Ingle created `sthorizonlearn01` on day 2 of the Learn build. He needed a place for videos. The portal offered a storage account. He kept the default settings that got things working fastest:
+The second slide is a finding from Shweta, the security engineer. Amit created `sthorizonlearn01` on day 2 of the Learn build. He needed a place for videos. The portal offered a storage account. He kept the default settings that got things working fastest:
 
 - The folder (container) with the converted videos lets anyone on the internet read it. This was done so the web player could get files without a token.
 - The web app connects with the **account key** (the master password), kept in an app setting. Anyone who can read the app's settings can read, change or delete everything in the account.
 - The account accepts connections from any network.
 
-This is not Mangesh's fault. HorizonCloud had no storage standard in month 1, and all his choices worked. But the account key is the master key to the whole building. It has already been pasted into two developer laptops and a build pipeline log.
+This is not Amit's fault. HorizonCloud had no storage standard in month 1, and all his choices worked. But the account key is the master key to the whole building. It has already been pasted into two developer laptops and a build pipeline log.
 
 The third slide is from the finance team. The auditors want Horizon Shop's invoices and payment receipts kept for a fixed number of years. The finance team uses seven. The exact number is a legal question for your own auditors.
 
 They also want proof that nobody, not even an administrator, could have changed or deleted them in that time. Today those PDFs are in a normal container. Any engineer with Contributor rights could delete them.
 
-Kaustubh Dhavale, the CTO, adds two more problems from the engineering work list:
+Vikram, the CTO, adds two more problems from the engineering work list:
 
 1. The Horizon Learn content team still uses a file server in the Manchester office. Course scripts, slides and raw video are on a Windows shared folder. The team wants to keep their mapped drive (the network drive letter). But the server's disks are failing and nobody wants to buy a new server.
-2. The video conversion servers are Azure VMs. Each VM writes temporary files to a data disk. The jobs have become slower at busy times. Mangesh tried to fix this by moving the VMs' OS disks to Premium SSD v2. The portal refused.
+2. The video conversion servers are Azure VMs. Each VM writes temporary files to a data disk. The jobs have become slower at busy times. Amit tried to fix this by moving the VMs' OS disks to Premium SSD v2. The portal refused.
 
-Rasika Patwardhan, the cloud platform lead, owns HorizonCloud's standards for services. She asks you, the new principal architect, to write the storage standard and use it to fix these five problems. By the end of this chapter you will have:
+Ritu, the cloud platform lead, owns HorizonCloud's standards for services. She asks you, the new principal architect, to write the storage standard and use it to fix these five problems. By the end of this chapter you will have:
 
 - a list of minimum settings that every new storage account must have;
 - a tier and lifecycle design that lowers the Learn storage bill without deleting anything the business needs;
@@ -253,7 +253,7 @@ Some Azure regions have no availability zones and no paired region. Check both b
 
 Its **Last Sync Time** (last time the second copy was up to date) says 13:52. Everything written before 13:52 is safe in the second region. Invoices from the last eight minutes may not be.
 
-Rasika's runbook (written steps for an incident) asks three questions before anyone starts a failover:
+Ritu's runbook (written steps for an incident) asks three questions before anyone starts a failover:
 
 1. Can the Shop wait for the region to come back?
 2. Can we create those eight minutes of invoices again from the orders database?
@@ -277,7 +277,7 @@ Only then does she start a customer-managed failover. After it, the account usua
 
 **The everyday analogy:** building rules for a new house. Every house must have smoke alarms, door locks and safe gas pipes, and an inspector checks. Azure Policy is the inspector. Where this comparison stops working: a house built before the rules usually stays as it is. Azure Policy can report on old accounts. For some settings it can also change them, and that can break anything that depended on the old setting.
 
-Rasika's storage standard starts with settings for **every** account, whatever it stores. Azure Policy enforces them in the landing zone (the standard, pre-built Azure environment). So one click in the portal cannot silently undo them.
+Ritu's storage standard starts with settings for **every** account, whatever it stores. Azure Policy enforces them in the landing zone (the standard, pre-built Azure environment). So one click in the portal cannot silently undo them.
 
 | Setting | Baseline value | Why |
 |---|---|---|
@@ -329,7 +329,7 @@ If you add Data Lake work later, you also need a `dfs` endpoint. If you forget o
 
 Each row differs from the others on something only the account can set: kind, redundancy, or who may have a role on it. That is the test for splitting accounts. "A different team" is not enough reason. "A different account setting" is.
 
-> **Mini-challenge:** Mangesh asks a fair question. "The invoice account is GZRS, with 16 nines of durability. Why do we also need immutability and soft delete?" What do you tell him?
+> **Mini-challenge:** Amit asks a fair question. "The invoice account is GZRS, with 16 nines of durability. Why do we also need immutability and soft delete?" What do you tell him?
 >
 > <details><summary>Answer</summary>
 >
@@ -425,7 +425,7 @@ Do not use it when:
 
 Ask one question: "Does a program open this with a drive letter or mount point (a connected folder), or with a URL?"
 
-Inside Blob, the key decision is **which tier, and when**. Jeevan studied `sthorizonlearn01` and found a clear pattern for Horizon Learn:
+Inside Blob, the key decision is **which tier, and when**. Ashok studied `sthorizonlearn01` and found a clear pattern for Horizon Learn:
 
 | Data | Access pattern | Right tier |
 |---|---|---|
@@ -773,7 +773,7 @@ In month 6, a Horizon Learn company customer asks for 300 courses to be converte
 
 Standard-priority rehydration of thousands of large files takes most of the weekend. The rehydration and read charges for this one request are easy to see on the next bill.
 
-Nothing broke. The design worked as written. The lesson is now in the runbook: **Archive is a locked vault, not a shelf.** Some business processes might need archived data quickly. Each one gets a stated waiting time. Jeevan must also approve the cost before anyone promises a date.
+Nothing broke. The design worked as written. The lesson is now in the runbook: **Archive is a locked vault, not a shelf.** Some business processes might need archived data quickly. Each one gets a stated waiting time. Ashok must also approve the cost before anyone promises a date.
 
 > **Interview tip:** someone asks, "How would you cut a storage bill?" A strong answer starts with **how the data is used**, not with tiers. Measure what is read and when (last-access tracking, `StorageRead` logs). Then write lifecycle rules that respect the minimum stays.
 
@@ -915,7 +915,7 @@ flowchart LR
 
 #### Worked example: the Manchester cut-over
 
-The old server holds about 6 TB (illustrative), and its disks are failing. The office VPN gives sync about 200 Mbps. This is the plan that Rasika and the content team agreed. "Cut-over" means the switch from the old server to the new one.
+The old server holds about 6 TB (illustrative), and its disks are failing. The office VPN gives sync about 200 Mbps. This is the plan that Ritu and the content team agreed. "Cut-over" means the switch from the old server to the new one.
 
 | Step | When | Data over the VPN | What users notice |
 |---|---|---|---|
@@ -1179,11 +1179,11 @@ A Functions consumer can use an identity instead of a connection string. Then th
 
 #### Field notes
 
-**War story.** In month 1, before you joined, Mangesh used Queue Storage for "payment captured" messages from the Shop. It mostly worked.
+**War story.** In month 1, before you joined, Amit used Queue Storage for "payment captured" messages from the Shop. It mostly worked.
 
 Then a new release of a consumer cut the visibility timeout to 30 seconds, while a payment provider was slow. Messages showed again while the first consumer was still working. A second consumer took them. 14 customers got two confirmation emails and loyalty points twice.
 
-The queue did exactly what the docs say. Payment events moved to Service Bus with duplicate detection and sessions. Every handler got an idempotency key (an ID used to spot repeats). Mangesh wrote the incident review himself. It is now the team's best explanation of at-least-once delivery.
+The queue did exactly what the docs say. Payment events moved to Service Bus with duplicate detection and sessions. Every handler got an idempotency key (an ID used to spot repeats). Amit wrote the incident review himself. It is now the team's best explanation of at-least-once delivery.
 
 **Interview check.** *When is Queue Storage a better choice than Service Bus?* In one line: for cheap, high-volume background work that is safe to repeat. The work needs no order. It also needs no dead-letter queue, pub-sub, sessions or transactions.
 
@@ -1342,7 +1342,7 @@ Table Storage did nothing wrong. The key matched the report, not the most common
 
 **Interview check.** *What is the only index in Table Storage, and what does that mean for queries?* In one line: the PartitionKey and RowKey pair. Any filter that does not use them reads the whole table.
 
-> **Mini-challenge:** Manasi wants a monthly report of certificates issued for each course. Can the certificates table answer it? If not, what should you do?
+> **Mini-challenge:** Nisha wants a monthly report of certificates issued for each course. Can the certificates table answer it? If not, what should you do?
 >
 > <details><summary>Answer</summary>
 >
@@ -1395,7 +1395,7 @@ The five disk types, from slowest and cheapest to fastest and most expensive:
 
 This is the most important fact in that table, and a key fact for this track: **Premium SSD v2 cannot be an OS disk.** Also, you usually attach it to **zonal** VMs (VMs placed in one zone) in regions with availability zones.
 
-This is the problem Mangesh had. Premium SSD v2 is the right disk for the transcoder's **temporary data disk**. Premium SSD is still the right OS disk.
+This is the problem Amit had. Premium SSD v2 is the right disk for the transcoder's **temporary data disk**. Premium SSD is still the right OS disk.
 
 Why Premium SSD v2 matters: with Premium SSD, speed is tied to size. If you need more IOPS, you buy a bigger disk, even if you do not need the space. Premium SSD v2 separates the three settings (size, IOPS, throughput).
 
@@ -1507,7 +1507,7 @@ flowchart TB
 
 #### Worked example: sizing the transcoder's scratch disk
 
-These are Mangesh's measurements from the slow busy period, all illustrative. Each job writes about 60 GB of temporary files. It peaks at about 400 MB/s and about 4,000 IOPS. It needs no more than 300 GB of space at once.
+These are Amit's measurements from the slow busy period, all illustrative. Each job writes about 60 GB of temporary files. It peaks at about 400 MB/s and about 4,000 IOPS. It needs no more than 300 GB of space at once.
 
 | Option | What you'd provision | The catch |
 |---|---|---|
@@ -1515,7 +1515,7 @@ These are Mangesh's measurements from the slow busy period, all illustrative. Ea
 | Premium SSD v2 | 512 GiB, 12,000 IOPS, 500 MB/s, each set separately | No problem with the disk. It can only be a data disk, so the OS disk stays Premium SSD |
 | Ultra Disk | Similar settings, higher maximum | More than this workload needs |
 
-Premium SSD v2 wins. Then comes the step people miss: compare the disk with the **VM**. Say the VM size's uncached throughput limit is 375 MB/s. Then the 500 MB/s disk runs at 375, and the slowness at busy times stays. Rasika checks the limit for the chosen size before buying either one.
+Premium SSD v2 wins. Then comes the step people miss: compare the disk with the **VM**. Say the VM size's uncached throughput limit is 375 MB/s. Then the 500 MB/s disk runs at 375, and the slowness at busy times stays. Ritu checks the limit for the chosen size before buying either one.
 
 Three weeks later the queue is busier. The team raises the disk to 750 MB/s with one `az disk update`. They do not disconnect the disk and there is no downtime. You can do this because speed is set separately from size.
 
@@ -1637,7 +1637,7 @@ Do not use it when:
 - **Elastic SAN or Azure NetApp Files:** raw blocks over iSCSI, or files over NFS and SMB.
 - For SQL MI, you do not choose Elastic SAN yourself. Next-gen General Purpose uses it inside.
 
-**HorizonCloud's decision.** Not yet. In month 3, HorizonCloud has one video conversion scale set and a few tool VMs. Managed disks are simpler. Rasika writes a **rule for when to look again** in the standard. Do a cost comparison with Jeevan when:
+**HorizonCloud's decision.** Not yet. In month 3, HorizonCloud has one video conversion scale set and a few tool VMs. Managed disks are simpler. Ritu writes a **rule for when to look again** in the standard. Do a cost comparison with Ashok when:
 
 - more than about 50 VMs or several AKS clusters run workloads that keep data; or
 - the Insights team moves a SAN-based data analysis appliance to Azure.
@@ -1684,7 +1684,7 @@ flowchart LR
 
 #### Worked example: when the revisit trigger fires
 
-Now imagine year three. Sixty VMs each have a Premium SSD v2 data disk sized for their own worst day, about 3,000 IOPS each. Jeevan collects a month of measurements. The numbers are illustrative:
+Now imagine year three. Sixty VMs each have a Premium SSD v2 data disk sized for their own worst day, about 3,000 IOPS each. Ashok collects a month of measurements. The numbers are illustrative:
 
 | Measure | Value |
 |---|---|
@@ -1695,7 +1695,7 @@ Now imagine year three. Sixty VMs each have a Premium SSD v2 data disk sized for
 
 A shared pool would need less than half the speed. Is that cheaper? It depends on how much base space the SAN needs to give 84,000 IOPS, and on current prices.
 
-So Jeevan prices both options from the pricing pages before anyone decides. The rule in the standard worked. It turned "should we use a SAN?" into a measurement.
+So Ashok prices both options from the pricing pages before anyone decides. The rule in the standard worked. It turned "should we use a SAN?" into a measurement.
 
 #### Configure it
 
@@ -1749,13 +1749,13 @@ The lesson: **block storage over a network is only as fast as the settings on th
 
 **Interview check.** *When would you choose Elastic SAN over managed disks?* In one line: when many servers are busy at different times. You buy one SAN for the combined peak. That costs less than a disk per VM sized for its own peak. Or choose it when you move a SAN-based system to Azure.
 
-> **Mini-challenge:** In month 3, Mangesh suggests moving the temporary disks of the video conversion servers to Elastic SAN, "because sharing is cheaper". Is he right?
+> **Mini-challenge:** In month 3, Amit suggests moving the temporary disks of the video conversion servers to Elastic SAN, "because sharing is cheaper". Is he right?
 >
 > <details><summary>Answer</summary>
 >
 > Not for this workload. The servers take work from a queue. So when the queue is busy, every VM is busy at the same time. Their peaks happen together, and that is the one case where sharing saves nothing.
 >
-> Also, there are only a few VMs, and the team does not know iSCSI. A Premium SSD v2 disk for each VM is simpler and right for now. For temporary data you can create again, the VM's local temporary or NVMe disk may be better than both. It is fast and comes with the VM. Rasika's rule for looking again stays as written.
+> Also, there are only a few VMs, and the team does not know iSCSI. A Premium SSD v2 disk for each VM is simpler and right for now. For temporary data you can create again, the VM's local temporary or NVMe disk may be better than both. It is fast and comes with the VM. Ritu's rule for looking again stays as written.
 >
 > </details>
 

@@ -31,7 +31,7 @@
           ${d.g("shoe", 322, 290, `<circle r="44" fill="#fffdf6" stroke="#8a7c68" stroke-width="4"/><path d="M-28 -6Q-30 14 -20 16H22Q32 14 28 4Q10 2 2 -12L-10 -6Q-18 -2 -28 -6Z" fill="#6b4630"/><path d="M-22 22q-5 9 0 9q5 0 0 -9M2 22q-5 9 0 9q5 0 0 -9M22 -22q-5 9 0 9q5 0 0 -9" fill="#4aa3d8"/>`, { c: "h" })}
           ${d.sign("down", 215, 52, ["3 regions offline:", "90 minutes"], { fill: "#22303c", ink: "#ffd54a", size: 22 })}`),
         lines: [
-          { say: "Tanay has an interview today. He has brought a paddle, and his left shoe is wet.", gap: 0.8, do: (s) => { s.show("pad", "shoe"); s.cam(380, 215, 1.12); } },
+          { say: "Rohan has an interview today. He has brought a paddle, and his left shoe is wet.", gap: 0.8, do: (s) => { s.show("pad", "shoe"); s.cam(380, 215, 1.12); } },
           { by: "madhavi", say: "A ticket site runs in three regions. One region has a problem, and all three are gone for ninety minutes. Why?", cap: "A ticket site runs in 3 regions. One region has a problem, and all 3 are gone for 90 minutes. Why?", gap: 0.8, do: (s) => { s.cam(260, 190, 1.12); s.show("down"); } },
           { by: "tanay", say: "Three regions should be safer than one. That's why people pay for three!", cap: "3 regions should be safer than 1. That's why people pay for 3!", gap: 0.8, do: (s) => { s.hide("down"); s.look("tanay", 1.3); } },
         ] },
@@ -39,7 +39,7 @@
           ${d.g("o1", 0, 0, off(110, 120), { c: "h" })}${d.g("o2", 0, 0, off(215, 165), { c: "h" })}${d.g("o3", 0, 0, off(310, 120), { c: "h" })}
           ${d.who("chitralekha", 510, 262, 1.25)}${d.table()}${d.laptop("lap", 310, 322, d.text(0, 8, "Tickets", { size: 30, w: 800, fill: "#fff" }), { s: 0.75 })}${d.cups(580)}`,
         lines: [
-          { say: "Chitralekha looks after the ticket site. First, one lamp on the map goes out.", gap: 0.4, do: (s) => s.show("o1") },
+          { say: "Kiran looks after the ticket site. First, one lamp on the map goes out.", gap: 0.4, do: (s) => s.show("o1") },
           { by: "chitralekha", say: "No problem. We have two more regions for exactly this day.", cap: "No problem. We have 2 more regions for exactly this day.", gap: 0.8, do: (s) => s.cam(470, 220, 1.3) },
           { say: "Then the second lamp goes out, and then the third.", gap: 0.8, do: (s) => { s.cam(); s.show("o2", "o3"); } },
         ] },
@@ -102,7 +102,7 @@
         lines: [
           { by: "tanay", say: "I look for the thing that all regions share.", gap: 0.5, do: (s) => s.show("l1") },
           { by: "tanay", say: "First a second address book, then one hub for each region.", gap: 0.5, do: (s) => s.show("l2") },
-          { say: "Tanay's village is getting a second bridge. He's keeping the paddle, just in case.", gap: 0.8, do: (s) => s.show("l3", "second") },
+          { say: "Rohan's village is getting a second bridge. He's keeping the paddle, just in case.", gap: 0.8, do: (s) => s.show("l3", "second") },
           { say: "That's the story in three minutes. The full answer is on the page.", gap: 0.4, do: (s) => s.cam() },
         ] },
     ] };

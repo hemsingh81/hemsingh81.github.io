@@ -71,15 +71,15 @@ These words come back in every meeting about ransomware.
 
 **Monday, 9 November 2026, 06:20. Tala Chabi, the morning after Diwali.**
 
-Damayanti has come early to wipe the oil of forty lamps off the windowsill. It's still dark outside.
+Sunita has come early to wipe the oil of forty lamps off the windowsill. It's still dark outside.
 
-Digambar stands next to the key board with four glasses of tea. He looks at the empty chairs, and then at the glasses. "One person," he says. "Then I'll drink with you."
+Gopal stands next to the key board with four glasses of tea. He looks at the empty chairs, and then at the glasses. "One person," he says. "Then I'll drink with you."
 
-The phone rings. It's Narayani Deshpande, managing director of Kagaz Press in Kanpur. In the background, there should be the noise of printing machines. There isn't any.
+The phone rings. It's Linda, managing director of Kagaz Press in Kanpur. In the background, there should be the noise of printing machines. There isn't any.
 
 "I sent you a card," she says.
 
-"I've read it," says Damayanti. "*We have backups.*"
+"I've read it," says Sunita. "*We have backups.*"
 
 A long breath. "At six, the early shift came. No file opens. The books, the invoices, the photos of the summer party. Every file has the same new ending. And on each screen there's a note that asks for money."
 
@@ -91,7 +91,7 @@ A long breath. "At six, the early shift came. No file opens. The books, the invo
 
 "School books. Four states. School starts on Monday the 30th. 1.1 million books are still missing."
 
-Damayanti takes the car keys. By 08:30, the whole team stands in a printing hall that smells of ink and paper. It's so quiet that you can hear the clock.
+Sunita takes the car keys. By 08:30, the whole team stands in a printing hall that smells of ink and paper. It's so quiet that you can hear the clock.
 
 These are the numbers on the first page of the case file.
 
@@ -107,9 +107,9 @@ These are the numbers on the first page of the case file.
 | Binding and delivery | 3 days |
 | School starts | Monday, 30 November, in 21 days |
 
-"All files on 278 machines in one night," says Somnath. He writes into the red notebook: *An unknown super weapon. Hoodie: black.*
+"All files on 278 machines in one night," says Rohan. He writes into the red notebook: *An unknown super weapon. Hoodie: black.*
 
-"14 copies," says Damayanti, "and none this morning. What did they trust?"
+"14 copies," says Sunita, "and none this morning. What did they trust?"
 
 **Your guess.** The backup ran every night, and the report was always green. Why is there nothing to restore this morning?
 
@@ -183,7 +183,7 @@ This is how it really was at Kagaz Press.
 
 | Who | Trusts what | Is it checked? | By whom |
 |---|---|---|---|
-| Narayani | "We have backups" | No | Nobody |
+| Linda | "We have backups" | No | Nobody |
 | The emergency plan | "4 hours" | Never measured | Nobody |
 | The backup server | The account `kp-admin` | Only its password | The company directory |
 | All 278 machines | The same account `kp-admin` | Only its password | The company directory |
@@ -229,7 +229,7 @@ The team puts this table together during the day. In the morning, they only knew
 | 03:05 | The first files are locked, on the controller in hall 1 |
 | 05:40 | The last server is finished |
 | 06:00 | The early shift arrives |
-| 06:20 | Narayani calls |
+| 06:20 | Linda calls |
 
 ### The war room
 
@@ -238,20 +238,20 @@ Mail and chat of the company are down, and nobody knows who's listening there. S
 ```plaintext
 kagaz-emergency (private phones)                    Monday, 9 November
 
-narayani    06:31  my production head wants to wipe everything and start again
-ratnakar    06:32  please don't. 06:32 by the right clock
-somnath     06:33  278 machines in one night. that's a super weapon
-padmaja     06:34  or one account
-narayani    06:36  the note has a clock. 72 hours, then the price doubles
-damayanti   06:37  that clock is theirs. yours says 21 days
-trivikram   06:40  who knows the password of kp-admin?
-narayani    06:41  three people. and a sticker in the server room
-trivikram   06:41  ...
-kalindi     06:44  may I ask, please: does anything still print?
-narayani    06:47  hall 2 is old. it has no network. we put the plates in by hand
-kalindi     06:48  that's the best news today
-ratnakar    06:50  write the time on everything you do. on paper
-narayani    06:52  the computers are down. on what else?
+linda       06:31  my production head wants to wipe everything and start again
+suresh      06:32  please don't. 06:32 by the right clock
+rohan       06:33  278 machines in one night. that's a super weapon
+ritu        06:34  or one account
+linda       06:36  the note has a clock. 72 hours, then the price doubles
+sunita      06:37  that clock is theirs. yours says 21 days
+sanjay      06:40  who knows the password of kp-admin?
+linda       06:41  three people. and a sticker in the server room
+sanjay      06:41  ...
+shweta      06:44  may I ask, please: does anything still print?
+linda       06:47  hall 2 is old. it has no network. we put the plates in by hand
+shweta      06:48  that's the best news today
+suresh      06:50  write the time on everything you do. on paper
+linda       06:52  the computers are down. on what else?
 ```
 
 ### You decide
@@ -276,11 +276,11 @@ Choose first, then open the box.
 
 ## 4 · Following the tracks
 
-By 09:00, all cables lie on the floor. Each has a paper label with a time. Ratnakar is almost happy.
+By 09:00, all cables lie on the floor. Each has a paper label with a time. Suresh is almost happy.
 
 ### Step 1 · Draw the night on one line
 
-The locked files themselves are useful. Each one has a time of change. Padmaja connects one server to a separate laptop, read-only, and counts files by time and place.
+The locked files themselves are useful. Each one has a time of change. Ritu connects one server to a separate laptop, read-only, and counts files by time and place.
 
 ```plaintext
 first locked file per machine (clocks checked, all correct)
@@ -316,7 +316,7 @@ BackupAudit
 | kp-admin | DisableJob | 6 | 02:10 | 02:12 |
 | kp-admin | DeleteCopy | 14 | 02:14 | 02:31 |
 
-"One sign-in," says Trivikram. "Then 14 copies in 17 minutes. No second question. No second person."
+"One sign-in," says Sanjay. "Then 14 copies in 17 minutes. No second question. No second person."
 
 And the report at 06:00? It counted failed jobs. There were none, because there were no jobs any more. So: *Status: OK.*
 
@@ -339,11 +339,11 @@ WHERE  account = 'kp-admin'
 
 The answer: first visit on 21 October, 22:40, last one on 9 November, and 23 visits. That's 19 days before the locked files. The maker of the box had offered an update for a known hole since September. It wasn't installed.
 
-Ratnakar draws a line on the floor with chalk. "Here's the first visit. And here are your 14 nightly copies." He puts down 14 plates of cardboard. All of them lie on the *right* side of the line. "Even if they were still here: **each one was made while the visitor was in the house.** You couldn't trust any of them without a long check."
+Suresh draws a line on the floor with chalk. "Here's the first visit. And here are your 14 nightly copies." He puts down 14 plates of cardboard. All of them lie on the *right* side of the line. "Even if they were still here: **each one was made while the visitor was in the house.** You couldn't trust any of them without a long check."
 
 ### Step 4 · Ask who has a copy that the network doesn't know
 
-"Is there anything that hangs on no cable?" asks Padmaja. "A disk in a drawer? An old laptop?"
+"Is there anything that hangs on no cable?" asks Ritu. "A disk in a drawer? An old laptop?"
 
 People shake their heads. Then an elderly colleague from the plate room raises her hand. She has worked here for 31 years. She goes to her locker and comes back with a round tin. On the lid is a picture of butter biscuits.
 
@@ -353,21 +353,21 @@ She opens it. Buttons, needles, a measuring tape. Under the measuring tape lies 
 
 "The network was slow in 2010," she says. "So I began to copy the files of the open titles for myself. Every few weeks. The last time was Friday, 16 October."
 
-Ratnakar walks along the chalk line. 16 October lies five days *left* of it.
+Suresh walks along the chalk line. 16 October lies five days *left* of it.
 
-"And do you know if it works?" asks Damayanti softly.
+"And do you know if it works?" asks Sunita softly.
 
 The lady looks at her as if the question were strange. "I always open one book and look at a page. Otherwise, how would I know?"
 
 Nobody says a word. She's the only person in the company who has ever tested a restore.
 
-Padmaja doesn't plug it in anywhere yet. First, she makes two copies on a clean laptop, read-only. There's only one.
+Ritu doesn't plug it in anywhere yet. First, she makes two copies on a clean laptop, read-only. There's only one.
 
 Then they count. 214 titles are still to be printed. For 71 of them, metal plates already stand on the shelf in hall 2. The disk has 131 more. For the last 12, the school boards have proof copies. And 71 + 131 + 12 = **214**.
 
 ### Red herring: "The machine supplier was the last one in"
 
-The locking began at 03:05 on the controller in hall 1. On Friday evening, somebody from outside had worked on exactly this controller: the maker of the machine. It was the last connection before the holiday. Suppliers are a common way in. So Ratnakar asks for three facts.
+The locking began at 03:05 on the controller in hall 1. On Friday evening, somebody from outside had worked on exactly this controller: the maker of the machine. It was the last connection before the holiday. Suppliers are a common way in. So Suresh asks for three facts.
 
 - The supplier's account worked only on this one controller, and its session ended on Friday at 17:40.
 - The locking used `kp-admin`. The supplier never had this account.
@@ -386,7 +386,7 @@ The *last* strange thing before a disaster catches the eye. The *first* one tell
 - The untested plan hid it. A single real restore test would have asked: who may delete this, and why does it take so long?
 - What saved the books was a disk in a biscuit tin. A colleague from the plate room made her own copies, unplugged them, and *checked* them.
 
-Nobody here was careless. The IT man had built everything alone, and he had asked twice for a second person. On Tuesday, he gets off the train and wants to apologise. Narayani doesn't let him. "I sent the card," she says.
+Nobody here was careless. The IT man had built everything alone, and he had asked twice for a second person. On Tuesday, he gets off the train and wants to apologise. Linda doesn't let him. "I sent the card," she says.
 
 ## 5 · The repair
 
@@ -403,12 +403,12 @@ These things happen on the first two days, in this order.
 | Save traces from six machines before anybody cleans them | Two people are busy for a day |
 | Call the insurer, the police and the legal team. Which duty has which deadline? Rules differ by country | Many calls, and no quick answers |
 | Tell all 260 people at noon what's known, and what isn't | Worry. The salary lists were in the 90 GB, so they have a right to know |
-| Tell the four school boards: "We're late in some titles. Here's our plan, and the next news comes tomorrow at five" | Hard calls. But they hear it from Narayani first |
+| Tell the four school boards: "We're late in some titles. Here's our plan, and the next news comes tomorrow at five" | Hard calls. But they hear it from Linda first |
 | Block `kp-admin` everywhere, for ever | Everything that used it stops. That's now a useful list |
 
 ### The decision about paying
 
-On Monday afternoon, Narayani sits at a table with her finance head, a lawyer, the insurer, Ratnakar and Damayanti. They don't ask "Are we brave?". They go through a list.
+On Monday afternoon, Linda sits at a table with her finance head, a lawyer, the insurer, Suresh and Sunita. They don't ask "Are we brave?". They go through a list.
 
 | Question | What they knew on Monday |
 |---|---|
@@ -417,7 +417,7 @@ On Monday afternoon, Narayani sits at a table with her finance head, a lawyer, t
 | How long would a restore take, and how long a key? | Both need days. Unlocking is slow too, and it may fail for some files |
 | Does paying bring back the 90 GB? | No. Nobody can prove that a copy was deleted |
 | Is there a free tool for this kind? | Not today. Ask the police, and look at the project No More Ransom |
-| Who decides, and who signs? | Narayani, in writing, with the reasons |
+| Who decides, and who signs? | Linda, in writing, with the reasons |
 
 Kagaz Press decides not to pay, because it can print without the key. Another company may decide differently, and this isn't legal advice. In the data of Verizon for 2026, 69% of the victims didn't pay.
 
@@ -582,9 +582,9 @@ BackupAudit
 
 On a normal day, this rings zero times. So each time is worth a phone call.
 
-> **Wait, why this?** Narayani asks: *"Why don't we just put everything into a cloud service? Then somebody else has to worry."*
+> **Wait, why this?** Linda asks: *"Why don't we just put everything into a cloud service? Then somebody else has to worry."*
 >
-> **Reasons and costs** (Padmaja, who has just switched off 11 old servers, singing):
+> **Reasons and costs** (Ritu, who has just switched off 11 old servers, singing):
 > - A cloud service protects you against broken disks and floods. It does what your administrator says, and a thief can be your administrator.
 > - Deleted files often stay for some weeks. Look up how long, and try it.
 > - *When a cloud service alone is right:* small teams with standard tools, and an export that you've tested.
@@ -696,31 +696,31 @@ Ask three questions before you sign. How quickly are we told? How long did your 
 
 **Monday, 30 November 2026, the first day of school. Tala Chabi, late afternoon.**
 
-Narayani Deshpande has brought a maths book for class 5. It still smells of ink. "Number 1,100,000," she says. "There's a mistake on page 44."
+Linda has brought a maths book for class 5. It still smells of ink. "Number 1,100,000," she says. "There's a mistake on page 44."
 
 She has also brought a tin with a picture of butter biscuits on the lid.
 
-"Is that...?" asks Padmaja.
+"Is that...?" asks Ritu.
 
 "Open it."
 
-Padmaja opens it, very carefully. Inside are butter biscuits. There's one second of silence, and then everybody shouts, because nobody in this room has ever seen that before.
+Ritu opens it, very carefully. Inside are butter biscuits. There's one second of silence, and then everybody shouts, because nobody in this room has ever seen that before.
 
-"She's still got the other one," says Narayani. "With the buttons. The disk is in the safe now, and it's encrypted. And her job has a new line: *she tests the restore*. Every quarter. With a stopwatch, and with tea."
+"She's still got the other one," says Linda. "With the buttons. The disk is in the safe now, and it's encrypted. And her job has a new line: *she tests the restore*. Every quarter. With a stopwatch, and with tea."
 
-Somnath turns to a new page in the red notebook. *Case 11. My guess: a super weapon. Real answer: one key for everything, also for the spare key.*
+Rohan turns to a new page in the red notebook. *Case 11. My guess: a super weapon. Real answer: one key for everything, also for the spare key.*
 
-He writes the label for the board: ***"We have backups."*** Trivikram looks for a fitting key. He chooses two that are exactly the same, on one ring, and hangs them up together.
+He writes the label for the board: ***"We have backups."*** Sanjay looks for a fitting key. He chooses two that are exactly the same, on one ring, and hangs them up together.
 
 "The spare key was on the same ring," he says. "Of course."
 
-They drive Narayani to the station. On the way back, they stop at the river. High above the water, there's a new cable. A single empty cabin hangs in the evening light and moves a little in the wind.
+They drive Linda to the station. On the way back, they stop at the river. High above the water, there's a new cable. A single empty cabin hangs in the evening light and moves a little in the wind.
 
-Damayanti's phone buzzes. *Good evening. I'm building a ropeway. We open in less than three weeks, and I've just got a list with 34 security problems. I hear you ask only one question. Indumati Hegde, Udan Khatola.*
+Sunita's phone buzzes. *Good evening. I'm building a ropeway. We open in less than three weeks, and I've just got a list with 34 security problems. I hear you ask only one question. Emma, Udan Khatola.*
 
-"Which question does she mean?" asks Somnath.
+"Which question does she mean?" asks Rohan.
 
-"You know it," says Damayanti.
+"You know it," says Sunita.
 
 **→ Next: [Case 12 · The man with four glasses of tea](#lock-c12)**
 

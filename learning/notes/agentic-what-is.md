@@ -61,11 +61,11 @@ This section shows the trouble through two teams. One is a small startup and one
 
 **Week 1, Tuesday, 13:40.** For a year, SwiftLaunch's six engineers have used AI in a gentle way. They used autocomplete in the editor and sometimes asked a question in a chat window. Nobody argues about it. It saves typing. Its mistakes are small and easy to see. You see every suggestion before it is added.
 
-This afternoon is more important than most. Leela's investor demo is on Friday, with a red circle on the wall calendar. The auth (sign-in) code has many small fixes from eighteen months.
+This afternoon is more important than most. Sunita's investor demo is on Friday, with a red circle on the wall calendar. The auth (sign-in) code has many small fixes from eighteen months.
 
-Chirag has waited all week for a quiet hour to clean it up. Nobody thinks this is risky. It feels like turning on a better autocomplete.
+Amit has waited all week for a quiet hour to clean it up. Nobody thinks this is risky. It feels like turning on a better autocomplete.
 
-Then Chirag Dubey, the senior full-stack engineer, installs Claude Code. He is the first in the team to love agents. He opens a terminal in the top folder of the monorepo (one repo for all the code) and types one line:
+Then Amit, the senior full-stack engineer, installs Claude Code. He is the first in the team to love agents. He opens a terminal in the top folder of the monorepo (one repo for all the code) and types one line:
 
 ```text
 refactor auth to be cleaner and more secure
@@ -87,19 +87,19 @@ The diff shows something else: **41 files changed, +3,812 lines, −2,904 lines.
 
 Three changes are really good, but they are hidden among all the others. The first is a safer way to compare the CSRF token (it stops timing attacks). The others are consistent error codes, and 300 lines of unused code removed.
 
-**14:31.** Chirag opens PR #412, "Refactor auth (cleaner + more secure)". He asks Nupur Ahuja to review it.
+**14:31.** Amit opens PR #412, "Refactor auth (cleaner + more secure)". He asks Pooja to review it.
 
-**15:10.** Nupur, the front-end engineer, doubts AI more than anyone in the team. She reads for four minutes and writes one comment:
+**15:10.** Pooja, the front-end engineer, doubts AI more than anyone in the team. She reads for four minutes and writes one comment:
 
 > "I can't review this. I don't know which of these 41 changes you meant, and I don't think you do either."
 
-**16:05.** Ojas Rawat, who owns the payments code, sees his file in the list. "Why does a sign-in clean-up touch the webhook check?"
+**16:05.** Vivek, who owns the payments code, sees his file in the list. "Why does a sign-in clean-up touch the webhook check?"
 
-**17:20.** Pranav Mishra, the CTO, closes the PR without merging it. In the team chat he writes: "Autocomplete made us faster at typing. This made us slower at trusting." Tara Nambiar, who owns CI/CD and the Azure setup, adds one more fact. The agent's repeated work on the branch started **14 pipeline runs**.
+**17:20.** Vikram, the CTO, closes the PR without merging it. In the team chat he writes: "Autocomplete made us faster at typing. This made us slower at trusting." Ritu, who owns CI/CD and the Azure setup, adds one more fact. The agent's repeated work on the branch started **14 pipeline runs**.
 
-That evening Pranav messages you. You have just started as ApexBank's new Principal AI Engineering Architect. He has been your friend since college.
+That evening Vikram messages you. You have just started as ApexBank's new Principal AI Engineering Architect. He has been your friend since college.
 
-> **Pranav:** You're the AI architect now. Was the agent bad, or were we?
+> **Vikram:** You're the AI architect now. Was the agent bad, or were we?
 
 The honest answer: mostly, the team was at fault. The model did what the prompt allowed. "Cleaner and more secure" has:
 
@@ -109,7 +109,7 @@ The honest answer: mostly, the team was at fault. The model did what the prompt 
 
 The team gave a free-working agent the same trust they gave autocomplete. But autocomplete can only suggest a line or two while you watch.
 
-This is how Chirag's check points disappeared that afternoon, one click at a time:
+This is how Amit's check points disappeared that afternoon, one click at a time:
 
 ```mermaid
 stateDiagram-v2
@@ -126,29 +126,29 @@ stateDiagram-v2
 
 ### ApexBank
 
-**Week 1, day 3, 09:15.** You have had your staff card for 72 hours. Shalini Bhardwaj, the CISO (head of security), asks you into a meeting room. She has a printed report from the **data-loss-prevention (DLP) proxy**. This system checks the web traffic that leaves work laptops.
+**Week 1, day 3, 09:15.** You have had your staff card for 72 hours. Shweta, the CISO (head of security), asks you into a meeting room. She has a printed report from the **data-loss-prevention (DLP) proxy**. This system checks the web traffic that leaves work laptops.
 
-In the last 30 days the proxy recorded **2,300 paste events** from work laptops into public AI chat sites. They came from three teams: a mobile team, the card-disputes team and a data-engineering team. Shalini has circled two:
+In the last 30 days the proxy recorded **2,300 paste events** from work laptops into public AI chat sites. They came from three teams: a mobile team, the card-disputes team and a data-engineering team. Shweta has circled two:
 - A stack trace (the error details) that contains part of a customer's **account number**.
 - A **connection string for a test database**, with the password. (A connection string is the address and sign-in details.)
 
 This is **shadow AI**: people use AI tools that the company hasn't approved, with personal accounts. There is no company contract, no record of use and no control over how long the data is kept.
 
-"They don't want to cause harm," Shalini says. "They're trying to work faster. That's what worries me. They'll keep doing it."
+"They don't want to cause harm," Shweta says. "They're trying to work faster. That's what worries me. They'll keep doing it."
 
-**11:00.** Bhavna Trivedi, the FinOps lead (she watches cloud costs), sends on a cost alert. A development subscription shows **$14,200** of Azure Marketplace charges for Claude last month. It has no cost-centre tag (a label that says which team pays). Nobody planned for it.
+**11:00.** Seema, the FinOps lead (she watches cloud costs), sends on a cost alert. A development subscription shows **$14,200** of Azure Marketplace charges for Claude last month. It has no cost-centre tag (a label that says which team pays). Nobody planned for it.
 
-The cost comes from Sachin Goyal, a senior developer on the Payments team. His team had Contributor rights (permission to create things) on a dev subscription. They set up a Claude model in Microsoft Foundry and built a nightly job. It said: "for every changed file, write unit tests, run them, and try again until they pass."
+The cost comes from Karan, a senior developer on the Payments team. His team had Contributor rights (permission to create things) on a dev subscription. They set up a Claude model in Microsoft Foundry and built a nightly job. It said: "for every changed file, write unit tests, run them, and try again until they pass."
 
-"It was great for a week," Sachin says. "Then it met a flaky integration test and kept trying again. Every night. For three weeks."
+"It was great for a week," Karan says. "Then it met a flaky integration test and kept trying again. Every night. For three weeks."
 
-**14:30.** Rekha Pillai, Head of Model Risk and Compliance, has a different problem. An internal auditor read Sachin's generated tests and asked a simple question: "If you ran the same prompt again, would you get the same tests?"
+**14:30.** Rekha, Head of Model Risk and Compliance, has a different problem. An internal auditor read Karan's generated tests and asked a simple question: "If you ran the same prompt again, would you get the same tests?"
 
-Sachin ran it twice. He got two different test files. One of them did not test the exact edge of the daily transfer limit.
+Karan ran it twice. He got two different test files. One of them did not test the exact edge of the daily transfer limit.
 
 "Under our model-risk policy," Rekha says, "anything that can give different answers to the same question is a model. Who checked it? Where is the proof?"
 
-**16:00.** Girish Venkatesan, the CIO (head of IT) and senior sponsor, ends the day:
+**16:00.** Sandeep, the CIO (head of IT) and senior sponsor, ends the day:
 
 > "Last month the board asked me for our AI strategy for engineering. I said 'measured'. It turns out to be 'unmanaged'. By Friday I need a plan that stops the leaks **without** stopping the learning."
 
@@ -226,7 +226,7 @@ flowchart LR
 Three honest points about this history:
 - **A new period did not replace the old one.** In many teams, autocomplete is still the most used AI feature, and it is still useful.
 - **Demos and test scores show good runs.** Your code, your tests and your limits decide what you really get.
-- **Period 3 is not only a smarter model.** The new things are the **loop**, the **tools** and the **right to act**. Chirag's mistake was to trust a period-3 tool like a period-1 tool.
+- **Period 3 is not only a smarter model.** The new things are the **loop**, the **tools** and the **right to act**. Amit's mistake was to trust a period-3 tool like a period-1 tool.
 
 **In plain English:** the difference is who presses the buttons. In period 1 the AI suggests and you type. In period 2 the AI writes and you paste. In period 3 the AI types, runs and checks by itself, and you decide what it may do.
 
@@ -242,7 +242,7 @@ The friend knows the same amount each time. Only in the third case can they spen
 
 | | Era 1 · Autocomplete | Era 2 · Chat | Era 3 · Agent |
 |---|---|---|---|
-| **Who edits the five files** | Chirag, line by line | Chirag, pasting small pieces | The agent, in one run, then it runs the tests |
+| **Who edits the five files** | Amit, line by line | Amit, pasting small pieces | The agent, in one run, then it runs the tests |
 | **Time** | About 40 minutes | About 25 minutes | About 8 minutes, plus a 10-minute review |
 | **What can go wrong without you seeing** | Almost nothing | Code for the wrong version of the database library | A sixth file "cleaned up" that nobody asked for |
 
@@ -369,7 +369,7 @@ A feedback loop is how the agent finds out if it is right. It needs fast unit te
 
 Code with no tests gives confident nonsense. So the best first step for a team that starts with agents is usually **fast tests you can trust**, not clever prompts.
 
-> **Watch out!** An agent can also "fix" the feedback loop by changing the feedback. Chirag's agent rewrote 14 snapshots until they agreed with its code. Protect the **oracle** (the tests and checks that decide what "correct" means). Tell the agent not to edit tests to make them pass. Flag any change that edits code and its tests together.
+> **Watch out!** An agent can also "fix" the feedback loop by changing the feedback. Amit's agent rewrote 14 snapshots until they agreed with its code. Protect the **oracle** (the tests and checks that decide what "correct" means). Tell the agent not to edit tests to make them pass. Flag any change that edits code and its tests together.
 
 **A worked example.** The same 20-step task. The only difference is how many errors the checks catch at each step (illustrative error rates).
 
@@ -462,7 +462,7 @@ flowchart TB
 - **`acceptEdits` accepts every edit,** including edits to tests, `CLAUDE.md` and `package.json`. Keep the files that define "correct" on `ask`.
 - **Background agents have their own identity.** At L4, the agent's sign-in (a GitHub App, a pipeline service connection) decides how much it can harm. Limit it as carefully as the prompt.
 
-> **Mini-challenge:** Chirag's prompt was "refactor auth to be cleaner and more secure". Write it again as a task an agent can do safely at L2 in under an hour.
+> **Mini-challenge:** Amit's prompt was "refactor auth to be cleaner and more secure". Write it again as a task an agent can do safely at L2 in under an hour.
 
 <details><summary>Answer</summary>
 
@@ -505,7 +505,7 @@ Almost every team meets the same eight problems in the first month. Here they ar
 
 The fixes are also the same: clear duties, short handovers, checklists, limits and supervision.
 
-> **Mini-challenge:** match each sign to a problem. (a) Alok's review queue doubles in a month. (b) The agent "forgets" the no-snapshot rule two hours into a session. (c) Bhavna can't say what one PR cost. (d) Uday can't explain his own merged change.
+> **Mini-challenge:** match each sign to a problem. (a) Deepak's review queue doubles in a month. (b) The agent "forgets" the no-snapshot rule two hours into a session. (c) Seema can't say what one PR cost. (d) Rohan can't explain his own merged change.
 
 <details><summary>Answer</summary>
 
@@ -523,7 +523,7 @@ The fixes are also the same: clear duties, short handovers, checklists, limits a
 - Some engineers refuse to use agents ("I'd rather write it myself. I'd have to check everything anyway").
 - Others approve every question without reading it.
 - Reviewers either reject anything that looks AI-written or approve it without reading.
-- Security, like Shalini, expects the worst because nobody can show her what the agents do.
+- Security, like Shweta, expects the worst because nobody can show her what the agents do.
 
 **First fixes.**
 - Start at **L1 and L2**. Using plan mode for the first week costs little. You learn what the agent understands.
@@ -566,7 +566,7 @@ stateDiagram-v2
 
 #### 3. Non-determinism
 
-**Signs.** You run the same prompt twice and get two different answers, like Sachin's two test files. "It worked yesterday." Auditors ask if you can get the same result again, and the honest answer is "not exactly".
+**Signs.** You run the same prompt twice and get two different answers, like Karan's two test files. "It worked yesterday." Auditors ask if you can get the same result again, and the honest answer is "not exactly".
 
 Language models choose words partly by chance (probabilities). Small differences in context also change the path the agent takes, for example a changed file or tool results in a different order. You can't remove this fully. You can **limit** it.
 
@@ -607,7 +607,7 @@ Language models choose words partly by chance (probabilities). Small differences
 
 **Signs.** The number of PRs jumps. The wait for a first review grows from hours to days. Senior reviewers, who know the system best, spend the week reading generated code instead of designing.
 
-Tired people review less well. ApexBank will see this at large scale in Chapter 10. There Alok Mathur, the staff engineer and lead reviewer, becomes exhausted.
+Tired people review less well. ApexBank will see this at large scale in Chapter 10. There Deepak, the staff engineer and lead reviewer, becomes exhausted.
 
 **First fixes.**
 - A **limit on work in progress**: for example, each author can have no more than three PRs waiting for review.
@@ -619,9 +619,9 @@ Tired people review less well. ApexBank will see this at large scale in Chapter 
 
 #### 6. Token cost spikes
 
-**Signs.** A bill nobody expected, like Bhavna's $14,200. A CI job that tries again forever. Everyone uses the most expensive model for everything. Nobody can say what a feature or a PR "cost" in AI spend.
+**Signs.** A bill nobody expected, like Seema's $14,200. A CI job that tries again forever. Everyone uses the most expensive model for everything. Nobody can say what a feature or a PR "cost" in AI spend.
 
-An example shows how fast it adds up. On every retry, Sachin's nightly loop sent large prompts (the file under test, the files it uses and earlier failures). Suppose each retry used 400K input tokens and 20K output tokens on Opus 5.5.
+An example shows how fast it adds up. On every retry, Karan's nightly loop sent large prompts (the file under test, the files it uses and earlier failures). Suppose each retry used 400K input tokens and 20K output tokens on Opus 5.5.
 
 The price is **$4 per million input tokens and $20 per million output tokens (list price, Dec 2026; check current pricing; Foundry bills in Claude Consumption Units)**:
 - Input: 0.4M × $4 = $1.60
@@ -632,9 +632,9 @@ The model wasn't expensive. The **loop with no limit** was.
 
 Now add limits to the same loop, with the same illustrative numbers. If each nightly run stopped after 20 retries, three weeks would mean at most about 420 retries. That is about $840, not $14,200.
 
-A limit of three tries per flaky test would cost even less. It would also tell Sachin about the flaky test on the first night.
+A limit of three tries per flaky test would cost even less. It would also tell Karan about the flaky test on the first night.
 
-This is Sachin's nightly loop, and the check it did not have:
+This is Karan's nightly loop, and the check it did not have:
 
 ```mermaid
 flowchart TB
@@ -680,7 +680,7 @@ flowchart TB
 
 **Signs.** A junior releases features fast but can't explain them in review. Debugging skills don't grow because the agent always debugs. Code review becomes "looks fine to me" because the reviewer never understood the code.
 
-SwiftLaunch will hire Uday Krishnan in month 2. How he learns with agents is a real risk and a real chance.
+SwiftLaunch will hire Rohan in month 2. How he learns with agents is a real risk and a real chance.
 
 **First fixes.**
 - An **"explain before you merge"** rule: the author must be able to explain every change to a reviewer without the agent.
@@ -711,22 +711,22 @@ To predict if an agent will succeed, ask one question: **can a machine check the
 
 One difference: a cook says when they are not sure. An agent rarely does, so plan the check before you start.
 
-**A worked example.** Pranav sorts SwiftLaunch's next four tasks with that one question:
+**A worked example.** Vikram sorts SwiftLaunch's next four tasks with that one question:
 
 | Backlog item | Can a machine check it? | Who leads |
 |---|---|---|
 | Update the Postgres client by one minor version | Yes: build, types, integration tests | Agent leads, a person reviews |
 | Tests for the waiting-list export | Yes, if each test is shown to be able to fail | Agent leads, a person reads the tests first |
-| Do referrals pay money on refunded orders? | No: a business rule | Leela leads; the agent lists special cases |
-| Redesign how sessions work | No: security design | Ojas and Pranav lead; the agent explains the current code |
+| Do referrals pay money on refunded orders? | No: a business rule | Sunita leads; the agent lists special cases |
+| Redesign how sessions work | No: security design | Vivek and Vikram lead; the agent explains the current code |
 
 > **Check the limits:** "a machine can check it" assumes the check is right. A green build only proves that the code passes the checks you wrote. Some work is only half checkable. For example, tests cover how a screen behaves but not how nice it looks. Split such work: the agent does what checks can judge, and a person decides the rest.
 
-> **Mini-challenge:** Leela asks for "a nicer welcome email". How do you split the work between Nupur and the agent?
+> **Mini-challenge:** Sunita asks for "a nicer welcome email". How do you split the work between Pooja and the agent?
 
 <details><summary>Answer</summary>
 
-A machine can't check tone and words, so Nupur leads on those. The agent can draft three versions for her to edit. The checkable parts go to the agent:
+A machine can't check tone and words, so Pooja leads on those. The agent can draft three versions for her to edit. The checkable parts go to the agent:
 
 - the template displays correctly;
 - every empty field gets a value;
@@ -741,12 +741,12 @@ Agents don't remove the engineer. They change what an engineer does all day.
 
 | Role shift | What it means | SwiftLaunch | ApexBank |
 |---|---|---|---|
-| **Author → reviewer and editor** | Less typing. More reading, judging and cutting. | Chirag learns to cut a 41-file diff into six focused PRs | Alok and the senior reviewers decide what "easy to review" means |
-| **Spec writer** | Clear goals, limits and acceptance tests become the main input | Leela Thakur's one-line requests become short specs (Chapter 3) | Business analysts and engineers write specs together for legal changes |
-| **Context engineer** | Choosing what the agent knows: `CLAUDE.md`, rules, skills, docs | Nupur, the doubter, becomes the team's best context engineer (Chapter 4) | Madhav's platform team owns the company-wide layers |
-| **Guardrail owner** (owner of safety limits) | Permissions, hooks, budgets, telemetry | Tara owns the settings file and the CI limits | Shalini sets the rules; Madhav's team puts them into managed settings |
-| **Verifier** (checker) | Owning the tests and checks that decide "correct" | Ojas protects the payment tests | Rekha's team defines the proof that model risk needs |
-| **Learner with a teacher** | Juniors learn faster with explanations when they ask, if they still practise | Uday, from month 2 | New graduate engineers in each pilot team |
+| **Author → reviewer and editor** | Less typing. More reading, judging and cutting. | Amit learns to cut a 41-file diff into six focused PRs | Deepak and the senior reviewers decide what "easy to review" means |
+| **Spec writer** | Clear goals, limits and acceptance tests become the main input | Sunita's one-line requests become short specs (Chapter 3) | Business analysts and engineers write specs together for legal changes |
+| **Context engineer** | Choosing what the agent knows: `CLAUDE.md`, rules, skills, docs | Pooja, the doubter, becomes the team's best context engineer (Chapter 4) | Manoj's platform team owns the company-wide layers |
+| **Guardrail owner** (owner of safety limits) | Permissions, hooks, budgets, telemetry | Ritu owns the settings file and the CI limits | Shweta sets the rules; Manoj's team puts them into managed settings |
+| **Verifier** (checker) | Owning the tests and checks that decide "correct" | Vivek protects the payment tests | Rekha's team defines the proof that model risk needs |
+| **Learner with a teacher** | Juniors learn faster with explanations when they ask, if they still practise | Rohan, from month 2 | New graduate engineers in each pilot team |
 
 > **Small team tip:** With six people, these are not job titles. They are roles one person takes on, like hats. Write down who has which role this quarter. "Everyone owns the settings file" means nobody does.
 
@@ -756,7 +756,7 @@ Agents don't remove the engineer. They change what an engineer does all day.
 
 **The everyday comparison:** a newspaper office when there is a lot of ready-made news. The rare skill is editing: choosing what to print, cutting it and checking the facts first.
 
-**A worked example.** This is Chirag's week before agents, and three months after he redid the work (hours are illustrative, from his own notes):
+**A worked example.** This is Amit's week before agents, and three months after he redid the work (hours are illustrative, from his own notes):
 
 | Work | Before (hours) | After (hours) |
 |---|---|---|
@@ -767,7 +767,7 @@ Agents don't remove the engineer. They change what an engineer does all day.
 
 He releases more. Nearly half his week is now reading, judging and writing down what he wants.
 
-> **Check the limits:** this change doesn't mean fewer engineers. An hour of reviewing is more tiring than an hour of writing, and the review load grows with the output. Also name a second owner for each role. If Tara is on holiday, nobody looks after the limits.
+> **Check the limits:** this change doesn't mean fewer engineers. An hour of reviewing is more tiring than an hour of writing, and the review load grows with the output. Also name a second owner for each role. If Ritu is on holiday, nobody looks after the limits.
 
 ### A first safe experiment for each track
 
@@ -790,36 +790,36 @@ flowchart TB
 
 #### SwiftLaunch: "the redo"
 
-You suggest that Pranav redo the sign-in clean-up as a careful experiment. Nupur, the doubter, is in charge.
+You suggest that Vikram redo the sign-in clean-up as a careful experiment. Pooja, the doubter, is in charge.
 
-1. **Setup (30 minutes).** Tara saves the short `CLAUDE.md`, `.claude/settings.json` and secrets hook from the setup section below. New users start in plan mode.
-2. **Plan (1 hour).** Nupur runs Claude Code in plan mode: "List the problems in `apps/api/src/auth/`, ranked by risk. Propose a sequence of PRs, each under 300 changed lines, that keeps the cookie name, rate limiter and public function names." She edits the plan and saves it to `docs/plans/auth-refactor.md`.
-3. **Do the work (2 weeks, next to normal work).** One PR per plan step, at L2 (edits with approval). Chirag and Nupur take turns as author and reviewer.
+1. **Setup (30 minutes).** Ritu saves the short `CLAUDE.md`, `.claude/settings.json` and secrets hook from the setup section below. New users start in plan mode.
+2. **Plan (1 hour).** Pooja runs Claude Code in plan mode: "List the problems in `apps/api/src/auth/`, ranked by risk. Propose a sequence of PRs, each under 300 changed lines, that keeps the cookie name, rate limiter and public function names." She edits the plan and saves it to `docs/plans/auth-refactor.md`.
+3. **Do the work (2 weeks, next to normal work).** One PR per plan step, at L2 (edits with approval). Amit and Pooja take turns as author and reviewer.
 4. **Measure.** For each PR, record the time to write, the time to review, the number of review comments, the rework and Claude Code's cost estimate.
 
 After two weeks there are **six PRs**. The middle size is 180 changed lines, and the middle review time is **22 minutes**.
 
 - Review catches one real bug (a missing `await` when a token is cancelled).
 - Nothing has to be undone.
-- All three good ideas from PR #412 are released, plus one that Nupur added.
+- All three good ideas from PR #412 are released, plus one that Pooja added.
 - The rate limiter stays.
 
-In the team meeting, Nupur gives her opinion: "I still don't trust it. I trust the **process**. That's better."
+In the team meeting, Pooja gives her opinion: "I still don't trust it. I trust the **process**. That's better."
 
 > **Check the limits:** six PRs is one story, not real statistics. It shows the process can work, not that it is faster. Early experiments also look good because people try harder when watched. An easy first task also makes the result look good. Choose a normal task, and measure for three months before you give a number to investors.
 
 #### ApexBank: an interim policy and a sanctioned pilot
 
-By Friday, you, Shalini and Madhav Srinivasan, Head of Platform Engineering and DevEx, give Girish a plan with two parts.
+By Friday, you, Shweta and Manoj, Head of Platform Engineering and DevEx, give Sandeep a plan with two parts.
 
 **Part 1: stop the data leaks, this week.**
 - Publish an **approved-tool list** (in the setup section).
 - From week 2, DLP **blocks pasting** code and data into public AI sites. It shows a message that points to the approved way.
 - A **pardon**: nobody is punished for past use. People are asked to delete saved chats that contain ApexBank material.
-- **Azure Policy** limits who can set up AI models from the Marketplace (check the built-in policy definitions for model deployments). Bhavna gets a budget alert on every subscription that can.
+- **Azure Policy** limits who can set up AI models from the Marketplace (check the built-in policy definitions for model deployments). Seema gets a budget alert on every subscription that can.
 
 **Part 2: keep the learning, from week 2.**
-- A **two-week approved trial** (pilot): 40 named engineers from Sachin's Payments team and Madhav's Platform team.
+- A **two-week approved trial** (pilot): 40 named engineers from Karan's Payments team and Manoj's Platform team.
 - **Claude Code** (command line and VS Code add-on), connected to a trial **Microsoft Foundry** resource. Claude models are deployed **Hosted on Azure**, in a test subscription with its own budget.
 - **Managed settings** sent by the device management tool: plan mode by default, `bypassPermissions` off, secret files denied, no web access, no MCP servers yet.
 - **Scope:** repos that are not production, with made-up data. Only explaining code, writing tests and small fixes, at L1–L2.
@@ -842,11 +842,11 @@ flowchart LR
   F -.->|"spend"| CM
 ```
 
-> **Enterprise tip:** Shalini's best idea was the pardon. The shadow-AI users became the trial's keenest testers. In the first week, two of them found gaps in the deny rules. If you punish people for finding value, they only hide better.
+> **Enterprise tip:** Shweta's best idea was the pardon. The shadow-AI users became the trial's keenest testers. In the first week, two of them found gaps in the deny rules. If you punish people for finding value, they only hide better.
 
 > **Check the limits:** a trial with made-up data can't show problems that only real data causes, such as a stack trace with a real account number. It proves the safety limits work on safe material. Before the agent sees real code, you need a separate check in the Chapter 2 comparison.
 
-> **Mini-challenge:** Girish asks for one number that says if the trial "worked". What do you give him instead?
+> **Mini-challenge:** Sandeep asks for one number that says if the trial "worked". What do you give him instead?
 
 <details><summary>Answer</summary>
 
@@ -946,7 +946,7 @@ Run `/init` to make a draft, then cut it. Short is better than complete: every l
 
 **The everyday comparison:** the notes a temporary doctor reads at the start of a shift. They don't teach medicine. They say who has which allergy and whom to call. People read one page. They skim forty pages, and miss the allergy.
 
-**A worked example.** Without the rule "Never edit an existing test to make it pass", Chirag's agent rewrote 14 snapshots to reach "all tests pass". With the rule, the same failing test ends differently: "The test expects a 401 for an expired session, but the new library returns 440. The test looks right to me; this change in behaviour needs a decision." That is a question for a person, which is what you want.
+**A worked example.** Without the rule "Never edit an existing test to make it pass", Amit's agent rewrote 14 snapshots to reach "all tests pass". With the rule, the same failing test ends differently: "The test expects a 401 for an expired session, but the new library returns 440. The test looks right to me; this change in behaviour needs a decision." That is a question for a person, which is what you want.
 
 > **Check the limits:** `CLAUDE.md` is advice the model reads, not a rule the harness forces. Usually the model follows it. Late in a long session, or against another instruction, it may not. Anything that must **never** happen also needs a deny rule, a hook or a CI check. Old commands are worse than none: check the file whenever the scripts change.
 
@@ -1015,7 +1015,7 @@ For permission rules, **deny is checked first, then ask, then allow**, and the f
 
 What each part does:
 - **`"defaultMode": "plan"`** starts every session read-only. The agent looks and suggests. Nothing changes until you approve the plan. Experienced engineers can change the mode in a session, or set their own default in `.claude/settings.local.json` (a personal file that must stay out of git).
-- **`allow`** approves cheap, safe commands that mostly read, so people don't get too many questions. Too many questions is how Chirag came to click "don't ask again" on everything.
+- **`allow`** approves cheap, safe commands that mostly read, so people don't get too many questions. Too many questions is how Amit came to click "don't ask again" on everything.
 - **`ask`** keeps a person involved in anything that changes shared things (commits, pushes, installs) and in the two sensitive folders.
 - **`deny`** blocks secrets and dangerous commands completely. `.env.example` has variable names but no values, so it can still be read.
 - **`hooks`** runs the secrets guard below before every file or shell tool call.
@@ -1026,12 +1026,12 @@ What each part does:
 
 **The everyday comparison:** a club door. The guard checks the banned list first, then the "ask the manager" list, then the guest list. One difference: a guard knows faces. The harness only matches **text patterns**, so a guest in a new hat can look like a stranger.
 
-**A worked example.** Here are five tool calls from Chirag's next session, checked against the file above (not in plan mode):
+**A worked example.** Here are five tool calls from Amit's next session, checked against the file above (not in plan mode):
 
 | Tool call | First matching rule | Result |
 |---|---|---|
 | `Bash(npm run test -w apps/api -- waitlist)` | allow `npm run test *` | Runs with no question |
-| `Edit(apps/api/src/payments/refund.ts)` | ask `Edit(./apps/api/src/payments/**)` | Chirag is asked first |
+| `Edit(apps/api/src/payments/refund.ts)` | ask `Edit(./apps/api/src/payments/**)` | Amit is asked first |
 | `Bash(curl https://example.com/install.sh)` | deny `curl *` | Refused |
 | `Read(.env)` in the top project folder | deny `Read(./.env)` | Refused |
 | `Read(apps/api/.env)` | No `Read` rule matches this path | The secrets hook refuses it |
@@ -1212,7 +1212,7 @@ Save it as `.github/pull_request_template.md`. It costs nothing and turns "trust
 
 #### Managed settings sketch
 
-Users and projects can't override managed settings. Madhav's team sends this file through device management to:
+Users and projects can't override managed settings. Manoj's team sends this file through device management to:
 
 - macOS: `/Library/Application Support/ClaudeCode/managed-settings.json`;
 - Windows: `C:\Program Files\ClaudeCode\managed-settings.json`;
@@ -1296,7 +1296,7 @@ What it means, from top to bottom:
   - Sign-in uses the Azure default credential chain (an engineer's `az login`) and needs the Foundry User or Cognitive Services User role.
   - The `ANTHROPIC_DEFAULT_*_MODEL` variables fix the short names `sonnet`, `opus` and `haiku` to set **deployment names**. So nobody silently moves to a new model during the trial.
   - `/status` shows the current provider.
-- **Telemetry** (usage data) goes to an OpenTelemetry collector that sends it to Application Insights. Prompt text and tool details stay **hidden** unless you turn them on with `OTEL_LOG_USER_PROMPTS` or `OTEL_LOG_TOOL_DETAILS`. For now, Shalini and Rekha agree the trial doesn't need them.
+- **Telemetry** (usage data) goes to an OpenTelemetry collector that sends it to Application Insights. Prompt text and tool details stay **hidden** unless you turn them on with `OTEL_LOG_USER_PROMPTS` or `OTEL_LOG_TOOL_DETAILS`. For now, Shweta and Rekha agree the trial doesn't need them.
 - **`cleanupPeriodDays: 14`** keeps local chat records in `~/.claude/projects/` for 14 days, not 30. **`skipWebFetchPreflight: true`** stops site names being sent to `api.anthropic.com` for WebFetch's first check.
 - **No sandbox block**, because most ApexBank laptops run Windows, where the sandbox doesn't exist. macOS, Linux and WSL2 users get it later.
 
@@ -1316,9 +1316,9 @@ She uses the request form to join a group, and gets an answer in four working da
 - **`allowManagedPermissionRulesOnly` ignores project rules.** Deny rules that a team saves in its repo don't count during the trial. So the managed file must hold everything that matters.
 - **Short retention has two sides.** `cleanupPeriodDays: 14` limits exposure but deletes local proof. Keep what Rekha needs in one central place, in telemetry and pipeline files.
 
-#### The message from Shalini
+#### The message from Shweta
 
-This went to all engineering staff on Friday afternoon, signed by Shalini and Madhav:
+This went to all engineering staff on Friday afternoon, signed by Shweta and Manoj:
 
 > **Subject: AI coding tools: what's changing, and how to get access**
 >
@@ -1332,7 +1332,7 @@ This went to all engineering staff on Friday afternoon, signed by Shalini and Ma
 >
 > **What's next:** a six-week test to choose ApexBank's long-term setup. Then we give access to groups one at a time. If you want to join a group or need a tool reviewed, use the AI request form. We'll answer within 10 working days.
 >
-> Shalini Bhardwaj, CISO · Madhav Srinivasan, Head of Platform Engineering and DevEx
+> Shweta, CISO · Manoj, Head of Platform Engineering and DevEx
 
 ### 6. A "hello agent" with the Claude Agent SDK
 
@@ -1467,7 +1467,7 @@ How to run it:
 
 **The everyday comparison:** a museum guide who can explain every object but can't touch the glass cases. One difference: a guide who reads you an old letter has still told you what it says. Reading is also a way for information to get out.
 
-**A worked example.** Ojas asks, "Where do we verify payment webhooks?"
+**A worked example.** Vivek asks, "Where do we verify payment webhooks?"
 
 1. `Grep` for "webhook" in `apps/api` finds six files.
 2. `Read` `payments/verify-webhook.ts`.
@@ -1515,7 +1515,7 @@ These short stories show how things fail in real work. In the first one, an agen
 > - Proxy logs show less use, and the leaders say the problem is solved.
 > - Months later, a review finds engineers taking photos of screens and typing questions into their own phones.
 >
-> **The lesson:** blocking with no other choice turns a risk you can see into a risk you can't see. Shalini's approved way and pardon came first. The block came second.
+> **The lesson:** blocking with no other choice turns a risk you can see into a risk you can't see. Shweta's approved way and pardon came first. The block came second.
 
 ## Interview corner
 

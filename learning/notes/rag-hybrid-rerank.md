@@ -62,7 +62,7 @@ This story shows a missed article that cost customers their drafts. The right ar
 
 ### Month 6, Monday 08:40: the code nobody could find
 
-DocuMind's support bot has been live since month 2. **Satish Limaye**'s support agents use it on every ticket. It answers questions like "how do I share a folder with an external user?" well, and his team trusts it.
+DocuMind's support bot has been live since month 2. **Pankaj**'s support agents use it on every ticket. It answers questions like "how do I share a folder with an external user?" well, and his team trusts it.
 
 On Monday morning, one of DocuMind's largest customers gets an update to the desktop app. By 08:40 the first ticket arrives: "Sync stopped, error ERR-9042B after the 4.2 update." A support agent pastes the message into the bot.
 
@@ -72,23 +72,23 @@ There is an article about exactly this error. It is `KB-1187`, written by a seni
 
 The bot never found `KB-1187`. By 15:00, 37 tickets have followed the bot's advice, and 11 customers have lost offline drafts.
 
-At 15:20 Satish stops the bot for sync questions. He walks to Gitanjali's desk with two windows open side by side. On the left is the bot's answer, with links to three real articles.
+At 15:20 Pankaj stops the bot for sync questions. He walks to Anjali's desk with two windows open side by side. On the left is the bot's answer, with links to three real articles.
 
 On the right is `KB-1187`, with the bold warning first. "Every citation checks out," he says. "It just never opened the one page that mattered." One of the 11 customers had written a week of field reports offline on a laptop, on trains. Now that customer has nothing left.
 
 ### Tuesday: the room
 
-**Anand Deshmukh** calls the team together. **Gitanjali Sathe**, who owns search, has already made the problem happen again:
+**Vikram** calls the team together. **Anjali**, who owns search, has already made the problem happen again:
 
 - The query "ERR-9042B sync fails after 4.2 update" returns five chunks about sync failures in general. `KB-1187` is ranked **9th** in the vector results. The prompt only takes the top 5.
 - The query "ERR-9042B" alone returns `KB-1186` in first place. That is the article about `ERR-9042A`, a licence error.
 
-Nobody blames **Nilesh Bapat**, whose first pipeline used only one vector index. Anand says, before anyone else can: "We built a search engine that works by meaning, and we asked it an exact-word question. The system allowed it."
+Nobody blames **Nikhil**, whose first pipeline used only one vector index. Vikram says, before anyone else can: "We built a search engine that works by meaning, and we asked it an exact-word question. The system allowed it."
 
-Gitanjali has a list of other failures. Support, legal and product had reported them, but nobody had connected them:
+Anjali has a list of other failures. Support, legal and product had reported them, but nobody had connected them:
 
-- **Mrunal Ghate** asked the contract bot about "clause 14.2(b)" of a master agreement. It returned 14.3 and 12.4(b), which are about similar topics.
-- **Sushma Karve**'s team asked about the product code (SKU) `DM-PRO-4410` and got the manual for `DM-PRO-4401`.
+- **Rekha** asked the contract bot about "clause 14.2(b)" of a master agreement. It returned 14.3 and 12.4(b), which are about similar topics.
+- **Divya**'s team asked about the product code (SKU) `DM-PRO-4410` and got the manual for `DM-PRO-4401`.
 - Questions with short forms such as "DPA", "SCCs" and "RPO" returned unclear, general chunks.
 - Questions in German about an English policy found nothing useful.
 
@@ -100,9 +100,9 @@ timeline
     08.45 : The bot advises reinstalling the client
     11.30 : Ten tickets, all with the same bot answer
     15.00 : 37 tickets and 11 customers with lost offline drafts
-    15.20 : Satish pauses the bot for sync questions
+    15.20 : Pankaj pauses the bot for sync questions
   section Tuesday
-    09.00 : Gitanjali reproduces it, KB-1187 is ranked 9th
+    09.00 : Anjali reproduces it, KB-1187 is ranked 9th
     10.30 : Root cause, vector-only retrieval and top-5 cut-off
     14.00 : Plan agreed, hybrid search, code analyzer and a reranker
   section Week 2
@@ -117,7 +117,7 @@ That last point matters. Every safety rule DocuMind added in [Chapter 3](#rag-co
 
 ### The failure taxonomy
 
-Gitanjali puts the reported failures into groups. Each group needs a different fix:
+Anjali puts the reported failures into groups. Each group needs a different fix:
 
 ```mermaid
 mindmap
@@ -148,7 +148,7 @@ mindmap
 
 (1) **Short and rare terms**: a short form that the article never writes. Add the long form to the query (from a glossary, a word list), plus hybrid search. (2) **Exact identifiers**: a field for codes with an analyzer that keeps SKUs whole, then the reranker. (3) **Ranking depth**: the article was found, but too low, so this is the reranker's job.
 
-Three reports, three different fixes. That is why Gitanjali sorts before she builds.
+Three reports, three different fixes. That is why Anjali sorts before she builds.
 
 </details>
 
@@ -179,7 +179,7 @@ The first librarian is **dense vector search**. The second is **sparse keyword s
 
 Where this picture is wrong: real librarians can talk to each other ("you take the codes, I'll take the unclear ones"). The two search methods never talk. Each makes its own ranked list. The only contact is the joining step later in this chapter, and it uses only ranks.
 
-**A real example.** Four questions from DocuMind's month-6 logs, and which librarian finds the right chunk in the top 5 (from Gitanjali's tests; example data):
+**A real example.** Four questions from DocuMind's month-6 logs, and which librarian finds the right chunk in the top 5 (from Anjali's tests; example data):
 
 | Question | Vector librarian | Keyword librarian | Why |
 |---|---|---|---|
@@ -234,7 +234,7 @@ Azure AI Search uses BM25 for full-text relevance, and the usual defaults are k1
 
 #### IDF: why a rare term wins
 
-Take the `support-kb` index with **200,000 chunks**. Here are example counts for the words in Satish's query, after the analyzer has cut the text into tokens (more on that soon):
+Take the `support-kb` index with **200,000 chunks**. Here are example counts for the words in Pankaj's query, after the analyzer has cut the text into tokens (more on that soon):
 
 | Token | Chunks containing it, n | IDF = ln(1 + (N − n + 0.5)/(n + 0.5)) |
 |---|---|---|
@@ -330,7 +330,7 @@ The strong fix is to **take codes out into their own field when you load documen
 
 Then search both the content field and the codes field. You set the analyzer for each field in the index definition. Check the current docs for the analyzer names your API version supports.
 
-> **Watch out!** You cannot change the analyzer of a field in an existing index. You must add a new field or rebuild the index. Gitanjali adds a new `codes` field to `support-kb` and fills it by indexing again. She does not edit `content`. For any data with codes, plan the code fields from day one.
+> **Watch out!** You cannot change the analyzer of a field in an existing index. You must add a new field or rebuild the index. Anjali adds a new `codes` field to `support-kb` and fills it by indexing again. She does not edit `content`. For any data with codes, plan the code fields from day one.
 
 **Edge cases and exceptions (analyzers):**
 
@@ -391,7 +391,7 @@ Both are good designs. But neither is built into Azure AI Search as of December 
 
 > **Interview tip:** if they ask "why not just use a better embedding model?", say two things. No embedding model can know what a code means if the code was created after training. And one vector per chunk will always make a 5-token code weak inside a 400-token chunk. Then name the fix: hybrid search with a keyword field that understands codes.
 
-**A real example.** Gitanjali's `debug` output for the query "ERR-9042B" alone, vector side only (cosine similarities are examples, ranks are as she found them):
+**A real example.** Anjali's `debug` output for the query "ERR-9042B" alone, vector side only (cosine similarities are examples, ranks are as she found them):
 
 | Chunk | What it's about | Cosine similarity | Vector rank |
 |---|---|---|---|
@@ -409,7 +409,7 @@ The three scores are within about 0.01 of each other. To the model they are the 
 - **"Not" sentences.** "Do not reinstall" and "reinstall" have close vectors. This is one more reason to have a cross-encoder, which reads the words together with the question.
 - **An exact ID in the question.** When the user gives an article or contract ID, do not search at all. Filter or look it up directly. It is faster and cannot be wrong.
 
-> **Mini-challenge:** Nilesh suggests fine-tuning (extra training of) the embedding model on DocuMind's 900 error codes, so vectors finally "know" them. Name two problems.
+> **Mini-challenge:** Nikhil suggests fine-tuning (extra training of) the embedding model on DocuMind's 900 error codes, so vectors finally "know" them. Name two problems.
 
 <details><summary>Answer</summary>
 
@@ -450,7 +450,7 @@ A chunk that BM25 rates far above all others gets the same 1/61 as one that won 
 
 #### The worked fusion table
 
-Here is Satish's query, "ERR-9042B sync fails after 4.2 update", with the `codes` field added. Each list is the top results from one search, and the RRF columns are exact:
+Here is Pankaj's query, "ERR-9042B sync fails after 4.2 update", with the `codes` field added. Each list is the top results from one search, and the RRF columns are exact:
 
 | Chunk | BM25 rank | Vector rank | 1/(60 + BM25 rank) | 1/(60 + vector rank) | RRF score | Fused rank |
 |---|---|---|---|---|---|---|
@@ -517,7 +517,7 @@ Some Azure details matter in practice:
 - **The joined `@search.score` is small.** Each list adds at most about 1/(k + 1). So the highest possible hybrid score depends on how many queries were joined. Do not compare hybrid scores with BM25 or vector scores, and do not set a limit on them.
 - **`weight` on a vector query** multiplies that list's RRF share (default 1.0). It is the main setting for "trust vectors more" or "trust them less". The text side has no similar weight for each query, so you lower the vector weight instead.
 - **Full-text results have a limit.** Full-text search stops at 1,000 matches, and `maxTextRecallSize` (preview) controls how many text results go into the joining. For a query with very common words, the text list may not go deep enough.
-- **`debug`** (`vector`, `semantic` or `all`) returns the separate scores. This is how Gitanjali first found the rank-9 problem.
+- **`debug`** (`vector`, `semantic` or `all`) returns the separate scores. This is how Anjali first found the rank-9 problem.
 
 > **Where this stops:** RRF can only reorder what the searches returned. A chunk that is in **neither** list scores zero. A chunk that only one search finds can still lose to chunks that are "quite good on both", as chunk A did. Joining gets more right chunks into the candidate set. It never promises that the right chunk comes first.
 
@@ -601,7 +601,7 @@ It only needs to **sound like** the documents, so that it lands near the right o
 
 Where HyDE helps DocuMind:
 
-- **Contract questions in everyday English** against formal legal text. Sushma's contract-analysis team saw the clearest gains here.
+- **Contract questions in everyday English** against formal legal text. Divya's contract-analysis team saw the clearest gains here.
 - **Short, unclear questions** where the user does not know the words of the subject.
 
 Where it hurts:
@@ -671,7 +671,7 @@ The rewrite understood "same thing" from the chat history and kept the code unch
 - **Rewrites and caches.** If you cache results by the rewritten query, two different users' questions can end up with the same cache key. Cache on the original question plus the tenant, never on the rewrite alone.
 - **Long tickets.** A 300-word ticket with a stack trace (error log) makes a bad query. Take out the codes and the user's one-line request first. Do not embed the whole log.
 
-> **Mini-challenge:** the contract route uses HyDE. Mrunal asks, "What's the liability cap in this customer's MSA, clause 11.2?" Should HyDE run on this question?
+> **Mini-challenge:** the contract route uses HyDE. Rekha asks, "What's the liability cap in this customer's MSA, clause 11.2?" Should HyDE run on this question?
 
 <details><summary>Answer</summary>
 
@@ -753,7 +753,7 @@ v4.0 retires on 2027-09-14. It is replaced by v5, which is in preview, so plan t
 
 #### Back to chunk A
 
-Here is what the semantic ranker did with the joined list from the table above (example scores, from Gitanjali's `debug` output on the test index):
+Here is what the semantic ranker did with the joined list from the table above (example scores, from Anjali's `debug` output on the test index):
 
 | Chunk | Fused rank | `@search.rerankerScore` | Final rank |
 |---|---|---|---|
@@ -767,7 +767,7 @@ Here is what the semantic ranker did with the joined list from the table above (
 
 #### The latency budget
 
-Pradyumna Kale, who owns speed, sets the rule: the support bot must show its first word within **2.5 seconds at p95**. Here is how the search time splits (example numbers from DocuMind's tests, not service promises):
+Manoj, who owns speed, sets the rule: the support bot must show its first word within **2.5 seconds at p95**. Here is how the search time splits (example numbers from DocuMind's tests, not service promises):
 
 ```mermaid
 pie title Illustrative p95 budget to first token, 2,500 ms
@@ -817,7 +817,7 @@ The time budget explains three design choices:
 - **Fewer than 50 candidates.** A strict filter (one tenant, one product version) may return 12 results. The ranker still orders them, but it cannot add a 13th. A low top score may not mean "bad ranking". It may mean "too few candidates".
 - **Busy-hour limits.** At 09:00 the semantic ranker's limit on requests at the same time can make requests wait. Decide before this what happens when it times out: use the joined order and mark the answer "low confidence". Do not fail the whole request.
 
-> **Mini-challenge:** Gitanjali's team suggests making support chunks four times bigger, from 400 to 1,600 tokens, "so the reranker sees more context". What happens to the semantic ranker, and to the prompt?
+> **Mini-challenge:** Anjali's team suggests making support chunks four times bigger, from 400 to 1,600 tokens, "so the reranker sees more context". What happens to the semantic ranker, and to the prompt?
 
 <details><summary>Answer</summary>
 
@@ -851,7 +851,7 @@ A **scoring profile** is a soft preference. It changes BM25 scores but removes n
 - add **magnitude** boosts (based on a number), such as an article's helpfulness rating;
 - add **tag** boosts, such as the user's product line.
 
-For DocuMind's support index, Gitanjali's profile gives `codes` a weight of 5, `title` 2 and `content` 1. It adds a small freshness boost on `last_updated`. How a scoring profile works together with RRF and the semantic ranker has changed between API versions.
+For DocuMind's support index, Anjali's profile gives `codes` a weight of 5, `title` 2 and `content` 1. It adds a small freshness boost on `last_updated`. How a scoring profile works together with RRF and the semantic ranker has changed between API versions.
 
 So test it with `debug` on your API version and check the current docs. Do not assume that a boost on the text side stays the same after joining and reranking.
 
@@ -865,7 +865,7 @@ So test it with `debug` on your API version and check the current docs. Do not a
 
 > **Watch out!** A scoring profile is never a security control. If a user must not see a chunk, the query must filter it out. [Chapter 10](#rag-memory-security) covers security trimming with built-in access control for each document.
 
-**A real example.** Satish's agent asks about `ERR-9042B` for a customer on client 4.2. The filter is `product_version eq '4.x'`. Here is before and after Gitanjali notices a gap (example data):
+**A real example.** Pankaj's agent asks about `ERR-9042B` for a customer on client 4.2. The filter is `product_version eq '4.x'`. Here is before and after Anjali notices a gap (example data):
 
 | Chunk | `product_version` | Old filter `eq '4.x'` | Fixed filter, including generic articles |
 |---|---|---|---|
@@ -883,7 +883,7 @@ The fixed filter is `product_version eq '4.x' or product_version eq null`. A nul
 - **Very strict filters applied after search.** One tenant with 200 chunks in an index of millions can get fewer than 5 vector results after `postFilter`. Use `preFilter` for tenant and permission filters ([Ch 5 · Pre-filtering vs post-filtering](#rag-chunking/h-pre-filtering-vs-post-filtering)).
 - **Values from the user's text.** Never take the tenant or version from what the user typed. Take them from the signed-in session, and escape them (make them safe) before they go into OData (code section 3).
 
-> **Mini-challenge:** Sushma wants contract answers to prefer the customer's own agreed clauses over DocuMind's standard templates, but still show templates when there is no agreed clause. Filter or scoring profile?
+> **Mini-challenge:** Divya wants contract answers to prefer the customer's own agreed clauses over DocuMind's standard templates, but still show templates when there is no agreed clause. Filter or scoring profile?
 
 <details><summary>Answer</summary>
 
@@ -897,9 +897,9 @@ If it does not, tell the prompt about the preference, or apply it after rerankin
 
 Every change in this chapter can make things worse. HyDE can drift. A rewrite can remove a code.
 
-A scoring profile can push down the right answer. So before Gitanjali releases anything, she builds a **golden set**: 60 real questions from support tickets, contract queries and product questions. Each one is labelled with the IDs of the chunks that answer it.
+A scoring profile can push down the right answer. So before Anjali releases anything, she builds a **golden set**: 60 real questions from support tickets, contract queries and product questions. Each one is labelled with the IDs of the chunks that answer it.
 
-Satish's team labels the support ones and Mrunal labels the legal ones. It takes two people three days.
+Pankaj's team labels the support ones and Rekha labels the legal ones. It takes two people three days.
 
 **In plain English:** write down real questions and the passages that answer them. After every change, run all of them through the search and count how often, and how high, the right passage comes back.
 
@@ -925,7 +925,7 @@ Here are DocuMind's results on the 60-question set (example numbers, but the pat
 
 | Configuration | Recall@50 | Recall@5 | MRR@10 | p95 retrieval ms |
 |---|---|---|---|---|
-| Vector only (Nilesh's original) | 0.83 | 0.62 | 0.48 | 90 |
+| Vector only (Nikhil's original) | 0.83 | 0.62 | 0.48 | 90 |
 | BM25 only, standard analyzer | 0.78 | 0.60 | 0.51 | 40 |
 | Hybrid RRF, plus `codes` field | 0.95 | 0.75 | 0.60 | 130 |
 | Hybrid plus semantic ranker | 0.95 | **0.88** | **0.79** | 380 |
@@ -934,9 +934,9 @@ Here are DocuMind's results on the 60-question set (example numbers, but the pat
 
 *Hybrid search fixes recall@50. Reranking turns that into good recall@5 and MRR. Multi-query adds a little and costs a lot.*
 
-Read it the way Anand did. The biggest single jump in recall@5 came from the reranker. But the reranker could only do that because hybrid search had raised recall@50 from 0.83 to 0.95.
+Read it the way Vikram did. The biggest single jump in recall@5 came from the reranker. But the reranker could only do that because hybrid search had raised recall@50 from 0.83 to 0.95.
 
-**You cannot rerank what you did not find.** Multi-query was worth it only on the contract route, where Mrunal's questions used the most different words.
+**You cannot rerank what you did not find.** Multi-query was worth it only on the contract route, where Rekha's questions used the most different words.
 
 > **Try this yourself:** take 20 questions from your own logs, label the correct chunk for each, and calculate recall@5 and MRR for vector-only and hybrid. If your data has any codes, you will see the difference in one afternoon.
 
@@ -1377,7 +1377,7 @@ Three lists are joined here: the text query, the question vector and the HyDE ve
 
 ### 6. The golden-set check: recall@k and MRR
 
-Gitanjali runs this script on every search change. It is small on purpose. A full evaluation system belongs to the [LLMOps and AI Evaluation track](#llmops-story).
+Anjali runs this script on every search change. It is small on purpose. A full evaluation system belongs to the [LLMOps and AI Evaluation track](#llmops-story).
 
 ```python
 import json, statistics, time
@@ -1399,7 +1399,7 @@ def evaluate(retrieve, golden_path: str = "golden_support.jsonl", ks=(5, 50)):
             "mrr@10": round(statistics.mean(rr), 3), "p95_ms": round(p95)}
 ```
 
-For recall@50 to mean anything, the function you test must return the full candidate list (before the cut to the top 5). Gitanjali's test calls a version of `hybrid_retrieve` with `top_n=50`.
+For recall@50 to mean anything, the function you test must return the full candidate list (before the cut to the top 5). Anjali's test calls a version of `hybrid_retrieve` with `top_n=50`.
 
 ```csharp
 // The same metrics in C#, for teams whose CI runs .NET.

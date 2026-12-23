@@ -60,7 +60,7 @@ This section tells you what went wrong at PulseStream. Reads are far more common
 
 [Chapter 5](#sd-storage-engines) put PulseStream's data in the right stores. Now the problem is reads. The home feed, profile pages and post pages get about **200 times** more reads than writes.
 
-Months ago, Sid (Siddharth Nair, backend engineer #1) put **Azure Managed Redis** in front of Cosmos DB. He used the simplest pattern:
+Months ago, Amit (backend engineer #1) put **Azure Managed Redis** in front of Cosmos DB. He used the simplest pattern:
 
 - Look in the cache.
 - On a miss, read the database.
@@ -72,9 +72,9 @@ Then Thursday came.
 
 **19:58.** The big screen in the Pune office shows the Redis dashboard. The hit ratio is **97.1%**. Cosmos DB is using only a fifth of its throughput (the work it can do).
 
-Ishaan says from the door: "She posts at eight. The push notification goes to eight million phones." Sid does not look up. "The cache is warm (already full of data). We're fine." Ira has heard that before. She moves her chair closer.
+Rajesh says from the door: "She posts at eight. The push notification goes to eight million phones." Amit does not look up. "The cache is warm (already full of data). We're fine." Meera has heard that before. She moves her chair closer.
 
-**20:00:00.** Anushka Rathore now has 8 million followers. She posts the trailer (a short preview video) for her biggest Drop. Push notifications go out. Within ten seconds, her post page gets **180,000 requests a second**.
+**20:00:00.** Priya now has 8 million followers. She posts the trailer (a short preview video) for her biggest Drop. Push notifications go out. Within ten seconds, her post page gets **180,000 requests a second**.
 
 **20:00:01.** The first request misses, because the post is not cached yet. It reads Cosmos DB (about 15 ms) and caches the result. During those 15 ms, about 2,700 other requests also miss and also go to the database. This is bad, but the system survives.
 
@@ -84,13 +84,13 @@ Ishaan says from the door: "She posts at eight. The push notification goes to ei
 - The app tries again. The retries also miss.
 - API latency (response time) goes from 40 ms to 8 seconds.
 
-> **Tanvi Reddy (database engineer), on the incident call:** "We don't have more traffic than a minute ago. We have the *same* traffic, but now the cache is not in front of it. For one key."
+> **Nisha (database engineer), on the incident call:** "We don't have more traffic than a minute ago. We have the *same* traffic, but now the cache is not in front of it. For one key."
 
-**20:03.** Gauri Patil (network and edge engineer) finds a second problem. There are **30,000 requests a second** for post IDs that do not exist, such as `/posts/9999999999` and `/posts/abc123`. They come from a few thousand IP addresses.
+**20:03.** Ritu (network and edge engineer) finds a second problem. There are **30,000 requests a second** for post IDs that do not exist, such as `/posts/9999999999` and `/posts/abc123`. They come from a few thousand IP addresses.
 
 These are scrapers (programs that copy data from a site), and they are guessing IDs. Every one misses the cache, because there is nothing to cache. So every one reaches the database.
 
-**20:09.** Sid pins Anushka's post in the cache, so it never expires. The database recovers. The team blocks the bots at the edge (the servers closest to users).
+**20:09.** Amit pins Priya's post in the cache, so it never expires. The database recovers. The team blocks the bots at the edge (the servers closest to users).
 
 **00:00:00, that night.** An old nightly "cache warm-up" job (it fills the cache in advance) had loaded **2 million** popular posts at midnight the day before. Each had a **24-hour TTL**. At midnight they **all expire in the same second**.
 
@@ -98,13 +98,13 @@ A smaller wave of misses hits the database. The person on night duty gets an ale
 
 **Friday, 10:00.** The team meets to review what happened.
 
-> **Ira Deshpande (CTO):** "So the cache worked well 97% of the time, and the other 3% almost destroyed us."
+> **Meera (CTO):** "So the cache worked well 97% of the time, and the other 3% almost destroyed us."
 >
 > **You:** "In three different ways. A **stampede**: thousands of requests rebuild the same expired key at once. **Penetration**: requests for keys that can never be cached. And an **avalanche**: millions of keys expire together. One cache, three ways to fail."
 >
-> **Ishaan Kapoor (CEO):** "Can we just buy a bigger Redis?"
+> **Rajesh (CEO):** "Can we just buy a bigger Redis?"
 >
-> **Sid:** "A bigger Redis would not have helped at all. Each problem was the cache *missing* data, not the cache being slow."
+> **Amit:** "A bigger Redis would not have helped at all. Each problem was the cache *missing* data, not the cache being slow."
 
 > **Aha!** A cache does not reduce the traffic your system can get. It reduces the traffic your **database** usually gets. The important word is "usually". Design for the time when the cache is not there.
 
@@ -178,7 +178,7 @@ flowchart TB
 | Browser / app | Static assets, avatars, "my profile" for a few seconds | One user | `Cache-Control`, versioned URLs |
 | Edge (Front Door) | Images, video thumbnails, public pages, public API GETs | Everyone near that edge | TTL, purge API, versioned URLs |
 | Gateway (APIM) | Public, identical API responses | All callers of that API | TTL |
-| App memory (L1) | Very hot, small, read-mostly data (Anushka's post, feature flags) | One app instance | Short TTL, pub/sub invalidation |
+| App memory (L1) | Very hot, small, read-mostly data (Priya's post, feature flags) | One app instance | Short TTL, pub/sub invalidation |
 | Distributed (L2, Redis) | Posts, profiles, feeds, sessions, counters | All instances | TTL, explicit delete, events |
 | Database buffer pool | Recently used pages | The database | Automatic |
 
@@ -186,7 +186,7 @@ The rule: **cache as close to the user as privacy and freshness allow.** Public 
 
 > **Watch out!** Caching a **personal** response in a shared layer is a classic data leak. One user's page is shown to another user. Never cache responses that depend on the caller at the edge or gateway, unless the cache key includes the user's identity. Even then, it is better not to.
 
-**Worked example: Kunal opens Anushka's post.**
+**Worked example: Raju opens Priya's post.**
 
 - The thumbnail (small preview image) comes from the Front Door edge near Pune.
 - The post JSON comes from the L1 of his API instance, in microseconds.
@@ -311,7 +311,7 @@ PulseStream uses a mix:
 - **refresh-ahead** for the hottest keys;
 - **write-behind** only for counters.
 
-**Worked example: write-behind on Anushka's likes.** Say likes arrive at 50,000 a second (illustrative). Redis takes each `INCR`, and a worker saves to the database every 2 seconds. That is one database write per post instead of 100,000.
+**Worked example: write-behind on Priya's likes.** Say likes arrive at 50,000 a second (illustrative). Redis takes each `INCR`, and a worker saves to the database every 2 seconds. That is one database write per post instead of 100,000.
 
 Now say the main Redis node dies 1.5 seconds after a save, before the replica got the data. Then up to about 75,000 likes are lost. For likes, this is a small problem. For money, it is a disaster.
 
@@ -322,7 +322,7 @@ Now say the main Redis node dies 1.5 seconds after a save, before the replica go
 - **Two write-behind workers running at once** can save the older total last. Use "set only if newer", or give each group of keys one worker.
 - **Refresh-ahead on a deleted item** keeps reloading a 404 (not found). Stop refreshing when the loader says "not found".
 
-> **Mini-challenge:** choose a pattern for each: (a) Drop stock shown on the product page, (b) Kunal's home feed, (c) the like counter, (d) a payment's status.
+> **Mini-challenge:** choose a pattern for each: (a) Drop stock shown on the product page, (b) Raju's home feed, (c) the like counter, (d) a payment's status.
 
 <details><summary>Answer</summary>
 
@@ -399,7 +399,7 @@ Phil Karlton made a well-known joke: there are only two hard things in computer 
 
 PulseStream uses event-driven invalidation to keep the caches of several services correct. Cosmos DB's **change feed** (a list of changes) publishes "post 42 changed". A transactional outbox from [Messaging Chapter 3](#messaging-outbox) can also do this. Then every service that caches post 42 deletes its copy.
 
-**Worked example: Anushka fixes a spelling mistake at 20:15.**
+**Worked example: Priya fixes a spelling mistake at 20:15.**
 
 1. Cosmos DB saves the caption.
 2. The change feed sends "post 42 changed" to the invalidation worker in about a second (illustrative).
@@ -413,7 +413,7 @@ Users see the old text for about a second, not for a 60-second TTL.
 **Edge cases and exceptions:**
 
 - **Deleting before the commit (final save).** If the transaction commits 50 ms after the delete, a reader can cache the old value in between. Delete after the commit, or from the change feed.
-- **Copied data (denormalised).** If Anushka's display name is stored inside 10,000 cached feed pages, one name change means 10,000 deletes. Cache only IDs in feeds, and get names from a profile cache.
+- **Copied data (denormalised).** If Priya's display name is stored inside 10,000 cached feed pages, one name change means 10,000 deletes. Cache only IDs in feeds, and get names from a profile cache.
 
 ### 6. Failure mode 1: the cache stampede (thundering herd)
 
@@ -471,7 +471,7 @@ reload early if:
 
 `ln` of a number between 0 and 1 is negative. So the left side means "now plus a random amount of extra time". This comes from a paper by Vattani, Chierichetti and Lowenstein on the best way to prevent stampedes (see Sources).
 
-**Fix 5: never let the hottest keys expire.** Do this for the few very popular items you can predict, such as Anushka's Drop page during the Drop. Use refresh-ahead with no hard TTL. When the content really changes, invalidate it with an event.
+**Fix 5: never let the hottest keys expire.** Do this for the few very popular items you can predict, such as Priya's Drop page during the Drop. Use refresh-ahead with no hard TTL. When the content really changes, invalidate it with an event.
 
 **Worked example: all the fixes at 20:01:01.**
 
@@ -489,7 +489,7 @@ reload early if:
 - **The load fails with an error.** With coalescing, every waiting request gets the error at once. Return old data if you can. Also cache the failure for a second, so the next group of requests does not all retry at the same moment.
 - **The lock expires before the rebuild ends** (5-second lock, 7-second rebuild), and a second rebuild starts. Make the lock time longer than the slowest rebuild. Also use the versioned set from section 12.
 
-> **Mini-challenge:** Sid adds only request coalescing. In the next Drop, autoscale (adding servers automatically) takes the API from 60 to 400 instances, just as Anushka's post expires. How many database reads does the expiry cause? What else does adding instances do?
+> **Mini-challenge:** Amit adds only request coalescing. In the next Drop, autoscale (adding servers automatically) takes the API from 60 to 400 instances, just as Priya's post expires. How many database reads does the expiry cause? What else does adding instances do?
 
 <details><summary>Answer</summary>
 
@@ -530,7 +530,7 @@ flowchart TB
 
 > **Watch out!** If you cache "not found" for too long, you get a different bug. A creator publishes a post, and followers keep getting 404 for minutes. Use short TTLs, and delete the tombstone when the item is created.
 
-**Worked example: Gauri's 30,000 fake requests a second** (the split is illustrative).
+**Worked example: Ritu's 30,000 fake requests a second** (the split is illustrative).
 
 - Say a third have a wrong format, like `abc123`. Input checks drop 10,000 a second at no cost.
 - A Bloom filter set for 1% false positives rejects about 19,800 of the other 20,000.
@@ -577,7 +577,7 @@ L1 takes the hottest keys, and a circuit breaker returns old data. So users see 
 
 **The everyday analogy:** a stadium has twenty entry gates, but every fan waits at Gate 7, because the ticket says Gate 7. You fix this by printing other gate numbers on the tickets, not by making Gate 7 bigger.
 
-One key can be too popular even if it never expires. In a Redis cluster, every key lives on **one** shard. Say Anushka's post gets 180,000 reads a second.
+One key can be too popular even if it never expires. In a Redis cluster, every key lives on **one** shard. Say Priya's post gets 180,000 reads a second.
 
 That one shard (and its network card) takes all of them, while the other shards do nothing. This is the cache version of the celebrity problem from [Chapter 4](#sd-replication-sharding).
 
@@ -599,7 +599,7 @@ L1 is much better. Copying keys is the backup plan.
 
 **Edge cases and exceptions:**
 
-- **Hash tags that cause harm.** If you start every key of a creator with `{creator:anushka}`, they all go to one slot on one shard. You have built a hot shard yourself. Use hash tags only for keys that are read together.
+- **Hash tags that cause harm.** If you start every key of a creator with `{creator:priya}`, they all go to one slot on one shard. You have built a hot shard yourself. Use hash tags only for keys that are read together.
 
 ### 10. Eviction: what to throw away when memory is full
 
@@ -627,7 +627,7 @@ The `volatile-` choices only remove keys that have a TTL. Redis does LRU and LFU
 
 **Worked example: the analytics job.** A job runs every night and reads a million old posts through the cache.
 
-- With `allkeys-lru`, each one counts as "recently used" and pushes out Anushka's hot keys. In the morning, the hit ratio drops while those keys reload.
+- With `allkeys-lru`, each one counts as "recently used" and pushes out Priya's hot keys. In the morning, the hit ratio drops while those keys reload.
 - With `allkeys-lfu`, posts read once never get a high enough use count to replace the hot data.
 - Even better, the job does not use the cache at all.
 
@@ -741,10 +741,10 @@ flowchart TB
 
 **The everyday analogy:** a reporter takes a photo of the notice board and then gets stuck in traffic. The notice is corrected. Later the reporter puts up the old photo in the news office. Now the office trusts the old notice. Where the analogy breaks: the cache is only a few milliseconds late, but this can happen thousands of times a day.
 
-Cache-aside has a well-known race condition. Here it happens when Kunal edits his bio while someone views his profile:
+Cache-aside has a well-known race condition. Here it happens when Raju edits his bio while someone views his profile:
 
-1. A reader misses the cache and reads Kunal's profile from the database: **old bio**.
-2. Before the reader stores it, Kunal saves a **new bio**. The writer updates the database and **deletes** the cache key.
+1. A reader misses the cache and reads Raju's profile from the database: **old bio**.
+2. Before the reader stores it, Raju saves a **new bio**. The writer updates the database and **deletes** the cache key.
 3. The reader is a few milliseconds slow. It now stores the **old bio** in the cache.
 4. The cache returns the old bio until the TTL ends.
 
@@ -754,13 +754,13 @@ sequenceDiagram
   participant C as Cache
   participant D as Database
   participant W as Writer
-  R->>C: GET profile Kunal
+  R->>C: GET profile Raju
   C-->>R: miss
   R->>D: read profile
   D-->>R: old bio
   W->>D: UPDATE bio to new
-  W->>C: DELETE profile Kunal
-  R->>C: SET profile Kunal to old bio
+  W->>C: DELETE profile Raju
+  R->>C: SET profile Raju to old bio
   Note over C: stale until the TTL expires
 ```
 
@@ -787,16 +787,16 @@ PulseStream uses:
 | Time | What happens |
 |---|---|
 | 0 ms | The reader reads the old bio |
-| 3 ms | Kunal's write commits |
+| 3 ms | Raju's write commits |
 | 4 ms | The key is deleted |
 | 9 ms | The reader, delayed by a garbage-collection pause (memory clean-up), stores the old bio |
 
 - With only a 60-second TTL, the old bio lives for 60 seconds.
 - With a delayed double delete at 500 ms, it lives for about half a second.
 - A versioned set alone does not help here. The key is empty after the delete, so the script accepts version 6. It only stops an old value from replacing a **newer cached** one.
-- Leases close this exact gap, because Kunal's delete cancels the reader's lease.
+- Leases close this exact gap, because Raju's delete cancels the reader's lease.
 
-> **Boundary check:** none of these make a cache **linearisable** (behaving like one single, always current copy). Sometimes a user must see their own change at once, such as Kunal checking his new bio. Then read that one item from the database for a few seconds after the edit.
+> **Boundary check:** none of these make a cache **linearisable** (behaving like one single, always current copy). Sometimes a user must see their own change at once, such as Raju checking his new bio. Then read that one item from the database for a few seconds after the edit.
 
 **Edge cases and exceptions:**
 
@@ -862,7 +862,7 @@ No single choice is right for every feature. These tables compare caching layers
 
 **How to choose, in one rule:** *Cache data when you can say in seconds how old it may be. Put it in the layer closest to the user that privacy allows. Design for the time when the cache is empty.*
 
-> **Mini-challenge:** choose the layer: (a) the public Drop countdown page, (b) Kunal's count of unread notifications, (c) the country codes used at checkout.
+> **Mini-challenge:** choose the layer: (a) the public Drop countdown page, (b) Raju's count of unread notifications, (c) the country codes used at checkout.
 
 <details><summary>Answer</summary>
 
@@ -1166,7 +1166,7 @@ az afd endpoint purge \
 
 > **Aha!** The best invalidation is **no invalidation**. Put a content hash (a short code made from the file content) in the URL (`/media/42/thumb.a7f3c2.webp`) and cache it "forever". A new thumbnail gets a new URL, so there is nothing to clear.
 
-> **Mini-challenge:** a creator uploads a new avatar (profile picture) to `/media/avatars/anushka.webp` with `Cache-Control: max-age=3600`. Followers see the old one for an hour. What is the quick fix, and what is the real fix?
+> **Mini-challenge:** a creator uploads a new avatar (profile picture) to `/media/avatars/priya.webp` with `Cache-Control: max-age=3600`. Followers see the old one for an hour. What is the quick fix, and what is the real fix?
 
 <details><summary>Answer</summary>
 

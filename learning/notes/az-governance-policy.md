@@ -101,9 +101,9 @@ Every check was open:
 - There were no locks.
 - No policy looked at deletes.
 
-The tracking API, which carriers use to send delivery events, stopped at 16:42. Payal Bakshi, the operations lead, was paged at 16:47.
+The tracking API, which carriers use to send delivery events, stopped at 16:42. Kiran, the operations lead, was paged at 16:47.
 
-The data survived. The SQL database was in a different resource group, and Lalit Moorthy, the DBA, confirmed within minutes that nothing was lost. But people had built the compute (servers and apps) by hand in the portal over two years.
+The data survived. The SQL database was in a different resource group, and Rahul, the DBA, confirmed within minutes that nothing was lost. But people had built the compute (servers and apps) by hand in the portal over two years.
 
 It took until 22:50 to rebuild the App Service settings, the Service Bus topics and subscriptions, the Redis settings and the managed identity role assignments. Much of this came from reading old screenshots in a Teams channel.
 
@@ -111,11 +111,11 @@ It took until 22:50 to rebuild the App Service settings, the Service Bus topics 
 
 The review finds three more problems.
 
-**The rules are wiki pages.** Akhil Dhar, the security architect, has a well-written 23-page "Azure Security Standards" page on the intranet. It says: no public storage, TLS 1.2 minimum, diagnostics on everything, required tags, UK and EU regions only. Nothing enforces it. When you compare the wiki with the real resources, 61% of resources break at least one rule.
+**The rules are wiki pages.** Sanjay, the security architect, has a well-written 23-page "Azure Security Standards" page on the intranet. It says: no public storage, TLS 1.2 minimum, diagnostics on everything, required tags, UK and EU regions only. Nothing enforces it. When you compare the wiki with the real resources, 61% of resources break at least one rule.
 
 **The Blueprint protection is about to end.** Two years ago a consulting company set up an Azure Blueprint called "AetherCorp ISO Baseline". It assigns a few policies and puts a **blueprint lock** on the network resource group. This lock is the one thing that *did* stop deletes that week.
 
-Ishwar Batra, the platform lead, has read the retirement notice:
+Manoj, the platform lead, has read the retirement notice:
 
 - New Blueprint assignments are blocked since 31 October 2026.
 - Edits to assignments stop on 31 December 2026.
@@ -125,7 +125,7 @@ The only real protection on the hub network will disappear on a fixed date, with
 
 **Owner is everywhere.** Thirty-eight people have it all the time, because "Contributor can't assign roles, and we kept needing to".
 
-Jitendra Kaul, the CIO, puts it like this: "I asked for a platform where people can't do what Bhuvan did. Now I'm learning that our *admins* can do anything at all, permanently. And the one control we had is being switched off by Microsoft in a few weeks."
+Sandeep, the CIO, puts it like this: "I asked for a platform where people can't do what Amit did. Now I'm learning that our *admins* can do anything at all, permanently. And the one control we had is being switched off by Microsoft in a few weeks."
 
 > **Aha!** The engineer who ran the script followed the ticket. The platform let a support role delete production. It gave no warning and kept no code that described what was deleted. "Be more careful" is not the fix. The fix is that the dangerous action is **impossible by default** and the rebuild is **one pipeline run**.
 
@@ -380,7 +380,7 @@ The important parts:
 
 | Request | `allowBlobPublicAccess` in the request | Result |
 |---|---|---|
-| Bhuvan's new module | `false` | The condition does not match: **allowed** |
+| Amit's new module | `false` | The condition does not match: **allowed** |
 | An old template copied from the wiki | `true` | It matches: **denied**, with the non-compliance message |
 | A Key Vault | Not a storage account | The `type` condition fails, so the rule does not apply |
 
@@ -431,7 +431,7 @@ Microsoft's effect documentation lists **eleven** effects:
 
 #### Worked example: turning wiki rules into effects
 
-Akhil and Ishwar go through the 23-page wiki one rule at a time:
+Sanjay and Manoj go through the 23-page wiki one rule at a time:
 
 | Wiki rule | Effect | Why that effect |
 |---|---|---|
@@ -609,13 +609,13 @@ Built-in initiatives include the **Microsoft cloud security benchmark** (Defende
 - `Waiver` means "we accept the risk";
 - `Mitigated` means "we handle it another way".
 
-Exempt resources show as **Exempt** in compliance, so auditors can see them. `notScopes` removes the scope from the report silently. AetherCorp's rule: every exemption expires within 90 days, links to a risk record, and has an approver from Akhil's team.
+Exempt resources show as **Exempt** in compliance, so auditors can see them. `notScopes` removes the scope from the report silently. AetherCorp's rule: every exemption expires within 90 days, links to a risk record, and has an approver from Sanjay's team.
 
 #### Worked example: the legacy product-image container
 
 An old container of product images still needs anonymous read while it moves behind Front Door:
 
-1. The team creates risk record RSK-114. Akhil approves a `Waiver` for only the `noPublicBlob` member, ending in 90 days.
+1. The team creates risk record RSK-114. Sanjay approves a `Waiver` for only the `noPublicBlob` member, ending in 90 days.
 2. The team's pipeline deploys the exemption (the Bicep is in the IaC section). Compliance shows **Exempt**, not Compliant, so the auditor sees it.
 3. Day 88: the migration finishes and public access is turned off. Day 90: the exemption ends. If the migration was late, the account would show Non-compliant again. That is what we want.
 
@@ -678,7 +678,7 @@ Locks pass down from subscription and resource group to everything below. They a
 | **Owners can remove locks.** | Locks stop accidents, not admins who want to remove them. Owner and User Access Administrator include `Microsoft.Authorization/locks/*`. |
 | **`ReadOnly` blocks POST operations that look like reads.** | On a storage account, listing keys is a POST. So apps and tools that use keys can break. In several services, "list" or "connect" operations are POSTs. |
 | **`ReadOnly` blocks scaling and settings changes.** | An App Service plan under a `ReadOnly` lock cannot scale automatically or change settings. |
-| **`CanNotDelete` on a resource group with VM backups.** | Azure Backup cannot delete old restore points, so backups fail in the end. Microsoft documents this. Payal's team hit it. |
+| **`CanNotDelete` on a resource group with VM backups.** | Azure Backup cannot delete old restore points, so backups fail in the end. Microsoft documents this. Kiran's team hit it. |
 | **Locks do not protect data.** | A `CanNotDelete` lock on a storage account does not stop deleting blobs. A lock on a SQL server does not stop `DROP TABLE`. Use soft delete, versioning, backups and data-plane RBAC. |
 | **IaC that replaces resources fails.** | A Terraform plan that must delete and recreate a locked resource fails halfway. Sometimes it leaves a half-done state. |
 | **Locks on a resource group block some child operations** | Creating or deleting things that the platform manages for you (for example, cleaning deployment history) can fail in surprising places. |
@@ -811,7 +811,7 @@ If the pipeline is down, the break-glass group, also excluded, is the written la
 
 **In plain English:** tags only help finance if every resource has them and the values are always spelled the same. Policy does both automatically, so developers do not need to remember.
 
-Sunanda's cost split needs tags on every resource that costs money. Tags do not inherit (Chapter 1). So AetherCorp uses three built-in patterns:
+Seema's cost split needs tags on every resource that costs money. Tags do not inherit (Chapter 1). So AetherCorp uses three built-in patterns:
 
 1. **Require a tag on resource groups** (`deny`). Every resource group must have `costCentre`, `owner` and `environment`. IaC creates resource groups, so this costs developers almost nothing.
 2. **Inherit a tag from the resource group if missing** (`modify`, `Indexed` mode). Every resource gets the resource group's `costCentre` automatically. A **remediation task** adds it to existing resources.
@@ -964,7 +964,7 @@ Now you see governance stored in a repository and deployed by a pipeline. Change
 > [!TIP]
 > Start a new rule in audit mode or DoNotEnforce. Enforce it after you've seen what it would block.
 
-AetherCorp keeps its governance in one repository, `platform-governance`. Ishwar's team owns it, and Akhil must review anything under `policies/`. Below are **shapes** (outlines). Property names and API versions are **shape only — check the current API version** in the Bicep, AzureRM and Azure CLI docs.
+AetherCorp keeps its governance in one repository, `platform-governance`. Manoj's team owns it, and Sanjay must review anything under `policies/`. Below are **shapes** (outlines). Property names and API versions are **shape only — check the current API version** in the Bicep, AzureRM and Azure CLI docs.
 
 ### The policy-as-code pipeline
 
@@ -1317,7 +1317,7 @@ az policy exemption create --name legacy-images-public-blob \
 
 ### A deployment stack with deny settings for the hub
 
-[Chapter 3](#az-hub-spoke) covers the hub's Bicep. This is how Ishwar deploys it as a stack, to replace the blueprint lock before 31 January 2027.
+[Chapter 3](#az-hub-spoke) covers the hub's Bicep. This is how Manoj deploys it as a stack, to replace the blueprint lock before 31 January 2027.
 
 ```bash
 # Shape only — check current az stack flags and values
@@ -1412,12 +1412,12 @@ These stories show controls that didn't work as the team expected.
 
 ### How AetherCorp got there
 
-- **Week 1 of month 1:** `rg-tracking` rebuilt by hand. The next week, Ishwar's team writes it as Bicep. A practice rebuild now takes 20 minutes.
+- **Week 1 of month 1:** `rg-tracking` rebuilt by hand. The next week, Manoj's team writes it as Bicep. A practice rebuild now takes 20 minutes.
 - **Week 2:** The 23-page wiki becomes 41 policy definitions, 34 of them built-ins. They are grouped into four initiatives (intermediate root, Corp, Online, Sandbox), all assigned in `Audit`.
 - **Week 3:** PIM rolled out. Thirty-eight permanent Owners become four eligible platform Owners and two eligible leads per landing zone. After two weeks, nobody misses permanent Owner.
 - **Week 4:** The hub is deployed again as a deployment stack with `denyWriteAndDelete`. **Then** the blueprint assignment is removed, well before 31 December 2026, when edits to Blueprint assignments stop.
-- **Month 2:** After remediation tasks, 98% of resources have tags. Sunanda gets her first cost report per product.
-- **Month 3:** Corp and Online initiatives change to `Deny`, after a week with no new breaks in audit. Bhuvan, now on the platform guild (volunteer group), writes the non-compliance messages. He knows exactly what a developer needs to read at that moment.
+- **Month 2:** After remediation tasks, 98% of resources have tags. Seema gets her first cost report per product.
+- **Month 3:** Corp and Online initiatives change to `Deny`, after a week with no new breaks in audit. Amit, now on the platform guild (volunteer group), writes the non-compliance messages. He knows exactly what a developer needs to read at that moment.
 
 ## Interview corner
 

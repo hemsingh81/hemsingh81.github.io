@@ -38,7 +38,7 @@
           { say: "The customers chose a new one: laddoo coin.", do: (s) => { s.cam(350, 160, 1.1); s.show("coin"); } },
           { by: "naveen", say: "You know it's a joke coin.", gap: 0.8, do: (s) => { s.cam(250, 200, 1.08); s.move("brick", 180, 0); } },
           { by: "hari", say: "It's just one more coin. We have forty engines.", cap: "It's just one more coin. We have 40 engines.", gap: 0.8, do: (s) => { s.cam(390, 200, 1.08); } },
-          { say: "Shankar is at a wedding. His phone rings.", do: (s) => { s.cam(); s.hide("scr", "coin", "brick"); s.show("wed"); s.on("ph", "shake"); } },
+          { say: "Rajesh is at a wedding. His phone rings.", do: (s) => { s.cam(); s.hide("scr", "coin", "brick"); s.show("wed"); s.on("ph", "shake"); } },
           { by: "shankar", say: "My uncle can't trade his coin! It's not even the laddoo!", gap: 0.9, do: (s) => { s.hide("ph"); s.show("ear"); s.cam(330, 210, 1.3); } },
         ] },
       { name: "The puzzle", draw: (d) => `${bg("#d9d3e0", "#a99c95", 340)}${lamps}

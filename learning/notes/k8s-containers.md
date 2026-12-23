@@ -86,9 +86,9 @@ This section shows three problems from CloudCart's first week. Images are too bi
 
 It's your first Monday as CloudCart's principal platform architect. CloudCart sells groceries and household goods across the UK and the EU. About 40 engineers run around 30 .NET and Node.js services.
 
-These run on a mix of overloaded VMs and App Service plans. **Mahesh Ranganathan**, the CTO, has already approved the plan: move them to **Azure Kubernetes Service**.
+These run on a mix of overloaded VMs and App Service plans. **Vikram**, the CTO, has already approved the plan: move them to **Azure Kubernetes Service**.
 
-At 09:30 the small meeting room by the kitchen still smells of toast that someone burnt at nine. Sarita has the registry open on the big screen before you've found a chair. "Before you look at the cluster," she says, "look at what we send to it." The first number on the screen is 1.21 GB. By Friday that one number will have caused:
+At 09:30 the small meeting room by the kitchen still smells of toast that someone burnt at nine. Ritu has the registry open on the big screen before you've found a chair. "Before you look at the cluster," she says, "look at what we send to it." The first number on the screen is 1.21 GB. By Friday that one number will have caused:
 
 - an eleven-minute scale-out;
 - a security alarm that took a cluster off the network;
@@ -96,7 +96,7 @@ At 09:30 the small meeting room by the kitchen still smells of toast that someon
 
 All three will turn out to have the same cause.
 
-A contractor set up a pilot cluster, `aks-cloudcart-prod-uks` in UK South, before you joined. Three services already run on it: `catalog-api`, `basket-api` and `order-worker`. **Sarita Paranjape**, the platform team lead, shows you around. Her first slide lists the images in the registry `crcloudcart`:
+A contractor set up a pilot cluster, `aks-cloudcart-prod-uks` in UK South, before you joined. Three services already run on it: `catalog-api`, `basket-api` and `order-worker`. **Ritu**, the platform team lead, shows you around. Her first slide lists the images in the registry `crcloudcart`:
 
 | Image | Size | Base | Critical and high CVEs (illustrative) |
 |---|---|---|---|
@@ -126,7 +126,7 @@ pie title Where the 1.2 GB in catalog-api comes from, illustrative
 
 On Tuesday afternoon, a supermarket chain runs a price-match campaign. It sends a sudden burst of traffic to the catalogue. The Horizontal Pod Autoscaler does its job: it asks for 18 more `catalog-api` pods.
 
-The cluster autoscaler does its job: it adds four nodes. **Indira Bhagat**, the SRE and on-call lead, watches the new pods stay in `ContainerCreating` for minutes.
+The cluster autoscaler does its job: it adds four nodes. **Kiran**, the SRE and on-call lead, watches the new pods stay in `ContainerCreating` for minutes.
 
 ```mermaid
 timeline
@@ -146,15 +146,15 @@ timeline
 
 *The autoscalers reacted in three minutes. The image download took the other eight.*
 
-At the review, Indira asks a direct question: "Kubernetes scaled fine. Why did the pods take eight minutes to start?" The answer is in the node's events. First comes `Pulling image "crcloudcart.azurecr.io/catalog-api:1.4.2"`.
+At the review, Kiran asks a direct question: "Kubernetes scaled fine. Why did the pods take eight minutes to start?" The answer is in the node's events. First comes `Pulling image "crcloudcart.azurecr.io/catalog-api:1.4.2"`.
 
 Minutes later comes `Successfully pulled image ... in 6m48s`. Each new node had no saved images. Each had to download and unpack more than a gigabyte of layers. Most of that was the SDK.
 
 ### Wednesday 11:15: "someone broke out of a container"
 
-On Wednesday, **Shekhar Phadke**, the security engineer, writes in the platform channel: "Possible container breakout on the pilot cluster. A developer has a root shell inside `order-worker` and can read files under `/proc`. Pulling the cluster from the network until we know more."
+On Wednesday, **Sanjay**, the security engineer, writes in the platform channel: "Possible container breakout on the pilot cluster. A developer has a root shell inside `order-worker` and can read files under `/proc`. Pulling the cluster from the network until we know more."
 
-You ask Shekhar for ten minutes first. Together, on a shared screen, you run:
+You ask Sanjay for ten minutes first. Together, on a shared screen, you run:
 
 ```bash
 kubectl exec -n checkout deploy/order-worker -- id
@@ -178,7 +178,7 @@ The process is root. But look at the details:
 
 So the developer has **root inside the container's namespaces**. It is bad practice and a real finding, but not an escape.
 
-Shekhar relaxes. Then he asks the right next question: "So what *would* a real breakout look like, and how close are we?" That question drives half of this chapter.
+Sanjay relaxes. Then he asks the right next question: "So what *would* a real breakout look like, and how close are we?" That question drives half of this chapter.
 
 ### Friday: what you write on the whiteboard
 
@@ -275,7 +275,7 @@ The office example has one limit. Real floors have real walls. A container's wal
 
 #### Worked example: one process, two numbers
 
-Indira wants proof, not a story. On the node that runs `catalog-api`:
+Kiran wants proof, not a story. On the node that runs `catalog-api`:
 
 1. `kubectl get pod -n catalog -o wide` shows the node's name.
 2. On the node, `crictl ps --name catalog-api` gives the container ID. `crictl inspect` on that ID gives the host PID: 42210.
@@ -341,7 +341,7 @@ The limit of this example: in the flat, people choose what to share. In a pod, K
 
 #### Worked example: the sidecar that couldn't start
 
-Bhaskar adds a metrics sidecar (a helper that collects numbers) to `basket-api`. It reads `http://localhost:8080/metrics` from the app. This works the first time, because the two containers share one network namespace, so `localhost` means the pod. Then he gives the sidecar its own small web server, also on port 8080:
+Amit adds a metrics sidecar (a helper that collects numbers) to `basket-api`. It reads `http://localhost:8080/metrics` from the app. This works the first time, because the two containers share one network namespace, so `localhost` means the pod. Then he gives the sidecar its own small web server, also on port 8080:
 
 | Step | What happens |
 |---|---|
@@ -358,7 +358,7 @@ Bhaskar adds a metrics sidecar (a helper that collects numbers) to `basket-api`.
 - **Container restart is not the same as pod replacement.** A restarted container keeps the pod's IP, because the sandbox holds the net namespace. A *replaced* pod (rollout, eviction, node drain) gets a new IP. Code that saves other pods' IPs breaks on replacement, not on restart.
 - **`hostNetwork: true`** puts the pod in the node's net namespace. Two such pods on one node can't both use the same port. The pod also sees every network card on the node. Only node agents should need it.
 
-> **Mini-challenge:** Bhaskar runs `cat /proc/meminfo` inside `basket-api` and sees `MemTotal: 32 GiB`. The pod's memory limit is 384 MiB. He decides the limit isn't applied. Is he right? What does the .NET GC think the limit is?
+> **Mini-challenge:** Amit runs `cat /proc/meminfo` inside `basket-api` and sees `MemTotal: 32 GiB`. The pod's memory limit is 384 MiB. He decides the limit isn't applied. Is he right? What does the .NET GC think the limit is?
 
 <details><summary>Answer</summary>
 
@@ -885,11 +885,11 @@ Same cluster, different answers. `catalog-search` is CloudCart's own reviewed co
 
 ### Root in a container vs a real breakout
 
-Back to Shekhar's question: what would a real breakout look like?
+Back to Sanjay's question: what would a real breakout look like?
 
 First, what root in a container *does* give you, with containerd's default settings:
 
-- **UID 0, but fewer capabilities.** Linux splits root's power into about 40 capabilities. containerd keeps around 14 of them by default (such as `CHOWN`, `DAC_OVERRIDE`, `SETUID`, `SETGID`, `NET_BIND_SERVICE`, `KILL`). It drops the dangerous ones: no `SYS_ADMIN`, no `SYS_MODULE`, no `SYS_PTRACE`, no `NET_ADMIN`, no `SYS_TIME`. The `CapEff` value Shekhar saw means exactly that default list.
+- **UID 0, but fewer capabilities.** Linux splits root's power into about 40 capabilities. containerd keeps around 14 of them by default (such as `CHOWN`, `DAC_OVERRIDE`, `SETUID`, `SETGID`, `NET_BIND_SERVICE`, `KILL`). It drops the dangerous ones: no `SYS_ADMIN`, no `SYS_MODULE`, no `SYS_PTRACE`, no `NET_ADMIN`, no `SYS_TIME`. The `CapEff` value Sanjay saw means exactly that default list.
 - **A seccomp filter**, if the pod uses `seccompProfile: RuntimeDefault`. It blocks many rarely needed system calls, such as `kexec_load`, `open_by_handle_at` and `bpf`. Kubernetes doesn't apply it unless you ask. That is one reason the restricted Pod Security level requires it.
 - **AppArmor or SELinux**, depending on the node OS, as another layer of access rules.
 - **No host devices and no host files**, unless the pod spec mounts them.
@@ -914,11 +914,11 @@ flowchart TD
   Q3 -->|"no"| Hyg["Root in the container:<br/>hygiene finding, run non-root"]
 ```
 
-*Shekhar's Wednesday scare ended in the bottom-right box. The decision tree is now in CloudCart's security runbook (step-by-step guide).*
+*Sanjay's Wednesday scare ended in the bottom-right box. The decision tree is now in CloudCart's security runbook (step-by-step guide).*
 
 A **real breakout** comes through one of four doors:
 
-1. **A privileged pod.** `privileged: true` turns off almost every protection: all capabilities, all devices, no seccomp. Mount the host's disk, and you control the node. Add `hostPID: true` and you can `nsenter` into PID 1's namespaces, which are the host's. Most "container escapes" in pen-test reports are this. Shekhar's month 7 test in [Chapter 8](#k8s-security) finds exactly that.
+1. **A privileged pod.** `privileged: true` turns off almost every protection: all capabilities, all devices, no seccomp. Mount the host's disk, and you control the node. Add `hostPID: true` and you can `nsenter` into PID 1's namespaces, which are the host's. Most "container escapes" in pen-test reports are this. Sanjay's month 7 test in [Chapter 8](#k8s-security) finds exactly that.
 2. **A dangerous mount.** `hostPath: /`, or a mounted runtime socket (its control connection), gives the container control of the host or of the runtime that creates containers.
 3. **A runtime bug.** runc's CVE-2019-5736 and CVE-2024-21626 are the famous ones. The fix is patching nodes, which on AKS means node image upgrades.
 4. **A kernel bug.** For example, CVE-2022-0185. It was a memory overflow in filesystem code. A normal user who could create a user namespace could reach it. Kernel bugs are why seccomp, non-root and dropped capabilities matter even when nothing is "privileged". Each one reduces the kernel code an attacker can reach.
@@ -950,7 +950,7 @@ The limit of this example: in a hotel, a bad lock affects one door. In a kernel,
 - **`allowPrivilegeEscalation: false` matters with setuid programs.** (A setuid program runs with its owner's power.)
   Without this setting, a non-root process can still become root through such a program. Chiseled images include none, but other base images do.
 
-> **Mini-challenge:** another company's monitoring agent asks for `hostPath` mounts of `/proc` and `/run/containerd/containerd.sock`, read-only. It promises it "only reads". Shekhar asks which mount worries you more. What do you say?
+> **Mini-challenge:** another company's monitoring agent asks for `hostPath` mounts of `/proc` and `/run/containerd/containerd.sock`, read-only. It promises it "only reads". Sanjay asks which mount worries you more. What do you say?
 
 <details><summary>Answer</summary>
 
@@ -1008,7 +1008,7 @@ Three habits make the build fast as well as small:
 
 #### Worked example: one line of C# changes
 
-Bhaskar fixes a spelling mistake in a basket error message and pushes:
+Amit fixes a spelling mistake in a basket error message and pushes:
 
 1. The project-file `COPY` and the `dotnet restore` layer haven't changed. So BuildKit uses them again, and restore takes zero seconds.
 2. `COPY src/` and `dotnet publish` run again, because the source changed.
@@ -1357,7 +1357,7 @@ quadrantChart
 
 **In plain English:** ACA still runs your container as a Linux process with namespaces and cgroups. You just can't look inside the machinery.
 
-> **Mini-challenge:** in month 10, Malini's loyalty squad asks if they can skip the chiseled-image work "because ACA handles containers for us". What do you tell them?
+> **Mini-challenge:** in month 10, Divya's loyalty squad asks if they can skip the chiseled-image work "because ACA handles containers for us". What do you tell them?
 
 <details><summary>Answer</summary>
 
@@ -1367,7 +1367,7 @@ No. The image is the one thing ACA can't improve for you. On ACA a big image hur
 
 The image work in this chapter is **the same on every platform**. A 90 MB chiseled image, built from a multi-stage Dockerfile and downloaded privately with a managed identity, is right for AKS, ACA and App Service.
 
-The kernel work (namespaces, cgroups, debug containers on nodes) is something you can only touch on AKS. Mahesh's month 10 debate in [Chapter 11](#k8s-aks-vs-aca) weighs exactly that. The wider compute choice is in [Azure Container Apps: the serviced apartment](#services-compute/h-3-azure-container-apps-the-serviced-apartment) and [Q36. Azure Container Apps vs AKS: how do you choose?](#services-interview-senior/h-q36-azure-container-apps-vs-aks-how-do-you-choose).
+The kernel work (namespaces, cgroups, debug containers on nodes) is something you can only touch on AKS. Vikram's month 10 debate in [Chapter 11](#k8s-aks-vs-aca) weighs exactly that. The wider compute choice is in [Azure Container Apps: the serviced apartment](#services-compute/h-3-azure-container-apps-the-serviced-apartment) and [Q36. Azure Container Apps vs AKS: how do you choose?](#services-interview-senior/h-q36-azure-container-apps-vs-aks-how-do-you-choose).
 
 ## Production YAML and commands
 

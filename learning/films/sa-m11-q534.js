@@ -29,7 +29,7 @@
         ] },
       { name: "The question", draw: (d) => interview(d, `${wrist(d, "watch")}${d.phone("ph", 320, 230, `${d.text(0, -20, "Keep for", { size: 17, w: 800 })}${d.text(0, 10, "30", { size: 34, w: 800, fill: "#d2452f" })}${d.text(0, 36, "minutes", { size: 17, w: 800 })}`, { c: "h" })}`),
         lines: [
-          { say: "Tanay has an interview today. His watch stopped this morning. He hasn't noticed.", gap: 0.5, do: (s) => s.cam(470, 250, 1.4) },
+          { say: "Rohan has an interview today. His watch stopped this morning. He hasn't noticed.", gap: 0.5, do: (s) => s.cam(470, 250, 1.4) },
           { by: "madhavi", say: "A rail app keeps its timetable on the phone for thirty minutes. Then signals fail. What happens?", cap: "A rail app keeps its timetable on the phone for 30 minutes. Then signals fail. What happens?", gap: 0.8, do: (s) => { s.cam(); s.show("ph"); } },
         ] },
       { name: "The signal failure", draw: (d) => `${platformSky}${rails(326)}
@@ -64,7 +64,7 @@
           { by: "tanay", say: "Hmm. Too short. Then what did we tell the phone?", gap: 0.6, do: (s) => { s.cam(470, 255, 1.55); s.show("watch"); } },
           { by: "madhavi", say: "Good question. And does every part of a timetable change equally fast?", gap: 0.8, do: (s) => { s.cam(); s.show("what"); } },
         ] },
-      { name: "You decide", draw: (d) => d.stopwatch(16, 5, "16:05, and Madhavi waits for your answer"),
+      { name: "You decide", draw: (d) => d.stopwatch(16, 5, "16:05, and Kavita waits for your answer"),
         lines: [
           { say: "Now you. The app must be fast and right. What do you do?", gap: 0.2, ask: [
             { l: "A", t: "Keep nothing on the phone, and load everything again each time" },
@@ -110,7 +110,7 @@
         lines: [
           { by: "tanay", say: "A cache time is a promise. You can't take it back.", gap: 0.5, do: (s) => s.show("l1") },
           { by: "tanay", say: "So keep the plan, check the live trains, and show the age.", gap: 0.6, do: (s) => s.show("l2") },
-          { by: "madhavi", say: "Tanay, what time is it?", gap: 0.8, do: (s) => s.move("big", 0, -8, 1.2) },
+          { by: "madhavi", say: "Rohan, what time is it?", gap: 0.8, do: (s) => s.move("big", 0, -8, 1.2) },
           { by: "tanay", say: "Half past eight. Oh. It was right this morning!", gap: 0.8, do: (s) => { s.show("l3"); s.move("big", 0, -14, 1.35); } },
           { say: "That's the story in three minutes. The full answer is on the page.", gap: 0.4, do: (s) => s.move("big", 0, 0, 1) },
         ] },

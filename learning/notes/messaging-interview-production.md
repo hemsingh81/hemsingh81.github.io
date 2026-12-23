@@ -32,7 +32,7 @@ If any basic idea is unclear, first go back to [part 1: foundational](#messaging
 
 ## How to use this bank
 
-Chetan Mehta joined QuickCart as SRE lead. He added one question to every set of interviews: *"Tell me about a messaging incident you were part of. What was the setting that caused it?"* Candidates who gave a setting name, a number and a fix were hired.
+Suresh joined QuickCart as SRE lead. He added one question to every set of interviews: *"Tell me about a messaging incident you were part of. What was the setting that caused it?"* Candidates who gave a setting name, a number and a fix were hired.
 
 Candidates who said "we had some issues with Kafka" were not.
 
@@ -534,7 +534,7 @@ Together these make a deploy almost invisible to the group.
 
 **Full answer:**
 
-QuickCart publishes `inventory.levels.v1`, keyed by SKU and compacted. Meghna built the new Recommendations service. It read the topic from the beginning, and got the current stock of every SKU without querying the Inventory database even once.
+QuickCart publishes `inventory.levels.v1`, keyed by SKU and compacted. Nisha built the new Recommendations service. It read the topic from the beginning, and got the current stock of every SKU without querying the Inventory database even once.
 
 | Policy | Keeps | Good for |
 |---|---|---|

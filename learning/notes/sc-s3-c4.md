@@ -76,22 +76,22 @@ Trending also moves off one overloaded Redis key. It now uses stream processing 
 
 First, look back at where the last chapter ended.
 
-Chapter 3 ended on a Tuesday in November, in Month 18. Gauravi Saxena circled one number in red. The block filter's cache, `blocked:{a}:{b}`, kept each answer for 300 seconds.
+Chapter 3 ended on a Tuesday in November, in Month 18. Rekha circled one number in red. The block filter's cache, `blocked:{a}:{b}`, kept each answer for 300 seconds.
 
 - "So a block can take five minutes to work?" she asked.
-- Lalita said the events usually update it within a second.
-- "Usually," said Gauravi.
-- Kishore wrote in the Why Book (his notebook of "why" questions): *"Why do follower counts and blocks share a topic?"*
+- Kavita said the events usually update it within a second.
+- "Usually," said Rekha.
+- Rohan wrote in the Why Book (his notebook of "why" questions): *"Why do follower counts and blocks share a topic?"*
 
-Then Kalyani arrived with champagne. Sangam had 10 million users, and it was time to build **Charcha** and live notifications for the T20 season.
+Then Sunita arrived with champagne. Sangam had 10 million users, and it was time to build **Charcha** and live notifications for the T20 season.
 
 In the nine months since then:
 
 - The team grew from 34 engineers to 120.
 - Hybrid fan-out (two ways of building timelines, mixed) kept working.
 - The graph moved onto 256 logical shards on 32 Postgres clusters.
-- Gauravi's question went onto the to-do list as "tune block cache TTL", with medium priority.
-- Kishore's question stayed in the notebook.
+- Rekha's question went onto the to-do list as "tune block cache TTL", with medium priority.
+- Rohan's question stayed in the notebook.
 
 Tonight is the T20 final.
 
@@ -105,14 +105,14 @@ The new office has a proper incident room (a room for handling outages). But mos
 
 The Bengaluru and Pune teams are on a video call, arguing about the toss.
 
-- **Keerthi Shetty** is on call. Her dented steel flask sits next to Duckworth, the rubber duck, who wears a paper cap in neither team's colours.
+- **Kiran** is on call. Her dented steel flask sits next to Duckworth, the rubber duck, who wears a paper cap in neither team's colours.
 - The whiteboard behind her says: **"Days since last fan-out incident: 268."** Someone has added, in a different pen, "don't jinx it".
-- **Ramesh Bose** is humming a Tagore song (Rabindrasangeet).
-- **Lalita Krishnan** has drawn a partition diagram on a napkin.
-- **Kishore Das** owns the trending counters. He keeps looking at the Redis screen for the trend cluster.
-- **Kalyani Verma** is here for Charcha's first big night. Her mother is at home in Behala with the app open.
+- **Vikram** is humming a Tagore song (Rabindrasangeet).
+- **Kavita** has drawn a partition diagram on a napkin.
+- **Rohan** owns the trending counters. He keeps looking at the Redis screen for the trend cluster.
+- **Sunita** is here for Charcha's first big night. Her mother is at home in Behala with the app open.
 
-Down the corridor, Gauravi's Trust and Safety team has spent a week preparing a bot clean-up (purge). 3.1 million fake accounts had started following "a cricketer" before the final. Removing them is good, needed work. It is planned for 21:05, "when things are calm".
+Down the corridor, Rekha's Trust and Safety team has spent a week preparing a bot clean-up (purge). 3.1 million fake accounts had started following "a cricketer" before the final. Removing them is good, needed work. It is planned for 21:05, "when things are calm".
 
 | Metric | Value |
 |---|---|
@@ -132,7 +132,7 @@ Down the corridor, Gauravi's Trust and Safety team has spent a week preparing a 
 | Bandwidth | feed API sends out 9.6 Gbit/s; WebSocket 0.5 Gbit/s; engagement input 1.5 Gbit/s; images at the CDN about 360 Gbit/s, our own servers 14.4 Gbit/s (the CDN serves 96% itself) |
 | Latency SLO | feed p50 45 ms, p95 160 ms, p99 400 ms; notification delivery p95 under 5 s; **block enforcement: never written down** |
 | Availability target | 99.95% |
-| Team | 120 engineers. On call tonight: Keerthi (SRE, keeps the site running), plus backup people for feed, graph and notify |
+| Team | 120 engineers. On call tonight: Kiran (SRE, keeps the site running), plus backup people for feed, graph and notify |
 | Monthly cost | about $1.9M (illustrative) |
 
 **The business goal.**
@@ -172,7 +172,7 @@ flowchart LR
 3. `graph-svc` sends `block_added` to `graph-events`. The ordering field is `target_id`.
    - For a follow, this is the person being followed, because their count changes.
    - For a block, it is **the blocker**, because their block list changes.
-   - Lalita approved this rule in the Chapter 3 design review.
+   - Kavita approved this rule in the Chapter 3 design review.
 4. Three consumers read `graph-events`: `feed-svc`, `notify-svc` and the reply code inside `adda-core`.
    - `feed-svc` also removes the blocked person's posts from the blocker's timeline.
    - Each one writes the event into a **block view**: one Redis set per user, `block_view:{user}`, built only from events.
@@ -240,9 +240,9 @@ But nothing connected these decisions. There was no bulk lane, no priority for s
 | 21:12:00 | A 19-year-old dance creator's video goes viral. Many people send abusive replies and mentions. She starts blocking accounts. She blocks 46 in about 8 minutes. |
 | 21:15:00 | Peak: **310,000 RPS**. Feed p99 is 380 ms. Every infrastructure graph is green except the trend cluster. |
 | 21:16:22 | Her first block finally works, 4 minutes 22 seconds after she tapped it. Nobody knows this yet. |
-| 21:18:40 | A support case reaches Gauravi: "Blocked accounts' replies are still arriving." |
+| 21:18:40 | A support case reaches Rekha: "Blocked accounts' replies are still arriving." |
 | 21:20:30 | Screenshots of the replies spread on a rival network: "Sangam's block button doesn't work." |
-| 21:21:00 | Gauravi walks into the incident room. "Stop whatever is delaying blocks. Now." Keerthi pauses the purge job. Partition 17's lag stops growing at 1.92M. |
+| 21:21:00 | Rekha walks into the incident room. "Stop whatever is delaying blocks. Now." Kiran pauses the purge job. Partition 17's lag stops growing at 1.92M. |
 | 21:23:00 | `graph-events` lag by partition: p17 has 1,918,442. All others are under 1,000. |
 | 21:25:00 | The CEO interrupts: a journalist is asking if Sangam's block button "is decorative" (only for show). |
 | 21:27:00 | Phase A: a direct `is_blocked` check is added on new replies, mention notifications and push sending. |
@@ -250,7 +250,7 @@ But nothing connected these decisions. There was no bulk lane, no priority for s
 | 21:30:44 | Her last block starts working. From her first tap to her last block working: about 19 minutes. |
 | 21:31:00 | Partition 17 has no backlog left. |
 | 21:35:00 | The pair cache TTL is cut from 300 s to 10 s. |
-| 21:40:00 | `notify-svc` removes 41,000 in-app notifications that were delivered after a block. Gauravi's team contacts the creator directly. |
+| 21:40:00 | `notify-svc` removes 41,000 in-app notifications that were delivered after a block. Rekha's team contacts the creator directly. |
 | 22:00:00 | The purge restarts on a separate topic, limited to 500 events/s. |
 | 22:15:00 | Charcha is back. Each API server now adds up counts for 1 s before writing. |
 
@@ -259,8 +259,8 @@ But nothing connected these decisions. There was no bulk lane, no priority for s
 ```plaintext
 #inc-2741-trend-cluster  (renamed 21:22 to #inc-2741-blocks-delayed)
 
-keerthi.shetty   21:06  seen. trend cluster shard-3 CPU 98%, 131k ops/s. charcha stuck since 21:05.
-                        graphs first. kishore, work with me.
+kiran            21:06  seen. trend cluster shard-3 CPU 98%, 131k ops/s. charcha stuck since 21:05.
+                        graphs first. rohan, work with me.
 
   ┌──────────────────────────────────────────────────────────────┐
   │ PAGERDUTY  [TRIGGERED]  P2  redis-trend shard-3 CPU > 95%    │
@@ -268,54 +268,54 @@ keerthi.shetty   21:06  seen. trend cluster shard-3 CPU 98%, 131k ops/s. charcha
   │ value: 98.4%   ops/s: 131,220   p99: 14.2 ms                │
   └──────────────────────────────────────────────────────────────┘
 
-kishore.das      21:08  hot keys: trend:{t20final}:2107. one key, about 95k INCR/s.
-kalyani.verma    21:09  The partner's show starts at 23:00 and they want
+rohan            21:08  hot keys: trend:{t20final}:2107. one key, about 95k INCR/s.
+sunita           21:09  The partner's show starts at 23:00 and they want
                         Charcha on air. Must we fix it by 23:00, or right now?
-keerthi.shetty   21:10  right now for charcha, not for the site. feed p99 370ms. green.
-gauravi.saxena   21:19  Support case: a creator says blocked accounts are still replying
+kiran            21:10  right now for charcha, not for the site. feed p99 370ms. green.
+rekha            21:19  Support case: a creator says blocked accounts are still replying
                         to her. Who owns blocks from start to end tonight? Also: our bulk
                         purge started at 21:05. Could it be using the same pipe?
-lalita.krishnan  21:20  It's on graph-events, same as blocks. Checking lag per partition.
-gauravi.saxena   21:21  Stop whatever is delaying blocks. Now. I'll explain the purge to
+kavita           21:20  It's on graph-events, same as blocks. Checking lag per partition.
+rekha            21:21  Stop whatever is delaying blocks. Now. I'll explain the purge to
                         anyone who needs it explained.
-keerthi.shetty   21:21  purge job paused. lag on p17 stopped growing.
-lalita.krishnan  21:23  p17 lag 1,918,442, every other partition under 1,000. The purge is
+kiran            21:21  purge job paused. lag on p17 stopped growing.
+kavita           21:23  p17 lag 1,918,442, every other partition under 1,000. The purge is
                         one target_id, so one partition. Blocks that map to 17 wait behind it.
-lalita.krishnan  21:23  I approved that key. Order by target, for exact counts. I didn't
+kavita           21:23  I approved that key. Order by target, for exact counts. I didn't
                         think about who else shares the lane.
-ramesh.bose      21:24  We all approved it. Fix first, meeting notes later.
-kalyani.verma    21:25  A journalist is asking if Sangam's block is "decorative". I need one
+vikram           21:24  We all approved it. Fix first, meeting notes later.
+sunita           21:25  A journalist is asking if Sangam's block is "decorative". I need one
                         true sentence I can say. Not one that only sounds good.
-gauravi.saxena   21:26  Then don't say "it works". Say: "Some blocks tonight took minutes
+rekha            21:26  Then don't say "it works". Say: "Some blocks tonight took minutes
                         to apply. We are fixing it now and contacting affected users."
-kalyani.verma    21:26  Sending that. Thank you.
-keerthi.shetty   21:27  phase A: flag block.sync_check=on. direct is_blocked() on reply,
+sunita           21:26  Sending that. Thank you.
+kiran            21:27  phase A: flag block.sync_check=on. direct is_blocked() on reply,
                         mention, push. graph-svc +18k reads/s, fine.
-kishore.das      21:28  the block button works perfectly, it's just very... patient
-gauravi.saxena   21:28  There is a 19-year-old reading those replies right now.
-kishore.das      21:29  sorry. that was wrong of me.
-keerthi.shetty   21:29  noted, and thanks. whiteboard: "humour budget: spent". back to work.
-keerthi.shetty   21:31  p17 backlog cleared. block takes effect on new test pairs in 41ms.
-gauravi.saxena   21:32  List every notification delivered after a block tonight. We remove
+rohan            21:28  the block button works perfectly, it's just very... patient
+rekha            21:28  There is a 19-year-old reading those replies right now.
+rohan            21:29  sorry. that was wrong of me.
+kiran            21:29  noted, and thanks. whiteboard: "humour budget: spent". back to work.
+kiran            21:31  p17 backlog cleared. block takes effect on new test pairs in 41ms.
+rekha            21:32  List every notification delivered after a block tonight. We remove
                         them, and my team calls her.
 ```
 
-Later, Kishore wrote in the Why Book: *"Why did it feel like a numbers problem to me and a person problem to her? Because it was both, and I only looked at one."*
+Later, Rohan wrote in the Why Book: *"Why did it feel like a numbers problem to me and a person problem to her? Because it was both, and I only looked at one."*
 
 ## 4 · Live debugging
 
 The team splits in two, one group per problem. They reproduce the broken promise first.
 
-Keerthi split the team:
+Kiran split the team:
 
-- Kishore and a Pune engineer took the trend cluster.
-- Lalita, Ramesh and Gauravi took the slow blocks.
+- Rohan and a Pune engineer took the trend cluster.
+- Kavita, Vikram and Rekha took the slow blocks.
 
-"Graphs before guesses," she said. "And Gauravi decides when we're done, not us."
+"Graphs before guesses," she said. "And Rekha decides when we're done, not us."
 
 ### Step 1 · Reproduce the broken promise
 
-First, they looked at the creator's own thread. The reply guard (the code that allows or refuses a reply) logs every decision. Gauravi's team had her account ID (hidden here).
+First, they looked at the creator's own thread. The reply guard (the code that allows or refuses a reply) logs every decision. Rekha's team had her account ID (hidden here).
 
 ```bash
 $ grep 'author=u_7731' /var/log/adda-core/reply_guard.log | grep '21:18:0'
@@ -329,7 +329,7 @@ This shows two kinds of the same failure:
 - **First line:** the pair cache had no answer, and her block view did not know yet. She had blocked that account at 21:16:40. But the view had only applied events sent up to 21:13:00.
 - **Second line:** the pair cache still held a "not blocked" answer from 212 seconds earlier.
 
-Then they used Gauravi's two test accounts, `tns_test_a` and `tns_test_b`, to see if the problem was everywhere. B replies to A's post. A blocks B. B replies again ten seconds later.
+Then they used Rekha's two test accounts, `tns_test_a` and `tns_test_b`, to see if the problem was everywhere. B replies to A's post. A blocks B. B replies again ten seconds later.
 
 ```bash
 $ sg-cli reply --as tns_test_b --post 77310…  --text "before"
@@ -347,11 +347,11 @@ $ redis-cli -h redis-blockcache-1 SISMEMBER block_view:4401 9902
 
 Partition 29 was healthy. The view had the block within half a second. But the guard never asked the view. The pair cache still held the `0` from the first reply, with nearly five minutes left.
 
-"So there are two clocks," Lalita said. "How late the view is, and how old the cached answer is. Tonight, for her, both are bad."
+"So there are two clocks," Kavita said. "How late the view is, and how old the cached answer is. Tonight, for her, both are bad."
 
 ### Step 2 · Consumer lag, per partition
 
-The total lag alert had never fired. Lalita asked for the numbers for each partition.
+The total lag alert had never fired. Kavita asked for the numbers for each partition.
 
 ```bash
 $ kafka-consumer-groups --bootstrap-server kafka-graph:9092 \
@@ -369,7 +369,7 @@ feed-graph  graph-events  18         903,004,512     903,004,840     328       f
 - So the lag grew by 2,000 a second: 1.92 million in sixteen minutes.
 - With the purge paused, the backlog clears at 3,200 a second. That is about 600 seconds, so it ends at 21:31.
 
-> **Wait, why this?** *"Why not just add more consumers to the graph-events group? Scale it out and the lag goes away."* — Kishore
+> **Wait, why this?** *"Why not just add more consumers to the graph-events group? Scale it out and the lag goes away."* — Rohan
 >
 > **Reasoning and trade-offs:** Inside one consumer group, each partition belongs to exactly one consumer at a time. If there are more consumers than partitions, the extra ones do nothing. Partition 17 had one owner, whether the group had 16 members or 160. That owner was already at full speed: 3,200 events a second.
 >
@@ -379,7 +379,7 @@ feed-graph  graph-events  18         903,004,512     903,004,840     328       f
 
 ### Step 3 · What is actually on partition 17
 
-Ramesh took a sample of the partition with `kcat` (a tool that reads Kafka). He counted the event types and who sent them.
+Vikram took a sample of the partition with `kcat` (a tool that reads Kafka). He counted the event types and who sent them.
 
 ```bash
 $ kcat -b kafka-graph:9092 -t graph-events -p 17 -o -10000 -c 10000 -e -f '%s\n' \
@@ -394,7 +394,7 @@ $ kcat -b kafka-graph:9092 -t graph-events -p 17 -o -10000 -c 10000 -e -f '%s\n'
 
 ### Step 4 · How late were blocks, and for whom
 
-The consumers log the time when they apply each block. At 21:36, after the backlog cleared, Lalita compared that with the time each block was saved.
+The consumers log the time when they apply each block. At 21:36, after the backlog cleared, Kavita compared that with the time each block was saved.
 
 ```sql
 SELECT (hash_partition(target_id, 48) = 17)               AS on_p17,
@@ -427,20 +427,20 @@ Two things still did not make sense:
 
 **First answer: the key.** For a block, `target_id` is the blocker. So all 46 of her blocks used her user ID as the key. Her ID maps to partition 17.
 
-Kishore came back from the trend cluster for a minute. He said what everyone was thinking: "One in 48. That's terrible luck." Lalita shook her head.
+Rohan came back from the trend cluster for a minute. He said what everyone was thinking: "One in 48. That's terrible luck." Kavita shook her head.
 
-"It's not luck. About 9,700 other blocks had the same luck tonight. Their owners just weren't being attacked." Kishore opened the Why Book at November and turned it so she could read his question. She nodded.
+"It's not luck. About 9,700 other blocks had the same luck tonight. Their owners just weren't being attacked." Rohan opened the Why Book at November and turned it so she could read his question. She nodded.
 
 **Second answer: what the consumers update.**
 
-- In November, Lalita had told Gauravi that the events update the cache. They do not.
+- In November, Kavita had told Rekha that the events update the cache. They do not.
 - A block event adds the blocked ID to `block_view:{user}`. It never touches the pair cache, because the consumer cannot know which pair keys exist.
 - So a `0` saved before the block stays for up to 300 seconds after it. This happens on every partition, every night.
 - In a group attack, every account that has already replied has a saved `0`.
 - Search keeps its own copy of block lists on each server for 300 seconds.
 - The Charcha preview cards do not check at all.
 
-"A cache that can only expire, and is never told about changes, is a promise with a five-minute delay written in very small letters," Ramesh said. He stopped humming.
+"A cache that can only expire, and is never told about changes, is a promise with a five-minute delay written in very small letters," Vikram said. He stopped humming.
 
 ### Red herring: the trending hot key
 
@@ -457,7 +457,7 @@ instantaneous_ops_per_sec:131220
 
 `#T20Final` alone got about 95,000 `INCR`s a second. That was one key on one shard, and a Redis shard uses only one CPU thread for commands.
 
-Kishore's fix: each server counts for one second, then sends one `INCRBY` (add many at once) for each tag. With six hundred servers, that is 600 writes a second.
+Rohan's fix: each server counts for one second, then sends one `INCRBY` (add many at once) for each tag. With six hundred servers, that is 600 writes a second.
 
 But was this connected to blocks?
 
@@ -505,7 +505,7 @@ Phase A stops the harm now. Phase B treats a block as a safety decision.
 | 21:21 | Pause the bot purge | Bot follows stay one more day |
 | 21:27 | Turn on the flag `block.sync_check=on`. New replies, mention notifications and push sending now call `is_blocked(a,b)` on `graph-svc` and wait for the answer. They skip the pair cache and the view. | These paths get +4 ms slower at p50. `graph-svc` gets 18,000 more reads a second (two shard reads each, because blocks are still on the blocker's shard). |
 | 21:35 | Cut the pair cache TTL from 300 s to 10 s | The cache answers 81% of checks instead of 97%, so there are more view lookups |
-| 21:40 | Remove the 41,000 in-app notifications delivered after a block | Pushes cannot be unsent. Gauravi's team contacts the most affected users. |
+| 21:40 | Remove the 41,000 in-app notifications delivered after a block | Pushes cannot be unsent. Rekha's team contacts the most affected users. |
 | 22:00 | Run the purge again on a separate, temporary topic at 500 events/s | 3.1M events at 500/s take about 1.7 hours |
 | 22:15 | Each API server adds up trending counts for 1 s, then sends one `INCRBY` per tag | Charcha is 1 s older. If a server crashes, up to 1 s of counts is lost (fine for trending). |
 
@@ -525,11 +525,11 @@ rescue GraphSvc::Timeout, GraphSvc::Unavailable
 end
 ```
 
-If `graph-svc` does not answer, the reply is refused. This is called "fail closed". Ramesh noted the cost: if `graph-svc` has a bad minute, nobody can reply. "For one minute," Gauravi said. "That is the right trade."
+If `graph-svc` does not answer, the reply is refused. This is called "fail closed". Vikram noted the cost: if `graph-svc` has a bad minute, nobody can reply. "For one minute," Rekha said. "That is the right trade."
 
 ### Phase B · The permanent fix
 
-The new design took six weeks. Gauravi wrote the first sentence of the design document: *"When a person taps Block, the blocked account must not reach them again through any Sangam surface, starting from the moment we show the word 'Blocked'."*
+The new design took six weeks. Rekha wrote the first sentence of the design document: *"When a person taps Block, the blocked account must not reach them again through any Sangam surface, starting from the moment we show the word 'Blocked'."*
 
 **Design goals:**
 
@@ -547,7 +547,7 @@ The new design took six weeks. Gauravi wrote the first sentence of the design do
 | Your own posts, follows and settings | **Read-your-writes** | You notice if your own changes disappear (Chapter 2) | LSN tokens (a position in the database log). A `blk_ver` token for your own blocks. |
 | Follower counts, Charcha, suggestions, follower lists shown to others | **Eventual** | A wrong answer only looks odd for a few seconds | Events, caches with TTLs |
 
-> **Wait, why this?** *"Why not make all graph reads strongly consistent and stop arguing about which is which?"* — Ramesh
+> **Wait, why this?** *"Why not make all graph reads strongly consistent and stop arguing about which is which?"* — Vikram
 >
 > **Reasoning and trade-offs:** Follower counts and suggestions are read on almost every feed and profile request, about 222,000 RPS. Sending all of that to the main databases (primaries) of 32 shard clusters would multiply their load. Users would see no benefit. A follower count that is two seconds old harms nobody.
 >
@@ -643,7 +643,7 @@ Enforcement no longer depends on any topic. The pair row and the version decide 
 - `safety-events` runs the clean-up after a block (removing timeline posts and notifications).
 - `graph-events` now uses `edge_id` (one follow link) as its key. This keeps "follow, then unfollow" of the same link in order. That is all that exact counts need, because additions give the same total in any order.
 
-**5. Trending on a stream (`trend-svc`),** led by Kishore, with no hot keys.
+**5. Trending on a stream (`trend-svc`),** led by Rohan, with no hot keys.
 
 - `engagement-events` (1.2M events/s, 256 partitions) feeds a Flink job (Flink processes streams). Hashtag uses, after weighting, are about 60,000/s.
 - Each part of the job builds one **count-min sketch per minute** for each language and region.
@@ -724,7 +724,7 @@ These questions cover version tokens, counting methods and separate topics.
 
 ### Q1. Why a version token? Why not just check the database every time?
 
-*Asked by Gauravi.*
+*Asked by Rekha.*
 
 **Reasoning and trade-offs:**
 
@@ -737,7 +737,7 @@ These questions cover version tokens, counting methods and separate topics.
 
 ### Q2. Why count-min plus Top-K instead of exact counts in a hash map?
 
-*Asked by Lalita, arguing the other side on purpose in Kishore's design review.*
+*Asked by Kavita, arguing the other side on purpose in Rohan's design review.*
 
 **Reasoning and trade-offs:**
 
@@ -751,7 +751,7 @@ These questions cover version tokens, counting methods and separate topics.
 
 ### Q3. Why a sliding window and not tumbling?
 
-*Asked by Keerthi.*
+*Asked by Kiran.*
 
 **Reasoning and trade-offs:**
 
@@ -764,7 +764,7 @@ These questions cover version tokens, counting methods and separate topics.
 
 ### Q4. Why a separate bulk topic? Isn't that just more Kafka to run?
 
-*Asked by Kalyani.*
+*Asked by Sunita.*
 
 **Reasoning and trade-offs:**
 
@@ -780,7 +780,7 @@ Weeks later, the safety target is being met. A different kind of load is next.
 
 **Eleven weeks later. A Tuesday, 16:20.**
 
-The block SLO has been green for 77 days. The creator posted a new video last week. Gauravi's team helped her allow comments from followers only. Charcha got through a busy #PujoPandal weekend with no problem. Kishore, now on the notifications team, is looking at a screen nobody asked him to look at.
+The block SLO has been green for 77 days. The creator posted a new video last week. Rekha's team helped her allow comments from followers only. Charcha got through a busy #PujoPandal weekend with no problem. Rohan, now on the notifications team, is looking at a screen nobody asked him to look at.
 
 ```plaintext
 notify-svc · Sitara post notifications (last 24h)
@@ -792,13 +792,13 @@ notify-svc · Sitara post notifications (last 24h)
 
 It takes twenty minutes to tell 12.4 million people about one post. The sender is limited to 10,000 a second. That is the same as the default limit of one FCM project, and nobody remembers choosing it. A star with 50 million followers would take well over an hour.
 
-Then Kalyani walks in, holding up her phone.
+Then Sunita walks in, holding up her phone.
 
-> **Kalyani:** "Sharan Ahuja is joining Sangam. *The* Sharan Ahuja. His agency says he'll 'post something special' on results night, when the whole country is awake on their phones. Ninety million followers elsewhere."
+> **Sunita:** "Varun is joining Sangam. *The* Varun. His agency says he'll 'post something special' on results night, when the whole country is awake on their phones. Ninety million followers elsewhere."
 
-Lalita takes a napkin from her folder. She writes "90,000,000" on it, then a question mark. Keerthi looks at the whiteboard: "Days since last fan-out incident: 77." Ramesh stops humming in the middle of a line.
+Kavita takes a napkin from her folder. She writes "90,000,000" on it, then a question mark. Kiran looks at the whiteboard: "Days since last fan-out incident: 77." Vikram stops humming in the middle of a line.
 
-Kishore writes in the Why Book: *"Why are pushes capped at 10,000 a second?"* He underlines it twice.
+Rohan writes in the Why Book: *"Why are pushes capped at 10,000 a second?"* He underlines it twice.
 
 **→ Next: [Chapter 5 · Ninety Million](#sc-s3-c5)**
 
@@ -989,7 +989,7 @@ The limit is εN. So εN < 10,000 means ε < 10,000 ÷ 54,000,000 ≈ **0.000185
 - Depth = ⌈ln(1 ÷ 0.001)⌉ = ⌈6.91⌉ = **7** rows.
 - Memory = 14,700 × 7 × 4 B = 411,600 B ≈ **412 KB** per sketch.
 
-Compare that with 761 KB for the stricter ε = 0.0001 that Sangam chose. Kishore kept the stricter one. Memory is cheap, and a 5,400 limit leaves more space below the minimum when N jumps.
+Compare that with 761 KB for the stricter ε = 0.0001 that Sangam chose. Rohan kept the stricter one. Memory is cheap, and a 5,400 limit leaves more space below the minimum when N jumps.
 
 </details>
 

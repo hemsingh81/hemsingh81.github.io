@@ -56,7 +56,7 @@ The refunds become a **Durable Functions** workflow (a series of steps). It surv
 
 This story shows why the team needs a new way to run some jobs. A long refund script stops partway, and nobody was there to notice.
 
-It is 06:40 on a grey Tuesday. Ganesh opens his laptop on the kitchen table. The terminal (command window) has stopped.
+It is 06:40 on a grey Tuesday. Amit opens his laptop on the kitchen table. The terminal (command window) has stopped.
 
 The last line says `Refunding order 4,112 of 9,000...` and the cursor blinks after it. Did 4,112 go through? Did 4,113 start?
 
@@ -64,7 +64,7 @@ The laptop went to sleep in the night and left no note. By nine, a finance analy
 
 That morning is where this chapter starts.
 
-It is **month 13**. The `OrderPlaced` fan-out (one event sent to many readers) from [Chapter 3](#arch-event-driven) is working. Checkout is fast. `catalogue-api` has just moved to Container Apps, and `booking-api` follows next month. This chapter draws `booking-api` as it runs after the move. But three jobs keep Rajendra Vaidya, the on-call engineer, awake.
+It is **month 13**. The `OrderPlaced` fan-out (one event sent to many readers) from [Chapter 3](#arch-event-driven) is working. Checkout is fast. `catalogue-api` has just moved to Container Apps, and `booking-api` follows next month. This chapter draws `booking-api` as it runs after the move. But three jobs keep Suresh, the on-call engineer, awake.
 
 **Job 1: ticket PDFs.** Since [Chapter 2](#arch-microservices), `tickets-worker` does two jobs for every order:
 
@@ -75,25 +75,25 @@ Because of the drawing, every `tickets-worker` replica (running copy) needs a lo
 
 At this year's **Holi Colour Run** drop, about 30,000 fans arrive in the first minute. `tickets-worker` grows to its limit of 30 replicas, and the `tickets` subscription still has a queue for several minutes. A ticket takes milliseconds to issue. But fans wait, because the PDFs in front of them take seconds to draw.
 
-The drawing code is also the same kind of code that leaked memory and broke checkout in month 9. Rajendra wants it to be able to fail on its own, away from ticket issuing.
+The drawing code is also the same kind of code that leaked memory and broke checkout in month 9. Suresh wants it to be able to fail on its own, away from ticket issuing.
 
-**Job 2: refunds.** Storm damage closes the venue for one **Monsoon Beats** date in Manchester, and the show is cancelled. 9,000 orders need refunds. Today, refunds are a script that Ganesh runs from his laptop, at night, one order at a time.
+**Job 2: refunds.** Storm damage closes the venue for one **Monsoon Beats** date in Manchester, and the show is cancelled. 9,000 orders need refunds. Today, refunds are a script that Amit runs from his laptop, at night, one order at a time.
 
 At order 4,112, his laptop goes to sleep. In the morning, nobody is sure which orders were refunded. Finance needs two days to check every one against the card payment partner's records.
 
 No fan is refunded twice, but only because finance was careful, not because the system was.
 
-**Job 3: nightly venue payouts (payments).** Every night at 02:00, MelaPass works out what it owes each venue for yesterday's sales. Then it sends payout instructions to the card payment partner. Ganesh wrote this as a background timer inside the App Service app of the monolith (one big program), `app-melapass-web-prod-uks`. That was a sensible shortcut in the early days.
+**Job 3: nightly venue payouts (payments).** Every night at 02:00, MelaPass works out what it owes each venue for yesterday's sales. Then it sends payout instructions to the card payment partner. Amit wrote this as a background timer inside the App Service app of the monolith (one big program), `app-melapass-web-prod-uks`. That was a sensible shortcut in the early days.
 
 By month 12, that app runs on three instances (copies). One morning, finance sees **three** identical payout instructions for every venue. They stop them before any money moves. Nobody did anything wrong. The timer just ran in every copy of the app, exactly as written.
 
-Ujwala Sabnis, the CEO, says it clearly in the Monday review. "Our ticket workers are sized for drawing pictures, our payouts run three times, and our refunds need someone's laptop to stay awake."
+Sunita, the CEO, says it clearly in the Monday review. "Our ticket workers are sized for drawing pictures, our payouts run three times, and our refunds need someone's laptop to stay awake."
 
-Pournima Lele, the junior developer, asks the simple question: "Why not just add a bigger server for PDFs, and a separate small server for the payouts?"
+Neha, the junior developer, asks the simple question: "Why not just add a bigger server for PDFs, and a separate small server for the payouts?"
 
-Sudhir Karnik, the principal cloud architect, answers with a question. "How often is that bigger server busy?"
+Arjun, the principal cloud architect, answers with a question. "How often is that bigger server busy?"
 
-"During drops," says Pournima. "A few hours a month."
+"During drops," says Neha. "A few hours a month."
 
 "So you would pay for it all month, to use it for a few hours. You would still have to update it and watch it. And before every drop you must decide how big is 'big enough'. What if the server existed only while there was work? And what if there were as many servers as the work needed?"
 
@@ -226,7 +226,7 @@ The name passes from in-tray to out-tray without any connection code.
 - **Writing into the container you watch.** Every output becomes a new input and starts another run. Keep inputs and outputs in separate containers, as MelaPass does with `ticket-data` and `tickets`. Also filter the event subscription to the input container.
 - **Overwrites start it again.** A fan corrects their name, and `tickets-worker` writes `T-7781-1.json` again. A new "blob created" event arrives and the PDF is made again. MelaPass wants that. If you do not, compare a version or hash (short fingerprint) in the file before doing the work.
 
-> **Mini-challenge:** Pournima writes a practice function. The trigger path is `ticket-data/{name}`. The output path is `ticket-data/{name}.pdf`, "so everything for one ticket stays together". In the test, the poison queue fills up as fast as tickets arrive. Why?
+> **Mini-challenge:** Neha writes a practice function. The trigger path is `ticket-data/{name}`. The output path is `ticket-data/{name}.pdf`, "so everything for one ticket stays together". In the test, the poison queue fills up as fast as tickets arrive. Why?
 
 <details><summary>Answer</summary>
 
@@ -347,11 +347,11 @@ There are four simple ways to reduce it:
 - **Keep instances ready.** Flex Consumption lets you keep a number of **always-ready instances** for chosen functions. This is the lamp left on near the entrance. You pay for them even when idle, so keep the number small.
 - **Start light.** Keep the deployment package small and avoid heavy work at start-up. Create clients (Service Bus, Cosmos DB, HTTP) **once**, then reuse them.
 - **Choose the right job.** Put very busy, speed-sensitive services like checkout on Container Apps with a minimum number of replicas. Do not put them on a function that may be cold.
-- **Warm up before a known rush.** Before a big drop, Rajendra raises the always-ready count for the functions that fans depend on. He lowers it afterwards.
+- **Warm up before a known rush.** Before a big drop, Suresh raises the always-ready count for the functions that fans depend on. He lowers it afterwards.
 
 > **Watch out!** "Scale to zero" and "always fast" work against each other. Every always-ready instance makes the first request faster and the bill bigger. Decide for each function, not for the whole app.
 
-**A worked example: how many instances to keep ready** (illustrative numbers). Rajendra measures the refund webhook (a web address that another system calls). It takes about 1.8 seconds cold, mostly creating clients, and 40 ms warm.
+**A worked example: how many instances to keep ready** (illustrative numbers). Suresh measures the refund webhook (a web address that another system calls). It takes about 1.8 seconds cold, mostly creating clients, and 40 ms warm.
 
 One always-ready instance for the HTTP group keeps `payments-api` away from the slow path. The price is one instance running all month. He pays it for HTTP, and not for PDFs, where nobody is waiting.
 
@@ -384,7 +384,7 @@ public class NightlyVenuePayouts(IPayoutService payouts, ILogger<NightlyVenuePay
 }
 ```
 
-Ganesh's triple payout was not fixed by "be more careful". It was fixed by moving the timer out of a service that makes copies, into a trigger that is designed to run once.
+Amit's triple payout was not fixed by "be more careful". It was fixed by moving the timer out of a service that makes copies, into a trigger that is designed to run once.
 
 **In plain English:** a scheduled job should run once for each scheduled time, not once for each copy of the app. An idempotency key protects you if it ever runs twice anyway.
 
@@ -435,7 +435,7 @@ Saturday's sales are never paid, for every venue, and no error appears. The fix 
 
 **Failure 1: making a PDF crashes.** One ticket has a fan name with characters the PDF library cannot draw, and the function throws an error. The blob trigger retries the file a few times. If it keeps failing, it is put on a **poison queue** and not retried for ever.
 
-For the blob trigger, this is a storage queue called `webjobs-blobtrigger-poison` (check the current docs). Rajendra gets an alert, the library is fixed and the file is sent again. All other PDFs continued as normal.
+For the blob trigger, this is a storage queue called `webjobs-blobtrigger-poison` (check the current docs). Suresh gets an alert, the library is fixed and the file is sent again. All other PDFs continued as normal.
 
 **Failure 2: the whole app is cold when the drop starts.** At 10:00:00 the first few hundred PDFs wait a couple of extra seconds while instances start. Fans do not notice, because the QR code is already in the app from step (2).
 
@@ -593,7 +593,7 @@ Azure Functions can run on several **plans**. A plan decides how your functions 
 
 > **Watch out!** Many online guides still create Linux apps on the old Consumption plan. For a new app, choose **Flex Consumption**. If you take over a Linux Consumption app, plan its move well before 2028-09-30.
 
-MelaPass chooses **Flex Consumption** for `func-melapass-tickets-prod-uks`. Its three jobs are spiky (PDFs), rare (refunds) and scheduled (payouts). That is "mostly idle, sometimes very busy", which is exactly where scale to zero helps. Rajendra keeps one always-ready instance only for the HTTP functions. So `payments-api` never waits for a cold start when it reports a refund.
+MelaPass chooses **Flex Consumption** for `func-melapass-tickets-prod-uks`. Its three jobs are spiky (PDFs), rare (refunds) and scheduled (payouts). That is "mostly idle, sometimes very busy", which is exactly where scale to zero helps. Suresh keeps one always-ready instance only for the HTTP functions. So `payments-api` never waits for a cold start when it reports a refund.
 
 **An everyday example:** mobile phone plans. Flex Consumption is pay as you go, with an optional extra pack (always-ready instances). Premium is a contract with a minimum monthly payment.
 
@@ -614,7 +614,7 @@ A hosting plan changes networking, scaling and limits, so test on the plan you w
 
 ### The serverless siblings: Container Apps and Logic Apps
 
-Azure Functions is not the only serverless option. Sudhir shows the team the other two, because the right answer depends on the job.
+Azure Functions is not the only serverless option. Arjun shows the team the other two, because the right answer depends on the job.
 
 **Azure Container Apps, scaled to zero.** A container app can set its **minimum replicas to 0**. It then adds copies for HTTP traffic or for **KEDA scale rules** (KEDA is a tool that scales by events).
 
@@ -697,7 +697,7 @@ Logic Apps is a caterer with a fixed menu: quick to book and easy to change, but
 
 (a) **Logic Apps**, Consumption. A schedule, a query and a post are all connectors, and the team can edit it. (b) **Container Apps**, with a KEDA rule on a Service Bus subscription. Zero replicas at night is fine, because messages wait in the queue.
 
-But a 1.5 GB model means a slow cold start, so Rajendra raises the minimum to 1 before a drop. (c) **Functions** with a blob trigger through Event Grid: the same shape as `RenderTicketPdf`.
+But a 1.5 GB model means a slow cold start, so Suresh raises the minimum to 1 before a drop. (c) **Functions** with a blob trigger through Event Grid: the same shape as `RenderTicketPdf`.
 
 </details>
 
@@ -735,7 +735,7 @@ Step 2 is easy to forget. Serverless adds copies very easily, but the things it 
 
 **A worked example: choosing the limit** (illustrative numbers). Suppose each instance may open 10 connections to `sqldb-booking`. A limit of 100 instances then allows 1,000 connections, far more than a small database size accepts (check the current docs for your limit).
 
-Rajendra starts from what the database can spare and works backwards. You calculate the limit. You do not guess it.
+Suresh starts from what the database can spare and works backwards. You calculate the limit. You do not guess it.
 
 > **Boundary check:** the maximum instance count limits instances, not runs. One instance can do several runs at once. So also limit runs per instance where the trigger allows it. Keep rate limits inside `payments-api` to protect the partner.
 
@@ -745,13 +745,13 @@ This section shows the refund workflow doing its first real job. The key point i
 
 **The Monsoon Beats Manchester refunds.**
 
-The cancelled show from the start of this chapter becomes the first real job for the refund workflow. Three weeks after the laptop problem, it is ready. Milind Dabholkar, the product manager, has a deadline: "Every fan refunded within 48 hours, and every fan told."
+The cancelled show from the start of this chapter becomes the first real job for the refund workflow. Three weeks after the laptop problem, it is ready. Mohan, the product manager, has a deadline: "Every fan refunded within 48 hours, and every fan told."
 
-Pournima asks the important question. "If the function app crashes halfway through 9,000 refunds, how do we know where we got to?"
+Neha asks the important question. "If the function app crashes halfway through 9,000 refunds, how do we know where we got to?"
 
-"We don't need to know," says Sudhir. "The orchestrator knows. It writes every finished step in its history. After a crash it replays the history and continues. That is the whole point."
+"We don't need to know," says Arjun. "The orchestrator knows. It writes every finished step in its history. After a crash it replays the history and continues. That is the whole point."
 
-Ganesh builds it in a week. The main part is one orchestrator per order:
+Amit builds it in a week. The main part is one orchestrator per order:
 
 ```csharp
 // RefundOrder.cs: one durable orchestration per order (isolated worker, Durable Functions).
@@ -821,11 +821,11 @@ The diagram shows why Durable Functions is worth learning. Between asking for th
 | Double refunds | None, thanks to finance | None, thanks to idempotency keys and instance IDs |
 | Recovery after a crash | Start again and hope | The platform restarted twice during the run. Nobody noticed |
 
-Rajendra puts that last row on a slide. The platform restarted instances twice during the run. Each time, the workflows continued from their last saved point. Nobody was called.
+Suresh puts that last row on a slide. The platform restarted instances twice during the run. Each time, the workflows continued from their last saved point. Nobody was called.
 
 The PDFs and payouts show the same result more quietly. At the next drop, `RenderTicketPdf` grows to dozens of instances in the first minutes and goes back to zero by mid-afternoon. `tickets-worker` becomes small, because it no longer makes PDFs. The payout timer runs **once** a night, and finance stops checking for triple payments.
 
-At the next review, Ujwala simply asks, "Why didn't we do this earlier?" Sudhir answers: "Because in month 2 we had one service and one job. Serverless is worth it when you have many small, spiky jobs. Now we do."
+At the next review, Sunita simply asks, "Why didn't we do this earlier?" Arjun answers: "Because in month 2 we had one service and one job. Serverless is worth it when you have many small, spiky jobs. Now we do."
 
 **Elsewhere in industry:** most photo sharing and document apps use the same shape for small preview images. A file is saved, an event is sent, a function makes the small version and goes back to sleep. So the app pays for image work only when people upload.
 
@@ -836,7 +836,7 @@ At the next review, Ujwala simply asks, "Why didn't we do this earlier?" Sudhir 
 - **The partner confirms twice.** Partners retry their calls to us, so `RefundConfirmed` may arrive twice. After the orchestrator has passed the wait, the extra event is never used (check the current docs for your version). The webhook still answers "success", or the partner keeps retrying.
 - **A late confirmation after "needs-human".** A few of the 23 confirm on day two, after their workflows have finished. Finance compares the partner's records with the "needs-human" list. So those fans are marked as refunded, and are not refunded twice. See [Idempotency keys: making "pay" safe to retry](#fin-payments/h-idempotency-keys-making-pay-safe-to-retry).
 
-> **Mini-challenge:** halfway through the run, Rajendra restarts the function app to apply a setting. About 4,000 workflows are waiting for `RefundConfirmed`, and about 300 are in the middle of `RequestRefund`. What happens to each group?
+> **Mini-challenge:** halfway through the run, Suresh restarts the function app to apply a setting. About 4,000 workflows are waiting for `RefundConfirmed`, and about 300 are in the middle of `RequestRefund`. What happens to each group?
 
 <details><summary>Answer</summary>
 
@@ -888,7 +888,7 @@ Serverless saves you work and idle cost, but you give up some control. Use this 
 
 > **Boundary check:** these pros and cons depend on the **shape of the load**, not on fashion. The same function can be right in month 13 and wrong in year three, when a spiky job becomes constant. Scale to zero saves money only when there are quiet times with zero work. So check the plan when the load shape changes, not only when the bill changes.
 
-> **Mini-challenge:** Rupali has two image jobs. (a) Resize a venue's uploaded logo, a few times a week. (b) Draw a seat map image on every event page view, tens of thousands a minute at a drop. Which one belongs in a function, and what would you do with the other?
+> **Mini-challenge:** Pooja has two image jobs. (a) Resize a venue's uploaded logo, a few times a week. (b) Draw a seat map image on every event page view, tens of thousands a minute at a drop. Which one belongs in a function, and what would you do with the other?
 
 <details><summary>Answer</summary>
 
@@ -928,7 +928,7 @@ These are the mistakes that catch teams who are new to serverless. Each one has 
 
 ## Check yourself
 
-1. Pournima's new function must run every 15 minutes, read new venue records and post them to the analytics team. What trigger does it need, and how many triggers can it have?
+1. Neha's new function must run every 15 minutes, read new venue records and post them to the analytics team. What trigger does it need, and how many triggers can it have?
 
 <details><summary>Answer</summary>
 
@@ -944,7 +944,7 @@ The timer was normal code inside the web app, so each of the three App Service i
 
 </details>
 
-3. Rupali Gadre, the mobile developer, wants to move the app's "find my tickets" endpoint to a Flex Consumption function to save money. What should Sudhir warn her about, and what are her options?
+3. Pooja, the mobile developer, wants to move the app's "find my tickets" endpoint to a Flex Consumption function to save money. What should Arjun warn her about, and what are her options?
 
 <details><summary>Answer</summary>
 

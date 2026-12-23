@@ -10,7 +10,7 @@ p: Every evening I carry my whole stall home. So I keep few things. {table 🎒�
 @compare 🎁 It gives | 🎒 It weighs
 - Take one pattern: a separate copy, only for reading. {left Quick reading}
 - Somebody must run it. And the copy is always a little late. {right One more part to run} {right A copy that is late}
-- Prerna, who sells paint, changed her bank details. The page still showed the old ones. {right Old bank details} {shake right}
+- Geeta, who sells paint, changed her bank details. The page still showed the old ones. {right Old bank details} {shake right}
 - For her page, the copy gave nothing. It was only weight. {no left}
 @place | 📋 Short copy | +🗃️ Ready view | +✂️ Two models
 - So climb slowly. First a copy that lives for a short time: a cache. {hot 1}

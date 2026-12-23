@@ -58,18 +58,18 @@ This section shows a checkout that fails halfway. Watch what happens to the card
 
 ### Monday 08:47, year 1: the spring restock
 
-It is a Monday in month 11. **Trisha**, buying manager for a national hardware-store chain with 140 stores, sends the order that her team built over a week. It is **NX-40217**: 1,860 lines from 23 suppliers, £214,800.
+It is a Monday in month 11. **Mary**, buying manager for a national hardware-store chain with 140 stores, sends the order that her team built over a week. It is **NX-40217**: 1,860 lines from 23 suppliers, £214,800.
 
-It is the spring painting season. A large part of the order is outdoor primer and wall paint from **Prerna**'s small paint company.
+It is the spring painting season. A large part of the order is outdoor primer and wall paint from **Geeta**'s small paint company.
 
-**Lavanya Kamath**, head of product, set NexusCommerce's payment rule:
+**Divya**, head of product, set NexusCommerce's payment rule:
 
 - An order first uses the buyer's **trade credit** (pay later), up to the available limit.
 - Anything above the limit is charged to the company card on file, through **PayRail**.
 
-Trisha has £196,350 of available credit, so £18,450 goes on the card.
+Mary has £196,350 of available credit, so £18,450 goes on the card.
 
-Since month 9, checkout has not been one transaction. **Darshan Rane**'s team carefully moved Orders, Credit, Payments and Inventory out of the modular monolith from [Chapter 2](#dp-modular-monolith-ddd). Each service owns its own database.
+Since month 9, checkout has not been one transaction. **Amit**'s team carefully moved Orders, Credit, Payments and Inventory out of the modular monolith from [Chapter 2](#dp-modular-monolith-ddd). Each service owns its own database.
 
 To keep them "loosely coupled" (not tightly tied), the team agreed on one simple rule: **nobody calls anybody; everyone reacts to events.** Each team owns its own handler. Nobody owns the whole flow.
 
@@ -82,7 +82,7 @@ This is what happened in the next four seconds:
 | 08:47:12.512 | Pricing · `OnOrderPlaced` | Re-checked contract prices, found nothing to change |
 | 08:47:13.020 | Payments · `OnCreditReserved` | **Captured** £18,450 on PayRail, published `PaymentCaptured` |
 | 08:47:13.611 | Inventory · `OnPaymentCaptured` | Tried to reserve stock for 1,860 lines |
-| 08:47:16.240 | Inventory | Three lines of Prerna's 20-litre exterior primer were short: another buyer had taken the last 60 tins at 08:46. Published `StockReservationFailed` |
+| 08:47:16.240 | Inventory | Three lines of Geeta's 20-litre exterior primer were short: another buyer had taken the last 60 tins at 08:46. Published `StockReservationFailed` |
 | 08:47:16.241 | (nobody) | — |
 
 ### 08:47:16: the event nobody was listening for
@@ -98,20 +98,20 @@ So NX-40217 stayed in `Processing`. The card was **captured** (money taken), not
 
 ### Tuesday 10:30: the call
 
-Trisha phoned **Lavanya** directly.
+Mary phoned **Divya** directly.
 
 "Your system charged our card £18,450 yesterday morning. The order still says Processing. And this morning my store managers cannot place a single restock order, because your platform says our credit line is full. What is happening?"
 
-Lavanya muted the call and turned to the room. "A credit hold is not a charge. But for a wholesale buyer it is worse than a charge. It is like **oxygen**. Her 140 stores cannot buy anything until it is released."
+Divya muted the call and turned to the room. "A credit hold is not a charge. But for a wholesale buyer it is worse than a charge. It is like **oxygen**. Her 140 stores cannot buy anything until it is released."
 
 ### Tuesday to Wednesday: the hunt through seven handlers
 
-**Darshan** investigated. He had **Application Insights**. But two of the seven handlers did not pass on the correlation ID, so the trace broke in the middle. He rebuilt the story from the times in the logs of four services. It took him **11 hours**.
+**Amit** investigated. He had **Application Insights**. But two of the seven handlers did not pass on the correlation ID, so the trace broke in the middle. He rebuilt the story from the times in the logs of four services. It took him **11 hours**.
 
-He found more than Trisha's order:
+He found more than Mary's order:
 
 - **41 orders** were stuck in the same way that month. **£2.3 million** of buyer credit was held for orders that would never be sent.
-- **9 card captures** had to be refunded. **Himani Ranade**, the CFO, pointed out that PayRail does not give back its processing fee on a refund. "So every one of these costs us twice: the fee, and the phone call."
+- **9 card captures** had to be refunded. **Seema**, the CFO, pointed out that PayRail does not give back its processing fee on a refund. "So every one of these costs us twice: the fee, and the phone call."
 - One order from month 10 had created **1,412 events** in six minutes. It was a loop:
   - Pricing had started to listen to `CreditReserved` (to give an early-payment discount).
   - That published `OrderRepriced`.
@@ -119,9 +119,9 @@ He found more than Trisha's order:
 
   A guard against repeats in Payments stopped it from charging the card 700 times. That was luck, not design.
 
-**Charu Bedi**, the SRE lead, summed it up at Wednesday's stand-up (short daily meeting). "I can prove that every message was delivered. I cannot tell you what checkout **is**."
+**Kiran**, the SRE lead, summed it up at Wednesday's stand-up (short daily meeting). "I can prove that every message was delivered. I cannot tell you what checkout **is**."
 
-**Ritesh Dutta** had joined during the modular-monolith work. He asked the question that everyone had avoided. "Sorry if this is basic. Which service decides that an order has **failed**?"
+**Rohan** had joined during the modular-monolith work. He asked the question that everyone had avoided. "Sorry if this is basic. Which service decides that an order has **failed**?"
 
 Nobody answered, because the answer was "none of them".
 
@@ -153,30 +153,30 @@ flowchart LR
   INV -.->|"failure path"| VOID
 ```
 
-**Vaibhav Kulshreshtha**, the CTO, looked at it for a long time. "I am not approving a rewrite of checkout. But by Friday I want one sentence on this board: **who owns checkout?**"
+**Vikram**, the CTO, looked at it for a long time. "I am not approving a rewrite of checkout. But by Friday I want one sentence on this board: **who owns checkout?**"
 
 The whiteboard showed three design mistakes. They match the three big ideas of this chapter:
 
 1. **The money moved first.** The hardest step to undo (capturing a card) ran **before** the step most likely to fail (reserving stock). This is a problem of where the pivot is.
 2. **Nobody owned failure.** Undo steps existed only for an event that nobody sent. This is a coordination problem: choreography without a map.
-3. **Other orders saw half-finished work.** Trisha's next orders were rejected because they saw a credit hold that should not still exist. This is an isolation problem.
+3. **Other orders saw half-finished work.** Mary's next orders were rejected because they saw a credit hold that should not still exist. This is an isolation problem.
 
 The rest of this chapter looks at each one.
 
 ```mermaid
 journey
-  title Trisha's week with order NX-40217
+  title Mary's week with order NX-40217
   section Monday
-    Submits the spring restock: 5: Trisha
-    Card charged, order says Processing: 2: Trisha
+    Submits the spring restock: 5: Mary
+    Card charged, order says Processing: 2: Mary
   section Tuesday
-    Store managers blocked by a full credit line: 1: Trisha
-    Phones Lavanya: 1: Trisha, Lavanya
+    Store managers blocked by a full credit line: 1: Mary
+    Phones Divya: 1: Mary, Divya
   section Wednesday
-    Darshan finds the missing listener: 2: Darshan
-    Refund issued, apology sent: 3: Lavanya
+    Amit finds the missing listener: 2: Amit
+    Refund issued, apology sent: 3: Divya
   section Thursday
-    Credit hold finally expires: 2: Trisha
+    Credit hold finally expires: 2: Mary
 ```
 
 ## Pattern: Saga
@@ -455,7 +455,7 @@ sequenceDiagram
     F->>F: Create pick lists for 23 suppliers
   and
     T->>N: OrderConfirmed
-    N->>N: Email Trisha the confirmation
+    N->>N: Email Mary the confirmation
   and
     T->>A: OrderConfirmed
     A->>A: Update supplier sales figures
@@ -480,7 +480,7 @@ sequenceDiagram
 
 **When NOT to use it:**
 
-- **Money moves.** NexusCommerce's rule after Trisha's order: anything that holds credit or uses PayRail is orchestrated.
+- **Money moves.** NexusCommerce's rule after Mary's order: anything that holds credit or uses PayRail is orchestrated.
 - **There is a time limit.** "Cancel if credit control has not approved within 48 hours" needs a timer. In choreography nobody naturally owns that timer. So it gets added to whichever service complains most.
 - **There are choices in the flow.** "If the order is above the approval limit, wait for a person" is a decision. Spreading decisions over handlers is how the Pricing–Credit loop started.
 - **Support needs an answer in seconds.** If "where is this order?" is asked every day, someone will build a read model that listens to every event. That read model is a hidden orchestrator, but without the power to fix anything.
@@ -740,7 +740,7 @@ The builder decides what to remove when the electrician finds a problem behind t
 6. After the **pivot**, only retry forwards.
 7. **Show the state** ("waiting for credit control") so that support and the buyer's screen can read it.
 
-This is NexusCommerce's new checkout as a state machine (a map of states and moves). Read it as the answer to Vaibhav's question: this is what checkout **is**.
+This is NexusCommerce's new checkout as a state machine (a map of states and moves). Read it as the answer to Vikram's question: this is what checkout **is**.
 
 ```mermaid
 stateDiagram-v2
@@ -773,7 +773,7 @@ stateDiagram-v2
   Rejected --> [*]
 ```
 
-This is one run in time order, including the slow human step. Trisha's order is above her chain's approval limit, so a credit controller (staff who approves credit) must approve it:
+This is one run in time order, including the slow human step. Mary's order is above her chain's approval limit, so a credit controller (staff who approves credit) must approve it:
 
 ```mermaid
 sequenceDiagram
@@ -1355,7 +1355,7 @@ flowchart TB
 
 - **When you can change the order instead.** The cheapest compensation for a confirmation email is to send it after the pivot. Then it never needs compensating.
 - **When you can hold instead of commit.** Authorise, do not capture. Reserve, do not reduce the stock.
-- **When an end time would do the job alone, but do not trust only that.** Trisha's 72-hour hold expiry was the *only* compensation that ran. Treat a time-to-live as a **safety net** that alerts when it fires, never as the main method.
+- **When an end time would do the job alone, but do not trust only that.** Mary's 72-hour hold expiry was the *only* compensation that ran. Treat a time-to-live as a **safety net** that alerts when it fires, never as the main method.
 - **When the step really cannot be undone and cannot be moved.** Then it is not a compensable step. Make it the pivot, or make it retriable.
 
 **Hard boundaries and trade-offs:**
@@ -1364,7 +1364,7 @@ flowchart TB
 |---|---|
 | **Compensations can fail** | PayRail's void endpoint can be down at the same moment as its capture endpoint |
 | **Time windows change the action** | Void before settlement (final money transfer). Refund after. The compensation must check which one applies. |
-| **Compensations race with new work** | Trisha's next order can use credit while the release of the old hold is still on the way |
+| **Compensations race with new work** | Mary's next order can use credit while the release of the old hold is still on the way |
 | **Some effects escape** | An email was read. A supplier started picking goods. A webhook reached a partner. |
 | **Compensating a compensation** | Never design one. Compensations must be built to succeed in the end, so they are retriable by definition. |
 
@@ -1557,17 +1557,17 @@ Three ideas that the basic table does not say:
 
 - **The step type is your design choice, not a fixed fact about the service.** Capturing a card *can* be compensated with a refund. NexusCommerce **chooses** to treat it as the pivot, because a refund costs a fee and a phone call.
 - **Retriable is a promise that you build.** "Convert the credit hold" is retriable because the hold already exists and Credit cannot refuse its own hold. "Book a ShipWise lorry" is not, because ShipWise can say no. It belongs after the saga, in its own process.
-- **Put the pivot as late as possible.** In Trisha's crisis, the pivot (capture) was the *second* step, before the step most likely to fail (stock). A failure in any step before the pivot is cheap. A failure in any step after it is expensive.
+- **Put the pivot as late as possible.** In Mary's crisis, the pivot (capture) was the *second* step, before the step most likely to fail (stock). A failure in any step before the pivot is cheap. A failure in any step after it is expensive.
 
 **Half two: the missing I.** Each step commits on its own, so other transactions can see a saga's half-done state. Database people call these problems **anomalies** (strange results). NexusCommerce has met all three:
 
 | Anomaly | Meaning | NexusCommerce example |
 |---|---|---|
 | **Lost update** | One saga overwrites another's change without reading it | A cancellation compensation sets stock to "40" from an old read, and wipes out a reservation made at the same time |
-| **Dirty read** | A transaction reads a change that a saga later compensates | Trisha's next order is rejected because it saw the £196,350 hold that was about to be released |
+| **Dirty read** | A transaction reads a change that a saga later compensates | Mary's next order is rejected because it saw the £196,350 hold that was about to be released |
 | **Fuzzy (non-repeatable) read** | Two reads in one saga give different values because another saga wrote in between | The saga checks available credit, another saga places a hold, and the final step sees a different number |
 
-This is the dirty read that blocked Trisha's stores, in time order:
+This is the dirty read that blocked Mary's stores, in time order:
 
 ```mermaid
 sequenceDiagram
@@ -1916,7 +1916,7 @@ These stories show how sagas fail in real use. Each one has a lesson you can reu
 >
 > - 1,140 checkouts were in progress, most waiting for credit control.
 > - They replayed with the new code, found history that did not match, and failed with non-determinism errors.
-> - **Charu** spent the night finding which ones had captured cards.
+> - **Kiran** spent the night finding which ones had captured cards.
 >
 > The fix is the rule now in the checklist: breaking changes are released as `CheckoutOrchestratorV2`, and V1 finishes its sagas by itself.
 
@@ -1927,7 +1927,7 @@ These stories show how sagas fail in real use. Each one has a lesson you can reu
 >
 > After two weeks of investigation, the team added the tombstone row (the version file protection) and moved cancellation into the orchestrator.
 
-> **Production war story: the apology that nobody needed.** The first compensation orchestration sent a "We're sorry, your order couldn't be completed" email for **every** compensated checkout. This included buyers who had left at the card step seconds earlier. 9,000 buyers got apologies for orders that they never thought they had placed. Lavanya's inbox filled with "what order?". The lesson: compensate only what the buyer could see. NexusCommerce now sends the email only if the saga reached `AwaitingApproval` or later. At that point the buyer was told "we're processing your order".
+> **Production war story: the apology that nobody needed.** The first compensation orchestration sent a "We're sorry, your order couldn't be completed" email for **every** compensated checkout. This included buyers who had left at the card step seconds earlier. 9,000 buyers got apologies for orders that they never thought they had placed. Divya's inbox filled with "what order?". The lesson: compensate only what the buyer could see. NexusCommerce now sends the email only if the saga reached `AwaitingApproval` or later. At that point the buyer was told "we're processing your order".
 
 ## Interview corner
 
@@ -1951,7 +1951,7 @@ It is wrong when the data is in one database (use a local transaction). It is wr
 ## Key takeaways
 
 - A saga is a chain of local transactions with compensations: **ACD without the I**. Everything else in this chapter wins back some isolation or some safety.
-- **Give every step a type**: compensable, then one pivot, then retriable. Put the pivot as late as possible. Trisha's crisis was a pivot placed second.
+- **Give every step a type**: compensable, then one pivot, then retriable. Put the pivot as late as possible. Mary's crisis was a pivot placed second.
 - **Choreography** is for short flows in a straight line and for spreading facts. With more than three or four participants, or as soon as money or a deadline appears, **orchestrate**.
 - The orchestrator owns the **order of steps**. Participants own the **rules**. An orchestrator that makes credit decisions is a god service.
 - **Compensations are business actions**. They are chosen from the current state (void or refund), retried persistently, parked when stuck, and agreed with finance.

@@ -85,19 +85,19 @@ A planned attack test starts with one shell in one pod. It shows how far an atta
 
 ### Month 7, Monday 09:00: "assume I already have a shell"
 
-**Shekhar Phadke** is CloudCart's security engineer. He has asked for a cluster pen test since month 3. In month 7, the migration is nearly done and the first external audit is booked. Now **Mahesh Ranganathan** agrees.
+**Sanjay** is CloudCart's security engineer. He has asked for a cluster pen test since month 3. In month 7, the migration is nearly done and the first external audit is booked. Now **Vikram** agrees.
 
-Shekhar plans the test. He runs it together with an outside pen-test firm. So one tester knows the cluster and the others do not.
+Sanjay plans the test. He runs it together with an outside pen-test firm. So one tester knows the cluster and the others do not.
 
 The rules of the test are simple and hard on purpose. The testers start with an **interactive shell** (a command line) **in one low-value pod**. It is as if an attacker had used a bug in a library.
 
-Shekhar picks `image-resizer`, a worker in the `catalog` namespace. It turns supplier photos into small images. It reads untrusted images all day. So it is the pod most likely to be attacked for real.
+Sanjay picks `image-resizer`, a worker in the `catalog` namespace. It turns supplier photos into small images. It reads untrusted images all day. So it is the pod most likely to be attacked for real.
 
 At 08:55 the third-floor meeting room smells of coffee and whiteboard marker. The big screen shows one terminal. The cursor blinks after `image-resizer-5c8f9b7d6-q2xlm:/app$`.
 
-"Health checks ask whether it works," Shekhar says. "Today we ask what it lets a stranger do."
+"Health checks ask whether it works," Sanjay says. "Today we ask what it lets a stranger do."
 
-Mahesh asks one question: will the auditor who arrives in six weeks read this report? Yes. The backups behind this cluster hold the order history of about 1.5 million customers.
+Vikram asks one question: will the auditor who arrives in six weeks read this report? Yes. The backups behind this cluster hold the order history of about 1.5 million customers.
 
 They have four hours. They need one hour.
 
@@ -176,7 +176,7 @@ flowchart LR
 
 ### The report
 
-Shekhar writes the report with the firm and sends it on Tuesday. It has five findings. Each one is rated critical or high:
+Sanjay writes the report with the firm and sends it on Tuesday. It has five findings. Each one is rated critical or high:
 
 | # | Finding | What an attacker gets | Root cause |
 |---|---|---|---|
@@ -200,10 +200,10 @@ pie title Month 7, the 140 workloads by pod security posture
 
 ### The review
 
-Mahesh leads the review, and Shekhar starts it: "Nobody here did anything careless. We took every shortcut to meet a migration date. The cluster accepted all of them without any warning. That's what we're fixing."
+Vikram leads the review, and Sanjay starts it: "Nobody here did anything careless. We took every shortcut to meet a migration date. The cluster accepted all of them without any warning. That's what we're fixing."
 
-- **Sarita Paranjape** owns the clusters. She takes the action list.
-- **Govind Thakkar** takes the network policies, because he already owns the CNI (the cluster's network plug-in) and egress.
+- **Ritu** owns the clusters. She takes the action list.
+- **Manoj** takes the network policies, because he already owns the CNI (the cluster's network plug-in) and egress.
 - **You** write the target design: a cluster where the same four-hour test ends at 09:06 with a refused connection.
 
 ## Under the hood
@@ -365,9 +365,9 @@ CloudCart's rule: **humans through Azure RBAC, workloads through Kubernetes RBAC
 
 **The everyday analogy:** a keyring filled from two cabinets. There are no "anti-keys", so the only way to know what someone can open is to count every key from both cabinets. Where the analogy breaks: a real key opens one door, but some Kubernetes keys can be used to cut more keys, as the next section shows.
 
-#### Worked example: Bhaskar's keyring, the morning before the clean-up
+#### Worked example: Amit's keyring, the morning before the clean-up
 
-Bhaskar Joglekar holds, illustratively: Cluster User Role, Reader on `namespaces/basket`, PIM-eligible Writer on `basket`, and, through the engineers group, the month 1 `engineers-cluster-admin` binding. While that last key exists, the union is `cluster-admin`, and `kubectl auth can-i '*' '*' --all-namespaces --as=probe --as-group=<engineers-group-object-id>` says `yes`. Once Sarita deletes the binding (section 2 of the production YAML), it says `no`.
+Amit holds, illustratively: Cluster User Role, Reader on `namespaces/basket`, PIM-eligible Writer on `basket`, and, through the engineers group, the month 1 `engineers-cluster-admin` binding. While that last key exists, the union is `cluster-admin`, and `kubectl auth can-i '*' '*' --all-namespaces --as=probe --as-group=<engineers-group-object-id>` says `yes`. Once Ritu deletes the binding (section 2 of the production YAML), it says `no`.
 
 > **Boundary check:** RBAC decides which API verbs you may use, not what the objects you create may do. What a pod may ask for is admission's job, and RBAC knows nothing about time, approval or reason. That's what PIM adds on the Azure side.
 
@@ -546,7 +546,7 @@ The times are illustrative.
 
 - **One typing mistake, and nothing shows until the app runs.** Say a federated credential is written for `...:checkout:orders-worker`. It deploys with no error and fails at the first Azure call with `AADSTS70021` (no matching federated identity record). Build the subject from one variable, shared by the identity's IaC (infrastructure as code) and the ServiceAccount.
 
-> **Mini-challenge:** in a DR (disaster recovery) practice, Sarita builds `aks-cloudcart-prod-weu` from the same GitOps repo. Every pod passes readiness. Then `order-worker` logs `AADSTS70021` on its first Service Bus call. The YAML is the same. What is missing?
+> **Mini-challenge:** in a DR (disaster recovery) practice, Ritu builds `aks-cloudcart-prod-weu` from the same GitOps repo. Every pod passes readiness. Then `order-worker` logs `AADSTS70021` on its first Service Bus call. The YAML is the same. What is missing?
 
 <details><summary>Answer</summary>
 
@@ -590,7 +590,7 @@ Close it in three layers:
 | If the block fails, as it did on one pod | the same token | a token that can only download images |
 | Who notices | nobody | Defender raises an alert when a pod asks for an IMDS token |
 
-The middle row is what really happened in Shekhar's month 8 retest: the token was worth little, and the alarm went off.
+The middle row is what really happened in Sanjay's month 8 retest: the token was worth little, and the alarm went off.
 
 > **Boundary check:** the block protects the node's identity from ordinary pods. It does nothing about host-network pods, or code on the node itself. It does not affect Workload ID tokens, which come from a file. The header stops only simple SSRF, where an attacker can only make the app fetch a URL. With a shell, the attacker sets any header they like.
 
@@ -605,7 +605,7 @@ Kubernetes networking is flat by design: every pod can reach every other pod's I
 
 A **NetworkPolicy** is YAML that belongs to one namespace. It selects pods by label. It lists who may talk to them (ingress) and whom they may talk to (egress). The rules work like this:
 
-- **A pod that no policy selects is open** in both directions. That is the default, and it is what Shekhar found.
+- **A pod that no policy selects is open** in both directions. That is the default, and it is what Sanjay found.
 - **When any policy selects a pod for one direction, that direction becomes deny-by-default** for the pod. Only traffic that matches some policy's allow rules gets through.
 - **Policies are allow lists that add together.** A standard NetworkPolicy has no "deny", and the order of policies does not matter.
 - The other side of a connection is the peer. It is chosen by **pod labels**, **namespace labels** or **IP blocks**. Every namespace has `kubernetes.io/metadata.name`. IP blocks are ranges of addresses, with `except` to leave some out.
@@ -689,7 +689,7 @@ The example is not exact: a keycard checks who you are, but a NetworkPolicy chec
 
 #### Worked example: the Redis in platform, before and after
 
-This is Govind's month 8 change for `platform` (the detail is illustrative):
+This is Manoj's month 8 change for `platform` (the detail is illustrative):
 
 - Two weeks of Hubble flow logs showed that only `basket-api` and `checkout-api` connected to Redis on port 6379.
 - He applied `default-deny` and `allow-dns`, then one ingress rule for those two callers.
@@ -704,7 +704,7 @@ Redis got a password check anyway: network policy is one layer, not a way to che
 - **Traffic from the pod's own node is allowed** by the Kubernetes rules, whatever the policies say. That is why kubelet probes (health checks) still work with default-deny.
 - **Labels are now a security boundary.** Anyone who can create a pod with the label `app: basket-api` in `basket` passes Redis's rule. This is the secretly-admin list again.
 
-This is Govind's first draft of the `checkout-api` half of that rule. He meant "only `checkout-api` pods in `checkout`":
+This is Manoj's first draft of the `checkout-api` half of that rule. He meant "only `checkout-api` pods in `checkout`":
 
 ```yaml
 ingress:
@@ -827,7 +827,7 @@ This is the illustrative month 8 plan for the 10:05 DaemonSet in its `logging` n
 
 - Its chart could mount `/var/log` read-only instead of `/`, and drop `privileged`.
 - But any `hostPath` still fails `baseline`.
-- So `logging` became a written exception, with an owner (Sarita) and a review date.
+- So `logging` became a written exception, with an owner (Ritu) and a review date.
 - It has `warn` and `audit` at `baseline`, so the exception stays visible every time someone applies it.
 - An Azure Policy rule allows only that read-only path. PSA's three levels cannot express such a rule.
 
@@ -837,7 +837,7 @@ This is the illustrative month 8 plan for the 10:05 DaemonSet in its `logging` n
 
 - **`kubectl debug` is checked too.** A debugging profile that asks for extra capabilities is refused in a `restricted` namespace. Agree how you will debug before you need it at night.
 
-> **Mini-challenge:** imagine `image-resizer` still runs as root. On Tuesday, Sarita labels `catalog` with `enforce: restricted`, and nothing complains. On Thursday night a node image upgrade empties `apps-2`, and `image-resizer` never comes back. Why? What should Tuesday have looked like?
+> **Mini-challenge:** imagine `image-resizer` still runs as root. On Tuesday, Ritu labels `catalog` with `enforce: restricted`, and nothing complains. On Thursday night a node image upgrade empties `apps-2`, and `image-resizer` never comes back. Why? What should Tuesday have looked like?
 
 <details><summary>Answer</summary>
 
@@ -902,7 +902,7 @@ Gatekeeper denies the pod, because the image does not match `^crcloudcart\.azure
 
 ### Signed images only: admission as the last supply-chain gate
 
-Shekhar's fifth finding was that the cluster ran anything from anywhere. The first step is to allow only the `crcloudcart` registry. The second step is to prove that an image in `crcloudcart` was **built by CloudCart's pipeline**, and not pushed by someone with a stolen token.
+Sanjay's fifth finding was that the cluster ran anything from anywhere. The first step is to allow only the `crcloudcart` registry. The second step is to prove that an image in `crcloudcart` was **built by CloudCart's pipeline**, and not pushed by someone with a stolen token.
 
 The pipeline signs each image after it is built and scanned. It uses **Notation** (the Notary Project), with a signing key kept in Key Vault. The signature is stored in ACR (Azure Container Registry) next to the image, as an OCI artefact (an extra file in the registry). At deploy time, an admission webhook checks it:
 
@@ -971,7 +971,7 @@ Everything so far is prevention (stopping bad things). **Microsoft Defender for 
 
 You pay per vCore (virtual processor core) of worker nodes. **Check the current pricing page**. Do not plan with numbers you remember.
 
-Alerts go to Defender for Cloud. For CloudCart they also go into Microsoft Sentinel (Azure's security alert system), where Indira's on-call team sees them. Shekhar ran his test again in month 8 with Defender on.
+Alerts go to Defender for Cloud. For CloudCart they also go into Microsoft Sentinel (Azure's security alert system), where Kiran's on-call team sees them. Sanjay ran his test again in month 8 with Defender on.
 
 His first `curl` to IMDS came from a pod where the block was still in audit mode. It raised an alert within minutes.
 
@@ -981,9 +981,9 @@ His first `curl` to IMDS came from a pod where the block was still in audit mode
 
 #### Worked example: month 8, the same curl, a different ending
 
-This example is illustrative. At 09:06 Shekhar's `curl` gets a token from the pod where the block is still in audit mode. The sensor sees it.
+This example is illustrative. At 09:06 Sanjay's `curl` gets a token from the pod where the block is still in audit mode. The sensor sees it.
 
-Minutes later, an incident that names the namespace, pod, node and image arrives in Indira's Sentinel queue. Her runbook (written steps) cuts off the pod to keep the evidence. The success is that the alert had an owner.
+Minutes later, an incident that names the namespace, pod, node and image arrives in Kiran's Sentinel queue. Her runbook (written steps) cuts off the pod to keep the evidence. The success is that the alert had an owner.
 
 > **Boundary check:** Defender detects. Except for its admission-time component, it does not prevent. It cannot see nodes that have no sensor. It cannot see control plane actions if their audit logs are not sent anywhere.
 
@@ -1087,7 +1087,7 @@ flowchart TB
   A1 --> A2 --> A3 --> A4 --> A5 --> A6 --> A7
 ```
 
-*Seven layers. Shekhar's month 7 test went through all of them, because none existed. His month 8 retest stopped at layers five and four.*
+*Seven layers. Sanjay's month 7 test went through all of them, because none existed. His month 8 retest stopped at layers five and four.*
 
 **In plain English:** each control assumes that the one before it has already failed.
 
@@ -1196,7 +1196,7 @@ Azure Container Apps (ACA) removes most of this chapter, because it removes the 
 
 What you **lose** on ACA is detailed control. Platform policy cannot say "only `order-worker` may call `checkout-api` on `POST /internal/reserve`". So you depend on sign-in between services (each app checks an Entra token from the caller's managed identity) and on environment boundaries.
 
-What you **gain** is that most of Shekhar's findings cannot exist. Malini's loyalty squad is a team of six with no platform engineers. For them this is a strong argument. It is one of Mahesh's twelve dimensions in [Chapter 11 · When AKS beats Azure Container Apps, and when it doesn't](#k8s-aks-vs-aca).
+What you **gain** is that most of Sanjay's findings cannot exist. Divya's loyalty squad is a team of six with no platform engineers. For them this is a strong argument. It is one of Vikram's twelve dimensions in [Chapter 11 · When AKS beats Azure Container Apps, and when it doesn't](#k8s-aks-vs-aca).
 
 **An everyday example:** owning a house, or renting a flat with services. The owner chooses the locks and the alarm, and is to blame if either is missing. In the serviced flat, the building looks after the front door and the walls.
 
@@ -1225,7 +1225,7 @@ quadrantChart
   ACA platform isolation: [0.1, 0.3]
 ```
 
-*Illustrative. The top-left box holds the cheap and powerful controls. It closed four of Shekhar's five findings.*
+*Illustrative. The top-left box holds the cheap and powerful controls. It closed four of Sanjay's five findings.*
 
 ## Production YAML and commands
 
@@ -1651,7 +1651,7 @@ az aks show -g $RG -n $AKS --query disableLocalAccounts
 - [ ] Images deployed by digest and verified as signed at admission.
 - [ ] Defender for Containers on, alerts sent to a queue with an owner, API server audit logs sent to Log Analytics.
 - [ ] API server private, VNet-integrated or restricted to authorised IP ranges.
-- [ ] Shekhar's month 7 test is run again every three months, to check nothing has broken.
+- [ ] Sanjay's month 7 test is run again every three months, to check nothing has broken.
 
 ## War stories
 
@@ -1745,7 +1745,7 @@ The pod is admitted, because running as root does not break `baseline`. The user
 
 </details>
 
-**2. Govind applies `default-deny` to `basket` with every documented flow allowed, but forgets DNS. What happens?**
+**2. Manoj applies `default-deny` to `basket` with every documented flow allowed, but forgets DNS. What happens?**
 
 <details><summary>Answer</summary>
 

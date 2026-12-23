@@ -83,7 +83,7 @@
           ${d.g("staff", 0, 0, `${[152, 232].map((y) => `<path d="M376 ${y}h232" stroke="#5f3820" stroke-width="7"/>`).join("")}${[["Films", 386, "#3b6ea5"], ["Converter", 476, "#4d6b45"], ["Pictures", 568, "#a5366f"]].map(([t, x, col], k) => d.person("p" + k, x, 290, { s: 0.55, cloth: col, style: ["short", "plait", "curly"][k] }) + `<rect x="${x - (t === "Converter" ? 45 : 36)}" y="304" width="${t === "Converter" ? 90 : 72}" height="28" rx="6" fill="#fff"/>` + d.text(x, 324, t, { size: 16, w: 800 })).join("")}`, { c: "h" })}
           ${d.rule("Every door needs an owner.", "Look at the traffic, not the plan.")}`,
         lines: [
-          { say: "Years ago, Sharada built a small door for downloads. Then everybody forgot it.", gap: 0.5, do: (s) => { s.show("faded", "leaf"); s.move("leaf", -16, 100); s.cam(330, 200, 1.2); } },
+          { say: "Years ago, Meera built a small door for downloads. Then everybody forgot it.", gap: 0.5, do: (s) => { s.show("faded", "leaf"); s.move("leaf", -16, 100); s.cam(330, 200, 1.2); } },
           { say: "Old players on news sites remembered it. When A was gone, they didn't go to B.", gap: 0.5, do: (s) => { s.cam(170, 280, 1.45); s.hide("faded", "leaf"); s.show("dark", "openb", "old"); } },
           { say: "Twelve thousand viewers went straight through the fourth door.", cap: "12,400 viewers went straight through the fourth door.", gap: 0.6, do: (s) => { s.cam(); s.hide("old"); s.show("many", "hole", "roll"); s.move("many", 130, -34, 0.9); } },
           { say: "One store served everybody. So everybody had to wait.", gap: 0.6, do: (s) => { s.hide("many", "cans", "roll"); s.show("staff"); s.cam(470, 230, 1.4); } },

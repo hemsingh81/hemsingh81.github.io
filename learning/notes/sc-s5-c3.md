@@ -87,9 +87,9 @@ In [Chapter 2](#sc-s5-c2), the payout code checked money on a replica that was 2
 - a CHECK constraint (a database rule) that refuses any overdraft;
 - two replicas with opposite settings.
 
-The second salary day had no problems. Then Subhash load-tested the new ₹2 payout fee at 300 payouts a second. He saw 41 transactions waiting for one row, `900001 H-FEES-INCOME`, with a lock-wait p99 of 177 ms. The employer row for client P-0042 had waits too.
+The second salary day had no problems. Then Rohan load-tested the new ₹2 payout fee at 300 payouts a second. He saw 41 transactions waiting for one row, `900001 H-FEES-INCOME`, with a lock-wait p99 of 177 ms. The employer row for client P-0042 had waits too.
 
-Padma walked in with twelve signed payroll clients: 1.14 million accounts on one salary morning, with the fee starting the same day. Arvind said, "It's one more INSERT."
+Sunita walked in with twelve signed payroll clients: 1.14 million accounts on one salary morning, with the fee starting the same day. Vikram said, "It's one more INSERT."
 
 ## 1 · The scene and the scale numbers
 
@@ -97,15 +97,15 @@ It's salary morning again, in a new war room. Look at the new numbers.
 
 **The 1st, 08:58. A meeting room with glass walls in Lower Parel.**
 
-Kosh has 45 people now, and a war room (incident room) with a glass wall. On the glass is the T-account (debit and credit sketch) that Vimala drew after the load test, drawn again after the office move.
+Kosh has 45 people now, and a war room (incident room) with a glass wall. On the glass is the T-account (debit and credit sketch) that Kavita drew after the load test, drawn again after the office move.
 
 It has one row on the credit side, `900001 H-FEES-INCOME`, with forty-one arrows pointing at it. Under it she wrote: *"312.5 a second. Then what?"* Nobody answered. The load test "passed".
 
 At 08:58 twelve salary files are waiting. P-0042's is first: 180,000 riders. Then come eleven employers with 740,000 more.
 
-Mallika is on call. Ketan is there, because fraudsters test new accounts on salary day. Jaya has a new tab in `RECON_FINAL_v7_REALFINAL.xlsx` called `PAYDAY_INTRADAY`.
+Kiran is on call. Prakash is there, because fraudsters test new accounts on salary day. Seema has a new tab in `RECON_FINAL_v7_REALFINAL.xlsx` called `PAYDAY_INTRADAY`.
 
-Padma is reading Jaya's 08:30 report, with the brass *tijori* next to her keyboard.
+Sunita is reading Seema's 08:30 report, with the brass *tijori* next to her keyboard.
 
 | Item | Value | How we got it |
 |---|---|---|
@@ -184,7 +184,7 @@ Salary credits begin. A three-line change turns out to matter a lot.
 
 ### The mistake
 
-The ₹2 fee was released as a three-line change: one more posting in the payout journal. Arvind reviewed it ("it's one more INSERT"). It passed every test at 50 payouts a second.
+The ₹2 fee was released as a three-line change: one more posting in the payout journal. Vikram reviewed it ("it's one more INSERT"). It passed every test at 50 payouts a second.
 
 That review was the chance to spot the house rows. It is easy to see why nobody did:
 
@@ -192,7 +192,7 @@ That review was the chance to spot the house rows. It is easy to see why nobody 
 - The general `post_journal()` treated every account the same way. In Chapter 1, that was its strength.
 - The forecast that took payouts from 140 to 1,600 a second only looked at capacity: CPU, IOPS (disk operations per second), connections. Nobody asked *which rows* every payout touches.
 
-There is a deeper point, and Vimala will say it at 10:15. Even before the fee, every payout already locked `900002 H-PAYOUT-CLEARING`. At 1,600 payouts a second, that row alone would have hit the same limit of 312.5.
+There is a deeper point, and Kavita will say it at 10:15. Even before the fee, every payout already locked `900002 H-PAYOUT-CLEARING`. At 1,600 payouts a second, that row alone would have hit the same limit of 312.5.
 
 The fee did not create the narrow gate. It moved the queue to 900001, the hot row with the lowest number in lock order. The real mistake was older: keeping a live balance under lock for accounts whose balance controls nothing. The system allowed it.
 
@@ -208,14 +208,14 @@ The fee did not create the narrow gate. It moved the queue to 900001, the hot ro
 | 09:00:06 | Pool used up. App logs: `db pool exhausted: waited 5.00 s for a connection (size 25, in use 25)` |
 | 09:00:40 | Alert: `api error rate 71% (1 min) · SLO 99.95% · burn rate 1420x` |
 | 09:01:00 | Balance screen fails for everyone. Posts: "Kosh ate my salary" |
-| 09:03:00 | Mallika declares SEV-1 (the most serious level); her timer starts |
-| 09:04:00 | Ketan: "Credential stuffing?" (attackers trying stolen passwords) "Logins are failing." |
+| 09:03:00 | Kiran declares SEV-1 (the most serious level); her timer starts |
+| 09:04:00 | Prakash: "Credential stuffing?" (attackers trying stolen passwords) "Logins are failing." |
 | 09:05:00 | Autovacuum (database cleanup) on `posting` is seen and suspected |
 | 09:07:00 | Salary loading paused |
 | 09:09:00 | `lock_timeout = 500ms`, `statement_timeout = 3s` for the payments role; waiting backends ended; errors come back quickly; pool recovers |
-| 09:12:00 | Padma: "920,000 people's salary, on the 1st. Tell me a time, not a theory." |
+| 09:12:00 | Sunita: "920,000 people's salary, on the 1st. Tell me a time, not a theory." |
 | 09:20:00 | Fees and payout-clearing rows set to `maintain_balance = false`; urgent fix deployed |
-| 09:28:00 | Subhash: "So one ₹2 fee row is the most important customer we have?" Vimala: "It's the only customer who never sleeps." |
+| 09:28:00 | Rohan: "So one ₹2 fee row is the most important customer we have?" Kavita: "It's the only customer who never sleeps." |
 | 09:40:00 | PgBouncer switched on in transaction mode |
 | 09:55:00 | Salary starts again at 280 a second per employer; P-0042 needs 10.7 minutes |
 | 10:40:00 | All salaries credited, about 100 minutes late |
@@ -223,47 +223,47 @@ The fee did not create the narrow gate. It moved the queue to 900001, the hot ro
 ### The war room
 
 ```plaintext
-#inc-0019-payday-gridlock   (created 09:03 by mallika.deshpande)
+#inc-0019-payday-gridlock   (created 09:03 by kiran)
 
 [PagerDuty] TRIGGERED  INC-0019  api error rate 71% (1m) · SLO 99.95% · burn rate 1420x
-  service: kosh-api   urgency: high   assigned: mallika.deshpande   escalation: arvind.kamath
+  service: kosh-api   urgency: high   assigned: kiran               escalation: vikram
   09:00:40 triggered · 09:00:52 acked
 [PagerDuty] TRIGGERED  INC-0020  pg connections 1994/2000 (kosh-ledger-primary)
   09:00:41 triggered · 09:00:52 acked (grouped into INC-0019)
 
-mallika.deshpande  09:03  SEV-1. Clock's running: 00:00. What we know: 71% errors on every
+kiran              09:03  SEV-1. Clock's running: 00:00. What we know: 71% errors on every
                           endpoint that uses the primary, pool used up. What we think: no
-                          idea yet. What we do: Vimala on pg_stat_activity, Subhash on the
-                          deploy diff, Ketan on login failures, everyone else hands off.
-arvind.kamath      09:03  primary CPU is 23%. scaling pods 80 → 160 to clear the backlog
-vimala.ranganathan 09:04  Please don't. More pods are more waiters. Give me two minutes.
-ketan.sinha        09:04  Logins failing from every region at once. Credential stuffing looks
+                          idea yet. What we do: Kavita on pg_stat_activity, Rohan on the
+                          deploy diff, Prakash on login failures, everyone else hands off.
+vikram             09:03  primary CPU is 23%. scaling pods 80 → 160 to clear the backlog
+kavita             09:04              Please don't. More pods are more waiters. Give me two minutes.
+prakash            09:04  Logins failing from every region at once. Credential stuffing looks
                           exactly like this. Last time I said "ring", it was one by 09:41.
-mallika.deshpande  09:05  Noted, Ketan, and fair. Get the failure reasons.
-subhash.mishra     09:05  autovacuum is running on posting. could that be blocking?
-vimala.ranganathan 09:06  1,912 backends waiting on row locks. Blocking tree coming.
-mallika.deshpande  09:07  Pausing salary loading. Riders keep what's already credited.
-padma.chatterjee   09:12  920,000 people's salary, on the 1st. Tell me a time, not a theory.
-mallika.deshpande  09:12  Pool is back since 09:09, errors down to 4%. Salary starts again
+kiran              09:05  Noted, Prakash, and fair. Get the failure reasons.
+rohan              09:05  autovacuum is running on posting. could that be blocking?
+kavita             09:06              1,912 backends waiting on row locks. Blocking tree coming.
+kiran              09:07  Pausing salary loading. Riders keep what's already credited.
+sunita             09:12  920,000 people's salary, on the 1st. Tell me a time, not a theory.
+kiran              09:12  Pool is back since 09:09, errors down to 4%. Salary starts again
                           when we know this won't repeat. Honest guess: before 10:00.
-padma.chatterjee   09:13  Then 10:00 is the time I give twelve HR heads. Don't make me a liar.
-vimala.ranganathan 09:15  Two rows. 900001 fees, 1,288 waiters. 700042, P-0042's employer
+sunita             09:13  Then 10:00 is the time I give twelve HR heads. Don't make me a liar.
+kavita             09:15              Two rows. 900001 fees, 1,288 waiters. 700042, P-0042's employer
                           row, 604 waiters. Everything else is waiting for the pool, not a lock.
-arvind.kamath      09:16  the fee. it's one more INSERT
-vimala.ranganathan 09:16  It's one more lock. On a row nobody reads.
-subhash.mishra     09:28  so one ₹2 fee row is the most important customer we have?
-vimala.ranganathan 09:28  It's the only customer who never sleeps.
-mallika.deshpande  09:29  removing the "pg_conn_high_warn" alert from the wall. it fired daily
+vikram             09:16  the fee. it's one more INSERT
+kavita             09:16              It's one more lock. On a row nobody reads.
+rohan              09:28  so one ₹2 fee row is the most important customer we have?
+kavita             09:28              It's the only customer who never sleeps.
+kiran              09:29  removing the "pg_conn_high_warn" alert from the wall. it fired daily
                           at 1,500 connections and we all muted it.
 ```
 
-Padma taps the *tijori* twice and starts calling HR heads.
+Sunita taps the *tijori* twice and starts calling HR heads.
 
 ## 4 · Live debugging
 
 The team looks at what each connection is waiting for. Then they follow the chain.
 
-**09:05 to 10:15, the glass room.** Mallika's timer is on the screen. Vimala's T-account from the load test is still on the glass. She taps it with the marker every time someone says "database".
+**09:05 to 10:15, the glass room.** Kiran's timer is on the screen. Kavita's T-account from the load test is still on the glass. She taps it with the marker every time someone says "database".
 
 ### Step 1 · The error panel
 
@@ -299,7 +299,7 @@ Everyone behind it shows `tuple`. Add 44 idle in transaction and 38 working, and
 
 ### Step 3 · The blocking tree
 
-`pg_blocking_pids()` tells you, for each waiting backend, which backends are blocking it. Vimala follows each chain to the first one and asks which row it holds:
+`pg_blocking_pids()` tells you, for each waiting backend, which backends are blocking it. Kavita follows each chain to the first one and asks which row it holds:
 
 ```sql
 WITH RECURSIVE w AS (
@@ -320,7 +320,7 @@ SELECT h.pid, a.query_id, left(a.query, 60)
 | Other | 20 |
 | **Total** | **1,912** |
 
-There are two rows: the fees account and the biggest client's employer account. Nothing waits for `900002 H-PAYOUT-CLEARING`. Subhash is puzzled until Vimala draws the lock order: 900001 always comes before 900002.
+There are two rows: the fees account and the biggest client's employer account. Nothing waits for `900002 H-PAYOUT-CLEARING`. Rohan is puzzled until Kavita draws the lock order: 900001 always comes before 900002.
 
 Only the holder of 900001 can reach 900002, so the queue forms at the first hot row. Chapter 1's deadlock rule turned a deadlock risk into one neat, very long queue.
 
@@ -356,9 +356,9 @@ kosh-ledger-primary · 09:00–09:10
 
 The biggest database Kosh has ever paid for is mostly doing nothing.
 
-> **Wait, why this?** *"Why not just buy the biggest database the cloud sells? We are about to be ten times bigger anyway."* — Subhash Mishra
+> **Wait, why this?** *"Why not just buy the biggest database the cloud sells? We are about to be ten times bigger anyway."* — Rohan
 >
-> **Reasoning and trade-offs** (Vimala):
+> **Reasoning and trade-offs** (Kavita):
 > - Look at the resources: CPU 23%, IO (disk work) 9%. Nothing is full. You would buy more of something you are not using.
 > - The limit is the lock-hold time on one row. A faster server might cut 3.2 ms to about 2.8 ms (faster WAL write, faster processor core). One row then goes from 312 to 357 transactions a second. Demand is 1,600. ρ (load compared with capacity) falls from 5.1 to 4.5. The queue still grows without limit.
 > - Bigger servers also take longer to switch over in a failure, and cost more while doing nothing at 23%.
@@ -367,7 +367,7 @@ The biggest database Kosh has ever paid for is mostly doing nothing.
 
 ### Step 6 · The code diff
 
-Subhash looks at the deploy log:
+Rohan looks at the deploy log:
 
 ```diff
  def payout_postings(acct, amount_paise):
@@ -390,13 +390,13 @@ SELECT relid::regclass, phase, heap_blks_scanned, heap_blks_total
 --  posting | scanning heap | 1,204,118 | 15,728,640
 ```
 
-The vacuum is scanning the table and using about 4% of disk work. The lock of a plain (non-FULL) vacuum does not block row updates, and nothing in the blocking tree points to it. Mallika cancels it anyway, and the number of waiters does not change.
+The vacuum is scanning the table and using about 4% of disk work. The lock of a plain (non-FULL) vacuum does not block row updates, and nothing in the blocking tree points to it. Kiran cancels it anyway, and the number of waiters does not change.
 
 **Ruled out.** The vacuum starts again at 11:00, because 410 million rows need it.
 
 ### Red herring: "We need a bigger database"
 
-Arvind's 09:03 plan to add more pods and a bigger database are the same idea: more capacity. Step 5 rules it out. More pods would have made it worse: each adds 25 more connections, all waiting behind 900001. Mallika cancels the extra pods at 09:04. **Ruled out**.
+Vikram's 09:03 plan to add more pods and a bigger database are the same idea: more capacity. Step 5 rules it out. More pods would have made it worse: each adds 25 more connections, all waiting behind 900001. Kiran cancels the extra pods at 09:04. **Ruled out**.
 
 ### Red herring: credential stuffing
 
@@ -409,7 +409,7 @@ login failures 09:00–09:09:  412,000
 devices: 97% seen before · IPs: normal mobile carrier mix · no single ASN above 3%
 ```
 
-A login writes a session row on the primary, so logins failed like everything else. The wrong-password rate was normal. **Ruled out.** Ketan sticks a note saying "pool timeout" on his monitor, next to Chapter 2's "the screen lied".
+A login writes a session row on the primary, so logins failed like everything else. The wrong-password rate was normal. **Ruled out.** Prakash sticks a note saying "pool timeout" on his monitor, next to Chapter 2's "the screen lied".
 
 ### The root cause
 
@@ -432,7 +432,7 @@ Phase A pauses work to recover. Phase B removes the busy rows.
 
 | Time | Action | Side effect or debt it creates |
 |---|---|---|
-| 09:07 | Pause salary loading | Salaries are late; HR heads call Padma |
+| 09:07 | Pause salary loading | Salaries are late; HR heads call Sunita |
 | 09:09 | `lock_timeout = 500ms`, `statement_timeout = 3s` for the payments role; end the waiting backends | Requests fail quickly instead of keeping connections. Apps retry with Chapter 1's idempotency keys, so retries are safe. |
 | 09:20 | `maintain_balance = false` on 900001 and 900002, and `post_journal()` obeys it; a rollup job runs every 60 s | House balances are only as new as the last rollup; month-end closing needs the rollup |
 | 09:40 | PgBouncer (tested last month) switched on, in transaction mode | The statement job's **session-level advisory lock breaks**; changed to `pg_advisory_xact_lock` the same day |
@@ -474,10 +474,10 @@ The 09:40 surprise: in transaction mode, PgBouncer lends a server connection for
 
 The statement job took `pg_advisory_lock()` on one server connection and released it on another. So the unlock returned false and the lock was never freed. Changing to `pg_advisory_xact_lock()` fixed it by lunchtime.
 
-Mallika planned the salary restart:
+Kiran planned the salary restart:
 
 - First, P-0042 alone at 280 a second (643 s, done at 10:06).
-- Then a ten-minute pause while Vimala watched lock waits.
+- Then a ten-minute pause while Kavita watched lock waits.
 - Then the other eleven files, two at a time, at 280 a second each.
 
 The last credit arrived at 10:40.
@@ -526,7 +526,7 @@ SELECT r.balance_paise + COALESCE(SUM(CASE p.direction WHEN 'C' THEN p.amount_pa
  GROUP BY r.balance_paise;
 ```
 
-Vimala insists on one detail. `posting_id` comes from a sequence (an automatic counter). The number is given at insert time, not at commit time.
+Kavita insists on one detail. `posting_id` comes from a sequence (an automatic counter). The number is given at insert time, not at commit time.
 
 So a posting with a lower id can be committed *after* one with a higher id. If the rollup jumped straight to the highest id it could see, a late lower id would be missed for ever.
 
@@ -540,9 +540,9 @@ So the `:watermark` (the point the rollup counts up to) is the highest id that w
 - A rebalancer job moves money between sub-accounts every 10 seconds.
 - Sixteen counters give 16 × 312.5 = 5,000 checked debits a second.
 
-> **Wait, why this?** *"Why stop keeping the fee balance? Split it into 32 sub-accounts like the float, and we keep a live balance."* — Arvind Kamath
+> **Wait, why this?** *"Why stop keeping the fee balance? Split it into 32 sub-accounts like the float, and we keep a live balance."* — Vikram
 >
-> **Reasoning and trade-offs** (Vimala):
+> **Reasoning and trade-offs** (Kavita):
 > - Sub-accounts make the gate wider: 32 × 312.5 = 10,000 a second. That works today. But every payout still takes a lock it does not need. The limit is still there, just further away. At 3× growth you would be splitting the fees account again.
 > - Append-only removes the lock completely. A payout then locks only the customer's own row. That grows with the number of customers, not with the number of payouts.
 > - Cost: the fee balance is "the last rollup plus the newer rows", not one stored number. Finance must accept a number that is 10 seconds old on the dashboard. Closing the day needs a snapshot (fixed view) procedure.
@@ -576,7 +576,7 @@ func PostSalaryRun(ctx context.Context, l LedgerClient, run PayrollRun) error {
 
 P-0042's 180,000 credits become 180 journals. Each takes about 45 ms (1,001 postings, 1,001 balance rows locked in id order, one WAL write). So the employer row is locked for 180 × 45 ms = **8.1 seconds** in total, instead of 180,000 separate locks.
 
-The idempotency key is made from the run details, not random. So if loading crashes, you can simply start again, and batches already committed return the saved result. Subhash underlines "deterministic" (same input, same key) twice in the Why Book.
+The idempotency key is made from the run details, not random. So if loading crashes, you can simply start again, and batches already committed return the saved result. Rohan underlines "deterministic" (same input, same key) twice in the Why Book.
 
 He does not yet know how important it will be in Chapter 6.
 
@@ -682,9 +682,9 @@ These questions cover batch runs, pooling and splitting services.
 
 ### Q1. Why not run payroll overnight in a batch, like banks do?
 
-*Asked by Padma Chatterjee.*
+*Asked by Sunita.*
 
-**Reasoning and trade-offs:** Vimala's answer starts with "We did, for twenty years."
+**Reasoning and trade-offs:** Kavita's answer starts with "We did, for twenty years."
 
 - An overnight batch accepts a long delay and in return gets a lot of work done with no waiting on locks.
 - But Kosh's riders are promised salary at 09:00, many before their first shift. "It'll be there tomorrow" loses the client.
@@ -694,7 +694,7 @@ These questions cover batch runs, pooling and splitting services.
 
 ### Q2. Why use PgBouncer's transaction mode when it breaks advisory locks?
 
-*Asked by Mallika Deshpande.*
+*Asked by Kiran.*
 
 **Reasoning and trade-offs:** Because only transaction mode solves today's problem.
 
@@ -708,7 +708,7 @@ The price is that session settings and locks do not stay with you. PgBouncer lis
 
 ### Q3. Why split into services now, and not keep a modular monolith?
 
-*Asked by Subhash Mishra.*
+*Asked by Rohan.*
 
 **Reasoning and trade-offs:** Three things changed.
 
@@ -722,7 +722,7 @@ The costs are real: network calls (a few milliseconds each), API versions and tr
 
 ### Q4. Why keep fraud scoring synchronous if it adds up to 30 ms to every payout?
 
-*Asked by Ketan Sinha.*
+*Asked by Prakash.*
 
 **Reasoning and trade-offs:** Because a payout on an instant rail is final. If you say no after the money has left, you have not made a decision. You are only reporting a loss.
 
@@ -738,28 +738,28 @@ The next salary day is calm. Then a new festival comes into view.
 
 **Six weeks later. A Wednesday, 17:45.**
 
-The next salary day ran with 1.3 million accounts, a 3 ms hot-row p99 and no incident. Padma sent all twelve HR heads the practice-test numbers before they asked. Mallika's wall of mystery alerts has one fewer: `pg_conn_high_warn` is gone, replaced by a real alert on how long clients wait in PgBouncer.
+The next salary day ran with 1.3 million accounts, a 3 ms hot-row p99 and no incident. Sunita sent all twelve HR heads the practice-test numbers before they asked. Kiran's wall of mystery alerts has one fewer: `pg_conn_high_warn` is gone, replaced by a real alert on how long clients wait in PgBouncer.
 
-Subhash's Why Book has 95 pages. Jaya has rebuilt the house-accounts tab of `RECON_FINAL_v7_REALFINAL.xlsx` using the rollups. She says it now balances "faster than I can drink tea".
+Rohan's Why Book has 95 pages. Seema has rebuilt the house-accounts tab of `RECON_FINAL_v7_REALFINAL.xlsx` using the rollups. She says it now balances "faster than I can drink tea".
 
-Kosh Together, the joint family account, has been in beta (early testing) for a month: two wallets, with one shared overdraft limit on a joint parent account. Mallika has added a nightly check of the balances.
+Kosh Together, the joint family account, has been in beta (early testing) for a month: two wallets, with one shared overdraft limit on a joint parent account. Kiran has added a nightly check of the balances.
 
 ```plaintext
 projection drift check · joint accounts (beta, 1,800 accounts)
 below shared overdraft floor: 3 accounts, total ₹1,240   status: "rounding?" (ack'd)
 ```
 
-Someone marked it as seen and called it rounding. Subhash looks at it for a long time. Three accounts are below a *shared* floor. Each wallet has its own row, its own lock and its own CHECK. The floor that matters belongs to neither row.
+Someone marked it as seen and called it rounding. Rohan looks at it for a long time. Three accounts are below a *shared* floor. Each wallet has its own row, its own lock and its own CHECK. The floor that matters belongs to neither row.
 
 He opens the Why Book at a new page, writes "rounding?", and leaves the question mark open.
 
-At 18:00 Padma gathers everyone by the glass wall, under the old T-account.
+At 18:00 Sunita gathers everyone by the glass wall, under the old T-account.
 
 "Two launches. **Kosh Global**: money from the UAE and Singapore, through exchange-house partners, and payments going abroad. And **Kosh Together** goes national: joint family accounts, with a shared ₹50,000 overdraft. The board's target is **10 million accounts in 12 months**."
 
-Ketan says quietly: "Cross-border means partners. Partners retry."
+Prakash says quietly: "Cross-border means partners. Partners retry."
 
-Vimala adds one line under the T-account on the glass: *"Two wallets. One limit. Who holds the lock?"*
+Kavita adds one line under the T-account on the glass: *"Two wallets. One limit. Who holds the lock?"*
 
 **→ Next: [Chapter 4 · Two wallets, one limit](#sc-s5-c4)**
 
@@ -807,7 +807,7 @@ This section works out the row limit, connections and allowed downtime.
 
 **10. Batch journals.** 180,000 ÷ 1,000 = 180 journals × 45 ms = **8.1 s** of lock time on the employer row. Before, there were 180,000 locks of 3.2 ms each. That is 576 s of lock time, one after another. At 312.5 a second, it cannot run faster than 9.6 minutes.
 
-**11. Sub-accounts.** 16 × 312.5 = **5,000** checked debits a second for the partner float; 32 × 312.5 = **10,000** for Arvind's idea.
+**11. Sub-accounts.** 16 × 312.5 = **5,000** checked debits a second for the partner float; 32 × 312.5 = **10,000** for Vikram's idea.
 
 **12. Pool sizing.**
 - Little's law: 5,200 writes a second × 0.006 s = **31.2 busy server connections**. 200 ÷ 31.2 = **6.4× spare room**.

@@ -80,9 +80,9 @@ Pods stay waiting on a half-empty cluster here. The cause is addresses, not CPU,
 
 ### Month 3, Saturday 02:07: Pending pods on a half-empty cluster
 
-At 02:07 on a Saturday, Indira Bhagat's phone alert rings. `order-worker` pods have been `Pending` (waiting) for six minutes. The `orders` queue on Service Bus (Azure's message queue) is growing. The nightly price import has just started on the `batch` pool. The cluster autoscaler is trying to add a node for it. It can't.
+At 02:07 on a Saturday, Kiran's phone alert rings. `order-worker` pods have been `Pending` (waiting) for six minutes. The `orders` queue on Service Bus (Azure's message queue) is growing. The nightly price import has just started on the `batch` pool. The cluster autoscaler is trying to add a node for it. It can't.
 
-Indira opens her laptop in the dark. `kubectl top nodes` says the `apps` pool uses 41% CPU and 52% memory. "Pending," she types into the incident channel, "on a cluster that's half empty." This matters a lot.
+Kiran opens her laptop in the dark. `kubectl top nodes` says the `apps` pool uses 41% CPU and 52% memory. "Pending," she types into the incident channel, "on a cluster that's half empty." This matters a lot.
 
 The queue holds Saturday's first grocery orders. The warehouse workers start picking at 05:00 with whatever has been processed by then.
 
@@ -90,7 +90,7 @@ The node pools aren't short of CPU. `kubectl describe pod` on a Pending pod says
 
 Two minutes later a second alert starts. The weekly node image auto-upgrade, planned for 02:00, has failed on the `apps` pool. It needs a **surge node** (an extra temporary node) to move pods into. The surge node can't get addresses either.
 
-Govind Thakkar, the network engineer, joins the call by 02:20. He finds the cause quickly. The first cluster was built in a hurry before you arrived.
+Manoj, the network engineer, joins the call by 02:20. He finds the cause quickly. The first cluster was built in a hurry before you arrived.
 
 It was created with **flat Azure CNI** in one subnet, `snet-aks` at `10.40.1.0/24`. The reason was "a /24 is 256 addresses and we'll only have a few nodes". Nobody had told him that with flat Azure CNI, **each node reserves an IP for every pod it might ever run**, even if the pods don't exist.
 
@@ -105,7 +105,7 @@ timeline
     02.07 : order-worker pods Pending, orders queue grows
     02.09 : Upgrade on apps pool fails and stops
   section The workaround
-    02.20 : Govind finds 2 free addresses in a 256-address subnet
+    02.20 : Manoj finds 2 free addresses in a 256-address subnet
     02.45 : New subnet carved from spare spoke space
     03.10 : New node pool on the new subnet, pods scheduled
     03.40 : Queue drained, incident closed, real fix planned
@@ -115,7 +115,7 @@ timeline
 
 ### Where 256 addresses went
 
-On Monday, Govind draws the subnet on the whiteboard. A /24 has 256 addresses, and Azure keeps 5 in every subnet, so **251** are left. With flat Azure CNI and the default of **30 pods per node**, every node takes **31** addresses: one for itself and 30 reserved for pods.
+On Monday, Manoj draws the subnet on the whiteboard. A /24 has 256 addresses, and Azure keeps 5 in every subnet, so **251** are left. With flat Azure CNI and the default of **30 pods per node**, every node takes **31** addresses: one for itself and 30 reserved for pods.
 
 - 3 `system` nodes, 4 `apps` nodes and 1 `batch` node: 8 nodes × 31 = **248** addresses.
 - The internal load balancer's front-end IP for the ingress: **1** address.
@@ -144,7 +144,7 @@ Upgrades make it worse. An upgrade with one surge node needs 31 free addresses b
 
 ### And then there's DNS
 
-While he looks, Govind sees something else in the Container Insights (Azure monitoring) data. CoreDNS is the busiest program in `kube-system`. It answers about **9,000 queries a second**, for a cluster that serves about 1,200 requests a second.
+While he looks, Manoj sees something else in the Container Insights (Azure monitoring) data. CoreDNS is the busiest program in `kube-system`. It answers about **9,000 queries a second**, for a cluster that serves about 1,200 requests a second.
 
 Most answers are `NXDOMAIN`: "no such name". And the p99 latency of `catalog-api` shows a strange delay. About 1 in 2,000 requests takes **just over 5 seconds**.
 
@@ -158,7 +158,7 @@ You list the decisions the team has to make, in order:
 
 1. **Stop the damage now**: keep the new node pool on its new subnet. Turn off the node image upgrade until there is spare room.
 2. **Choose a network model that doesn't use VNet addresses for pods**: Azure CNI Overlay with the Cilium dataplane. Cilium also replaces Azure NPM before NPM ends on Linux.
-3. **Plan addresses again with Govind's IPAM**: node subnets sized for nodes. A pod CIDR and a service CIDR that never overlap the hub, the spokes or the warehouses.
+3. **Plan addresses again with Manoj's IPAM**: node subnets sized for nodes. A pod CIDR and a service CIDR that never overlap the hub, the spokes or the warehouses.
 4. **Fix DNS**: lower `ndots`, use full names for outside hosts, and cache on each node.
 5. **Make outgoing traffic clear and planned**: all of it goes through Azure Firewall in the hub. Incoming traffic uses an internal load balancer.
 
@@ -829,7 +829,7 @@ flowchart TB
 
 ### IP planning inside the hub and spoke
 
-Govind manages CloudCart's IPAM. The cluster must fit a plan that already covers the hub, every spoke, and the warehouse and office networks reached over ExpressRoute. The general method, and why a subnet decision is hard to undo, is in [CIDR planning and IPAM: the decision you can't undo](#az-hub-spoke/h-cidr-planning-and-ipam-the-decision-you-can-t-undo).
+Manoj manages CloudCart's IPAM. The cluster must fit a plan that already covers the hub, every spoke, and the warehouse and office networks reached over ExpressRoute. The general method, and why a subnet decision is hard to undo, is in [CIDR planning and IPAM: the decision you can't undo](#az-hub-spoke/h-cidr-planning-and-ipam-the-decision-you-can-t-undo).
 
 For AKS, the plan has **three different kinds of range**, and they follow different rules:
 
@@ -840,7 +840,7 @@ For AKS, the plan has **three different kinds of range**, and they follow differ
 | **Service CIDR** (virtual, not in any VNet) | `10.245.0.0/16`, DNS service IP `10.245.0.10` | Same non-overlap rule. Don't use the default if your network already uses `10.0.0.0/16`. |
 | **ILB subnet** (VNet) | `snet-aks-ilb` `10.40.4.0/27` | Small and used only for this, so NSG rules for incoming traffic are clear. |
 
-Govind's IPAM records `10.244.0.0/16` and `10.245.0.0/16` as "cluster-internal, never routed, reserved for every AKS cluster". A /22 for nodes does the job that a /19 of flat-CNI space would have done, with an eighth of the addresses.
+Manoj's IPAM records `10.244.0.0/16` and `10.245.0.0/16` as "cluster-internal, never routed, reserved for every AKS cluster". A /22 for nodes does the job that a /19 of flat-CNI space would have done, with an eighth of the addresses.
 
 > **Watch out!** The no-overlap rule hurts when a pod must reach something on-premises that sits inside the pod or service CIDR. The packet never leaves the node, because it is sent into the cluster's own range. Check every range the pods will ever call, including partner networks over VPN, before you fix the CIDRs. Changing them later needs a rebuild.
 
@@ -865,7 +865,7 @@ The ILB addresses are in `snet-aks-ilb`, so they are not counted here. That is t
 
 - **The DNS service IP** must be inside the service CIDR and must not be its first address. `10.245.0.10` follows the usual custom.
 
-> **Mini-challenge:** a partner's network over VPN is `10.245.8.0/24`. Which of Govind's ranges clashes with it, and what do the pods see?
+> **Mini-challenge:** a partner's network over VPN is `10.245.8.0/24`. Which of Manoj's ranges clashes with it, and what do the pods see?
 >
 > <details><summary>Answer</summary>
 >
@@ -1093,7 +1093,7 @@ What you **gain** on ACA: the Saturday night incident in this chapter can't happ
 
 A security review may ask "can `loyalty` reach `checkout`'s database?" and want the answer enforced inside the platform. AKS with Cilium gives you a policy object to show. ACA gives you environment borders.
 
-This trade is one of Mahesh Ranganathan's twelve areas in [Chapter 11](#k8s-aks-vs-aca).
+This trade is one of Vikram's twelve areas in [Chapter 11](#k8s-aks-vs-aca).
 
 ## Production YAML and commands
 
@@ -1102,7 +1102,7 @@ These files and commands create the network, move an old cluster, expose Service
 ### 1. Creating the cluster: Overlay, Cilium, private egress
 
 ```bash
-# Variables (subnets come from Govind's IPAM; the spoke is peered to the hub)
+# Variables (subnets come from Manoj's IPAM; the spoke is peered to the hub)
 RG=rg-cloudcart-prod-uks
 CLUSTER=aks-cloudcart-prod-uks
 NODE_SUBNET_ID=$(az network vnet subnet show -g rg-net-prod-uks \

@@ -84,7 +84,7 @@ Here's what happened in [Chapter 1](#aic-c01) and [Chapter 2](#aic-c02).
 - On a night with 11,000 weddings, tokens ran out. Three layers of retries turned one question into 27 calls.
 - A quick cache then sent a groom to another couple's hall.
 - After the fix, the family assistant costs ₹1.2 lakh a month and not ₹16.9 lakh.
-- Kamlesh read the December bill. The total was ₹11.6 lakh, with fourteen owners.
+- Ashok read the December bill. The total was ₹11.6 lakh, with fourteen owners.
 - Four of those owners said, "That one isn't ours."
 
 ## 1 · The scene and the scale numbers
@@ -93,23 +93,23 @@ This story begins with a smell of flowers.
 
 **Monday, second week of January, 09:05. Saarthi Labs, above the bangle shop.**
 
-Balram arrives first. He can't open the office door, because something soft is behind it. He pushes. A sack falls over, and the corridor turns orange.
+Suresh arrives first. He can't open the office door, because something soft is behind it. He pushes. A sack falls over, and the corridor turns orange.
 
 There are 40 sacks. Each one holds 10 kg of fresh marigolds. The delivery man stands between them with a paper.
 
 "Four hundred kilos," he says. "Confirmed order. Please sign."
 
-"Confirmed by whom?" asks Balram.
+"Confirmed by whom?" asks Suresh.
 
 The man reads his paper. "It says here: confirmed, confirmed, confirmed..." He turns the page. "It's confirmed 2,972 times, sir. We've never had such a sure customer."
 
-At the same moment, Kamlesh comes up the stairs. He holds his phone with two fingers, as if it were hot. "One lakh sixty-one thousand rupees," he says quietly. "Since Friday evening."
+At the same moment, Ashok comes up the stairs. He holds his phone with two fingers, as if it were hot. "One lakh sixty-one thousand rupees," he says quietly. "Since Friday evening."
 
-Balram phones Madhavan. His battery is at 3%, so he uses four words. "Flowers. Money. Come now."
+Suresh phones Vikram. His battery is at 3%, so he uses four words. "Flowers. Money. Come now."
 
 To understand Monday, look at how the company had grown. After the big night in November, everybody loved Saarthi. The flower team wanted a bot. So did the hotel team, the music team and the people who write sales emails.
 
-"Yes!" said Vaidehi each time. She said it on a stage twice.
+"Yes!" said Sunita each time. She said it on a stage twice.
 
 | Number | Value |
 |---|---|
@@ -122,7 +122,7 @@ To understand Monday, look at how the company had grown. After the big night in 
 | Bots without an owner today | 4 |
 | Monthly bill, all bots | ₹11,60,000 (illustrative) |
 
-**The business goal.** Urmila wants more helpers like this, not fewer. Next year she plans 30. But she must know three things about each one. Who owns it? What does it cost? Does it help?
+**The business goal.** Emma wants more helpers like this, not fewer. Next year she plans 30. But she must know three things about each one. Who owns it? What does it cost? Does it help?
 
 In January she can't answer these questions for a single department.
 
@@ -209,7 +209,7 @@ For eleven months, "every team builds its own" was a good choice. It had real be
 - Each team knew its own work best.
 - Nobody waited for a central team. The invitation bot was live in nine days.
 - A failure in one bot didn't touch the others.
-- Vaidehi wanted energy, and she got it.
+- Sunita wanted energy, and she got it.
 
 The mistake was to never look again. At three bots, freedom is cheap. At 14, each team has solved the same problems alone: keys, logs, limits, retries and safety. Most teams solved only some of them.
 
@@ -228,38 +228,38 @@ Here's the weekend, put together from the logs.
 | Sat 02:52 | The hold reaches 400 kg. That's all the supplier has |
 | Sat 02:52 to Mon 09:05 | They have nothing left to add. They only say thank you |
 | Sat and Sun | 46 real flower requests from families wait in a line behind this one talk |
-| Sun 04:00 | Girija, a planner, drives to the flower market in the dark. The bride Sumitra needs garlands at 09:00, and the bot doesn't answer |
+| Sun 04:00 | Radha, a planner, drives to the flower market in the dark. The bride Asha needs garlands at 09:00, and the bot doesn't answer |
 | Mon 09:05 | 40 sacks arrive at the address from the test settings: Saarthi Labs. The delivery closes the order, and only this ends the talk |
-| Mon 09:12 | Kamlesh opens the usage page, as he does each Monday. War room |
-| Mon 09:20 | Balram switches both agents off, so they can't start again |
+| Mon 09:12 | Ashok opens the usage page, as he does each Monday. War room |
+| Mon 09:20 | Suresh switches both agents off, so they can't start again |
 
-Sumitra gets her garlands at 08:50 on Sunday. Girija hasn't slept, and she tells Urmila so.
+Asha gets her garlands at 08:50 on Sunday. Radha hasn't slept, and she tells Emma so.
 
 ### The war room
 
-There are no free chairs, so people sit on sacks. Sulochana finds this comfortable and gives it eight out of ten.
+There are no free chairs, so people sit on sacks. Swati finds this comfortable and gives it eight out of ten.
 
 ```plaintext
-09:12 Kamlesh     ₹1,61,000 since Friday evening. From the key "wedding-prod".
-09:13 Vaidehi     Which bot is that?
-09:13 Kamlesh     All of them. Nine bots have the same key.
-09:14 Arundhati   Then maybe the key was stolen. 22 copies! I'd steal it too.
-09:15 Balram      Or it's just the wedding season. Everybody is busy.
-09:17 Abhimanyu   I have the flower agent's log. It's... long.
-09:17 Abhimanyu   "Thank you for confirming. Please confirm that you're confirmed."
-09:18 Abhimanyu   "With pleasure! Confirmed. Kindly confirm our confirmation."
-09:18 Madhavan    How many times?
-09:18 Abhimanyu   Five thousand nine hundred and forty-four messages.
-09:19 Sulochana   This is "pehle aap".
-09:19 Abhimanyu   But why? What's that?
-09:19 Sulochana   It means "after you". Two gentlemen from Lucknow stand at a train.
-09:20 Sulochana   "After you, sir." "No, no, after you." They're so polite.
-09:20 Sulochana   Then the train leaves. Without them.
-09:20 Balram      I've switched both off. It's very quiet now.
-09:21 Urmila      46 families waited for flowers. Girija drove to the market at 04:00.
-09:22 Urmila      Who is responsible for this bot?
-09:22 Vaidehi     ...
-09:23 Madhavan    That's the real question.
+09:12 Ashok       ₹1,61,000 since Friday evening. From the key "wedding-prod".
+09:13 Sunita      Which bot is that?
+09:13 Ashok       All of them. Nine bots have the same key.
+09:14 Shweta      Then maybe the key was stolen. 22 copies! I'd steal it too.
+09:15 Suresh      Or it's just the wedding season. Everybody is busy.
+09:17 Rohan       I have the flower agent's log. It's... long.
+09:17 Rohan       "Thank you for confirming. Please confirm that you're confirmed."
+09:18 Rohan       "With pleasure! Confirmed. Kindly confirm our confirmation."
+09:18 Vikram      How many times?
+09:18 Rohan       Five thousand nine hundred and forty-four messages.
+09:19 Swati       This is "pehle aap".
+09:19 Rohan       But why? What's that?
+09:19 Swati       It means "after you". Two gentlemen from Lucknow stand at a train.
+09:20 Swati       "After you, sir." "No, no, after you." They're so polite.
+09:20 Swati       Then the train leaves. Without them.
+09:20 Suresh      I've switched both off. It's very quiet now.
+09:21 Emma        46 families waited for flowers. Radha drove to the market at 04:00.
+09:22 Emma        Who is responsible for this bot?
+09:22 Sunita      ...
+09:23 Vikram      That's the real question.
 ```
 
 Outside, the owner of the bangle shop asks if anybody needs help with the flowers. He takes three sacks.
@@ -288,7 +288,7 @@ The team wants to know three things: who spent the money, why nobody stopped it,
 
 ### Step 1 · Who spent the money?
 
-Kamlesh asks the provider's usage page. It can group the cost only by key.
+Ashok asks the provider's usage page. It can group the cost only by key.
 
 ```sql
 SELECT key_name, SUM(tokens) / 1e6 AS million_tokens
@@ -304,7 +304,7 @@ GROUP  BY key_name;
 
 On a normal weekend, `wedding-prod` uses about 380 million tokens. So there are more than 1,000 million extra. But the page can't say which bot used them.
 
-Balram needs another way. He groups the calls by the internal address of the service. That works only because he still remembers which address belongs to which team.
+Suresh needs another way. He groups the calls by the internal address of the service. That works only because he still remembers which address belongs to which team.
 
 ```plaintext
 service address   calls    note
@@ -317,7 +317,7 @@ It takes two hours to answer the question "which bot?". It should take two secon
 
 ### Step 2 · Read the talk itself
 
-Abhimanyu prints one page of the log. This is round 1,204, on Saturday night.
+Rohan prints one page of the log. This is round 1,204, on Saturday night.
 
 ```json
 {"round": 1204, "from": "flower_agent", "to": "tent_agent",
@@ -336,7 +336,7 @@ Look closely:
 - The tool says "already at maximum", and the agent goes on.
 - Each call sends 60,000 tokens of old thank-you messages back to the model.
 
-"They have read their own thank-you letters 17,832 times," says Kamlesh. He looks a little moved.
+"They have read their own thank-you letters 17,832 times," says Ashok. He looks a little moved.
 
 ### Step 3 · Why did nobody stop?
 
@@ -365,7 +365,7 @@ So the end of the talk was nobody's job. Each team believed that the other bot w
 
 ### Step 4 · Why did no alarm ring?
 
-Now the team looks for the alarm that should have woken Balram.
+Now the team looks for the alarm that should have woken Suresh.
 
 | Alarm | Why it stayed quiet |
 |---|---|
@@ -381,7 +381,7 @@ The loop cost about ₹2,600 an hour. Each of the two bots spent half of that. A
 
 ### Step 5 · What else is on the bill?
 
-On Tuesday, Abhimanyu visits every team with a notebook. He asks four questions. What does your bot do? Who owns it? How many tasks did it solve last month? How do you know?
+On Tuesday, Rohan visits every team with a notebook. He asks four questions. What does your bot do? Who owns it? How many tasks did it solve last month? How do you know?
 
 This is the first list of all bots that ever existed. A **solved** task needed no person afterwards.
 
@@ -419,11 +419,11 @@ On Wednesday, Fufa-ji visits the office. He heard about free marigolds. He sits 
 
 "Which one should I be offended by?" he asks.
 
-Abhimanyu looks. There are nine copies of the list of halls. Each team made a copy when it started. Only one copy is still updated. The other eight show the past.
+Rohan looks. There are nine copies of the list of halls. Each team made a copy when it started. Only one copy is still updated. The other eight show the past.
 
 ### Red herring: "Somebody stole the key"
 
-Arundhati had a good reason. The shared key existed in 22 places, and the cost jumped on a Friday night. That's how a stolen key looks.
+Shweta had a good reason. The shared key existed in 22 places, and the cost jumped on a Friday night. That's how a stolen key looks.
 
 The proof against it:
 
@@ -431,7 +431,7 @@ The proof against it:
 - The key wasn't used from any unknown address that weekend.
 - The text of every call was the same polite talk.
 
-**Ruled out for this weekend.** But 22 copies of one key are still dangerous. Arundhati writes it on her own list, and underlines it twice.
+**Ruled out for this weekend.** But 22 copies of one key are still dangerous. Shweta writes it on her own list, and underlines it twice.
 
 ### Red herring: "It's only the wedding season"
 
@@ -476,7 +476,7 @@ All of this happens on Monday and Tuesday.
 | Tue 10:00 | A daily limit for each bot, three times a normal day | The limits are guesses. They need a review each week |
 | Tue 12:00 | Give the marigolds away | None. The street has never looked better |
 
-The refund bot taught the team something. "Nobody owns it" isn't the same as "nobody needs it". On Wednesday it gets an owner, Hariom from customer service, and starts again.
+The refund bot taught the team something. "Nobody owns it" isn't the same as "nobody needs it". On Wednesday it gets an owner, Pankaj from customer service, and starts again.
 
 ### Phase B · The permanent fix
 
@@ -607,7 +607,7 @@ The tool changed as well. `hold_flowers` now sets a total for one wedding. Calli
 
 **5. One list of halls.**
 
-The nine copies are gone. There's one service called `halls`, and Devki's team owns it. All bots ask this service. When a time changes, it changes for all of them in the same minute.
+The nine copies are gone. There's one service called `halls`, and Geeta's team owns it. All bots ask this service. When a time changes, it changes for all of them in the same minute.
 
 **6. Two kinds of teams.**
 
@@ -626,7 +626,7 @@ The platform team has one goal: the safe way must also be the *easy* way. A new 
 
 **7. Keep, merge or stop.**
 
-Once a month, Kamlesh and the owners look at one page. For each bot they decide: keep, merge or stop. This timeline shows the first round.
+Once a month, Ashok and the owners look at one page. For each bot they decide: keep, merge or stop. This timeline shows the first round.
 
 ```mermaid
 timeline
@@ -640,9 +640,9 @@ timeline
 - **Merged:** four bots that all talked to suppliers. Now they're one "vendor desk", so they don't need to talk to each other.
 - **Kept:** eight bots, all behind the gateway.
 
-> **Wait, why this?** *"If fourteen is too many, why not build one big bot that does everything?"* asks Vaidehi.
+> **Wait, why this?** *"If fourteen is too many, why not build one big bot that does everything?"* asks Sunita.
 >
-> **Reasons and costs**, from Madhavan:
+> **Reasons and costs**, from Vikram:
 > - **One big bot needs all tools.** Then a chat about flowers could also touch refunds. More power means bigger mistakes.
 > - **It's hard to test.** A small change for hotels can break the answers about menus.
 > - **It has no owner.** Everybody's bot is nobody's bot.
@@ -675,7 +675,7 @@ flowchart LR
   page -- "keep, merge, stop" --> reg
 ```
 
-At the end of week 3, the team tests two things. First, it repeats the Friday talk with the old, over-polite prompts. Second, Kamlesh takes the cost of seven days and calculates a month.
+At the end of week 3, the team tests two things. First, it repeats the Friday talk with the old, over-polite prompts. Second, Ashok takes the cost of seven days and calculates a month.
 
 | Measure | January | After three weeks |
 |---|---|---|
@@ -689,7 +689,7 @@ At the end of week 3, the team tests two things. First, it repeats the Friday ta
 | Cost of the platform | ₹0, but 11 teams did it alone | ₹85,000 |
 | **Total** | **₹11,60,000** | **₹7,02,000 (39% less)** |
 
-Kamlesh insists on the row for the platform. "If we hide it," he says, "then I'll have to write a sad poem about it next year."
+Ashok insists on the row for the platform. "If we hide it," he says, "then I'll have to write a sad poem about it next year."
 
 ## 6 · Wait, why this? Rapid-fire questions
 
@@ -697,7 +697,7 @@ The team asks why it chose these fixes and not simpler ones.
 
 ### Q1. Why not simply write "stop after a while" in the prompt?
 
-*Abhimanyu asks "but why?" and points at the two prompts.*
+*Rohan asks "but why?" and points at the two prompts.*
 
 **Short answer:** A prompt is a wish. Code is a limit.
 
@@ -709,7 +709,7 @@ A prompt alone is enough when a person reads each step and can press "stop".
 
 ### Q2. Why do we need a gateway? Each team could add the same limits itself.
 
-*Balram asks this. He knows that one door is also one thing that can break.*
+*Suresh asks this. He knows that one door is also one thing that can break.*
 
 **Short answer:** Eleven teams won't do the same thing in the same way, and you can't check it.
 
@@ -721,7 +721,7 @@ A shared library is better when you have only two or three bots, all in one lang
 
 ### Q3. Why cost of a solved task? The bill already shows the cost.
 
-*Vaidehi asks this. She likes the bill, because it's lower now.*
+*Sunita asks this. She likes the bill, because it's lower now.*
 
 **Short answer:** The bill tells you what you paid. It doesn't tell you what you got.
 
@@ -733,7 +733,7 @@ The plain bill is enough for a short experiment. Give it a fixed budget and an e
 
 ### Q4. Why did we stop two bots? People built them with love.
 
-*Sahadev asks this. He helped with the music bot, and calls it "a quiet student".*
+*Nikhil asks this. He helped with the music bot, and calls it "a quiet student".*
 
 **Short answer:** They cost more than a person and helped less. Keeping them takes care away from the good ones.
 
@@ -761,33 +761,33 @@ Keep a weak bot when it's new and getting better each week. Give it a date and a
 
 **The first Monday of February, 10:40. Saarthi Labs.**
 
-There are two sacks of marigolds left. Arundhati has put a lock on them. She says that one can never be sure.
+There are two sacks of marigolds left. Shweta has put a lock on them. She says that one can never be sure.
 
-On the wall, next to the framed paper plate from November, hangs a new frame. It holds one dry orange flower. Under it Abhimanyu has written: *After you. No, after you.*
+On the wall, next to the framed paper plate from November, hangs a new frame. It holds one dry orange flower. Under it Rohan has written: *After you. No, after you.*
 
-Vaidehi reads the new cost page aloud, and this time Kamlesh lets everybody clap. Year 1 is over. One client is happy.
+Sunita reads the new cost page aloud, and this time Ashok lets everybody clap. Year 1 is over. One client is happy.
 
-Then the phone rings. Balram's phone is empty, so it's the one on the wall.
+Then the phone rings. Suresh's phone is empty, so it's the one on the wall.
 
 "Saarthi Labs, good morning."
 
-"My name is Trilok Bhatt," says a deep, tired voice. "Dabba Junction. We have 240 kitchens. We cook lunches."
+"My name is John," says a deep, tired voice. "Dabba Junction. We have 240 kitchens. We cook lunches."
 
-"How can we help, Trilok ji?"
+"How can we help, John?"
 
 "I have a bot. Another company built it. It took an exam. A hundred questions." Paper rustles. "It scored 96 out of 100. I've put the result in a gold frame."
 
-"That's excellent!" says Vaidehi.
+"That's excellent!" says Sunita.
 
-"Yes," says Trilok. "Excellent." In the background, three other phones ring at the same time. "So please explain one thing to me. If my bot is so good, why are my customers so angry?"
+"Yes," says John. "Excellent." In the background, three other phones ring at the same time. "So please explain one thing to me. If my bot is so good, why are my customers so angry?"
 
-In the room, Sulochana slowly puts down her tea. She was a school examiner for 20 years. She holds out her hand for the phone.
+In the room, Swati slowly puts down her tea. She was a school examiner for 20 years. She holds out her hand for the phone.
 
 "Ask him," she says, "who wrote the exam."
 
-"One more question," says Trilok. "Do you know a good place for marigolds? The frame needs a fresh garland every week."
+"One more question," says John. "Do you know a good place for marigolds? The frame needs a fresh garland every week."
 
-Abhimanyu looks at the two sacks.
+Rohan looks at the two sacks.
 
 **→ Next: [Chapter 4 · The bot that scored 96](#aic-c04)**
 

@@ -34,7 +34,7 @@
         lines: [
           { say: "It's year four. Tvara has a hundred and four million accounts.", cap: "It's year 4. Tvara has 104 million accounts.", do: (s) => { s.show("acc"); } },
           { by: "kumud", say: "My first night on duty. I brought two pens, in case one stops working.", gap: 0.8, do: (s) => { s.hide("acc"); s.show("pens"); s.cam(210, 260, 1.4); } },
-          { say: "Shankar is on television. He talks about his fair exchange.", do: (s) => { s.cam(); s.hide("pens", "team"); s.show("tv"); } },
+          { say: "Rajesh is on television. He talks about his fair exchange.", do: (s) => { s.cam(); s.hide("pens", "team"); s.show("tv"); } },
           { by: "shankar", say: "Fair! Every order, fair and fast!", gap: 0.8, do: (s) => { s.show("fair"); s.cam(350, 200, 1.1); } },
         ] },
       { name: "The puzzle", draw: (d) => `${bg("#d9d3e0", "#a99c95", 320)}${receipt(d, "a", 150, "buyer A")}${receipt(d, "b", 490, "buyer B")}

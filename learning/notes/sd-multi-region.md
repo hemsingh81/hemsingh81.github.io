@@ -53,9 +53,9 @@ The answer is rarely "make everything active-active" (all regions serve users al
 
 This section tells the story of a region that stops answering during a sale. The backup region is far too small.
 
-**19:13 IST, a Saturday.** Nikhil's incident call has forty-six people on it, and nobody is talking. On the shared screen, a map of PulseStream's traffic glows red over India. On Ishaan's phone, Anushka's countdown has just reached zero. 40 million fans are pressing Buy.
+**19:13 IST, a Saturday.** Suresh's incident call has forty-six people on it, and nobody is talking. On the shared screen, a map of PulseStream's traffic glows red over India. On Rajesh's phone, Priya's countdown has just reached zero. 40 million fans are pressing Buy.
 
-"Front Door is sending everything to South India," Gauri says. "South India just is not answering." Ira unmutes. "How much capacity do we have down there?" A long pause. "Ten per cent."
+"Front Door is sending everything to South India," Ritu says. "South India just is not answering." Meera unmutes. "How much capacity do we have down there?" A long pause. "Ten per cent."
 
 Go back thirteen minutes.
 
@@ -63,17 +63,17 @@ Go back thirteen minutes.
 
 PulseStream runs in **Central India** (Pune), with a warm standby (a small spare copy that is running) in **South India**. Europe and the Americas are served from India through Front Door, which keeps copies of videos close to users.
 
-Ira Deshpande, the CTO, approved this design eighteen months ago: "Active-passive is enough. A region going down happens once in ten years."
+Meera, the CTO, approved this design eighteen months ago: "Active-passive is enough. A region going down happens once in ten years."
 
 It was a once-in-ten-years event. It happened on a Saturday.
 
-**19:00 IST.** Ishaan Kapoor, the CEO, starts the biggest Drop in PulseStream's history. It is Anushka Rathore's limited-edition sneaker collection, released at the same moment all over the world. 40 million followers are counting down. Traffic is **9× a normal Saturday**.
+**19:00 IST.** Rajesh, the CEO, starts the biggest Drop in PulseStream's history. It is Priya's limited-edition sneaker collection, released at the same moment all over the world. 40 million followers are counting down. Traffic is **9× a normal Saturday**.
 
 **19:07.** Error rates in Central India start to rise. The problem is not the app. It is the platform. There is a network problem inside the Azure region (the report written afterwards calls it a fault in a regional networking component). Some services cannot reach each other. Storage calls time out. SQL connections drop.
 
-**19:09.** Nikhil Bose, the SRE (site reliability engineering) lead, opens the incident call. "It is not us. The region is in bad shape."
+**19:09.** Suresh, the SRE (site reliability engineering) lead, opens the incident call. "It is not us. The region is in bad shape."
 
-**19:12.** Gauri Patil, the network and edge engineer, checks Front Door. The health probes are failing for the Central India origin (the server that Front Door forwards to). So Front Door is already trying the South India origin. This is good news, for about thirty seconds.
+**19:12.** Ritu, the network and edge engineer, checks Front Door. The health probes are failing for the Central India origin (the server that Front Door forwards to). So Front Door is already trying the South India origin. This is good news, for about thirty seconds.
 
 **19:13.** South India has been running at **10% capacity** to save money: the warm standby. The autoscaler sees the flood of traffic and starts adding instances (server copies). But new instances take minutes to start, download their images and fill their caches. Users get **503s** (the "service not available" error).
 
@@ -81,23 +81,23 @@ It was a once-in-ten-years event. It happened on a Saturday.
 
 The primary database is not fully dead. Most of the app just cannot reach it. So nothing fails over automatically.
 
-Siddharth Nair ("Sid"), who leads Core Platform, asks the question nobody wants to answer:
+Amit, who leads Core Platform, asks the question nobody wants to answer:
 
 "Do we force the failover? The last replication lag (copy delay) we saw was about four seconds. If we force it, we lose those four seconds of writes. That includes Drop orders."
 
-**19:19.** Ira decides: force the failover. The secondary database in South India becomes the primary. Orders flow again, slowly.
+**19:19.** Meera decides: force the failover. The secondary database in South India becomes the primary. Orders flow again, slowly.
 
 **19:41.** South India finally has enough instances. The Drop is still running, but with a 22-minute gap in the middle.
 
 **21:30.** Central India recovers. Now the second disaster starts. During the confusion, a wrongly configured worker in Central India kept accepting "like" and "comment" writes.
 
-It put them in a local queue held in a cache, and sent them all when the region came back. Tanvi Reddy, the database engineer, finds **31,000 comments** written against post versions that no longer match.
+It put them in a local queue held in a cache, and sent them all when the region came back. Nisha, the database engineer, finds **31,000 comments** written against post versions that no longer match.
 
 She also finds like counts that went **backwards**, because two regions' totals replaced each other.
 
-**Sunday, 10:00. The review.** Ishaan is direct: "Every big Drop is global now. I cannot tell 40 million fans 'please wait while the backup wakes up'."
+**Sunday, 10:00. The review.** Rajesh is direct: "Every big Drop is global now. I cannot tell 40 million fans 'please wait while the backup wakes up'."
 
-Ira draws three boxes on the whiteboard: India, Europe, US. "Every region serves real users, all the time. If one dies, the others take its load. And we stop pretending that all data needs the same rules."
+Meera draws three boxes on the whiteboard: India, Europe, US. "Every region serves real users, all the time. If one dies, the others take its load. And we stop pretending that all data needs the same rules."
 
 That is this chapter.
 
@@ -213,7 +213,7 @@ RTO is not only the time for machines to start. It is detection, plus decision, 
 - **Data you can rebuild has a different RPO.** The search index or a trending list can be rebuilt from its source. So "lose all of it and rebuild in 20 minutes" may be fine, if you have practised the rebuild.
 - **Damaged data needs a second RPO.** Replication copies a bad write at once. For "someone ran the wrong script", your RPO is how often you back up (or your point-in-time restore interval), not your replication lag.
 
-> **Mini-challenge:** give an RPO and RTO for each: view counts on a video, "payment captured" records, the trending page, Kunal's direct messages. Which one would you be happy to rebuild instead of replicating?
+> **Mini-challenge:** give an RPO and RTO for each: view counts on a video, "payment captured" records, the trending page, Raju's direct messages. Which one would you be happy to rebuild instead of replicating?
 
 <details><summary>Answer</summary>
 
@@ -288,7 +288,7 @@ Pilot light, or even backup and restore: replicated data, and an infrastructure-
 
 ### Global traffic routing: getting users to a healthy region
 
-Before data, the simplest question: **how does Kunal's phone in Pune know which region to talk to?** There are two families of answers.
+Before data, the simplest question: **how does Raju's phone in Pune know which region to talk to?** There are two families of answers.
 
 **The everyday analogy:**
 - DNS routing is a receptionist who tells you a room number on the phone. If the room changes, you still walk to the old one until you think of calling again. That waiting time is the TTL.
@@ -302,11 +302,11 @@ DNS is the internet's address book: it turns a name into an IP address.
 
 **How it works, step by step:**
 
-1. Kunal's app asks DNS: "What is the IP for `api.pulsestream.example`?"
+1. Raju's app asks DNS: "What is the IP for `api.pulsestream.example`?"
 2. The DNS question reaches Traffic Manager.
 3. Traffic Manager looks at its **routing method** and the **health** of each endpoint (address). It tests each region's `/healthz` page on a schedule.
 4. It answers with the IP (or CNAME, another name) of the best healthy region.
-5. Kunal's phone **keeps that answer for the TTL** (time to live). Then it connects directly to that region. Traffic Manager is **not in the data path**: it only answers DNS questions.
+5. Raju's phone **keeps that answer for the TTL** (time to live). Then it connects directly to that region. Traffic Manager is **not in the data path**: it only answers DNS questions.
 
 Routing methods:
 
@@ -322,7 +322,7 @@ A DNS resolver is the server that looks up names for the user.
 
 **The catch: DNS caching (keeping old answers).** Say the TTL is 300 seconds. A phone that looked up the name one second before the region died will keep trying the dead region for up to five minutes. Worse, **some resolvers and apps ignore TTLs** and keep answers longer. Lower TTLs (30–60 seconds) help, but cause more DNS questions.
 
-> **Mini-challenge:** Gauri practises a failover with Traffic Manager and a 30-second TTL. Phones move within a minute. But a partner company's .NET program keeps calling the dead region for twenty minutes. Its DNS resolver follows TTLs perfectly. What is keeping it there?
+> **Mini-challenge:** Ritu practises a failover with Traffic Manager and a 30-second TTL. Phones move within a minute. But a partner company's .NET program keeps calling the dead region for twenty minutes. Its DNS resolver follows TTLs perfectly. What is keeping it there?
 
 <details><summary>Answer</summary>
 
@@ -336,7 +336,7 @@ Anycast means many places share one IP address, and you reach the nearest one.
 
 **How it works, step by step:**
 
-1. `api.pulsestream.example` points to Front Door. Front Door's DNS answers with the address of a **nearby edge location** (a Front Door site close to the user). This is called unicast routing, used since May 2026. Before that, Front Door used one anycast address. Kunal's phone connects to that edge, maybe in Mumbai, no matter which region is healthy.
+1. `api.pulsestream.example` points to Front Door. Front Door's DNS answers with the address of a **nearby edge location** (a Front Door site close to the user). This is called unicast routing, used since May 2026. Before that, Front Door used one anycast address. Raju's phone connects to that edge, maybe in Mumbai, no matter which region is healthy.
 2. The edge ends the TLS (secure) connection and looks at its **origin group**: the regions that can serve this request.
 3. Front Door keeps **health-probing** every origin and measuring delay.
 4. It forwards the request to the best healthy origin (by **priority**, then **weight**, then **latency**, which means delay).
@@ -346,7 +346,7 @@ Anycast means many places share one IP address, and you reach the nearest one.
 
 ```mermaid
 flowchart TB
-  U["Kunal's phone<br/>Pune"] --> E["Nearest Front Door edge<br/>DNS-steered, unicast"]
+  U["Raju's phone<br/>Pune"] --> E["Nearest Front Door edge<br/>DNS-steered, unicast"]
   E --> HP{"Origin health<br/>and latency"}
   HP -->|"healthy, nearest"| IN["Central India origin"]
   HP -.->|"if India fails"| EU["West Europe origin"]
@@ -425,22 +425,22 @@ flowchart TB
 | Shape | How it works | Pros | Cons | PulseStream uses it for |
 |---|---|---|---|---|
 | **Single global writer** | One region handles all writes | No conflicts, simple | Writes far from the primary are slow. Writes need a failover. | Payouts ledger (money records), Drop inventory (stock) |
-| **Home region per user** ("partitioned by geography") | Kunal's profile lives in India. A Berlin user's lives in Europe. | Writes are fast for most users. No conflicts for one record. | Users who travel get slower writes. Features across users need care. Moving a user's home is a migration. | Profiles, DMs (per conversation home), orders |
+| **Home region per user** ("partitioned by geography") | Raju's profile lives in India. A Berlin user's lives in Europe. | Writes are fast for most users. No conflicts for one record. | Users who travel get slower writes. Features across users need care. Moving a user's home is a migration. | Profiles, DMs (per conversation home), orders |
 | **Multi-writer** | Every region writes locally and replicates | Fast writes everywhere, survives losing a region | **Conflicts**, and you must resolve them correctly | Likes, view counts, follows, comments |
 
 > **Aha!** "Home region" is the key idea most active-active designs really use. The whole system is **active-active** (every region serves traffic). But each record has **a single writer** (one boss). Conflicts cannot happen by design, so you do not have to fix them later.
 
 > **Boundary check:** home region removes conflicts. It does not remove physics.
-> - Kunal on holiday in Berlin still writes to India, at about 130 ms each time.
+> - Raju on holiday in Berlin still writes to India, at about 130 ms each time.
 > - Anything shared between homes (a DM between Pune and Berlin, a comment on someone else's post) needs its own rule for which home owns it.
 > - If a home region dies, those users' writes wait for a failover, just like single-writer.
 
 **Edge cases and exceptions:**
 
-- **Reading your own write from a replica.** Kunal posts in India. His next read is served by Europe's copy, which is a few hundred milliseconds behind. His post is not there. For a short time after a user writes, send their reads to their home region. Or use session tokens that say "at least this version".
+- **Reading your own write from a replica.** Raju posts in India. His next read is served by Europe's copy, which is a few hundred milliseconds behind. His post is not there. For a short time after a user writes, send their reads to their home region. Or use session tokens that say "at least this version".
 - **Changing home is a migration.** To move a user from India to the EU home, you copy the data, switch the writer and clean up. Follow residency rules while you do it. Do it as a planned job. Never do it on the spot just because they travelled.
 
-> **Mini-challenge:** Kunal in Pune starts a DM conversation with a fan in Berlin. Each user's profile has a home region. Which region should own the **conversation**, and what does the Berlin fan notice?
+> **Mini-challenge:** Raju in Pune starts a DM conversation with a fan in Berlin. Each user's profile has a home region. Which region should own the **conversation**, and what does the Berlin fan notice?
 
 <details><summary>Answer</summary>
 
@@ -454,8 +454,8 @@ That is fine for chat. Reads can come from a local copy, so scrolling stays fast
 
 With multi-writer data, this happens:
 
-- **20:00:00.100** Kunal (sent to India) edits his bio (profile text) to "Sneaker fan".
-- **20:00:00.150** Kunal's tablet (sent to Europe because of an unstable network) edits it to "Sneaker collector".
+- **20:00:00.100** Raju (sent to India) edits his bio (profile text) to "Sneaker fan".
+- **20:00:00.150** Raju's tablet (sent to Europe because of an unstable network) edits it to "Sneaker collector".
 - Both regions accept the write. Both copy it. Now each region receives the other's version. **Which bio wins?**
 
 **The everyday analogy:** two people who share a flat each keep a shopping list on their own fridge. Once a day they compare. "Milk" on one list and "no milk" on the other is a real argument. But if each one only keeps a **count of biscuits they have eaten**, joining them is easy. Nobody crosses out the other's marks, and the total is the sum. CRDTs turn arguments into counts like these. Where the analogy is wrong: no count can enforce "we only have one packet". Rules that must hold across all copies still need a single writer.
@@ -494,7 +494,7 @@ Value = sum of slots = 1,618
 
 Each region only ever **adds to its own slot**. Merge takes the larger number (max) for each slot. This is safe, because a slot only ever grows. You can merge in any order, merge twice, or merge old copies: the answer always ends up the same.
 
-> **Mini-challenge:** Sid's first `Merge` method **adds** the other copy's slot to its own, instead of taking the max: `_slots[region] += count`. Tests with one merge pass. What happens in production, where copies send their state again every few seconds?
+> **Mini-challenge:** Amit's first `Merge` method **adds** the other copy's slot to its own, instead of taking the max: `_slots[region] += count`. Tests with one merge pass. What happens in production, where copies send their state again every few seconds?
 
 <details><summary>Answer</summary>
 
@@ -579,7 +579,7 @@ Rule: if every number in X is ≥ the matching number in Y, then X **descends fr
 **Edge cases and exceptions:**
 
 - **Tombstones grow.** A tombstone is a record that something was removed. OR-Sets remember removed tags, so late messages cannot bring them back. Clean them up from time to time, after every region has seen the removal. If you do not, a long-used follow list grows for ever.
-- **Count versus membership.** A PN-Counter gives the **total** likes. Whether Kunal likes a post right now is a separate record per user. Keep both, or he can "like" twice from two devices.
+- **Count versus membership.** A PN-Counter gives the **total** likes. Whether Raju likes a post right now is a separate record per user. Keep both, or he can "like" twice from two devices.
 - **Clocks in LWW.** Even with a region id to decide ties, a fast clock wins every argument. Use hybrid logical clocks (clock time plus a counter) for timestamps ([Chapter 9](#sd-coordination/h-part-e-clocks-you-can-t-trust)).
 
 ### Data residency and sovereignty
@@ -622,7 +622,7 @@ How to avoid it:
 | **Automatic detection, human decision** ("big red button") | People compare data loss with downtime | Slower: someone must be awake, reachable and allowed to decide | Database writer failover, anything with a risk of data loss |
 | **Fully manual** | Total control | Slow, easy to make mistakes under stress | Rare, complex failovers across many systems |
 
-PulseStream's rule after the incident: **routing fails over automatically. Data with a risk of loss fails over when a person decides, within a time limit agreed in advance.** The rule says: "Say the primary is unreachable for 5 minutes and Azure confirms a regional incident. Then the on-call incident commander (the person in charge) forces failover. No need to ask Ira."
+PulseStream's rule after the incident: **routing fails over automatically. Data with a risk of loss fails over when a person decides, within a time limit agreed in advance.** The rule says: "Say the primary is unreachable for 5 minutes and Azure confirms a regional incident. Then the on-call incident commander (the person in charge) forces failover. No need to ask Meera."
 
 **Failback** is usually harder than failover:
 - The old primary has data that the new primary does not have (the last writes that were not copied). The new primary has everything written since.
@@ -635,14 +635,14 @@ PulseStream's rule after the incident: **routing fails over automatically. Data 
 |---|---|
 | 19:07 | Central India starts failing |
 | 19:08 | Front Door marks India origins unhealthy. Traffic moves to Europe and US, which are already running at about 60%. |
-| 19:09 | Nikhil opens the incident call. Drops pause automatically while the inventory writer is checked. |
+| 19:09 | Suresh opens the incident call. Drops pause automatically while the inventory writer is checked. |
 | 19:10 | Fence: India's order workers lose their identities |
 | 19:12 | SQL primary unreachable for 5 minutes: the incident commander forces failover, with no debate |
 | 19:14 | Drops start again. Reconciliation starts from the outbox and the payment company's records. |
 
-There are seven minutes of paused Drops instead of 22 minutes of errors, and nobody had to ask Ira.
+There are seven minutes of paused Drops instead of 22 minutes of errors, and nobody had to ask Meera.
 
-> **Mini-challenge:** India recovers at 21:30. Sid wants to move the orders database back at once, "so Indian users get fast responses again before the evening peak". What must happen first, and when would you do it?
+> **Mini-challenge:** India recovers at 21:30. Amit wants to move the orders database back at once, "so Indian users get fast responses again before the evening peak". What must happen first, and when would you do it?
 
 <details><summary>Answer</summary>
 
@@ -901,7 +901,7 @@ Cosmos DB gives you three ways to handle conflicts when many regions write:
 
 - **`_ts` is in seconds.** Two edits in the same second tie on `_ts`. Where that matters, decide using your own number field, such as a hybrid logical clock value (check the docs for how ties are decided).
 - **A conflicts feed nobody reads.** With custom mode and no procedure, unresolved conflicts just wait. Set an alert when the feed piles up, like for any queue.
-- **Session consistency is per client.** Session consistency means a user sees their own writes while they keep the same session token. Front Door may send Kunal's next request to another region. That server does not have his session token, so he may not see his own write. Keep a user's requests in one region where you can, or pass the token along.
+- **Session consistency is per client.** Session consistency means a user sees their own writes while they keep the same session token. Front Door may send Raju's next request to another region. That server does not have his session token, so he may not see his own write. Keep a user's requests in one region where you can, or pass the token along.
 
 What happens to one conflict under each policy:
 
@@ -1183,7 +1183,7 @@ Normal share per region = 33%
      its capacity at peak.
 ```
 
-> **Mini-challenge:** Ishaan asks for a fourth region, in Southeast Asia, so each region "has less to do". If the system must still survive losing one region, how busy can each region be at peak now?
+> **Mini-challenge:** Rajesh asks for a fourth region, in Southeast Asia, so each region "has less to do". If the system must still survive losing one region, how busy can each region be at peak now?
 
 <details><summary>Answer</summary>
 

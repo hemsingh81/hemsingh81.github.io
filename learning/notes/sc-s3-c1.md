@@ -78,13 +78,13 @@ These are the people you'll follow in the Sangam season.
 
 | Name | Role | Defining trait |
 |---|---|---|
-| **Kalyani Verma** | CEO and co-founder | Led products at a news company. Thinks in headlines. Always asks *"What does the user see?"* Her mother, "Ma", uses Sangam the most and reports bugs the fastest. |
-| **Ramesh Bose** | CTO and co-founder | Built `adda`, a Rails monolith (one single app), in eight weeks. Likes simple, proven technology. Admits the shortcuts he took. *"Boring is a feature."* Hums Rabindrasangeet (Tagore's songs) during deploys. He stops humming when something is wrong. |
-| **Lalita Krishnan** | Staff Engineer, joined three weeks ago | Came from a large messaging company. Calm and good with numbers. Draws everything on napkins and keeps them in a folder. *"Every feature is a fan-out problem wearing a hat."* (She means fan-out hides inside every feature.) |
-| **Kishore Das** | Junior Developer, eight months out of college | Curious and brave. Has a notebook called **"The Why Book"**. Asks the question everyone else skipped. |
-| **Keerthi Shetty** | On-call SRE (keeps the site running) | Stays calm and uses dry humour. Follows the written steps in incidents. Drinks tea from an old steel flask. *"Graphs before guesses."* Her rubber duck is called **Duckworth**, after the cricket rain rule. |
-| **Gauravi Saxena** | Head of Trust and Safety (from Chapter 3) | Used to lead policy work. *"Safety is not a feature flag."* (Safety cannot be switched off.) |
-| **Sharan Ahuja** | Film star (Chapter 5) | Ninety million followers. Polite, but hard to predict. |
+| **Sunita** | CEO and co-founder | Led products at a news company. Thinks in headlines. Always asks *"What does the user see?"* Her mother, "Ma", uses Sangam the most and reports bugs the fastest. |
+| **Vikram** | CTO and co-founder | Built `adda`, a Rails monolith (one single app), in eight weeks. Likes simple, proven technology. Admits the shortcuts he took. *"Boring is a feature."* Hums Rabindrasangeet (Tagore's songs) during deploys. He stops humming when something is wrong. |
+| **Kavita** | Staff Engineer, joined three weeks ago | Came from a large messaging company. Calm and good with numbers. Draws everything on napkins and keeps them in a folder. *"Every feature is a fan-out problem wearing a hat."* (She means fan-out hides inside every feature.) |
+| **Rohan** | Junior Developer, eight months out of college | Curious and brave. Has a notebook called **"The Why Book"**. Asks the question everyone else skipped. |
+| **Kiran** | On-call SRE (keeps the site running) | Stays calm and uses dry humour. Follows the written steps in incidents. Drinks tea from an old steel flask. *"Graphs before guesses."* Her rubber duck is called **Duckworth**, after the cricket rain rule. |
+| **Rekha** | Head of Trust and Safety (from Chapter 3) | Used to lead policy work. *"Safety is not a feature flag."* (Safety cannot be switched off.) |
+| **Varun** | Film star (Chapter 5) | Ninety million followers. Polite, but hard to predict. |
 
 ## 1 · The scene and the scale numbers
 
@@ -92,19 +92,19 @@ It's a rainy evening and a photo contest is open. Note how small Sangam still is
 
 **Saturday, late August, 18:00. Salt Lake Sector V, Kolkata.**
 
-It is raining outside Sangam's small office. A projector shows a Grafana board (live graphs) on the wall. Next to it, Ramesh has written **"DEBTS"** on a whiteboard, with four lines under it.
+It is raining outside Sangam's small office. A projector shows a Grafana board (live graphs) on the wall. Next to it, Vikram has written **"DEBTS"** on a whiteboard, with four lines under it.
 
-These are known shortcuts to fix later. Keerthi has added a small fifth line: *"Days since last fan-out incident: 0"*. Nobody has asked her yet what a fan-out incident is.
+These are known shortcuts to fix later. Kiran has added a small fifth line: *"Days since last fan-out incident: 0"*. Nobody has asked her yet what a fan-out incident is.
 
 Tonight is **Aalo**, Sangam's first photo walk between colleges. Students from a dozen colleges have walked around North Kolkata with their phones all afternoon. From 18:00 they post photos with the tag #AaloWalk.
 
-Voting closes at 21:00, and the most liked photo wins. A college festival committee has promoted it all week. The prize is a mirrorless camera that Kalyani bought with her own money.
+Voting closes at 21:00, and the most liked photo wins. A college festival committee has promoted it all week. The prize is a mirrorless camera that Sunita bought with her own money.
 
-Kalyani is standing. She always stands during a live launch. "What does the user see?"
+Sunita is standing. She always stands during a live launch. "What does the user see?"
 
-"Sometimes a loading spinner," says Keerthi, still looking at her flask. "p95 is 650 milliseconds on a normal evening. Tonight is not a normal evening."
+"Sometimes a loading spinner," says Kiran, still looking at her flask. "p95 is 650 milliseconds on a normal evening. Tonight is not a normal evening."
 
-Ramesh is humming. That is a good sign. Lalita has a napkin with one number circled on it: **93**. This is how many accounts the average user follows. She has not said why it matters.
+Vikram is humming. That is a good sign. Kavita has a napkin with one number circled on it: **93**. This is how many accounts the average user follows. She has not said why it matters.
 
 | Metric | Value |
 |---|---|
@@ -118,20 +118,20 @@ Ramesh is humming. That is a good sign. Lalita has a napkin with one number circ
 | Media | 216,000 photos, about 91 GB in object storage |
 | Payloads | feed page of 20 posts = 22 KB of JSON (6 KB gzipped); photo original 420 KB |
 | Latency (informal goal) | p95 under 500 ms. Measured on a normal evening: p50 180 ms, p95 650 ms, p99 1.4 s |
-| Availability target | None written down. Ramesh: "It's up when I'm awake." |
+| Availability target | None written down. Vikram: "It's up when I'm awake." |
 | Infrastructure | 2 app VMs running Puma (2 workers × 5 threads on each VM, 20 threads in total); managed PostgreSQL with 4 vCPU and 16 GB, `max_connections` 100; no Redis |
-| Team | 4 engineers (Ramesh, Lalita, Kishore, Keerthi) plus Kalyani |
+| Team | 4 engineers (Vikram, Kavita, Rohan, Kiran) plus Sunita |
 | Monthly cost | about $340 (illustrative) |
 
-**The business goal.** The festival committee represents twelve colleges. If Aalo works, they will make Sangam the official app for the winter festival season. If it fails, they have politely told Kalyani that there are other apps.
+**The business goal.** The festival committee represents twelve colleges. If Aalo works, they will make Sangam the official app for the winter festival season. If it fails, they have politely told Sunita that there are other apps.
 
-**The traffic jump that is coming.** A normal evening peaks at 12 requests per second. Tonight every participant and their friends will refresh the feed all evening to follow the vote. Kalyani guesses "three or four times normal". Lalita writes 40 on the napkin.
+**The traffic jump that is coming.** A normal evening peaks at 12 requests per second. Tonight every participant and their friends will refresh the feed all evening to follow the vote. Sunita guesses "three or four times normal". Kavita writes 40 on the napkin.
 
 ## 2 · The architecture before it breaks
 
 This is the whole app as it was first built. Follow how the home feed is loaded.
 
-Ramesh built `adda` in eight weeks. The name comes from the long, lively talks over tea in Kolkata. For 12 requests per second it is a perfectly good system. Each shortcut on the whiteboard saved time on purpose, and each one is written down.
+Vikram built `adda` in eight weeks. The name comes from the long, lively talks over tea in Kolkata. For 12 requests per second it is a perfectly good system. Each shortcut on the whiteboard saved time on purpose, and each one is written down.
 
 ```mermaid
 flowchart TD
@@ -216,86 +216,86 @@ Three other shortcuts made it worse. Each one was reasonable on its own.
 - Each photo held a thread for about 120 ms.
 - PostgreSQL's `statement_timeout`, `lock_timeout` and `idle_in_transaction_session_timeout` were still at the default of 0. That means "wait forever".
 
-**The second mistake happened during the incident.** At 20:47, Ramesh asked Kishore to "just add the index". Kishore ran a normal Rails migration (database change script) with a plain `add_index`. A plain `CREATE INDEX` still allows reads. But it blocks every `INSERT`, `UPDATE` and `DELETE` until the build ends.
+**The second mistake happened during the incident.** At 20:47, Vikram asked Rohan to "just add the index". Rohan ran a normal Rails migration (database change script) with a plain `add_index`. A plain `CREATE INDEX` still allows reads. But it blocks every `INSERT`, `UPDATE` and `DELETE` until the build ends.
 
-Kishore had read that reads continue. Nobody had ever written down two facts:
+Rohan had read that reads continue. Nobody had ever written down two facts:
 
 - **every like on Sangam is an `UPDATE` to `posts`**, because of the like counter;
 - blocked writes wait inside Puma threads.
 
-This was not Kishore's fault. The system let anyone change the live database from a laptop. There was no lock timeout, no automatic code check and no review. Every Sangam migration had been run this way. His command was just the first to hit the gap.
+This was not Rohan's fault. The system let anyone change the live database from a laptop. There was no lock timeout, no automatic code check and no review. Every Sangam migration had been run this way. His command was just the first to hit the gap.
 
 ### Live incident timeline
 
 | Time | Event |
 |---|---|
-| 18:00:00 | Aalo voting opens. 14 RPS. Kalyani posts the contest banner. |
+| 18:00:00 | Aalo voting opens. 14 RPS. Sunita posts the contest banner. |
 | 19:42:10 | Traffic reaches 21 RPS. Database CPU reaches 100% and stays there. |
-| 19:44:30 | **Alert:** `PG CPU > 90% for 2m`. It is Keerthi's only alert. Feed p95 is 2.8 s. |
+| 19:44:30 | **Alert:** `PG CPU > 90% for 2m`. It is Kiran's only alert. Feed p95 is 2.8 s. |
 | 20:05:00 | 33 RPS. Feed p50 (half are faster) is 6.2 s. Students post on another network: "Sangam stuck on the loading spinner, voting is rigged". |
-| 20:11:40 | Kalyani: "Ma says the feed is empty and she can't like Kishore's cousin's photo." |
-| 20:18:00 | Keerthi opens `#inc-aalo`. `pg_stat_activity` shows 38 active database connections. Nearly all run the feed query. |
+| 20:11:40 | Sunita: "Ma says the feed is empty and she can't like Rohan's cousin's photo." |
+| 20:18:00 | Kiran opens `#inc-aalo`. `pg_stat_activity` shows 38 active database connections. Nearly all run the feed query. |
 | 20:26:15 | A false clue is checked: the photo proxy. The network card carries 202 Mbit/s of 1 Gbit/s. |
-| 20:34:00 | Lalita runs `EXPLAIN (ANALYZE, BUFFERS)`. Result: `Seq Scan on posts`, 39,600 buffers, 312 ms. |
+| 20:34:00 | Kavita runs `EXPLAIN (ANALYZE, BUFFERS)`. Result: `Seq Scan on posts`, 39,600 buffers, 312 ms. |
 | 20:41:00 | **Peak: 40 RPS.** nginx returns error 504 (too slow) for 12% of requests. |
 | 20:44:30 | **The CEO steps in:** "The fest committee says if voting breaks they move to another app *tonight*. Can we extend voting? Can we just… buy a bigger database?" |
-| 20:47:00 | Ramesh: "Add the index." Kishore runs the migration. |
+| 20:47:00 | Vikram: "Add the index." Rohan runs the migration. |
 | 20:47:03 | The `CREATE INDEX` gets its lock on `posts`. Every like and comment starts to wait behind it. |
 | 20:47:06 | All 20 Puma threads are waiting on `Lock: relation` (a table lock). nginx returns 502 (no answer) for everything. |
-| 20:47:20 | Keerthi: "Good news, DB CPU is down. Bad news, so is everything else." Duckworth is placed on Kishore's keyboard. |
+| 20:47:20 | Kiran: "Good news, DB CPU is down. Bad news, so is everything else." Duckworth is placed on Rohan's keyboard. |
 | 20:47:47 | The index build ends after 44 s. Threads become free. Feed query 4.1 ms. Database CPU 9%. |
-| 20:52:00 | Feed p95 is 210 ms. Kalyani extends voting to 21:30 and posts an apology with a photo of Duckworth. |
+| 20:52:00 | Feed p95 is 210 ms. Sunita extends voting to 21:30 and posts an apology with a photo of Duckworth. |
 | 20:55:00 | Phase A begins: `statement_timeout`, push queue, scroll limit. |
 | 21:30:00 | Voting closes. 2,960 votes in the last ten minutes, with zero errors. |
 
 ### The war room
 
 ```plaintext
-#inc-aalo (created 20:18 by keerthi.shetty)
+#inc-aalo (created 20:18 by kiran)
 
 [PagerDuty] TRIGGERED  #3  sangam-pg-prod
   PG CPU > 90% for 2m      current: 100%   (4 vCPU)
-  since: 19:44:30          assigned: keerthi.shetty
+  since: 19:44:30          assigned: kiran
   escalation policy: none configured  (you are the policy)
 
-keerthi.shetty    20:18  Incident open. I'm IC (incident lead). Graphs before guesses.
+kiran             20:18  Incident open. I'm IC (incident lead). Graphs before guesses.
                          DB CPU 100% since 19:42. iowait (waiting for disk) 1%,
                          so it's CPU, not disk. App VMs 34% CPU. Puma threads 20/20 busy.
-ramesh.bose       20:19  Traffic is 3x normal. Is it just... load?
-keerthi.shetty    20:19  3x traffic shouldn't mean 30x latency.
-kishore.das       20:20  why would the DB be the problem if the app servers are idle?
-lalita.krishnan   20:20  Because the app servers are idle *waiting for the DB*. Threads busy, CPU low.
+vikram            20:19  Traffic is 3x normal. Is it just... load?
+kiran             20:19  3x traffic shouldn't mean 30x latency.
+rohan             20:20  why would the DB be the problem if the app servers are idle?
+kavita            20:20  Because the app servers are idle *waiting for the DB*. Threads busy, CPU low.
                          That is what a slow dependency looks like.
-keerthi.shetty    20:22  pg_stat_activity: 36 of 38 active are the feed query. Using CPU, not waiting.
-ramesh.bose       20:24  Could be the photo proxy. 60 photo req/s through Rails, that's a lot of bytes.
-keerthi.shetty    20:26  Checking. Network card 202 Mbit/s of 1 Gbit/s. Turning media.proxy off for 2 min.
-keerthi.shetty    20:30  Photos off 2 min. DB CPU: 100%. Feed p50: 6.4s. Not the cause. Photos back on.
-lalita.krishnan   20:34  EXPLAIN (ANALYZE, BUFFERS) for a user who follows 93:
+kiran             20:22  pg_stat_activity: 36 of 38 active are the feed query. Using CPU, not waiting.
+vikram            20:24  Could be the photo proxy. 60 photo req/s through Rails, that's a lot of bytes.
+kiran             20:26  Checking. Network card 202 Mbit/s of 1 Gbit/s. Turning media.proxy off for 2 min.
+kiran             20:30  Photos off 2 min. DB CPU: 100%. Feed p50: 6.4s. Not the cause. Photos back on.
+kavita            20:34  EXPLAIN (ANALYZE, BUFFERS) for a user who follows 93:
                          Seq Scan on posts, rows=360000, shared hit=39600, 312 ms.
                          Every feed request reads the whole posts table. 4 cores / 0.31s = 13 feeds/s.
                          We need 26.
-kishore.das       20:35  so the DB isn't slow, it's doing exactly what we told it to??
-lalita.krishnan   20:35  Yes. That's the worst kind of slow.
-kalyani.verma     20:44  The fest committee says if voting breaks they move to another app TONIGHT.
+rohan             20:35  so the DB isn't slow, it's doing exactly what we told it to??
+kavita            20:35  Yes. That's the worst kind of slow.
+sunita            20:44  The fest committee says if voting breaks they move to another app TONIGHT.
                          Can we extend voting? Can we just... buy a bigger database?
-ramesh.bose       20:45  A bigger server needs a failover (switch to a new server).
+vikram            20:45  A bigger server needs a failover (switch to a new server).
                          That is minutes of downtime, right now.
-                         The index is the fix. Kishore, add posts(author_id, created_at desc).
-kishore.das       20:46  on it. migration written. running.
-keerthi.shetty    20:47  ...all 20 threads just went to Lock: relation. 502 errors everywhere.
-kishore.das       20:47  oh no. the docs said reads continue??
-lalita.krishnan   20:47  Reads do. Likes don't. Every like updates posts.like_count.
+                         The index is the fix. Rohan, add posts(author_id, created_at desc).
+rohan             20:46  on it. migration written. running.
+kiran             20:47  ...all 20 threads just went to Lock: relation. 502 errors everywhere.
+rohan             20:47  oh no. the docs said reads continue??
+kavita            20:47  Reads do. Likes don't. Every like updates posts.like_count.
                          Don't cancel it. If we cancel, we had the outage and got nothing.
-keerthi.shetty    20:47  Good news, DB CPU is down. Bad news, so is everything else.
-keerthi.shetty    20:47  [photo: a yellow rubber duck sitting on Kishore's keyboard]
-ramesh.bose       20:47  that's my fault. I said "just".
-keerthi.shetty    20:48  Index done 20:47:47. Threads becoming free. Feed query 4.1 ms. DB CPU 9%.
-kalyani.verma     20:52  Voting extended to 21:30. Apology posted. With the duck.
-keerthi.shetty    20:53  Harm stopped. Not fully fixed. Nobody runs a migration
-                         until Lalita and I say yes.
+kiran             20:47  Good news, DB CPU is down. Bad news, so is everything else.
+kiran             20:47  [photo: a yellow rubber duck sitting on Rohan's keyboard]
+vikram            20:47  that's my fault. I said "just".
+kiran             20:48  Index done 20:47:47. Threads becoming free. Feed query 4.1 ms. DB CPU 9%.
+sunita            20:52  Voting extended to 21:30. Apology posted. With the duck.
+kiran             20:53  Harm stopped. Not fully fixed. Nobody runs a migration
+                         until Kavita and I say yes.
 ```
 
-Ramesh stopped humming at 20:19. He started again at 20:49.
+Vikram stopped humming at 20:19. He started again at 20:49.
 
 ## 4 · Live debugging
 
@@ -303,11 +303,11 @@ The team first finds which resource is full. Then they look inside the database.
 
 A **query plan** is the database's report of how it ran a query.
 
-Most of this happened between 20:18 and 20:44. The next morning, Keerthi wrote it down again in order.
+Most of this happened between 20:18 and 20:44. The next morning, Kiran wrote it down again in order.
 
 ### Step 1 · Saturation: where is the time going?
 
-Keerthi's first rule: find the resource that is full.
+Kiran's first rule: find the resource that is full.
 
 ```plaintext
 Grafana · 20:20 (1-minute averages)
@@ -348,7 +348,7 @@ A 310 ms query then takes nearly 3 s, even before any wait for a Puma thread.
 
 ### Step 3 · The plan
 
-Lalita picked a real user who follows 93 accounts (the average). She ran the plan on the primary (main) database with a read-only role.
+Kavita picked a real user who follows 93 accounts (the average). She ran the plan on the primary (main) database with a read-only role.
 
 ```sql
 EXPLAIN (ANALYZE, BUFFERS)
@@ -400,7 +400,7 @@ FROM pg_stat_user_tables WHERE relname IN ('posts', 'follows');
 
 ### Step 5 · Little's law on the threads
 
-Lalita turned the napkin over. "Even with a healthy database, how close are we to running out of threads?"
+Kavita turned the napkin over. "Even with a healthy database, how close are we to running out of threads?"
 
 Little's law: busy threads **L = λ × W**. That is the number of requests per second, times the seconds each request holds a thread. She used the *normal* time for each route (URL type).
 
@@ -414,9 +414,9 @@ Little's law: busy threads **L = λ × W**. That is the number of requests per s
 | Post and profile views | 8 | 0.08 s | 0.6 |
 | **Total** | | | **19.9 of 20** |
 
-"Even with a healthy database, tonight needs 19.9 of our 20 threads," Lalita said. "If the database slows even a little, the waiting line starts to grow and never stops."
+"Even with a healthy database, tonight needs 19.9 of our 20 threads," Kavita said. "If the database slows even a little, the waiting line starts to grow and never stops."
 
-> **Wait, why this?** *"Why not just upgrade the database to 16 cores? Kalyani asked, and it's a button in the console."* — Kishore
+> **Wait, why this?** *"Why not just upgrade the database to 16 cores? Sunita asked, and it's a button in the console."* — Rohan
 >
 > **Reasoning and trade-offs:**
 > - **Do the maths.** 16 cores ÷ 0.31 s = 51.6 feeds per second. That is about 79 RPS in total. The peak is 40 RPS. So you pay four times the database cost for two times the spare room.
@@ -427,7 +427,7 @@ Little's law: busy threads **L = λ × W**. That is the number of requests per s
 
 ### Step 6 · During the index build: the lock queue
 
-At 20:47:06 everything stopped. Keerthi's second terminal recorded this.
+At 20:47:06 everything stopped. Kiran's second terminal recorded this.
 
 ```sql
 SELECT l.mode, l.granted, a.wait_event_type AS wait, left(a.query, 34) AS query, count(*)
@@ -451,7 +451,7 @@ The migration's `ShareLock` allows reads. But it clashes with the `RowExclusiveL
 
 ```mermaid
 sequenceDiagram
-    participant K as Kishore laptop
+    participant K as Rohan laptop
     participant PG as PostgreSQL
     participant T as Puma threads x20
     participant U as Users
@@ -468,7 +468,7 @@ sequenceDiagram
 
 ### Red herring: the photo proxy
 
-At 20:24, before anyone had read the plan, Ramesh suspected the photos. They were the biggest data going through the app, and a known shortcut. Keerthi checked three things.
+At 20:24, before anyone had read the plan, Vikram suspected the photos. They were the biggest data going through the app, and a known shortcut. Kiran checked three things.
 
 ```plaintext
 adda-vm-1 · 20:26
@@ -482,7 +482,7 @@ both VMs together: 202 Mbit/s, about 20% of one NIC's capacity
 2. **Latency pattern.** Photo time stays at about 120 ms while feed time grows fast. The part that is overloaded gets slower first.
 3. **The test.** At 20:28:40 photos were turned off for two minutes with a feature flag (an on/off switch). Database CPU stayed at 100%.
 
-**Photos were not the cause.** But they still have a real cost: 7.2 of 20 threads are busy copying bytes. Keerthi wrote on the whiteboard: "Photos: guilty of waste, innocent of tonight."
+**Photos were not the cause.** But they still have a real cost: 7.2 of 20 threads are busy copying bytes. Kiran wrote on the whiteboard: "Photos: guilty of waste, innocent of tonight."
 
 ### The root cause
 
@@ -521,9 +521,9 @@ Phase A gets the site working again. Phase B makes the feed cost depend on each 
 | 20:55 | `statement_timeout = 3s` for the app's database role (user account) | Two admin reports that take 8 s now fail. They must move to another role or a replica (copy of the database). |
 | 20:58 | Inline pushes switched off with a feature flag. Waiting pushes are saved in a `pending_pushes` table. A cron loop (timed job) sends them every minute. | Pushes can be up to 5 minutes late. It is a home-made queue that nobody wants to keep. |
 | 21:05 | Endless scroll stops at page 10 | Heavy users cannot scroll back more than 200 posts. Three complaints by Monday. |
-| 21:10 | Voting deadline moved to 21:30 | The business loses some trust. Kalyani explains it in the festival committee's group chat. |
+| 21:10 | Voting deadline moved to 21:30 | The business loses some trust. Sunita explains it in the festival committee's group chat. |
 
-Keerthi applied this emergency setting from the console:
+Kiran applied this emergency setting from the console:
 
 ```sql
 -- 20:55: no app query may run longer than 3 s; admin work uses a separate role
@@ -552,7 +552,7 @@ Pushes now happen outside the request. A like takes about 35 ms instead of 420 m
 
 ### Phase B · The permanent fix
 
-Lalita wrote the design on four napkins. Kishore typed it up.
+Kavita wrote the design on four napkins. Rohan typed it up.
 
 **Design goals:**
 
@@ -589,7 +589,7 @@ class FeedIndexes < ActiveRecord::Migration[7.1]
 end
 ```
 
-The `follows` indexes work in both directions: "who do I follow" and "who follows me". The second one matters more than anyone knows yet. Kishore also wrote an automatic check, `duckworth_check.rb`. It runs in CI (automatic tests on each change) and rejects unsafe migrations.
+The `follows` indexes work in both directions: "who do I follow" and "who follows me". The second one matters more than anyone knows yet. Rohan also wrote an automatic check, `duckworth_check.rb`. It runs in CI (automatic tests on each change) and rejects unsafe migrations.
 
 ```ruby
 # script/duckworth_check.rb (run in CI on every changed migration)
@@ -632,7 +632,7 @@ ORDER BY p.created_at DESC, p.id DESC
 LIMIT 20;
 ```
 
-> **Wait, why this?** *"Why can't we keep OFFSET if the index already makes the feed fast? The app team would have to change the scroll code."* — Kalyani
+> **Wait, why this?** *"Why can't we keep OFFSET if the index already makes the feed fast? The app team would have to change the scroll code."* — Sunita
 >
 > **Reasoning and trade-offs:**
 > - **OFFSET still does the work.** The database builds the skipped rows and then throws them away. Page 40 is `OFFSET 780 LIMIT 20`: 800 rows to return 20. Keyset costs the same on every page.
@@ -717,7 +717,7 @@ sequenceDiagram
 - Database CPU: **14%**.
 - **6 of 20** Puma threads busy.
 
-In the middle of the test, Kishore ran a `CREATE INDEX CONCURRENTLY` on `comments`. There were zero lock waits and zero errors. He put Duckworth on his own keyboard, this time as a prize.
+In the middle of the test, Rohan ran a `CREATE INDEX CONCURRENTLY` on `comments`. There were zero lock waits and zero errors. He put Duckworth on his own keyboard, this time as a prize.
 
 ## 6 · Wait, why this? Rapid-fire questions
 
@@ -725,7 +725,7 @@ The team asks about queues, caches and splitting the app.
 
 ### Q1. Why queue pushes instead of just making the push call asynchronous in a background thread?
 
-*Asked by Kishore.*
+*Asked by Rohan.*
 
 **Reasoning and trade-offs:** A thread inside the Puma process is cheap and needs nothing new. But it dies when the process dies. Every deploy or crash silently loses the pushes not yet sent, and nobody can count them.
 
@@ -739,7 +739,7 @@ The cost is running a Redis and a worker program, which is real work for four pe
 
 ### Q2. Why set `lock_timeout` on every migration, instead of just running migrations at night?
 
-*Asked by Keerthi.*
+*Asked by Kiran.*
 
 **Reasoning and trade-offs:** A social network is not quiet for long. Students stay up until 2 a.m. As users spread out, one person's night is another person's evening. Night also does not change how locks work.
 
@@ -749,7 +749,7 @@ The cost is that a deploy can fail and must try again. A planned maintenance tim
 
 ### Q3. Why not cache the feed in Redis now, while we're adding Redis anyway?
 
-*Asked by Lalita, arguing against herself.*
+*Asked by Kavita, arguing against herself.*
 
 **Reasoning and trade-offs:** With the index, a feed costs about 4 ms. 26 per second is about 0.1 cores, or 2.6% of the database. There is nothing to save.
 
@@ -763,7 +763,7 @@ Fix the query before you hide it. A cache is right when reads are too many for o
 
 ### Q4. Why keep the monolith at all? Wouldn't a separate feed service have isolated this?
 
-*Asked by Ramesh, who wanted to hear the case against his own code.*
+*Asked by Vikram, who wanted to hear the case against his own code.*
 
 **Reasoning and trade-offs:** The problem was a missing index, not a missing boundary between services. A separate feed service with the same query on the same database fails the same way, plus one more network step.
 
@@ -777,9 +777,9 @@ The contest ends well. Then a new kind of growth appears.
 
 **Three weeks later. A Tuesday, 11:40.**
 
-Aalo ended well. The winning photo showed a tram depot in the evening, and the festival committee signed. Kalyani put the Duckworth photo in a frame next to the DEBTS whiteboard.
+Aalo ended well. The winning photo showed a tram depot in the evening, and the festival committee signed. Sunita put the Duckworth photo in a frame next to the DEBTS whiteboard.
 
-Kishore is looking at Keerthi's new dashboard. It shows where Puma spends its thread time.
+Rohan is looking at Kiran's new dashboard. It shows where Puma spends its thread time.
 
 ```plaintext
 adda · Puma thread-time by route (24h)
@@ -793,15 +793,15 @@ sidekiq push queue p99    4.2 s
 
 Two lines worry him. Photos still use 61% of thread time, because 38% of installed apps have not updated. And the average user now follows 101 accounts, up 9% in a week.
 
-In the Why Book he writes: *"Why does follows-per-user matter if the feed is indexed?"* After a minute he adds: *"Because every follow is another index probe on every feed load."* (An index probe is one lookup.) Lalita walks past and taps the line. "Keep that one."
+In the Why Book he writes: *"Why does follows-per-user matter if the feed is indexed?"* After a minute he adds: *"Because every follow is another index probe on every feed load."* (An index probe is one lookup.) Kavita walks past and taps the line. "Keep that one."
 
-Then Kalyani walks in, holding her phone up high like a prize.
+Then Sunita walks in, holding her phone up high like a prize.
 
-> **Kalyani:** "**Utsav Bangla.** Thirty-eight colleges across West Bengal, Odisha and Assam. Their festival network wants Sangam as the official app for the whole season. Opening night is in February, and they expect **150,000 signups in the first two weeks**."
+> **Sunita:** "**Utsav Bangla.** Thirty-eight colleges across West Bengal, Odisha and Assam. Their festival network wants Sangam as the official app for the whole season. Opening night is in February, and they expect **150,000 signups in the first two weeks**."
 
-Kishore does the maths on the back of the Why Book. 4,200 users would become more than 150,000, which is 36 times more. Feed loads would go from tens per second to thousands, on one 4-core database. Keerthi slowly refills her flask.
+Rohan does the maths on the back of the Why Book. 4,200 users would become more than 150,000, which is 36 times more. Feed loads would go from tens per second to thousands, on one 4-core database. Kiran slowly refills her flask.
 
-Ramesh has been humming at his desk all morning. Now he stops.
+Vikram has been humming at his desk all morning. Now he stops.
 
 **→ Next: [Chapter 2 · My Post Disappeared](#sc-s3-c2)**
 
@@ -822,7 +822,7 @@ This section shows how every number in this chapter is worked out. Money figures
 
 - 60 requests per second × 420 KB = 25,200 KB/s = **25.2 MB/s**.
 - 25.2 MB/s × 8 = **201.6 Mbit/s, about 202 Mbit/s** across both VMs.
-- Per VM: about 101 Mbit/s, about **10%** of its 1 Gbit/s NIC. The 202 Mbit/s total is about 20% of a single NIC, the figure Keerthi quoted on her panel.
+- Per VM: about 101 Mbit/s, about **10%** of its 1 Gbit/s NIC. The 202 Mbit/s total is about 20% of a single NIC, the figure Kiran quoted on her panel.
 
 **3. Data sizes.**
 
@@ -966,7 +966,7 @@ When reads are far more common, as on any social feed, you build each user's tim
 
 Practise with these problems before you open the answers.
 
-> **Mini-challenge:** Sangam's feed query uses 0.31 s of database CPU and the database has 4 cores. Feeds are 65% of all API traffic. The rest uses almost no database CPU. At what total API RPS is the database full? Now say Ramesh added the index, kept 4 cores, and the query takes 4 ms. What total RPS would fill the database with feed queries alone?
+> **Mini-challenge:** Sangam's feed query uses 0.31 s of database CPU and the database has 4 cores. Feeds are 65% of all API traffic. The rest uses almost no database CPU. At what total API RPS is the database full? Now say Vikram added the index, kept 4 cores, and the query takes 4 ms. What total RPS would fill the database with feed queries alone?
 
 <details><summary>Answer</summary>
 
@@ -1051,7 +1051,7 @@ Page 200 is OFFSET 3,980, so the database builds 4,000 rows to return 20. One su
 
 </details>
 
-5. **Kalyani asks for a bigger database instead of the index, "because it's a button". Which would you choose, and why?**
+5. **Sunita asks for a bigger database instead of the index, "because it's a button". Which would you choose, and why?**
 
 <details><summary>Answer</summary>
 

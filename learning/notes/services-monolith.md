@@ -53,9 +53,9 @@ SwiftBite's first big failure happens at the busiest hour of the week. Read it a
 
 **Month 5. Friday. 7:31 p.m.**
 
-SwiftBite has 50,000 users. Friday dinner is the busiest hour of the week: about 40 orders a minute, and growing. Maya is at her sister's birthday dinner.
+SwiftBite has 50,000 users. Friday dinner is the busiest hour of the week: about 40 orders a minute, and growing. Meera is at her sister's birthday dinner.
 
-Dev is on call (he must answer alerts). You are on the sofa, watching a film a little. Application Insights live metrics (Azure's live monitoring screen) is open on your laptop, from habit.
+Amit is on call (he must answer alerts). You are on the sofa, watching a film a little. Application Insights live metrics (Azure's live monitoring screen) is open on your laptop, from habit.
 
 The order counter goes up every second or two: 2,301, 2,302, 2,303. In the film, someone is stopping a bomb. Later, you will remember which of the two caused more stress.
 
@@ -63,11 +63,11 @@ The order counter goes up every second or two: 2,301, 2,302, 2,303. In the film,
 
 **7:32 p.m.** More and more requests fail. The checkout endpoint `POST /orders` times out (gets no answer in time). The home page does too. So does the **login page**, which has nothing to do with orders.
 
-**7:33 p.m.** The availability alert arrives on Dev's phone. He writes in the team channel:
+**7:33 p.m.** The availability alert arrives on Amit's phone. He writes in the team channel:
 
-> **Dev:** the site is very slow. everything. not only checkout. checking app service
-> **Dev:** CPU on the app is only 35%?? memory fine??
-> **Dev:** restarting the app
+> **Amit:** the site is very slow. everything. not only checkout. checking app service
+> **Amit:** CPU on the app is only 35%?? memory fine??
+> **Amit:** restarting the app
 
 **7:36 p.m.** The restart brings the site back for 90 seconds. Then it freezes again.
 
@@ -91,13 +91,13 @@ It is the new **Restaurant Earnings Report**. The owner of Spice Route Kitchen a
 
 **7:41 p.m.** You end the session (`KILL 87;`). The site recovers in seconds. Orders come in again. The restaurant owner refreshes a fifth time. The site freezes again.
 
-**7:43 p.m.** Dev removes the report's menu link from the code and hot-deploys (releases a quick fix to the live site). It takes 9 minutes. The build runs all the tests, and nobody remembers how to skip them.
+**7:43 p.m.** Amit removes the report's menu link from the code and hot-deploys (releases a quick fix to the live site). It takes 9 minutes. The build runs all the tests, and nobody remembers how to skip them.
 
 **7:56 p.m.** The site is stable. The total effect: about **25 minutes where almost nothing worked**, at the busiest time of the week. About a thousand orders did not happen. A few hundred customers ordered from another company.
 
-**Saturday, 10:00 a.m.** The team holds a post-incident review (a meeting about what went wrong). Maya drove straight in, so she is still wearing last night's party clothes. She asks the only important question:
+**Saturday, 10:00 a.m.** The team holds a post-incident review (a meeting about what went wrong). Meera drove straight in, so she is still wearing last night's party clothes. She asks the only important question:
 
-> **Maya:** "How did a *report* take down *login*?"
+> **Meera:** "How did a *report* take down *login*?"
 
 That question is the subject of this chapter. To answer it, you need to know three things: what a monolith is, why it was still the right choice, and what went wrong.
 
@@ -156,7 +156,7 @@ This is what the monolith gave SwiftBite in its first five months:
 
 | Advantage | What it meant for SwiftBite |
 |---|---|
-| **Speed of change** | A new feature changed one codebase and was released in one deploy. Maya added promo codes in one afternoon. |
+| **Speed of change** | A new feature changed one codebase and was released in one deploy. Meera added promo codes in one afternoon. |
 | **One deployment** | One pipeline, one App Service, one thing to roll back (return to the old version). |
 | **Real ACID transactions** | Placing the order, saving the payment and marking the promo code as used happened in **one database transaction**. Either all of it happened or none of it. |
 | **Simple debugging** | One process, one log, one stack trace (the list of calls at an error). Put a breakpoint and walk through the whole checkout. |
@@ -167,7 +167,7 @@ This is what the monolith gave SwiftBite in its first five months:
 
 > **Watch out!** "Monolith" describes **how you deploy**, not **how well you design**. A monolith can have very clean modules or be a complete mess. Most problems that people blame on monoliths really come from **poor boundaries inside the code**. Remember this. It is the key to [Chapter 2](#services-breaking-monolith).
 
-**A worked example: the promo-code afternoon.** Maya's promo codes changed Ordering, Promotions and Accounts. In the monolith this was one pull request (a set of code changes for review), one migration and one deploy. With five services it would be like this (illustrative):
+**A worked example: the promo-code afternoon.** Meera's promo codes changed Ordering, Promotions and Accounts. In the monolith this was one pull request (a set of code changes for review), one migration and one deploy. With five services it would be like this (illustrative):
 
 | | Monolith | Five services |
 |---|---|---|
@@ -246,7 +246,7 @@ sequenceDiagram
   Web-->>Cust: Timeout, CPU at 35 percent
 ```
 
-That is the answer to Maya's question. A report broke login because, in this monolith, **they shared a process, a connection pool and a database**. Sharing is the monolith's biggest strength. It is also its biggest risk.
+That is the answer to Meera's question. A report broke login because, in this monolith, **they shared a process, a connection pool and a database**. Sharing is the monolith's biggest strength. It is also its biggest risk.
 
 #### The arithmetic of a full pool
 
@@ -308,7 +308,7 @@ Further than most people think. Before anyone says "microservices", let us see w
 **Edge cases and exceptions:**
 
 - **Autoscale is slow on purpose.** It waits until a measure stays high for some time. Then a new instance must start and warm up. For a Friday rush that you expect, plan the scale-out for 6:30 p.m.
-- **A late replica looks like a lost order.** If the confirmation page reads a replica, Ananya may not see the order she placed a second ago. Show users their own new data from the primary.
+- **A late replica looks like a lost order.** If the confirmation page reads a replica, Geeta may not see the order she placed a second ago. Show users their own new data from the primary.
 
 ### The big ball of mud
 
@@ -320,7 +320,7 @@ In 1997, Brian Foote and Joseph Yoder described the most common architecture in 
 
 This is how SwiftBite's monolith could become one:
 
-1. **Month 2:** The Ordering code needs a restaurant's opening hours. Dev reads the `Restaurants` table directly, and does not call the Catalog code. It is quicker.
+1. **Month 2:** The Ordering code needs a restaurant's opening hours. Amit reads the `Restaurants` table directly, and does not call the Catalog code. It is quicker.
 2. **Month 4:** Promotions needs to know how many orders a customer has. It joins straight onto `Orders`. Quicker.
 3. **Month 6:** Delivery adds a `RiderNotes` column to `Orders` because "it is about the order".
 4. **Month 9:** Nobody can change the `Orders` table without breaking four features. Nobody knows which four.
@@ -368,7 +368,7 @@ The warning signs, in plain English:
 - **Reports need everyone's data.** Do not let a report join every module's tables on the primary. Give it a replica, or a read model (a copy shaped for reading) that the owners keep up to date. Fixes 3 and 5 below start to do this.
 - **Shared reference data.** A `Currencies` table that everyone reads is mostly harmless. It changes rarely, and only by adding. Treat it as a public agreement between modules.
 
-> **Mini-challenge:** Promotions needs "orders by this customer in the last 30 days" for a loyalty discount. The quick way is a join onto `Orders`. What should Dev do instead, inside the monolith?
+> **Mini-challenge:** Promotions needs "orders by this customer in the last 30 days" for a loyalty discount. The quick way is a join onto `Orders`. What should Amit do instead, inside the monolith?
 >
 > <details><summary>Answer</summary>
 >
@@ -426,7 +426,7 @@ The codebase and founders are the same. What changed was the team size and the c
 - **Cheating the numbers.** If you skip the slow tests, the build "falls" to 8 minutes. Measure the pipeline that you really release with.
 - **One bad row that cannot wait.** A failure that stops payments every month needs to be separated now, even if every other row is green.
 
-> **Mini-challenge:** A team has two tipping points: a 35-minute build, and menu reading at 75% of traffic. Maya wants a Catalog service. What should they do first?
+> **Mini-challenge:** A team has two tipping points: a 35-minute build, and menu reading at 75% of traffic. Meera wants a Catalog service. What should they do first?
 >
 > <details><summary>Answer</summary>
 >
@@ -461,7 +461,7 @@ The example is not perfect: in software you decide where the walls go, and a wal
 
 > **Boundary check:** microservices keep failures separate only if you **build** that protection: timeouts, circuit breakers, bulkheads (separate resource limits) and asynchronous messaging (send and do not wait). If checkout calls a slow Reporting service and waits, it fails just like the monolith did, only across a network.
 
-> **Mini-challenge:** An investor asks Maya, "Would microservices have stopped Friday's outage?" What should she say in two sentences?
+> **Mini-challenge:** An investor asks Meera, "Would microservices have stopped Friday's outage?" What should she say in two sentences?
 >
 > <details><summary>Answer</summary>
 >
@@ -514,7 +514,7 @@ Here are the parts, and why each one is there:
 
 **The everyday example:** a ready-made food stall in a food hall. The owner of the hall looks after electricity and fire alarms. You bring the menu and the chefs. You cannot knock down walls, but you can open on Monday.
 
-**A worked example: Ananya's 7:15 p.m. order.** App Service sends her request to either healthy instance (no affinity). Checkout signs in to Azure SQL with the managed identity's token (a short-lived proof of identity). It saves the order, promo and payment in one transaction on the primary.
+**A worked example: Geeta's 7:15 p.m. order.** App Service sends her request to either healthy instance (no affinity). Checkout signs in to Azure SQL with the managed identity's token (a short-lived proof of identity). It saves the order, promo and payment in one transaction on the primary.
 
 Application Insights records the request, the SQL call and the PayFlow call under one operation ID. Later, Spice Route's earnings page reads the replica, so it never competes with her new order.
 
@@ -627,7 +627,7 @@ The example is not perfect: she does not phone another bank in the middle. Swift
 | Effect | After the rollback |
 |---|---|
 | Order row, promo code use, payment record | Gone |
-| Ananya's card, charged by PayFlow | **Still charged** |
+| Geeta's card, charged by PayFlow | **Still charged** |
 
 That last row is where the problem in [Chapter 5](#services-resilience) begins.
 
@@ -989,7 +989,7 @@ The server was waiting, not working. Requests held threads and connections while
 
 </details>
 
-2. What if Dev had raised `Max Pool Size` to 1,000 at 7:35 p.m.?
+2. What if Amit had raised `Max Pool Size` to 1,000 at 7:35 p.m.?
 
 <details><summary>Answer</summary>
 
@@ -1043,19 +1043,19 @@ Make modules inside the monolith: one owner module for each table, calls between
 
 The fixes work. The earnings report is immediate, checkout never waits for it again, and the next three Fridays are quiet. SwiftBite grows faster than anyone planned.
 
-**Year 1.** Half a million users. Forty engineers in six teams. Lakshmi Iyer has just joined as Head of Engineering. On her first Monday she asks to see the codebase. Dev shows her the `Orders` table.
+**Year 1.** Half a million users. Forty engineers in six teams. Anita has just joined as Head of Engineering. On her first Monday she asks to see the codebase. Amit shows her the `Orders` table.
 
-"Who owns this table?" Lakshmi asks.
+"Who owns this table?" Anita asks.
 
-Dev counts on one hand. Then on the other hand. "Ordering. Delivery. Promotions. Payments. Partner reports. The rider app API. And, er, the marketing data export."
+Amit counts on one hand. Then on the other hand. "Ordering. Delivery. Promotions. Payments. Partner reports. The rider app API. And, er, the marketing data export."
 
 "And the build?"
 
 "Fifty minutes. On a good day."
 
-Lakshmi nods slowly. "And last Tuesday's outage?"
+Anita nods slowly. "And last Tuesday's outage?"
 
-"A bug in a new Promotions banner," Dev says quietly. "It took down checkout for 38 minutes."
+"A bug in a new Promotions banner," Amit says quietly. "It took down checkout for 38 minutes."
 
 You open the tipping-point scorecard. You count **six** tipping points.
 

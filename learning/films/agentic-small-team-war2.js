@@ -67,9 +67,9 @@
           { say: "A name in a text isn't always a call. First ask who's speaking.", gap: 1.1, do: (s) => { s.show("rule"); } },
         ] },
       { name: "The repair", draw: (d) => d.system({ comment: [1, 2, "Comment", "💬"], who: [2, 2, "Who?", "🚪", { c: "h", fill: "#d7f2dc" }], listener: [3, 2, "Listener", "👂"], bot: [4, 2, "Bot", "🤖"] }, ["comment>listener", "comment>who", "who>listener", "listener>bot"],
-          d.g("tr", 0, 0, `${tara(d, 92, 290, 0.75)}${d.text(92, 370, "Tara", { size: 20, w: 800, fill: "#fff" })}`, { c: "h" }) + d.sign("budget", 300, 286, "Budget per run", { fill: "#d7f2dc", size: 22 }) + d.sign("one", 500, 286, "One at a time", { fill: "#d7f2dc", size: 22 })),
+          d.g("tr", 0, 0, `${tara(d, 92, 290, 0.75)}${d.text(92, 370, "Ritu", { size: 20, w: 800, fill: "#fff" })}`, { c: "h" }) + d.sign("budget", 300, 286, "Budget per run", { fill: "#d7f2dc", size: 22 }) + d.sign("one", 500, 286, "One at a time", { fill: "#d7f2dc", size: 22 })),
         lines: [
-          { say: "Now a comment from a bot goes no further.", gap: 0.6, do: (s) => { s.hide("comment-listener"); s.show("who", "tr"); s.send([[92, 158], [244, 158]], { t: "bot", fill: "#ff9f9f", stop: true, ms: 1100 }); s.send([[92, 158], [244, 158], [396, 158], [548, 158]], { t: "Tara", fill: "#a9ecc4", wait: 2400 }); } },
+          { say: "Now a comment from a bot goes no further.", gap: 0.6, do: (s) => { s.hide("comment-listener"); s.show("who", "tr"); s.send([[92, 158], [244, 158]], { t: "bot", fill: "#ff9f9f", stop: true, ms: 1100 }); s.send([[92, 158], [244, 158], [396, 158], [548, 158]], { t: "Ritu", fill: "#a9ecc4", wait: 2400 }); } },
           { say: "And two limits had kept the damage small. A budget per run, and one run at a time.", gap: 0.8, do: (s) => { s.show("budget", "one"); } },
         ] },
       { name: "The lesson", draw: (d) => d.lesson("Told at the tea stall", ["A helper can wake itself", "with its own words."], "So set the limits before the first run.", "And the parrot gets water, not tea.", `${parrot(d, "p4", 108, 200, 0.85)}${d.g("bowl", 180, 372, `<path d="M-30 -8H30C26 20 -26 20 -30 -8Z" fill="#c2572b"/><ellipse cy="-8" rx="30" ry="8" fill="#8fd0f0" stroke="#c2572b" stroke-width="3"/>`, { c: "h slow" })}`),

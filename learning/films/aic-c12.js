@@ -1,6 +1,6 @@
 /* The film of Chapter 12 of AI Chronicles: the goat who passed the science exam */
 (() => {
-  const T = window.LabFilm.people({ bittu: ["m24", "Bittu, a student", { style: "short", hair: "#1f1b1a", cloth: "#f4f4ef", skin: "#b97a4b" }] });
+  const T = window.LabFilm.people({ bittu: ["m24", "Raju, a student", { style: "short", hair: "#1f1b1a", cloth: "#f4f4ef", skin: "#b97a4b" }] });
   const wall = (d, extra = "") => d.room("#e3ebe6", "#b9c9bf", { extra });
   const goatHead = `<path d="M-18 -18q-20 -26 -6 -34q0 18 16 26zM18 -18q20 -26 6 -34q0 18 -16 26z" fill="#b9a47e"/><ellipse cx="-30" cy="-6" rx="17" ry="8" fill="#e9e4da" transform="rotate(18 -30 -6)"/><ellipse cx="30" cy="-6" rx="17" ry="8" fill="#e9e4da" transform="rotate(-18 30 -6)"/>
     <path d="M-24 -10C-24 -30 24 -30 24 -10C22 16 12 34 0 34C-12 34 -22 16 -24 -10Z" fill="#fffdf8" stroke="#8d8681" stroke-width="2"/><circle cx="-10" cy="-6" r="4" fill="#1d1a19"/><circle cx="10" cy="-6" r="4" fill="#1d1a19"/><path d="M-7 18h3M4 18h3M-7 26q7 4 14 0" stroke="#5a5450" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M-4 34q4 18 8 0" fill="#d9d5d0"/>`;
@@ -60,7 +60,7 @@
           ${d.sign("oldm", 396, 80, "Old mark: ?", { fill: "#23463a", ink: "#ffd54a", size: 24 })}
           ${d.g("lists", 510, 356, `${[2, 1, 0].map((k) => `<rect x="${-52 + k * 6}" y="${-24 - k * 7}" width="96" height="54" rx="4" fill="#fffdf6" stroke="#c9bfa4" stroke-width="2"/>`).join("")}<path d="M-36 -8h40M-36 8h40" stroke="#a9b2bd" stroke-width="4"/><path d="M16 -8h16M16 8h16" stroke="#d2452f" stroke-width="6"/>`, { c: "h slow" })}` }),
         lines: [
-          { by: "arundhati", say: "Three hundred changes in six minutes, with Kavita's name. Was her password stolen?", cap: "300 changes in 6 minutes, with Kavita's name. Was her password stolen?", gap: 0.6, do: (s) => { s.show("board"); s.cam(220, 200, 1.12); } },
+          { by: "arundhati", say: "Three hundred changes in six minutes, with Geeta's name. Was her password stolen?", cap: "300 changes in 6 minutes, with Geeta's name. Was her password stolen?", gap: 0.6, do: (s) => { s.show("board"); s.cam(220, 200, 1.12); } },
           { by: "kavita", say: "I was on the bus!", gap: 0.8, do: (s) => { s.hide("board"); s.show("strap"); s.cam(320, 310, 1.6); } },
           { by: "vaidehi", say: "Can't the helper just undo it? It knows what it did.", gap: 0.6, do: (s) => { s.hide("strap"); s.show("undo"); s.cam(270, 200, 1.12); } },
           { by: "abhimanyu", say: "It only knows the new marks. For the old ones, it would guess.", gap: 0.7, do: (s) => { s.hide("undo"); s.show("oldm"); s.cam(370, 200, 1.12); } },

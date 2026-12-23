@@ -28,7 +28,7 @@
           ${d.g("p4", 0, 0, paper(d, 232, 356, "SEE COUNTER 4"), { c: "h" })}${stamp(d, "s4", 232, 306)}
           ${d.g("p1", 0, 0, paper(d, 408, 356, "SEE COUNTER 1"), { c: "h" })}${stamp(d, "s1", 408, 306)}` }),
         lines: [
-          { say: "Shakuntala worked behind counter four for twenty-six years.", cap: "Shakuntala worked behind counter 4 for 26 years.", gap: 0.4, do: (s) => s.look("shakuntala", 1.35) },
+          { say: "Lisa worked behind counter four for twenty-six years.", cap: "Lisa worked behind counter 4 for 26 years.", gap: 0.4, do: (s) => s.look("shakuntala", 1.35) },
           { by: "shakuntala", say: "Counter one had this stamp.", gap: 0.5, do: (s) => { s.cam(); s.show("s4", "p4"); } },
           { by: "shakuntala", say: "And I had this one.", gap: 0.5, do: (s) => s.show("s1", "p1") },
           { by: "shakuntala", say: "Now I've seen it again. Inside a computer!", gap: 0.8, do: (s) => { s.hide("s4", "p4", "s1", "p1"); s.look("shakuntala", 1.55); } },
@@ -65,7 +65,7 @@
           { by: "nachiket", say: "Nine agents! I love it. Can we give them a boss?", gap: 0.6, do: (s) => s.look("nachiket", 1.3) },
           { by: "dhananjay", say: "That would be number ten. Each one has a price tag.", gap: 0.8, do: (s) => { s.look("dhananjay", 1.3); s.show("tags"); } },
           { by: "lopamudra", say: "The fees expert knows the fees from March. They changed in July.", gap: 0.5, do: (s) => { s.hide("tags"); s.cam(396, 174, 1.15); s.show("march", "line"); } },
-          { by: "gargi", say: "Shakuntala, how did you know it was twenty?", gap: 0.8, do: (s) => { s.hide("march", "line"); s.look("gargi", 1.35); } },
+          { by: "gargi", say: "Lisa, how did you know it was twenty?", gap: 0.8, do: (s) => { s.hide("march", "line"); s.look("gargi", 1.35); } },
           { by: "shakuntala", say: "There was a table on the wall. With a date. We took it down.", gap: 1, do: (s) => { s.cam(); s.hide(...WHO); s.show("alone"); } },
         ] },
       { name: "You decide", draw: (d) => d.stopwatch(14, 30, "Friday 14:30, and on Monday 14,000 questions come"),

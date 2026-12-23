@@ -61,7 +61,7 @@ You have been NexaCorp's principal architect for nine weeks. The ADR repository 
 
 Together they ask for ten engineers for at least two quarters. That is nearly 4% of NexaCorp's 260 engineers, working on problems that other companies already sell solutions for.
 
-The first comes from Nitin Ahluwalia's Commerce group. Its title is **"RFC-014: NexaNotify, a unified notification engine"** (one engine for all messages). Commerce sends payment receipts, failed-payment warnings, policy documents and renewal reminders.
+The first comes from Sandeep's Commerce group. Its title is **"RFC-014: NexaNotify, a unified notification engine"** (one engine for all messages). Commerce sends payment receipts, failed-payment warnings, policy documents and renewal reminders.
 
 Today these go out through NotifyHub, the notifications SaaS that the customer communications team already pays for, *plus* three in-house senders. One of them is Commerce's own `payment-notifications` service. Chapter 2's heatmap marked this duplication "retire in-house, use NotifyHub".
 
@@ -73,7 +73,7 @@ Commerce disagrees: NotifyHub "can't do what we need". So the RFC proposes repla
 - SMS and push adapters (connectors);
 - an admin screen.
 
-The second comes from Mohit Chawla's team. Its title is **"RFC-015: NexaAuth, our own identity service"**. Mohit's team is still hurt by the payment-service duplication from Chapter 2, where their service is the one being retired. They want to own something properly, and they have found a real problem: NexaCorp has three login systems:
+The second comes from Amit's team. Its title is **"RFC-015: NexaAuth, our own identity service"**. Amit's team is still hurt by the payment-service duplication from Chapter 2, where their service is the one being retired. They want to own something properly, and they have found a real problem: NexaCorp has three login systems:
 
 - the SMB customer app, on AuthPilot, an identity SaaS that the SMB product team licensed two years ago;
 - the broker portal, with a home-made login;
@@ -81,7 +81,7 @@ The second comes from Mohit Chawla's team. Its title is **"RFC-015: NexaAuth, ou
 
 The RFC proposes six engineers for "two quarters, maybe three". They would build their own OAuth 2.0 and OpenID Connect (standard login methods) server to replace all three, "so we control the customer experience end to end".
 
-Saurabh Kohli, the senior engineer you mentor, has already commented on RFC-015:
+Arjun, the senior engineer you mentor, has already commented on RFC-015:
 
 > "Auth is just JWTs and a users table. I could build the core in a fortnight. Every vendor we've used has been slow, expensive and wrong."
 
@@ -89,7 +89,7 @@ Saurabh Kohli, the senior engineer you mentor, has already commented on RFC-015:
 
 ### Thursday: the vendor demos
 
-Gayatri Khanna, VP Product, has been talking to the two current vendors about their enterprise (large company) plans. She books two demos in the boardroom.
+Divya, VP Product, has been talking to the two current vendors about their enterprise (large company) plans. She books two demos in the boardroom.
 
 **NotifyHub** shows first. A very smooth sales engineer creates a campaign on several channels in four minutes:
 
@@ -101,20 +101,20 @@ Gayatri Khanna, VP Product, has been talking to the two current vendors about th
 
 **AuthPilot** comes next. Its enterprise plan offers login without passwords, social sign-in, bot protection and step-up authentication (an extra check) for payments. It also offers a "fully white-labelled" login page (with your own brand) for every app. "Your developers will never think about identity again."
 
-Gayatri is delighted. "That's what I want. Speed. Why would we spend a year building what these people already sell us?"
+Divya is delighted. "That's what I want. Speed. Why would we spend a year building what these people already sell us?"
 
-Jagdish Naidu, the CISO (head of security), is not delighted. Individual teams signed today's contracts, and nobody did a proper security review of either vendor. Afterwards, in the corridor, he asks you some hard questions:
+Sanjay, the CISO (head of security), is not delighted. Individual teams signed today's contracts, and nobody did a proper security review of either vendor. Afterwards, in the corridor, he asks you some hard questions:
 
 - "Where does AuthPilot store our customers' credentials (passwords and login secrets)?"
 - "Who are its sub-processors (other companies that handle the data)?"
 - "What happens to our PCI DSS scope if step-up authentication for card payments runs through a third party?"
 - "And has anyone read NotifyHub's data processing agreement? Policy documents contain personal data. Some contain health data for the income-protection product."
 
-On Friday, Kamini Sarin, the CFO, sends you one line: "I have two RFCs asking for ten engineers and two vendors asking for bigger contracts for several years. Which one is cheaper?"
+On Friday, Seema, the CFO, sends you one line: "I have two RFCs asking for ten engineers and two vendors asking for bigger contracts for several years. Which one is cheaper?"
 
 ### Why this one is yours
 
-Sushant Grover, the CTO, forwards Kamini's email with a note:
+Vikram, the CTO, forwards Seema's email with a note:
 
 > "Don't decide for them. Give them a way to decide that they'll use again without you. And please don't produce another 40-page document."
 
@@ -139,7 +139,7 @@ flowchart LR
     D --> G["Customised until<br/>upgrades break"]
     E --> H["Security finds it<br/>during an audit"]
   end
-  F --> I["Kamini asks<br/>why costs keep rising"]
+  F --> I["Seema asks<br/>why costs keep rising"]
   G --> I
   H --> I
 ```
@@ -177,7 +177,7 @@ That is the most common mistake in build-vs-buy arguments: *"It's critical, so w
 
 > **Aha!** Identity is AuthPilot's core and Microsoft's core. It is NexaCorp's context. When you buy identity, you hire a whole company whose survival depends on getting identity right. When you build it, you ask six engineers to do it better than those companies, as a side job.
 
-Here is NexaCorp's first rough core and context map. It came from a ninety-minute workshop with Gayatri, Nitin and Tanuja Rege (Head of Data), based on the capability map from [Chapter 2](#ea-capabilities):
+Here is NexaCorp's first rough core and context map. It came from a ninety-minute workshop with Divya, Sandeep and Nisha (Head of Data), based on the capability map from [Chapter 2](#ea-capabilities):
 
 ```mermaid
 mindmap
@@ -206,7 +206,7 @@ Two things on this map surprised people.
 
 > **Watch out!** Core vs context is not a judgement of people. Engineers who work on context are not doing less important work. The aim is to point the *custom-building* effort, the rarest thing you have, at core. Context still needs excellent engineers to connect, run and secure what you buy.
 
-**Worked example: is fraud screening core?** In the workshop Tanuja asked where "fraud signals" belonged, and the room was divided. You asked three questions on the whiteboard:
+**Worked example: is fraud screening core?** In the workshop Nisha asked where "fraud signals" belonged, and the room was divided. You asked three questions on the whiteboard:
 
 | Test | Answer for fraud signals | Points to |
 |---|---|---|
@@ -280,7 +280,7 @@ quadrantChart
 
 Read the four boxes like this:
 
-- **Top left, build and own.** This is NexaCorp's risk pricing and embedded checkout. This is where Nitin's and Mohit's engineers *should* use their creativity.
+- **Top left, build and own.** This is NexaCorp's risk pricing and embedded checkout. This is where Sandeep's and Amit's engineers *should* use their creativity.
 - **Top right, buy the product and add your own difference on top.** The capability has become a product, but how you *use* it is special. An example is a bought claims platform with NexaCorp's own triage (sorting) rules on top.
 - **Bottom right, rent.** Email delivery, SMS, compute. Nobody should be writing an email server in 2026.
 - **Bottom left, partner, wait or experiment.** New but not a point of difference. Usually the right move is to wait for the market to make a product.
@@ -345,7 +345,7 @@ The skill is keeping the thin part thin. Notice that "buy" and "compose" are not
 
 ### TCO: the iceberg under the price tag
 
-Kamini asked "which one is cheaper?". The honest answer is that nobody at NexaCorp had ever counted the whole cost of *either* option. Total cost of ownership is the **full cost of a choice across its real life**, usually three to five years.
+Seema asked "which one is cheaper?". The honest answer is that nobody at NexaCorp had ever counted the whole cost of *either* option. Total cost of ownership is the **full cost of a choice across its real life**, usually three to five years.
 
 Under each option there is a large hidden part, like an iceberg under water.
 
@@ -408,7 +408,7 @@ The figures below are **illustrative**. They show the method, not real vendor pr
 
 Buying costs about **£1.24M** over five years, or **£1.36M** with money set aside for leaving. Building costs about **£2.41M**. That is a **gap of about £1.2M before opportunity cost**.
 
-Then add opportunity cost. Those six engineers would otherwise help ship embedded insurance at checkout. Gayatri estimates that a one-quarter delay to it costs about **£400K of gross margin** (illustrative). That figure never appears on any bill, but it is real.
+Then add opportunity cost. Those six engineers would otherwise help ship embedded insurance at checkout. Divya estimates that a one-quarter delay to it costs about **£400K of gross margin** (illustrative). That figure never appears on any bill, but it is real.
 
 Here is where the build money goes. People are the largest part, as always:
 
@@ -422,7 +422,7 @@ pie
   "Compliance evidence" : 100
 ```
 
-> **Aha!** 71% of the build cost is people. So what is the real question behind "build or buy?" It is "what should these six engineers do for the next five years?" When you ask it that way, Mohit's team see the problem themselves.
+> **Aha!** 71% of the build cost is people. So what is the real question behind "build or buy?" It is "what should these six engineers do for the next five years?" When you ask it that way, Amit's team see the problem themselves.
 
 #### The worked model: notifications, five years
 
@@ -449,7 +449,7 @@ Channel fees are the costs per email and per SMS. Options A and C pay them at co
 
 Option B is the cheapest, mostly because NexaCorp already uses NotifyHub and its enterprise plan includes the channel fees. But cheap is not the whole decision. Commerce's real objections were not about cost.
 
-They were about **control** (who owns consent and preferences) and **evidence** (can NexaCorp prove delivery to a regulator years later?). Gayatri, however, cares most about time. These trade-offs are exactly what the decision matrix is for.
+They were about **control** (who owns consent and preferences) and **evidence** (can NexaCorp prove delivery to a regulator years later?). Divya, however, cares most about time. These trade-offs are exactly what the decision matrix is for.
 
 > **Boundary check:** a TCO model compares *money and effort*. It says nothing about risk, speed or control, which is why the matrix exists. It is also only as honest as its assumptions. Write them at the top, as the identity model does, and set them again at month 12 using real figures.
 
@@ -462,7 +462,7 @@ They were about **control** (who owns consent and preferences) and **evidence** 
 
 > 🔗 **Deep dive:** For how to turn platform choices into honest cost comparisons, see [Services · Ch 8 · Total cost of ownership: the bill you don't see](#services-compute/h-total-cost-of-ownership-the-bill-you-don-t-see) and [Messaging · Ch 7 · The honest cost method](#messaging-choosing/h-the-honest-cost-method). For the engineering inside a notification pipeline (sending to many, retries, quiet hours), see [System Design · Case 3 · The notification pipeline](#sd-case-news-feed/h-deep-dive-8-the-notification-pipeline).
 
-> **Mini-challenge:** Saurabh says the build TCO is unfair: "Once it's built, three engineers is too many. One could run it." Run the identity build model again with **one** maintainer from year 2. Does build beat buy?
+> **Mini-challenge:** Arjun says the build TCO is unfair: "Once it's built, three engineers is too many. One could run it." Run the identity build model again with **one** maintainer from year 2. Does build beat buy?
 
 <details><summary>Answer</summary>
 
@@ -472,7 +472,7 @@ One maintainer costs £95K a year in years 2–5, instead of £285K. That saves 
 - One person cannot keep up with new attack methods, passkeys, law changes and SOC 2 evidence alone.
 - An on-call rota for a one-person service is not a rota.
 
-The useful lesson for Saurabh: when an argument needs very hopeful assumptions to win, the assumptions are the risk.
+The useful lesson for Arjun: when an argument needs very hopeful assumptions to win, the assumptions are the risk.
 
 </details>
 
@@ -552,7 +552,7 @@ stateDiagram-v2
   Retired --> [*]
 ```
 
-**Worked example: Saurabh's fallback plan.** When the matrix went against NexaAuth, Saurabh proposed a self-hosted open-source login server instead: "no licence fee, no lock-in". The four questions were answered in one afternoon, with illustrative findings:
+**Worked example: Arjun's fallback plan.** When the matrix went against NexaAuth, Arjun proposed a self-hosted open-source login server instead: "no licence fee, no lock-in". The four questions were answered in one afternoon, with illustrative findings:
 
 | Question | Finding | Verdict |
 |---|---|---|
@@ -579,7 +579,7 @@ It passed the open-source checks. It still lost to AuthPilot. The TCO now includ
 
 **The everyday analogy:** a mobile phone contract. You sign for 24 months, and leaving early costs a fee. What makes switching bearable is **keeping your number**: a standard lets you take your number with you. OIDC does the same for identity. Where the comparison fails: a phone company cannot keep your contacts from you, but a SaaS vendor can hold your data in a format nobody else reads. That is why the data row comes first in the table below.
 
-Saurabh's strongest argument for NexaAuth is lock-in: "If we buy AuthPilot, they own us. At every renewal they'll raise the price, and we can't leave."
+Arjun's strongest argument for NexaAuth is lock-in: "If we buy AuthPilot, they own us. At every renewal they'll raise the price, and we can't leave."
 
 He is right that lock-in is real. He is wrong that building avoids it. **Every choice locks you into something.**
 
@@ -664,17 +664,17 @@ flowchart LR
 
 #### Vendor due diligence, as a conversation rather than a questionnaire
 
-Jagdish's corridor questions became a proper due-diligence (careful checking) process. The trick is to *start* it at the same time as the price talks, not after Gayatri has fallen in love with the demo.
+Sanjay's corridor questions became a proper due-diligence (careful checking) process. The trick is to *start* it at the same time as the price talks, not after Divya has fallen in love with the demo.
 
 ```mermaid
 sequenceDiagram
-  participant G as Gayatri, VP Product
+  participant G as Divya, VP Product
   participant Y as You, architect
-  participant J as Jagdish, CISO
-  participant K as Kamini, CFO
+  participant J as Sanjay, CISO
+  participant K as Seema, CFO
   participant V as NotifyHub sales
   G->>Y: We want NotifyHub for everything, live in two weeks
-  Y->>G: Agree the decision weights with Jagdish first
+  Y->>G: Agree the decision weights with Sanjay first
   Y->>V: Send due-diligence pack and exit questions
   V-->>J: SOC 2 Type II report, sub-processors, DPA
   J->>Y: Data residency OK in EU, health data needs a clause
@@ -703,7 +703,7 @@ Wrapping it would hide useful features such as sessions and dead-lettering behin
 **Edge cases and exceptions:**
 
 - **The contract already exists.** A team signed with NotifyHub with no review, so this checking happened afterwards. Treat each gap it finds as an exception with an owner and an end date ([Chapter 7 · Exceptions with an expiry date](#ea-governance/h-exceptions-with-an-expiry-date)). It is not a reason to remove a working service overnight.
-- **A sub-processor changes during the contract.** The 30-day notice in Template 4 only helps if someone reads it. Send the vendor's notices to a shared mailbox that Jagdish's team checks, not to the person who signed.
+- **A sub-processor changes during the contract.** The 30-day notice in Template 4 only helps if someone reads it. Send the vendor's notices to a shared mailbox that Sanjay's team checks, not to the person who signed.
 - **The vendor adds AI features that touch your data.** Ask in writing whether customer content is used to train or improve models. Put the answer into the DPA. A feature that is on by default can change what you agreed to.
 
 ### The weighted decision matrix, and why weights come first
@@ -737,7 +737,7 @@ flowchart TD
 
 #### The identity matrix
 
-Jagdish, Gayatri, Mohit, Saurabh and you agreed these weights on a Tuesday, before anyone had scored anything. Scores go from 1 to 5. The highest possible weighted score is 500.
+Sanjay, Divya, Amit, Arjun and you agreed these weights on a Tuesday, before anyone had scored anything. Scores go from 1 to 5. The highest possible weighted score is 500.
 
 | Criterion | Weight | Build NexaAuth | Extend AuthPilot | Entra External ID |
 |---|---|---|---|---|
@@ -752,7 +752,7 @@ Jagdish, Gayatri, Mohit, Saurabh and you agreed these weights on a Tuesday, befo
 
 ("Posture" means how strong it is. "Estate" means the systems you already have.) AuthPilot scores 5 on time to value because it already runs the SMB app's login. Entra External ID would need a new integration and moving the SMB app's users too.
 
-**Sensitivity analysis.** Mohit argued that flexibility of the customer experience matters more than TCO. Ankita asked what happens if NexaCorp decides it wants one identity platform for staff and customers. The group tested both.
+**Sensitivity analysis.** Amit argued that flexibility of the customer experience matters more than TCO. Ritu asked what happens if NexaCorp decides it wants one identity platform for staff and customers. The group tested both.
 
 | Scenario | Build | AuthPilot | Entra External ID | Winner |
 |---|---|---|---|---|
@@ -763,12 +763,12 @@ Jagdish, Gayatri, Mohit, Saurabh and you agreed these weights on a Tuesday, befo
 
 The sensitivity table told the room two things:
 
-- **Build never wins under any believable weighting.** That ended the NexaAuth argument respectfully, using Mohit's own weights.
+- **Build never wins under any believable weighting.** That ended the NexaAuth argument respectfully, using Amit's own weights.
 - **The choice between the two purchase options depends on one strategic assumption:** whether NexaCorp wants one identity platform for staff (already on Microsoft Entra ID) and customers. Today it does not need one, and AuthPilot is in place. That assumption goes into the context section of the ADR. The AuthPilot renewal becomes the time to check again, and Entra External ID is named as the fallback in the exit plan.
 
 #### The notifications matrix, and the weights argument
 
-The notifications matrix was harder, and taught more. Nitin, Gayatri, Jagdish, the head of compliance and you agreed the weights first. Compliance insisted on the top line. Proof that a customer received their policy documents and renewal notices is a **legal duty**, and a regulator can ask for it years later.
+The notifications matrix was harder, and taught more. Sandeep, Divya, Sanjay, the head of compliance and you agreed the weights first. Compliance insisted on the top line. Proof that a customer received their policy documents and renewal notices is a **legal duty**, and a regulator can ask for it years later.
 
 | Criterion | Weight | A: Build | B: NotifyHub plus adapter | C: Compose on Azure channels |
 |---|---|---|---|---|
@@ -783,7 +783,7 @@ The notifications matrix was harder, and taught more. Nitin, Gayatri, Jagdish, t
 
 Option B scores 4 on evidence, not 3, only because of two conditions in its design. NotifyHub must send a delivery event for each message by webhook. NexaCorp stores those events in its own evidence store.
 
-Then the argument started. After seeing the scores, Saurabh and Commerce's tech lead proposed "control-first" weights: "Control and exit matter more than speed. We're an insurer, not a start-up."
+Then the argument started. After seeing the scores, Arjun and Commerce's tech lead proposed "control-first" weights: "Control and exit matter more than speed. We're an insurer, not a start-up."
 
 You did not argue. You ran their weights in front of them:
 
@@ -807,11 +807,11 @@ Option B's design gives them all three. So Commerce's engineers now **own the `n
 
 > **Aha!** A sensitivity table also tells you **which contract clauses matter**. The case where NotifyHub's lead disappears is your list of things to agree before you sign.
 
-Gayatri got her speed: the in-house senders are being moved onto NotifyHub within a quarter, not a year.
+Divya got her speed: the in-house senders are being moved onto NotifyHub within a quarter, not a year.
 
 > 🔗 **Deep dive:** For another full worked scorecard, with candidates, weights and a recommendation, see [Messaging · Ch 7 · The scorecard](#messaging-choosing/h-the-scorecard). For a scorecard plus a time-limited bake-off (a side-by-side test) for tool decisions, see [Agentic SDLC · Ch 2 · The evaluation scorecard](#agentic-stack/h-the-evaluation-scorecard).
 
-> **Mini-challenge:** Kamini asks, "Why not just pick the option with the lowest TCO and skip the matrix?" Give her a one-sentence answer and one NexaCorp example.
+> **Mini-challenge:** Seema asks, "Why not just pick the option with the lowest TCO and skip the matrix?" Give her a one-sentence answer and one NexaCorp example.
 
 <details><summary>Answer</summary>
 
@@ -819,7 +819,7 @@ Gayatri got her speed: the in-house senders are being moved onto NotifyHub withi
 
 **Example:** On TCO alone, NotifyHub beats composing on Azure channels for notifications by about £165K. But TCO says nothing about whether NexaCorp can prove delivery to a regulator. The matrix showed that without the delivery-event clause and the adapter, NotifyHub's lead shrinks to 10 points.
 
-With 10× more messages, it loses. So the matrix told Kamini which conditions make the cheap option safe, and those went into the contract.
+With 10× more messages, it loses. So the matrix told Seema which conditions make the cheap option safe, and those went into the contract.
 
 </details>
 
@@ -848,7 +848,7 @@ The pattern is so easy to predict that you can draw it as a team's feelings over
 
 ```mermaid
 journey
-  title The small one, as Mohit's team would have lived it
+  title The small one, as Amit's team would have lived it
   section Quarter 1
     Core login works in two weeks: 5: Team
     Demo to leadership: 5: Team, Leadership
@@ -904,7 +904,7 @@ Five out of five. The Commerce team did not argue with the table. They asked to 
 **Edge cases and exceptions:**
 
 - **The vendor really cannot do it.** Check whether "cannot" means "not in the demo" or "not on the roadmap". Ask the vendor in writing, and limit the time of any build to the missing part only.
-- **A team needs a success.** Mohit's team wanted to own something after Chapter 2. That is a real need. Meet it with real core work (they moved to embedded-insurance checkout), not with a home-made login server.
+- **A team needs a success.** Amit's team wanted to own something after Chapter 2. That is a real need. Meet it with real core work (they moved to embedded-insurance checkout), not with a home-made login server.
 
 ### Trap 2: "buy, then customise to death"
 
@@ -956,7 +956,7 @@ How to avoid it:
 
 Today the index is 52 hours per upgrade, more than a week of one engineer's time. If you accept every open request, it becomes three times bigger. That is before counting the two direct database writes.
 
-They cannot be "retested" at all, because any database change from the vendor can silently break them. The index made the decision easy to explain to Nitin:
+They cannot be "retested" at all, because any database change from the vendor can silently break them. The index made the decision easy to explain to Sandeep:
 
 - reject the two database-write requests;
 - move the triage logic out to a NexaCorp service;
@@ -1033,7 +1033,7 @@ None of them.
 - One team uses it.
 - It is not on the login or payment path.
 
-They need a short ADR in their own repo and Jagdish's standard SaaS security questionnaire, not a matrix or an architecture review. If the data later stops being anonymised, the data trigger applies and the decision is made again.
+They need a short ADR in their own repo and Sanjay's standard SaaS security questionnaire, not a matrix or an architecture review. If the data later stops being anonymised, the data trigger applies and the decision is made again.
 
 </details>
 
@@ -1049,10 +1049,10 @@ Copy these into your own repository. Each one is filled in with NexaCorp's month
 # Sourcing scorecard: customer notifications
 
 - Decision ID: SRC-003   (recorded as ADR-0032)
-- Owner: Commerce (Nitin Ahluwalia); notify-adapter owned by Commerce engineers
+- Owner: Commerce (Sandeep); notify-adapter owned by Commerce engineers
 - Facilitator: Principal architect
-- Weights agreed: month 3, week 2, BEFORE scoring, by Nitin Ahluwalia,
-  Gayatri Khanna, Jagdish Naidu, head of compliance, principal architect
+- Weights agreed: month 3, week 2, BEFORE scoring, by Sandeep,
+  Divya, Sanjay, head of compliance, principal architect
 - Scored independently by: 5 people, then reconciled in one session
 
 ## Options
@@ -1104,8 +1104,8 @@ Review: at NotifyHub renewal, or if message volume grows more than 5x.
 # Sourcing scorecard: customer identity (CIAM)
 
 - Decision ID: SRC-004   (recorded as ADR-0031)
-- Owner: Mohit Chawla's team (integration, migration, identity runbook)
-- Security sign-off: Jagdish Naidu, CISO
+- Owner: Amit's team (integration, migration, identity runbook)
+- Security sign-off: Sanjay, CISO
 
 ## Options
 A. Build NexaAuth, a custom OAuth 2.0 / OIDC server (RFC-015)
@@ -1140,7 +1140,7 @@ staff and customers. Revisit at AuthPilot renewal.
 1. Every application integrates through OIDC / OAuth 2.0 only; no AuthPilot
    SDK features outside the standards without an ADR.
 2. Broker portal and LedgerOne logins migrate to AuthPilot within 2 quarters;
-   Mohit's freed engineers move to embedded-insurance checkout.
+   Amit's freed engineers move to embedded-insurance checkout.
 3. Step-up authentication for card payments reviewed against PCI DSS v4.0.1
    scope before go-live.
 4. Entra External ID named as the fallback in the exit plan.
@@ -1198,7 +1198,7 @@ Assumptions
 ```markdown
 # Vendor due diligence: NotifyHub enterprise tier (completed, month 3)
 
-Owner: Principal architect   Security: Jagdish Naidu   Finance: Kamini Sarin
+Owner: Principal architect   Security: Sanjay          Finance: Seema
 Context: NotifyHub already used by customer communications on a team-level
 contract that never had a security review. This review covers all usage.
 
@@ -1249,7 +1249,7 @@ health-data attachments). Selected for all customer messages (SRC-003).
 # Exit plan: customer identity on AuthPilot
 
 - Linked decision: ADR-0031 / SRC-004
-- Plan owner: Mohit Chawla's team   Reviewed: yearly, and 6 months before renewal
+- Plan owner: Amit's team           Reviewed: yearly, and 6 months before renewal
 - Last tested: month 15 (export and restore drill into a test tenant)
 
 ## Exit triggers (any one starts the plan)
@@ -1368,7 +1368,7 @@ flowchart LR
 
 > 🔗 **Deep dive:** To learn why identity is the centre of NexaCorp's security model, see [Services · Ch 10 · Identity is the new perimeter](#services-security/h-identity-is-the-new-perimeter). To learn how services prove who they are to each other after customers sign in, see [Services · Ch 10 · Step 1: a managed identity for every service](#services-security/h-step-1-a-managed-identity-for-every-service). [Chapter 6 · FinOps and cloud economics on Azure](#ea-finops) follows the running costs of these decisions month by month.
 
-> **Watch out!** Buying through the Marketplace does not remove the need for due diligence. A Marketplace listing tells you how you will be billed. It does not tell you how the vendor handles your data. Jagdish's checklist applies however you buy.
+> **Watch out!** Buying through the Marketplace does not remove the need for due diligence. A Marketplace listing tells you how you will be billed. It does not tell you how the vendor handles your data. Sanjay's checklist applies however you buy.
 
 > **Try this Monday:** In Cost Management, filter last month's costs by publisher type, to separate Marketplace from Azure services. Then ask Finance for SaaS charges on expense claims and company cards. The difference between the two lists is your map of hidden SaaS.
 

@@ -3,7 +3,7 @@ LabFilm.kit("azure-api-calls", `
 @title ✉️ ✂️
 - A letter arrives, and it stops in the middle of a sentence. What happened? {shake 1}
 @stall
-r: A draft for Priya said: we'll send a replacement as soon as. {sign … as soon as}
+r: A draft for Geeta said: we'll send a replacement as soon as. {sign … as soon as}
 r: Nothing came after that. But every call showed 200, and that means success. {sign ✅ 200 = success}
 j: Then the network lost the rest. Let's send it again!
 p: When my brother's letter stops, I look at the back. Maybe his paper was full. {table ✉️📄}
@@ -20,7 +20,7 @@ p: When my brother's letter stops, I look at the back. Maybe his paper was full.
 @decide The note says: length | 📄
 - Now you. The answer is cut off, and the note says length. What do you do?
 A Send the same thing again = The paper is still too small, so it stops again. C is better: give it more room.
-B Show the half answer = Priya would read half a promise. C is better: give it more room.
+B Show the half answer = Geeta would read half a promise. C is better: give it more room.
 C* Raise the limit, ask again = Good choice! The model gets more room, and you check the note again.
 @compare 🔁 Try again | ✋ Don't repeat
 - Some errors go away. Wait a little, and try again. {left Short errors} {left Wait between tries}

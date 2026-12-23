@@ -74,13 +74,13 @@ Here's a short recap of the busy comment problem.
 
 In the last chapter, the team fixed the busy comment partitions with hour buckets and shards. Kafka became the main event system, and recommendations became two steps.
 
-Then, on a quiet Sunday, Murali saw three numbers on the new `chat-gw` graph during Vasanth's sambar stream:
+Then, on a quiet Sunday, Suresh saw three numbers on the new `chat-gw` graph during Varun's sambar stream:
 
 - 41,200 connections, on a system tested for 40,000;
 - a 210 ms memory-cleaning pause at p99;
 - 1,900 reconnects a minute after a release.
 
-He opened a ticket. The next morning, Damini announced that Chitra had the rights to the RKL final. 25 million viewers at once were expected.
+He opened a ticket. The next morning, Divya announced that Chitra had the rights to the RKL final. 25 million viewers at once were expected.
 
 Fifteen weeks of building followed:
 
@@ -89,7 +89,7 @@ Fifteen weeks of building followed:
 - three CDNs, where the player itself can switch between them;
 - a chat fleet of 150 servers.
 
-Raghunath's answer to the ticket was: "Reconnects that replay from Redis will melt Redis. Keep the replay in memory."
+Arjun's answer to the ticket was: "Reconnects that replay from Redis will melt Redis. Keep the replay in memory."
 
 ## 1 · The scene and the scale numbers
 
@@ -97,11 +97,11 @@ You're in the operations room as the match starts. These are the biggest numbers
 
 **Sunday, 19:58. Year 4, March. The network operations room, HSR Layout.**
 
-One wall has twelve screens. Every desk has a printed plan. Murali's mug ("It's not DNS. (Once it was DNS.)") is next to a half-empty box of Mysore pak.
+One wall has twelve screens. Every desk has a printed plan. Suresh's mug ("It's not DNS. (Once it was DNS.)") is next to a half-empty box of Mysore pak.
 
-Raghunath stands at the back with his arms folded, as he once did in a TV broadcast room. "Glass-to-glass," he says. "Everything else is commentary." (The time from camera to screen is what matters.)
+Arjun stands at the back with his arms folded, as he once did in a TV broadcast room. "Glass-to-glass," he says. "Everything else is commentary." (The time from camera to screen is what matters.)
 
-Damini is in the stadium in Hyderabad with an earpiece and her plan. Gokul is in the league box with the commissioner. Sharada has brought a second jar for technical debt money (₹1,240). Pavitra's notebook is open at page 176. She has drawn the shed ladder (the steps for lowering quality) as a staircase.
+Divya is in the stadium in Hyderabad with an earpiece and her plan. Rajesh is in the league box with the commissioner. Meera has brought a second jar for technical debt money (₹1,240). Neha's notebook is open at page 176. She has drawn the shed ladder (the steps for lowering quality) as a staircase.
 
 Mysuru Mavericks play Patna Panthers. The match starts at 20:00.
 
@@ -122,7 +122,7 @@ Mysuru Mavericks play Patna Panthers. The match starts at 20:00.
 | Team | 420 |
 | Monthly cost (illustrative) | **$11M** normal. **$3.2M** extra for the event: CDN commits and servers started early (all illustrative) |
 
-The business goal is on page one of Damini's plan: **no dead air.** (The broadcast must never go blank.) The league has three more seasons to sell. If Chitra streams this final cleanly, it gets every match.
+The business goal is on page one of Divya's plan: **no dead air.** (The broadcast must never go blank.) The league has three more seasons to sell. If Chitra streams this final cleanly, it gets every match.
 
 The numbers are not made up out of nothing:
 
@@ -197,7 +197,7 @@ fun onChatError(e: ChatError) {
 }
 ```
 
-And the server's replay buffer. This was Raghunath's answer to the Chapter 4 ticket:
+And the server's replay buffer. This was Arjun's answer to the Chapter 4 ticket:
 
 ```java
 // chat-gw: one ring per room shard served by this pod (simplified)
@@ -228,7 +228,7 @@ The match is on. Look for the one shared service that joins two teams' choices.
 
 Two teams made two decisions, carefully and for good reasons. One shared service connected them.
 
-**Raghunath** put the replay buffers in the heap. Without them, the match start would mean 9 million joins asking Redis for replays in about two minutes. That is about 75,000 heavy reads a second.
+**Arjun** put the replay buffers in the heap. Without them, the match start would mean 9 million joins asking Redis for replays in about two minutes. That is about 75,000 heavy reads a second.
 
 The practice run used 40% of the expected load. It showed G1 p99 pauses of 240 ms, which was within the limit. But it used a steady chat rate, never a sudden jump. So the buffers never grew, and no humongous block was created under load.
 
@@ -254,12 +254,12 @@ Nothing in the system stopped this:
 | 21:13:20 | Pods 091 and 112 enter Full GC. The cause: new connections plus replay copies for 60,000 joiners each. |
 | 21:13–21:16 | 11 more pods pause in total. **720,000 connections dropped.** |
 | 21:14:00 | Chat errors trigger new session requests. Video token renewal fails for 4% of viewers. The CDN edges reply 403 (forbidden) when tokens expire: black screens. |
-| 21:15:00 | **The CEO steps in.** Gokul, from the league box: "The commissioner's daughter has a spinning wheel. Amma has a spinning wheel. Is it buffering? Then it's broken." |
+| 21:15:00 | **The CEO steps in.** Rajesh, from the league box: "The commissioner's daughter has a spinning wheel. Amma has a spinning wheel. Is it buffering? Then it's broken." |
 | 21:16:00 | Phase A begins. A remote setting adds random reconnect delay of 0–30 s. Chat errors stop asking for a new session. |
 | 21:17:00 | Edge token grace: tokens are accepted up to 15 min after they expire. |
 | 21:18:00 | Chat sampler goes from 20 to 5 messages a second per viewer. |
 | 21:19:00 | New connections limited to 2,000/s per pod, with `Retry-After` (come back later). Paused pods are emptied and restarted. |
-| 21:24:00 | Murali: "Good news: chat is no longer toxic. Bad news: it's no longer anything." |
+| 21:24:00 | Suresh: "Good news: chat is no longer toxic. Bad news: it's no longer anything." |
 | 21:27:00 | Chat connected 97%. Video token errors 0.1%. |
 | 21:30:00 | Shed level L2 for CDN-C, at 93% of its commit: 720p removed for its viewers. |
 | 21:44:00 | Match ends. Mavericks win by 3. The peak was handled. Egress 32.2 Tbit/s. |
@@ -279,38 +279,38 @@ Nothing in the system stopped this:
   alert:    auth-svc p99 > 2s for 1m        value: 6.4 s
   related:  chat connected < 95% (94.1%)    chat-gw-087 not ready
   impact:   live event rkl-final, 26.8M concurrent
-  assigned: murali.gowda (IC), sharada.pillai, raghunath.s
+  assigned: suresh (IC), meera, arjun
 
-murali.gowda      21:13  I am the incident lead. Video first, chat second.
+suresh            21:13  I am the incident lead. Video first, chat second.
                          What is auth-svc doing?
-sharada.pillai    21:13  400k/s and flat. That's its limit. Callers: mostly chat-gw
+meera             21:13  400k/s and flat. That's its limit. Callers: mostly chat-gw
                          connections and /session/refresh. Video refresh is waiting.
-raghunath.s       21:13  087 logged a Full GC. 9.8 seconds. In TV we call that dead
+arjun             21:13  087 logged a Full GC. 9.8 seconds. In TV we call that dead
                          air, and we'd already be on the backup transmitter.
-pavitra.joshi     21:14  Client data: disconnect reason silence_timeout, 96%.
+neha              21:14  Client data: disconnect reason silence_timeout, 96%.
                          They all acted 5 s after 087 stopped sending.
-murali.gowda      21:14  So one pod paused, its clients all rushed back, and the rush
+suresh            21:14  So one pod paused, its clients all rushed back, and the rush
                          is pausing the next pods. How many?
-pavitra.joshi     21:14  091 and 112 now. New connections 720k/s at the LB.
-damini.kapoor     21:15  The broadcast truck says video is fine. The box says black
+neha              21:14  091 and 112 now. New connections 720k/s at the LB.
+divya             21:15  The broadcast truck says video is fine. The box says black
                          screens. Which is it?
-murali.gowda      21:15  Both. 4% of video tokens can't renew because auth is full of
-                         chat. Those players get 403 when the token ends. Sharada:
+suresh            21:15  Both. 4% of video tokens can't renew because auth is full of
+                         chat. Those players get 403 when the token ends. Meera:
                          edge grace.
-gokul.sharma      21:15  The commissioner's daughter has a spinning wheel. Amma has a
+rajesh            21:15  The commissioner's daughter has a spinning wheel. Amma has a
                          spinning wheel. Is it buffering? Then it's broken.
-murali.gowda      21:16  Gokul, it's a black screen, not buffering. It's 4%, and it
+suresh            21:16  Rajesh, it's a black screen, not buffering. It's 4%, and it
                          will be fixed in 3 minutes. Please don't refresh anything.
-sharada.pillai    21:16  Remote setting sent: reconnect jitter 0-30s, chat errors no
+meera             21:16  Remote setting sent: reconnect jitter 0-30s, chat errors no
                          longer ask for a new session. Edge token grace next.
-raghunath.s       21:18  Sampler to 5/s. Nobody can read 20 a second during a raid.
-murali.gowda      21:19  LB limit: 2,000 new connections/s per pod with Retry-After.
+arjun             21:18  Sampler to 5/s. Nobody can read 20 a second during a raid.
+suresh            21:19  LB limit: 2,000 new connections/s per pod with Retry-After.
                          Empty and restart the paused pods, one group at a time.
-murali.gowda      21:24  Good news: chat is no longer toxic. Bad news: it's no longer
+suresh            21:24  Good news: chat is no longer toxic. Bad news: it's no longer
                          anything.
-damini.kapoor     21:27  The plan: 17 minutes left, then the trophy. Will chat work
+divya             21:27  The plan: 17 minutes left, then the trophy. Will chat work
                          for the trophy?
-murali.gowda      21:27  97% connected. It will work. Few messages, but working.
+suresh            21:27  97% connected. It will work. Few messages, but working.
 ```
 
 ## 4 · Live debugging
@@ -395,9 +395,9 @@ replay: rkl-final 21:11:30-21:14:00 message log + reconnect burst, one pod, 60,0
   ZGC, 12 GB, rings off-heap      max GC pause 0.4 ms; max stall 3 ms (incl. time to safepoint)
 ```
 
-> **Wait, why this?** *"Why not just tune G1? Raise the reserve, change the region size, give it more heap. Switching collectors on a chat fleet sounds scarier than a config change."* — Pavitra, on Monday
+> **Wait, why this?** *"Why not just tune G1? Raise the reserve, change the region size, give it more heap. Switching collectors on a chat fleet sounds scarier than a config change."* — Neha, on Monday
 >
-> **Reasoning and trade-offs** (Raghunath):
+> **Reasoning and trade-offs** (Arjun):
 > - **What tuning can do.** You can raise G1's reserve so copying fails less often. You can make regions bigger, so fewer blocks are humongous. You can set a pause goal, but it is only a hint, not a promise. None of this changes the real problem. A large heap full of large, long-lived blocks will one day need a stop-the-world cleanup. The bigger the heap, the longer it takes.
 > - **Latency.** (delay) ZGC (another Java collector) does its heavy work while the program keeps running. Its pauses stay under about a millisecond, whatever the heap size. Clients judge this server by silence, so the worst pause matters more than the average.
 > - **Throughput and cost.** This kind of collector uses CPU at the same time as the program. So each pod does less work per CPU core. Chitra pays for that with 300 smaller pods instead of 150 big ones. That also limits damage: a bad pod now drops 30,000 connections, not 60,000.
@@ -421,7 +421,7 @@ It started 31 minutes earlier. Steering handled it in 60 seconds. The black scre
 
 ### Red herring: the catalog-v2 dual-write
 
-The move to `catalog-v2` switched reads and writes two weeks earlier. The old database still received a copy of every write (dual-write), so the team could go back. It was the newest change, so Sharada checked it.
+The move to `catalog-v2` switched reads and writes two weeks earlier. The old database still received a copy of every write (dual-write), so the team could go back. It was the newest change, so Meera checked it.
 
 ```plaintext
 catalog-v2 · 21:00-21:20
@@ -578,14 +578,14 @@ func admit(ticket []byte) (Claims, error) {
 
 The cost of fan-out is messages × viewers, so sampling is the control that matters. Discord hit the same problem years ago. Sending a message to a server group with tens of thousands of online users took one to two seconds. They fixed it by grouping receivers by machine and sending once per machine.
 
-> **Wait, why this?** *"Why sample chat at all? People are typing because they care. Dropping their messages feels like censorship with extra steps."* — Raghunath, in the design review
+> **Wait, why this?** *"Why sample chat at all? People are typing because they care. Dropping their messages feels like censorship with extra steps."* — Arjun, in the design review
 >
-> **Reasoning and trade-offs** (Sharada):
+> **Reasoning and trade-offs** (Meera):
 > - **What people can read.** With 120,000 messages a second, nobody reads more than a few a second. Showing 20 a second is already a blur. Showing all is a waterfall. Sampling chooses which blur you see.
 > - **Cost.** Fan-out cost is messages × viewers. Full chat to 9 million connections would be 120,000 × 9,000,000 deliveries a second, about a trillion. At 20 a second it is 180 million. At 5, 45 million. Sampling is load shedding done with care.
 > - **Fairness and consistency.** Every message is still accepted, checked and saved. The sender always sees their own. Only who else sees it changes. The sampler tries for variety: a limit per user, priority for replies to people you follow, and pinned messages that skip it.
 > - **Failure modes.** A bug in the sampler can hide real content. So it has its own measures: pass rate per room, how often users hit their limit, and how many messages moderation flags before and after sampling.
-> - **When the alternative wins:** full chat is better in rooms with a few thousand viewers. Every message can be delivered and people really are talking to each other, as in Vasanth's cooking streams.
+> - **When the alternative wins:** full chat is better in rooms with a few thousand viewers. Every message can be delivered and people really are talking to each other, as in Varun's cooking streams.
 
 **6. LL-HLS, kept and hardened.** The video setup worked all night. So Phase B only makes it stronger:
 
@@ -694,7 +694,7 @@ These questions cover CDNs, timeouts and quality choices.
 
 ### Q1. Why three CDNs? One good CDN with a big contract is simpler.
 
-*Asked by Damini, who negotiated all three contracts.*
+*Asked by Divya, who negotiated all three contracts.*
 
 **Reasoning and trade-offs:** With one CDN, its bad day is your bad day. In June 2021, a normal customer setting change at Fastly set off a hidden bug, and about 85% of its network returned errors.
 
@@ -717,7 +717,7 @@ Settings slowly becoming different between CDNs is the typical multi-CDN bug.
 
 ### Q2. Why was a 5-second silence timeout wrong? Fast detection feels like good engineering.
 
-*Asked by Murali, who wants the answer written into the client team's guidelines.*
+*Asked by Suresh, who wants the answer written into the client team's guidelines.*
 
 **Reasoning and trade-offs:** A silence timeout assumes that silence means the server is dead. It must be longer than the worst server pause you accept, plus one ping interval. If not, every client at once declares a living server dead.
 
@@ -729,7 +729,7 @@ The longer timeout has a cost: a client on a really dead connection takes up to 
 
 ### Q3. Why do LL-HLS URLs keep the query string in the cache key, after Chapter 2 taught us to strip it?
 
-*Asked by Pavitra. Notebook page 189: "Same query string, opposite rule?"*
+*Asked by Neha. Notebook page 189: "Same query string, opposite rule?"*
 
 **Reasoning and trade-offs:** The rule was never "remove query strings". The rule was "the cache key contains exactly what changes the answer, and nothing else".
 
@@ -742,7 +742,7 @@ With these values in the key, viewers asking for the same part share one cached 
 
 ### Q4. Why drop 1080p at a final? People bought big TVs for this.
 
-*Asked by Gokul, who had promised the commissioner "full HD".*
+*Asked by Rajesh, who had promised the commissioner "full HD".*
 
 **Reasoning and trade-offs:** At 26.8M viewers, all quality levels average 1.5 Mbit/s. That is 40.2 Tbit/s, out of 42 Tbit/s of CDN commits. That is 96% before any surge. Removing 1080p lowers the average to 1.2 Mbit/s and saves 8.0 Tbit/s. This leaves room for steering to move a whole CDN's share if it fails.
 
@@ -756,7 +756,7 @@ The final whistle goes. One more thing is waiting to be found.
 
 **Sunday, 21:44. The operations room.**
 
-The match ends: Mysuru Mavericks win by three. Nobody in the operations room cheers until Murali says "Hold steady". Then everybody does.
+The match ends: Mysuru Mavericks win by three. Nobody in the operations room cheers until Suresh says "Hold steady". Then everybody does.
 
 The wall screen shows the last panel of the night:
 
@@ -768,15 +768,15 @@ Final, 21:44 · live
   dl.chitra.app    object-storage egress 1.9 Gbit/s   owner: —
 ```
 
-Pavitra reads it twice. Start success is 99.4%, below the 99.5% target. She writes that down.
+Neha reads it twice. Start success is 99.4%, below the 99.5% target. She writes that down.
 
 Then she sees the last line: `dl.chitra.app`, a server name she has never seen on a graph. It sends full MP4 files straight from object storage (file storage), at 1.9 Gbit/s, on a night when nobody was downloading anything.
 
 The owner field is empty. Page 194: *"Who owns dl.chitra.app? Why is it busy during a live match?"*
 
-On the league's stage, Gokul takes the microphone next to the commissioner. "Three more seasons," he announces. "Every match. Live. On Chitra." The hall roars.
+On the league's stage, Rajesh takes the microphone next to the commissioner. "Three more seasons," he announces. "Every match. Live. On Chitra." The hall roars.
 
-Damini, in the stadium corridor, sends one line to the team channel: "Post-mortem on Wednesday. Bring the graphs." (A post-mortem is a meeting to learn from a failure.)
+Divya, in the stadium corridor, sends one line to the team channel: "Post-mortem on Wednesday. Bring the graphs." (A post-mortem is a meeting to learn from a failure.)
 
 **→ Next: [Chapter 6 · The path nobody owned](#sc-s2-c6)**
 
@@ -854,7 +854,7 @@ This section works out viewers, traffic and the reconnect storm.
 - Connection limit: 300 × 600 = **180,000 a second**.
 - A region's 5M connections: at the limit, 5,000,000 ÷ 180,000 = **28 s** at the very least. Jitter spread it over about 60 s.
 
-**12. Kickoff joins without in-memory replay.** 9M joins ÷ 120 s = **75,000 Redis replay reads a second**. This is why Raghunath wanted the buffers in memory.
+**12. Kickoff joins without in-memory replay.** 9M joins ÷ 120 s = **75,000 Redis replay reads a second**. This is why Arjun wanted the buffers in memory.
 
 **13. CDN-C at 21:30.** 9.3 Tbit/s ÷ 10 = **93%** of commit, above the 90% trigger for L2.
 

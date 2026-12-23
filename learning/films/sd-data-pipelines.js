@@ -3,14 +3,14 @@ LabFilm.kit("sd-data-pipelines", `
 @title 🧩 📱
 - A video is almost sent. Then it starts again, from zero. Must it be so? {hop 1}
 @stall
-r: Anushka sent a video of 2.4 GB. That's a very big file. {sign 2.4 GB}
+r: Priya sent a video of 2.4 GB. That's a very big file. {sign 2.4 GB}
 r: At 97 percent, her phone changed the network. Everything started again. {sign 97% … and back to 0%}
 j: Poor woman! But that's only her problem, isn't it?
 r: No. At the same time, nobody could post a comment.
 p: Do you carry the furniture through the shop, past the customers? {table 🛋️}
 @map a 📱 Phone > b 🚪 API > c 📦 Storage ; a > +d 🎫 Permit
 - Every video went through the API. That's the front door of the app. {a>b video} {b>c video}
-- Kunal's small comment had to wait behind the big videos. 14 seconds! {num 14 | seconds for one comment} {shake b}
+- Raju's small comment had to wait behind the big videos. 14 seconds! {num 14 | seconds for one comment} {shake b}
 - So the API only gives a permit now. It's for one file, and only for some minutes. {clear} {show d}
 @place 1 | 📱 The phone | +🧩 Small pieces | +📦 The storage
 - With the permit, the phone sends the file straight to the storage. {show 3} {1>3 video}

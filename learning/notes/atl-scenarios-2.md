@@ -199,7 +199,7 @@ A telephone company has 7 dashboards that show "active customers". They show 7 d
 - **Pick.** A lakehouse with one path. The raw data arrives once, the rule is written once, and all dashboards read the number from one semantic layer.
 - **Why.** The auditor needs one number with a known origin. Two paths with two copies of a rule will drift apart. The company has enough data and people to run this.
 - **Not.** The eighth dashboard, although it's ready on Friday. A data mesh is about ownership in large companies, and it comes later, if at all.
-- **First step.** Put finance and marketing in one room for an hour. Often they need two numbers with two honest names. Lopamudra asks, "And who owns each?"
+- **First step.** Put finance and marketing in one room for an hour. Often they need two numbers with two honest names. Nisha asks, "And who owns each?"
 - **Look again when** two dashboards show a different value for the same name. Check it with an automatic test each morning.
 - **Read more:** [Chapter 16 · Two truths about Tuesday](#atl-c16).
 
@@ -562,7 +562,7 @@ This exercise takes 45 minutes. You need four to eight people, paper, a clock an
 5. **Open the answer (5 minutes).** Compare the reasons. Would you give a different first step?
 6. **Your own system (10 minutes).** Find one part of your system that's larger than its sum. Write one line: "This could be a ... if ...".
 
-End with one question from Maitreyi: "How will we know?" Agree on one number to measure before you meet again.
+End with one question from Shweta: "How will we know?" Agree on one number to measure before you meet again.
 
 ## Key takeaways
 

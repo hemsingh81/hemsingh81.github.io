@@ -79,11 +79,11 @@ A deadline arrives, the old runbook no longer works and the first rehearsal find
 
 ### Month 9, Monday: the letter from the colocation provider
 
-It is 08:50 on Monday of month 9. Prakash Bhandari posts a PDF in the database channel: "Read page two, please." Page two is a table with one row in bold. It shows the last day of month 10.
+It is 08:50 on Monday of month 9. Vikram posts a PDF in the database channel: "Read page two, please." Page two is a table with one row in bold. It shows the last day of month 10.
 
-After that, the provider will cut power to ShopScale's cage (its locked server area). Gangadhar opens the server list beside it. Two SQL Server machines, bought before the company had a logo, hold every order ShopScale has ever taken.
+After that, the provider will cut power to ShopScale's cage (its locked server area). Rahul opens the server list beside it. Two SQL Server machines, bought before the company had a logo, hold every order ShopScale has ever taken.
 
-One of them pays the merchants every hour. Kamala counts days on the wall calendar. "Eight weeks," she says. "And payouts cannot miss a single hour of them."
+One of them pays the merchants every hour. Nisha counts days on the wall calendar. "Eight weeks," she says. "And payouts cannot miss a single hour of them."
 
 ShopScale's oldest database is still where the company started. It is a two-node SQL Server failover cluster in a rented colocation datacentre. A failover cluster means two servers, and one takes over if the other fails. It holds the **order warehouse**, with every order since day one. It also holds reporting tables that finance, merchant support and the fraud team query all day.
 
@@ -91,7 +91,7 @@ It also holds a smaller database for the **payouts** service, which works out wh
 
 On Monday of month 9, the colocation provider confirms that the contract ends at the close of month 10. It will not be renewed in that hall. The hardware support for the servers has also ended.
 
-Prakash Bhandari sets two goals in one sentence: "Both databases are in Azure by the end of month 10, and no merchant notices."
+Vikram sets two goals in one sentence: "Both databases are in Azure by the end of month 10, and no merchant notices."
 
 All the systems (the estate), before and after:
 
@@ -119,13 +119,13 @@ Why two different targets?
   - Azure SQL **Hyperscale** fits. Page servers hold the data, and the log service feeds replicas (copies).
   - Up to 30 **named replicas** can serve finance and fraud reports without touching the primary (main) database.
   - The other option, Azure SQL Managed Instance, is compared below.
-- **The payouts service** moves to **Azure Database for PostgreSQL flexible server**, next to Kamala Sundaram's payments ledger (account book) in `ledger.entries`. Payouts are calculated from ledger entries. One engine means one transaction for money, one backup plan and one on-call team.
+- **The payouts service** moves to **Azure Database for PostgreSQL flexible server**, next to Nisha's payments ledger (account book) in `ledger.entries`. Payouts are calculated from ledger entries. One engine means one transaction for money, one backup plan and one on-call team.
 
 ### Month 9, week 2: the inherited runbook
 
 A consultancy wrote a warehouse migration plan eighteen months earlier. It was detailed, but two main steps were now impossible. It used Azure Data Studio's migration extension to assess and run the move, and the classic Database Migration Service.
 
-Both were retired earlier in the year. Gangadhar Shenoy, reading it on his first day on the project, found a third problem: its "cutover" was a backup and restore over the weekend.
+Both were retired earlier in the year. Rahul, reading it on his first day on the project, found a third problem: its "cutover" was a backup and restore over the weekend.
 
 The team timed a practice run of that method. Copying a compressed 6 TB full backup over the existing 1 Gbps Site-to-Site VPN (a secure link over the internet) took 19 hours. Restoring it took another 7.
 
@@ -133,7 +133,7 @@ That means 26 hours with no writes on the order warehouse. Merchant reports, ref
 
 ### Month 9, week 3: rehearsal 1 for payouts
 
-Kamala's team converted the payouts schema with a third-party tool and hand edits. They loaded a snapshot into a test PostgreSQL server, pointed a copy of the payouts service at it, and replayed one hour of real traffic. Within 40 minutes they found four bugs. All came from engine differences, not from their code:
+Nisha's team converted the payouts schema with a third-party tool and hand edits. They loaded a snapshot into a test PostgreSQL server, pointed a copy of the payouts service at it, and replayed one hour of real traffic. Within 40 minutes they found four bugs. All came from engine differences, not from their code:
 
 1. **Duplicate key on the first new payout.** The load had copied `PayoutId` values directly. But the new identity column's sequence (number counter) still started at 1.
 2. **Finding merchants by email failed.** SQL Server's collation ignored capitals. PostgreSQL's does not by default. So `Finance@Merchant.example` no longer matched `finance@merchant.example`.
@@ -157,13 +157,13 @@ pie title Rehearsal 1 and the assessment, 61 findings by kind
 
 ### What you write on the whiteboard
 
-You set three rules for both migrations, and Prakash approves them:
+You set three rules for both migrations, and Vikram approves them:
 
 1. **The write freeze at cutover is measured in minutes**, with a written target: under 5 minutes for payouts, under 15 for the warehouse.
 2. **Rollback is a switch, not a restore.** Before any traffic moves, reverse replication (new target back to old source) must be running and checked. It stays on for two weeks.
 3. **Nothing cuts over without a go/no-go meeting** against written rules. If any one rule is red, it is no-go.
 
-Rukmini Oak adds a fourth: every cutover is practised from start to end at least twice, with production-sized data and the real runbook, and timed.
+Kiran adds a fourth: every cutover is practised from start to end at least twice, with production-sized data and the real runbook, and timed.
 
 > **Mini-challenge:** someone in finance suggests a shortcut for the warehouse. "Restore Friday's full backup into Hyperscale over the weekend, then apply the log backups taken since." Which rule does this break? Is there a target where it would work?
 >
@@ -267,7 +267,7 @@ Order matters during replay too.
 - **The source log cannot be cleared past unread changes.** If capture stops, the log keeps growing (`log_reuse_wait_desc` shows `REPLICATION`) until the disk is full. Alert on log space used, not only on pipeline lag.
 - **Never hand over using a timestamp.** Two transactions can commit in the same millisecond, and server clocks differ slightly. Use the log position. It is the only true order.
 
-> **Mini-challenge:** Kamala's first prototype started the CDC connector *after* the snapshot finished, "to keep the capture tables small". In validation, counts matched for every day except one. Which day, and why?
+> **Mini-challenge:** Nisha's first prototype started the CDC connector *after* the snapshot finished, "to keep the capture tables small". In validation, counts matched for every day except one. Which day, and why?
 >
 > <details><summary>Answer</summary>
 >
@@ -308,7 +308,7 @@ Network design belongs to the Azure Infrastructure track. The database question 
 
 #### Worked example: the warehouse in numbers
 
-Gangadhar's sizing note, with the maths:
+Rahul's sizing note, with the maths:
 
 | Question | Working | Answer |
 |---|---|---|
@@ -365,7 +365,7 @@ ShopScale chose **Hyperscale** and did the rewriting first:
 - The 12 Agent jobs moved to scheduled Azure Functions and elastic jobs (check the current docs for elastic job features).
 - The four CLR and linked-server dependencies were rewritten in the app or replaced with CDC feeds.
 
-Gangadhar's note in the decision record is worth copying. "If we had two months instead of eight weeks, or ten times as many Agent jobs, we would choose Managed Instance with the MI link and modernise later." The MI link's built-in failback is a real advantage for rollback. Also remember that leaving Hyperscale is limited.
+Rahul's note in the decision record is worth copying. "If we had two months instead of eight weeks, or ten times as many Agent jobs, we would choose Managed Instance with the MI link and modernise later." The MI link's built-in failback is a real advantage for rollback. Also remember that leaving Hyperscale is limited.
 
 You can move back only to General Purpose, and only for a limited time after moving in (check the current docs for the time and conditions). After that, you must export or copy into a new database.
 
@@ -437,7 +437,7 @@ erDiagram
 
 #### Worked example: a characterisation test, run once
 
-Kamala's tests give the same inputs to the T-SQL original and the PL/pgSQL translation and compare the outputs. One run on the payout calculation, with illustrative numbers:
+Nisha's tests give the same inputs to the T-SQL original and the PL/pgSQL translation and compare the outputs. One run on the payout calculation, with illustrative numbers:
 
 | Input set | Cases | Matched | Differed | Cause |
 |---|---|---|---|---|
@@ -835,7 +835,7 @@ No step got faster by working harder. The freeze got shorter because work moved 
 - **Open connections stay after the switch.** Changing config does not close connections already open to the old server. Block the old source, and clear connection pools or restart instances as a runbook step.
 - **Transactions in progress.** A write that started before read-only can save after you note the final position. Note it only when no write transactions are open on the source.
 
-> **Mini-challenge:** at 02.22 lag is zero, but today's payouts differ by one row between engines. Gangadhar wants to "switch now and check tomorrow". You make the decision. What do you do?
+> **Mini-challenge:** at 02.22 lag is zero, but today's payouts differ by one row between engines. Rahul wants to "switch now and check tomorrow". You make the decision. What do you do?
 >
 > <details><summary>Answer</summary>
 >
@@ -922,7 +922,7 @@ The rollback triggers were written before the night, so nobody had to argue at 0
 | 7 | Recovery | Backups and point-in-time restore proven on the target with a test restore |
 | 8 | Security | Entra-only sign-in, managed identities, private endpoints (private network addresses) and no public access |
 | 9 | Observability | Dashboards and alerts live for the target, the reverse pipeline and money matching |
-| 10 | People and calendar | Named on-call people (Gangadhar for SQL, Kamala for PostgreSQL, Rukmini as incident lead), no month-end or sale event within 72 hours |
+| 10 | People and calendar | Named on-call people (Rahul for SQL, Nisha for PostgreSQL, Kiran as incident lead), no month-end or sale event within 72 hours |
 
 Any one red rule means no-go. The payouts cutover was stopped once, in week 6, because rule 6 was red: the reverse sink had never been tested with an id made by PostgreSQL. That cost a week, and avoided a rollback that would have failed.
 

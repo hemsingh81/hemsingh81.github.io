@@ -58,9 +58,9 @@ This story shows how a system can pass the demo and still fail with real custome
 
 The AirPure Support Copilot from Chapter 3 did very well in its demo. "How often do I change the filter?" Perfect answer, perfect citation. The team celebrated.
 
-Then real customers arrived. It is Tuesday of launch week, 10:20 a.m. Sameer has the escalation queue (problems passed to people) open.
+Then real customers arrived. It is Tuesday of launch week, 10:20 a.m. Pankaj has the escalation queue (problems passed to people) open.
 
-It is filling with chats where the copilot said "I couldn't find that" to very easy questions. Nandini looks over his shoulder, scrolls, and says, "It isn't wrong. It's lost." Real customers do not ask demo questions:
+It is filling with chats where the copilot said "I couldn't find that" to very easy questions. Kavya looks over his shoulder, scrolls, and says, "It isn't wrong. It's lost." Real customers do not ask demo questions:
 
 - *"It's doing that thing again."* (What thing? It was in the message three turns ago.)
 - *"Is the 300 quieter than the 500, and can I swap my filter between them?"* (Two products, two questions, one sentence.)
@@ -540,7 +540,7 @@ results = search.search(
 | **Cost** | One generation per chunk at ingestion; one extra vector field |
 | **Watch out** | A person should check some of the questions; a wrong question teaches the index a wrong link |
 
-**Worked example (positions illustrative):** the warranty chunk gets three generated questions, including "Is the fan covered by warranty?". Priya writes "is a noisy fan covered". This is much closer to that question than to the formal rule. So `questions_vector` puts the chunk 1st, while `content_vector` alone put it 4th.
+**Worked example (positions illustrative):** the warranty chunk gets three generated questions, including "Is the fan covered by warranty?". Geeta writes "is a noisy fan covered". This is much closer to that question than to the formal rule. So `questions_vector` puts the chunk 1st, while `content_vector` alone put it 4th.
 
 > **Boundary check:** generated questions cover what the model **expected** people to ask. Real questions from your logs are better examples. Add the most common questions with no answer to the generation prompt.
 
@@ -598,7 +598,7 @@ Search returns possible results. These patterns decide **which of them the model
 | 1.5 | 4% | 2% |
 | 2.0 | 1% | 6% |
 
-Which is right depends on the cost of each mistake. For warranty answers to customers, a made-up answer is worse than passing the case to Sameer. So AirPure chooses 2.0.
+Which is right depends on the cost of each mistake. For warranty answers to customers, a made-up answer is worse than passing the case to Pankaj. So AirPure chooses 2.0.
 
 > **Boundary check:** reranking cannot save a chunk that is not in the first top 50. If recall@50 is low, fix the question or the store first.
 
@@ -736,7 +736,7 @@ Conversational RAG also needs these:
 
 **Worked example:**
 
-| Turn | Priya writes | Standalone question sent to search |
+| Turn | Geeta writes | Standalone question sent to search |
 |---|---|---|
 | 1 | "My AirPure 300 rattles." | (first turn, no condense) "My AirPure 300 rattles." |
 | 2 | "Does the warranty cover that?" | "Does the AirPure 300 warranty cover a rattling fan?" |
@@ -1211,7 +1211,7 @@ flowchart LR
   wall -.->|"never crossed, however relevant"| out["Everything else"]
 ```
 
-**Worked example:** Priya owns an AirPure 300 and lives in Germany.
+**Worked example:** Geeta owns an AirPure 300 and lives in Germany.
 
 - The wall: her session's access groups allow only documents for customers.
 - The tilt: chunks tagged AirPure 300 and the German returns policy get a boost.

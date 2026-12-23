@@ -88,7 +88,7 @@ The chain of night jobs is older than most of the team:
 - Another cron job copies store sales files from an SFTP folder (a secure file server).
 - A SQL Agent job on the reporting SQL Server loads the files into staging tables (temporary holding tables).
 - The same job runs a stored procedure (a program saved inside the database) of 2,400 lines. It builds `rpt.DailySales`.
-- At 07:00 the executive dashboard reads from that table. Its owner is Shubhangi Nerurkar, head of BI (business intelligence) and analytics.
+- At 07:00 the executive dashboard reads from that table. Its owner is Anita, head of BI (business intelligence) and analytics.
 
 This morning the procedure used all the tempdb space (the database's scratch space) at 05:52. Sunday was the first day of a promotion. There were more orders than it had ever seen. The job failed at 06:00. The dashboard has no Sunday.
 
@@ -113,7 +113,7 @@ sequenceDiagram
 
 ### 06:40: the retry that doubled Sunday
 
-The night operator follows the runbook (written instructions): "If NightlySalesRollup fails, rerun from step 1." The rerun takes 75 minutes. At 07:55 Shubhangi's dashboard finally loads. Sunday shows **$8.2M** in sales. The real figure is **$4.1M**. Finance confirms it by lunch.
+The night operator follows the runbook (written instructions): "If NightlySalesRollup fails, rerun from step 1." The rerun takes 75 minutes. At 07:55 Anita's dashboard finally loads. Sunday shows **$8.2M** in sales. The real figure is **$4.1M**. Finance confirms it by lunch.
 
 Within one hour the chief financial officer replies to all the executives: "Is Sunday really twice last Sunday?"
 
@@ -135,14 +135,14 @@ On Tuesday the job succeeds. That is worse.
 
 A marketplace supplier (an outside seller) sends its sales as a CSV file. Overnight it added a `loyalty_points` column between `discount_amount` and `tax_amount`.
 
-- Dinesh's loader reads the CSV by column position, because the first files had no header row.
+- Rahul's loader reads the CSV by column position, because the first files had no header row.
 - So loyalty points went into the discount column, and discounts went into tax.
 - A "self-healing" step deletes and reloads the last 90 days every night. The supplier had sent all 90 days again in the new layout.
 - By 06:00, **ninety days of history** have changed without any sign.
 
 Nothing failed. No alert started. Nobody notices until a category manager asks why marketplace tax is now four times higher. By then the originals are gone. The SFTP server keeps files for only seven days.
 
-Dinesh is very upset. You stop him before he says sorry. "Your scripts ran this company's reporting for six years. They were written for a world where files never changed shape. That is no longer true, and nobody told the scripts. That is a platform problem. Fixing it is my job."
+Rahul is very upset. You stop him before he says sorry. "Your scripts ran this company's reporting for six years. They were written for a world where files never changed shape. That is no longer true, and nobody told the scripts. That is a platform problem. Fixing it is my job."
 
 ### Wednesday, 10:00: three numbers called revenue
 
@@ -158,13 +158,13 @@ Three numbers, one word.
 
 Nobody is wrong. Nobody was ever asked to agree. There is no data catalogue (a list of all datasets), no owner for each table and no written definition. The "Revenue" tile on the dashboard uses the definition that its builder happened to know.
 
-By the end of [Chapter 1](#de-elt-medallion), finance's definition wins. It is one `net_amount` column in gold: gross minus discount, tax and returns. Shubhangi is its named owner.
+By the end of [Chapter 1](#de-elt-medallion), finance's definition wins. It is one `net_amount` column in gold: gross minus discount, tax and returns. Anita is its named owner.
 
-On Thursday, Bharat Ketkar, the chief data officer, asks you for a plan by Friday.
+On Thursday, Vikram, the chief data officer, asks you for a plan by Friday.
 
 ### Friday: what you write on the whiteboard
 
-By Friday you have a list. You write it on the whiteboard in Bharat's office. Every line becomes a chapter:
+By Friday you have a list. You write it on the whiteboard in Vikram's office. Every line becomes a chapter:
 
 1. **Every load must be safe to run again.** No more plain inserts into shared tables.
 2. **Raw data is saved first with no changes, then cleaned, then modelled.** That is the medallion architecture.
@@ -175,7 +175,7 @@ By Friday you have a list. You write it on the whiteboard in Bharat's office. Ev
 7. **The AI chatbot reads fresh data, and forgets deleted products.**
 8. **Every gold table has a contract, quality checks, an owner and a definition.**
 
-Bharat reads it twice. "Which one first?"
+Vikram reads it twice. "Which one first?"
 
 "The first one," you say. "If a re-run is safe, we can try every other fix, undo it and try again. If it is not safe, every fix is a risk."
 
@@ -195,12 +195,12 @@ Since last year it also has a customer-service AI chatbot. The chatbot answers q
 
 | Part of the estate | What it is | Why it matters to data engineering |
 |---|---|---|
-| **Orders and inventory** | Azure SQL Database, the main official record for online and store orders | The busiest source; Umesh protects it from locks caused by reporting |
+| **Orders and inventory** | Azure SQL Database, the main official record for online and store orders | The busiest source; Suresh protects it from locks caused by reporting |
 | **Loyalty** | Azure Database for PostgreSQL flexible server | Points, tiers and redemptions; deletions matter for privacy requests |
 | **ERP** | An on-premises SQL Server in the distribution centre, behind a firewall | Purchasing, receipts and stock transfers; reachable only through a gateway |
 | **SaaS feeds** | Marketing, payments and customer-service platforms (rented online software), delivered as files and APIs | Schemas change without warning |
-| **Reporting server** | A SQL Server running SQL Agent jobs, fed by Dinesh's cron scripts on a Linux VM | The 6:00 AM failure lives here |
-| **Executive dashboard** | A Power BI report that refreshes from `rpt.DailySales` at 7:00 AM | Shubhangi owns it; the executives read it every morning |
+| **Reporting server** | A SQL Server running SQL Agent jobs, fed by Rahul's cron scripts on a Linux VM | The 6:00 AM failure lives here |
+| **Executive dashboard** | A Power BI report that refreshes from `rpt.DailySales` at 7:00 AM | Anita owns it; the executives read it every morning |
 | **AI chatbot** | Answers customer questions using a vector index (search by meaning) of products and policies | Becomes the crisis of month 6 by giving yesterday's prices |
 
 OmniRetail's numbers, all illustrative:
@@ -241,14 +241,14 @@ Each person has one fixed role on every page of this track.
 
 | Who | Role | Where they do their best work | What they care about |
 |---|---|---|---|
-| **Bharat Ketkar** | Chief Data Officer | Supporting the programme in week 1; the platform decision in month 5 ([Ch 6](#de-warehouse-showdown)) | One trusted number for each measure, and a platform that the board stops asking about |
-| **Shubhangi Nerurkar** | Head of BI and analytics; owns the 7:00 AM executive dashboard | Owning the documented definition of revenue from week 1 ([Ch 1](#de-elt-medallion), [Ch 8](#de-quality-governance)) | A dashboard that's right at 7:00 AM, every day, without her checking it at 6:30 |
-| **Dinesh Lokhande** | Data engineer; wrote the nightly cron scripts years ago | Knowing where every file comes from; becoming the team's best writer of Lakeflow pipelines ([Ch 5](#de-delta-streaming)) | Retiring his scripts with respect, and never being woken up by them again |
-| **Vrushali Dandekar** | Data platform lead for Databricks and Fabric | Finding the skew problem ([Ch 4](#de-spark-internals)), moving to Delta ([Ch 5](#de-delta-streaming)), testing the platforms side by side ([Ch 6](#de-warehouse-showdown)) | Fewer clusters, fewer small files, and platform choices she can defend |
-| **Umesh Bendre** | DBA (database administrator) for Azure SQL and PostgreSQL | Saying no to `SELECT *` on production; turning on CDC safely ([Ch 2](#de-oltp-ingestion)) | A reporting job must never block production, slow it down or fill its disk |
-| **Swati Mhatre** | FinOps analyst; owns the $60K/month compute bill | The cost review in month 5 ([Ch 6](#de-warehouse-showdown)); chargeback (billing teams) by data product ([Ch 8](#de-quality-governance)) | Every dollar of compute has a name, a purpose and a cost per unit |
-| **Abhay Kolhatkar** | AI engineer; owns the customer-service chatbot | The old-price incident and the new design for keeping the vector index in step ([Ch 7](#de-vector-pipelines)) | Answers that are fresh, based on real data and never mention a product that is gone |
-| **Kalpana Bhonsle** | Data governance and privacy lead | Data contracts, lineage and the governance tool migration ([Ch 8](#de-quality-governance)) | Knowing who owns every dataset, who can see it, and where personal data flows |
+| **Vikram** | Chief Data Officer | Supporting the programme in week 1; the platform decision in month 5 ([Ch 6](#de-warehouse-showdown)) | One trusted number for each measure, and a platform that the board stops asking about |
+| **Anita** | Head of BI and analytics; owns the 7:00 AM executive dashboard | Owning the documented definition of revenue from week 1 ([Ch 1](#de-elt-medallion), [Ch 8](#de-quality-governance)) | A dashboard that's right at 7:00 AM, every day, without her checking it at 6:30 |
+| **Rahul** | Data engineer; wrote the nightly cron scripts years ago | Knowing where every file comes from; becoming the team's best writer of Lakeflow pipelines ([Ch 5](#de-delta-streaming)) | Retiring his scripts with respect, and never being woken up by them again |
+| **Nisha** | Data platform lead for Databricks and Fabric | Finding the skew problem ([Ch 4](#de-spark-internals)), moving to Delta ([Ch 5](#de-delta-streaming)), testing the platforms side by side ([Ch 6](#de-warehouse-showdown)) | Fewer clusters, fewer small files, and platform choices she can defend |
+| **Suresh** | DBA (database administrator) for Azure SQL and PostgreSQL | Saying no to `SELECT *` on production; turning on CDC safely ([Ch 2](#de-oltp-ingestion)) | A reporting job must never block production, slow it down or fill its disk |
+| **Seema** | FinOps analyst; owns the $60K/month compute bill | The cost review in month 5 ([Ch 6](#de-warehouse-showdown)); chargeback (billing teams) by data product ([Ch 8](#de-quality-governance)) | Every dollar of compute has a name, a purpose and a cost per unit |
+| **Nikhil** | AI engineer; owns the customer-service chatbot | The old-price incident and the new design for keeping the vector index in step ([Ch 7](#de-vector-pipelines)) | Answers that are fresh, based on real data and never mention a product that is gone |
+| **Rekha** | Data governance and privacy lead | Data contracts, lineage and the governance tool migration ([Ch 8](#de-quality-governance)) | Knowing who owns every dataset, who can see it, and where personal data flows |
 | **You** | OmniRetail's new principal data platform architect | Every chapter | Designs that make whole types of failure impossible, not just one failure less likely |
 
 And the people outside OmniRetail Data, named by their role only:
@@ -262,7 +262,7 @@ And the people outside OmniRetail Data, named by their role only:
 | **The external auditor** | Asks in month 4 to see the orders table as it was on the last day of the quarter |
 | **A contractor** | Built 500 copy pipelines by hand before you arrived, each one slightly different |
 
-> **Watch out!** Dinesh appears in week 1 and again in month 4, because the problems show up in his scripts and folders. He is never the bad person. His cron jobs ran a business for six years. An incident review should end with a missing control (a missing safety check). If it ends with a person's name, you will have the same incident again next quarter.
+> **Watch out!** Rahul appears in week 1 and again in month 4, because the problems show up in his scripts and folders. He is never the bad person. His cron jobs ran a business for six years. An incident review should end with a missing control (a missing safety check). If it ends with a person's name, you will have the same incident again next quarter.
 
 ## The crisis map
 
@@ -278,7 +278,7 @@ Every chapter starts with a failure at, or near, 6:00 AM. Here is the whole list
 | [4](#de-spark-internals) | Month 3 | The daily orders job of 5 TB: 99 tasks finish in 2 minutes. One stays stuck for 45 minutes and fails with OutOfMemory. Spill (data written to disk). 2 million small files. | Catalyst, Tungsten, Photon, shuffles, AQE, skew and salting, broadcast joins, spill, file sizes |
 | [5](#de-delta-streaming) | Month 4 | Writes at the same time damage a Parquet folder. ZORDER or liquid clustering? A VACUUM breaks time travel needed for an audit. Events arrive late in streaming. Nobody knows who owns what. | The Delta transaction log, liquid clustering, how long to keep old data, Unity Catalog, Structured Streaming with watermarks, Lakeflow pipelines |
 | [6](#de-warehouse-showdown) | Month 5 | **$60K/month** of compute spend: an XL warehouse left running, full scans (reading everything) because pruning fails, all-purpose clusters used for jobs. | How warehouses work and how to tune them on Databricks SQL, Fabric and Snowflake, and an honest platform decision |
-| [7](#de-vector-pipelines) | Month 6 | Abhay's chatbot gives yesterday's prices. Every night everything is embedded again. This costs money and gets 429 errors (too many requests). Deleted products still appear in answers. | Embedding pipelines that handle only changes, driven by CDC, content hashing (text fingerprints), passing on deletes and index versions from `products-v1` to `products-v2` |
+| [7](#de-vector-pipelines) | Month 6 | Nikhil's chatbot gives yesterday's prices. Every night everything is embedded again. This costs money and gets 429 errors (too many requests). Deleted products still appear in answers. | Embedding pipelines that handle only changes, driven by CDC, content hashing (text fingerprints), passing on deletes and index versions from `products-v1` to `products-v2` |
 | [8](#de-quality-governance) | Month 7 | The e-commerce team changes `price` from dollars to cents. No quality check catches it. The governance tool is being retired. Finance wants chargeback. | Data contracts (ODCS), quality checks in the pipeline, Unity Catalog and OneLake governance, lineage, data FinOps |
 | [I–III](#de-interview-tier1) | Any time | The interviews for OmniRetail's next senior data engineer, and for yours | Three levels of questions with model answers and follow-up questions from the interviewer |
 
@@ -297,7 +297,7 @@ timeline
   Month 7 : Dollars become cents : The governance tool retires : Chargeback
 ```
 
-In week 1 Bharat asks for one picture that he can show the board. You place every known problem by how often it happens and how much damage it does. The positions are your guesses, not measurements:
+In week 1 Vikram asks for one picture that he can show the board. You place every known problem by how often it happens and how much damage it does. The positions are your guesses, not measurements:
 
 ```mermaid
 quadrantChart
@@ -320,7 +320,7 @@ quadrantChart
   Stale chatbot data: [0.35, 0.7]
 ```
 
-Dinesh keeps a spreadsheet of every morning when the dashboard was late or wrong. It has 31 rows for the 90 days before you arrived. Grouped by root cause (the real reason), they look like this (illustrative):
+Rahul keeps a spreadsheet of every morning when the dashboard was late or wrong. It has 31 rows for the 90 days before you arrived. Grouped by root cause (the real reason), they look like this (illustrative):
 
 ```mermaid
 pie showData
@@ -332,7 +332,7 @@ pie showData
   "Late file from the ERP" : 3
 ```
 
-> **Interview tip:** An interviewer may ask "how would you fix an unreliable pipeline?" Do not start with a tool. Start with a table like Dinesh's: incidents grouped by root cause. Then fix the biggest group first. Here, loads that are idempotent and can restart solve the first two groups. So Chapter 1 starts there.
+> **Interview tip:** An interviewer may ask "how would you fix an unreliable pipeline?" Do not start with a tool. Start with a table like Rahul's: incidents grouped by root cause. Then fix the biggest group first. Here, loads that are idempotent and can restart solve the first two groups. So Chapter 1 starts there.
 
 ## OmniRetail's data platform, before and after
 
@@ -377,21 +377,21 @@ flowchart LR
 | No owner, definition or lineage per table | Three definitions of revenue | [Ch 5](#de-delta-streaming), [Ch 8](#de-quality-governance) |
 | Nightly full re-embedding | Stale prices, 429s, deleted products in answers | [Ch 7](#de-vector-pipelines) |
 
-Here is how that platform felt to Shubhangi on a normal bad morning. The scores are her own, from 1 to 5:
+Here is how that platform felt to Anita on a normal bad morning. The scores are her own, from 1 to 5:
 
 ```mermaid
 journey
-  title Shubhangi's morning before the programme
+  title Anita's morning before the programme
   section Before 7 AM
-    Read the failure email just after six: 1: Shubhangi
-    Ask the on-call person whether a re-run is safe: 2: Shubhangi
-    Compare totals with last week by hand: 2: Shubhangi
+    Read the failure email just after six: 1: Anita
+    Ask the on-call person whether a re-run is safe: 2: Anita
+    Compare totals with last week by hand: 2: Anita
   section The 7 AM meeting
-    Show every slide with a warning: 1: Shubhangi
-    Explain why revenue differs from finance: 1: Shubhangi
+    Show every slide with a warning: 1: Anita
+    Explain why revenue differs from finance: 1: Anita
   section After the meeting
-    Raise a ticket nobody owns: 2: Shubhangi
-    Rebuild a chart in a spreadsheet: 3: Shubhangi
+    Raise a ticket nobody owns: 2: Anita
+    Rebuild a chart in a spreadsheet: 3: Anita
 ```
 
 ### After: a governed, idempotent lakehouse
@@ -616,7 +616,7 @@ Chapter 1 teaches each of these patterns. The [cheat sheet's idempotency table](
 Three warnings before you start drawing gold boxes everywhere:
 
 - **More layers do not mean more quality.** Some teams add platinum, diamond and "silver-plus". Each extra layer is another copy to pay for. It is another place where definitions can become different, and another delay. Three is usually enough.
-- **Bronze is not a rubbish bin.** It still needs rules for how long to keep data, access control and care with personal data. In month 7, Kalpana's first finding is a bronze table full of email addresses that were not hidden. Every engineer could read them.
+- **Bronze is not a rubbish bin.** It still needs rules for how long to keep data, access control and care with personal data. In month 7, Rekha's first finding is a bronze table full of email addresses that were not hidden. Every engineer could read them.
 - **Streaming does not skip layers.** A streaming pipeline still saves raw events, then cleans them, then adds them up. The layers just run all the time instead of at night.
 
 ## The 5-step loop
@@ -852,7 +852,7 @@ flowchart TB
 | 7 | Chapter 5 | Explain the Delta log, liquid clustering and why VACUUM can break time travel |
 | 8 | Tier 2 bank | Three minutes for each answer, limits first |
 | 9 | Chapters 6, 7 and 8 | Cut a $60K/month bill; keep a vector index fresh; write a data contract for `gold.fact_sales` |
-| 10 | Tier 3 bank | One full scenario: OmniRetail's seven-month programme, as if presenting to Bharat |
+| 10 | Tier 3 bank | One full scenario: OmniRetail's seven-month programme, as if presenting to Vikram |
 
 ### What you need before you start
 
@@ -865,7 +865,7 @@ flowchart TB
 
 This section shows the plan over seven months. Each chapter sits in the month when OmniRetail had that problem.
 
-Bharat asks for a plan on one page. This is it. Each chapter belongs to the month when OmniRetail had that problem. Some fixes, once started, keep running at the same time as others:
+Vikram asks for a plan on one page. This is it. Each chapter belongs to the month when OmniRetail had that problem. Some fixes, once started, keep running at the same time as others:
 
 ```mermaid
 gantt
@@ -984,10 +984,10 @@ This track will not just tell you that "data is the new oil". It will show you e
 
 It also will not pretend that OmniRetail gets everything right the first time:
 
-- Vrushali's first fix for the 45-minute task is not her last.
+- Nisha's first fix for the 45-minute task is not her last.
 - In month 4, a VACUUM looked like a good clean-up. It deleted files that an auditor needed.
 - Not everyone agrees with the platform decision in month 5.
-- Swati's chargeback model starts an argument before it ends one.
+- Seema's chargeback model starts an argument before it ends one.
 
 That is not failure. That is what real platform work looks like.
 

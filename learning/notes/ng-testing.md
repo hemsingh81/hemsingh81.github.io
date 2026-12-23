@@ -56,13 +56,13 @@ A broken coupon box gets past a large test set. The review asks what those tests
 
 ### Tuesday, two weeks before the Christmas sale
 
-It is year 3, a grey Tuesday afternoon. The Checkout corner smells of reheated biryani, and people are nervous because it is release week. Yash Saxena watches the CI circle next to his pull request turn green.
+It is year 3, a grey Tuesday afternoon. The Checkout corner smells of reheated biryani, and people are nervous because it is release week. Rohan watches the CI circle next to his pull request turn green.
 
-"Ship it?" he asks (release it). Riya Malhotra is walking past with a mug and looks at the tick. "Two thousand four hundred tests say yes," she says. Nobody knows what will happen by evening. About 1,900 shoppers will be told that their good coupons are fake.
+"Ship it?" he asks (release it). Pooja is walking past with a mug and looks at the tick. "Two thousand four hundred tests say yes," she says. Nobody knows what will happen by evening. About 1,900 shoppers will be told that their good coupons are fake.
 
 The EU launch went well, and the Checkout team is cleaning up before the sale. One small pull request moves the coupon box in the order summary to the new design system components from [Chapter 13](#ng-a11y-i18n).
 
-It also renames a few things to match the model the frontend uses. Yash Saxena wrote it, and it was reviewed and approved the same morning.
+It also renames a few things to match the model the frontend uses. Rohan wrote it, and it was reviewed and approved the same morning.
 
 **15:52.** CI goes green. **2,400 unit tests pass in 4 minutes 10 seconds.** The E2E suite does not run on pull requests, because it takes 70 minutes. But last night's run says "passed (37 skipped)".
 
@@ -70,17 +70,17 @@ It also renames a few things to match the model the frontend uses. Yash Saxena w
 
 **16:41.** The first support chat arrives: "Your email gave me WINTER15 but it says the coupon is not valid."
 
-**17:02.** Ishita, one of QuickCart's most loyal customers, tries WINTER15 three times. Each time she sees "This coupon isn't valid", and she pays full price for order **QC-20417**. Then she writes to support, politely but firmly.
+**17:02.** Geeta, one of QuickCart's most loyal customers, tries WINTER15 three times. Each time she sees "This coupon isn't valid", and she pays full price for order **QC-20417**. Then she writes to support, politely but firmly.
 
-**17:20.** Chetan Mehta, the SRE (keeping the site running) lead, pins a chart in the incident channel. The share of `POST /api/coupons/apply` calls that return **400 Bad Request** has gone from 0.3% to **97%**.
+**17:20.** Suresh, the SRE (keeping the site running) lead, pins a chart in the incident channel. The share of `POST /api/coupons/apply` calls that return **400 Bad Request** has gone from 0.3% to **97%**.
 
-**17:26.** Vivek Chauhan owns the Checkout API. He reads the logs. Every failing request has the same check error:
+**17:26.** Vivek owns the Checkout API. He reads the logs. Every failing request has the same check error:
 
 ```json
 { "title": "One or more validation errors occurred.", "status": 400, "errors": { "Code": ["The Code field is required."] } }
 ```
 
-**17:31.** Tarun Bhatia, who leads Checkout, finds the line in the change:
+**17:31.** Amit, who leads Checkout, finds the line in the change:
 
 ```ts
 // coupon-api.ts in Storefront 3.14
@@ -89,11 +89,11 @@ return this.http.post<CouponResponse>('/api/coupons/apply', { couponCode: code }
 
 The API expects `code`. The frontend now sends `couponCode`. And the component turned *every* error into "This coupon isn't valid". So shoppers were told their good coupons were wrong.
 
-This is Ishita's try, step by step, with both bugs in it:
+This is Geeta's try, step by step, with both bugs in it:
 
 ```mermaid
 sequenceDiagram
-  participant I as Ishita
+  participant I as Geeta
   participant CF as Coupon field
   participant CA as CouponApi
   participant API as Checkout API
@@ -106,17 +106,17 @@ sequenceDiagram
   Note over I,API: our request was wrong, but the shopper was told her coupon was
 ```
 
-**17:48.** The rollback (return to the old version) finishes. In 1 hour 38 minutes, about **1,900 shoppers** saw a false "invalid coupon" message, and support got **410 tickets**. Pallavi Shah, the payments lead, spends Wednesday making **236 part refunds** to customers who paid full price, including Ishita.
+**17:48.** The rollback (return to the old version) finishes. In 1 hour 38 minutes, about **1,900 shoppers** saw a false "invalid coupon" message, and support got **410 tickets**. Anjali, the payments lead, spends Wednesday making **236 part refunds** to customers who paid full price, including Geeta.
 
 Each refund is made exactly once, with an idempotency key, because she will never let a customer be refunded twice.
 
 ### Wednesday, the post-mortem
 
-Naina Oberoi, the CTO (technology head), starts with one question.
+Meera, the CTO (technology head), starts with one question.
 
 > "Two thousand four hundred tests passed. **What were they testing?**"
 
-Aditi Menon, a QA (quality) and test automation engineer who joined on Monday, has the answer. She spent her first two days reading the tests and has one slide:
+Swati, a QA (quality) and test automation engineer who joined on Monday, has the answer. She spent her first two days reading the tests and has one slide:
 
 | What the 2,400 tests do | Count |
 |---|---|
@@ -125,7 +125,7 @@ Aditi Menon, a QA (quality) and test automation engineer who joined on Monday, h
 | Test pure functions, pipes and validators | 410 |
 | Everything else | 248 |
 
-Aditi says, "The 410 are honest. The 1,130 are the problem. Look at the two coupon tests."
+Swati says, "The 410 are honest. The 1,130 are the problem. Look at the two coupon tests."
 
 ```ts
 // coupon-api.spec.ts, before the incident
@@ -141,11 +141,11 @@ expect(couponApi.apply).toHaveBeenCalledWith('WINTER15');
 
 "The first test was changed in the same commit that added the bug. It agreed with the code, because the same person wrote both from the same belief. The second test never sends a request and never sees an error. So the 'every error means invalid coupon' path has never run in any test. These tests could not fail for this bug. They can only fail when someone tidies the code."
 
-Yash looks at the floor. Aditi notices. "This is not Yash's mistake," she says. "Any of us would have renamed that field. The *process* let it through. A test that repeats how the code works cannot catch code that works wrongly."
+Rohan looks at the floor. Swati notices. "This is not Rohan's mistake," she says. "Any of us would have renamed that field. The *process* let it through. A test that repeats how the code works cannot catch code that works wrongly."
 
-"And the E2E test?" Tarun asks. "We had one for coupons."
+"And the E2E test?" Amit asks. "We had one for coupons."
 
-Aditi scrolls down. The coupon journey was turned off three weeks ago:
+Swati scrolls down. The coupon journey was turned off three weeks ago:
 
 ```ts
 test.skip('applies a coupon at checkout', async ({ page }) => { // flaky, fix after release
@@ -157,9 +157,9 @@ The E2E suite has **412 tests**. It runs them one at a time on one worker, for *
 - CSS selectors such as `.btn-primary:nth-child(2)`;
 - one shared test account, and every test changes its cart.
 
-About **9%** of runs fail for no real reason. So retries are set to 3, and developers run it again until it passes. Manav Sethi, the platform engineer who owns CI, adds that each nightly run, run two or three times, uses hours of machine time. Naina asks what that costs. Nobody likes the answer.
+About **9%** of runs fail for no real reason. So retries are set to 3, and developers run it again until it passes. Manoj, the platform engineer who owns CI, adds that each nightly run, run two or three times, uses hours of machine time. Meera asks what that costs. Nobody likes the answer.
 
-"So we have many tests and very little trust in them," Aditi says. "Let us change that."
+"So we have many tests and very little trust in them," Swati says. "Let us change that."
 
 ## How it works in plain English
 
@@ -187,7 +187,7 @@ One idea from the Testing Library project guides most good choices. Make a test 
 
 > **Aha!** Some tests check *how* the code works (which method was called with which values). Such a test breaks when you tidy the code, and passes when the code is wrong. Other tests check *what* the user sees, or *what goes over the network*. They do the opposite. That is the whole lesson of the coupon incident.
 
-**A worked example: three ways to protect the coupon field.** Here are three tests Aditi could write for the same feature. The run times are illustrative, but the pattern is real:
+**A worked example: three ways to protect the coupon field.** Here are three tests Swati could write for the same feature. The run times are illustrative, but the pattern is real:
 
 | Test | Run time | Would it catch the 3.14 bug? | Breaks on a harmless rename? |
 |---|---|---|---|
@@ -315,7 +315,7 @@ For `@defer` blocks, TestBed can render each deferred state when you ask, with `
 | `jasmine.clock().tick(300)` or `fakeAsync` with `tick(300)` | `vi.useFakeTimers()` then `await vi.advanceTimersByTimeAsync(300)` |
 | `done` callbacks | `async` and `await` |
 
-**A worked example: the test that is in the wrong place.** Shreya's new order summary folds into an accordion (open and close panel). This happens when it is narrower than 600 px. Yash's Vitest test renders it in a 500 px box and expects the accordion.
+**A worked example: the test that is in the wrong place.** Simran's new order summary folds into an accordion (open and close panel). This happens when it is narrower than 600 px. Rohan's Vitest test renders it in a 500 px box and expects the accordion.
 
 In jsdom every width is 0, so the component always thinks it is narrow. The test passes whatever the CSS says. He moves that one test to browser mode, where real Chromium does the layout. He keeps the other order summary tests in jsdom.
 
@@ -366,7 +366,7 @@ sequenceDiagram
 - **Debounces and delays** (`debounceTime`, `setTimeout`) are not pending tasks. So `whenStable()` finishes before they fire. Use fake timers and move them forward first.
 - **An outside callback that sets a plain field** never tells Angular, so the test fails. The test is doing its job. Make the field a signal. Do not add `detectChanges()`.
 
-> **Mini-challenge:** the product search box uses `debounceTime(300)`. Yash's test types "kett", awaits `fixture.whenStable()`, then calls `backend.expectOne('/api/search?q=kett')`. It fails with "found none". The code is fine. What is wrong with the test?
+> **Mini-challenge:** the product search box uses `debounceTime(300)`. Rohan's test types "kett", awaits `fixture.whenStable()`, then calls `backend.expectOne('/api/search?q=kett')`. It fails with "found none". The code is fine. What is wrong with the test?
 
 <details><summary>Answer</summary>
 
@@ -543,7 +543,7 @@ A mock of the analytics service. Here the call *is* the behaviour. There is noth
 
 ### Playwright for end-to-end tests
 
-**Playwright** drives real Chromium, Firefox and WebKit browsers. The 70-minute suite was not slow because of Playwright. It was slow because of how it was written. Aditi's rebuild used Playwright's strengths:
+**Playwright** drives real Chromium, Firefox and WebKit browsers. The 70-minute suite was not slow because of Playwright. It was slow because of how it was written. Swati's rebuild used Playwright's strengths:
 
 - **Role locators.** `page.getByRole('button', { name: 'Apply' })` and not `.btn-primary:nth-child(2)`. They survive redesigns and also check accessibility.
 - **Auto-waiting and checks that retry.** Actions wait for elements to be visible, stable and enabled. `await expect(locator).toHaveText(...)` tries again until it passes or times out. All 900 `waitForTimeout()` calls were deleted.

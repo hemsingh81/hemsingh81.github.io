@@ -97,7 +97,7 @@ Phase B fixed this:
 - users are split into 64 cells (separate copies of the system);
 - 1.9 billion orders moved into the cells with no planned downtime.
 
-Three days later, Bhavani's writer-audit screen showed a second writer to stock: `compat-bridge`. It made 412 writes in 30 days. Its ticket was HAAT-4471, "temporary", open for 23 months. She wrote: *after the game day*.
+Three days later, Kiran's writer-audit screen showed a second writer to stock: `compat-bridge`. It made 412 writes in 30 days. Its ticket was HAAT-4471, "temporary", open for 23 months. She wrote: *after the game day*.
 
 Then the board asked for a chaos game day: switch off in-south, live, on Thursday.
 
@@ -107,21 +107,21 @@ It's a normal Thursday, chosen on purpose. See what the team expects from the te
 
 **Thursday 18 January 2029, 10:58 IST. The Drop Room, Bengaluru.**
 
-For once nobody is running around. The board observer sits at the side table with a notebook. Shyam sits next to the observer with folded hands, because Bhavani asked him to sit on them. The big screen shows one document: **Game Day GD-01: Evacuate in-south**.
+For once nobody is running around. The board observer sits at the side table with a notebook. Rajesh sits next to the observer with folded hands, because Kiran asked him to sit on them. The big screen shows one document: **Game Day GD-01: Evacuate in-south**.
 
-Bhavani reads it aloud, the way a station master reads the day's orders.
+Kiran reads it aloud, the way a station master reads the day's orders.
 
 "Normal state, recorded at 10:58. Checkout success 99.93%. Checkout p99 690 milliseconds. Oversell zero.
 
 Our prediction: we move all 16 in-south cells into in-west over 10 minutes. We also switch off the in-south standby allocator and the in-south Redis. Checkout success stays at or above 99.5%. p99 stays under 1.2 seconds. Oversell stays at zero."
 
-"Abort conditions," Prabhu says.
+"Abort conditions," Arjun says.
 
 "Any `EscrowInvariantViolation`. Any `FulfilmentShortfall` (we promised more than the shelf has). Checkout success under 99% for one minute. p99 over 2 seconds for three minutes. If any one happens, I press the button."
 
-She taps a red key on the console. It is a real key; Ajay 3D-printed it. "This is my third coffee," she adds. "That makes it a good day."
+She taps a red key on the console. It is a real key; Rohan 3D-printed it. "This is my third coffee," she adds. "That makes it a good day."
 
-Ajay has his notebook open at a page titled *GD-01, things I'd break*. The first line is *compat-bridge?* He wanted to ask about it on Monday. He decides to ask after the test.
+Rohan has his notebook open at a page titled *GD-01, things I'd break*. The first line is *compat-bridge?* He wanted to ask about it on Monday. He decides to ask after the test.
 
 | Metric | Value |
 |---|---|
@@ -139,7 +139,7 @@ Ajay has his notebook open at a page titled *GD-01, things I'd break*. The first
 | Blast radius | in-south's 16 cells, 16/64 = **25% of users**, moved to in-west over 10 minutes |
 | in-west load | 24 cells about 41% busy; after the move about **68%**, under the 85% line where load shedding (dropping requests) starts |
 | Abort conditions | any `EscrowInvariantViolation` or `FulfilmentShortfall`; checkout success < 99%; p99 > 2 s for 3 minutes |
-| Team | 260 engineers, 34 teams; 14 SLO burn-rate alerts (alerts when errors come too fast) on Bhavani's phone |
+| Team | 260 engineers, 34 teams; 14 SLO burn-rate alerts (alerts when errors come too fast) on Kiran's phone |
 | Monthly cost | about $3.9M (illustrative) |
 
 **The business goal.** The board will sign Haat's biggest partnership only if Haat can show that losing a region causes no problem. The observer's notebook has one title: *Does it hold?*
@@ -166,7 +166,7 @@ flowchart LR
   quota["regional_quota<br/>4 regions, fenced appliers"]
   ledger["Escrow ledger<br/>Raft SQL, 3 voting regions"]
   alloc["allocator<br/>lease plus epoch 57"]
-  coop["Cooperative staff<br/>login kanchana.coop"]
+  coop["Cooperative staff<br/>login geeta.coop"]
   imp["core-legacy admin import<br/>writes absolute values"]
   legacy["inventory_legacy table"]
   topic["CDC topic legacy.inventory<br/>retention 72 h"]
@@ -181,7 +181,7 @@ flowchart LR
 
 **The forgotten path, step by step:**
 
-1. Twice a week, on Monday and Thursday at 11:30, Kanchana's team uploads the cooperative's CSV file (`sku, on_hand, available`). They use `/admin/legacy/inventory/import/` in `core`. This screen was built in 2027, before `inventory-svc` existed.
+1. Twice a week, on Monday and Thursday at 11:30, Geeta's team uploads the cooperative's CSV file (`sku, on_hand, available`). They use `/admin/legacy/inventory/import/` in `core`. This screen was built in 2027, before `inventory-svc` existed.
 2. The import writes **absolute values** (the full number, not the change): `UPDATE inventory_legacy SET available = :v WHERE sku_id = :sku AND available IS DISTINCT FROM :v`. Rows that did not change are skipped.
 3. CDC sends each changed row to the Kafka topic (message channel) `legacy.inventory`. Messages are kept for 72 hours.
 4. `compat-bridge` reads them. It does this for the **37 cooperative SKUs that are live on Haat**:
@@ -251,24 +251,24 @@ Nobody did anything unreasonable.
 
 The ticket simply never closed.
 
-The system also allowed one more thing. In 2027, Shyam approved keeping the old admin screen "for the cooperatives". His own `/admin` superuser account (all rights) from Chapter 1 was also never removed.
+The system also allowed one more thing. In 2027, Rajesh approved keeping the old admin screen "for the cooperatives". His own `/admin` superuser account (all rights) from Chapter 1 was also never removed.
 
 ### Live incident timeline
 
 | Time (IST) | Event |
 |---|---|
-| 10:58 | Checks before the test. Normal state recorded. Bhavani's third coffee of the day: "a good day". |
+| 10:58 | Checks before the test. Normal state recorded. Kiran's third coffee of the day: "a good day". |
 | 11:00 | Test starts: move users out of in-south cells 1 to 4. |
 | 11:10 | All 16 in-south cells moved to in-west. p99 840 ms. On track. `compat-bridge` is restarted in in-west, still using the in-south Redis. |
 | 11:12 | Planned switch-off: the in-south standby allocator and the in-south Redis. |
 | 11:12:04 | `compat-bridge`: cannot connect to the offset store. Trying again. |
 | 11:16:40 | The health check fails 3 times; the pod (running copy) restarts. Log: `offset store unavailable; starting from earliest`. |
 | 11:17 to 11:41 | The bridge reads 3 days of messages again with an empty cache: **+3,560 phantom units** (stock that does not exist) on 32 SKUs. |
-| 11:30:02 | `POST /admin/legacy/inventory/import/ user=kanchana.coop`: 180 rows. 5 live SKUs not seen in the re-read are counted as additions from zero: **+620 units**. |
+| 11:30:02 | `POST /admin/legacy/inventory/import/ user=geeta.coop`: 180 rows. 5 live SKUs not seen in the re-read are counted as additions from zero: **+620 units**. |
 | 11:36 | The first phantom units sell. Orders are now more than the real stock on one SKU. |
 | 11:37:05 | The `FulfilmentShortfall` check runs on orders up to 11:35:00. Clean. |
 | 11:42:05 | Alarm: `FulfilmentShortfall sku=50210 (Pochampally ikat stole) committed=702 shelf=640`. The ledger shows 1,140 issued and 1,140 on hand. |
-| 11:43 | **Shyam, to the room:** "Is this… part of the test?" Bhavani: "It is now." |
+| 11:43 | **Rajesh, to the room:** "Is this… part of the test?" Kiran: "It is now." |
 | 11:44 | Stop the test. Move users back. Pause selling the 37 SKUs. `compat-bridge` set to 0 copies. |
 | 11:48 | Oversold count: **212 orders** on 19 SKUs. |
 | 11:55 | Back to normal: checkout success 99.92%. |
@@ -280,28 +280,28 @@ The system also allowed one more thing. In 2027, Shyam approved keeping the old 
 #gameday-gd01 (created 10:45)
 
 [TRIGGERED] FulfilmentShortfall · sku=50210 committed=702 shelf=640 · ABORT CONDITION
-Service: inventory · Urgency: high · 11:42:05 IST · Assigned: bhavani.menon
+Service: inventory · Urgency: high · 11:42:05 IST · Assigned: kiran
 Note: escrow invariant GREEN (issued 1,140 = on_hand 1,140)
 
-bhavani.menon   11:42  a stop condition is met. I am pressing the key. undo the move, pause
+kiran           11:42  a stop condition is met. I am pressing the key. undo the move, pause
                        selling on every SKU in that check. nobody "fix" stock by hand
-shyam.k         11:43  Is this... part of the test?
-bhavani.menon   11:43  it is now.
-prabhu.rao      11:43  ledger check is green and shelf check is red. the ledger agrees
+rajesh          11:43  Is this... part of the test?
+kiran           11:43  it is now.
+arjun           11:43  ledger check is green and shelf check is red. the ledger agrees
                        with itself but not with the shelf. something raised on_hand
-ajay.nair       11:44  compat-bridge restarted at 11:16 from EARLIEST. it was on my list.
+rohan           11:44  compat-bridge restarted at 11:16 from EARLIEST. it was on my list.
                        I was going to ask after the test
-bhavani.menon   11:44  that is why we do this on a thursday. set it to 0 copies. now
-janaki.iyer     11:44  bridge at 0 replicas. 37 SKUs paused
-prabhu.rao      11:45  before anyone asks: allocator has one leader, epoch 57, zero old
+kiran           11:44  that is why we do this on a thursday. set it to 0 copies. now
+meera           11:44  bridge at 0 replicas. 37 SKUs paused
+arjun           11:45  before anyone asks: allocator has one leader, epoch 57, zero old
                        grants refused. it is not my split brain. I checked twice
-ajay.nair       11:46  "Three years, two hundred and sixty engineers, sixty-four cells, and
+rohan           11:46  "Three years, two hundred and sixty engineers, sixty-four cells, and
                        we oversold handmade stoles with an absolute-value write. Somewhere
                        the Chapter 1 code is laughing at us."
-janaki.iyer     11:46  it is not laughing. it is forty-three lines long, and it is proud.
-bhavani.menon   11:47  no more coffee for now. counting orders above shelf stock
-bhavani.menon   11:48  212 orders over real stock, 19 SKUs. keeping things paused
-[voice note] kanchana.coop  11:52  (0:21)
+meera           11:46  it is not laughing. it is forty-three lines long, and it is proud.
+kiran           11:47  no more coffee for now. counting orders above shelf stock
+kiran           11:48  212 orders over real stock, 19 SKUs. keeping things paused
+[voice note] geeta.coop     11:52  (0:21)
                        "Did my CSV do this? We counted six hundred and forty stoles this
                        morning. I counted them myself. We wove six hundred and forty."
 ```
@@ -310,9 +310,9 @@ bhavani.menon   11:48  212 orders over real stock, 19 SKUs. keeping things pause
 
 The team finds who wrote to the stock records, and why. It also rules out tempting theories.
 
-**11:50. Prabhu:** "Rule one: no theories without a graph. Rule two: we prove it before we fix it. And a new rule three today: we say Kanchana's name only to thank her."
+**11:50. Arjun:** "Rule one: no theories without a graph. Rule two: we prove it before we fix it. And a new rule three today: we say Geeta's name only to thank her."
 
-### Step 1 · Who wrote to the ledger since 11:00? (Bhavani)
+### Step 1 · Who wrote to the ledger since 11:00? (Kiran)
 
 ```sql
 SELECT writer, epoch, count(*) AS grant_rows, sum(qty) AS units
@@ -331,7 +331,7 @@ GROUP  BY 1, 2 ORDER BY 3 DESC;
 - 235 are real. These are true restock changes in today's CSV, such as 140 new stoles finished this week.
 - The other **4,180** are phantom.
 
-### Step 2 · Why did the bridge replay? (Ajay)
+### Step 2 · Why did the bridge replay? (Rohan)
 
 ```plaintext
 compat-bridge-7c9f  11:12:04  WARN  offset store in-south-redis:6379 connection refused (retrying)
@@ -371,12 +371,12 @@ sequenceDiagram
   Note over L: 4180 phantom units, ledger balanced
 ```
 
-### Step 3 · Who writes `inventory_legacy`, and since when? (Janaki)
+### Step 3 · Who writes `inventory_legacy`, and since when? (Meera)
 
 ```bash
 $ grep 'legacy/inventory/import' /var/log/core/access.log* | cut -d' ' -f3,4 | sort | uniq -c
-    104 kanchana.coop  Mon 11:30
-    104 kanchana.coop  Thu 11:30
+    104 geeta.coop     Mon 11:30
+    104 geeta.coop     Thu 11:30
 $ git -C compat-bridge log --format='%ad %s' --date=short | tail -2
 2027-02-09 HAAT-4471 temporary bridge: legacy import -> inventory-svc
 2027-02-09 initial commit
@@ -386,7 +386,7 @@ $ git -C compat-bridge log -S 'OVERRIDE_EPOCH' --format='%ad %s' --date=short
 
 Uploads ran for two years, every Monday and Thursday, on time. The cooperative did nothing new. The bridge did something it had never had to do before: start from nothing.
 
-> **Wait, why this?** *"The fence worked in C5. 1,312 stale grants rejected. Why didn't it stop the bridge?"* — Ajay
+> **Wait, why this?** *"The fence worked in C5. 1,312 stale grants rejected. Why didn't it stop the bridge?"* — Rohan
 >
 > **Reasoning and trade-offs:** A fence is only as good as the epochs you let through, and this one had a master key.
 > - **An override value is a way around the check.** `fence_epoch <= 9223372036854775807` is true for every possible epoch. The check ran on every correction and passed every time. The C5 fence did exactly what it was told.
@@ -394,9 +394,9 @@ Uploads ran for two years, every Monday and Thursday, on time. The cooperative d
 > - **And raise an alarm when someone tries.** A refused override should call a person, not only write a log. An attempt to skip the check is important information.
 > - **When an override is acceptable:** emergency "break-glass" access that is logged, limited in time (hours), approved by two people, and alerts every time it is used. A fixed number written into a service's code is none of these.
 
-### Step 4 · How many writers does stock really have? (Prabhu)
+### Step 4 · How many writers does stock really have? (Arjun)
 
-Prabhu searches all the code for statements that write to any stock table. He also lists every database role that is allowed to write one.
+Arjun searches all the code for statements that write to any stock table. He also lists every database role that is allowed to write one.
 
 | # | Writer | Table | Documented? |
 |---|---|---|---|
@@ -407,17 +407,17 @@ Prabhu searches all the code for statements that write to any stock table. He al
 | 5 | `core-legacy` single-row edit screen | `inventory_legacy` | no |
 | 6 | `restock_returns` cron (timed job) in `core` | `inventory_legacy` | no |
 | 7 | `ops/fix_stock.py`, a 2026 runbook script | `inventory`, later `inventory_bucket` | no |
-| 8 | Django `/admin` for superusers, including Shyam's account | `inventory_legacy` | no |
+| 8 | Django `/admin` for superusers, including Rajesh's account | `inventory_legacy` | no |
 
 **Eight writers. Two documented.** Writers 4, 5, 6 and 8 all reached the ledger through writer 3. Writer 7 skipped even that.
 
-"Rule two," Prabhu says quietly. "We prove it before we fix it. Here is the proof that we never knew what we had."
+"Rule two," Arjun says quietly. "We prove it before we fix it. Here is the proof that we never knew what we had."
 
-### Red herring: "The allocator split brain is back" (Prabhu)
+### Red herring: "The allocator split brain is back" (Arjun)
 
 A red herring is a clue that looks right but is wrong.
 
-Prabhu first feared that his own C5 design had failed. He checked it before anyone else could:
+Arjun first feared that his own C5 design had failed. He checked it before anyone else could:
 
 - the lease history shows one holder all morning, `allocator-in-west-0`, **epoch 57**;
 - the in-south standby was switched off at 11:12, as planned;
@@ -426,11 +426,11 @@ Prabhu first feared that his own C5 design had failed. He checked it before anyo
 
 **Ruled out.** "My design is innocent," he says. "Mine isn't the only design in the building."
 
-### Red herring: "Kanchana's CSV had wrong numbers" (Shyam)
+### Red herring: "Geeta's CSV had wrong numbers" (Rajesh)
 
-Shyam asks kindly if the upload had a typing mistake. Janaki opens the file. Row 17: `50210, 640, 640`. The cooperative counted 640 stoles by hand this morning, and the shelf check agrees. **The CSV was correct.** The bug was turning full values into changes after the cache was reset. **Ruled out.**
+Rajesh asks kindly if the upload had a typing mistake. Meera opens the file. Row 17: `50210, 640, 640`. The cooperative counted 640 stoles by hand this morning, and the shelf check agrees. **The CSV was correct.** The bug was turning full values into changes after the cache was reset. **Ruled out.**
 
-Bhavani calls Kanchana herself. "Your file was right. Your count was right. Our machine read it wrong. Thank you for counting." There is a long silence on the line, and then something close to a laugh.
+Kiran calls Geeta herself. "Your file was right. Your count was right. Our machine read it wrong. Thank you for counting." There is a long silence on the line, and then something close to a laugh.
 
 ### The root cause
 
@@ -476,7 +476,7 @@ Phase A stops the damage. Phase B ends with one design for everything Haat learn
 | 11:44 | Set `compat-bridge` to 0 copies | Cooperative stock reports and the CSV import do not work until Monday. |
 | 12:05 | Remove the override: the ledger now refuses any epoch higher than the current leader's | Any other forgotten override now fails loudly. That is what we want. |
 | 12:20 | Reverse the 4,180 phantom units with logged, signed corrections through `inventory-svc` | A one-time script, checked by two people, run once. |
-| 14:00 | 212 customers: refund or restock, plus a handwritten note from the cooperative | Kanchana insists on writing the notes. 212 of them, in Telugu and English. |
+| 14:00 | 212 customers: refund or restock, plus a handwritten note from the cooperative | Geeta insists on writing the notes. 212 of them, in Telugu and English. |
 
 The 12:05 change is the smallest code change of the season:
 
@@ -491,9 +491,9 @@ UPDATE escrow_pool
 
 ### Phase B · The permanent fix
 
-**Friday 19 and Saturday 20 January 2029. A resort on a coffee estate in Coorg.** Rain on the roof, pepper plants on the trees, and the best filter coffee Bhavani has had in three years. She allows herself one tumbler an hour and calls it research.
+**Friday 19 and Saturday 20 January 2029. A resort on a coffee estate in Coorg.** Rain on the roof, pepper plants on the trees, and the best filter coffee Kiran has had in three years. She allows herself one tumbler an hour and calls it research.
 
-The review room has two whiteboards. On one, Janaki writes the design goals. On the other, Ajay sticks every page of his notebook: three years of *Things That Will Bite Us*. The team ticks the ones that did happen.
+The review room has two whiteboards. On one, Meera writes the design goals. On the other, Rohan sticks every page of his notebook: three years of *Things That Will Bite Us*. The team ticks the ones that did happen.
 
 **Design goals:**
 
@@ -528,7 +528,7 @@ VALUES (:key, :sku, :new_on_hand - :expected_on_hand, :reason, :actor);   -- UNI
 
 Blind overwriting is now impossible. If anything changed since the cooperative counted, the change is refused and shown to a person. The idempotency key (a unique ID for this request) makes a double upload harmless.
 
-> **Wait, why this?** *"Why not just fix the bridge and keep the import? The cooperatives like their CSVs."* — Shyam
+> **Wait, why this?** *"Why not just fix the bridge and keep the import? The cooperatives like their CSVs."* — Rajesh
 >
 > **Reasoning and trade-offs:** They keep their CSVs. We only remove the **second writer**.
 > - **The bridge can be fixed, but not made safe.** You can save the cache, move the offset store and remove the override. It still turns full values into changes. So every future bug in that step creates phantom stock.
@@ -560,7 +560,7 @@ Any writer not on the two-name allowlist calls the SRE lead (the lead for keepin
 - try each one in staging (the test system);
 - mark every part that saves data inside the blast radius, by where its data is, not where its code is.
 
-**7. The ceremony.** On Saturday afternoon, in front of the whole team, Bhavani removes Shyam's superuser access on the big screen. He gets read-only dashboards instead. People clap; Shyam bows.
+**7. The ceremony.** On Saturday afternoon, in front of the whole team, Kiran removes Rajesh's superuser access on the big screen. He gets read-only dashboards instead. People clap; Rajesh bows.
 
 "Two hundred pairs," he says, "and three years."
 
@@ -664,11 +664,11 @@ flowchart LR
 - p99 **870 ms**;
 - oversell **0**.
 
-Ajay's search for forgotten paths found two more writers in staging. Both were test setups with production permissions. Both were removed before the day. Bhavani drank three coffees. A good day.
+Rohan's search for forgotten paths found two more writers in staging. Both were test setups with production permissions. Both were removed before the day. Kiran drank three coffees. A good day.
 
 ### The twelve design principles
 
-At 16:00 on Saturday, Janaki turns the whiteboard into a list. Each rule shows the chapter that taught it.
+At 16:00 on Saturday, Meera turns the whiteboard into a list. Each rule shows the chapter that taught it.
 
 1. **Let the database enforce the rules** (guarded updates, constraints), not maths in the app code. *(C1, C2)*
 2. **No network calls inside a transaction;** keep transactions to milliseconds. *(C1)*
@@ -694,7 +694,7 @@ At 16:00 on Saturday, Janaki turns the whiteboard into a list. Each rule shows t
 | 5 | 112M | 3.8M edge | Lease without a fence: split brain | A temporary compat bridge | 9,400 |
 | 6 | 112M | 420,000 (game day) | Forgotten absolute-value writer | Deleted; writer allowlist | 212 (caught) |
 
-Ajay reads down the last column and then up the "Mistake" column. "Every one of these," he says, "is the question from Chapter 1. Who is allowed to write the stock number, and how?"
+Rohan reads down the last column and then up the "Mistake" column. "Every one of these," he says, "is the question from Chapter 1. Who is allowed to write the stock number, and how?"
 
 Nobody argues.
 
@@ -702,7 +702,7 @@ Nobody argues.
 
 The team asks hard questions about testing and root causes.
 
-### Q1. "Why run chaos in production at all, if it found this by breaking things?" (Bhavani)
+### Q1. "Why run chaos in production at all, if it found this by breaking things?" (Kiran)
 
 **Reasoning and trade-offs:** It found the bug on a Thursday, with a prediction, only 25% of users at risk, stop conditions and the whole team watching. It did not happen on Utsav day with 9.5 million people.
 
@@ -717,7 +717,7 @@ Staging would never have found this bug. It had no 72 hours of real imports, no 
 
 **Staging only is better** for tests whose damage cannot be undone or limited, such as anything that moves money outside your own systems.
 
-### Q2. "Why do contributing factors matter more than a root cause?" (Janaki)
+### Q2. "Why do contributing factors matter more than a root cause?" (Meera)
 
 **Reasoning and trade-offs:** There was not one cause. There were six:
 
@@ -730,11 +730,11 @@ Staging would never have found this bug. It had no 72 hours of real imports, no 
 
 Remove any one and nothing happens. One "root cause" picks only one, usually the last human action ("the CSV upload"), and blames it. Then the other five stay in production.
 
-Listing all the causes gives six fixes instead of one. It also keeps the review free of blame: Kanchana's correct file is a factor only because it arrived on time. The SRE track explains the method; [see it there](#sre-postmortems-chaos/h-contributing-factors-not-a-root-cause).
+Listing all the causes gives six fixes instead of one. It also keeps the review free of blame: Geeta's correct file is a factor only because it arrived on time. The SRE track explains the method; [see it there](#sre-postmortems-chaos/h-contributing-factors-not-a-root-cause).
 
 **One root cause is enough** for a simple, local bug with one fix and no larger system behind it.
 
-### Q3. "Why didn't the 5-second ledger invariant catch it?" (Ajay)
+### Q3. "Why didn't the 5-second ledger invariant catch it?" (Rohan)
 
 **Reasoning and trade-offs:** The bridge's corrections raised `on_hand` together with the pool balances. So the ledger agreed with itself: issued 1,140, on_hand 1,140. A self-check can only find bugs that break the ledger's own maths.
 
@@ -747,7 +747,7 @@ The lessons:
 
 **A self-check is enough** only when there is exactly one writer. That is the whole point.
 
-### Q4. "Would one big ledger database have avoided all of this?" (Prabhu)
+### Q4. "Would one big ledger database have avoided all of this?" (Arjun)
 
 **Reasoning and trade-offs:** No. The bug was a second writer, not the database. The bridge would have written to one big database in the same way, with the same phantom additions.
 
@@ -759,17 +759,17 @@ One store would also have spread the oversell to the whole world instead of one 
 
 The season closes in the hills of Coorg. You also get a 45-minute interview plan.
 
-**Saturday 20 January 2029, 21:40, Coorg.** Rain on the estate roof. Dinner is over. Photos of the whiteboards are taken. Ajay has started a new notebook. Its first page has only the title, *Things That Will Bite Us, Vol. 2*.
+**Saturday 20 January 2029, 21:40, Coorg.** Rain on the estate roof. Dinner is over. Photos of the whiteboards are taken. Rohan has started a new notebook. Its first page has only the title, *Things That Will Bite Us, Vol. 2*.
 
-Shyam stands up with his phone, and nobody panics. That is progress.
+Rajesh stands up with his phone, and nobody panics. That is progress.
 
-"The partnership," he says. "I can tell you now. **Haat Live.** We stream the next Drop live: Kanchana's looms, Yuvan opening the box, and you buy while you watch. Our partner is **Chitra**, a video platform for creators. Their engineers told me something at lunch. A live cricket final once had more viewers than their CDN contract allowed."
+"The partnership," he says. "I can tell you now. **Haat Live.** We stream the next Drop live: Geeta's looms, Varun opening the box, and you buy while you watch. Our partner is **Chitra**, a video platform for creators. Their engineers told me something at lunch. A live cricket final once had more viewers than their CDN contract allowed."
 
-Bhavani puts down her coffee. "Whose pager is that?" (Who gets woken up for that problem?)
+Kiran puts down her coffee. "Whose pager is that?" (Who gets woken up for that problem?)
 
-Prabhu: "Theirs. Thank God."
+Arjun: "Theirs. Thank God."
 
-Janaki opens the partner's draft capacity note (expected load) on the big screen.
+Meera opens the partner's draft capacity note (expected load) on the big screen.
 
 ```plaintext
 Haat Live · partner capacity note (draft)
@@ -778,11 +778,11 @@ Haat Live · partner capacity note (draft)
   video egress (partner side)      not our problem … yet
 ```
 
-Ajay does the maths aloud: 2.5 million ÷ 400 = 6,250 reserves. They arrive in ten seconds every time a presenter says "Buy now". That is 625 a second on one SKU, all at the same moment because of the video. Haat can handle that; C3's buckets do 4,000 a second.
+Rohan does the maths aloud: 2.5 million ÷ 400 = 6,250 reserves. They arrive in ten seconds every time a presenter says "Buy now". That is 625 a second on one SKU, all at the same moment because of the video. Haat can handle that; C3's buckets do 4,000 a second.
 
 What Haat cannot see is the other side: 2.5 million people watching video at once. That is someone else's chapter.
 
-Kanchana's voice note arrives at 21:52, mostly laughing. "Live? On video? Then we'll weave on camera. We wove two hundred once. Let them watch us weave."
+Geeta's voice note arrives at 21:52, mostly laughing. "Live? On video? Then we'll weave on camera. We wove two hundred once. Let them watch us weave."
 
 **→ Next season: [Season 2 · Chapter 1](#sc-s2-c1)**
 

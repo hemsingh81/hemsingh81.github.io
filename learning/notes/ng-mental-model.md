@@ -2,7 +2,7 @@
 title: Chapter 1 · The modern Angular mental model
 track: Angular
 date: 2026-12-01
-summary: Tarun's first storefront had one giant AppModule, a SharedModule with 140 declarations, strict mode off and a 4-minute build. This chapter turns it into a standalone, strictly typed Angular 22 app, and teaches the four-tree picture that explains the rest of Angular.
+summary: Amit's first storefront had one giant AppModule, a SharedModule with 140 declarations, strict mode off and a 4-minute build. This chapter turns it into a standalone, strictly typed Angular 22 app, and teaches the four-tree picture that explains the rest of Angular.
 ---
 
 This chapter gives you a simple picture of how a modern Angular app works. You'll see why QuickCart's first app was hard to work with, and how to set up a clean one. Every later chapter builds on this picture.
@@ -57,15 +57,15 @@ This story shows the problem before the answer. You'll see what goes wrong when 
 
 ### Monday, launch month, 09:05
 
-Riya Malhotra has been QuickCart's first frontend hire for exactly five minutes. Her laptop is open, she has coffee, and she has copied the code. On the whiteboard behind her, someone has written **LAUNCH** and a date, with two circles around it.
+Pooja has been QuickCart's first frontend hire for exactly five minutes. Her laptop is open, she has coffee, and she has copied the code. On the whiteboard behind her, someone has written **LAUNCH** and a date, with two circles around it.
 
-Tarun Bhatia wrote the storefront. Tarun is engineer #1, and mainly a .NET developer. In three weeks, he built the first storefront prototype by following an old Angular tutorial step by step.
+Amit wrote the storefront. Amit is engineer #1, and mainly a .NET developer. In three weeks, he built the first storefront prototype by following an old Angular tutorial step by step.
 
 It works. Customers in QuickCart's first city will see it in **seven days**. Marketing has already paid for about forty thousand of their visits.
 
-"The inside is not pretty," Tarun says. "But it runs."
+"The inside is not pretty," Amit says. "But it runs."
 
-**09:20.** Riya runs `npm install`, then `ng serve`. A loading spinner appears. It stays there for a long time.
+**09:20.** Pooja runs `npm install`, then `ng serve`. A loading spinner appears. It stays there for a long time.
 
 **09:24.** The first build finishes: **4 minutes 12 seconds**. To test the reload, she changes one word in a heading. The rebuild takes **31 seconds**.
 
@@ -94,16 +94,16 @@ But the pipe file exists: `src/app/pricing/discounted-price.pipe.ts`. She can op
 Someone had this problem before. In `catalog.module.ts` she finds this:
 
 ```ts
-// ProductTileComponent,  // "is part of the declarations of 2 modules" ?? removed, ask Tarun
+// ProductTileComponent,  // "is part of the declarations of 2 modules" ?? removed, ask Amit
 ```
 
 **12:50.** She "fixes" it by moving the pipe into `SharedModule`. Now that file has 141 declarations. Adding one pipe to one template took **2 hours 10 minutes**, and she knows the fix is wrong.
 
-**14:50.** Hema Wadhwa, the CFO, forwards a screenshot from a review of the product list before launch. The tile for wireless earbuds says **Price: NaN** (not a number).
+**14:50.** Seema, the CFO, forwards a screenshot from a review of the product list before launch. The tile for wireless earbuds says **Price: NaN** (not a number).
 
-"Is NaN a currency?" Hema writes. "Because we have **300 products** priced in it."
+"Is NaN a currency?" Seema writes. "Because we have **300 products** priced in it."
 
-**15:30.** Riya finds the cause. The catalogue has 1,100 products. 300 of them come in sizes or colours. For these, the API puts the price on each **variant** (size or colour), not on the product. The tile calculates a sale price like this:
+**15:30.** Pooja finds the cause. The catalogue has 1,100 products. 300 of them come in sizes or colours. For these, the API puts the price on each **variant** (size or colour), not on the product. The tile calculates a sale price like this:
 
 ```ts
 // product-tile.component.ts, as it was
@@ -121,25 +121,25 @@ For a variant product, `this.product.price` is `undefined`. `undefined * 0.9` is
 
 Nothing gave a warning. `tsconfig.json` says `"strict": false`, and the Angular compiler options say `"strictTemplates": false`.
 
-"The tutorial's code showed red error lines everywhere," Tarun admits, "until I switched those checks off."
+"The tutorial's code showed red error lines everywhere," Amit admits, "until I switched those checks off."
 
-**16:30.** Riya explains the problem to Naina Oberoi (the CTO), to Tarun and to you.
+**16:30.** Pooja explains the problem to Meera (the CTO), to Amit and to you.
 
-Naina asks her usual question. "What does it cost to fix it? And what does it cost if we do *not* fix it?"
+Meera asks her usual question. "What does it cost to fix it? And what does it cost if we do *not* fix it?"
 
-"Fixing it takes about a week, with Tarun's help," Riya says. "If we do not fix it:
+"Fixing it takes about a week, with Amit's help," Pooja says. "If we do not fix it:
 
 - Every build takes four minutes. Each of us builds about twenty-five times a day. With three of us, we watch a spinner for **about five hours a day**.
 - For every new screen, we search through `SharedModule` again.
 - The next NaN will be in the cart total, not on a tile."
 
-Tarun looks uncomfortable. "So I built it wrong."
+Amit looks uncomfortable. "So I built it wrong."
 
-"You built it exactly the way that tutorial taught," Riya says. "It was the right way when the tutorial was written. Angular has changed since then."
+"You built it exactly the way that tutorial taught," Pooja says. "It was the right way when the tutorial was written. Angular has changed since then."
 
 You ask the most important question in launch month: "What is the smallest set of changes that fixes the most?"
 
-Riya writes four lines on the whiteboard:
+Pooja writes four lines on the whiteboard:
 
 1. **Standalone components** and `bootstrapApplication`: every component says what it uses, in its own file.
 2. **Strict mode**, with every option on, so the compiler catches the next NaN.
@@ -148,26 +148,26 @@ Riya writes four lines on the whiteboard:
 
 That's this chapter.
 
-This is Riya's first Monday. Each step has a score for how it felt (5 is best):
+This is Pooja's first Monday. Each step has a score for how it felt (5 is best):
 
 ```mermaid
 journey
-  title Riya's first Monday in launch month
+  title Pooja's first Monday in launch month
   section Morning
-    Clone and run ng serve: 3: Riya
-    First build, 4 min 12 s: 2: Riya
-    One-word rebuild, 31 s: 2: Riya
+    Clone and run ng serve: 3: Pooja
+    First build, 4 min 12 s: 2: Pooja
+    One-word rebuild, 31 s: 2: Pooja
   section Midday
-    NG8004, pipe not found: 1: Riya
-    Hunt through SharedModule: 1: Riya
-    Pipe moved, now 141: 2: Riya
+    NG8004, pipe not found: 1: Pooja
+    Hunt through SharedModule: 1: Pooja
+    Pipe moved, now 141: 2: Pooja
   section Afternoon
-    300 prices say NaN: 1: Riya, Hema
-    Trace it to variant prices: 3: Riya, Tarun
-    Four fixes for Naina: 4: Riya, Naina
+    300 prices say NaN: 1: Pooja, Seema
+    Trace it to variant prices: 3: Pooja, Amit
+    Four fixes for Meera: 4: Pooja, Meera
 ```
 
-> **Mini-challenge:** Riya switches on `"strict": true` but does not change the tile. It still has `@Input() product: any`. Is the NaN caught?
+> **Mini-challenge:** Pooja switches on `"strict": true` but does not change the tile. It still has `@Input() product: any`. Is the NaN caught?
 
 <details><summary>Answer</summary>
 
@@ -209,7 +209,7 @@ The workshop example is not perfect. A workshop may have one brand for every too
 
 **A worked example: one upgrade, one command.** In month 9, QuickCart moves to a newer minor version.
 
-- Riya runs `ng update @angular/core @angular/cli`.
+- Pooja runs `ng update @angular/core @angular/cli`.
 - Every `@angular/*` package moves to the same version in one commit.
 - Any migrations for that release rewrite the code they affect.
 
@@ -331,7 +331,7 @@ When Angular 2 came out in 2016, every component had to belong to exactly one **
 2. **Provider configuration**: which services exist, and where.
 3. **Lazy loading**: the unit that the router loaded when needed.
 
-The first job caused Riya's lost morning. Think of each NgModule as a **party with a guest list**. A template can only "see" the guests at the party where its component is *declared*. These are the module's own declarations, plus everything its imported modules *export*.
+The first job caused Pooja's lost morning. Think of each NgModule as a **party with a guest list**. A template can only "see" the guests at the party where its component is *declared*. These are the module's own declarations, plus everything its imported modules *export*.
 
 The problem: the guest list is in a different file from the component. To answer "can `product-tile.component.html` use `discountedPrice`?" you must:
 
@@ -367,7 +367,7 @@ Tests make it worse. The app can compile with no errors, but a unit test fails w
 export class ProductCard { /* ... */ }
 ```
 
-Riya's 2-hour bug becomes a one-line change in the file she already has open.
+Pooja's 2-hour bug becomes a one-line change in the file she already has open.
 
 These are the real dates:
 
@@ -473,7 +473,7 @@ export const appConfig: ApplicationConfig = {
 **Edge cases and exceptions:**
 
 - **A crash before Angular exists.** If a provider throws an error during startup, there is no `ErrorHandler` yet. The only record is the `.catch` in `main.ts`, and the shopper sees a white page. Send that error to your monitoring, not only to the console.
-- **Slow startup tasks.** Work added with `provideAppInitializer` (for example, loading runtime config) blocks the first screen until it ends. If a config request takes eight seconds on Asha's phone, she sees a white screen for eight seconds ([Chapter 4](#ng-di/h-initialisers-work-before-or-while-an-injector-starts)).
+- **Slow startup tasks.** Work added with `provideAppInitializer` (for example, loading runtime config) blocks the first screen until it ends. If a config request takes eight seconds on Radha's phone, she sees a white screen for eight seconds ([Chapter 4](#ng-di/h-initialisers-work-before-or-while-an-injector-starts)).
 - **Two providers for one token (key).** The last one wins, with no warning. Keep one `app.config.ts`. Let provider functions such as `provideHttpClient(...)` hold their own settings.
 
 > **Boundary check:** "the page is on screen" means Angular has drawn it. It does not mean the data has arrived. Without SSR, the shopper first sees your loading states. That is why Chapter 12 matters for a shop.
@@ -546,7 +546,7 @@ Look at the file names. Since v20, the official style guide and the CLI removed 
 
 ### Where files go: folders by feature, not by type
 
-Tarun's prototype grouped files **by type**: `components/`, `services/`, `pipes/`, `models/`, plus `core/` and `shared/`. It looks neat. But it is like a supermarket: milk in one aisle, bread in another. To cook one dish, you walk the whole shop.
+Amit's prototype grouped files **by type**: `components/`, `services/`, `pipes/`, `models/`, plus `core/` and `shared/`. It looks neat. But it is like a supermarket: milk in one aisle, bread in another. To cook one dish, you walk the whole shop.
 
 **In plain English:** put files that change together in the same folder. Name the folder with the business word for that area: catalog, cart, checkout.
 
@@ -592,7 +592,7 @@ The meal kit example is not perfect. Some ingredients really are shared. Catalog
 - **"Two features use it" is not enough reason to move code.** Copying a 10-line helper is often cheaper than a shared folder with two owners. Move it when three features use it, or when a bug fix must reach every copy.
 - **Routing gives you a free check.** Each feature is lazy-loaded. If one feature imports another's private code, that code often appears in the wrong chunk. Check the build's chunk list after big code changes.
 
-> **Mini-challenge:** Riya needs a `PriceTag` component that shows "From" prices on tiles, on the product page and in the cart. Where should it go: `ui/`, `catalog/`, or somewhere else?
+> **Mini-challenge:** Pooja needs a `PriceTag` component that shows "From" prices on tiles, on the product page and in the cart. Where should it go: `ui/`, `catalog/`, or somewhere else?
 
 <details><summary>Answer</summary>
 
@@ -604,7 +604,7 @@ Not `ui/`, because it knows what a product's starting price is. That is business
 
 ### Strict mode: let the compiler be your first code reviewer
 
-TypeScript's **strict mode** is a group of compiler checks. Angular adds its own strict checks for templates and DI. New CLI projects turn most of them on. Tarun's old tutorial settings had them off.
+TypeScript's **strict mode** is a group of compiler checks. Angular adds its own strict checks for templates and DI. New CLI projects turn most of them on. Amit's old tutorial settings had them off.
 
 **An everyday example:** a pilot's checklist before a flight. It feels slow the first time. A pilot who has used it never wants to fly without it. Each compiler option is one line on the checklist. Turning it off does not make the plane safer. It only makes take-off faster.
 
@@ -620,7 +620,7 @@ TypeScript's **strict mode** is a group of compiler checks. Angular adds its own
 | `strictInjectionParameters` | `angularCompilerOptions` | A constructor parameter with an unknown injection token becomes an error, not a warning |
 | `strictInputAccessModifiers` | `angularCompilerOptions` | Templates must respect `private`, `protected` and `readonly` on decorator `@Input()` properties |
 
-Now try the NaN bug again with strict mode on. Step one is to describe the data truthfully. That afternoon, Tarun adds a `kind` field to the API. Riya writes the model as a **discriminated union**. This is a type that is "one of these shapes", with a field that says which one.
+Now try the NaN bug again with strict mode on. Step one is to describe the data truthfully. That afternoon, Amit adds a `kind` field to the API. Pooja writes the model as a **discriminated union**. This is a type that is "one of these shapes", with a field that says which one.
 
 ```ts
 interface ProductBase {
@@ -740,7 +740,7 @@ With only `providedIn: 'root'`, it can be tree-shaken: nothing refers to it, so 
 
 ### The build: from webpack to esbuild and Vite
 
-Tarun's `angular.json` was copied from the tutorial. So it still used the old **webpack-based** builder, `@angular-devkit/build-angular:browser`. Webpack worked well for Angular for years. But it is written in JavaScript and does much work on every rebuild.
+Amit's `angular.json` was copied from the tutorial. So it still used the old **webpack-based** builder, `@angular-devkit/build-angular:browser`. Webpack worked well for Angular for years. But it is written in JavaScript and does much work on every rebuild.
 
 **An everyday example:** the old builder is like a print shop that sets up the whole machine again for every spelling mistake. The new one keeps the setup and changes only the wrong word.
 
@@ -751,7 +751,7 @@ The modern **application builder**, `@angular/build:application`, is the default
 - **Hot module replacement (HMR)** puts changed styles and templates into the open page without a full reload. This works in recent versions (check the build guide for what your version covers).
 - The same builder does **SSR and prerendering** when you add them.
 
-QuickCart's numbers after the change (illustrative, measured on Riya's laptop):
+QuickCart's numbers after the change (illustrative, measured on Pooja's laptop):
 
 | Task | Webpack builder | Application builder |
 |---|---|---|
@@ -759,7 +759,7 @@ QuickCart's numbers after the change (illustrative, measured on Riya's laptop):
 | Dev server cold start | 2 min 5 s | 7 s |
 | Rebuild after a template edit | 31 s | about 1 s, without a full page reload |
 
-Here is Riya's whiteboard calculation again, with the new numbers.
+Here is Pooja's whiteboard calculation again, with the new numbers.
 
 - Before: 4 minutes × 25 builds × 3 developers = **300 minutes** of waiting a day.
 - After: 41 × 25 × 3 = 3,075 seconds, about **51 minutes** a day.
@@ -768,9 +768,9 @@ Also, most edits now need only the one-second rebuild. That gives a three-person
 
 > **Watch out!** The application builder writes browser files to `dist/<project>/browser`, not directly to `dist/<project>`. A deploy script that copies `dist/quickcart-storefront` uploads a folder with a `browser` folder inside, and the site shows 404 (page not found). Change the path in the same pull request as the builder. One of the war stories below is about this.
 
-For an existing project, the CLI has an optional `ng update` migration. The angular.dev build-system migration guide lists the renamed options (for example, `main` becomes `browser`). For a small app like Tarun's, changing the `builder` lines by hand and fixing a few warnings takes an hour.
+For an existing project, the CLI has an optional `ng update` migration. The angular.dev build-system migration guide lists the renamed options (for example, `main` becomes `browser`). For a small app like Amit's, changing the `builder` lines by hand and fixing a few warnings takes an hour.
 
-> **Boundary check:** a faster build changes how fast *you* see results. It does not change how fast the shop is for Asha. Bundle size, image size and server rendering decide that. The build's budget (size limit) warnings show problems there.
+> **Boundary check:** a faster build changes how fast *you* see results. It does not change how fast the shop is for Radha. Bundle size, image size and server rendering decide that. The build's budget (size limit) warnings show problems there.
 
 **Edge cases and exceptions:**
 
@@ -818,7 +818,7 @@ Recent versions add more views (signals, router). Check the DevTools guide for y
 
 Its tools include `get_best_practices` (current Angular advice, so the assistant stops suggesting `*ngIf`), `search_documentation`, `list_projects` and `onpush_zoneless_migration`. Check the angular.dev AI guide for the current tools and options.
 
-> **Aha!** AI assistants learned Angular from years of old NgModule code on the internet, like Tarun's tutorial. The MCP server's best-practices tool is the cheapest way to stop an assistant from writing 2019 Angular in a 2026 codebase.
+> **Aha!** AI assistants learned Angular from years of old NgModule code on the internet, like Amit's tutorial. The MCP server's best-practices tool is the cheapest way to stop an assistant from writing 2019 Angular in a 2026 codebase.
 
 > **Boundary check:** the MCP server makes an assistant's advice newer. It does not make it correct. Review, strict build and test its code like anyone's code. An MCP server runs on your machine with your permissions, so add only servers you trust.
 
@@ -856,12 +856,12 @@ gantt
     December 2026 :milestone, tnow, 2026-12-01, 0d
 ```
 
-Riya writes this rule in the README: **stay on a supported major version, upgrade once a year, one major at a time, with `ng update`**. For the lowest TypeScript and Node versions, check the version compatibility table on angular.dev. v22 works with TypeScript 6.
+Pooja writes this rule in the README: **stay on a supported major version, upgrade once a year, one major at a time, with `ng update`**. For the lowest TypeScript and Node versions, check the version compatibility table on angular.dev. v22 works with TypeScript 6.
 
 **A worked example: QuickCart's upgrade calendar.**
 
 - The Storefront is on v22, in active support until June 2027.
-- Riya plans the v23 upgrade for the sprint after v23 comes out. So the team always has a year of LTS left as a safety margin.
+- Pooja plans the v23 upgrade for the sprint after v23 comes out. So the team always has a year of LTS left as a safety margin.
 - A partner team still on v20 lost support on 28 November 2026: no more security patches.
 - Its path is v20 to v21 to v22, one `ng update` per major. Each step is merged and released before the next one. ([Chapter 17](#ng-migration) does this from Angular 8 for NorthStar's portal.)
 
@@ -937,7 +937,7 @@ QuickCart has a .NET backend team that likes one way of doing things, many futur
 
 <details><summary>Answer</summary>
 
-Measure first. The change that saves the most hours each week wins, the same as with Tarun's prototype.
+Measure first. The change that saves the most hours each week wins, the same as with Amit's prototype.
 
 - Usually that is the **builder change**. It is mechanical, it helps every developer every day, and it does not touch business logic.
 - Strict options come next, one at a time.
@@ -947,15 +947,15 @@ Measure first. The change that saves the most hours each week wins, the same as 
 
 > **Boundary check:** this compares project setup and built-in parts. It does not say which framework draws faster, or where it is easier to hire in your city. Those depend on your app and your market. So measure and ask locally. Do not trust a table.
 
-> **How to choose:** Start every new Angular app with the defaults: standalone, zoneless, OnPush, strict mode with every option including `noUncheckedIndexedAccess`, the application builder and feature folders. In an old app, first fix the thing that costs the most hours each week. For Tarun's prototype, that was the 4-minute build, then strict mode, then standalone.
+> **How to choose:** Start every new Angular app with the defaults: standalone, zoneless, OnPush, strict mode with every option including `noUncheckedIndexedAccess`, the application builder and feature folders. In an old app, first fix the thing that costs the most hours each week. For Amit's prototype, that was the 4-minute build, then strict mode, then standalone.
 
-Riya makes one more clear decision in launch month: **no SSR yet**. The shop opens in one city with a small product list, and she prefers to ship. This is a fair trade-off. [Chapter 12](#ng-ssr) shows what it costs QuickCart two years later.
+Pooja makes one more clear decision in launch month: **no SSR yet**. The shop opens in one city with a small product list, and she prefers to ship. This is a fair trade-off. [Chapter 12](#ng-ssr) shows what it costs QuickCart two years later.
 
 ## The production code
 
 Here you see the ideas working together in real files. Follow how they connect, from the URL to the cart badge.
 
-This is the QuickCart storefront starting app after Riya's week: a strict, standalone, zoneless Angular 22 app. File names use the v20+ style (`product-card.ts`, not `product-card.component.ts`). No component sets `changeDetection`, because OnPush is the v22 default.
+This is the QuickCart storefront starting app after Pooja's week: a strict, standalone, zoneless Angular 22 app. File names use the v20+ style (`product-card.ts`, not `product-card.component.ts`). No component sets `changeDetection`, because OnPush is the v22 default.
 
 This is how the files below connect while the app runs, from the URL to the cart badge:
 
@@ -1439,7 +1439,7 @@ export class NotFound {}
 }
 ```
 
-**`angular.json`** (the builder lines; Tarun's said `@angular-devkit/build-angular:browser` with a `main` option)
+**`angular.json`** (the builder lines; Amit's said `@angular-devkit/build-angular:browser` with a `main` option)
 
 ```json
 {
@@ -1454,7 +1454,7 @@ export class NotFound {}
 
 ### Before and after: AppModule to standalone
 
-**Before** (Tarun's prototype, shortened):
+**Before** (Amit's prototype, shortened):
 
 ```ts
 // main.ts
@@ -1489,7 +1489,7 @@ export class SharedModule {}
 export class ProductCard { /* ... */ }
 ```
 
-Riya ran the standalone migration in its three modes, in order, and committed after each one:
+Pooja ran the standalone migration in its three modes, in order, and committed after each one:
 
 ```bash
 ng generate @angular/core:standalone
@@ -1529,9 +1529,9 @@ These short incidents show how things go wrong in real teams. Read each lesson.
 > [!IMPORTANT]
 > A change to the build tool can also change the deploy. Test the deploy, not only the build.
 
-> **Production war story:** *The builder change that deleted the website.* (QuickCart, launch month.) Riya's builder pull request passed every check. But the deploy script still copied `dist/quickcart-storefront`. That folder now held a `browser` folder and no `index.html` at the top. Staging (the test site) returned 404 for eleven minutes. The lesson: a change to the build tool also changes the **deploy**. So test the deploy, not only the build ([Chapter 16](#ng-azure-deploy)).
+> **Production war story:** *The builder change that deleted the website.* (QuickCart, launch month.) Pooja's builder pull request passed every check. But the deploy script still copied `dist/quickcart-storefront`. That folder now held a `browser` folder and no `index.html` at the top. Staging (the test site) returned 404 for eleven minutes. The lesson: a change to the build tool also changes the **deploy**. So test the deploy, not only the build ([Chapter 16](#ng-azure-deploy)).
 
-> **Production war story:** *Strict mode in one huge pull request.* (A common public pattern.) A team turns on every strict option at once. They get a couple of thousand errors. They "fix" them with `!` assertions, `as any` and `// @ts-ignore`. The build passes, but the code is *less* safe, because the false types are now permanent. Riya's way: **one option at a time**. Fix properly, merge, repeat, and use lint to ban new `@ts-ignore`.
+> **Production war story:** *Strict mode in one huge pull request.* (A common public pattern.) A team turns on every strict option at once. They get a couple of thousand errors. They "fix" them with `!` assertions, `as any` and `// @ts-ignore`. The build passes, but the code is *less* safe, because the false types are now permanent. Pooja's way: **one option at a time**. Fix properly, merge, repeat, and use lint to ban new `@ts-ignore`.
 
 > **Production war story:** *Two carts.* (A common pattern from the NgModule time.) A `CartService` is in the `providers` of a shared module. Each lazy-loaded module that imports it gets a **separate instance**, because each lazy module creates a child injector. The header and the cart page show different carts. QuickCart meets a similar bug in [Chapter 4](#ng-di).
 
@@ -1556,7 +1556,7 @@ Organise by feature, not by file type. Keep basic parts in a `ui` area with no H
 
 ## Check your understanding
 
-1. Riya's template says `{{ product | discountedPrice }}`. The build fails with NG8004, but the pipe file exists. In an NgModule app, where do you look first?
+1. Pooja's template says `{{ product | discountedPrice }}`. The build fails with NG8004, but the pipe file exists. In an NgModule app, where do you look first?
 
 <details><summary>Answer</summary>
 

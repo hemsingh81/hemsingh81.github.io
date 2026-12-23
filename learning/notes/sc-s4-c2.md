@@ -78,9 +78,9 @@ The fix:
 
 A short recap of the first chapter comes first.
 
-Chapter 1 ended with the brass bell ringing for the first time. Bhavesh Mehta's Dhara Liquidity signed up to make markets (always offer to buy and sell). Shankar booked a cricket-season television campaign with the slogan **"Your price. Not a paisa worse."** Nirmala, holding her red pen, said they would need to define "worse".
+Chapter 1 ended with the brass bell ringing for the first time. John's Dhara Liquidity signed up to make markets (always offer to buy and sell). Rajesh booked a cricket-season television campaign with the slogan **"Your price. Not a paisa worse."** Rekha, holding her red pen, said they would need to define "worse".
 
-Kumud had seen the warning on the price request panel: requests up 46% in a week, each one a database query.
+Neha had seen the warning on the price request panel: requests up 46% in a week, each one a database query.
 
 It is now seven months later.
 
@@ -88,7 +88,7 @@ It is now seven months later.
 - Tvara lists 60 stocks and has 18 engineers.
 - But the warning came true. Two weeks ago, repeated price requests overloaded the API.
 - The team built a WebSocket gateway in nine days.
-- Nirmala's definition of "worse" is still a draft on her desk.
+- Rekha's definition of "worse" is still a draft on her desk.
 
 ## 1 · The scene and the scale numbers
 
@@ -96,13 +96,13 @@ It's Monday morning after a weekend of adverts. Note the new size of the exchang
 
 **Year 1, Month 9. Monday, 09:14 IST. The same Bandra-Kurla Complex co-working space, now with eight desks.**
 
-The advert campaign ran all weekend: two adverts per over in every cricket broadcast. Saturday brought 31,000 sign-ups. Shankar spent Sunday reading app-store reviews aloud. This morning he has brought jalebis (a sweet).
+The advert campaign ran all weekend: two adverts per over in every cricket broadcast. Saturday brought 31,000 sign-ups. Rajesh spent Sunday reading app-store reviews aloud. This morning he has brought jalebis (a sweet).
 
 Today is the first real market opening for the WebSocket gateway. `tvara-stream` went live last Wednesday, after nine days of building. So far it has only seen quiet afternoons. Dhara Liquidity is sending prices for all 60 stocks for the first time, through the API that Tvara opened in Month 5.
 
-Naveen has his pager, the brick, on the desk. Kumud's Why Book is on page 63. Hari watches the gateway's memory graphs on one monitor and Dhara's order rate on the other.
+Suresh has his pager, the brick, on the desk. Neha's Why Book is on page 63. Arjun watches the gateway's memory graphs on one monitor and Dhara's order rate on the other.
 
-"Thirty seconds," Shankar says, waving a jalebi in the air.
+"Thirty seconds," Rajesh says, waving a jalebi in the air.
 
 **Two weeks earlier: the overload.** It was the first Monday of the campaign's first advert week. The app still asked for prices again and again. Each watchlist screen (a list of chosen stocks) asked for prices every 2 seconds. Each depth screen asked for the full book every second.
 
@@ -200,7 +200,7 @@ Netty has a tool for exactly this case. Each connection has a **high water mark*
 
 But Netty only *tells* you this. As far as the team could see in the documentation, nothing stops a program that keeps calling `write`, so the buffer keeps growing. Netty warns, and your code must check the warning. This code didn't.
 
-There was one more type of subscription, used by nobody outside the company. `depth:*` subscribed a connection to every book. It had no speed limit and sent every change as a full snapshot. Kumud built it for the internal operations dashboard, a screen in the data centre (DC1) that shows all 60 books at once.
+There was one more type of subscription, used by nobody outside the company. `depth:*` subscribed a connection to every book. It had no speed limit and sent every change as a full snapshot. Neha built it for the internal operations dashboard, a screen in the data centre (DC1) that shows all 60 books at once.
 
 > **Watch out!** TCP (the basic internet protocol) has flow control, but it protects the *receiver's* memory, not yours. When a reader is slow, TCP fills the operating system's send buffer and then stops taking bytes. Everything after that waits inside your program, in your memory, unless you decide something else.
 
@@ -210,9 +210,9 @@ The market opens and screens freeze. Look at the two choices behind it.
 
 ### The mistake
 
-Kumud added `*` in week one of the nine-day build. The operations dashboard needed every book. It was in the same data centre as the gateways, on a very fast 10 Gbit/s link.
+Neha added `*` in week one of the nine-day build. The operations dashboard needed every book. It was in the same data centre as the gateways, on a very fast 10 Gbit/s link.
 
-It never fell behind, so the unlimited buffer never mattered. Hari reviewed the code change. It looked like a handy feature for an internal tool.
+It never fell behind, so the unlimited buffer never mattered. Arjun reviewed the code change. It looked like a handy feature for an internal tool.
 
 The subscription name was inside the app's JavaScript file, because the dashboard and the app shared a code library. One customer trades with programs as a hobby. They have a home server and love charts. They read the file, found `depth:*`, and pointed a charting bot at it over a 20 Mbit/s home line.
 
@@ -230,68 +230,68 @@ Nobody did anything careless. The system allowed any client to subscribe to anyt
 | 09:17:41 | pod-2 is OOMKilled (stopped for using too much memory, exit code 137). Its 1,600 clients reconnect within 5 s, all retrying after a fixed 1 s. |
 | 09:18:10 | Support chat: "prices frozen", "chart flat". The bot reconnects and reaches pod-4. |
 | 09:20:03 | pod-4 is OOMKilled. |
-| 09:21:00 | Shankar, phone in hand: "Bhavesh says our prices are frozen and he's quoting blind. Are we down?" ("Quoting blind" means setting prices without seeing the market.) |
+| 09:21:00 | Rajesh, phone in hand: "John says our prices are frozen and he's quoting blind. Are we down?" ("Quoting blind" means setting prices without seeing the market.) |
 | 09:22:30 | pod-1 is OOMKilled. Kubernetes restarts pods (40 s plus Java start-up time). The bot crashes each new one. |
-| 09:24:00 | Hari thinks Dhara's 2,400 messages a second may be the cause. |
+| 09:24:00 | Arjun thinks Dhara's 2,400 messages a second may be the cause. |
 | 09:26:00 | 3 of 4 pods keep crashing and restarting. About 70% of users see frozen or flashing screens. |
 | 09:31:00 | Heap dump (a copy of the memory) from pod-3: one connection holds 1.62 GB. |
 | 09:35:00 | pod-3 is restarted with an 8 GiB limit. Its memory grows at the same speed. |
-| 09:41:00 | Naveen blocks the bot's IP address at the load balancer. Pods become stable. |
+| 09:41:00 | Suresh blocks the bot's IP address at the load balancer. Pods become stable. |
 | 09:48:00 | Hotfix (quick fix): wildcard subscriptions are turned off. |
 | 11:00:00 | Complaints: 380 "filled at a stale price" tickets, out of 4,100 limit orders placed between 09:17 and 09:41. |
 
 ### The war room
 
 ```plaintext
-#inc-stream-open (created 09:18 by naveen.naidu)
+#inc-stream-open (created 09:18 by suresh)
 
 [PagerDuty] TRIGGERED  #31  tvara-stream
   KubePodOOMKilled   namespace=stream  pod=tvara-stream-2  exit=137  restarts=1
   preceded by: StreamHeapHigh pod-2 heap 2.4 GiB/3 GiB (09:16:30)
-  since: 09:17:41     assigned: naveen.naidu
+  since: 09:17:41     assigned: suresh
 
-naveen.naidu      09:18  I'm the incident lead. pod-2 OOMKilled at 09:17:41. 1,600 clients
+suresh            09:18  I'm the incident lead. pod-2 OOMKilled at 09:17:41. 1,600 clients
                          reconnecting. Other pods are taking them. Heap on pod-4 is growing.
-kumud.patil       09:18  Support says prices frozen, charts flat. Are orders still going through?
-sahana.s          09:19  Orders are fine. Engine p99 is normal. This is market data only.
-naveen.naidu      09:20  pod-4 OOMKilled. Two are down.
-shankar.agarwal   09:21  Bhavesh says our prices are frozen and he's quoting blind. Are we down?
-naveen.naidu      09:21  Trading is working. Seeing prices is not working, for most people.
-shankar.agarwal   09:21  That's the same thing to a customer.
-naveen.naidu      09:21  Yes. Working on it.
-naveen.naidu      09:22  pod-1 OOMKilled. Restarted pods crash after about two minutes each.
-hari.iyengar      09:24  Dhara went from 400 to 2,700 order msgs/s at the opening. More fills, more
+neha              09:18  Support says prices frozen, charts flat. Are orders still going through?
+meera             09:19  Orders are fine. Engine p99 is normal. This is market data only.
+suresh            09:20  pod-4 OOMKilled. Two are down.
+rajesh            09:21  John says our prices are frozen and he's quoting blind. Are we down?
+suresh            09:21  Trading is working. Seeing prices is not working, for most people.
+rajesh            09:21  That's the same thing to a customer.
+suresh            09:21  Yes. Working on it.
+suresh            09:22  pod-1 OOMKilled. Restarted pods crash after about two minutes each.
+arjun             09:24  Dhara went from 400 to 2,700 order msgs/s at the opening. More fills, more
                          book events, more messages out. This could be what multiplies it.
-sahana.s          09:25  Engine shows 2,700 in, 6,000 book events out. That's what we tested.
-hari.iyengar      09:25  We tested on a quiet afternoon. I'll compare each pod's heap with events.
-naveen.naidu      09:26  3 of 4 pods keep crashing. pod-3 is alive with 2,900 clients.
+meera             09:25  Engine shows 2,700 in, 6,000 book events out. That's what we tested.
+arjun             09:25  We tested on a quiet afternoon. I'll compare each pod's heap with events.
+suresh            09:26  3 of 4 pods keep crashing. pod-3 is alive with 2,900 clients.
                          I'm taking a heap dump from pod-3 before it goes.
-nirmala.chawla    09:27  Are customers being filled at prices they can't see?
-sahana.s          09:27  Filled from the true book, at their limits or better. They just can't
+rekha             09:27  Are customers being filled at prices they can't see?
+meera             09:27  Filled from the true book, at their limits or better. They just can't
                          see the book. I'll get you numbers.
-naveen.naidu      09:31  Heap dump is ready. Biggest item: ONE ChannelOutboundBuffer, 1.62 GB.
+suresh            09:31  Heap dump is ready. Biggest item: ONE ChannelOutboundBuffer, 1.62 GB.
                          Channel c-7f3a. Its address is from a home internet provider.
-naveen.naidu      09:32  One customer is holding 1.6 gigabytes of our prices. That's more market
+suresh            09:32  One customer is holding 1.6 gigabytes of our prices. That's more market
                          data than we sell.
-hari.iyengar      09:33  So it's not Dhara. Dhara is on pod-3 too and its buffer is 40 KB.
-kumud.patil       09:34  Can we just give the pods more memory? 8 GiB limit?
-naveen.naidu      09:35  Trying it on pod-3. If it gives us time, good.
-kumud.patil       09:38  c-7f3a is subscribed to depth:*. ...that's my wildcard.
-hari.iyengar      09:38  Your wildcard did exactly what it was built to do. The gateway didn't.
-naveen.naidu      09:39  pod-3 heap is 3.9 GB and growing at the same speed. More memory = crash later.
-naveen.naidu      09:41  Blocked the remote IP at the load balancer. c-7f3a is gone. Heaps are
+arjun             09:33  So it's not Dhara. Dhara is on pod-3 too and its buffer is 40 KB.
+neha              09:34  Can we just give the pods more memory? 8 GiB limit?
+suresh            09:35  Trying it on pod-3. If it gives us time, good.
+neha              09:38  c-7f3a is subscribed to depth:*. ...that's my wildcard.
+arjun             09:38  Your wildcard did exactly what it was built to do. The gateway didn't.
+suresh            09:39  pod-3 heap is 3.9 GB and growing at the same speed. More memory = crash later.
+suresh            09:41  Blocked the remote IP at the load balancer. c-7f3a is gone. Heaps are
                          levelling off.
-sahana.s          09:48  Wildcard turned off in config. Nobody can subscribe to * now.
-naveen.naidu      09:50  Damage reduced. Not solved. Keep the block until the gateway can say no.
+meera             09:48  Wildcard turned off in config. Nobody can subscribe to * now.
+suresh            09:50  Damage reduced. Not solved. Keep the block until the gateway can say no.
 ```
 
-Shankar's brass bell sat on his desk next to the jalebis, which nobody had eaten. Nobody rang it.
+Rajesh's brass bell sat on his desk next to the jalebis, which nobody had eaten. Nobody rang it.
 
 ## 4 · Live debugging
 
 The team rebuilds the events the next morning, one step at a time.
 
-The next morning, Naveen rebuilt the events step by step for the post-mortem (the written review), with Hari and Kumud.
+The next morning, Suresh rebuilt the events step by step for the post-mortem (the written review), with Arjun and Neha.
 
 ### Step 1 · Which pods, and how?
 
@@ -379,7 +379,7 @@ Pod-2 ran from 09:15:20 to 09:17:41: **2 minutes 21 seconds.** Our calculation i
 
 ### Red herring 1: Dhara's quote flood
 
-At 09:24 Hari suspected Dhara Liquidity. This was a natural idea:
+At 09:24 Arjun suspected Dhara Liquidity. This was a natural idea:
 
 - order messages had jumped from 400 to 2,700 a second at the opening;
 - 2,400 of them were Dhara's;
@@ -389,11 +389,11 @@ At 09:24 Hari suspected Dhara Liquidity. This was a natural idea:
 The evidence said no.
 
 1. **The engine was not under stress.** It got 2,700 inputs a second, and tests showed 20,000 a second per shard. Matcher p99 stayed at 40 µs. Order confirmation p99 at the API was 31 ms, inside its 50 ms target.
-2. **The messages sent out were as planned.** 6,000 book events a second was the number Sahana had tested. The 290,000 messages a second to normal clients matched the plan.
+2. **The messages sent out were as planned.** 6,000 book events a second was the number Meera had tested. The 290,000 messages a second to normal clients matched the plan.
 3. **The heap grew on one pod at a time.** All four pods get every book event. So if Dhara's orders were the cause, all four would have grown together. Instead, the growth moved with the bot from pod to pod.
 4. **Dhara's own connection was healthy.** Its price connection on pod-3 had 40 KB waiting. Dhara is in a data centre with a fast link.
 
-**Dhara was not the cause.** Bhavesh suffered from the problem this morning; he did not create it. He set prices without seeing the market for 24 minutes. So he made the gap between his buy and sell prices wider. This cost him money, and it cost his customers too.
+**Dhara was not the cause.** John suffered from the problem this morning; he did not create it. He set prices without seeing the market for 24 minutes. So he made the gap between his buy and sell prices wider. This cost him money, and it cost his customers too.
 
 ### Red herring 2: "the pods are too small"
 
@@ -405,11 +405,11 @@ The heap graph answered within a minute: **the growth speed did not change.** It
 - Free space was now about 7.0 − 1.1 = 5.9 GB.
 - So the pod would crash in about 5,900 ÷ 14.2 ≈ 415 s, about **7 minutes** instead of 2.
 
-Naveen's block at 09:41 happened first. The next week, the team repeated it in staging (a test environment) with the same bot behaviour. An 8 GiB pod crashed after 6 minutes 58 seconds.
+Suresh's block at 09:41 happened first. The next week, the team repeated it in staging (a test environment) with the same bot behaviour. An 8 GiB pod crashed after 6 minutes 58 seconds.
 
 More memory changed *when* it crashed, not *whether* it crashed.
 
-> **Wait, why this?** *"Why not just give the gateway more memory? Memory is cheap, and an outage isn't."* — Kumud
+> **Wait, why this?** *"Why not just give the gateway more memory? Memory is cheap, and an outage isn't."* — Neha
 >
 > **Reasoning and trade-offs:**
 > - **A queue with no limit will fill any amount of memory.** The queue grows at (send speed minus receive speed). If that is above zero and nothing stops it, a bigger heap only means a later crash. It takes 2 minutes at 3 GB, 7 at 7 GB, about an hour at 64 GB.
@@ -419,7 +419,7 @@ More memory changed *when* it crashed, not *whether* it crashed.
 
 ### The root cause
 
-At 11:30 Sahana wrote it down: **"`tvara-stream` queued unlimited bytes for any client that read slower than we wrote, and allowed any client to subscribe to everything."** Kumud added, in smaller writing: *"`depth:*` turned a slow reader into a huge flood of data."*
+At 11:30 Meera wrote it down: **"`tvara-stream` queued unlimited bytes for any client that read slower than we wrote, and allowed any client to subscribe to everything."** Neha added, in smaller writing: *"`depth:*` turned a slow reader into a huge flood of data."*
 
 | Heap in use at OOM on pod-2 (3.0 GB) | Size | Share |
 |---|---|---|
@@ -430,17 +430,17 @@ At 11:30 Sahana wrote it down: **"`tvara-stream` queued unlimited bytes for any 
 
 All 1.9 GB of free space was used by one connection.
 
-**The zero-slippage question.** (Slippage means getting a worse price than expected.) At 11:00, support had 380 tickets saying "filled at a stale price". They came from 4,100 limit orders placed during the 24 minutes. Sahana replayed every one of them against the journal.
+**The zero-slippage question.** (Slippage means getting a worse price than expected.) At 11:00, support had 380 tickets saying "filled at a stale price". They came from 4,100 limit orders placed during the 24 minutes. Meera replayed every one of them against the journal.
 
 **Every fill was at its limit price or better.** Nobody got a worse price than they asked for.
 
 What customers had seen was a frozen screen. It showed a price from 09:17 while the market kept moving. Some customers placed a limit buy at the price on their screen. They were filled at that limit, which was higher than the real market price by then.
 
-Nirmala wrote her paragraph that afternoon. It was sent to every customer who complained, and to the regulator:
+Rekha wrote her paragraph that afternoon. It was sent to every customer who complained, and to the regulator:
 
 > *Between 09:17 and 09:41 on Monday, a fault in our price-streaming service stopped many customers' screens from updating. Order handling was not affected. Every order was matched against our live order book at the moment we received it, and every fill was at the customer's limit price or better. Some customers set limits based on a price on their screen that was out of date. We have changed our app to show the age of every price and to grey out prices that are not current, and we have fixed the fault.*
 
-It was ninety-two words. Shankar read it twice and said, "That's the first time I've understood what 'Not a paisa worse' really promises."
+It was ninety-two words. Rajesh read it twice and said, "That's the first time I've understood what 'Not a paisa worse' really promises."
 
 ## 5 · The two-phase fix
 
@@ -494,7 +494,7 @@ This is called a "thundering herd". Robinhood's founders said a similar effect a
 
 ### Phase B · The permanent fix
 
-Sahana set aside three weeks. Sahana's question from Chapter 1 was still on the whiteboard: **"Who decides the order?"** Under it, Hari wrote the design goals and a new line: *"Who decides what a slow reader gets?"*
+Meera set aside three weeks. Meera's question from Chapter 1 was still on the whiteboard: **"Who decides the order?"** Under it, Arjun wrote the design goals and a new line: *"Who decides what a slow reader gets?"*
 
 **Design goals:**
 
@@ -593,7 +593,7 @@ Coinbase's feed documentation says the same idea: if a sequence number is more t
 
 The operations dashboard moves to an internal feed in DC1 that the public gateway does not offer.
 
-> **Wait, why this?** *"Why conflate? I pay for this feed. I want every tick."* — Bhavesh
+> **Wait, why this?** *"Why conflate? I pay for this feed. I want every tick."* — John
 >
 > **Reasoning and trade-offs:**
 > - **People can't read every change.** A screen that changes 15 times a second is impossible to read. Sending the latest value every 250 ms shows the current price, which is what a person acts on. It drops prices in between that nobody could have used.
@@ -665,7 +665,7 @@ sequenceDiagram
 - All 300 slow clients were marked `stale` and recovered with a snapshot.
 - Delay from engine to screen in the same region: **p50 12 ms, p95 25 ms, p99 38 ms**, inside the 100 ms target.
 
-Hari added one automatic test to CI (the checks that run on every code change). The team calls it "the hobbyist". A test client subscribes to 50 books and reads at 64 kbit/s. It must never raise any pod's heap by more than 30 MB.
+Arjun added one automatic test to CI (the checks that run on every code change). The team calls it "the hobbyist". A test client subscribes to 50 books and reads at 64 kbit/s. It must never raise any pod's heap by more than 30 MB.
 
 ## 6 · Wait, why this? Rapid-fire questions
 
@@ -673,7 +673,7 @@ These questions cover WebSockets, price updates and sequence numbers.
 
 ### Q1. Why WebSockets, not server-sent events or long polling?
 
-*Asked by Kumud.*
+*Asked by Neha.*
 
 **Reasoning and trade-offs:** A price app subscribes and unsubscribes all the time as the user changes screens. So it needs to send messages back on the same connection.
 
@@ -684,7 +684,7 @@ These questions cover WebSockets, price updates and sequence numbers.
 
 ### Q2. Isn't conflation hiding prices from customers?
 
-*Asked by Nirmala.*
+*Asked by Rekha.*
 
 **Reasoning and trade-offs:** It hides only prices in between that a person could not have used. If the best sell price changes five times in 250 ms, the screen shows the last one.
 
@@ -693,11 +693,11 @@ These questions cover WebSockets, price updates and sequence numbers.
 - Orders are never matched against a screen. They meet the true book at their sequence number.
 - So conflation can make a screen up to 250 ms late, but it can't make a fill worse.
 
-Nirmala's test was: can she explain it to the regulator in one paragraph? She could. A full stream is better for regulatory and audit (official checking) records, and for anything that counts. Those read every delta.
+Rekha's test was: can she explain it to the regulator in one paragraph? She could. A full stream is better for regulatory and audit (official checking) records, and for anything that counts. Those read every delta.
 
 ### Q3. Why sequence numbers per symbol, not per connection?
 
-*Asked by Hari.*
+*Asked by Arjun.*
 
 **Reasoning and trade-offs:** A gap must be repaired from somewhere, and you repair one book at a time: a snapshot of KESARAGRO with its `md_seq`.
 
@@ -709,7 +709,7 @@ Nirmala's test was: can she explain it to the regulator in one paragraph? She co
 
 ### Q4. Why not push prices through a CDN?
 
-*Asked by Shankar.*
+*Asked by Rajesh.*
 
 **Reasoning and trade-offs:** A CDN (servers around the world that keep copies of files) is excellent for things that many people ask for. Examples are images, scripts and a delayed price page. A live order book is not like that.
 
@@ -729,7 +729,7 @@ A few calm weeks pass. Then the next warning appears on a screen.
 
 The gateway has not run out of memory since. "The hobbyist" test has caught two repeat bugs in CI. Dhara is now by far Tvara's biggest client, with one account for each business sector it trades.
 
-Hari is reading the engine dashboards, the way some people read the news.
+Arjun is reading the engine dashboards, the way some people read the news.
 
 ```plaintext
 ENGINE · Match v2 · shard-2 · last 4 weeks
@@ -745,15 +745,15 @@ The longest memory-cleaning pause is 180 ms. And on the risk line, the account r
 
 He writes a note to himself: *"Allocation is latency. Who did I say would optimise this?"* (He means that creating objects causes delay.)
 
-Across the room, Shankar is standing on a chair.
+Across the room, Rajesh is standing on a chair.
 
 "Tvara Shunya!" he announces. "**Zero brokerage, for the first million accounts.** (Brokerage is the fee for each trade.) Launches Monday. The adverts start tonight." He waves his phone. "And you've all seen this small electric vehicle maker, Chakra EV? CHAKRAEV? It's all over social media. Everyone's talking about it. Good for trading volume."
 
-Naveen looks at the brick, then at Hari's screen. "A million new accounts," he says, "and a meme stock." (A meme stock is one that becomes popular on social media.)
+Suresh looks at the brick, then at Arjun's screen. "A million new accounts," he says, "and a meme stock." (A meme stock is one that becomes popular on social media.)
 
-Bhavesh Mehta, on speaker for the weekly client call, laughs. "Your p99 is my spread, Shankar. Make sure it stays small."
+John, on speaker for the weekly client call, laughs. "Your p99 is my spread, Rajesh. Make sure it stays small."
 
-Hari closes his note without saving it. He already knows what it says.
+Arjun closes his note without saving it. He already knows what it says.
 
 **→ Next: [Chapter 3 · Stop the World](#sc-s4-c3)**
 
@@ -1039,7 +1039,7 @@ Before the fix, one client alone could use 1.9 GB.
   - [Connection management at 15 million sockets](#sd-case-chat/h-deep-dive-1-connection-management-at-15-million-sockets)
 - **Challenge the team:**
   - Tvara disconnects a client that can't take data for 30 s. What is the right number for a normal phone user, for a market maker, and for a regulator's audit feed? Should they even share a gateway?
-  - Kumud's wildcard was harmless inside the data centre and very harmful outside it. Which of your internal-only features could reach the public internet if one hidden name were found?
+  - Neha's wildcard was harmless inside the data centre and very harmful outside it. Which of your internal-only features could reach the public internet if one hidden name were found?
 - **Jump to season:** [Season 1 · Haat](#sc-s1-c1) · [Season 2 · Chitra](#sc-s2-c1) · [Season 3 · Sangam](#sc-s3-c1) · [Season 5 · Kosh](#sc-s5-c1) · [The series map](#sc-story)
 
 ## Sources

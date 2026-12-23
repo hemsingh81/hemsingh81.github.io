@@ -16,8 +16,8 @@ p: My wife's new kitchen was good. But she never told me why. {table 🍳🔦}
 - So first say why, with a true example. {hot 1}
 - Then two or three curious people try it with something small. {hot 2}
 - Then they tell the others what was good, and what wasn't. {ok 3}
-@decide Rahul says: I don't trust it | 🤨
-- Now you. Rahul is very experienced, and he doesn't trust the new tool. What do you do?
+@decide Vivek says: I don't trust it | 🤨
+- Now you. Vivek is very experienced, and he doesn't trust the new tool. What do you do?
 A Go on without him = He'll be right one day, and nobody asked him. C is better: give him a job in it.
 B Tell him he must = He'll do it only when you look. C is better: give him a job in it.
 C* Ask him to write the rules = Good choice! He sees the dangers best, and now it's his plan, too.

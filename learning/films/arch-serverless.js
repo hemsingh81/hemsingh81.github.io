@@ -29,7 +29,7 @@
           ${d.g("z", 486, 196, zed(d), { c: "h" })}`,
         lines: [
           { say: "A storm has closed a concert hall. Every fan gets the money back.", do: (s) => { s.cam(); s.show("poster"); } },
-          { say: "Ganesh wrote a small program for it. It worked on his laptop all night.", do: (s) => { s.cam(300, 230, 1.1); s.show("scr"); } },
+          { say: "Amit wrote a small program for it. It worked on his laptop all night.", do: (s) => { s.cam(300, 230, 1.1); s.show("scr"); } },
           { by: "ganesh", say: "“Refunding order four thousand one hundred and twelve.” And then nothing. My laptop went to sleep.", cap: "“Refunding order 4,112.” And then nothing. My laptop went to sleep.", gap: 0.8, do: (s) => { s.cam(290, 240, 1.15); s.show("scr"); } },
           { by: "ganesh", say: "I went to sleep, too. But I told it to stay awake!", gap: 0.9, do: (s) => { s.cam(); s.hide("scr"); s.show("lid", "z"); s.move("z", 14, -26, 1.2); } },
         ] },

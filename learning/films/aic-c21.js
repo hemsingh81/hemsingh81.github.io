@@ -39,9 +39,9 @@
           ${d.g("finger", 186, 374, `<path d="M-7 30V-6a7 7 0 0 1 14 0V30Z" fill="#bd8050"/>`, { c: "h slow" })}
           ${d.g("light", 0, 0, `<rect width="640" height="400" fill="#3b3560" opacity=".2"/>`, { c: "h" })}
           ${d.phone("saarthi", 540, 214, waves, { s: 0.8, c: "h" })}
-          ${d.bubble("ask", 494, 116, "12 digits, please", { fill: "#e1ecfb" })}${d.bubble("send", 494, 68, "Send money to Nandan?", { fill: "#ffe3b8" })}${d.bubble("haan", 176, 70, "Haan!", { fill: "#fff1cf" })}`,
+          ${d.bubble("ask", 494, 116, "12 digits, please", { fill: "#e1ecfb" })}${d.bubble("send", 494, 68, "Send money to Sonu?", { fill: "#ffe3b8" })}${d.bubble("haan", 176, 70, "Haan!", { fill: "#fff1cf" })}`,
         lines: [
-          { say: "This is Lajwanti. She's seventy-four. She only wants to know if her pension has come.", cap: "This is Lajwanti. She's 74. She only wants to know if her pension has come.", gap: 0.4, do: (s) => s.cam(320, 240, 1.25) },
+          { say: "This is Radha. She's seventy-four. She only wants to know if her pension has come.", cap: "This is Radha. She's 74. She only wants to know if her pension has come.", gap: 0.4, do: (s) => s.cam(320, 240, 1.25) },
           { by: "saarthi", say: "Please say your twelve-digit pension number.", cap: "Please say your 12-digit pension number.", gap: 0.4, do: (s) => { s.cam(); s.show("saarthi", "ask"); } },
           { by: "lajwanti", say: "I read it slowly, because it's long. And that boy started to talk!", gap: 0.8, do: (s) => { s.hide("ask"); s.cam(300, 280, 1.4); s.show("finger"); s.move("finger", 150, 0); } },
           { say: "Suddenly the line wants to send money to her grandson. And Mithu says yes.", gap: 0.8, do: (s) => { s.cam(); s.hide("finger"); s.show("send", "haan"); } },
@@ -99,7 +99,7 @@
           ${d.num("n46", 340, 130, "46%", "of older callers cut off")}
           ${d.rule("A pause isn't the end.", "Know what you're waiting for.")}`,
         lines: [
-          { say: "Lajwanti says four digits. Then her finger moves to the next group.", gap: 0.4, do: (s) => { s.show("hand", "s11"); s.move("hand", 81, 0); s.on("d1", "hot"); } },
+          { say: "Radha says four digits. Then her finger moves to the next group.", gap: 0.4, do: (s) => { s.show("hand", "s11"); s.move("hand", 81, 0); s.on("d1", "hot"); } },
           { say: "After half a second of silence, the line thinks she's finished. It takes the next digits for money!", gap: 0.8, do: (s) => { s.hide("hand", "s11"); s.show("gate", "send"); s.move("d2", 0, -122); } },
           { say: "It cut off forty-six of a hundred older callers.", cap: "It cut off 46 of 100 older callers.", gap: 0.6, do: (s) => { s.hide("send"); s.move("d2", 0, 0); s.show("pale", "n46"); } },
           { say: "A pause isn't the end. Know what you're waiting for.", gap: 1.1, do: (s) => s.show("rule") },

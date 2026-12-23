@@ -53,13 +53,13 @@ In this chapter, MelaPass has a bad morning in month 18. After that, it adds all
 
 This story shows a confusing kind of failure. Nothing has crashed and no errors appear, but everything is waiting.
 
-Saturday, 10:04. Rajendra is at his kitchen table with the on-call laptop, a cold paratha and two browser tabs. The left tab is MelaPass's dashboard.
+Saturday, 10:04. Suresh is at his kitchen table with the on-call laptop, a cold paratha and two browser tabs. The left tab is MelaPass's dashboard.
 
 In ninety seconds, the checkout line has gone from green to amber to red. The right tab is the status page of the card payment partner. It says, in green letters, **"All systems operational."**
 
-His phone lights up. Milind has sent a message: "Fans are saying the site is frozen. Even the seat map. Is it us?"
+His phone lights up. Mohan has sent a message: "Fans are saying the site is frozen. Even the seat map. Is it us?"
 
-Rajendra looks at the two tabs and cannot answer. Nothing in MelaPass has crashed. Nothing is showing errors. Everything is just... waiting.
+Suresh looks at the two tabs and cannot answer. Nothing in MelaPass has crashed. Nothing is showing errors. Everything is just... waiting.
 
 It is month 18. MelaPass now runs as services on Azure Container Apps in `cae-melapass-prod-uks`:
 
@@ -67,7 +67,7 @@ It is month 18. MelaPass now runs as services on Azure Container Apps in `cae-me
 - `tickets-worker`, `notify-worker`;
 - the two BFFs (backends made for one kind of screen) behind `apim-melapass-prod-uks` from [Chapter 6](#arch-gateway-bff).
 
-Milind has sold the biggest drop of the year: tickets for the **Riverside T20** final. They go on sale at 10:00 on a Saturday.
+Mohan has sold the biggest drop of the year: tickets for the **Riverside T20** final. They go on sale at 10:00 on a Saturday.
 
 At 10:00 the fans arrive. About 25,000 people reach checkout in the first five minutes (illustrative). For the first ninety seconds, everything is green.
 
@@ -100,19 +100,19 @@ sequenceDiagram
     Payments-->>Booking: Too late, fan has left
 ```
 
-Rajendra was on call. He watched the dashboards in `appi-melapass-prod-uks` turn red, starting at the payments box and spreading outward. The partner recovered at 10:25. MelaPass needed another ten minutes to finish the waiting work. In total, checkout was stuck for about 23 minutes. Roughly 4,000 baskets were abandoned (illustrative).
+Suresh was on call. He watched the dashboards in `appi-melapass-prod-uks` turn red, starting at the payments box and spreading outward. The partner recovered at 10:25. MelaPass needed another ten minutes to finish the waiting work. In total, checkout was stuck for about 23 minutes. Roughly 4,000 baskets were abandoned (illustrative).
 
-At the review on Monday, Ujwala asked the simple question: "The partner was slow. Why did *our* whole site stop?"
+At the review on Monday, Sunita asked the simple question: "The partner was slow. Why did *our* whole site stop?"
 
-Ganesh answered honestly. "We wrote `payments-api` thinking the partner always answers quickly. That was fine at 200 checkouts an hour. It is not fine at 5,000 a minute."
+Amit answered honestly. "We wrote `payments-api` thinking the partner always answers quickly. That was fine at 200 checkouts an hour. It is not fine at 5,000 a minute."
 
-Sudhir drew a kitchen on the whiteboard. One cook waits at the back door for a delivery that is not coming. All the other cooks wait with him.
+Arjun drew a kitchen on the whiteboard. One cook waits at the back door for a delivery that is not coming. All the other cooks wait with him.
 
 "Our code was not *wrong*," he said. "It trusted too much. We will teach it four things. Stop waiting. Retry politely. Give up fast when something is clearly broken. Keep each problem in its own room."
 
-Pournima asked the question everyone was thinking: "Why not just add a bigger server?"
+Neha asked the question everyone was thinking: "Why not just add a bigger server?"
 
-"Because our server is not the bottleneck (the slowest part that limits everything)," Sudhir said. "The partner is. Imagine a bigger kitchen with more cooks, all waiting at the same back door. Nobody cooks there either."
+"Because our server is not the bottleneck (the slowest part that limits everything)," Arjun said. "The partner is. Imagine a bigger kitchen with more cooks, all waiting at the same back door. Nobody cooks there either."
 
 > **In plain English:** a slow dependency is often worse than a dead one. A dead one fails fast. A slow one quietly uses up all your resources while it makes you wait.
 
@@ -218,7 +218,7 @@ A **health endpoint** is a web address in your app. The platform uses it to ask 
 | **Liveness** | "Are you stuck?" | The platform **restarts** the container. | Only the program itself: can it answer at all? |
 | **Readiness** | "Can you take traffic right now?" | The platform **stops sending** requests to this replica until it recovers. | Things this replica needs that waiting can fix, such as its own warm cache. |
 
-It is easy to fall into a trap here. Rajendra had added a check of the card payment partner to the **liveness** probe of `payments-api`, "to be thorough". When the partner slowed down, every replica failed the liveness check. So Container Apps restarted all of them, in the middle of the drop.
+It is easy to fall into a trap here. Suresh had added a check of the card payment partner to the **liveness** probe of `payments-api`, "to be thorough". When the partner slowed down, every replica failed the liveness check. So Container Apps restarted all of them, in the middle of the drop.
 
 > **Aha!** A liveness probe should never check something *outside* your container. If the partner is down, restarting your app does not fix the partner. It only adds many restarts on top of the problem.
 
@@ -244,7 +244,7 @@ If the hospital's lifts are broken, the nurse does not call the emergency team f
 
 **Graceful degradation** means this: when one part of the system is sick, the rest keeps working with fewer features. Everything does not fail together. Think of a restaurant whose card machine breaks. It does not close. It puts up a sign: "cash only for the next hour".
 
-You must decide the fallback for each feature before anything goes wrong. Milind and Sudhir wrote this table together:
+You must decide the fallback for each feature before anything goes wrong. Mohan and Arjun wrote this table together:
 
 | Feature | When its dependency is sick | The fan sees |
 |---|---|---|
@@ -279,7 +279,7 @@ The BFF chooses between a full answer and a reduced one. If the dependency answe
 - **An empty cache.** The fallback is the Redis copy. But if Redis was emptied an hour ago, there is nothing to use. Plan a second fallback: a plain "busy, please refresh" page that needs nothing at all.
 - **Fallbacks nobody tests.** Code that runs only during outages slowly stops working, and nobody notices. Turn fallbacks on deliberately in a load test before every big drop.
 
-> **Mini-challenge:** during a slow period, Milind suggests showing fans the saved **price** of each seat band from Redis. It may be up to a minute old. Is that safe? What one rule would make it safe?
+> **Mini-challenge:** during a slow period, Mohan suggests showing fans the saved **price** of each seat band from Redis. It may be up to a minute old. Is that safe? What one rule would make it safe?
 
 <details><summary>Answer</summary>
 
@@ -444,23 +444,23 @@ public sealed class CardPartnerClient(HttpClient http)
 
 ### Retry: Real-World Use Case
 
-After the review, Ganesh and Pournima built the capture call again.
+After the review, Amit and Neha built the capture call again.
 
-"Can we just set retries to ten?" Pournima asked.
+"Can we just set retries to ten?" Neha asked.
 
-"Ten retries means ten times the load on a partner that already cannot cope," Sudhir said. "Retries are for *short problems*. For outages we have the circuit breaker."
+"Ten retries means ten times the load on a partner that already cannot cope," Arjun said. "Retries are for *short problems*. For outages we have the circuit breaker."
 
 They chose two retries with exponential backoff, starting at 200 ms, with jitter on. They added it **only** in `payments-api`. They removed the retries that `web-bff` and `booking-api` had on the checkout path. So one fan click could now cause at most three partner calls, not twenty-seven.
 
-Ganesh also added an `IdempotencyKeys` table in `sqldb-booking` with a unique index. The code checks it before every partner call.
+Amit also added an `IdempotencyKeys` table in `sqldb-booking` with a unique index. The code checks it before every partner call.
 
 The test came in a quieter week. During the **Holi Colour Run** drop, the partner returned 503 replies for two minutes. Before the change, that would have meant a couple of hundred failed checkouts.
 
 After the change, about 9 in 10 of the affected captures succeeded on the first or second retry, and the fans never knew (illustrative). The reconciliation job (a job that compares records and fixes differences) found **zero** double charges.
 
-Rupali found that the mobile app sent "Pay" again after 5 seconds. She changed it to show "still working..." and to use the same order id on any repeat tap.
+Pooja found that the mobile app sent "Pay" again after 5 seconds. She changed it to show "still working..." and to use the same order id on any repeat tap.
 
-> **Mini-challenge:** in the Holi problem, retries saved about 9 in 10 affected captures. Why not the other 1 in 10? And suppose Rupali had not fixed the app, so each automatic re-send after 5 seconds had a **new** order id. What could go wrong, even with the idempotency key on the server?
+> **Mini-challenge:** in the Holi problem, retries saved about 9 in 10 affected captures. Why not the other 1 in 10? And suppose Pooja had not fixed the app, so each automatic re-send after 5 seconds had a **new** order id. What could go wrong, even with the idempotency key on the server?
 
 <details><summary>Answer</summary>
 
@@ -633,21 +633,21 @@ The `202 Accepted` reply tells `booking-api` "I do not know yet, ask me here". T
 
 ### Timeout: Real-World Use Case
 
-Rajendra checked all the timeouts himself. He searched every service for `new HttpClient` and `AddHttpClient`. He listed each call with its timeout. Out of 31 outgoing HTTP calls, 26 used the 100-second default (illustrative).
+Suresh checked all the timeouts himself. He searched every service for `new HttpClient` and `AddHttpClient`. He listed each call with its timeout. Out of 31 outgoing HTTP calls, 26 used the 100-second default (illustrative).
 
-"Who decided a fan will wait 100 seconds?" Milind asked. "Nobody," said Ganesh. "That is the problem with default settings."
+"Who decided a fan will wait 100 seconds?" Mohan asked. "Nobody," said Amit. "That is the problem with default settings."
 
 They set budgets from the fan inwards: 10, 9, 8, 7 and 6 seconds, with 2 seconds for each partner try. Reads such as the seat map got about 800 ms, because a saved seat map is a good fallback.
 
-Pournima asked, "Why 2 seconds for the partner? It normally takes 300 milliseconds."
+Neha asked, "Why 2 seconds for the partner? It normally takes 300 milliseconds."
 
-"We looked at the p99 latency (delay) over a month of normal traffic," Sudhir said. "That is the time that 99 in 100 calls stay under. It was about 1.2 seconds. Two seconds leaves room for a busy day. It also stops one stuck call from holding a place for long."
+"We looked at the p99 latency (delay) over a month of normal traffic," Arjun said. "That is the time that 99 in 100 calls stay under. It was about 1.2 seconds. Two seconds leaves room for a busy day. It also stops one stuck call from holding a place for long."
 
 At the **Monsoon Beats** drop, the partner had a 40-second problem. Slow captures were stopped at 6 seconds, so `payments-api` never filled up. About 300 captures ended as "pending". The status check solved all but four within a minute. Reconciliation handled the rest (illustrative).
 
 **Elsewhere in the industry:** online banks and airline booking sites set strict timeouts at each hop. For unknown results, they show "we are confirming your payment" pages and do not guess.
 
-> **Mini-challenge:** a few fans complain about "payment is slow" messages. Milind asks to double every timeout "so fewer fans see errors". The mobile app goes to 20 s, the partner try to 4 s and the total to 12 s. Little's Law says: calls in progress = calls arriving per second × seconds each one waits. What happens to `payments-api` during the next partner problem at 100 captures a second?
+> **Mini-challenge:** a few fans complain about "payment is slow" messages. Mohan asks to double every timeout "so fewer fans see errors". The mobile app goes to 20 s, the partner try to 4 s and the total to 12 s. Little's Law says: calls in progress = calls arriving per second × seconds each one waits. What happens to `payments-api` during the next partner problem at 100 captures a second?
 
 <details><summary>Answer</summary>
 
@@ -792,7 +792,7 @@ While closed, calls reach the partner and failures are counted. After the limit 
 | Breaker for message readers | Dapr resiliency on pub/sub (publish and subscribe), or pausing the Service Bus processor | Stops a worker from pushing many messages into the dead-letter queue (where failed messages go) | Your own code that stops the processor |
 | Fallback answer for the fan | `web-bff` and `mobile-bff` on Azure Container Apps | The BFF knows what each screen can show instead | API Management policy that returns a saved answer |
 | Seat hold during the pause | The `SeatHeld` event in the **Azure Cosmos DB** seat ledger `seat-events`, which ends after 10 minutes | The fan keeps the seats while the partner recovers | Redis key with a time limit |
-| Breaker state alerts | **Application Insights** and **Azure Monitor** alerts | Alert Rajendra when a breaker stays open for minutes | Log Analytics query alert |
+| Breaker state alerts | **Application Insights** and **Azure Monitor** alerts | Alert Suresh when a breaker stays open for minutes | Log Analytics query alert |
 
 ```mermaid
 flowchart LR
@@ -853,17 +853,17 @@ app.MapPost("/captures", async (Order order, CardPartnerClient partner,
 
 ### Circuit breaker: Real-World Use Case
 
-Ganesh added the breaker in front of the partner first. Rupali changed the mobile app to handle the new "busy" answer.
+Amit added the breaker in front of the partner first. Pooja changed the mobile app to handle the new "busy" answer.
 
-Pournima asked: "If the breaker opens, the fan cannot pay. Isn't that the same as being down?"
+Neha asked: "If the breaker opens, the fan cannot pay. Isn't that the same as being down?"
 
-"For the fan, no," Sudhir said. "Down means a 30-second spinner and lost seats. An open breaker means a message in half a second: your seats are held, try again shortly. One is a broken shop. The other is a shop with a queue."
+"For the fan, no," Arjun said. "Down means a 30-second spinner and lost seats. An open breaker means a message in half a second: your seats are held, try again shortly. One is a broken shop. The other is a shop with a queue."
 
 They made three decisions:
 
 1. **One breaker for each dependency.** Capture and saved-cards got separate named clients, so separate breakers.
 2. **Hold, do not release.** On "busy", `booking-api` keeps the `SeatHeld` hold for 10 minutes. The app shows a countdown and a "Try again" button that follows `Retry-After`.
-3. **Alert when it stays open long.** Open for 15 seconds is the breaker doing its job. Open for 5 minutes means the partner is down, so Rajendra is called.
+3. **Alert when it stays open long.** Open for 15 seconds is the breaker doing its job. Open for 5 minutes means the partner is down, so Suresh is called.
 
 A few months later, at the year-two **Diwali on the Common** drop, about 41,000 fans arrived in the first minute. (This drop had the virtual waiting room in [Chapter 9](#arch-change-scale-patterns).) The partner had two bad periods.
 
@@ -1073,9 +1073,9 @@ Each named client has its own chain of handlers, so it also gets its own connect
 
 ### Bulkhead: Real-World Use Case
 
-The worst part of the Riverside T20 morning was that fans who were only *looking* at seats saw spinners too. "Slow payments are the partner's fault," Milind said. "A slow event page is our fault."
+The worst part of the Riverside T20 morning was that fans who were only *looking* at seats saw spinners too. "Slow payments are the partner's fault," Mohan said. "A slow event page is our fault."
 
-Sudhir and Ganesh followed the chain. `web-bff` used one shared `HttpClient` for every backend. When calls to `booking-api` piled up, they used most of the connections. So calls to `catalogue-api` for the event page waited behind them. Inside `booking-api`, the same happened between seat holds and payment calls.
+Arjun and Amit followed the chain. `web-bff` used one shared `HttpClient` for every backend. When calls to `booking-api` piled up, they used most of the connections. So calls to `catalogue-api` for the event page waited behind them. Inside `booking-api`, the same happened between seat holds and payment calls.
 
 They added bulkheads at three levels:
 
@@ -1083,9 +1083,9 @@ They added bulkheads at three levels:
 2. **In compute.** `payments-api` got a maximum replica count that matched what the partner could take. So scaling out could not overload the partner.
 3. **At the front.** API Management got separate rate limits for venue scanners and for fans. So venue gates on a match night could always scan tickets, even while another drop was selling.
 
-Pournima asked: "If we reject the 201st capture, aren't we turning fans away?"
+Neha asked: "If we reject the 201st capture, aren't we turning fans away?"
 
-"Yes, but quickly, with their seats held," Sudhir said. "Without the limit, we turned *everyone* away slowly."
+"Yes, but quickly, with their seats held," Arjun said. "Without the limit, we turned *everyone* away slowly."
 
 At the next big drop, the partner had problems again. Captures hit their limit for about 90 seconds, and around 1,100 fans saw "busy, seats held" (illustrative). Meanwhile, the event page stayed under 200 ms at the 95th percentile (95 in 100 loads were faster).
 
@@ -1279,19 +1279,19 @@ You add a resiliency policy the same way, as settings on the component or the ap
 
 ### Sidecar: Real-World Use Case
 
-The Riverside T20 drop had a second, quieter problem. The email company returned "429 Too Many Requests". `notify-worker` gave up after three tries. About 6,000 "your tickets" messages went to the dead-letter queue (illustrative). Rajendra spent Sunday sending them again.
+The Riverside T20 drop had a second, quieter problem. The email company returned "429 Too Many Requests". `notify-worker` gave up after three tries. About 6,000 "your tickets" messages went to the dead-letter queue (illustrative). Suresh spent Sunday sending them again.
 
-Sudhir suggested Dapr for the two workers (background programs), `notify-worker` and `tickets-worker`.
+Arjun suggested Dapr for the two workers (background programs), `notify-worker` and `tickets-worker`.
 
-"Why not just fix the retry loop?" Pournima asked.
+"Why not just fix the retry loop?" Neha asked.
 
-"We could," Sudhir said. "But next quarter Rupali wants a small Node.js worker for push notifications. Each worker would need its own Service Bus code, retry loop, breaker and Key Vault client. With a sidecar, they all share the same tested setup."
+"We could," Arjun said. "But next quarter Pooja wants a small Node.js worker for push notifications. Each worker would need its own Service Bus code, retry loop, breaker and Key Vault client. With a sidecar, they all share the same tested setup."
 
-Ganesh moved `notify-worker` first. About 200 lines of Service Bus code became one subscription endpoint. The email key came from the secrets building block. A resiliency policy added backoff and a circuit breaker.
+Amit moved `notify-worker` first. About 200 lines of Service Bus code became one subscription endpoint. The email key came from the secrets building block. A resiliency policy added backoff and a circuit breaker.
 
 At the next drop, the email company limited the speed again. The breaker opened, the sidecar paused for 30 seconds at a time, and messages waited in Service Bus instead of going to the dead-letter queue. Every email arrived, the last ones about 8 minutes late (illustrative).
 
-Rajendra added one thing: an alert on the sidecar's resiliency measurements. "Dapr retries are silent. If it is retrying all day, I want to know."
+Suresh added one thing: an alert on the sidecar's resiliency measurements. "Dapr retries are silent. If it is retrying all day, I want to know."
 
 Over the next months, every app got a Dapr sidecar, mostly for pub/sub and secrets. On `payments-api`, however, the partner call kept its carefully adjusted Polly pipeline. The sidecar got no retry policy for it. Retries in both places would have doubled them: one owner for each call.
 
@@ -1412,7 +1412,7 @@ Here is what happens when `tickets-worker` sends a sold seat:
 
 - **Retries on top of repeat delivery.** The ambassador retries twice. If it still fails, Service Bus delivers `OrderPlaced` again to `tickets-worker`, which calls the ambassador again. One sale can become many box-office calls. Keep the ambassador's retries few, and let repeat delivery be the slow, outer retry.
 - **The ambassador is down, but the app is not.** If the proxy container crashes, `tickets-worker` still runs but cannot reach the box office. Make the worker treat "ambassador cannot be reached" as a short-term fault. Then messages wait in Service Bus and do not go to the dead-letter queue.
-- **Translation bugs hide in the middle.** The XML code may damage a seat id. The box office then accepts it as a different seat. Record what was sent, not only that something was sent. Rajendra's later search by seat id shows why.
+- **Translation bugs hide in the middle.** The XML code may damage a seat id. The box office then accepts it as a different seat. Record what was sent, not only that something was sent. Suresh's later search by seat id shows why.
 
 ### Ambassador: The Microsoft / Azure Stack
 
@@ -1486,9 +1486,9 @@ The comment on the last line is the most important one in the file. The replica 
 
 Before month 18, the box-office code lived inside `tickets-worker`. It had an XML builder, a hand-written retry loop, the API key in an app setting, and almost no logging. When a venue reported a seat sold twice, nobody could tell what MelaPass had sent, or when.
 
-"Can we ask the venues to upgrade?" Pournima asked. "They have been asked for four years," Sudhir said. "We plan for the world we have."
+"Can we ask the venues to upgrade?" Neha asked. "They have been asked for four years," Arjun said. "We plan for the world we have."
 
-Ganesh built `boxoffice-ambassador` as a small ASP.NET Core app with YARP and the standard resilience handler. It has:
+Amit built `boxoffice-ambassador` as a small ASP.NET Core app with YARP and the standard resilience handler. It has:
 
 - a 3-session limit;
 - a 5-second timeout for one try;
@@ -1498,13 +1498,13 @@ Ganesh built `boxoffice-ambassador` as a small ASP.NET Core app with YARP and th
 
 `tickets-worker` lost about 400 lines of XML and retry code.
 
-Two months later, one venue moved its box office behind a new firewall (network guard) that needed a client certificate. Ganesh changed only the ambassador. `tickets-worker` did not change at all.
+Two months later, one venue moved its box office behind a new firewall (network guard) that needed a client certificate. Amit changed only the ambassador. `tickets-worker` did not change at all.
 
-Later, `booking-api` needed live seat checks from the same box office. It got its own copy of the ambassador image, and Rajendra divided the 12 sessions again between the two apps.
+Later, `booking-api` needed live seat checks from the same box office. It got its own copy of the ambassador image, and Suresh divided the 12 sessions again between the two apps.
 
-Then a venue phoned again about a seat sold twice. Rajendra searched Application Insights by seat id. Within a minute he showed that MelaPass had sent the sale 40 minutes before the counter sold the same seat. The venue fixed its counter process (illustrative).
+Then a venue phoned again about a seat sold twice. Suresh searched Application Insights by seat id. Within a minute he showed that MelaPass had sent the sale 40 minutes before the counter sold the same seat. The venue fixed its counter process (illustrative).
 
-> **Mini-challenge:** when `booking-api` got its own copy of the ambassador image, Rajendra had to divide the 12 sessions again. But `booking-api` scales up to 20 replicas during a drop ([Chapter 2](#arch-microservices)). Can an ambassador in each replica work for it? If not, how would you deploy that copy of the image?
+> **Mini-challenge:** when `booking-api` got its own copy of the ambassador image, Suresh had to divide the 12 sessions again. But `booking-api` scales up to 20 replicas during a drop ([Chapter 2](#arch-microservices)). Can an ambassador in each replica work for it? If not, how would you deploy that copy of the image?
 
 <details><summary>Answer</summary>
 
@@ -1565,7 +1565,7 @@ Here is where each pattern ended up after month 18, in one table:
 
 #### The Riverside T20 morning, replayed with all six
 
-At the review, Sudhir's favourite exercise was this: run the bad morning again, minute by minute, with the new settings (illustrative):
+At the review, Arjun's favourite exercise was this: run the bad morning again, minute by minute, with the new settings (illustrative):
 
 | Time | What the partner does | What MelaPass does now | What fans see |
 |---|---|---|---|
@@ -1579,7 +1579,7 @@ At the review, Sudhir's favourite exercise was this: run the bad morning again, 
 
 The partner had exactly the same bad morning. The difference is that MelaPass no longer had a bad morning too. There were no 23 minutes of frozen checkout, and no extra ten minutes to clear the pile.
 
-> **War story:** at the review after the year-two Diwali on the Common drop, Rajendra showed two graphs side by side: the Riverside T20 morning and Diwali. On both days the partner was slow. On the first, every service went red. On the second, only one line moved: the breaker on the partner, opening and closing. "That is what resilience looks like on a dashboard," Sudhir said. "Boring."
+> **War story:** at the review after the year-two Diwali on the Common drop, Suresh showed two graphs side by side: the Riverside T20 morning and Diwali. On both days the partner was slow. On the first, every service went red. On the second, only one line moved: the breaker on the partner, opening and closing. "That is what resilience looks like on a dashboard," Arjun said. "Boring."
 
 > **Try this yourself:** call a fake "partner" endpoint that sleeps 0 to 5 seconds at random and returns 503 one time in five. Add `AddStandardResilienceHandler()`. Change one setting at a time and watch what happens.
 

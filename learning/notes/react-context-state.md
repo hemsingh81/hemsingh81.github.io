@@ -51,11 +51,11 @@ This section shows how one early shortcut, a single large context, grew into a p
 
 **Year 2, spring. 6 million users.**
 
-PulseStream Web no longer is Ira's 1,800-line `App.tsx` from [Chapter 1](#react-how-it-works). But one early shortcut is still there: `AppContext.tsx`.
+PulseStream Web no longer is Meera's 1,800-line `App.tsx` from [Chapter 1](#react-how-it-works). But one early shortcut is still there: `AppContext.tsx`.
 
-- In month 4, the header and the comment box both needed the signed-in user, so Ira made one context.
+- In month 4, the header and the comment box both needed the signed-in user, so Meera made one context.
 - Then the theme went in, then the cart.
-- In month 11, Mihir added live viewer and like counts for live Drops.
+- In month 11, Rohan added live viewer and like counts for live Drops.
 
 "Everything global goes in AppContext, right?" The code had taught him that pattern.
 
@@ -78,30 +78,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
 }
 ```
 
-**Saturday, 19:58.** Anushka Rathore starts her spring Drop live. 180,000 viewers join in four minutes. Azure Web PubSub pushes a viewer count update for every live stream on the page, about once a second each.
+**Saturday, 19:58.** Priya starts her spring Drop live. 180,000 viewers join in four minutes. Azure Web PubSub pushes a viewer count update for every live stream on the page, about once a second each.
 
-**20:02.** Kunal, on the train home in Pune, types a comment. Each letter appears late. Support requests follow: "Chat is slow." "Buy ignores my first tap."
+**20:02.** Raju, on the train home in Pune, types a comment. Each letter appears late. Support requests follow: "Chat is slow." "Buy ignores my first tap."
 
-**20:11.** Tejas Iyengar opens the React DevTools Profiler (a tool that measures rendering) with "Highlight updates when components render" on. The whole screen flashes. Every second.
+**20:11.** Karan opens the React DevTools Profiler (a tool that measures rendering) with "Highlight updates when components render" on. The whole screen flashes. Every second.
 
-Green and yellow boxes flash over the header, the footer and all 300 post cards. Kunal's comment box flashes with them.
+Green and yellow boxes flash over the header, the footer and all 300 post cards. Raju's comment box flashes with them.
 
 | One viewer-count tick | Value |
 |---|---|
 | Components rendered | 1,412 |
-| Commit time, Tejas's laptop | 41 ms |
+| Commit time, Karan's laptop | 41 ms |
 | Commit time, mid-range Android test phone (4× CPU throttle) | 160 ms |
 | Components that actually show a viewer count | 4 |
 
-> **Tejas:** "The count went from 180,412 to 180,519. That's one `<span>`. Why did the footer re-render?"
+> **Karan:** "The count went from 180,412 to 180,519. That's one `<span>`. Why did the footer re-render?"
 >
-> **Mihir:** "Everything calls `useContext(AppContext)`. The footer reads `theme`. I even wrapped it in `memo`. It still re-renders!"
+> **Rohan:** "Everything calls `useContext(AppContext)`. The footer reads `theme`. I even wrapped it in `memo`. It still re-renders!"
 >
-> **Tejas:** "So it doesn't care about viewer counts, but it's subscribed to the box that holds them."
+> **Karan:** "So it doesn't care about viewer counts, but it's subscribed to the box that holds them."
 
-Mihir's `memo` did not help, and it was not his fault: **context changes skip past `memo`**. You will see why soon.
+Rohan's `memo` did not help, and it was not his fault: **context changes skip past `memo`**. You will see why soon.
 
-PulseBoard, the creator analytics dashboard, had the opposite problem. Aarav Ghosh, its product manager, asked for a currency switch (INR, USD, EUR) on every chart. The currency was stored in `DashboardPage`. The `ValueLabel` that prints "₹4.2L" is ten layers below:
+PulseBoard, the creator analytics dashboard, had the opposite problem. Mohan, its product manager, asked for a currency switch (INR, USD, EUR) on every chart. The currency was stored in `DashboardPage`. The `ValueLabel` that prints "₹4.2L" is ten layers below:
 
 ```text
 DashboardPage -> DashboardLayout -> MainColumn
@@ -112,15 +112,15 @@ DashboardPage -> DashboardLayout -> MainColumn
 
 The pull request (code change) touched 11 files, eight of them only to pass `currency` along. A reviewer missed one step. For a day, the revenue tooltip showed rupee amounts labelled as dollars.
 
-> **Aarav:** "It's one dropdown. Why is it an eleven-file PR?"
+> **Mohan:** "It's one dropdown. Why is it an eleven-file PR?"
 
 **Monday, 10:00. The review after the incident.**
 
-> **Ira Deshpande (CTO):** "So is Context bad? Do we need Redux?"
+> **Meera (CTO):** "So is Context bad? Do we need Redux?"
 >
 > **You:** "Neither. Context is a way to **deliver** a value, not a place to store it. In Web we used it for data that changes every second, so every reader woke up every second. In PulseBoard we carried the data down ten floors by hand."
 >
-> **Tejas:** "Then our targets are under 10 renders per update and under 2 ms per commit on the test phone. And the next 'one dropdown' changes two files."
+> **Karan:** "Then our targets are under 10 renders per update and under 2 ms per commit on the test phone. And the next 'one dropdown' changes two files."
 
 > **Aha!** The bug is not Context and not props. The bug is putting **fast-changing** state where it tells **everyone**, and putting **widely needed** state where it reaches **no one** without help.
 
@@ -161,7 +161,7 @@ A check of `AppContext` found four kinds in one box:
 - `cart` changes a few times per visit.
 - `live` arrives from the server by **push** (the server sends it without being asked), every second.
 
-**A real-life worked example: four values, four speeds.** On Anushka's spring Drop, the box held:
+**A real-life worked example: four values, four speeds.** On Priya's spring Drop, the box held:
 
 - `theme` (changes about once a month);
 - `user` (once per sign-in);
@@ -227,7 +227,7 @@ flowchart TB
 
 Composition does not work when the bottom component is created by **code you do not control**. ChartKit draws its own tooltip, and `ValueLabel` lives there. It also does not work well when **dozens of components** need the value. Then you use Context.
 
-**A real-life worked example: Aarav's change, done again.**
+**A real-life worked example: Mohan's change, done again.**
 
 - With prop drilling: `currency` passed through 10 layers, so 11 files changed, and one missed step showed rupee amounts as dollars.
 - With composition: `DashboardPage` creates `RevenueChart` itself, so 2 files change and no middle layer mentions `currency`.
@@ -333,7 +333,7 @@ flowchart LR
   CD --> BB["Add to cart buttons"]
 ```
 
-**A real-life worked example: 300 Add to cart buttons.** Kunal adds a hoodie.
+**A real-life worked example: 300 Add to cart buttons.** Raju adds a hoodie.
 
 - With one cart context, all 300 feed buttons render again, because they read the context that holds `cart`.
 - With a separate `CartDispatchContext`, they read only `dispatch`, which never changes. **0** buttons render. Only the cart badge and side panel update.
@@ -452,7 +452,7 @@ The cart in the production code is built exactly like this, following react.dev'
 
 **Edge cases and exceptions:**
 
-- **Sign-out on a shared device.** If Kunal signs out on a family tablet, the store still holds his muted streams and cart draft for the next person. Reset every user store on sign-out.
+- **Sign-out on a shared device.** If Raju signs out on a family tablet, the store still holds his muted streams and cart draft for the next person. Reset every user store on sign-out.
 - **Tests affect each other.** A store written by one test is still full in the next. Reset it in `beforeEach`, or create a new store for each test as `makeStore` does.
 
 ### 10. Zustand v5
@@ -584,9 +584,9 @@ flowchart LR
 - **Work that crosses many features.**
 - An **existing Redux project** (move it forward; do not rewrite it).
 
-PulseBoard had all four. Three teams build its widgets. Aarav wanted "undo my last filter change". Support wanted a cleaned action log (private data removed) on bug reports. So PulseBoard's browser state went to RTK, and PulseStream Web's live counters went to Zustand. **One library per app, each chosen on purpose.**
+PulseBoard had all four. Three teams build its widgets. Mohan wanted "undo my last filter change". Support wanted a cleaned action log (private data removed) on bug reports. So PulseBoard's browser state went to RTK, and PulseStream Web's live counters went to Zustand. **One library per app, each chosen on purpose.**
 
-**A real-life worked example: Aarav's undo.** With the slice in the production code:
+**A real-life worked example: Mohan's undo.** With the slice in the production code:
 
 | Action | `applied.currency` | Undo stack |
 |---|---|---|
@@ -879,7 +879,7 @@ export function AppProviders({ liveUrl, children }: { liveUrl: string; children:
 }
 ```
 
-**The measurements** (Anushka's live page, 50 streams on screen, Profiler with "Record why each component rendered" on):
+**The measurements** (Priya's live page, 50 streams on screen, Profiler with "Record why each component rendered" on):
 
 | Step | Renders per tick | Commit, laptop | Commit, Android (4× throttle) |
 |---|---|---|---|
@@ -1132,7 +1132,7 @@ export const filtersSlice = createSlice({
       pushUndo(state)
       state.applied = copy(state.draft)
     },
-    // Aarav's toggle applies instantly: no Apply button for currency.
+    // Mohan's toggle applies instantly: no Apply button for currency.
     currencyChanged(state, action: PayloadAction<Currency>) {
       if (state.applied.currency === action.payload) return
       pushUndo(state)
@@ -1252,7 +1252,7 @@ export function ValueLabel({ amountMinor }: { amountMinor: number }) {
 }
 ```
 
-Aarav's next "one dropdown", a time zone switch, changed two files.
+Mohan's next "one dropdown", a time zone switch, changed two files.
 
 > **Watch out!** `useSelector` runs your selector after **every** action and compares with `===`. A selector that returns a new array, like `(s) => s.filters.applied.channels.filter(...)`, renders again on every action. react-redux warns about this in development. Use `createSelector` (saved results) for calculated arrays, or select simple values.
 
@@ -1386,7 +1386,7 @@ First remove server state (TanStack Query) and URL state. If what is left is sma
 
 ## Check your understanding
 
-1. Why did Mihir's `memo` on the footer not stop it rendering every second?
+1. Why did Rohan's `memo` on the footer not stop it rendering every second?
 
 <details><summary>Answer</summary>
 

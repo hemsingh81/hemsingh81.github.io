@@ -80,7 +80,7 @@ Hi, I ordered the AirPure 300 air purifier
 (order #A-55821) on March 3rd. It arrived yesterday but
 the fan makes a loud rattling noise. This is the second
 time this happens!! I want a replacement, not a refund.
-- Priya
+- Geeta
 ```
 
 At the end, your Copilot will:
@@ -189,7 +189,7 @@ Start with the simplest useful feature. The copilot reads a ticket and fills a c
 - The evidence check, and confidence calculated in code.
 
 **Acceptance criteria**
-- [ ] Priya's ticket returns `A-55821` with confidence **HIGH** and an `EXACT` quote.
+- [ ] Geeta's ticket returns `A-55821` with confidence **HIGH** and an `EXACT` quote.
 - [ ] A ticket with a swapped digit in the order number shows `NOT_FOUND`, not a confident wrong answer.
 - [ ] Every run ends with exactly one `run.ended` log line with a status and reason code, and **no ticket text**.
 - [ ] An answer key of 5 tickets, written **before** tuning, scores at least 90% recall and 95% precision across 3 runs.
@@ -220,7 +220,7 @@ Both pass. But the rule says **across 3 runs**. The same prompt can score 93% on
 
 > **Boundary check:** 5 tickets prove that the pipeline works, not that it is accurate. One wrong field moves precision by about 3 points. Grow the key to 50+ real tickets before you decide to go live.
 
-> **Mini-challenge:** Priya writes "order #A 55821" (a space, no hyphen). The model returns `value: "A-55821"` and `quote: "A-55821"`. What does your evidence check report, and is that right?
+> **Mini-challenge:** Geeta writes "order #A 55821" (a space, no hyphen). The model returns `value: "A-55821"` and `quote: "A-55821"`. What does your evidence check report, and is that right?
 
 <details><summary>Answer</summary>
 
@@ -289,12 +289,12 @@ Here the copilot gets tools. It can check an order and propose a replacement, bu
 - The account id is passed into every tool **from the session (the signed-in user), never from the model**.
 
 **Acceptance criteria**
-- [ ] For Priya's ticket, the agent looks up `A-55821`, finds that it is within warranty, and makes a replacement **proposal** with the reasons and citations.
+- [ ] For Geeta's ticket, the agent looks up `A-55821`, finds that it is within warranty, and makes a replacement **proposal** with the reasons and citations.
 - [ ] Nothing is created in the orders system until a human approves. The approval is logged with who and when.
 - [ ] A question about another customer's order returns "not found", because the tool filters by the session's account.
 - [ ] A maximum number of tool rounds stops endless loops, with a reason code.
 
-Here is the Level 3 flow for Priya's ticket, including the wait overnight:
+Here is the Level 3 flow for Geeta's ticket, including the wait overnight:
 
 ```mermaid
 sequenceDiagram
@@ -497,7 +497,7 @@ A learner gets these scores:
 
 The total is 78, so the boss is not beaten yet. Agent safety lost 6 points because the loop limit and the tenant filter from the session were missing. These two cause real incidents. Fix them first.
 
-> **Boundary check:** the scorecard measures if you **built** the guards, not if customers like the replies. After launch, the most important score is how often Sameer edits the drafts (golden rule 14).
+> **Boundary check:** the scorecard measures if you **built** the guards, not if customers like the replies. After launch, the most important score is how often Pankaj edits the drafts (golden rule 14).
 
 > **Mini-challenge:** present your Copilot to a friend or work colleague in 5 minutes: the problem, the architecture, one boss mechanic that you beat, and your scorecard. If you can explain it simply, you understand it.
 
@@ -686,7 +686,7 @@ Look at where you are now. When you started this playbook, "AI on Azure" was a c
 - an agent is like a conductor who leads an orchestra of tools,
 - production means that **your code stays in charge**.
 
-In the next few years, knowing the most model names will not matter most. The best developers will take a messy business problem, like a rattling purifier and an unhappy Priya. They will turn it into a system that is **useful, safe, measurable and affordable**. You can do that now.
+In the next few years, knowing the most model names will not matter most. The best developers will take a messy business problem, like a rattling purifier and an unhappy Geeta. They will turn it into a system that is **useful, safe, measurable and affordable**. You can do that now.
 
 Go and beat the boss. Then build the next one.
 

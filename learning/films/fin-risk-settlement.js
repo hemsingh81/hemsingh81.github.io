@@ -1,7 +1,7 @@
 LabFilm.kit("fin-risk-settlement", `
 # fin-risk-settlement | 🧅 | Buy onions / at any price!
 @title 🧅 🛒 😱
-- Phoolchand sends his nephew to the market: buy onions, at any price! That was a mistake. {hop 2}
+- Gopal sends his nephew to the market: buy onions, at any price! That was a mistake. {hop 2}
 @stall
 p: He came back with a full truck. And I only wanted a bag! {table 🧅🚚}
 r: The same thing happened to us. Somebody wanted 1,000 shares. {sign 📝 1,000 shares}

@@ -4,7 +4,7 @@ LabFilm.kit("agentic-what-is", `
 - First with four wheels, then with two. And the big road comes last. {hop 1}
 @stall
 r: For a year, six engineers had an AI that finished their lines. They saw every small mistake. {sign It finishes your line}
-r: Then Chirag started an agent. He typed only one line. {sign One line, and it goes!}
+r: Then Amit started an agent. He typed only one line. {sign One line, and it goes!}
 j: But it's the same AI, no?
 p: My daughter could ride with four wheels. Then she took my big bike. Downhill! {table 🚲🩹}
 @map g 🎯 Goal > a 🤖 Agent > t 🔧 Tools

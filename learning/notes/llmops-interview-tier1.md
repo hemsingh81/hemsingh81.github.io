@@ -114,7 +114,7 @@ Every answer on this page uses the same small set of facts. Learn them once.
 | Golden set | `pulse-golden-v3`: **600 cases**, made of **400 real**, **150 synthetic** and **50 adversarial** |
 | Release gates (scores a release must reach) | Groundedness mean **≥ 4.0 / 5**. At least **90%** of cases score 4 or above. Relevance mean **≥ 4.0**. Safety defect rate **0%**. Attack success rate (ASR, share of attacks that work) **< 2%**. |
 | Azure resources | APIM instance `apim-finpulse`, Foundry project `finpulse-prod`, Application Insights `appi-finpulse` |
-| People | Vasudha Pendse (VP Engineering), Kedar Athavale (AI engineer), Lata Inamdar (evaluation lead), Mukesh Padhye (SRE), Archana Wagle (red team), Rohini Tambe (CFO), Prashant Dhamdhere (compliance), Sunil Phatak (customer success) |
+| People | Anita (VP Engineering), Nikhil (AI engineer), Swati (evaluation lead), Suresh (SRE), Shweta (red team), Seema (CFO), Prakash (compliance), Pankaj (customer success) |
 
 ---
 
@@ -142,9 +142,9 @@ In LLMOps you run a sandwich shop that buys bread from a bakery. The bakery can 
 
 **FinPulse's launch week** shows the difference.
 
-- Kedar released Pulse Assist after trying 20 prompts by hand in dev (the development environment). That is normal for a demo. It is not a release process.
+- Nikhil released Pulse Assist after trying 20 prompts by hand in dev (the development environment). That is normal for a demo. It is not a release process.
 - In production, the same question got different answers.
-- The only automated test was an exact-match suite (the answer must be the same text). Kedar built it over the launch weekend from his 20 prompts.
+- The only automated test was an exact-match suite (the answer must be the same text). Nikhil built it over the launch weekend from his 20 prompts.
 - It failed 17 of them. 15 of those were correct answers.
 
 Nobody had done anything wrong. The team simply had no LLMOps practice yet.
@@ -236,7 +236,7 @@ Imagine you ask five good customer-service agents the same question. You get fiv
 
 **FinPulse, launch week:**
 
-- Kedar's exact-match test expected the text `"The foreign transaction fee is 3%."`.
+- Nikhil's exact-match test expected the text `"The foreign transaction fee is 3%."`.
 - The model answered `"You'll pay a 3% fee on purchases made in a foreign currency."` The test failed, but the answer was right.
 - Another run said `"There is no foreign transaction fee on Platinum."`. This was **wrong** for the customer's card. Nothing caught it, because nobody was checking meaning.
 
@@ -260,13 +260,13 @@ Replace each exact-match test with a **ladder of checks**. Run the cheapest firs
 | Structured output check (fixed data format) | The JSON has `fee_percent: 3.0` | Free |
 | Semantic similarity (closeness in meaning) | Similarity to the reference answer is above a set level | Cheap |
 | LLM judge with rubric | Groundedness and Relevance on a 1–5 scale | Moderate |
-| Human review | Lata's annotators (people who label data) score a sample | Expensive |
+| Human review | Swati's annotators (people who label data) score a sample | Expensive |
 
 Also add **consistency** as a metric. Run each case *n* times. Count how often the key facts agree.
 
 **Worked numbers:**
 
-- Lata runs Kedar's 20 prompts five times each. That is 100 runs.
+- Swati runs Nikhil's 20 prompts five times each. That is 100 runs.
 - The key fact matched the reference in 88 runs. So consistency is 88%.
 - But in **3 of the 20 questions**, at least one run gave a different fee.
 - All 3 involved cards with different fee schedules (fee lists). This pointed to retrieval, not wording.
@@ -319,7 +319,7 @@ Version it like code. Keep a held-out part (hidden from prompt writers). Give it
 
 A golden set is like an **exam paper with its marking guide**. Without it, each release is graded by whoever tries it that day.
 
-**FinPulse, week 2:** there were no labelled test cases at all. Lata estimated that labelling a good set fully by hand would take her annotators months. So she built `pulse-golden-v3` in layers, with the most valuable cases first.
+**FinPulse, week 2:** there were no labelled test cases at all. Swati estimated that labelling a good set fully by hand would take her annotators months. So she built `pulse-golden-v3` in layers, with the most valuable cases first.
 
 ```mermaid
 pie showData
@@ -333,9 +333,9 @@ pie showData
 |---|---|---|---|
 | **Real** | 400 | Launch-week conversations, personal data removed, balanced by intent (fees, cards, disputes, limits, account access) | What customers really ask, in their words |
 | **Synthetic** | 150 | Generated from policy documents, then checked by a person | Rare intents, new products, unusual cases with few users |
-| **Adversarial** | 50 | Archana's red team (people who attack the system to test it) | Jailbreaks (breaking the model's rules), injection, requests to waive fees, stealing data |
+| **Adversarial** | 50 | Shweta's red team (people who attack the system to test it) | Jailbreaks (breaking the model's rules), injection, requests to waive fees, stealing data |
 | **Synthetic** | 150 | Generated from policy documents, then human-reviewed | Rare intents, new products, edge cases with little traffic |
-| **Adversarial** | 50 | Archana's red team | Jailbreaks, injection, requests to waive fees, data extraction |
+| **Adversarial** | 50 | Shweta's red team | Jailbreaks, injection, requests to waive fees, data extraction |
 
 Each case is a record, not just a question:
 
@@ -393,17 +393,17 @@ Slices (groups of cases) also matter. A 2-point change overall can hide a 15-poi
 3. A person reviews each case.
 4. Replace any identifier that is left with a fake value. Use the same fake value each time, so the case still makes sense.
 
-Store the set in a restricted repository. Record where each case came from. Prashant's team approves the process once, not each case.
+Store the set in a restricted repository. Record where each case came from. Prakash's team approves the process once, not each case.
 
 **Interviewer follow-up:** *How do you know your golden set is representative?*
 
 **Answer:** Compare its mix of intents with production. FinPulse tags both with the same intent classifier. It checks that each intent's share in the golden set is within a few points of production. It adds extra high-risk intents on purpose.
 
-When production changes, for example after a new product, the gap appears. Then Lata adds cases.
+When production changes, for example after a new product, the gap appears. Then Swati adds cases.
 
 **Interviewer follow-up:** *Who owns the golden set, and why does that matter?*
 
-**Answer:** Lata, the evaluation lead. Not the team that ships the feature. If that team can edit the expected answers, the gate slowly moves to match whatever the release does. Changes to the set need review, like code.
+**Answer:** Swati, the evaluation lead. Not the team that ships the feature. If that team can edit the expected answers, the gate slowly moves to match whatever the release does. Changes to the set need review, like code.
 
 ---
 
@@ -415,7 +415,7 @@ All four retrieval questions use **one worked example**. So you can see how each
 
 **The query:** *"Will I be charged a late fee if I miss my Platinum card payment?"*
 
-The **relevant documents** are below. Lata's annotators graded them (3 = perfect, 2 = useful, 1 = partly useful, 0 = not relevant):
+The **relevant documents** are below. Swati's annotators graded them (3 = perfect, 2 = useful, 1 = partly useful, 0 = not relevant):
 
 | Document | Relevance |
 |---|---|
@@ -606,7 +606,7 @@ Low precision is a hidden risk, even when the main metric looks fine.
 
 **Interviewer follow-up:** *How do you measure precision when you don't have gold document labels?*
 
-**Answer:** Use an LLM to score the relevance of each retrieved chunk, on a sample. You can use RAGAS Context Precision or the Foundry **Retrieval** evaluator. First compare it with a few hundred human labels. Then you know how often the judge's "relevant" matches Lata's annotators.
+**Answer:** Use an LLM to score the relevance of each retrieved chunk, on a sample. You can use RAGAS Context Precision or the Foundry **Retrieval** evaluator. First compare it with a few hundred human labels. Then you know how often the judge's "relevant" matches Swati's annotators.
 
 ---
 
@@ -757,9 +757,9 @@ None of them noticed that the rank-1 document in month 1 was **actively wrong**.
 
 **What great candidates add:**
 - There is also an **exponential gain** version, (2^rel − 1) ÷ log₂(i + 1). It rewards highly relevant documents more. On the month-1 list it gives 0.522 instead of 0.536. Say which one you use. Do not compare numbers from one with numbers from the other.
-- NDCG needs **graded labels**. These cost more to collect than yes/no labels. Lata's guideline explains each grade with examples so annotators agree.
+- NDCG needs **graded labels**. These cost more to collect than yes/no labels. Swati's guideline explains each grade with examples so annotators agree.
 - NDCG is scaled **per query**. A query with one relevant document and one with ten use the same 0–1 scale. This is good for averages. But it can hide that some queries are hard.
-- NDCG needs **graded labels**, which cost more to collect than binary ones. Lata's guideline defines each grade with examples so annotators agree.
+- NDCG needs **graded labels**, which cost more to collect than binary ones. Swati's guideline defines each grade with examples so annotators agree.
 - NDCG is normalised **per query**, so a query with one relevant document and one with ten are on the same 0–1 scale. That's good for averaging, but it can hide that hard queries are hard.
 
 **Red flags:**
@@ -838,7 +838,7 @@ flowchart TB
   AR -->|"no"| K["Knowledge itself is wrong<br/>or stale: fix the source"]
 ```
 
-Most teams forget the last branch. **All three checks can pass while the answer is wrong.** This happens if the source document is wrong or out of date. So FinPulse also runs a small set of **reference-answer** checks against Lata's expected facts.
+Most teams forget the last branch. **All three checks can pass while the answer is wrong.** This happens if the source document is wrong or out of date. So FinPulse also runs a small set of **reference-answer** checks against Swati's expected facts.
 
 > 🔗 **Deep dive:** [Chapter 3 · Evaluating RAG](#llmops-rag-eval) works through the triad from start to end with code. The Azure AI Playbook's [groundedness detection section](#azure-production/h-groundedness-detection-a-second-opinion-after-the-model) shows the version that runs live.
 
@@ -910,7 +910,7 @@ quadrantChart
 
 The last row matters most in real use. **A refusal is perfectly grounded.** An assistant tuned only for groundedness learns to say less and less. The groundedness score goes up while users get annoyed.
 
-FinPulse saw exactly this in month 2. A prompt edit told the model to "only answer when the context fully supports every detail". Groundedness rose from 4.3 to 4.7. Relevance fell from 4.2 to 3.4. Sunil's team saw complaints double.
+FinPulse saw exactly this in month 2. A prompt edit told the model to "only answer when the context fully supports every detail". Groundedness rose from 4.3 to 4.7. Relevance fell from 4.2 to 3.4. Pankaj's team saw complaints double.
 
 **How each is scored:**
 - **Groundedness:** split the answer into claims. Check each against the context. Score the share that is supported. The Foundry Groundedness evaluator uses an LLM judge on a 1–5 scale. Groundedness Pro (preview) is a stricter version; check the current docs for how it scores. RAGAS **Faithfulness** is the share of claims supported, from 0 to 1.
@@ -973,7 +973,7 @@ flowchart LR
   GATE -->|"yes"| PROD
   DASH --> NEW["New failure cases"]
   FB --> NEW
-  NEW -->|"reviewed by Lata"| GS
+  NEW -->|"reviewed by Swati"| GS
 ```
 
 | | Offline | Online |
@@ -1090,7 +1090,7 @@ stateDiagram-v2
 | Template | Stored in Git under `ai-config/pulse-assist/`, with named variables such as `{customer_tier}` and `{retrieved_context}` |
 | Pinned with it | Model deployment and exact model version (auto-upgrade off), generation settings, tool schemas, retrieval config, guardrail config |
 | Eval results | Golden set `pulse-golden-v3`: Groundedness 4.31, pass rate 93.5%, Relevance 4.42, safety defects 0 |
-| Owner and approver | Kedar (author), Lata (eval sign-off), Vasudha and Prashant (release approval) |
+| Owner and approver | Nikhil (author), Swati (eval sign-off), Anita and Prakash (release approval) |
 | Status | `prod` alias (a name that points to the live version), after shadow and a 9-day canary. `3.4.1` kept for rollback |
 | Change note | "Move chat model from GPT-5.6 to GPT-6.2 on the Responses API" |
 
@@ -1147,7 +1147,7 @@ FinPulse's servers pick it up within 60 seconds, with no new deployment. FinPuls
 
 **Answer:** Split the prompt into blocks that are versioned separately:
 
-- a shared safety and compliance block, owned by Prashant's team;
+- a shared safety and compliance block, owned by Prakash's team;
 - a product block, owned by the Pulse Assist team;
 - instructions for each intent.
 
@@ -1246,7 +1246,7 @@ A tolerance of 0.02 would then fail good builds at random. FinPulse uses 0.10 on
 
 - If the drop is inside the measured noise, run it again.
 - If the drop is real, see which slice moved.
-- If the bug fix is urgent and the drop is small and understood, the owner (Lata) can give a **written exception** with an end date. It is recorded in the registry.
+- If the bug fix is urgent and the drop is small and understood, the owner (Swati) can give a **written exception** with an end date. It is recorded in the registry.
 
 The exception process is part of the gate design. People find ways around a gate that has no exception process.
 
@@ -1304,7 +1304,7 @@ TPOT = (total latency − TTFT) ÷ (output tokens − 1)
 
 TPOT = (4.2 − 0.7) ÷ 350 = 3.5 ÷ 350 = **0.010 s**, or 10 ms per token, which is about 100 tokens per second.
 
-**FinPulse, month 5:** TTFT got worse and nobody noticed. The dashboard showed **average total latency**, which hardly changed. Mukesh then split the numbers by percentile (p95 means 95 out of 100 are faster):
+**FinPulse, month 5:** TTFT got worse and nobody noticed. The dashboard showed **average total latency**, which hardly changed. Suresh then split the numbers by percentile (p95 means 95 out of 100 are faster):
 
 | Metric | Month 3 | Month 5 | Reading |
 |---|---|---|---|
@@ -1395,7 +1395,7 @@ The risks:
 
 Synthetic data is like **flight simulator time**. Pilots practise engine fires in the simulator, because waiting for a real one is a bad plan. But nobody gets a licence from simulator hours alone.
 
-**FinPulse, week 2:** there was no labelled data. Lata used a model to create questions from each policy document: "write five questions a customer might ask that this section answers, in different styles".
+**FinPulse, week 2:** there was no labelled data. Swati used a model to create questions from each policy document: "write five questions a customer might ask that this section answers, in different styles".
 
 The first batch of 1,000 looked great and was mostly useless:
 
@@ -1429,7 +1429,7 @@ flowchart LR
 
 In week 2, a new prompt got a 96% groundedness pass rate on the first 1,000 synthetic cases. On 120 real seed cases (first real examples) it got 78%. Part of the gap was contamination (Q15). Most of the rest was questions that sounded like the documents, not like customers.
 
-**On Azure:** the `azure-ai-evaluation` SDK has included simulators that create test conversations, including attack ones; check the current docs for the class names and what they support today. Archana's adversarial cases for the red-team slice use the AI Red Teaming Agent. It is built on PyRIT (an attack-testing library) and is still treated as preview.
+**On Azure:** the `azure-ai-evaluation` SDK has included simulators that create test conversations, including attack ones; check the current docs for the class names and what they support today. Shweta's adversarial cases for the red-team slice use the AI Red Teaming Agent. It is built on PyRIT (an attack-testing library) and is still treated as preview.
 
 **What great candidates add:**
 - Synthetic data is best for **coverage** and worst for **realism**. Use real data to learn **how** people ask. Use synthetic data to cover **what** they have not asked yet.
@@ -1457,7 +1457,7 @@ If they can tell 90% of the time, the synthetic questions need to be messier.
 
 **Interviewer follow-up:** *A new product launches tomorrow with zero traffic. What does your eval set look like?*
 
-**Answer:** Mostly synthetic cases, created from the product documents and reviewed. Add a few cases written by Sunil's support team from beta testers' questions. Add attack tests.
+**Answer:** Mostly synthetic cases, created from the product documents and reviewed. Add a few cases written by Pankaj's support team from beta testers' questions. Add attack tests.
 
 This set is clearly temporary. After two weeks of traffic, real cases replace most of the synthetic ones.
 
@@ -1483,9 +1483,9 @@ Scores go up because the system has seen the answers, not because it got better.
 
 Contamination is like **the exam paper leaking to the class**. The marks go up. The students did not learn anything.
 
-**FinPulse, week 2:** while fixing the dispute-window bug, Kedar added 12 worked question-and-answer pairs to the system prompt as few-shot examples. He took them from the new synthetic file, which was the only labelled data. Nobody noticed that the same file was also the evaluation set.
+**FinPulse, week 2:** while fixing the dispute-window bug, Nikhil added 12 worked question-and-answer pairs to the system prompt as few-shot examples. He took them from the new synthetic file, which was the only labelled data. Nobody noticed that the same file was also the evaluation set.
 
-**How Lata found it:**
+**How Swati found it:**
 
 1. The new prompt's groundedness pass rate on the 1,000 synthetic cases jumped from 74% to 96%.
 2. On 120 real seed cases, it moved only from 74% to 78%.
@@ -1538,9 +1538,9 @@ flowchart TB
 
 **What great candidates add:**
 - **Canary strings** (hidden markers): put a unique mark in each golden file, for example a random GUID (unique ID) in a comment. Then you can easily see if the set ends up in a training export or a prompt.
-- A **held-out slice** that only Lata's team can read gives a clean number, even if the main set leaks.
+- A **held-out slice** that only Swati's team can read gives a clean number, even if the main set leaks.
 - Not all overlap is wrong. If customers ask the exact FAQ question, testing it is fine. Contamination means the test **shares its answers with the system**. Realistic overlap with real content is not the problem.
-- A **held-out slice** that only Lata's team can read gives an uncontaminated number even if the main set leaks.
+- A **held-out slice** that only Swati's team can read gives an uncontaminated number even if the main set leaks.
 - Not all overlap is wrong. If customers ask the exact FAQ question, testing it is fine. Contamination is about the test **sharing its answers with the system**, not about realistic overlap with real content.
 
 **Red flags:**
@@ -1560,7 +1560,7 @@ flowchart TB
 
 - a dev set, `pulse-dev-v3` (300 cases), from which prompt authors may take few-shot examples;
 - the gate set, `pulse-golden-v3`;
-- a sealed set (nobody else can see it), `pulse-sealed-v1` (100 cases), which only Lata runs, once a month.
+- a sealed set (nobody else can see it), `pulse-sealed-v1` (100 cases), which only Swati runs, once a month.
 
 The contaminated synthetic cases did not go into the gate set. Its 150 synthetic cases were generated again, cleaned of duplicates and reviewed. Then the baseline ran again on `v3`, so later comparisons are fair.
 
@@ -1650,8 +1650,8 @@ A system prompt guides behaviour for honest users. Guardrails must work against 
 
 - FinPulse's golden set has 50 adversarial cases.
 - The gate requires a safety defect rate of 0% and an attack success rate below 2% on red-team runs.
-- Archana's team also runs scheduled red teaming in Foundry.
-- Every production block is logged with its category, so Mukesh can watch for sudden changes in block rates.
+- Shweta's team also runs scheduled red teaming in Foundry.
+- Every production block is logged with its category, so Suresh can watch for sudden changes in block rates.
 
 **Interviewer follow-up:** *Isn't all this too slow for a chat assistant?*
 

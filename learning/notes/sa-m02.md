@@ -3754,7 +3754,7 @@ The overprovisioning factor is not a `DestinationRule` field. To change it you n
 >
 > **Quick answer:** Below that level Istio *turns off* outlier detection, so failing pods get traffic again. It is an emergency valve, not a limit on spill. Use spare capacity and `maxEjectionPercent` to limit spill. Keep `minHealthPercent` for the case where most pods are bad at once.
 
-> 🔗 **Go deeper:** [Multi-region AKS: active-active or active-passive](#k8s-interview-tier3/h-q48-mahesh-asks-for-multi-region-aks-active-active-or-active-passive-and-how-do-you-decide) · [Gateways, meshes and BFFs](#sd-load-balancing/h-gateways-meshes-and-bffs) · [Traffic Manager vs Front Door](#sd-networking/h-traffic-manager-vs-front-door)
+> 🔗 **Go deeper:** [Multi-region AKS: active-active or active-passive](#k8s-interview-tier3/h-q48-vikram-asks-for-multi-region-aks-active-active-or-active-passive-and-how-do-you-decide) · [Gateways, meshes and BFFs](#sd-load-balancing/h-gateways-meshes-and-bffs) · [Traffic Manager vs Front Door](#sd-networking/h-traffic-manager-vs-front-door)
 
 ## Azure Container Apps (Q93–Q100)
 

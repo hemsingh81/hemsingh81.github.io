@@ -127,27 +127,27 @@ The same people work in every chapter. Each one has a job, and a habit that you'
 
 | Name | Job | How you'll recognise them |
 |---|---|---|
-| **Vaidehi Rathore** | Founder and CEO | Promises things on stage, then calls the team |
-| **Madhavan Kurup** | CTO | Draws every answer on a whiteboard, and hides the red marker |
-| **Sulochana Deshmukh** | Head of AI Quality | Was a school examiner for 20 years. Never gives ten out of ten |
-| **Sahadev Barua** | ML Engineer, training and tuning | Talks about models as if they were students in his class |
-| **Arundhati Sen** | Head of AI Safety, guards | Collects locks. Asks, "And what if someone lies?" |
-| **Balram Chauhan** | On-call engineer | His phone is always at 3%. Eats samosas in every war room |
-| **Abhimanyu Tiwari** | Junior AI Engineer | Asks "but why?" and writes the answer in a notebook |
-| **Kamlesh Agrawal** | Finance lead | Reads the bill aloud like a sad poem |
+| **Sunita** | Founder and CEO | Promises things on stage, then calls the team |
+| **Vikram** | CTO | Draws every answer on a whiteboard, and hides the red marker |
+| **Swati** | Head of AI Quality | Was a school examiner for 20 years. Never gives ten out of ten |
+| **Nikhil** | ML Engineer, training and tuning | Talks about models as if they were students in his class |
+| **Shweta** | Head of AI Safety, guards | Collects locks. Asks, "And what if someone lies?" |
+| **Suresh** | On-call engineer | His phone is always at 3%. Eats samosas in every war room |
+| **Rohan** | Junior AI Engineer | Asks "but why?" and writes the answer in a notebook |
+| **Ashok** | Finance lead | Reads the bill aloud like a sad poem |
 | **Saarthi** | The assistant | Polite, eager, and very sure of itself, also when it's wrong |
 
 You'll also meet one person from each client:
 
-- Urmila Khandelwal, who owns Baraat Brothers.
-- Trilok Bhatt, who has 240 kitchens and three phones.
-- Savitri Yadav, who knows every farmer by name.
-- Shivani Trivedi, a school principal who reads the last line first.
-- Dr Anasuya Rao, a doctor who wants a careful line, not a silent one.
-- Jahnavi Shukla, who runs the control room of a city made of tents.
-- Padmavati Naik, who puts a coin in a clay box each time somebody uses a word that nobody understands.
-- Purushottam Dave, who knows the place of every paper in the city.
-- Indrani Bose, whose suitcase is always packed.
+- Emma, who owns Baraat Brothers.
+- John, who has 240 kitchens and three phones.
+- Lisa, who knows every farmer by name.
+- Jennifer, a school principal who reads the last line first.
+- Dr Sarah, a doctor who wants a careful line, not a silent one.
+- Mary, who runs the control room of a city made of tents.
+- Linda, who puts a coin in a clay box each time somebody uses a word that nobody understands.
+- Robert, who knows the place of every paper in the city.
+- Susan, whose suitcase is always packed.
 
 And there's **Fufa-ji**. At an Indian wedding, he's the husband of the father's sister. He is famous for getting offended. Here he becomes the best tester the team ever had. He doesn't know it.
 

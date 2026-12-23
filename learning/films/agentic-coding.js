@@ -3,7 +3,7 @@ LabFilm.kit("agentic-coding", `
 @title 🖌️ 🖌️ 🖌️ 🪣
 - Three painters, one bucket, one wall. What could go wrong? {hop 4}
 @stall
-r: Chirag started three AI agents at the same time. All in one folder! {sign 3 agents, 1 folder}
+r: Amit started three AI agents at the same time. All in one folder! {sign 3 agents, 1 folder}
 r: One saved its work, and the next one wiped it away. For twenty minutes. {sign Twenty minutes, nothing done}
 j: Then he must tell them to be careful!
 p: My cousins painted one wall together. One had blue, one had yellow. Now it's green! {table 🪣🖌️}

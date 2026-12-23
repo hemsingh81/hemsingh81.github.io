@@ -27,7 +27,7 @@
         ] },
       { name: "The question", draw: (d) => room(d, `${thick(d, "book", 430, 314, 0.95)}${hands(430, 316)}${d.sign("miss", 320, 72, "Missing: 6 hours of trips", { fill: "#22303c", ink: "#ffd54a", size: 22 })}`),
         lines: [
-          { say: "Tanay has an interview today. He has a thick detective story.", do: (s) => s.cam(420, 270, 1.3) },
+          { say: "Rohan has an interview today. He has a thick detective story.", do: (s) => s.cam(420, 270, 1.3) },
           { by: "madhavi", say: "A taxi company sends every trip to billing. After a release, six hours of trips are missing, and no error shows. Why?", cap: "A taxi company sends every trip to billing. After a release, 6 hours of trips are missing, and no error shows. Why?", gap: 0.8, do: (s) => { s.cam(300, 200, 1.15); s.show("miss"); } },
           { by: "tanay", say: "No error at all? That's the worst kind of error.", gap: 0.8, do: (s) => { s.hide("miss"); s.cam(420, 230, 1.35); } },
         ] },
@@ -39,7 +39,7 @@
           ${d.num("zero", 352, 186, "0", "messages waiting")}
           ${d.page("billp", 352, 200, ["", "  0 trips"], { head: "Bill", c: "h", s: 1.2 })}`,
         lines: [
-          { say: "At the taxi company, Chitralekha looks at her board. Everything is green.", do: (s) => s.show(...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((k) => "l" + k)) },
+          { say: "At the taxi company, Kiran looks at her board. Everything is green.", do: (s) => s.show(...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((k) => "l" + k)) },
           { by: "chitralekha", say: "Healthy, and zero messages waiting. What a lovely day!", cap: "Healthy, and 0 messages waiting. What a lovely day!", gap: 0.8, do: (s) => s.show("zero") },
           { say: "But the drivers drove for six hours, and nobody got a bill.", cap: "But the drivers drove for 6 hours, and nobody got a bill.", gap: 0.8, do: (s) => { s.hide("zero"); s.show("billp"); s.move("cars", 80, 0); } },
         ] },
@@ -99,7 +99,7 @@
         lines: [
           { by: "tanay", say: "I choose the starting page myself. For money: better twice than never.", gap: 0.5, do: (s) => s.show("l1") },
           { by: "tanay", say: "And I compare the trips with the bills, not only the green lamps.", gap: 0.6, do: (s) => s.show("l2") },
-          { say: "Tanay is reading his book again from page one. It was the soup.", gap: 0.8, do: (s) => s.show("l3", "soup") },
+          { say: "Rohan is reading his book again from page one. It was the soup.", gap: 0.8, do: (s) => s.show("l3", "soup") },
           { say: "That's the story in three minutes. The full answer is on the page.", do: (s) => s.cam() },
         ] },
     ] };

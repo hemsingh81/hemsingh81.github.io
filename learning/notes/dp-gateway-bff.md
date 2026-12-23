@@ -59,7 +59,7 @@ Product images come straight from Blob Storage ([Chapter 5](#dp-sharding-index-s
 
 Then the clients arrive.
 
-**Monday, 07:40.** Trisha's chain has given the new **NexusCommerce Buyer** mobile app to its store managers. The idea is simple. A manager walks down the paint aisle, opens the **Reorder** screen, changes quantities and taps "Place order". But stockrooms are concrete boxes with one bar of 4G.
+**Monday, 07:40.** Mary's chain has given the new **NexusCommerce Buyer** mobile app to its store managers. The idea is simple. A manager walks down the paint aisle, opens the **Reorder** screen, changes quantities and taps "Place order". But stockrooms are concrete boxes with one bar of 4G.
 
 To draw that one screen, the app makes **11 calls**:
 
@@ -70,7 +70,7 @@ To draw that one screen, the app makes **11 calls**:
 | 3 | `GET /reorder-lists/weekly` | Orders | The saved list of SKUs |
 | 4 | `GET /orders?last=1` | Orders | What did we order last time? |
 | 5 | `GET /products?skus=…` | Catalog | Names, pack sizes, image URLs |
-| 6 | `GET /prices?skus=…` | Pricing | Trisha's contract prices |
+| 6 | `GET /prices?skus=…` | Pricing | Mary's contract prices |
 | 7 | `GET /tiers?skus=…` | Pricing | Volume tiers ("buy 40, save 6%") |
 | 8 | `GET /promotions/active` | Pricing | This week's promotions |
 | 9 | `GET /stock?skus=…` | Inventory | Is it in the regional warehouse? |
@@ -83,19 +83,19 @@ On a radio link, one round trip can take hundreds of milliseconds. The p95 load 
 
 Worse, the app downloads **410 KB of JSON** to draw a screen that uses **38 KB**. The Catalog API returns full product descriptions, all twelve image sizes and the supplier's compliance documents, because the web catalogue needs them.
 
-**Monday, 11:15.** Lavanya forwards a message from Trisha:
+**Monday, 11:15.** Divya forwards a message from Mary:
 
 > "My managers have stopped using the app. They phone our sales rep instead, and the rep types the order in by hand. That is not why we signed."
 
-**Tuesday, 02:13.** Charu's phone rings. Every call from the mobile app fails with a general network error. It takes 25 minutes to find the cause: the TLS certificate for `api.nexuscommerce.example` has expired.
+**Tuesday, 02:13.** Kiran's phone rings. Every call from the mobile app fails with a general network error. It takes 25 minutes to find the cause: the TLS certificate for `api.nexuscommerce.example` has expired.
 
-A year ago, someone uploaded it by hand as a PFX file to the Orders service's custom domain. At that time, nobody kept a list of certificates. Charu renews it, uploads it, and goes back to bed at 02:51.
+A year ago, someone uploaded it by hand as a PFX file to the Orders service's custom domain. At that time, nobody kept a list of certificates. Kiran renews it, uploads it, and goes back to bed at 02:51.
 
 **Nine days later, 06:05.** The *same* certificate expires again. This time it is on the Application Gateway in front of the supplier portal. Someone had uploaded a second copy there.
 
-Prerna opens the portal to check this week's paint orders and sees a browser security warning. There were two copies and two expiry dates, and the on-call engineer did not know about the second.
+Geeta opens the portal to check this week's paint orders and sees a browser security warning. There were two copies and two expiry dates, and the on-call engineer did not know about the second.
 
-**Wednesday.** A security review for Trisha's contract renewal asks a simple question: "How do your APIs check access tokens?" Ritesh spends two days collecting the honest answer. It is a table that nobody wants to show:
+**Wednesday.** A security review for Mary's contract renewal asks a simple question: "How do your APIs check access tokens?" Rohan spends two days collecting the honest answer. It is a table that nobody wants to show:
 
 | Service | Language | How it validates the JWT | Problem |
 |---|---|---|---|
@@ -108,23 +108,23 @@ Prerna opens the portal to check this week's paint orders and sees a browser sec
 | Invoicing | C# | Behind the ACL. Checks properly | Fine |
 | Payments | C# | Checks properly | Fine |
 
-**Thursday, 16:40.** A supplier in Lyon opens the browser developer tools on the supplier portal and emails Lavanya a screenshot. The portal calls the same `GET /orders/{id}` endpoint as the buyer web app. The portal screen shows only that supplier's lines.
+**Thursday, 16:40.** A supplier in Lyon opens the browser developer tools on the supplier portal and emails Divya a screenshot. The portal calls the same `GET /orders/{id}` endpoint as the buyer web app. The portal screen shows only that supplier's lines.
 
-But the **JSON** holds every line on the order. This includes a competitor's products and **Trisha's agreed contract prices for them**. The screen hid the data, but the API still sent it.
+But the **JSON** holds every line on the order. This includes a competitor's products and **Mary's agreed contract prices for them**. The screen hid the data, but the API still sent it.
 
-**Friday, 10:00. The architecture review.** Vaibhav, Lavanya, Darshan, Charu, Ritesh and Himani are in the room, and you are at the whiteboard.
+**Friday, 10:00. The architecture review.** Vikram, Divya, Amit, Kiran, Rohan and Seema are in the room, and you are at the whiteboard.
 
-Darshan speaks first. "Orders has become a shop that cuts JSON to order. I have three client teams and fourteen open requests against my API: a mobile shape, a supplier shape, a lighter detail view. None of them are about orders."
+Amit speaks first. "Orders has become a shop that cuts JSON to order. I have three client teams and fourteen open requests against my API: a mobile shape, a supplier shape, a lighter detail view. None of them are about orders."
 
-Charu: "I have certificates in two places, JWT checks in nine places and rate limits in zero places."
+Kiran: "I have certificates in two places, JWT checks in nine places and rate limits in zero places."
 
-Himani: "We hired two temporary workers to type in phone orders. Can someone tell me why a mobile app costs us *people*?"
+Seema: "We hired two temporary workers to type in phone orders. Can someone tell me why a mobile app costs us *people*?"
 
-Ritesh, keen: "API Management can call backends from a policy (a gateway rule). What if we build the whole Reorder screen in APIM? Get the prices, check the credit, even apply the volume discounts there. One place for everything."
+Rohan, keen: "API Management can call backends from a policy (a gateway rule). What if we build the whole Reorder screen in APIM? Get the prices, check the credit, even apply the volume discounts there. One place for everything."
 
-Vaibhav looks at you. He hates big rewrites, and he hates single points of failure even more.
+Vikram looks at you. He hates big rewrites, and he hates single points of failure even more.
 
-"These are four different problems that look like one," you say. "Routing, aggregation, offloading and client shaping. They are four patterns. They live in different places, and each has a line you must not cross. Ritesh's idea crosses all four lines at once. Let me show you where they are."
+"These are four different problems that look like one," you say. "Routing, aggregation, offloading and client shaping. They are four patterns. They live in different places, and each has a line you must not cross. Rohan's idea crosses all four lines at once. Let me show you where they are."
 
 Here is the week in one picture:
 
@@ -227,7 +227,7 @@ There are several types of routing, and you will use most of them:
 | **Host name** | `suppliers.nexuscommerce.example` → supplier BFF | Separate experiences with separate certificates and rules |
 | **Version** | `api-version: 3` → Orders v3 | Breaking changes while old clients still work |
 | **Weight** | 10% → new version | Canary releases ([Services · Ch 9](#services-deployments)) |
-| **Tenant claim** | `buyer_org = trisha-chain` → its own stamp | Stops one busy tenant hurting others ([Chapter 11](#dp-geode-stamps)) |
+| **Tenant claim** | `buyer_org = mary-chain` → its own stamp | Stops one busy tenant hurting others ([Chapter 11](#dp-geode-stamps)) |
 | **Migration state** | `/v1/invoices` → ACL, `/v2/invoices` → new Invoicing | The strangler fig front door ([Chapter 6](#dp-strangler-acl)) |
 
 > **Aha!** **Gateway Routing is how you steer a strangler fig.** In [Chapter 6](#dp-strangler-acl), each piece taken out of LedgerPro was "released" by changing one route. Routing makes migration a settings change, not a new client release.
@@ -324,7 +324,7 @@ Then the routing rule on the Orders API. Version routing uses a header, and tena
         <set-backend-service backend-id="orders-v3-backend" />
       </when>
       <!-- Tenant routing: the claim was validated by validate-jwt at global scope -->
-      <when condition="@(context.Variables.GetValueOrDefault<string>("buyerOrg", "") == "trisha-chain")">
+      <when condition="@(context.Variables.GetValueOrDefault<string>("buyerOrg", "") == "mary-chain")">
         <set-backend-service backend-id="orders-stamp-dedicated" />
       </when>
       <otherwise>
@@ -338,7 +338,7 @@ Then the routing rule on the Orders API. Version routing uses a header, and tena
 </policies>
 ```
 
-> **Watch out!** The tenant route reads `buyerOrg` from a **variable set after the JWT is checked**, never from a header the client sends. If a route used a client header `x-buyer-org`, anyone could send themselves to Trisha's own stamp.
+> **Watch out!** The tenant route reads `buyerOrg` from a **variable set after the JWT is checked**, never from a header the client sends. If a route used a client header `x-buyer-org`, anyone could send themselves to Mary's own stamp.
 
 Now the service side. After a gateway changes paths and ends TLS, the service sees `http://orders.internal/api/orders/42`, not `https://api.nexuscommerce.example/v2/orders/42`. Any `Location` header or link it builds will point to the wrong place. Every NexusCommerce service gets the same few lines from the shared service-defaults package:
 
@@ -517,7 +517,7 @@ The fix is to stop treating every part as equal. For each part, decide at the st
 | Delivery slots (Fulfilment) | No | 300 ms | Show "slots load at checkout" |
 | Promotions (Pricing) | No | 300 ms | Use the last cached list, marked as old |
 
-> **Watch out!** "Optional" is a **product decision**, not a technical one. Lavanya, not Darshan, decides that a missing stock level is acceptable but a missing contract price is not. Write the table with her, and put it in the code.
+> **Watch out!** "Optional" is a **product decision**, not a technical one. Divya, not Amit, decides that a missing stock level is acceptable but a missing contract price is not. Write the table with her, and put it in the code.
 
 Each part goes through a small life cycle. A drawing of it makes the "what happens when" talk with the product team much shorter:
 
@@ -681,7 +681,7 @@ Now you have 300 lines of C# inside XML that nobody can unit-test or debug on th
 | Owned by the platform team | Owned by a client team that releases every week |
 | Rarely changes | Changes with every app release |
 
-> **Watch out!** This is exactly how Ritesh's idea ("build the Reorder screen in APIM") would have started: one harmless `send-request`. Gateways become god services one rule at a time.
+> **Watch out!** This is exactly how Rohan's idea ("build the Reorder screen in APIM") would have started: one harmless `send-request`. Gateways become god services one rule at a time.
 
 #### Option 2: aggregation in code (the default)
 
@@ -1127,7 +1127,7 @@ resource apimOrigin 'Microsoft.Cdn/profiles/originGroups/origins@2024-02-01' = {
 
 > 🔗 **Deep dive:** For a written-out WAF policy with managed rule sets, bot protection and a rate-limit rule, see [Services · Ch 7 · Azure Front Door and its cousins](#services-gateways/h-azure-front-door-and-its-cousins) and [System Design · Ch 8 · Edge: Front Door WAF rate-limit rule](#sd-resilience/h-edge-front-door-waf-rate-limit-rule). To compare Front Door Standard and Premium, see [System Design · Ch 1 · Azure Front Door (Standard or Premium)](#sd-networking/h-azure-front-door-standard-or-premium).
 
-Now API Management's **global** rules. This is the heart of offloading for the platform, and Charu's team owns it:
+Now API Management's **global** rules. This is the heart of offloading for the platform, and Kiran's team owns it:
 
 ```xml
 <!-- APIM global scope: offloading only. Shape only; check against the policy reference. -->
@@ -1200,7 +1200,7 @@ Three things in it are easy to miss:
 
 - **Step 2 runs before step 4.** The incoming `x-buyer-org` is deleted before the value from the token is set. This is what makes the header trustworthy later. If you reverse the order, anyone can pretend to be another buyer.
 - **Only one issuer.** Fulfilment's bug (accepting staff tokens on buyer endpoints) is gone at the edge, because the staff tenant is not in the `issuers` list. Staff tools get their own API with their own issuer.
-- **The organisation limit is for fairness, not a contract.** Trisha's chain has hundreds of stores behind one `buyer_org`. So its budget is sized from the contract, and the per-user limit stops one broken device from using it all. Whether `calls` can be an expression for each contract level depends on the rule version, so check the reference.
+- **The organisation limit is for fairness, not a contract.** Mary's chain has hundreds of stores behind one `buyer_org`. So its budget is sized from the contract, and the per-user limit stops one broken device from using it all. Whether `calls` can be an expression for each contract level depends on the rule version, so check the reference.
 
 The **supplier API product** adds a daily quota for each supplier subscription:
 
@@ -1289,12 +1289,12 @@ NexusCommerce ends up with three BFFs, and one thing that is on purpose **not** 
 
 | | Buyer Mobile BFF | Buyer Web BFF | Supplier Portal BFF | Partner API (not a BFF) |
 |---|---|---|---|---|
-| **Users** | Store managers on phones | Head-office buyers | Suppliers like Prerna | Buyers' ERP systems |
+| **Users** | Store managers on phones | Head-office buyers | Suppliers like Geeta | Buyers' ERP systems |
 | **Network** | Weak 4G in stockrooms | Office broadband | Mixed | Server to server |
 | **Shape** | Small, shaped like the screen, few round trips | Rich tables, exports, filters | For one supplier: my products, my shipments, my payments | Steady, documented, versioned contracts |
 | **Security model** | Bearer tokens from the app | `HttpOnly` cookie session. Tokens stay on the server | Supplier tokens, roles limited to the supplier | Client credentials and subscription keys |
 | **How often released** | App store releases. Old versions live for months | With the web app, daily | Weekly | Rarely. Changes are promises |
-| **Owner** | Buyer Mobile team | Buyer Web team | Supplier Experience team | Integration team (Kailash) |
+| **Owner** | Buyer Mobile team | Buyer Web team | Supplier Experience team | Integration team (Vivek) |
 
 > **Aha!** The partner API is **not** a BFF, because it does not serve one experience that you control. It serves many outside systems that you do not control. Its job is to stay stable, not to fit one client. It is a **product** in API Management, with quotas and a developer portal, placed directly on service APIs.
 
@@ -1375,7 +1375,7 @@ mindmap
 **When to use it:**
 
 - You have **two or more client experiences** that need really different shapes, security models or release speeds.
-- **Client teams are waiting** for service teams to make screen changes (Darshan's fourteen requests).
+- **Client teams are waiting** for service teams to make screen changes (Amit's fourteen requests).
 - One general API is collecting **client switches**: `?view=mobile`, `?perspective=supplier`, `if (client == "web")`.
 - A browser app needs the **cookie session** model, so tokens never reach JavaScript.
 - Mobile apps stay installed for months, and you need a place to **adapt old app versions** to new service contracts.
@@ -1415,12 +1415,12 @@ What this means at NexusCommerce:
 |---|---|
 | BFF code, endpoints, shapers, deployment, on-call | Client team (Buyer Mobile, Buyer Web, Supplier Experience) |
 | Generated service clients (from each service's OpenAPI) | Each service team publishes its own client package |
-| The combining toolkit, resilience defaults, telemetry | Platform team (Charu) |
+| The combining toolkit, resilience defaults, telemetry | Platform team (Kiran) |
 | Global gateway rules (offloading) | Platform team |
 | Routing and product rules per API | The team that owns the API |
-| Deciding "is this a business rule?" | You, the principal architect, with Lavanya for domain questions |
+| Deciding "is this a business rule?" | You, the principal architect, with Divya for domain questions |
 
-> **Aha!** Darshan's "JSON shop" problem ends on the day the mobile team owns its BFF. Orders publishes **one** general, well-documented API and a generated client. Every client-specific shape now lives with the client team that wants it.
+> **Aha!** Amit's "JSON shop" problem ends on the day the mobile team owns its BFF. Orders publishes **one** general, well-documented API and a generated client. Every client-specific shape now lives with the client team that wants it.
 
 ### Versioning: web and mobile are not the same problem
 
@@ -1724,7 +1724,7 @@ How they work with patterns from other chapters:
 | Combination | How it works | Watch for |
 |---|---|---|
 | **Routing + Strangler fig** ([Chapter 6](#dp-strangler-acl)) | Each strangled piece is released by changing one route | Route tables become migration state: version them and keep them in Git |
-| **Routing + Deployment stamps** ([Chapter 11](#dp-geode-stamps)) | A tenant claim sends Trisha's chain to its own stamp | Route only on checked claims, never on client headers |
+| **Routing + Deployment stamps** ([Chapter 11](#dp-geode-stamps)) | A tenant claim sends Mary's chain to its own stamp | Route only on checked claims, never on client headers |
 | **Aggregation + Circuit breaker, timeout, bulkhead** ([Chapter 9](#dp-resilience)) | Every part has a budget, a breaker and its own connection pool | Retry in one layer only |
 | **Aggregation + CQRS read models** ([Chapter 4](#dp-cqrs-event-sourcing)) | Anything that needs a join or history becomes one read-model part | Do not fan out at request time to build what could be built earlier |
 | **BFF + Saga** ([Chapter 3](#dp-saga)) | "Place order" in the BFF is one call that **starts** the saga. The BFF never runs the steps itself | A BFF that calls Credit, then Inventory, then Payments is a saga that nobody manages |
@@ -1761,7 +1761,7 @@ The results, six weeks later:
 | Hand-uploaded certificates | 2 | 0 |
 | JWT checking styles | 5 | 1 profile, 1 test set |
 | Client-specific change requests open against Orders | 14 | 0 |
-| Phone orders typed by hand at Trisha's chain | Most reorders | Rare |
+| Phone orders typed by hand at Mary's chain | Most reorders | Rare |
 
 ## Production guardrails
 
@@ -1794,7 +1794,7 @@ These stories show real and illustrative problems at the edge.
 
 > 🔗 **Deep dive:** The maths of a retry storm is worked through in [System Design · Ch 8 · How bad is a retry storm?](#sd-resilience/h-how-bad-is-a-retry-storm). The full design of retries, jitter (random waits) and budgets is in [Chapter 9](#dp-resilience).
 
-> **Production war story: the cached "unknown".** *(NexusCommerce, illustrative.)* A seasonal offer was coming. To reduce load, the Mobile BFF team cached the whole Reorder response for 60 seconds, by buyer organisation and list. During a 20-second Inventory problem, one response was built with `stock: null` and `meta.missing: ["stock"]`. The cache then served it for the next minute to every store manager at Trisha's chain. Inventory had recovered after 20 seconds, but the screen said "stock unknown" for 80. **Lesson:** cache **parts**, each with its own lifetime (catalogue for hours, promotions for minutes, stock for seconds). Never cache a combined response, and never anything with `meta.partial: true`.
+> **Production war story: the cached "unknown".** *(NexusCommerce, illustrative.)* A seasonal offer was coming. To reduce load, the Mobile BFF team cached the whole Reorder response for 60 seconds, by buyer organisation and list. During a 20-second Inventory problem, one response was built with `stock: null` and `meta.missing: ["stock"]`. The cache then served it for the next minute to every store manager at Mary's chain. Inventory had recovered after 20 seconds, but the screen said "stock unknown" for 80. **Lesson:** cache **parts**, each with its own lifetime (catalogue for hours, promotions for minutes, stock for seconds). Never cache a combined response, and never anything with `meta.partial: true`.
 
 > **Production war story: one API to rule them all.** *(A well-known public pattern, described generally.)* Netflix has written publicly about its early REST API, one size for all. It struggled to serve hundreds of device types. Each wanted different shapes and round-trip patterns.
 >

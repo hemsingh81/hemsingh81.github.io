@@ -19,8 +19,8 @@
         lines: [{ say: "You press the lift button three times. How many lifts will come?", gap: 0.8 }] },
       { name: "The tea stall", draw: (d) => stall(d, d.g("ph", 320, 322, d.phone("p", 0, 0, d.text(0, 26, "+", { size: 84, w: 800, fill: "#2f7d57" }), { s: 0.7 }) + `<g fill="none" stroke="#fff3c9" stroke-width="4"><circle r="56" opacity=".9"/><circle r="70" opacity=".6"/><circle r="84" opacity=".35"/></g>`, { c: "h" })),
         lines: [
-          { by: "raghunandan", say: "It was at a web shop. Yash was building a new shopping cart.", do: (s) => s.look("raghunandan") },
-          { by: "raghunandan", say: "His colleague Ishita tried it. She tapped the plus button, three times, very quickly.", do: (s) => { s.cam(); s.show("ph"); } },
+          { by: "raghunandan", say: "It was at a web shop. Rohan was building a new shopping cart.", do: (s) => s.look("raghunandan") },
+          { by: "raghunandan", say: "His colleague Geeta tried it. She tapped the plus button, three times, very quickly.", do: (s) => { s.cam(); s.show("ph"); } },
           { by: "phoolchand", say: "Hungry people knock on my table like that.", gap: 0.8, do: (s) => { s.hide("ph"); s.look("phoolchand"); } },
         ] },
       { name: "Two numbers", draw: (d) => `${office(d, "#dfe7ea", "#b9c6cc")}
@@ -49,7 +49,7 @@
         ] },
       { name: "You decide", draw: (d) => `${office(d, "#5b5f7e", "#40415a", "#27345c")}${d.table(326, "#6b4a34")}${d.laptop("l", 320, 268, d.text(0, 8, "Cart", { size: 28, fill: "#cfe0f0" }), { s: 0.8 })}${d.sign("q", 300, 120, "Phone: 1, server: 3", { size: 30, c: "" })}`,
         lines: [
-          { say: "Now you. Ishita really wanted three. What do you change?", gap: 0.2, ask: [
+          { say: "Now you. Geeta really wanted three. What do you change?", gap: 0.2, ask: [
             { l: "A", t: "Let every tap finish" }, { l: "B", t: "Cancel the old messages faster" }, { l: "C", t: "Block the button after one tap" }] },
           { best: "A", say: "", gap: 0.7, answers: {
             A: "Good choice! Every tap is an order, so each one must arrive. Then both sides count three.",
@@ -68,7 +68,7 @@
         lines: [
           { say: "Here's the cause. Cancelling only means: the phone stops listening.", do: (s) => { s.cam(320, 210, 1.05); s.move("hands", 0, 0, 0.94); } },
           { say: "But the messages had already arrived, and the server did the work.", do: (s) => { s.cam(); [0, 500, 1000].forEach((w) => s.send([[190, 190], [470, 150]], { t: "+1", fill: "#fff6b8", wait: w })); s.show("a", "b", "c"); } },
-          { say: "Yash found it himself, in the list of all messages that were sent.", do: (s) => s.show("list", "yash") },
+          { say: "Rohan found it himself, in the list of all messages that were sent.", do: (s) => s.show("list", "yash") },
           { say: "You can cancel a question. You can't cancel an order that has arrived.", gap: 1.1, do: (s) => s.show("rule") },
         ] },
       { name: "The repair", draw: (d) => sys(d, `<rect x="232" y="228" width="176" height="62" rx="10" fill="#8a5a35"/>${paper(d, "p1", 262, 258, "#fff6b8", "")}${paper(d, "p2", 320, 258, "#fff6b8", "")}${paper(d, "p3", 378, 258, "#fff6b8", "")}${d.num("b3", 92, 262, "3", "on the phone")}${d.then("Before: 1 and 3", "Now: 3 and 3")}`),

@@ -3,14 +3,14 @@ LabFilm.kit("dp-story", `
 @title 🍳 🏠
 - The family kitchen is a mess. Do you buy a second kitchen today? {shake 1}
 @stall
-r: Lavanya had one simple price rule: buy more, pay less. {sign Buy more, pay less}
+r: Divya had one simple price rule: buy more, pay less. {sign Buy more, pay less}
 r: After three weeks, it still wasn't live. {sign 3 weeks, still not live}
 j: The code is old. Throw it away, and write it new!
 p: When I can't find my spoon, I don't buy a new kitchen. {table 🥄🍳}
 @map a 📐 One rule > b 🗄️ Database ; a > c 🛒 Cart ; a > d 🌙 Night job
 - Where does the rule live? In the database, in the cart, in a night job. {hot b c d}
 - In four places in all. Change one, and the others don't agree. {cool b} {shake c d}
-- And a complete rewrite? Vaibhav had seen one. Eighteen months, and nothing came out. {sign A full rewrite? No}
+- And a complete rewrite? Vikram had seen one. Eighteen months, and nothing came out. {sign A full rewrite? No}
 @place | 🏠 One app | +🗂️ Tidy inside | +📦 Some move out | +🌍 Full copies
 - So the system grows in four steps. It starts as one app. {hot 1}
 - Then they tidy it inside. Each part gets one job. {cool 1} {show 2}

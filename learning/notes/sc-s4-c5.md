@@ -82,14 +82,14 @@ A paused leader can come back, but it can never act again.
 
 A short recap of the board from last chapter comes first.
 
-Chapter 4 ended with Naveen's readiness board:
+Chapter 4 ended with Suresh's readiness board:
 
 - 31% of sessions came from outside India;
 - it took 210 ms to get from Virginia to the books in Navi Mumbai;
 - the standby copy was asynchronous (the primary does not wait for it);
 - the last line said *last failover drill: never*.
 
-Shankar rang the bell twice for **Tvara Global**. Bhavesh asked for his own server racks and a multicast feed.
+Rajesh rang the bell twice for **Tvara Global**. John asked for his own server racks and a multicast feed.
 
 He got both. Seventeen months later:
 
@@ -97,7 +97,7 @@ He got both. Seventeen months later:
 - Access points in Singapore, Frankfurt and Virginia receive connections and send orders home.
 - The engine has grown to 96 shards in 32 shard groups.
 - A Raft log has been running in shadow (running alongside, with no real effect) for six months. It is planned for "next quarter".
-- Kumud's Why Book has reached page 410.
+- Neha's Why Book has reached page 410.
 
 The failover drill line still says *never*.
 
@@ -109,14 +109,14 @@ It's the busiest hour of the week, in India and abroad at once.
 
 This is the busiest hour of Tvara's week. It is evening in India and morning in the US. Crypto prices are moving, and Tvara Global's American customers have just finished their coffee.
 
-- Naveen has the brick and the night shift.
-- Kumud is learning the on-call duty for the first time. She has brought two pens, in case one stops working.
-- Hari is at home with a laptop and a chai timer.
-- Sahana is in Singapore, opening the new access point. Her face fills one corner of the wall screen.
+- Suresh has the brick and the night shift.
+- Neha is learning the on-call duty for the first time. She has brought two pens, in case one stops working.
+- Arjun is at home with a laptop and a chai timer.
+- Meera is in Singapore, opening the new access point. Her face fills one corner of the wall screen.
 
-Shankar is not in the office. He is in a television studio in Worli, under hot lights. He is about to tell a business channel's evening audience how Tvara built "the fastest fair exchange in Asia".
+Rajesh is not in the office. He is in a television studio in Worli, under hot lights. He is about to tell a business channel's evening audience how Tvara built "the fastest fair exchange in Asia".
 
-At 21:13, Hari writes in the chat that his chai took 241,880,000 µs. Nobody answers. Everything is green.
+At 21:13, Arjun writes in the chat that his chai took 241,880,000 µs. Nobody answers. Everything is green.
 
 | Metric | Value at the 21:14 peak |
 |---|---|
@@ -137,7 +137,7 @@ At 21:13, Hari writes in the chat that his chai took 241,880,000 µs. Nobody ans
 | Team | 420 engineers |
 | Monthly cost | **$9.8M (illustrative)**; edge and PoPs are the biggest part |
 
-**The business goal.** Tvara Global told the three regulators (government bodies that check exchanges) that it offers "one fair book, honestly priced access". Bhavesh's firm is now 11% of the trading on the exchange. Tonight Shankar plans to say "fair" on live television about eleven times.
+**The business goal.** Tvara Global told the three regulators (government bodies that check exchanges) that it offers "one fair book, honestly priced access". John's firm is now 11% of the trading on the exchange. Tonight Rajesh plans to say "fair" on live television about eleven times.
 
 ## 2 · The architecture before it breaks
 
@@ -194,11 +194,11 @@ A disk freezes. You'll see two decisions that were both made for good reasons.
 
 ### The mistake
 
-There were two decisions. Both were sensible. Both were made to meet Bhavesh's speed needs and the board's recovery time.
+There were two decisions. Both were sensible. Both were made to meet John's speed needs and the board's recovery time.
 
 **The watchdog.**
 
-- After the LDOO night, Naveen and Hari needed an RTO (recovery time) under two seconds. Tvara Global's licence applications required it.
+- After the LDOO night, Suresh and Arjun needed an RTO (recovery time) under two seconds. Tvara Global's licence applications required it.
 - A standby that takes over when it hears nothing is the simplest design that does this.
 - In every test it took about 1.6 seconds. The tests were `kill -9` (force the primary to stop) and pulling its network cable.
 - Every test killed the primary. No test paused it.
@@ -206,8 +206,8 @@ There were two decisions. Both were sensible. Both were made to meet Bhavesh's s
 **Asynchronous copying.**
 
 - With synchronous copying, every reply would wait for a network round trip and a disk save on the standby. At that time this was about 100 µs.
-- Bhavesh's target for colocated p99 was 250 µs, and the engine was already at 190 µs.
-- So Hari approved asynchronous copying, with a p99 delay of 0.6 ms. The design document said "RPO effectively zero".
+- John's target for colocated p99 was 250 µs, and the engine was already at 190 µs.
+- So Arjun approved asynchronous copying, with a p99 delay of 0.6 ms. The design document said "RPO effectively zero".
 - Effectively zero is not zero. At G7's rate, 0.6 ms of delay is about 156 confirmed inputs that only the primary has.
 
 > **War story:** In October 2020, the Tokyo Stock Exchange had a memory error on the No. 1 shared disk device of its trading system. The automatic switch to the No. 2 device also failed. The exchange stopped trading for the whole day. If you have never tested a failover against the kind of failure you really get, you do not know that it works.
@@ -227,52 +227,52 @@ The Raft log would have stopped this. It was running in shadow, one quarter away
 | 21:14:09.900 | Market-making firms in the building see two different G7 books on TVX-MD, with two engine IDs and overlapping sequence numbers. |
 | 21:14:11.300 | The last gateway switches to the new primary. |
 | 21:14:11.400 | **Alert:** `DuplicateTradeId G7 count>100`. |
-| 21:14:12.000 | Naveen presses the **G7 kill switch** (emergency stop): all 12 G7 symbols halt through the sequencer. Two matchers were running for about **2.1 s**. |
-| 21:15:00 | Bhavesh, on the shared chat: "I have fills on a book that doesn't exist." |
-| 21:16:00 | Naveen cuts the old primary's power from outside, using the hall's power controller. |
+| 21:14:12.000 | Suresh presses the **G7 kill switch** (emergency stop): all 12 G7 symbols halt through the sequencer. Two matchers were running for about **2.1 s**. |
+| 21:15:00 | John, on the shared chat: "I have fills on a book that doesn't exist." |
+| 21:16:00 | Suresh cuts the old primary's power from outside, using the hall's power controller. |
 | 21:18:00 | Someone suggests that server clocks differ. The measured difference: 80 ns. |
-| 21:20:00 | **CEO interruption.** Shankar is live on air. Someone slips a note under the camera. At the advert break he calls: "Which trades are real?" |
+| 21:20:00 | **CEO interruption.** Rajesh is live on air. Someone slips a note under the camera. At the advert break he calls: "Which trades are real?" |
 | 21:35:00 | Decision: the new primary's history is the official one. **9,640** trades by the old primary, made after the two split, are cancelled; **2,318** of them were double fills. |
-| 21:50:00 | Nirmala sends the report to the regulator. |
+| 21:50:00 | Rekha sends the report to the regulator. |
 | 22:05:00 | G7 starts again. Automatic failover is turned off (by hand only) until the fix. BTC-USD was closed for 51 minutes. |
 
 ### The war room
 
 ```plaintext
-#inc-g7-two-primaries (created 21:14 by naveen.naidu)
+#inc-g7-two-primaries (created 21:14 by suresh)
 
 [PagerDuty] TRIGGERED  #20417  tvara-match-prod  SEV-1
   DuplicateTradeId  group=G7  count=112 in 2s   threshold: >100
   engine_ids emitting for G7: 2   (g7-r1, g7-r2)
-  since: 21:14:11.400      assigned: naveen.naidu (the brick)
+  since: 21:14:11.400      assigned: suresh (the brick)
 
-naveen.naidu       21:14  IC. Two engine IDs emitting for G7. Kill switch G7 at 21:14:12. Halt confirmed.
-kumud.patil        21:14  two?? the standby promoted at 08.7. why is r1 still emitting?
-naveen.naidu       21:14  Timestamps or it didn't happen. r1 stopped at 07.2, resumed at 09.3. Getting why.
-hari.iyengar       21:15  r1 didn't die. It paused. The watchdog can't tell the difference.
-bhavesh.mehta      21:15  (Dhara, shared) I have fills on a book that doesn't exist. Two G7 books on
+suresh             21:14  IC. Two engine IDs emitting for G7. Kill switch G7 at 21:14:12. Halt confirmed.
+neha               21:14  two?? the standby promoted at 08.7. why is r1 still emitting?
+suresh             21:14  Timestamps or it didn't happen. r1 stopped at 07.2, resumed at 09.3. Getting why.
+arjun              21:15  r1 didn't die. It paused. The watchdog can't tell the difference.
+john               21:15  (Dhara, shared) I have fills on a book that doesn't exist. Two G7 books on
                           TVX-MD from 21:14:09.9. Which one am I short on?
-sahana.s           21:15  Bhavesh, both until we say otherwise. You'll have a ruling on which trades stand within the hour.
-naveen.naidu       21:16  r1 power-fenced via the hall PDU. It can't come back now even if it wants to.
-hari.iyengar       21:16  We built high availability. Now we have it twice.
-kumud.patil        21:17  r1 iostat: one fsync 2,104 ms at 21:14:07.2. NVMe log says firmware GC stall.
+meera              21:15  John, both until we say otherwise. You'll have a ruling on which trades stand within the hour.
+suresh             21:16  r1 power-fenced via the hall PDU. It can't come back now even if it wants to.
+arjun              21:16  We built high availability. Now we have it twice.
+neha               21:17  r1 iostat: one fsync 2,104 ms at 21:14:07.2. NVMe log says firmware GC stall.
 ops.engineer       21:18  could this be clock skew between r1 and r2? the timestamps overlap
-naveen.naidu       21:18  It's never the clocks. PTP offsets 80 ns. And we order by seq, not time.
-nirmala.chawla     21:19  I need a sentence by 21:45: which trades exist. Not which engine is nicer.
-shankar.agarwal    21:20  I am ON AIR. Someone slipped me a note that says "G7 two primaries".
+suresh             21:18  It's never the clocks. PTP offsets 80 ns. And we order by seq, not time.
+rekha              21:19  I need a sentence by 21:45: which trades exist. Not which engine is nicer.
+rajesh             21:20  I am ON AIR. Someone slipped me a note that says "G7 two primaries".
                           I said "fair" nine times tonight. Which trades are real?
-sahana.s           21:21  Working on it. You'll have it before the next break.
-kumud.patil        21:24  replaying both journals from the last common seq 88,412,907,331
-hari.iyengar       21:31  r2 history: seen by 65 of 112 gateways, all colocated MMs after 09.9, and
+meera              21:21  Working on it. You'll have it before the next break.
+neha               21:24  replaying both journals from the last common seq 88,412,907,331
+arjun              21:31  r2 history: seen by 65 of 112 gateways, all colocated MMs after 09.9, and
                           the DC2 replica. r1 history: 47 gateways for up to 2.1s. r2 is the market.
-naveen.naidu       21:35  Decision: r2 canonical. Bust 9,640 r1 trades after the divergence point.
+suresh             21:35  Decision: r2 canonical. Bust 9,640 r1 trades after the divergence point.
                           2,318 of those were double fills of orders r2 also filled.
-naveen.naidu       21:35  Two kings, one kingdom, 2.1 seconds of civil war.
-nirmala.chawla     21:50  Regulator notified. Clearly-erroneous rule cited. Letters drafted.
-naveen.naidu       22:05  G7 resumed. auto_failover=false on all 32 groups. Failover is a human now.
+suresh             21:35  Two kings, one kingdom, 2.1 seconds of civil war.
+rekha              21:50  Regulator notified. Clearly-erroneous rule cited. Letters drafted.
+suresh             22:05  G7 resumed. auto_failover=false on all 32 groups. Failover is a human now.
 ```
 
-The bell in Lower Parel stayed silent. After the break, Shankar was back on air, and he did not say "fair" again.
+The bell in Lower Parel stayed silent. After the break, Rajesh was back on air, and he did not say "fair" again.
 
 ## 4 · Live debugging
 
@@ -280,7 +280,7 @@ The team collects evidence in order, starting with the trade IDs.
 
 A **heartbeat** is a regular "I am alive" signal.
 
-Naveen led the incident. Kumud and Hari collected the evidence, in this order.
+Suresh led the incident. Neha and Arjun collected the evidence, in this order.
 
 ### Step 1 · The trade-ID collision detector
 
@@ -364,7 +364,7 @@ r2 trades after it:  canonical
 
 Both engines continued from seq 88,412,907,332 with different inputs. Gateways had sent 31,000 orders a second time, so these were in both journals. The ones that could trade were filled twice, once on each engine. Everything else r1 did after the split never happened on r2.
 
-> **Wait, why this?** *"Why can't BTC-USD run active-active, one book in Mumbai and one in Frankfurt? Then a failover wouldn't even be needed."* — Kumud
+> **Wait, why this?** *"Why can't BTC-USD run active-active, one book in Mumbai and one in Frankfurt? Then a failover wouldn't even be needed."* — Neha
 >
 > (Active-active means both sites do the work at the same time.)
 >
@@ -392,7 +392,7 @@ Every packet missing on B arrived on A. That is exactly why there are two feeds.
 
 (Clock skew means server clocks show different times.) Tvara no longer uses `chronyc`. It uses PTP (a very exact clock-sync method) with hardware timestamps. All clocks in DC1 were within 80 ns.
 
-More important, nothing in the engine sorts by time. Both engines gave the same `seq` numbers to different inputs. "It's never the clocks," Naveen said, for the fifth chapter in a row. It was not the clocks.
+More important, nothing in the engine sorts by time. Both engines gave the same `seq` numbers to different inputs. "It's never the clocks," Suresh said, for the fifth chapter in a row. It was not the clocks.
 
 ### The root cause
 
@@ -417,7 +417,7 @@ More important, nothing in the engine sorts by time. Both engines gave the same 
 | Sending again after a timeout, with no check by gateway message ID | The same order ran on both engines |
 | A failed discovery renewal was only logged | The old primary had a clue and ignored it |
 
-Nirmala's sentence for the regulator: *"For 2.1 seconds, two instances of Tvara's matching engine processed orders for the same 12 instruments. Trades from the instance most of the market could see are valid. 9,640 trades from the other are cancelled under Tvara's clearly-erroneous rule."*
+Rekha's sentence for the regulator: *"For 2.1 seconds, two instances of Tvara's matching engine processed orders for the same 12 instruments. Trades from the instance most of the market could see are valid. 9,640 trades from the other are cancelled under Tvara's clearly-erroneous rule."*
 
 ## 5 · The two-phase fix
 
@@ -433,7 +433,7 @@ Phase A halts the affected items. Phase B makes a majority agree before anything
 | 21:14:12 | G7 kill switch: 12 symbols halted through the sequencer | BTC-USD closed for 51 minutes |
 | 21:16 | Cut the old primary's power from outside | Done by hand; needs a person at the controls |
 | 21:35 | Official history = new primary; cancel 9,640 trades from the old primary; tell customers | Lost trust; complaints; a note to the regulator |
-| 21:50 | Report to the regulator (Nirmala) | Formal review |
+| 21:50 | Report to the regulator (Rekha) | Formal review |
 | 22:05 | Restart G7; `auto_failover=false` on all 32 groups | Recovery now takes minutes, with a person deciding |
 | Next day | No new engine releases until Match v5 | Planned features are delayed by a quarter |
 
@@ -504,7 +504,7 @@ It never had a majority for those inputs. So they were never committed, never ma
 
 **3. Idempotent resends.** Each gateway message carries `(gateway_id, gw_seq)`. The sequencer remembers the highest number seen from each gateway, in the copied data. It drops any message it has already numbered. So a gateway can send again after a timeout as often as it likes. Each order gets a number at most once.
 
-> **Wait, why this?** *"Your quorum adds 36 microseconds to my p99. Why should my firm pay for your disk?"* — Bhavesh
+> **Wait, why this?** *"Your quorum adds 36 microseconds to my p99. Why should my firm pay for your disk?"* — John
 >
 > **Reasoning and trade-offs:**
 > - **The maths:** a round trip to the standby inside the hall takes about 30 µs. Its disk save takes about 6 µs. So each commit costs about 36 µs. The engine reply p99 goes from 92 µs to 128 µs, still inside the 150 µs target.
@@ -515,7 +515,7 @@ It never had a majority for those inputs. So they were never committed, never ma
 
 **4. DR, stated honestly.** (DR means disaster recovery.) DC2 in Chennai stays **asynchronous** (RPO up to 20 ms, a figure for this story). A person must switch to it by hand and must also raise the term.
 
-Then nothing from DC1's old term can be accepted later. Nirmala made the team write "RPO up to 20 ms for a site loss" in the report to the regulator, in exactly those words.
+Then nothing from DC1's old term can be accepted later. Rekha made the team write "RPO up to 20 ms for a site loss" in the report to the regulator, in exactly those words.
 
 **5. Market data with sequence numbers and terms.** `tvara-md` sends **TVX-MD** on two multicast groups, A and B.
 
@@ -614,7 +614,7 @@ sequenceDiagram
     G->>G: rejected by term fence
 ```
 
-**Rehearsal results.** In staging (a test copy of the system), Naveen replayed real traffic at 240,000 msgs/s on BTC-USD. He ran `kill -STOP` (freeze a process) on the G7 leader for 3 seconds.
+**Rehearsal results.** In staging (a test copy of the system), Suresh replayed real traffic at 240,000 msgs/s on BTC-USD. He ran `kill -STOP` (freeze a process) on the G7 leader for 3 seconds.
 
 - A new leader was chosen at **term 42 in 610 ms**.
 - When the old leader woke, it saw term 42 and became a follower with **0 outputs**.
@@ -624,7 +624,7 @@ sequenceDiagram
 
 Then he ran the old test, `kill -9`. Then a third test: a tool made the disk under the leader's journal stop writing for 3 seconds. All three tests passed.
 
-Kumud wrote in the Why Book: *"kill -9 tests that a process can die. kill -STOP tests that it can come back."*
+Neha wrote in the Why Book: *"kill -9 tests that a process can die. kill -STOP tests that it can come back."*
 
 ## 6 · Wait, why this? Rapid-fire questions
 
@@ -632,7 +632,7 @@ The team asks about timeouts, multicast and multi-region databases.
 
 ### Q1. Why not just make the standby wait longer before taking over?
 
-*Asked by Shankar, who likes simple settings.*
+*Asked by Rajesh, who likes simple settings.*
 
 **Reasoning and trade-offs:** A pause can last longer than any waiting time.
 
@@ -649,7 +649,7 @@ Safety means never two leaders acting at once. That must come from terms and a m
 
 ### Q2. How did you choose which trades were real?
 
-*Asked by Nirmala, who had to write it down.*
+*Asked by Rekha, who had to write it down.*
 
 **Reasoning and trade-offs:** By a rule that could be stated before anyone knew who won or lost. The rule is that the official history is the one that most of the market could see and act on.
 
@@ -662,7 +662,7 @@ Cancelling trades under a published "clearly wrong trade" rule is painful, but y
 
 ### Q3. Why multicast inside the venue but WebSockets outside?
 
-*Asked by Hari, asking hard questions so that Kumud can learn.*
+*Asked by Arjun, asking hard questions so that Neha can learn.*
 
 **Reasoning and trade-offs:** Multicast sends each packet once, and the network switches copy it to every subscriber. So 2.4M msgs/s costs 768 Mbit/s per feed whether 10 firms listen or 400. Tvara owns the hall network. It can run two separate feeds on separate switches and can keep packet loss low.
 
@@ -672,7 +672,7 @@ The public internet does not carry multicast. And normal users need combined upd
 
 ### Q4. Why not put the book in a managed multi-region database with multi-writer support?
 
-*Asked by Sahana, because a board member asked her.*
+*Asked by Meera, because a board member asked her.*
 
 **Reasoning and trade-offs:** A multi-writer database (many places can write) fixes conflicts after they happen, usually by "last write wins" or a custom rule. Price-time priority cannot be combined like that. If two engines both filled the same waiting sell order, there is no one valid history.
 
@@ -688,9 +688,9 @@ Weeks later the upgrade is finished. One red row is still on a screen.
 
 All 32 shard groups now run Match v5. Each was upgraded using a learner, a shadow run and a leadership move, with no downtime. The `kill -STOP` drill runs every week in staging.
 
-Automatic failover is on again. Kumud's Why Book has a page titled *Things that can still make two of something*. It has only one line: a question mark.
+Automatic failover is on again. Neha's Why Book has a page titled *Things that can still make two of something*. It has only one line: a question mark.
 
-Naveen's new config version panel has been running for nine days. He built it because Match v5 made settings a sequenced input, and he wanted proof. Kumud notices it first.
+Suresh's new config version panel has been running for nine days. He built it because Match v5 made settings a sequenced input, and he wanted proof. Neha notices it first.
 
 ```plaintext
 ENGINE CONFIG · epoch consistency · shard groups
@@ -701,13 +701,13 @@ ENGINE CONFIG · epoch consistency · shard groups
 
 G3 is LDOO's group. The leader and both followers have had different settings for twelve days. This is a system where every setting change should be a sequenced input.
 
-Kumud opens a ticket and gives it to the engine team. The engine team moves it to operations ("config is ops"). Operations moves it back ("the engine reports it"). By lunchtime nobody owns it.
+Neha opens a ticket and gives it to the engine team. The engine team moves it to operations ("config is ops"). Operations moves it back ("the engine reports it"). By lunchtime nobody owns it.
 
-At 14:00 Nirmala walks in with a printed letter and puts it on the table without a word. It is from the regulator. Tvara Global wants to offer shares (equities) at its access points outside India. Before that, Tvara must run a **chaos game day in production** (break things on purpose on the live system) with a live failover.
+At 14:00 Rekha walks in with a printed letter and puts it on the table without a word. It is from the regulator. Tvara Global wants to offer shares (equities) at its access points outside India. Before that, Tvara must run a **chaos game day in production** (break things on purpose on the live system) with a live failover.
 
 A market supervision officer will watch. The rules for stopping the test must be published.
 
-Shankar reads it twice. Then he books the resort in Lonavala for a team meeting away from the office to review what happened. "We'll do it properly," he says. "Everything we've learned. On one whiteboard."
+Rajesh reads it twice. Then he books the resort in Lonavala for a team meeting away from the office to review what happened. "We'll do it properly," he says. "Everything we've learned. On one whiteboard."
 
 Nobody mentions the DRIFT row.
 
@@ -928,7 +928,7 @@ If the leader or standby now fails, there is no majority, and the group stops un
 
 </details>
 
-5. **Bhavesh asks you to drop the quorum for his firm's flow only, to save 36 µs. Would you? Why?**
+5. **John asks you to drop the quorum for his firm's flow only, to save 36 µs. Would you? Why?**
 
 <details><summary>Answer</summary>
 

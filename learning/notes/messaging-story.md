@@ -63,13 +63,13 @@ The story starts with a checkout that stops working. Read it to see why messagin
 
 It is 11:52 on a Wednesday morning. QuickCart's whole engineering team is three people around one desk.
 
-Naina Oberoi is co-founder and CTO. Her mug says *Ship it*. Her laptop shows a chart that has just shot straight up. A tech blogger has shared a link to QuickCart's deal on noise-cancelling headphones. Orders are arriving faster than ever in the company's eleven-month life.
+Meera is co-founder and CTO. Her mug says *Ship it*. Her laptop shows a chart that has just shot straight up. A tech blogger has shared a link to QuickCart's deal on noise-cancelling headphones. Orders are arriving faster than ever in the company's eleven-month life.
 
-"Forty orders a minute," says Tarun Bhatia. He is engineer number one and wrote most of the checkout code. "That's a record."
+"Forty orders a minute," says Amit. He is engineer number one and wrote most of the checkout code. "That's a record."
 
-"Is it holding up?" Naina asks.
+"Is it holding up?" Meera asks.
 
-Tarun refreshes. "Checkout's a bit slow. Two seconds. Three. Eight..."
+Amit refreshes. "Checkout's a bit slow. Two seconds. Three. Eight..."
 
 You started on Monday. Your title is **messaging architect**. Everyone laughed about it at your welcome lunch, because QuickCart has no messaging.
 
@@ -108,7 +108,7 @@ sequenceDiagram
   Note over C,E: Every request waits on the slowest answer. At 12:14 checkout stops.
 ```
 
-Naina looks at you. "Okay. This is your job now, isn't it?"
+Meera looks at you. "Okay. This is your job now, isn't it?"
 
 "It is," you say. "First, I will make sure an email can never stop checkout again."
 
@@ -152,20 +152,20 @@ These are the people and companies you'll meet again in later chapters.
 
 | Character | Role | What they care about |
 |---|---|---|
-| **Naina Oberoi** | Co-founder and CTO | Keeping the site up and the company alive. Asks "what does it cost?" and "what happens at 3 a.m.?" |
-| **Tarun Bhatia** | Engineer #1, .NET; later leads Checkout | Releasing features. Wrote the first checkout. Learns messaging from hard experience, with you. |
-| **Pallavi Shah** | Payments lead | Never charging a customer twice. Has strong opinions about the word "retry". |
-| **Meghna Joshi** | Data and streaming engineer, joins in Chapter 5 | Analytics, recommendations and the event history that everyone suddenly wants to read again. |
-| **Chetan Mehta** | SRE lead (keeps the site running), joins in Chapter 8 | Alerts, runbooks (written fix-it steps) and sleeping all night. Hates dashboards that nobody looks at. |
-| **Jayant Verma** | NorthStar's last platform engineer, joins in Chapter 6 | The old RabbitMQ setup he was left with. He knows it better than anyone. |
-| **Hema Wadhwa** | CFO | Why there are three broker bills, three skill sets and three pagers (Chapter 7). |
-| **Vinod Lal** | Board member | Asks the difficult "why not just one broker?" question in Chapter 7. |
+| **Meera** | Co-founder and CTO | Keeping the site up and the company alive. Asks "what does it cost?" and "what happens at 3 a.m.?" |
+| **Amit** | Engineer #1, .NET; later leads Checkout | Releasing features. Wrote the first checkout. Learns messaging from hard experience, with you. |
+| **Anjali** | Payments lead | Never charging a customer twice. Has strong opinions about the word "retry". |
+| **Nisha** | Data and streaming engineer, joins in Chapter 5 | Analytics, recommendations and the event history that everyone suddenly wants to read again. |
+| **Suresh** | SRE lead (keeps the site running), joins in Chapter 8 | Alerts, runbooks (written fix-it steps) and sleeping all night. Hates dashboards that nobody looks at. |
+| **Arjun** | NorthStar's last platform engineer, joins in Chapter 6 | The old RabbitMQ setup he was left with. He knows it better than anyone. |
+| **Seema** | CFO | Why there are three broker bills, three skill sets and three pagers (Chapter 7). |
+| **Ashok** | Board member | Asks the difficult "why not just one broker?" question in Chapter 7. |
 | **You** | QuickCart's messaging architect | Every decision about how services talk to each other. You own the results. |
 
 Some other names come up often:
 
-- **Ishita** is a loyal customer. Her order **QC-20417** appears in several incidents, sometimes in ways she would not like.
-- **Manoj** and **Harish** are customers too. In Chapter 2, Manoj's cancelled order is sent anyway. In Chapter 8, Harish pays for a laptop that is out of stock.
+- **Geeta** is a loyal customer. Her order **QC-20417** appears in several incidents, sometimes in ways she would not like.
+- **Raju** and **Sonu** are customers too. In Chapter 2, Raju's cancelled order is sent anyway. In Chapter 8, Sonu pays for a laptop that is out of stock.
 - **PayGate** is QuickCart's payment provider (made up). Its timeouts cause more than one bad night.
 - **NorthStar Logistics** is a warehouse company (made up). QuickCart buys it in Chapter 6. It gets the warehouses and also their RabbitMQ setup.
 
@@ -178,7 +178,7 @@ QuickCart sells electronics and home goods. It starts in one city. Then it grows
 | Stage | Volume | Brokers in use | The crisis | Chapter |
 |---|---|---|---|---|
 | Launch year | \~20,000 orders a day | None, just HTTP calls | A slow email provider stops checkout at lunchtime | [Ch 1](#messaging-why) |
-| Year 2 | \~200,000 orders a day | First Service Bus queue | 1,100 orders lost. Ishita charged twice for QC-20417. A cancellation handled before the order | [Ch 2](#messaging-delivery) |
+| Year 2 | \~200,000 orders a day | First Service Bus queue | 1,100 orders lost. Geeta charged twice for QC-20417. A cancellation handled before the order | [Ch 2](#messaging-delivery) |
 | Year 2 | Same | Service Bus | Dual write (two separate saves): 3,200 orders saved but never shipped, plus a false "ghost shipment" | [Ch 3](#messaging-outbox) |
 | Year 2–3 | Thousands of messages a second at peak | Service Bus Premium | Locks expire and invoices are processed 3–4 times. A filter rule lets everything through. Sessions limit how many run at once | [Ch 4](#messaging-service-bus) |
 | Year 3 | A very large stream of click data arrives | + a replayable log (Kafka / Event Hubs) | A damaged recommendations model needs 7 days of events that the queue has already deleted | [Ch 5](#messaging-kafka) |
