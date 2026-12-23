@@ -865,7 +865,7 @@ const OVERLAPS = [
 ];
 
 (() => {
-  const V = "20261268a";
+  const V = "20261269a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
@@ -888,7 +888,7 @@ const OVERLAPS = [
   const filmButtons = (x, pane, prose) => {
     films().filter((f) => f.x === x).forEach((f) => {
       const at = f.head ? [...prose.querySelectorAll("h2, h3")].find((h) => f.head.test(h.id)) : pane.querySelector(".note-head");
-      if (at) at.insertAdjacentHTML("afterend", `<button type="button" class="film-btn" data-slug="${f.id}"><i aria-hidden="true">▶</i><b>Watch the film <em>3 min</em></b><span>${f.head ? "This question as a short story, with one decision for you. It shows the answer." : "The whole story, with one decision for you. It shows the ending."}</span></button>`);
+      if (at) at.insertAdjacentHTML("afterend", `<button type="button" class="film-btn" data-slug="${f.id}"><i aria-hidden="true">▶</i><b>Watch the film <em>3 min</em></b><span>${f.head ? `This ${f.small.split(" ")[0].toLowerCase()} as a short story, with one decision for you. It shows the answer.` : "The whole story, with one decision for you. It shows the ending."}</span></button>`);
     });
     const b = filmNext && pane.querySelector(`.film-btn[data-slug="${filmNext}"]`); filmNext = "";
     if (b) { b.scrollIntoView({ block: "center" }); b.click(); }

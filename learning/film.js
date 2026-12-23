@@ -339,7 +339,7 @@
     box.innerHTML = `<header><b>🎬 ${esc(name || f.title)}</b><button type="button" data-f="full" title="Full screen" aria-label="Full screen">⛶</button><button type="button" data-f="close" title="Close the film" aria-label="Close the film">✕</button></header>
       <div class="fl-mid"><div class="fl-stage"><svg class="fl-svg" viewBox="0 0 640 400" aria-hidden="true"></svg><i class="fl-light"></i></div>
       <div class="fl-cap"><p><span class="fl-who"></span><span class="fl-say"></span></p><div class="fl-ask" hidden></div>
-      <div class="fl-end" hidden><button type="button" data-f="again">Watch again</button><button type="button" data-f="read" class="main">Read the ${/-q\d+$/.test(slug) ? "answer" : "chapter"}</button></div></div></div>`;
+      <div class="fl-end" hidden><button type="button" data-f="again">Watch again</button><button type="button" data-f="read" class="main">Read the ${/-q\d+$/.test(slug) ? "answer" : /-case\d+$/.test(slug) ? "case" : "chapter"}</button></div></div></div>`;
     document.body.append(box); document.body.classList.add("filming");
     document.querySelectorAll(REST).forEach((e) => { e.inert = true; });
     if (!document.documentElement.requestFullscreen) $('[data-f="full"]').hidden = true;
