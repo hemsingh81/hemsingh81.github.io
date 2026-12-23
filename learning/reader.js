@@ -316,6 +316,7 @@
   };
   const light = (it, force) => {
     unlight();
+    if (it.step != null) return movie.show(it.step);
     for (let d = it.el.closest("details"); d; d = d.parentElement.closest("details")) if (it.el.tagName !== "SUMMARY" || d !== it.el.parentElement) d.open = true;
     const r = rangeOf(it);
     if (!it.ex && (it.s != null || it.el.tagName === "TR") && window.CSS && CSS.highlights) CSS.highlights.set("reading", new Highlight(r));
@@ -376,7 +377,7 @@
     const c = cfg.pace && cfg.pace[mode]; pace = c > 6 && c < 30 ? c : 14;
     at = [0]; items.forEach((it, k) => at.push(at[k] + size(it.say) / pace + (it.gap || 0) + (it.wait || 0)));
     parts = [];
-    items.forEach((it, k) => { const h = it.el.closest("h2"); if (h && (!parts.length || parts[parts.length - 1].h !== h)) parts.push({ k, h, name: h.textContent.trim().replace(/^\d+ · /, "") }); });
+    items.forEach((it, k) => { const h = it.part || it.el.closest("h2"); if (h && (!parts.length || parts[parts.length - 1].h !== h)) parts.push({ k, h, name: (it.part || h.textContent).trim().replace(/^\d+ · /, "") }); });
   };
   const learn = (chars, secs) => {
     heardC += chars; heardT += secs;
@@ -446,7 +447,7 @@
     const g = items[i].g;
     for (const [k, m] of made) if (k < g - 3 || k > g + 6) { URL.revokeObjectURL(m.url); made.delete(k); }
     for (let k = g; k < Math.min(groups.length, g + 4); k++) if (!made.has(k)) {
-      busy = true; worker.postMessage({ type: "say", id: k, gen, text: items.slice(groups[k].a, groups[k].b + 1).map((it) => it.say).join(" "), voice: cfg.voice }); return;
+      busy = true; worker.postMessage({ type: "say", id: k, gen, text: items.slice(groups[k].a, groups[k].b + 1).map((it) => it.say).join(" "), voice: items[groups[k].a].voice || cfg.voice }); return;
     }
   };
   const startWorker = () => {
@@ -495,7 +496,10 @@
     token++; early = false; clearTimeout(gapT); audio.pause();
     if (synth && (synth.speaking || synth.pending)) { synth.cancel(); cutAt = performance.now(); }
   };
-  const next = () => { if (i + 1 < items.length) go(i + 1); else { stop(); note = solo ? "That was the explanation." : pane && pane.matches(".prac-pane") ? "That is all of it." : "End of the chapter."; draw(); } };
+  const next = () => {
+    if (items[i] && items[i].ask) { pause(); note = "Your turn: choose A, B or C"; draw(); return movie.ask(); }     // a film waits for your answer
+    if (i + 1 < items.length) return go(i + 1);
+    const m = movie; stop(); note = m ? "The end" : solo ? "That was the explanation." : pane && pane.matches(".prac-pane") ? "That is all of it." : "End of the chapter."; draw(); if (m) m.end(); };
   const sound = (resume) => {
     const m = here();
     if (!m) return draw();
@@ -528,7 +532,9 @@
       early = false;
       if (mode === "natural") { sound(); pump(); return; }
       utter = new SpeechSynthesisUtterance(it.say);
-      const v = deviceVoices().find((x) => x.voiceURI === cfg.device) || deviceVoices()[0];
+      const all = deviceVoices(), mine = all.find((x) => x.voiceURI === cfg.device) || all[0];
+      const v = (it.like && all.find((x) => it.like.test(x.name))) || mine;     // in a film, each person has an own voice
+      if (it.pitch) utter.pitch = it.pitch;
       if (v) { utter.voice = v; utter.lang = v.lang; }
       utter.rate = cfg.speed;
       const t0 = spokenAt = performance.now();
@@ -581,8 +587,9 @@
     return k + 1;
   };
   // solo: only one explanation is played, started from the bulb beside a heading
-  let solo = false, startEx = null;
+  let solo = false, startEx = null, movie = null, startFilm = null;
   const load = (p) => {
+    if (movie) { const m = movie; movie = null; m.closed(); }
     quiet(); forget(); pane = p; solo = false; state = "stop"; i = 0;
     items = build(p).filter((x) => (cfg.ex !== false ? !x.plain : !x.ex)); regroup();
   };
@@ -600,6 +607,16 @@
     const p = detail.querySelector(".pane");
     if (!p || !p.querySelector(".prose > :not(.note-loading)")) return;
     note = "";
+    if (startFilm) {
+      const m = startFilm; startFilm = null; load(p); solo = true; movie = m;
+      items = m.steps.map((s, k) => { const c = m.cast[s.by] || {}; return { el: p, step: k, say: s.say, gap: s.gap, ask: s.ask, part: s.part, voice: c.voice, like: c.like, pitch: c.pitch, brk: true, top: true }; });
+      regroup();
+    }
+    if (movie && !startAt && !startEx) {
+      if (mode === "natural" && !worker) startWorker();
+      if (state !== "pause") return go(0);
+      if (items[i].ask) return go(i);
+    }
     if (startEx) {
       const h = startEx, b = talks(p).get(h), text = b ? `${b.b}\n${b.a}` : explains(p).get(h); startEx = null;
       if (text) { load(p); solo = true; items = explanation(h, text, "Let me explain this one.", b && { see: true, fig: b.type === "fig" }); regroup(); }
@@ -682,15 +699,16 @@
     if (b.dataset.i !== want) { b.dataset.i = want; b.innerHTML = ICO[want]; b.title = on ? "Pause" : "Play"; b.setAttribute("aria-label", b.title); }
     const asking = canNatural && !cfg.asked;
     const ex = $('[data-p="ex"]'), pr = detail.querySelector(".prose"), some = !!(pr && (pr.why || pr.talk));
-    ex.disabled = !some; ex.setAttribute("aria-pressed", some && cfg.ex !== false);
+    ex.disabled = !some || !!movie; ex.setAttribute("aria-pressed", some && cfg.ex !== false);
     ex.title = some ? "Explain each topic, diagram, table and list, with examples" : "This page has no spoken explanations yet";
     $(".pl-get").hidden = !asking; $(".pl-main").hidden = asking;
     ["stop", "back", "fwd"].forEach((p) => { $(`[data-p="${p}"]`).disabled = state === "stop"; });
     $('[data-p="prev"]').disabled = state === "stop" || !parts.length; $('[data-p="next"]').disabled = state === "stop" || !parts[partAt(i) + 1];
-    const msg = note || (loading ? (prog < 1 && !cfg.got ? `Downloading the voice… ${Math.round(prog * 100)}%` : "Getting the voice ready…") : waiting ? "One moment…" : state === "stop" ? "Listen to this chapter" : `${!on ? "Paused" : items[i] && items[i].pre ? "🎯 What you'll learn" : items[i] && items[i].ex ? "💡 Explaining" + (items[i].lab ? " " + items[i].lab : "") : "Reading"}${drag ? partName(itemAt(+range.value)) : partName(i)}`);
+    const msg = note || (loading ? (prog < 1 && !cfg.got ? `Downloading the voice… ${Math.round(prog * 100)}%` : "Getting the voice ready…") : waiting ? "One moment…" : state === "stop" ? (movie ? "Press play to watch" : "Listen to this chapter") : `${!on ? "Paused" : movie ? "🎬 Film" : items[i] && items[i].pre ? "🎯 What you'll learn" : items[i] && items[i].ex ? "💡 Explaining" + (items[i].lab ? " " + items[i].lab : "") : "Reading"}${drag ? partName(itemAt(+range.value)) : partName(i)}`);
     put(".pl-msg", msg); $(".pl-msg").title = msg;
     if (marksOf !== at) { marksOf = at; marks(); } else times();
-    document.querySelectorAll(".listen-btn").forEach((l) => l.classList.toggle("on", on));
+    document.querySelectorAll(".listen-btn").forEach((l) => l.classList.toggle("on", on && !movie));
+    if (movie) movie.state(on && !waiting ? "play" : state);
     if (navigator.mediaSession) navigator.mediaSession.playbackState = on ? "playing" : state === "pause" ? "paused" : "none";
   };
   const fillVoices = () => {
@@ -703,21 +721,23 @@
   };
   // Pinned: a bar along the bottom that takes its own space. Floating: stay inside the window, wherever it was dragged
   const place = (x, y) => {
-    box.classList.toggle("pinned", !!cfg.pin);
+    const pin = cfg.pin || !!movie || !!startFilm;
+    box.classList.toggle("cinema", !!movie || !!startFilm);
+    box.classList.toggle("pinned", pin);
     $('[data-p="pin"]').setAttribute("aria-pressed", !!cfg.pin); $('[data-p="float"]').setAttribute("aria-pressed", !cfg.pin);
-    $("header").title = cfg.pin ? "" : "Drag to move";
-    document.body.style.setProperty("--pl-h", cfg.pin && !box.hidden ? box.offsetHeight + "px" : "0px");
-    if (cfg.pin) { box.style.left = box.style.top = ""; return; }
+    $("header").title = pin ? "" : "Drag to move";
+    document.body.style.setProperty("--pl-h", pin && !box.hidden ? box.offsetHeight + "px" : "0px");
+    if (pin) { box.style.left = box.style.top = ""; return; }
     const w = box.offsetWidth, h = box.offsetHeight;
     if (x == null) { x = innerWidth - w - 22; y = innerHeight - h - 84; }
     box.style.left = Math.max(8, Math.min(innerWidth - w - 8, x)) + "px";
     box.style.top = Math.max(8, Math.min(innerHeight - h - 8, y)) + "px";
   };
   // A longer message can make the pinned bar taller
-  if (window.ResizeObserver) new ResizeObserver(() => { if (cfg.pin) place(); }).observe(box);
+  if (window.ResizeObserver) new ResizeObserver(() => { if (cfg.pin || movie) place(cfg.x, cfg.y); }).observe(box);
   const head = $("header");
   head.addEventListener("pointerdown", (e) => {
-    if (cfg.pin || e.target.closest("button")) return;
+    if (cfg.pin || movie || e.target.closest("button")) return;
     const r = box.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
     head.setPointerCapture(e.pointerId); box.classList.add("drag");
     const move = (m) => { cfg.x = m.clientX - dx; cfg.y = m.clientY - dy; place(cfg.x, cfg.y); };
@@ -746,8 +766,11 @@
     if (!canNatural || cfg.asked) play();
   };
   const from = (range) => { unlock(); startAt = range; open(); };
+  // A film is a list of lines with pictures (film.js); the player speaks them, and tells the film which line it is
+  const film = (m) => { unlock(); startAt = startEx = null; startFilm = m; box.classList.add("cinema"); open(); };
+  const say = (k, text) => { if (!movie) return; if (text) { items[k].say = text; forget(); regroup(); } note = ""; go(k); };
   const explain = (h) => { unlock(); startAt = null; startEx = h; open(); };
-  const close = () => { stop(); startAt = startEx = null; box.hidden = true; place(cfg.x, cfg.y); };
+  const close = () => { stop(); startAt = startEx = startFilm = null; if (movie) { const m = movie; movie = null; m.closed(); pane = null; items = []; i = 0; solo = false; forget(); clock(); draw(); } box.hidden = true; place(cfg.x, cfg.y); };
   box.addEventListener("click", (e) => {
     const b = e.target.closest("[data-p]"); if (!b) return;
     unlock();
@@ -772,7 +795,7 @@
     if (!box.hidden && state === "play") pause(); else open();
   });
   // Leaving the page stops the reading
-  new MutationObserver(() => { if (pane && !pane.isConnected) { stop(); forget(); pane = null; items = []; i = 0; clock(); draw(); } }).observe(detail, { childList: true });
+  new MutationObserver(() => { if (pane && !pane.isConnected) { if (movie) return close(); stop(); forget(); pane = null; items = []; i = 0; clock(); draw(); } }).observe(detail, { childList: true });
   document.addEventListener("lab-mode", sync);
   if (synth) synth.addEventListener?.("voiceschanged", () => { if (!box.hidden) fillVoices(); });
   addEventListener("pagehide", () => synth && synth.cancel());
@@ -782,5 +805,5 @@
   cfg.voice = NATURAL.some(([v]) => v === cfg.voice) ? cfg.voice : "af_heart";
   $('[data-s="speed"]').value = cfg.speed;
   checked.then(() => { if (canNatural && cfg.mode === "natural") mode = "natural"; });
-  window.LabReader = { from, explain, sync, explains, talks, build, speak, splits };       // from, explain, sync, explains: used by learning.js; the rest: checks from the console
+  window.LabReader = { from, explain, film, say, close, sync, explains, talks, build, speak, splits };       // from, explain, sync, explains: used by learning.js; the rest: checks from the console
 })();

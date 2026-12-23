@@ -833,10 +833,20 @@ const OVERLAPS = [
 ];
 
 (() => {
-  const V = "20261253a";
+  const V = "20261254a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
+  // Chapters with a short film (film.js and films/<slug>.js are loaded when you open one)
+  const FILMS = { "atl-c08": "3 min" };
+  const script = (src) => new Promise((ok, no) => { const s = document.createElement("script"); s.src = `${src}?v=${V}`; s.onload = ok; s.onerror = no; document.head.append(s); });
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest(".film-btn"); if (!b || b.disabled) return;
+    b.disabled = true;
+    try { if (!window.LabFilm) await script("film.js"); if (!window.LabFilm.films[b.dataset.slug]) await script(`films/${b.dataset.slug}.js`); window.LabFilm.open(b.dataset.slug); }
+    catch (err) { b.querySelector("span").textContent = "The film couldn't be loaded. Please try again."; }
+    b.disabled = false;
+  });
   const kebab = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
   // Index every topic by slug
@@ -1892,6 +1902,7 @@ const OVERLAPS = [
     bar.className = "mode-bar"; bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "How much to read");
     bar.innerHTML = `<button type="button" data-m="story">Story only <em>${Math.max(1, Math.round(n / 220))} min</em></button><button type="button" data-m="full">Full chapter <em>${mins} min</em></button>`;
     pane.querySelector(".note-head").after(bar);
+    if (FILMS[x.slug]) bar.insertAdjacentHTML("beforebegin", `<button type="button" class="film-btn" data-slug="${x.slug}"><i aria-hidden="true">▶</i><b>Watch the film <em>${FILMS[x.slug]}</em></b><span>The whole story, with one decision for you. It shows the ending.</span></button>`);
     const show = (story) => {
       pane.classList.toggle("story-mode", story);
       bar.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", (b.dataset.m === "story") === story));
