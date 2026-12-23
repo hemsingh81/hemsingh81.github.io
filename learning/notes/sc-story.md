@@ -362,6 +362,7 @@ The Scale Chronicles teaches by showing what happens. So it does not teach every
 - **[Finance Domain](#fin-story)** explains the business of trading and money ledgers used in Seasons 4 and 5.
 - **[Observability and SRE](#sre-story)** turns the war rooms into daily practice: SLOs (service targets), burn-rate alerts, incident command and incident reviews.
 - **[Performance Engineering Interview](#perf-index)** has 500 questions to test yourself on afterwards.
+- **[The AI Chronicles](#aic-story)** is the younger sister of this series. It tells the same kind of stories about AI projects.
 
 ## Glossary: thirty words you'll meet
 

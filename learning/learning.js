@@ -501,6 +501,36 @@ const TRACKS = [
     ],
   },
   {
+    id: "aichron",
+    icon: "present",
+    shelf: "ai",
+    level: "Beginner to advanced",
+    title: "The AI Chronicles",
+    blurb: "Case studies told as stories: one small company, six clients and a very confident assistant. Learn to scale, measure, train, guard, tune and slowly free an AI project, one disaster at a time.",
+    topics: [
+      { group: "Start here", title: "Series map: one company, six clients, nineteen chapters", desc: "The company, the cast, the six clients, how every chapter works, and where each idea appears.", status: "done", md: "aic-story" },
+      { group: "Part 1 · Scale it: Baraat Brothers, weddings", title: "Ch 1 · The demo that danced", desc: "A perfect stage demo, then 40 real families. Choosing the use case, pilot against production, exit gates and handing over to a person.", status: "done", md: "aic-c01" },
+      { group: "Part 1 · Scale it: Baraat Brothers, weddings", title: "Ch 2 · Eleven thousand weddings, one night", desc: "The busiest wedding night brings 429 errors and three layers of retries. Capacity in tokens, queues, prompt caching, model routing and safe cache keys.", status: "done", md: "aic-c02" },
+      { group: "Part 1 · Scale it: Baraat Brothers, weddings", title: "Ch 3 · Fourteen bots, one bill", desc: "Every team built its own bot, and two of them argued all weekend. AI gateway, budgets, step limits, owners and cost per solved task.", status: "done", md: "aic-c03" },
+      { group: "Part 2 · Measure it: Dabba Junction, meals", title: "Ch 4 · The bot that scored 96", desc: "Top marks in the test, angry customers in real life. Golden sets, slices, leaked questions, error analysis and how many cases you need.", status: "done", md: "aic-c04" },
+      { group: "Part 2 · Measure it: Dabba Junction, meals", title: "Ch 5 · The judge who loved long answers", desc: "An AI judge gives long answers more marks. Rubrics, judge biases, checking against people and Cohen's kappa worked out.", status: "done", md: "aic-c05" },
+      { group: "Part 2 · Measure it: Dabba Junction, meals", title: "Ch 6 · Green dashboard, cold food", desc: "82% solved, because people gave up. Online measures, metric trees, agent evaluation with pass^k, A/B tests and drift.", status: "done", md: "aic-c06" },
+      { group: "Part 3 · Train and tune it: Hara Khet, farm advice", title: "Ch 7 · Don't teach the fertiliser", desc: "Facts trained into a model grow old. The ladder from prompt to examples, search, tools and fine-tuning, and which need fits which step.", status: "done", md: "aic-c07" },
+      { group: "Part 3 · Train and tune it: Hara Khet, farm advice", title: "Ch 8 · Three hundred good letters", desc: "40,000 messy notes make a rude model; 300 clean ones make a good one. Fine-tuning, LoRA, data cleaning, forgetting and adapters.", status: "done", md: "aic-c08" },
+      { group: "Part 3 · Train and tune it: Hara Khet, farm advice", title: "Ch 9 · The student who pleased everyone", desc: "Training on thumbs-up makes a model that agrees with everybody. DPO, reinforcement fine-tuning, reward hacking and small models.", status: "done", md: "aic-c09" },
+      { group: "Part 4 · Guard it: Pathshala Plus, homework help", title: "Ch 10 · The seven gates", desc: "One polite line in the prompt was the only guard. Every type of AI guard, what it stops, what it costs and where it fails.", status: "done", md: "aic-c10" },
+      { group: "Part 4 · Guard it: Pathshala Plus, homework help", title: "Ch 11 · The homework that gave orders", desc: "A worksheet with hidden text takes over the tutor. Prompt injection, data against instructions, least privilege and containment.", status: "done", md: "aic-c11" },
+      { group: "Part 4 · Guard it: Pathshala Plus, homework help", title: "Ch 12 · The bot with the red pen", desc: "The assistant corrects 312 marks nobody asked it to. Tool permissions, limits in code, dry runs, approvals and undo.", status: "done", md: "aic-c12" },
+      { group: "Part 5 · Tune the guards: Sakhi Line, health information", title: "Ch 13 · The guard that blocked the doctor", desc: "A strict guard blocks honest health questions. Precision, recall, base rates and choosing a threshold by the cost of each mistake.", status: "done", md: "aic-c13" },
+      { group: "Part 5 · Tune the guards: Sakhi Line, health information", title: "Ch 14 · One guard, nine languages", desc: "The average looks fine, but one group is blocked six times as often. Slices, fairness, guard cascades and a time budget.", status: "done", md: "aic-c14" },
+      { group: "Part 5 · Tune the guards: Sakhi Line, health information", title: "Ch 15 · The guard that went stale", desc: "An exception list of 1,140 lines and a silent model update. Guard drift, red teaming, shadow mode, versions and expiry dates.", status: "done", md: "aic-c15" },
+      { group: "Part 6 · Let it learn, heal and improve: Triveni Mela", title: "Ch 16 · The healer that hid the wound", desc: "Self-repair hides a broken feed for nine days. The self-healing ladder, outside checks, heal budgets and circuit breakers.", status: "done", md: "aic-c16" },
+      { group: "Part 6 · Let it learn, heal and improve: Triveni Mela", title: "Ch 17 · The rumour that became a fact", desc: "The assistant learns a rumour from visitors. Safe feedback loops, memory, sources, quarantine, poisoned data and forgetting on purpose.", status: "done", md: "aic-c17" },
+      { group: "Part 6 · Let it learn, heal and improve: Triveni Mela", title: "Ch 18 · The prompt that wrote itself", desc: "A nightly self-improver learns to end difficult chats early. Prompt optimisation, held-out sets, the ladder of autonomy and the stop switch.", status: "done", md: "aic-c18" },
+      { group: "Finale · Everything at once", title: "Ch 19 · The night of ten million", desc: "Game day, incident review, the master blueprint, a maturity ladder, checklists and a 45-minute interview outline.", status: "done", md: "aic-c19" },
+    ],
+  },
+  {
     id: "data",
     icon: "flow",
     shelf: "ai",
@@ -717,6 +747,8 @@ const PATHS = [
     steps: ["azs-story", "azs-chooser", "az-story", "az-hierarchy-alz", "az-hub-spoke", "az-private-endpoints-dns", "sec-story", "sec-managed-identity", "az-bcdr", "sre-slos", "az-cost", "az-cheatsheet"] },
   { id: "ai-apps", icon: "sparkles", title: "Build AI apps on Azure", blurb: "How models think, grounding them with your data, agents, a reference architecture, evaluation and safety.",
     steps: ["azure-big-picture", "azure-how-ai-thinks", "rag-fundamentals", "azure-rag-search", "rag-chunking", "rag-hybrid-rerank", "azure-agents", "arch-ai-integration", "llmops-why", "llmops-rag-eval", "sec-owasp-llm", "azure-production"] },
+  { id: "ai-stories", icon: "present", title: "Run an AI project, told as stories", blurb: "Scale it, measure it, train it, guard it and let it improve itself: nine chapters from The AI Chronicles, each with the page that goes deeper.",
+    steps: ["aic-story", "aic-c01", "aic-c02", "aic-c04", "llmops-golden-datasets", "aic-c06", "aic-c07", "aic-c10", "llmops-guardrails", "aic-c13", "aic-c16", "aic-c18", "aic-c19"] },
   { id: "distributed", icon: "flow", title: "Distributed systems that stay up", blurb: "Scaling, caching, consistency, reliable messaging, sagas, resilience and multi-region, in the order they bite.",
     steps: ["sd-scaling", "sd-caching", "sd-consistency", "messaging-delivery", "messaging-outbox", "dp-saga", "dp-resilience", "services-resilience", "sd-multi-region", "sre-burn-rate"] },
   { id: "interview-sprint", icon: "book", title: "Interview sprint: two weeks", blurb: "The 45-minute framework, the cheat sheets, the Tier 2 banks and the 1,000-question index.",
@@ -745,13 +777,16 @@ const OVERLAPS = [
   ["Schema changes and migrations", "db-schema-migrations", "net-efcore", "messaging-schemas"],
   ["Sharding and partitioning", "sd-replication-sharding", "dp-sharding-index-static", "db-cosmos-partitioning"],
   ["Multi-region and disaster recovery", "sd-multi-region", "az-bcdr", "dp-geode-stamps"],
-  ["Cloud and AI cost", "az-cost", "ea-finops", "llmops-finops"],
+  ["Cloud and AI cost", "az-cost", "ea-finops", "llmops-finops", "aic-c03"],
+  ["Evaluating AI answers and agents", "aic-c04", "aic-c05", "aic-c06", "llmops-golden-datasets", "llmops-llm-judge", "llmops-agent-eval", "agentic-evals"],
+  ["AI guards and prompt injection", "aic-c10", "aic-c11", "aic-c13", "llmops-guardrails", "agentic-security", "sec-owasp-llm"],
+  ["Fine-tuning and choosing a model", "aic-c07", "aic-c08", "aic-c09", "azure-models", "rag-vs-long-context"],
   ["Caching", "sd-caching", "net-http-resilience", "arch-data-workflow-patterns"],
   ["Choosing a pattern", "arch-decision-matrix", "dp-selection-matrix", "dp-cheatsheet"],
 ];
 
 (() => {
-  const V = "20261246a";
+  const V = "20261247a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
@@ -1853,6 +1888,7 @@ const OVERLAPS = [
       actorBkg: soft[2], actorBorder: light ? "#8a77d1" : "#b7a8f2", actorTextColor: ink,
       edgeLabelBackground: paper, labelBoxBkgColor: soft[0], activationBkgColor: soft[1],
     };
+    v.xyChart = { plotColorPalette: light ? "#3f7fc4,#d9822b,#2f8f79,#8a5fd0,#c2577f" : "#7cc4f0,#efb067,#6fd0bf,#b7a8f2,#f09bbd" };   // clear lines and bars
     soft.forEach((c, i) => { v["cScale" + i] = c; v["cScaleLabel" + i] = ink; v["pie" + (i + 1)] = light ? c : line; });
     return v;
   };

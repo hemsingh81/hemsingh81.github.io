@@ -536,11 +536,11 @@ body.lab { --d1: #1d3a3a; --d2: #2d2a4d; --d3: #3d3222; }
 .grp li { position: relative; }
 .grp li > a[data-slug] { padding-right: 34px; }
 .grp li a .dot-s.done { display: none; }
-.tick { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; border-radius: 50%; cursor: pointer; border: 1.5px solid var(--dim); background: none; color: transparent; font: 700 .72rem/1 var(--font); opacity: .55; }
+button.tick { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; border-radius: 50%; cursor: pointer; border: 1.5px solid var(--dim); background: none; color: transparent; font: 700 .72rem/1 var(--font); opacity: .55; }
 .grp li.sub { position: static; }
-.tick:hover, .tick:focus-visible { opacity: 1; border-color: var(--h1); color: var(--h1); }
-.tick::before { content: "✓"; }
-.tick[aria-pressed="true"] { opacity: 1; background: #1f8a70; border-color: #1f8a70; color: #fff; }
+button.tick:hover, button.tick:focus-visible { opacity: 1; border-color: var(--h1); color: var(--h1); }
+button.tick::before { content: "✓"; }
+button.tick[aria-pressed="true"] { opacity: 1; background: #1f8a70; border-color: #1f8a70; color: #fff; }
 .done-box { margin: 40px 0 8px; padding: 18px 22px; border-radius: 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: color-mix(in srgb, var(--h1) 10%, transparent); border: 1px solid color-mix(in srgb, var(--h1) 35%, transparent); }
 .done-box > div { display: flex; flex-wrap: wrap; gap: 10px; }
 .done-big, .done-next { font: 600 .9rem var(--font); padding: 9px 18px; border-radius: 999px; cursor: pointer; border: 1px solid #1f8a70; }
