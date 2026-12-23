@@ -72,6 +72,39 @@ const TRACKS = [
     ],
   },
   {
+    id: "atlas",
+    icon: "pin",
+    shelf: "foundations",
+    level: "Beginner to advanced",
+    title: "The Architecture Atlas",
+    blurb: "The common software architectures as case studies: one small practice, new clients, and in each chapter a problem to solve. Then 48 practice scenarios from shops, banks, games, factories, science and AI.",
+    topics: [
+      { group: "Start here", title: "The map: every shape on one page", desc: "One small architecture practice, nineteen chapters, twenty-four shapes. How to use the course, who's who, and a map from your problem to a shape.", status: "done", md: "atl-story" },
+      { group: "1 · Think before you draw", title: "Ch 1 · The jar of it depends", desc: "Sixty-two libraries want a site that's fast, secure and scalable. So why is everybody unhappy? Quality attributes, scenarios with numbers, trade-offs and decision records.", status: "done", md: "atl-c01" },
+      { group: "1 · Think before you draw", title: "Ch 2 · The drawing nobody could read", desc: "At 2 a.m., somebody restarts the wrong box. The C4 model, sequence and deployment diagrams, arc42, and drawings that stay true.", status: "done", md: "atl-c02" },
+      { group: "2 · One application", title: "Ch 3 · One rule in four places", desc: "A small change in a late fee, and 1,260 students pay the wrong amount. Layered, hexagonal, clean and vertical slices, chosen module by module.", status: "done", md: "atl-c03" },
+      { group: "2 · One application", title: "Ch 4 · The house with inner walls", desc: "Fourteen developers want microservices. Do they need them? Modular monolith, service-based architecture, and tests that guard the walls.", status: "done", md: "atl-c04" },
+      { group: "2 · One application", title: "Ch 5 · The plug-in that ate the shop", desc: "Festival week, and the billing software freezes in one state only. Microkernel and plug-in architecture, contracts, isolation and permissions.", status: "done", md: "atl-c05" },
+      { group: "2 · One application", title: "Ch 6 · Nine hundred films before Friday", desc: "Puppet films in eleven languages, and one very long queue. Pipelines, web-queue-worker, batch, big compute and serverless jobs.", status: "done", md: "atl-c06" },
+      { group: "3 · Many parts", title: "Ch 7 · Forty services, eleven people", desc: "Every small feature needs six releases on the same evening. Microservices, SOA, the distributed monolith, and when to merge back.", status: "done", md: "atl-c07" },
+      { group: "3 · Many parts", title: "Ch 8 · The parcel that heard everything", desc: "One customer gets fourteen messages, and one parcel waits for ever. Event-driven architecture, choreography, orchestration and the event that never came.", status: "done", md: "atl-c08" },
+      { group: "3 · Many parts", title: "Ch 9 · The kite festival with a million strings", desc: "300,000 players and one very busy row. Space-based architecture, the actor model and state in memory.", status: "done", md: "atl-c09" },
+      { group: "3 · Many parts", title: "Ch 10 · The ship with twelve rooms", desc: "Every server is doubled, and still the whole country goes silent. Cells, bulkheads, stamps, thin routers and regions.", status: "done", md: "atl-c10" },
+      { group: "3 · Many parts", title: "Ch 11 · The noisy neighbour upstairs", desc: "On the last day of the month, 2,300 schools wait for one. Multi-tenant SaaS: silo, pool, bridge, fair queues and the cost of a tenant.", status: "done", md: "atl-c11" },
+      { group: "3 · Many parts", title: "Ch 12 · Eighty systems, one Friday", desc: "A field gets a new name, and 23 systems stop on salary day. Integration styles, hubs, API layers, the mainframe and audit.", status: "done", md: "atl-c12" },
+      { group: "4 · Close to the user", title: "Ch 13 · The page that woke up slowly", desc: "A beautiful new site, and the farmers go back to phoning. SPA, server rendering, static, islands, micro-frontends and speed budgets.", status: "done", md: "atl-c13" },
+      { group: "4 · Close to the user", title: "Ch 14 · No signal in the valley", desc: "Two phones meet, and a day of work disappears. Offline-first, local-first, sync engines, conflict rules and CRDTs.", status: "done", md: "atl-c14" },
+      { group: "4 · Close to the user", title: "Ch 15 · The milk that phoned home", desc: "Six hours without a network, and 31,000 litres turn sour. Edge and IoT, device twins, store and forward, and safe updates.", status: "done", md: "atl-c15" },
+      { group: "5 · Data and AI", title: "Ch 16 · Two truths about Tuesday", desc: "Two dashboards, one Tuesday, two numbers. Warehouse, lakehouse, lambda, kappa, data mesh and data contracts.", status: "done", md: "atl-c16" },
+      { group: "5 · Data and AI", title: "Ch 17 · Nine agents for one letter", desc: "A simple question takes 70 seconds and 41 model calls. RAG, fixed workflows, routers, agents, and when plain code is better.", status: "done", md: "atl-c17" },
+      { group: "6 · Change and choose", title: "Ch 18 · Moving the temple stone by stone", desc: "The big rewrite is 19 months late. Strangler fig, parallel runs, fitness functions, Conway's law, and when to buy instead.", status: "done", md: "atl-c18" },
+      { group: "6 · Change and choose", title: "Ch 19 · The morning of six clients", desc: "Six clients, one morning, and Nachiket is alone. The whole method: forces, candidates, scores, a cheap test, a decision, and shapes that work together.", status: "done", md: "atl-c19" },
+      { group: "7 · Practise", title: "The shape cards", desc: "Every architecture on one card: best for, avoid when, team, cost, the hard part, and the first sign that you've outgrown it.", status: "done", md: "atl-cards" },
+      { group: "7 · Practise", title: "Scenario bank 1 · Business software", desc: "24 situations, from one clinic to a whole bank. Read, choose, then open the answer: the pick, the reason, the tempting mistake and the first step.", status: "done", md: "atl-scenarios-1" },
+      { group: "7 · Practise", title: "Scenario bank 2 · Data, devices, games, tools and AI", desc: "24 more situations: smart meters, games, code editors, fraud checks, agents and more, each with a decision that you make first.", status: "done", md: "atl-scenarios-2" },
+    ],
+  },
+  {
     id: "sysdesign",
     icon: "trending",
     shelf: "foundations",
@@ -756,6 +789,8 @@ const PATHS = [
     steps: ["azure-big-picture", "azure-how-ai-thinks", "rag-fundamentals", "azure-rag-search", "rag-chunking", "rag-hybrid-rerank", "azure-agents", "arch-ai-integration", "llmops-why", "llmops-rag-eval", "sec-owasp-llm", "azure-production"] },
   { id: "ai-stories", icon: "present", title: "Run an AI project, told as stories", blurb: "Scale it, measure it, train it, guard it let it improve itself and prove its value: twelve chapters from The AI Chronicles, each with the page that goes deeper.",
     steps: ["aic-story", "aic-c01", "aic-c02", "aic-c04", "llmops-golden-datasets", "aic-c06", "aic-c07", "aic-c10", "llmops-guardrails", "aic-c13", "aic-c16", "aic-c18", "aic-c19", "aic-c20", "aic-c24", "aic-c26"] },
+  { id: "choose-architecture", icon: "pin", title: "Choose the right architecture", blurb: "Turn wishes into numbers, learn the main shapes through eleven case studies, then practise on 48 real situations.",
+    steps: ["atl-story", "atl-c01", "atl-c02", "atl-c03", "atl-c04", "atl-c07", "atl-c08", "atl-c10", "atl-c13", "atl-c16", "atl-c18", "atl-c19", "atl-cards", "atl-scenarios-1", "atl-scenarios-2"] },
   { id: "distributed", icon: "flow", title: "Distributed systems that stay up", blurb: "Scaling, caching, consistency, reliable messaging, sagas, resilience and multi-region, in the order they bite.",
     steps: ["sd-scaling", "sd-caching", "sd-consistency", "messaging-delivery", "messaging-outbox", "dp-saga", "dp-resilience", "services-resilience", "sd-multi-region", "sre-burn-rate"] },
   { id: "interview-sprint", icon: "book", title: "Interview sprint: two weeks", blurb: "The 45-minute framework, the cheat sheets, the Tier 2 banks and the 1,000-question index.",
@@ -771,9 +806,9 @@ const OVERLAPS = [
   ["Sagas, outbox and reliable workflows", "arch-data-workflow-patterns", "dp-saga", "messaging-outbox", "messaging-failures"],
   ["API gateway and BFF", "arch-gateway-bff", "dp-gateway-bff", "services-gateways"],
   ["CQRS and event sourcing", "arch-cqrs", "dp-cqrs-event-sourcing"],
-  ["Events and messaging basics", "arch-event-driven", "services-messaging", "messaging-why"],
-  ["Monoliths and microservices", "arch-monolith-layered", "arch-microservices", "services-monolith", "services-breaking-monolith", "dp-modular-monolith-ddd"],
-  ["Strangler fig, load levelling and stamps", "arch-change-scale-patterns", "dp-strangler-acl", "dp-geode-stamps"],
+  ["Events and messaging basics", "arch-event-driven", "services-messaging", "messaging-why", "atl-c08"],
+  ["Monoliths and microservices", "arch-monolith-layered", "arch-microservices", "services-monolith", "services-breaking-monolith", "dp-modular-monolith-ddd", "atl-c04", "atl-c07"],
+  ["Strangler fig, load levelling and stamps", "arch-change-scale-patterns", "dp-strangler-acl", "dp-geode-stamps", "atl-c18"],
   ["Where your code runs on Azure", "azs-compute", "services-compute", "k8s-aks-vs-aca", "net-hosting-aot", "arch-serverless"],
   ["Azure networking", "azs-networking", "az-hub-spoke", "az-load-balancing", "sd-networking", "sd-load-balancing"],
   ["Embeddings and vector search", "azure-embeddings", "azure-semantic-search", "rag-embeddings-indexes"],
@@ -783,17 +818,22 @@ const OVERLAPS = [
   ["Pipelines and safe deployments", "azs-observability-devops", "net-azure-devops", "sec-devsecops", "services-deployments", "k8s-gitops"],
   ["Schema changes and migrations", "db-schema-migrations", "net-efcore", "messaging-schemas"],
   ["Sharding and partitioning", "sd-replication-sharding", "dp-sharding-index-static", "db-cosmos-partitioning"],
-  ["Multi-region and disaster recovery", "sd-multi-region", "az-bcdr", "dp-geode-stamps"],
+  ["Multi-region and disaster recovery", "sd-multi-region", "az-bcdr", "dp-geode-stamps", "atl-c10"],
   ["Cloud and AI cost", "az-cost", "ea-finops", "llmops-finops", "aic-c03", "aic-c26"],
   ["Evaluating AI answers and agents", "aic-c04", "aic-c05", "aic-c06", "llmops-golden-datasets", "llmops-llm-judge", "llmops-agent-eval", "agentic-evals"],
   ["AI guards and prompt injection", "aic-c10", "aic-c11", "aic-c13", "llmops-guardrails", "agentic-security", "sec-owasp-llm"],
   ["Fine-tuning and choosing a model", "aic-c07", "aic-c08", "aic-c09", "aic-c24", "azure-models", "rag-vs-long-context"],
   ["Caching", "sd-caching", "net-http-resilience", "arch-data-workflow-patterns"],
-  ["Choosing a pattern", "arch-decision-matrix", "dp-selection-matrix", "dp-cheatsheet"],
+  ["Code structure inside one app", "atl-c03", "dp-layered-hexagonal-clean", "dp-modular-monolith-ddd"],
+  ["Decision records", "atl-c01", "ea-adr-rfc", "ea-templates"],
+  ["Batch, stream and lakehouse", "atl-c16", "de-elt-medallion", "sd-data-pipelines"],
+  ["Web page rendering and micro-frontends", "atl-c13", "react-architecture", "ng-ssr"],
+  ["Shapes of AI applications", "atl-c17", "azure-project-types", "arch-ai-integration", "aic-c25"],
+  ["Choosing a pattern", "arch-decision-matrix", "dp-selection-matrix", "dp-cheatsheet", "atl-c19", "atl-cards"],
 ];
 
 (() => {
-  const V = "20261250a";
+  const V = "20261251a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
@@ -2063,7 +2103,8 @@ const OVERLAPS = [
       actorBkg: soft[2], actorBorder: light ? "#8a77d1" : "#b7a8f2", actorTextColor: ink,
       edgeLabelBackground: paper, labelBoxBkgColor: soft[0], activationBkgColor: soft[1],
     };
-    v.xyChart = { plotColorPalette: light ? "#3f7fc4,#d9822b,#2f8f79,#8a5fd0,#c2577f" : "#7cc4f0,#efb067,#6fd0bf,#b7a8f2,#f09bbd" };   // clear lines and bars
+    v.xyChart = { backgroundColor: paper, titleColor: ink, xAxisTitleColor: ink, yAxisTitleColor: ink, xAxisLabelColor: ink, yAxisLabelColor: ink,
+      xAxisTickColor: line, yAxisTickColor: line, xAxisLineColor: line, yAxisLineColor: line, plotColorPalette: light ? "#3f7fc4,#d9822b,#2f8f79,#8a5fd0,#c2577f" : "#7cc4f0,#efb067,#6fd0bf,#b7a8f2,#f09bbd" };   // clear lines and bars
     soft.forEach((c, i) => { v["cScale" + i] = c; v["cScaleLabel" + i] = ink; v["pie" + (i + 1)] = light ? c : line; });
     return v;
   };

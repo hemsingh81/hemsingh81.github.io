@@ -679,6 +679,7 @@ button.tick[aria-pressed="true"] { opacity: 1; background: #1f8a70; border-color
 
 /* Long code names and web addresses wrap instead of widening the page */
 .prose a { overflow-wrap: anywhere; }
+.prose td a { overflow-wrap: break-word; } /* keep words whole: a wide table scrolls */
 .prose { overflow-wrap: break-word; }
 
 /* ---------- Story chapters: how much to read, a guess, a decision, a closed ending ---------- */
