@@ -1777,6 +1777,7 @@ AzureDiagnostics
 ```
 
    For every such request, join on `trackingReference_s` to find the rules that added points. Then tune as narrowly as possible: rule-level exclusion first. Change a rule group only with a written reason.
+
 5. **Enforce.** For each group, switch the anomaly action to Block when real user journeys have zero would-be blocks. Keep the DRS 1.1 definitions so you can roll back.
 6. **Stop drift:**
    - Only the pipeline identity can write WAF policies. Teams change their settings by pull request, not in the portal.
@@ -2090,6 +2091,7 @@ flowchart LR
 ```
 
    Set the limit (illustrative here) above the level that 99% of real clients stay under (p99). Measure it from a week of access logs, per edge location.
+
 3. **Cache what you can.** Event pages, seat-map tiles and "availability band" responses, with a TTL of 5–30 seconds (illustrative).
 4. **Set the maximum size from what the database can handle.** Work backwards:
    - safe number of database connections ÷ `Max Pool Size` per instance = maximum instance count;
@@ -4251,6 +4253,7 @@ flowchart LR
 ```
 
    A single failure is set aside and retried. Only a failure rate above the limit (illustrative: 1% of a wave) stops the whole fleet.
+
 6. **Be gentle with locks.** Use a short `LOCK_TIMEOUT`, then retry after a random wait (jitter). Use `WAIT_AT_LOW_PRIORITY` with `ABORT_AFTER_WAIT = SELF` for online index rebuilds and partition switches. Use resumable online index builds, and run each tenant in its own quiet hours.
 7. **Continue based on state.** A new run handles only tenants whose state is not `Done`.
 8. **Guardrail.** Alert when versions stay different for more than 24 hours (illustrative), and when any tenant fails N attempts. The app's readiness check confirms the lowest database version it needs.

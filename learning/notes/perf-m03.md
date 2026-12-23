@@ -1326,6 +1326,7 @@ Check that the push providers' limits can accept this too.
 | 100 | 2 (200, 400) | about 1 min |
 
    Jobs handle the very big posts, so the app's minimum only has to cover normal posts: about 10 replicas (illustrative). Container Apps bills replicas that wait unused at the minimum at a lower idle rate.
+
 5. **Make the work smaller for the biggest accounts.** For creators with more than, say, 5 million followers, think about topic-based sending at the push provider. That is one API call per topic instead of 30 million device calls. Check each provider's topic limits and delivery guarantees.
 
 ```mermaid
@@ -1499,6 +1500,7 @@ Do the maths for the big APIs:
 | P4 Extreme traffic | Over 10,000 RPS or special networking | AKS on the shared platform | Load-test evidence. Capacity reservation plan. |
 
    The limits in the table are illustrative. Set yours from measured curves.
+
 2. **Make P1 a time budget, not a platform.** A checkout API gets its share of the 300 ms budget (for example 60 ms p99). It must prove that share under load at the expected peak.
 3. **Manage the shared limit.** The platform team owns the regional Flex quota. It gives each app a share by setting maximum instance counts. Otherwise one app out of control can slow all the others.
 4. **Evidence needed for an exception.** A team that wants a different platform brings:
@@ -2289,6 +2291,7 @@ Why is the real use 18%, not 40%? The HPA measures CPU against **requests** (the
 | Asynchronous and batch | Statement creation, reconciliation (matching records) | 75–85%, or scale on the queue | Amount of work matters, delay does not |
 
    Delay-critical services get low targets only with a curve that proves the knee. Without evidence, a service gets the normal class.
+
 5. **Fix requests before targets.** Set the right CPU requests from VPA recommendations, so the percentage means something.
 6. **Roll out carefully.** Change one service at a time. Start with the biggest spenders in the normal and batch classes. Protect each change with SLO burn-rate alerts (alerts on how fast errors use up the allowance) and an automatic rollback.
 
@@ -2456,6 +2459,7 @@ But full N+1 spare capacity is only one way to pay. Two other levers reduce the 
 | Never | Posting, messaging, login, timelines, safety and moderation | 0% |
 
    Test these switches every quarter. A kill switch (off switch) that was never tested is not capacity.
+
 3. **Make the six minutes shorter.** Keep placeholder pods and a small warm spare of nodes in each region for the first minutes. Keep failover node pools that start switched-off nodes before they create new ones.
 4. **Reserve the part you cannot shed.** In a real regional outage, other Azure customers move too. Put the extra failover load that remains after shedding, for the most important (tier-zero) services, on capacity reservations, at least for peak hours.
 5. **Choose the mix.** For example: target 58%, shedding of 15%, and reservations for the core services. Check it against both ceilings, then prove it.

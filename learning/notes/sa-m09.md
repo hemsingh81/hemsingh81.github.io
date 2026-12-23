@@ -1090,6 +1090,7 @@ To prove it:
 4. **Use a memory buffer only where an outbox is not possible.** Some actions have no local transaction. For them, use a bounded `Channel<T>` with `FullMode = Wait`, never a `Drop*` mode. Send it to a writer that works in batches, with retries and a saved dead-letter store (for failed items). Empty it on shutdown.
 
 Raise `HostOptions.ShutdownTimeout`, but keep it inside the pod's grace period. Remember that memory is lost in a crash. So this buffer only reduces delay and is not proof.
+
 5. **Prove that nothing is missing.**
    - Give each source a sequence number with no gaps.
    - Every hour, compare actions with audit records by ID, and alert when the difference is not zero.

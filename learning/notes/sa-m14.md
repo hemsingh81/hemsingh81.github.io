@@ -2044,6 +2044,7 @@ ItemResponse<Customer> r = await container.ReadItemAsync<Customer>(
 ```
 
    If the mobile app cannot change quickly, keep the latest token in Redis, keyed by `customerId`, with a short TTL such as five minutes (illustrative). It costs one cache call per read.
+
 3. **Not sticky sessions** (always the same server). That breaks on every scale-out, restart and deployment, and ties you to the load balancer. Use it only for a short time.
 4. **Not Strong, and not Bounded staleness for the whole account.** Both read from two replicas. So every read in the account costs about double the RU, to fix one screen.
    - The newer per-request setting `ReadConsistencyStrategy.LatestCommitted` (.NET 3.46+) gives a majority read for just this call.

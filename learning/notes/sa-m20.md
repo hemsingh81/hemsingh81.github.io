@@ -1075,6 +1075,7 @@ resources
 ```
 
    Sentinel analytics rules need their own list through the Sentinel API.
+
 6. **Test detection all the time.** A scheduled test event, such as a known bad sign-in pattern from a test account, must create an incident within its SLO. If it does not, you are alerted about the silence.
 7. **Save money by reducing data, not detection:** transformations that drop columns and wordy rows, retention set per table, and commitment tiers.
 
@@ -1154,6 +1155,7 @@ builder.Services.ConfigureOpenTelemetryTracerProvider((sp, t) =>
 ```
 
    Register processors **before** the exporter; they run in the order you register them.
+
 4. **Set sampling on purpose.** Adaptive sampling is gone. Both paths use five traces per second by default, and they do not support separate rates for requests and dependencies. Choose `SamplingRatio` or `TracesPerSecond` for all services, or traces will break into pieces.
 5. **Move in groups (5, then 30, then the rest).** For each service, compare before and after: request counts weighted by `ItemCount`, the dependency map and custom event names. A build rule fails any project that references both `Microsoft.ApplicationInsights` 3.x and `Microsoft.OpenTelemetry`.
 
@@ -1213,6 +1215,7 @@ The real problem is that the three options are not three versions of one tool:
         "ActionCountSlidingWindowDuration": "01:00:00" } } } }
 ```
    *Shape only: check the current docs. Property names follow dotnet-monitor's collection-rule reference.*
+
 2. **Make slowdowns measurable.** In the pipeline, run `dotnet-trace report <file> topN` on the baseline and new traces. Fail the canary when a method's own share of time grows past an agreed limit. Count only threads that are running, not waiting.
 3. **Application Insights Profiler on a few pods.** Turn it on for a few pods to find slow code paths per request, once the OpenTelemetry package is GA. If the Application Insights resource uses Private Link or customer-managed keys, Learn says **BYOS (bring your own storage) is required**. Without BYOS, traces stay in Microsoft-managed storage and are deleted after 15 days. Code Optimizations does not work with BYOS.
 4. **eBPF profiler as a trial.** Run it in the performance test cluster only, with a backend you host yourself. Look at it again when Profiles reaches beta or stable and a backend supported by Azure exists.
@@ -1278,6 +1281,7 @@ A fixed threshold measures how bad things are right now. It does not measure how
 | Ticket | 3 d / 6 h | 1 | 0.05% | 10% |
 
    **Replaying the incident:** at 0.5%, the fast page stays quiet. The 6-hour window passes 0.30% after 6 h × 6/10 = **3.6 hours**. So the slow page fires with about 5% of the budget used, not 100%. Requiring both windows stops a five-minute blip from paging, and lets the alert clear quickly after a fix.
+
 3. **Build it where the data is.** Use a log search alert on the request table for the two paging rules:
 
 ```kusto
@@ -1377,6 +1381,7 @@ AppRequests
 ```
 
    A second rule pages if the probe fails from three of five locations in two runs in a row.
+
 5. **Use longer windows for the slow rules.** Keep the 6-hour page but require at least 10 failures. The ticket rule uses a 2-day window, the longest a log alert looks back. Or change the SLI to "the last 1,000 filings", so each check always has enough requests.
 6. **Group APIs where it is honest.** The filing API, the status API and the document upload API can share one "trader filing" SLO. For a trader, they are one journey.
 
@@ -1449,6 +1454,7 @@ AzureDiagnostics
 ```
 
    Count a 499 as bad only when `TimeTaken` was longer than the app's own time limit. Otherwise a shopper leaving the page would use up budget.
+
 2. **Keep the server SLI as an internal SLO** for the checkout team, and use it to find where failures come from. Use the Front Door metrics `Percentage5XX` and `OriginHealthPercentage` for fast detection.
 3. **Add measurements from the client:**
    - The web app uses the Application Insights JavaScript SDK.
@@ -1737,6 +1743,7 @@ foreach (var msg in await receiver.ReceiveMessagesAsync(50, ct: ct))
 ```
 
    One message handled by one piece of work is a parent and child link. When one operation handles many messages, use span **links** instead.
+
 4. **Guardrails:**
    - A propagation contract test in CI: send a message, and check that the consumer's span has the same trace ID.
    - An alert on the share of traces with no parent (orphan rate) per consumer.
@@ -1912,6 +1919,7 @@ lldb --core <dump> ./dotnet
 ```
 
    dotnet-dump shows .NET (managed) frames only. Use LLDB when native frames matter.
+
 5. **Confirm before you change code.** Suppose `dumpobj` shows that schemes 4471 and 4472 each list the other as parent (illustrative). Confirm the loop in the database. Then send a request for 4471 again in staging: it must crash the same way. Only then fix:
    - Isolate the looping rows.
    - Replace the self-calling code with a simple loop that remembers visited items and has a depth limit.
@@ -2320,6 +2328,7 @@ pmap -x <pid> | grep -c anon                # anonymous mappings over time
    **What I expect for arenas:** many memory regions of similar size with no file behind them, about one group per arena. On 64-bit glibc, extra arena heaps are usually reserved in 64 MB units (an internal detail, so check your glibc). Their number rises with the number of threads that ask for memory.
 
    **What I expect for a leak in one library:** one region, or the main heap, growing steadily.
+
 4. **Test arenas with an A/B canary (two groups side by side).**
    - Run half of the pods with a limit on arenas, and the other half unchanged, with the same traffic for 48 hours.
    - The manual says `glibc.malloc.arena_max` "supersedes the `MALLOC_ARENA_MAX` environment variable and is identical in features".
@@ -3379,6 +3388,7 @@ GROUP BY resource_type, request_mode, request_status;
 ```
 
    `sys.dm_os_waiting_tasks` shows the update's tasks waiting on `LCK_M_X` or `LCK_M_IX`, with a `blocking_session_id` that points at the SELECT. A `transaction_isolation_level` of 4 (Serializable) points at a `TransactionScope`.
+
 2. **Prove it is the client.** Go to the machine that `host_name` and `client_net_address` name. Take a memory dump with `dotnet-dump collect -p <PID>`, then run `dotnet-dump analyze` and `clrstack -all`. You expect a thread inside the `while (reader.Read())` loop, waiting in an HTTP call, a PDF creation or a file write. If instead the client is idle and its loop is waiting on the network, capture packets and look for resends, as the article suggests.
 3. **Reduce the harm.** `KILL` the first blocker's session. The job fails and can be run again outside the tariff window. The docs note that `KILL` can take up to 30 seconds to finish.
 4. **Fix the application:**
@@ -3550,6 +3560,7 @@ Score Evaluate(Request req)
 ```
 
    Build the snapshot completely before you share it, and never change it afterwards. Use `Interlocked.CompareExchange` if two reloads can run at the same time. Each request reads the reference once into a local variable and uses only that variable.
+
 5. **Guardrails:**
    - Run concurrency stress tests on Arm64 CI agents.
    - Add a code review rule: no shared fields that change, and no sharing through a flag.
@@ -3632,6 +3643,7 @@ public async Task Concurrent_signups_send_one_welcome_invoice()
 ```
 
    Today the test fails every time. After the fix it passes. The gate simply times out, because the second caller never reaches the factory.
+
 3. **Fix inside the process.** Cache `Lazy<Task<Account>>` values. `Lazy` uses `ExecutionAndPublication` by default, so only one thread runs the code. Be careful: with an initialisation method, `Lazy` **caches errors too**. Remove the entry when the task fails, or one failed sign-up stays failed for ever.
 4. **Fix across replicas, which is the real guarantee.** Make the side effect safe to repeat, using the database:
    - Insert into `WelcomeInvoice` with the customer ID as the primary key, in the same transaction as an outbox row.
@@ -3723,6 +3735,7 @@ catch (RequestFailedException ex) when (ex.Status is 409 or 412)
 ```
 
    The REST page lists 412 for a write condition that is not met. The SDK says an upload that does not overwrite "throws if the blob already exists". So handle both 409 and 412.
+
 3. **Put the firm in the file name.** Use a random ID (GUID) under a firm prefix, or a container per firm. Then even a name clash cannot cross firms.
 4. **Tie reads to writes.** Save the ETag and version ID at upload. Read that version, or use `If-Match` with the saved ETag. If they do not match, fail closed (refuse) and alert.
 5. **Guard.** Run the query above every night as an alert, and the two-replica test in CI.
@@ -3947,6 +3960,7 @@ Expect the config change class to use most of the budget, and most actions to be
 | Add monitoring | SLI alert on portal user journeys, labelled with the config version | Detect | The alert fires in a practice incident with a runbook link |
 
    These follow Microsoft's safe deployment practices (Well-Architected OE:11). A feature flag or configuration update is a release like any other. The waiting time is measured in hours and days, not minutes.
+
 3. **Track actions like product work.**
    - Each item is in the engineering work list (backlog), not only in the post-mortem document.
    - Each has one owner, a priority, a due date set by priority and an end state that can be checked.

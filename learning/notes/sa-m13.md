@@ -1375,6 +1375,7 @@ ORDER BY xmin_age DESC NULLS LAST;
 | Page platform | Age over 1.2B, or 3 days or less to the failsafe | Platform DBA (database administrator) on-call, incident opened |
 
    The speed of growth matters most: days left = (1.6B minus age) ÷ daily rise in "Maximum Used Transaction IDs".
+
 4. **Send alerts to the owner.** Each server has `owner-team` and `oncall` tags. One KQL (query language) alert for the whole workspace joins on these tags to pick the action group. So 150 servers share one rule.
 5. **Rights in the runbook.** Give `pg_signal_backend` (the right to stop sessions) to the on-call role, never rights like a superuser.
    - **On-call may stop these without asking:** sessions idle in transaction, and report or one-off queries above the page limit. Also sessions holding old temporary tables (ending the session drops them).
@@ -1551,6 +1552,7 @@ var cs = new NpgsqlConnectionStringBuilder
 ```
 
    Keep `Max Auto Prepare` at or below `max_prepared_statements`. If not, PgBouncer's list for each backend (LRU, least recently used is removed) keeps removing statements and preparing them again.
+
 4. **Check the result.**
    - Load test with a very small `default_pool_size` on purpose, say 5, so clients change backends all the time.
    - Require zero 26000 and 42P05 errors.

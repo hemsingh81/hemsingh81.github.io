@@ -90,6 +90,7 @@ msg.ApplicationProperties["ScanTimeUtc"] = scanTimeUtc;
 ```
 
    Take 512 buckets (illustrative). Keep this number well above the total concurrent sessions across all receivers. Then the big customer's parcels spread across every receiver. On a partitioned entity (a queue or topic split into parts), the session ID is also the partition key. So this spreads that load too.
+
 3. **Move account-level needs somewhere else.** Build the per-account counters and dashboards as a projection (a read-only view) fed from the parcel stream. This works if the order of updates does not change the result. It also works if they are ordered by event time for each parcel.
 4. **Switch over safely.** At the switch, old account-keyed messages for a parcel may still be waiting while new bucket-keyed ones arrive. So a newer scan could overtake an older one. There are two safe options:
    - **Version guard (preferred).** Store the last applied `ScanTimeUtc` (or carrier event sequence) for each parcel. Drop anything older. Then the old and new streams can empty at the same time, with no pause.
@@ -1979,6 +1980,7 @@ await producer.EnqueueEventAsync(
 ```
 
    If no consumer needs order per turbine, for example for averages over time windows, send with **no key**. Learn says sends with no key go round-robin (to each partition in turn), which spreads load best.
+
 3. **Say clearly what you give up.** You lose **one total order across a site**. Two turbines at the same site can now be read in a different order from the order they were sent. Anything that needs a site-wide view must rebuild it later:
    - by event time with an allowance for late events, in Stream Analytics or Spark windows;
    - by the number per turbine, `turbineSeq`, added at the gateway ([Q248](#sa-m05/h-q248-per-account-sequencing-instead-of-wall-clocks)).
@@ -3184,6 +3186,7 @@ spec:
 ```
 
    `networkPolicyPeers` in Strimzi turns the listener's allowed list into a NetworkPolicy. A `KafkaUser` with `tls` authentication gets its own secret with a client certificate.
+
 5. **Reduce what a reader could steal.** Replace card numbers with tokens (stand-in values) before they are published. Then the topic never carries real card numbers. A future leak exposes only tokens.
 6. **Add safety rules.**
    - A CI (automatic build) policy on the Kafka custom resource that rejects any listener without `tls` and `authentication`.

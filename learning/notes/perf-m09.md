@@ -222,6 +222,7 @@ public void Refresh(IEnumerable<KeyValuePair<string, Price>> all) =>
 ```
 
    `FrozenDictionary` (.NET 8 and later) takes longer to build, and is made for fast reads. If prices change per SKU (product code) every second, do not rebuild it. Use `ConcurrentDictionary` and update one key at a time.
+
 3. **Then choose the VM size by cost and failure impact, not habit.** When *s* is close to zero, compare 16-core and 64-core nodes on two things:
    - Cost per 1,000 requests at the target p99.
    - How much capacity you lose when one VM fails (1 of N nodes).
@@ -310,6 +311,7 @@ var cpuWorkers = Enumerable.Range(0, Environment.ProcessorCount)
 ```
 
    The size limit gives backpressure (telling the sender to slow down). When the CPU pool is busy, the downloader waits. It does not pile opened images into memory.
+
 3. **To clear a backlog, add nodes, not threads.** Scale the workers by queue length with KEDA (a Kubernetes autoscaling tool). Illustrative: a backlog of 3 million images over 20 nodes at 1,900 a second each is 3,000,000 ÷ 38,000 ≈ 79 seconds.
 4. **Make the container size match the pool.** If the pod's CPU limit is below 8, the kernel slows it down (throttling). Set the CPU request and the thread count from the same value.
 5. **Guardrail.** Keep the thread-count test as a benchmark in CI. Fail it if the chosen number of threads is more than 10% below the peak (illustrative).
@@ -1058,6 +1060,7 @@ So with this rule, delay goes down as load goes up. It is worst at night and bes
 ```
 
    Now batch size grows with load by itself. At night each payment commits at once (back to about 9 ms). At peak, batches grow to the limit because a commit is always running.
+
 3. **Keep a size limit and a small maximum wait** as safety limits, not as the main batching method.
 4. **Do not use delayed durability as a shortcut.** SQL's delayed durable commits return before the log is saved to disk. Learn says clearly that committed transactions can be lost in a crash or failover. That is not acceptable for a ledger.
 5. **Guardrail.** Add a test at 1%, 10% and 100% of peak load, with a target for p50 and p99 at each. Then a rule that only looks good at peak fails review.

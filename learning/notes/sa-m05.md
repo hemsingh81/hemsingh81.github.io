@@ -3483,6 +3483,7 @@ services.AddHttpClient("core-banking-commands")
 ```
 
    The library rejects a total timeout that is shorter than the per-try timeout. It also rejects a breaker measuring window shorter than twice the per-try timeout.
+
 3. **Make the transfer idempotent.** Create one key per business transfer, send it as `Idempotency-Key`, and store it in the same transaction as the ledger entry ([Q215](#sa-m05/h-q215-idempotency-keys-for-a-timed-out-debit)). Only then can you turn on a small retry for this route again. A repeat then returns the saved result instead of moving money twice.
 4. **Treat a timeout as "unknown", not "failed".** Show the customer "pending". Call `GET /transfers/{key}` to find the result, and let the checking job settle anything still unknown ([Q202](#sa-m05/h-q202-crash-safe-payout-steps-and-idempotent-transfers)).
 5. **Set timeouts from the server's slowest times.** Set the per-try timeout above the core server's p99.9 (999 of 1,000 are faster). Every caller further up must wait longer than *this* client's total.

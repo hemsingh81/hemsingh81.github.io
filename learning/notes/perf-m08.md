@@ -2956,6 +2956,7 @@ var dek = await cache.GetOrCreateAsync(keyId, async e => {
 ```
 
    Never log or save keys as text, and turn off crash dumps (memory copies made on a crash) that would contain them.
+
 6. **Guardrail.** Alert on any 429. Load test the campaign rate with an empty cache and after many restarts at once.
 
 **What the security team needs before approving:**

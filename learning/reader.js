@@ -64,6 +64,7 @@
     about: turn(["Now, let's talk about", "Next, let's look at", "Okay, let's move on to", "Now I want to show you"]),
     next: turn(["Okay, next.", "Now, the next point.", "Let's keep going.", "Alright."]),
     explain: turn(["Okay, let me explain that with an example.", "Let me put that in my own words.", "Let's stop here for a moment, and I'll explain.", "So, what does that really mean? Let me show you.", "Let me make that easier with an example."]),
+    on: turn(["Okay, let's go on.", "", "Right, let's carry on.", "", "Okay, back to it.", ""]),
     goal: turn(["You'll be able to", "You'll know how to", "You'll also be able to"]),
   });
   const HEADS = [
@@ -134,20 +135,34 @@
     });
     return map;
   };
-  const explanation = (el, text, first) => {
-    const list = [{ el, say: first, gap: 0.3, ex: true, top: true, brk: true }];
-    text.split("\n").forEach((p) => cut(p).forEach(([s, e], k, all) => {
-      const say = tidy(speak(p.slice(s, e)));
-      if (say) list.push({ el, say, gap: k === all.length - 1 ? 0.5 : 0.18, ex: true, top: !k });
+  // Diagrams, tables and lists have their own texts (explain/<page>.blocks.json, on .prose as .talk):
+  // b = said before it, s = { n: said after row or point n }, a = said after it. Counted as in blocks.py
+  const letters = (t) => t.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 14);
+  const talks = (pane) => {
+    const map = new Map(), prose = pane.querySelector(".prose"), seen = {}; let key = "top", n = {};
+    if (prose && prose.talk) prose.querySelectorAll("h2, h3, .figure, table, ul, ol").forEach((el) => {
+      if (/^H/.test(el.tagName)) { const k = el.id.replace(/^h-/, ""); seen[k] = (seen[k] || 0) + 1; key = k + (seen[k] > 1 ? "~" + seen[k] : ""); n = {}; return; }
+      if (el.parentElement.closest("li, table, .toc") || (el.matches(".figure") && !el.querySelector(".mermaid"))) return;
+      const type = el.tagName === "TABLE" ? "tab" : el.tagName === "DIV" ? "fig" : "list";
+      n[type] = (n[type] || 0) + 1;
+      const t = prose.talk[`${type}:${key}:${n[type]}`], one = type === "list" ? el.querySelector("li") : type === "tab" ? el.querySelector("tbody td") : null;
+      // The page was changed after the text was written: better no explanation than a wrong one
+      if (t && (!one || letters(one.textContent) === t.t)) map.set(el, { ...t, type });
+    });
+    return map;
+  };
+  // A teacher waits after a question, so that you can think
+  const talk = (el, text, { gap = 0.5, think = 1.3, ...more } = {}) => {
+    const list = [];
+    text.split("\n").forEach((p) => p.split(/(?<=\?)\s+/).flatMap((q) => cut(q).map(([s, e]) => q.slice(s, e))).forEach((raw, k, all) => {
+      const say = tidy(speak(raw)), end = k === all.length - 1;
+      if (say) list.push({ el, say, raw, gap: /\?\s*$/.test(raw) ? think : end ? 0.5 : 0.18, ex: true, top: !k, ...more });
     }));
-    list[list.length - 1].gap = 0.9;
+    if (list.length) list[list.length - 1].gap = Math.max(gap, list[list.length - 1].gap);
     return list;
   };
-  const intro = (el, text) => {
-    const list = cut(text).map(([s, e]) => ({ el, say: tidy(speak(text.slice(s, e))), gap: 0.2, ex: true, pre: true })).filter((x) => x.say);
-    if (list.length) { list[0].top = true; list[list.length - 1].gap = 0.8; }
-    return list;
-  };
+  const explanation = (el, text, first, more) => [{ el, say: first, gap: 0.3, ex: true, top: true, brk: true, ...more }, ...talk(el, text, { gap: 0.9, ...more })];
+  const intro = (el, text) => talk(el, text, { gap: 0.8, pre: true });
   const build = (pane) => {
     const items = [], T = teacher(); let section = "", nList = 0;
     const add = (el, gap, { before = "", from = null, as = null, brk = false } = {}) => {
@@ -177,6 +192,15 @@
       if (!due || (h && !why.has(h) && +h.tagName[1] > +due.tagName[1])) return;
       items.push(...explanation(due, why.get(due), T.explain())); due = null;
     };
+    // The same for a diagram, a table or a list: a few words before it, a stop on the way, an example after it
+    const blk = talks(pane), LAB = { fig: "the diagram", tab: "the table", list: "the list" };
+    const before = (el, b) => { if (b) items.push(...talk(el, b.b, { gap: 0.6, see: true, lab: LAB[b.type], fig: b.type === "fig" })); };
+    const during = (el, b, n) => {
+      if (!b || !b.s || !b.s[n]) return;
+      items.push(...talk(el, b.s[n], { gap: 0.6, think: 2.2, lab: LAB[b.type] })); const on = T.on();
+      if (on) items.push({ el, say: on, gap: 0.4, ex: true, lab: LAB[b.type] });
+    };
+    const after = (el, b) => { if (b) items.push(...talk(el, b.a, { gap: 0.8, think: 1.6, see: b.type === "fig", lab: LAB[b.type], fig: b.type === "fig" })); };
     const BLOCK = "p, ul, ol, pre, table, blockquote, details, figure, div, h1, h2, h3, h4, h5, h6";
     const walk = (el) => {
       if (el.matches(NOT_TEXT) || el.hidden) return;
@@ -190,7 +214,17 @@
       }
       if (t === "P") return el.querySelector("figure") ? [...el.children].forEach(walk) : add(el, 0.45);
       if (t === "PRE") return void items.push({ el, say: T.code(), gap: 1.2, solo: true });
-      if (t === "FIGURE") return void items.push({ el, say: T.picture(), gap: 1.6, solo: true });
+      if (t === "FIGURE" || el.matches(".figure")) {
+        const b = blk.get(el);
+        before(el, b); if (b) items[items.length - 1].gap = 1.8;
+        items.push({ el, say: T.picture(), gap: 1.6, solo: true, plain: !!b });
+        return after(el, b);
+      }
+      if ((t === "UL" || t === "OL") && blk.has(el)) {
+        const b = blk.get(el);
+        before(el, b); [...el.children].forEach((li, k) => { walk(li); during(li, b, k + 1); });
+        return after(el, b);
+      }
       if (t === "SUMMARY") {
         if (/^(show |see )?(the )?(answers?|solution|hint)\.?$/i.test(el.textContent.trim())) return void items.push({ el, say: T.answer(), gap: 0.4, wait: 0.6, top: true });
         return add(el, 0.5);
@@ -204,17 +238,22 @@
       if (t === "TABLE") {
         const heads = [...el.querySelectorAll("thead th")].map((h) => h.textContent.trim());
         const words = heads.length === 2 && /^(word|term|name)s?$/i.test(heads[0]);
-        if (!words && el.querySelectorAll("tbody tr").length > 2) items.push({ el: el.querySelector("thead tr") || el, say: T.table(), gap: 0.4, top: true });
-        return el.querySelectorAll("tbody tr").forEach((tr) => {
+        const b = blk.get(el);
+        before(el, b);
+        if (!words && el.querySelectorAll("tbody tr").length > 2) items.push({ el: el.querySelector("thead tr") || el, say: T.table(), gap: 0.4, top: true, plain: !!b });
+        el.querySelectorAll("tbody tr").forEach((tr, k) => { row(tr); during(tr, b, k + 1); });
+        after(el, b);
+        return;
+        function row(tr) {
           const cells = [...tr.cells], label = (i) => (i && cells.length > 2 && heads[i] ? speak(heads[i]) + ": " : "");
           // A short row is one sentence ("Event: a fact"), a long one is read cell by cell
-          const row = cells.map((c, i) => [label(i), speak(c.textContent)]).filter(([, t]) => /[\p{L}\p{N}]/u.test(t));
+          const line = cells.map((c, i) => [label(i), speak(c.textContent)]).filter(([, t]) => /[\p{L}\p{N}]/u.test(t));
           // "Producer. That's the app that sends the message."
-          const def = words && row.length === 2 ? row[1][1] : "", whole = /^(an?|the) [\w-]+ (is|are|was|depends?|happens?|means?|does|doesn't|do|don't|can|can't|has|have|must|keeps?)(?=\s)/i.test(def);
-          const say = def ? `${row[0][1]}. ${whole ? def : `${/^(an?|the)\b/i.test(def) ? "That's" : "That means"} ${join(" ", def).trim()}`}${/[.!?]$/.test(def) ? "" : "."}` : row.map(([a, t]) => a + t.replace(/\.$/, "")).join(cells.length > 2 ? ". " : ": ") + ".";
-          if (say.length <= MAX) return void (row.length && items.push({ el: tr, say, gap: 0.5, top: true }));
+          const def = words && line.length === 2 ? line[1][1] : "", whole = /^(an?|the) [\w-]+ (is|are|was|depends?|happens?|means?|does|doesn't|do|don't|can|can't|has|have|must|keeps?)(?=\s)/i.test(def);
+          const say = def ? `${line[0][1]}. ${whole ? def : `${/^(an?|the)\b/i.test(def) ? "That's" : "That means"} ${join(" ", def).trim()}`}${/[.!?]$/.test(def) ? "" : "."}` : line.map(([a, t]) => a + t.replace(/\.$/, "")).join(cells.length > 2 ? ". " : ": ") + ".";
+          if (say.length <= MAX) return void (line.length && items.push({ el: tr, say, gap: 0.5, top: true }));
           cells.forEach((c, i) => add(c, i === cells.length - 1 ? 0.5 : 0.15, { before: label(i) }));
-        });
+        }
       }
       if (el.children.length && [...el.children].some((c) => c.matches(BLOCK + ", li, summary"))) return [...el.children].forEach(walk);
       if (el.textContent.trim()) add(el, 0.4);
@@ -228,9 +267,14 @@
       add(ld, 0.8, { as: (x) => (/^(how|why|what)\b/i.test(x) ? join("Today you'll see ", x) : x) });
       for (let k = items.length - 1; k > 0; k--) if (/^(explained|written) (simply |here )?for /i.test(items[k].say)) items.splice(k, 1);
     }
+    // Tell the plan first, and offer a rest in the middle
+    const parts = [...pane.querySelectorAll(".prose > h2")].filter((h) => !/^(sources|references|learning objectives|in short)$/i.test(h.textContent.trim()));
+    const teach = why.size || blk.size, half = teach && parts.length > 5 ? parts[parts.length >> 1] : null;
+    if (teach && parts.length > 2 && items.length) items.push({ el: ld || h1, say: `There are ${parts.length} parts today, so we'll go slowly, one part at a time. If you want to think about something, just pause me.`, gap: 0.8, ex: true, top: true });
     let skip = false;
     [...pane.querySelector(".prose").children].forEach((e) => {
       if (e.tagName === "H2") { section = e.textContent.trim().toLowerCase(); skip = /^(sources|references)$/.test(section); if (skip) flush(); }
+      if (e === half) { flush(e); items.push({ el: e, say: "We're about halfway through now. If you're tired, take a short break here. Ready? Then let's go on.", gap: 0.8, ex: true, brk: true }); }
       if (!skip) walk(e);
     });
     flush();
@@ -255,15 +299,25 @@
   /* ---------- 3. Highlight and keep it in view ---------- */
   let lit = null, hold = 0;                         // hold: you scrolled, so leave the page alone until then
   ["wheel", "touchmove"].forEach((ev) => detail.addEventListener(ev, () => { hold = Date.now() + 5000; }, { passive: true }));
-  const unlight = () => { if (window.CSS && CSS.highlights) CSS.highlights.delete("reading"); if (lit) lit.classList.remove("reading-now", "explaining"); lit = null; };
+  const unlight = () => { if (window.CSS && CSS.highlights) CSS.highlights.delete("reading"); if (lit) lit.classList.remove("reading-now", "explaining"); lit = null; detail.querySelectorAll(".pointed").forEach((x) => x.classList.remove("pointed")); };
+  // Point at the parts of a diagram that the sentence names, like a teacher at the board
+  const words = (t) => t.toLowerCase().match(/[a-z0-9]{3,}/g) || [];
+  const point = (el, raw) => {
+    const said = words(raw), has = (w) => said.some((x) => x === w || (w.length > 4 && x.slice(0, 5) === w.slice(0, 5)));
+    el.querySelectorAll("svg .node, svg text.actor, svg .entityBox, svg .messageText, svg .edgeLabel, svg .mindmap-node, svg .taskText, svg .taskTextOutsideRight, svg .data-point").forEach((n) => {
+      const own = n.querySelector(".nodeLabel") || n.querySelector(".label") || n, w = words((own.innerText || own.textContent).split("\n").filter((x) => x.trim())[0] || "").slice(0, 4);
+      if (w.length && w.every(has)) n.classList.add("pointed");
+    });
+  };
   const light = (it, force) => {
     unlight();
     for (let d = it.el.closest("details"); d; d = d.parentElement.closest("details")) if (it.el.tagName !== "SUMMARY" || d !== it.el.parentElement) d.open = true;
     const r = rangeOf(it);
-    if ((it.s != null || it.el.tagName === "TR") && window.CSS && CSS.highlights) CSS.highlights.set("reading", new Highlight(r));
+    if (!it.ex && (it.s != null || it.el.tagName === "TR") && window.CSS && CSS.highlights) CSS.highlights.set("reading", new Highlight(r));
     else { lit = it.el; lit.classList.add("reading-now"); }
     if (it.ex) lit.classList.add("explaining");
-    if (!force && (it.ex || Date.now() < hold)) return;         // an explanation doesn't move the page
+    if (it.fig) point(it.el, it.raw || "");
+    if (!force && ((it.ex && !it.see) || Date.now() < hold)) return;   // an explanation doesn't move the page, unless there is something to look at
     const b = r.getBoundingClientRect(), box = detail.getBoundingClientRect();
     // The lowest line that is comfortable to read, and not hidden behind the player
     const pl = player.getBoundingClientRect(), mid = box.top + box.height * 0.45;
@@ -470,14 +524,15 @@
   const onScreen = () => {
     if (detail.scrollTop < 150) return 0;
     const top = detail.getBoundingClientRect().top + 70;
-    const k = items.findIndex((it) => { const b = rangeOf(it).getBoundingClientRect(); return b.height && b.bottom > top + 10; });
+    let k = items.findIndex((it) => { if (it.ex && !it.fig) return false; const b = rangeOf(it).getBoundingClientRect(); return b.height && b.bottom > top + 10; });
+    while (k > 0 && items[k - 1].see && !items[k - 1].fig) k--;     // the first row of a table: start with the words before it
     return k < 0 ? 0 : k;
   };
   // The item where a selection starts; a sentence picked in the middle is split there. -1: not a part that is read
   let startAt = null;
   const seek = (sel) => {
     const at = [sel.startContainer, sel.startOffset];
-    const k = items.findIndex((it) => { const r = rangeOf(it); return r.comparePoint(...at) <= 0 && !(r.endContainer === at[0] && r.endOffset === at[1]); });
+    const k = items.findIndex((it) => { if (it.ex) return false; const r = rangeOf(it); return r.comparePoint(...at) <= 0 && !(r.endContainer === at[0] && r.endOffset === at[1]); });
     const it = items[k];
     if (!it || it.s == null) return k;
     const nodes = nodesOf(it.el), n = nodes.indexOf(at[0]);
@@ -497,7 +552,7 @@
   let solo = false, startEx = null;
   const load = (p) => {
     quiet(); forget(); pane = p; solo = false; state = "stop";
-    items = build(p).filter((x) => cfg.ex !== false || !x.ex); regroup();
+    items = build(p).filter((x) => (cfg.ex !== false ? !x.plain : !x.ex)); regroup();
   };
   // Explanations were switched on or off (or have just arrived): keep the place
   const sync = () => {
@@ -505,7 +560,8 @@
     const was = state, cur = items.slice(i).find((x) => !x.ex) || items[items.length - 1];
     load(pane);
     if (was === "stop" || !cur) return draw();
-    i = Math.max(0, items.findIndex((x) => !x.ex && x.el === cur.el && (cur.s == null || x.e > cur.s)));
+    i = items.findIndex((x) => !x.ex && x.el === cur.el && (cur.s == null || x.e > cur.s));
+    if (i < 0) i = Math.max(0, items.findIndex((x) => x.el === cur.el || cur.el.compareDocumentPosition(x.el) & 4));
     if (was === "play") go(i); else { state = "pause"; draw(); }
   };
   const play = () => {
@@ -513,8 +569,8 @@
     if (!p || !p.querySelector(".prose > :not(.note-loading)")) return;
     note = "";
     if (startEx) {
-      const h = startEx, text = explains(p).get(h); startEx = null;
-      if (text) { load(p); solo = true; items = explanation(h, text, "Let me explain this one."); regroup(); }
+      const h = startEx, b = talks(p).get(h), text = b ? `${b.b}\n${b.a}` : explains(p).get(h); startEx = null;
+      if (text) { load(p); solo = true; items = explanation(h, text, "Let me explain this one.", b && { see: true, fig: b.type === "fig" }); regroup(); }
       if (mode === "natural" && !worker) startWorker();
       return text ? go(0) : draw();
     }
@@ -562,12 +618,12 @@
     const b = $('[data-p="play"]'), want = on ? "pause" : "play";
     if (b.dataset.i !== want) { b.dataset.i = want; b.innerHTML = ICO[want]; b.title = on ? "Pause" : "Play"; b.setAttribute("aria-label", b.title); }
     const asking = canNatural && !cfg.asked;
-    const ex = $('[data-p="ex"]'), pr = detail.querySelector(".prose"), some = !!(pr && pr.why);
+    const ex = $('[data-p="ex"]'), pr = detail.querySelector(".prose"), some = !!(pr && (pr.why || pr.talk));
     ex.disabled = !some; ex.setAttribute("aria-pressed", some && cfg.ex !== false);
-    ex.title = some ? "Explain each topic with an example after reading it" : "This page has no spoken explanations yet";
+    ex.title = some ? "Explain each topic, diagram, table and list, with examples" : "This page has no spoken explanations yet";
     $(".pl-get").hidden = !asking; $(".pl-main").hidden = asking;
     $('[data-p="stop"]').disabled = $('[data-p="back"]').disabled = $('[data-p="fwd"]').disabled = state === "stop";
-    const msg = note || (loading ? (prog < 1 && !cfg.got ? `Downloading the voice… ${Math.round(prog * 100)}%` : "Getting the voice ready…") : waiting ? "One moment…" : state === "stop" ? "Listen to this chapter" : `${!on ? "Paused" : items[i] && items[i].pre ? "🎯 What you'll learn" : items[i] && items[i].ex ? "💡 Explaining" : "Reading"} · ${i + 1} of ${items.length}`);
+    const msg = note || (loading ? (prog < 1 && !cfg.got ? `Downloading the voice… ${Math.round(prog * 100)}%` : "Getting the voice ready…") : waiting ? "One moment…" : state === "stop" ? "Listen to this chapter" : `${!on ? "Paused" : items[i] && items[i].pre ? "🎯 What you'll learn" : items[i] && items[i].ex ? "💡 Explaining" + (items[i].lab ? " " + items[i].lab : "") : "Reading"} · ${i + 1} of ${items.length}`);
     if ($(".pl-msg").textContent !== msg) $(".pl-msg").textContent = msg;
     $(".pl-bar span").style.width = `${loading ? prog * 100 : state === "stop" || !items.length ? 0 : ((i + 1) / items.length) * 100}%`;
     document.querySelectorAll(".listen-btn").forEach((l) => l.classList.toggle("on", on));
@@ -655,5 +711,5 @@
   cfg.voice = NATURAL.some(([v]) => v === cfg.voice) ? cfg.voice : "af_heart";
   $('[data-s="speed"]').value = cfg.speed;
   checked.then(() => { if (canNatural && cfg.mode === "natural") mode = "natural"; });
-  window.LabReader = { from, explain, sync, explains, build, speak, splits };       // from, explain, sync, explains: used by learning.js; the rest: checks from the console
+  window.LabReader = { from, explain, sync, explains, talks, build, speak, splits };       // from, explain, sync, explains: used by learning.js; the rest: checks from the console
 })();

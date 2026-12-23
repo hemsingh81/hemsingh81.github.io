@@ -343,6 +343,7 @@ flowchart LR
 ```
 
    Moderation runs on the first, small rendition. So it does not wait for all five. The other renditions run in parallel. Fan-out starts on "allow" and uses each rendition as it is ready. Accounts with very many followers use fan-out on read (followers fetch the post when they open the feed). So a celebrity post does not create a hundred million writes.
+
 5. **Time budgets (illustrative):**
    - Fast rendition p95: 1.5 s.
    - Moderation result p95: 2 s.
@@ -433,6 +434,7 @@ Say the call centre took 200,000 contacts a month before (illustrative). Then 15
 | A large number of queries across domains | A projection, only if it is fresh enough at peak |
 
    The rule is: "events between domains, request and reply for queries inside the owning domain". A projection is allowed on a user-facing path only with a published staleness budget (how old the data may be).
+
 2. **Fix the balance check first.**
    - Serve it from the ledger domain's own query API.
    - That API reads its database, or a replica with read-your-writes. Pass the commit sequence number from the transfer, and wait until the replica has it.
@@ -793,6 +795,7 @@ The ERP is a bottleneck with fixed capacity, licensed per CPU core. You cannot g
 | Risk | ERP is still one bottleneck at peak | Old data and overselling, limited by buffers |
 
    Turn both into cost per checkout over the year, and cost per millisecond of p99 saved. You pay the licence all year for a few peak days. The pipeline also serves search, stores and apps. So share its cost among them.
+
 5. **Who decides.** The enterprise architecture board and the finance partner decide, using this cost model and the measured data delay. The ERP owner agrees the most load that capture may add, because log-based capture still uses some ERP database resources. Measure success by checkout p99, ERP CPU at peak, oversell incidents and pipeline delay p99.
 
 **3. Key trade-offs**
@@ -873,6 +876,7 @@ Chart "trades confirmed by hour" for a heavy day against the 23:00 line.
 | Settlement instruction sent | Same evening |
 
    Report two SLIs (measures): the age of the oldest trade not yet confirmed, and the chart of trades confirmed by hour.
+
 2. **Stream where a system can. Use micro-batches where it cannot.** Streaming means handling each trade as it arrives. Do that for systems with event or API connections. Systems that only take files run micro-batches (small batches) every 10 to 15 minutes. That cuts their delay to minutes, without waiting for the vendor to rebuild.
 3. **Size every stage for the close, not the average.**
    - Each stage must handle 900 trades a second × 1.5 spare room = 1,350 a second.
@@ -2816,6 +2820,7 @@ x2 for keys, allocator, headroom  = about 420 GB
 ```
 
    That is about 40 times smaller per entry (95 KB to 2.4 KB). Once you cache only daily active users, it is about 90 times smaller in total (38 TB to about 420 GB).
+
 2. **Split users into levels by activity.**
    - **Hot (opened in the last 7 days):** Azure Managed Redis in memory. These users get fan-out on write.
    - **Warm (8 to 30 days):** the Flash Optimized tier fits this on paper.
@@ -3226,6 +3231,7 @@ Same, 2 s overlay budget     = at most 1
 | S3 reference | Hours | Merchant category tables | TTL plus reload by version |
 
    The times are illustrative. The risk owner approves them.
+
 2. **Add an override list for S0 (a "negative overlay").**
    - Card management publishes every status change as an event to a Service Bus topic.
    - A small consumer keeps a **set of recent changes** in Azure Managed Redis. It holds every card whose status changed in the last 24 hours, with its new status and version.
@@ -3419,6 +3425,7 @@ Keep if cost per useful hit < c0
 ```
 
    Get the price `c0` from the source's bill: request units per read × price, or the share of CPU cores per thousand queries.
+
 2. **Measure each group of keys (keyspace), not each cluster.**
    - Azure Managed Redis gives the metrics `cachehits`, `cachemisses`, `usedmemory` and `evictedkeys`.
    - Microsoft Learn notes that the rate metrics recently changed their default from Total to Average. So fix old dashboards and alerts before you compare clusters.
@@ -3998,6 +4005,7 @@ await Task.WhenAll(price.Concat(stock).Concat(promo));
 ```
 
    The path goes from 14 round trips to 2 or 3, which is about 3 to 4 ms between zones.
+
 2. **Change the shape of the cart data.**
    - Put items and saved-for-later in **one hash per cart** with a hash tag, such as `cart:{id}`. The tag is the part of the key that picks the slot.
    - One `HGETALL` then replaces several calls.
@@ -4261,6 +4269,7 @@ So the streaming inventory services cannot be put behind the chosen v2 gateway a
 | gRPC streaming | Direct or mesh; self-hosted gateway only if API Management rules are truly needed | v2 tiers do not support gRPC APIs |
 
    Here mTLS means both sides prove who they are, and workload identity means each service has its own identity.
+
 2. **Add a limit on passes.** Each journey may pass the central gateway once, at the edge. An exception needs the architecture forum's approval, with the effect on the time budget stated.
 3. **Get the reports another way.** The board wants the gateway mainly to know "who calls what, how often and how fast".
    - OpenTelemetry traces and metrics from every service, with standard labels (caller, API, version, status), give the same map of dependencies and p99 per API.

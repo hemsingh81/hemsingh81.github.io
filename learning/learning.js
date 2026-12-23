@@ -751,7 +751,7 @@ const OVERLAPS = [
 ];
 
 (() => {
-  const V = "20261243a";
+  const V = "20261244a";
   const label = { done: "Done", progress: "In progress", planned: "Planned" };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const icon = (id) => `<svg width="18" height="18" class="ic" aria-hidden="true"><use href="/assets/img/icons.svg?v=${V}#${id}"/></svg>`;
@@ -2016,12 +2016,15 @@ const OVERLAPS = [
   const explainLayer = async (x, prose) => {
     tip.hidden = true;
     if (!window.LabReader || x.slug.startsWith("cv-")) return;
-    const why = await fetch(`explain/${x.slug}.json?v=${V}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    if (!why || !prose.isConnected) return;
-    prose.why = why;
-    LabReader.explains(prose.parentElement).forEach((text, h) => {
+    const get = (f) => fetch(`explain/${f}.json?v=${V}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const [why, talk] = await Promise.all([get(x.slug), get(x.slug + ".blocks")]);
+    if (!(why || talk) || !prose.isConnected) return;
+    prose.why = why; prose.talk = talk;
+    // Diagrams get a bulb too, in the corner of the picture
+    const all = [...LabReader.explains(prose.parentElement), ...[...LabReader.talks(prose.parentElement)].filter(([, t]) => t.type === "fig").map(([el, t]) => [el, `${t.b}\n${t.a}`])];
+    all.forEach(([h, text]) => {
       const b = document.createElement("button");
-      b.type = "button"; b.className = "sec-ex"; b.setAttribute("aria-label", "Listen to an explanation of this topic"); b.setAttribute("aria-describedby", "ex-tip");
+      b.type = "button"; b.className = "sec-ex"; b.setAttribute("aria-label", `Listen to an explanation of this ${h.matches(".figure") ? "diagram" : "topic"}`); b.setAttribute("aria-describedby", "ex-tip");
       const play = () => { tip.hidden = true; LabReader.explain(h); };
       const show = () => {
         clearTimeout(tipT);

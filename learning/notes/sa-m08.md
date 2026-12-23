@@ -2128,6 +2128,7 @@ To size each layer, label a sample of real turns: fixed fact, past event, or cur
 3. **Past events: a second container with built-in vector search.** At the end of a session, a background job (not the live turn) sums it up into three to five events. It creates an embedding (number form of the meaning) for each once. It writes them with the same `/playerId` partition key and an expiry time per item. Every recall search filters on `playerId`. So it searches only one player's few hundred vectors.
 
 Learn suggests `quantizedFlat` when searches stay in one partition and cover 50,000 vectors or fewer. Use `diskANN` only for features across many players.
+
 4. **Build the context for each turn:** the profile (always), the top three past events (only when the turn refers to the past), then the current session.
 5. **Guardrails.** Set a format for what may be written. Treat player text as untrusted before it becomes memory. Give "forget me" one path that deletes the player's partition in both containers. Alert on memory tokens per turn.
 

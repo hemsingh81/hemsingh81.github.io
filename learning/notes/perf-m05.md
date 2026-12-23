@@ -1974,6 +1974,7 @@ env:
 ```
 
    Set the memory request equal to the limit. Then the scheduler (which places pods) reserves all the memory the pod can use. So when a node is short of memory, this pod is not chosen for removal before pods that use more than they asked for.
+
 3. **Limit the threads.** Thread stack memory grows with the number of threads. So limit server and client thread pools, and count threads in the budget.
 4. **Prove it under load.** Replay the sale peak at 1.5x for one hour. To pass:
    - GC time is under 5% of CPU (illustrative).
@@ -2064,6 +2065,7 @@ env:
 ```
 
    As the heap gets near the limit, the GC runs more often, so the heap does not go past it. The limit is **soft**. The guide says GC CPU is limited to about 50% over a time window, to avoid the program spending all its time cleaning. So in a real overload, memory can still pass the limit. That is why step 2 matters.
+
 2. **Limit who gets in on each pod.** Set a maximum number of connections (for example 450,000, illustrative) and a maximum handshake rate (for example 5,000 a second, illustrative). Above either, refuse the connection at once with a retry-after hint, before you create buffers. A pod at its limit stays alive and keeps serving its current users.
 3. **Make clients reconnect politely.** The client library waits longer after each failure with full jitter (random delay), starting from a random delay of a few seconds. It follows the server's hint. Then a storm of millions spreads over a minute or two, not one second.
 4. **Use less memory for each connection.**
@@ -2479,6 +2481,7 @@ The spread is usually uneven, and a few services cause most kills. Find them bef
 | Batch and best-effort | Measured peak | Equal to request, on its own node pool with a low priority class |
 
    Enforce the ratio with a namespace `LimitRange` (`maxLimitRequestRatio`), with defaults for pods that set nothing. Azure Policy for AKS has built-in rules for container CPU and memory limits. Use them, or your own Gatekeeper rules, for the rest.
+
 3. **Give teams the numbers, not just the rule.** Publish advice for each service from VPA (Vertical Pod Autoscaler) in `Off` mode and from runtime metrics. Note that VPA on AKS does not support JVM workloads. So Java services use live sets from GC logs plus non-heap memory.
 4. **Report first, then block.** Run for four weeks in audit mode (report only), with a weekly report for each team. Then block new deployments that break the rules. Then require existing workloads to meet them by a date.
 5. **Make compliance visible.** Give each team a scorecard: kills per 1,000 pod-hours, evictions they caused (memory above request on nodes that removed others) and evictions they suffered. Link it to each service's error budget (the allowed amount of failure). Then kills use up the team's own budget.
@@ -3443,6 +3446,7 @@ There is a fourth cost inside "mesh sidecars". The tick and quote may now pass t
 ```
 
    This shows the idea only (check the current docs). AKS supports the values `static` and `single-numa-node`. Changing the CPU manager policy on existing nodes needs the node to be drained (pods moved off) and a state file reset. So new pools are cleaner.
+
 2. **Guaranteed QoS with whole CPUs.** QoS means quality of service class. The static policy gives **private (exclusive)** cores only to containers in Guaranteed pods that request whole numbers of CPUs. Set requests equal to limits, for example 8 CPUs for the engine. With `single-numa-node`, the topology manager puts those CPUs and memory on one NUMA node, or refuses the pod.
 3. **Move sidecars off the fast cores and the fast path.**
    - Sidecars that ask for part of a CPU stay in the shared pool, which is what you want.
@@ -4772,6 +4776,7 @@ That difference, not the total, shows where combining saves money.
 | Bronze | Batch, e-discovery | Volume matters, not delay | Shared, with planned indexing times |
 
    Microsoft Learn's SLA (service promise) needs two replicas for queries and three for queries plus indexing. So Gold gets three. A service shares its computing power across its indexes. So **the unit of separation is the service**, and Gold work never shares one.
+
 4. **Decide what stays separate.**
    - **Regulation:** data that must stay in one country or legal area gets a service in that region. Information barriers are rules that stop information passing between teams, for example research and trading. They get separate services and identities, not just separate indexes in one service. Rules about customer-managed encryption keys follow the data.
    - **Speed:** anything that needs delays of a few milliseconds is not search work. Move it to a key-value store.

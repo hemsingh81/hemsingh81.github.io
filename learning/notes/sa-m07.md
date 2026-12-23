@@ -917,6 +917,7 @@ A launch must pass three separate gates. The team thought that "the model is GA"
 1. **Quota tier.** (Quota is the usage limit you are given.) Learn now puts each subscription in one of seven quota tiers: Free (Tier 0) and Tiers 1 to 6. The tier depends on usage, payment history, the Azure offer and your relationship with Microsoft (EA and MCA-E get higher tiers). The Tier 0 table lists no GPT-6 quota, and Tier 0 subscriptions cannot ask for increases.
 
 Learn's model page also says that some tiers need a quota request before GPT-6 can be deployed. Tiers 5 and 6 have quota by default. The subscription that "cannot create the deployment at all" is most likely in one of those tiers. It may be a test (sandbox) or credit-based offer.
+
 2. **Deployment type.** In the tier tables, GPT-6 quota appears only for Global Standard and Data Zone Standard. A team that tried regional Standard in a chosen region would find nothing to give it. Check the region availability page for each type before you choose regions.
 3. **TPM quota.** Quota is set per subscription, per region, per model and per deployment type. Defaults grow with the tier. For gpt-6-sol on Global Standard, Tier 1 gives 250,000 TPM and 250 RPM (requests per minute), and Tier 6 gives 15,000,000 TPM. Automatic upgrades follow your use over time. So a jump on launch day does not earn a higher tier by 09:00. Learn also describes pooling at subscription level: Global Standard deployments of one model share one pool across all regions. It started with some models and is coming to all. So three regions may share one pool and not add up.
 
@@ -1199,6 +1200,7 @@ To prove it, log the value from the policy's `tokens-consumed-variable-name` for
 2. **Keep the limit and the billing separate.** Treat the gateway quota as a backstop (last protection). Set it to the tenant's paid amount plus some spare, for example 120% (illustrative). Count paid use and invoices from the usage that the model reports in `ApiManagementGatewayLlmLog`. Require streaming clients to ask for usage.
 
 Do not use tenant ID as a dimension (label) on `llm-emit-token-metric`. Learn limits each dimension to 100 different values and silently drops the rest. With 300 tenants, you lose data.
+
 3. **Use a trusted identity as the key.** Take the tenant from a checked token claim, never from a header the caller can set. Add the scope to the start of the key (`tpm-`, `month-`).
 4. **Set up price tiers correctly.** `tokens-per-minute` does not accept policy expressions. So make each tier a separate policy instance in a `choose` block, or a separate product. In v2 tiers, keep the same `tokens-per-minute` value for one key everywhere it appears.
 5. **Tell tenants how much they have left.** Return `remaining-tokens-header-name`, `remaining-quota-tokens-header-name` and `tokens-consumed-header-name`. Publish the rules: on a 429, wait and retry. On a 403, stop, show "quota exhausted" and do not retry. Alert tenants at 80% from your own count, not from the gateway's estimate, which Learn says can be too high.
@@ -2261,6 +2263,7 @@ flowchart LR
 3. **Detect deletions on the path you really run.** For the built-in SharePoint indexer, rely on its deletion detection. But put it on a schedule and alert when a run fails.
 
 For a copy in Blob, a change event sets `IsDeleted=true` on the blob. The data source uses `SoftDeleteColumnDeletionDetectionPolicy`. The blob is really deleted only after the indexer has removed its documents. If the index was built without a policy, rebuild it with one and switch over with an alias.
+
 4. **Compare every night.** Compare the list of items now in the source, from Graph delta, with the list of parent keys in the index. Delete the ones with no source (orphans), and alert if there is ever more than zero.
 5. **Add guardrails.**
    - Set a target (SLO) for the time from withdrawal to "can no longer be found".
@@ -2448,6 +2451,7 @@ To prove it, label 100–200 test questions with two correct passages each: the 
 2. **The lasting fix: parent and child by section.** Split on headings. Use Markdown from the Document Layout skill, or Content Understanding semantic chunking, which Learn lists as generally available in the `2026-10-01` API. Embed child pieces of 200 tokens. Return the whole parent section, up to an illustrative 1,200 tokens.
 
 Index projections can repeat parent fields such as `parent_id` and the title on every child. Set `projectionMode` to `skipIndexingParentDocuments` for this. Learn notes that there are no joins at query time. So the orchestrator looks up the parent text. It removes repeats when several children come from the same section.
+
 3. **Keep prerequisites attached.** At loading time, take out the "Before you begin" blocks and add them as a short start to every child in that section. Then the prerequisite cannot be lost, even when the section is long.
 4. **Reject the other options, with evidence:**
    - **Overlap** cannot join two distant paragraphs. Learn's Text Split skill requires `pageOverlapLength` to be less than half the page length, so at 200 tokens you carry over under 100 tokens. Learn's general starting point is 512 tokens with 25% overlap.
@@ -3040,6 +3044,7 @@ To prove it, sort the audit sample by type. For each failure, check whether a su
 2. **Check each claim after the answer is written.** For every claim and its cited passage, run a judge model. It returns supported, contradicted or not enough information (an NLI-style check: does text A support text B?). Use a small, fast deployment and check all claims at the same time.
 
 Azure AI Content Safety groundedness detection does something similar. It offers Medical and Generic domains, a fast non-reasoning mode and an optional correction feature. But Learn lists it as preview and English-only, and says it retires on 30 April 2027. Learn points instead to Foundry evaluation tools or your own check with an LLM. Do not build a new regulated control on it. Own the judge yourself.
+
 3. **Set the time budget.** Run the quote check first, then the judges at the same time. So the added time is about one small model call on the slowest claim. Plan for roughly 0.5 to 1.5 s (illustrative) and measure it. For these users, check before you show the text. Show a "checking sources" state and do not stream unchecked sentences.
 4. **Design what the user sees on failure.**
    - **Supported:** show the sentence with its citation.

@@ -1717,6 +1717,7 @@ modelBuilder.Entity<Tenant>().OwnsMany(t => t.Rules,
 ```
 
    Option A also turns off other level-170 translations. So choose Option B once you know the columns.
+
 2. **Move to `json` on purpose, one table per release.** Small tables can use a plain `ALTER` in a quiet period, in their own migration, with `SET LOCK_TIMEOUT`. For the 2 TB tables, use expand and contract:
    - add a `json` column that allows empty values (changes only the table description);
    - write to both columns from the application;

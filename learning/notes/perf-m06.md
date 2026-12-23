@@ -433,6 +433,7 @@ The second point: `acks=all` waits for every in-sync replica (up-to-date copy). 
 | Partitions | Enough to spread load, no more | Sized for consumers |
 
    With `acks=1`, the leader replies when its own log has the record. If the leader fails before followers copy it, the last few ticks are lost. Agree this in writing with the trading desk and risk team. The next tick restores the latest price.
+
 4. **Remember natural batching.** Even with `linger.ms=0`, records that arrive while a request is being sent join the next batch. Keep `max.in.flight.requests.per.connection` at the default of 5 with idempotence on. Then order is kept in each partition.
 5. **Ask if Kafka is right for the fastest path.** The algorithms may need ticks in under a millisecond. Then Kafka on a shared network may be the wrong tool. A common design is a direct feed handler or multicast (one send to many receivers), with Kafka keeping the record. Measure before you decide.
 6. **Guardrail.** Load-test at 1.5 times peak (illustrative). Alert on broker request queue time, not only CPU.
@@ -1656,6 +1657,7 @@ So an evening of heavy analyst warehouse queries and notebooks fills the next 24
 | Analyst | One-off queries, notebooks | 60 to 70% | Workspace-level surge protection per team |
 
    The percentages are illustrative. Set them from your Metrics app history.
+
 3. **Limit each team on the analyst level.** Workspace-level surge protection sets a CU (capacity unit) limit per workspace over a moving 24 hours. It can block a workspace that passes it. Learn notes the check runs every five minutes, so treat it as a soft limit.
 4. **Turn on capacity-level surge protection** on the shared levels. It refuses new background operations when the 24-hour background percentage passes your limit, long before the capacity reaches heavy throttling.
 5. **Share the data, not the compute.** Analysts read the features through OneLake shortcuts (links to data, without copying). Learn says the throttling state of the **consuming** capacity decides if calls are throttled. So analysts' reads load the analyst level, not the critical one.
@@ -3126,6 +3128,7 @@ Each team's budget is for its own bundle (code package), so a team cannot see th
    ("Above the fold" means visible without scrolling. The shell is the outer page that loads the parts.)
 
    Enforce it with a CI job that builds the complete page and measures total JavaScript and test TBT (Total Blocking Time). A team that wants more budget must agree it with the page owner, not with the build.
+
 4. **Load by visibility.** Remotes lower down the page load when they come into view or when the browser is idle. Remotes behind a tab load on first use.
 5. **Name a page owner.** One product role owns home page speed and settles budget disputes, measured by INP and LCP at p75.
 6. **Decide when micro-frontends cost too much.** Review them where:
@@ -4288,6 +4291,7 @@ public class PricerBench
 ```
 
    BenchmarkDotNet's statistical test column runs a TOST equivalence test against the baseline, with a limit such as 3%. This is a test of "close enough to the same", using Welch or Mann-Whitney. It reports Slower, Faster or Same with p-values.
+
 4. **Decide with a two-step rule.** Fail when the test says "Slower" at the 3% limit **and** the median ratio is over 1.03. Run again if the result is unclear; do not count it as a pass. Mann-Whitney is the safer default, because benchmark times are uneven and often have two clusters.
 5. **Block on memory use strictly, and judge time with statistics.**
    - `[MemoryDiagnoser]` reports bytes allocated (memory requested) per operation. For code that always does the same thing, this has almost no noise.
@@ -4389,6 +4393,7 @@ Three design faults added up:
 | Error rate | Any increase | Above SLO burn limit |
 
    On a large search fleet, a 5% CPU slowdown is real money and real spare room. The product owner can clearly approve a known, planned cost increase.
+
 5. **Check again at the next stage.** After passing at 5%, run a second analysis at 25% against a 25% baseline before the full release. Effects of full servers start to show there.
 6. **Guardrail.** Track CPU per request across the whole fleet by release version. After release, alert when a new version's figure is 3% higher than the previous one.
 
@@ -4472,6 +4477,7 @@ So the question is not "which release?". It is "which functions now cost more pe
 | Merged per service, version and minute | Well under 1 GB a day |
 
    Keep raw profiles for a week for detailed study, and per-minute summaries for 13 months to compare one quarter with another.
+
 4. **Compare flame graphs (charts of where time goes), per request.**
    - Compare samples per 1,000 requests by function: this week against a quarter ago, and version N against N−1 during each release (same hours, same servers).
    - Rank by the increase in CPU-seconds per 1,000 requests, not by percentage. Then a small growth in a big function ranks above a tiny function that doubled.

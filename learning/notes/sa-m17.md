@@ -3508,6 +3508,7 @@ def write_batch(df, batch_id):
 ```
 
    Another way is to keep the app ID and add a fixed number to `txnVersion` (last recorded version + 1 + `batch_id`). That works, but it is easier to get wrong.
+
 4. **Write a runbook (written steps) for changing a checkpoint:**
    - First check if the change really needs a new checkpoint. Changes to filters, rate limits and triggers usually do not. Changes to sources, stateful steps and sink (output) types do.
    - If it does: stop the old query and record its offsets. Start the new query with clear `startingOffsets` and a new app ID. Check the first Delta commit before you leave. Keep the old checkpoint, read-only, for a week.

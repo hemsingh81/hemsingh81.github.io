@@ -124,6 +124,7 @@ The drop is a write problem. Carts, sessions, reservations, orders and outbox ro
 | Orders (stock-limited) | 1,500/s | 20 KB | 30 |
 
    The total is about 80 MB/s before retries. The limit is 96 MiB/s. Visitors grow 60 times, but orders grow only 5 times, because stock limits them. Using one multiple gets both wrong.
+
 2. **Measure log bytes per action. Do not guess.** In the performance test environment, run one type of action at a known rate. Take the increase in `num_of_bytes_written` on the log file. Divide it by the number of actions:
 
 ```sql
@@ -867,6 +868,7 @@ Vendor tiers add another problem. Their capacity is set by the contract. Suppose
 | FIX gateway | Vendor | 4 sessions × 500 msg/s | about 67,000 msg/s at 4 per order |
 
    The vendor tier has less than one thirtieth of the capacity it needs. Start there.
+
 2. **Reduce the number of orders before buying capacity.** Rebalancing means many portfolios trade the same instruments (shares, bonds and so on). Combine portfolio orders into one block order (one large combined order) for each instrument and side (buy or sell). After execution, share the results back to the portfolios. For example, 300 portfolios each trade the same 500 instruments. Then 150,000 orders become at most 1,000 blocks. This change has the biggest effect.
 3. **Do work earlier.** Index changes are announced in advance. Create and risk-check rebalancing orders during the day. Send close orders as early as the venue's rules allow (check each venue's cut-off times). Then the last ten minutes carry only late changes.
 4. **Remove the cloud call from each order's path.** Run the pre-trade risk check once per block, using limits cached next to the order platform. The cloud risk service then supplies the limits. It is no longer called for every order.
@@ -998,6 +1000,7 @@ rate(30000/sec) pause(1 min)
 ```
 
    (Shape only: check the current JMeter and Azure Load Testing docs for support.) Keep each load generator machine (engine) below about 70% CPU. Add engines rather than threads.
+
 3. **Record percentiles correctly.**
    - Time each request from when it **should** have started. Then delay caused by a freeze is counted.
    - Count timeouts as failures, with the timeout value as their time. Never remove them from the latency data.
@@ -3761,6 +3764,7 @@ The platform team writes the standard, and the platform architecture forum appro
 | Batch and ML | Requests required. Low PriorityClass. Can be preempted. | Tainted batch, GPU or spot pools |
 
    QoS means quality of service class. AKS supports `cpuManagerPolicy: static` through custom kubelet (node agent) settings on a node pool. This gives Guaranteed pods that request whole CPUs their own cores.
+
 2. **Separate nodes by default.** Put a taint (a "keep out" mark) on the batch and GPU pools. Only batch namespaces get the toleration (permission) to run there. Use Azure Policy for Kubernetes to:
    - reject pods without requests in shared pools;
    - reject BestEffort pods outside batch namespaces;
@@ -3865,6 +3869,7 @@ flowchart LR
 ```
 
    These figures are illustrative. Set them from measured data. Measure ExpressRoute round-trip time all the time with Connection Monitor, so "the network" is a number, not an opinion.
+
 4. **Govern by journey, not by team.**
    - **Journey owner.** The product owner for "check balance" owns the end-to-end SLO and error budget, as part of the bank's important business service.
    - **Part owners.** Each of the six teams and two vendors owns a budget for its part. Put vendor budgets in the contracts, measured at points both sides agree.
@@ -4288,6 +4293,7 @@ Treat those as the limit, and let the lawyers and the DPO (data protection offic
 | Aggregates, such as popularity counts with minimum-count thresholds | Decided by the lawyers | Global if approved |
 
    Whether model weights (the learned numbers in a model) trained on personal data may be shared is disputed. Get a written decision before you share them. (Embeddings are lists of numbers that describe a user or item.)
+
 2. **Share what may be shared (months 2–3).**
    - **Code, model design and feature pipeline definitions,** deployed the same way in every region.
    - **Global training without moving data,** if the lawyers approve: train in each region and combine the weights centrally (federated averaging). If not, train in each region and share only training settings (hyperparameters) and test results.

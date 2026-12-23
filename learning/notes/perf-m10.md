@@ -3381,6 +3381,7 @@ CREATE INDEX IX_Orders_CustomerDate
 ```
 
    Online builds hold only short locks at the start and end. With `WAIT_AT_LOW_PRIORITY` and `ABORT_AFTER_WAIT = SELF`, the build gives up instead of blocking orders while it waits for those locks. A resumable build can be paused at busy times and continued later.
+
 5. **Make online the default for the database.** The database setting `ELEVATE_ONLINE = FAIL_UNSUPPORTED` makes index operations run online when possible. If not possible, they fail instead of silently running offline.
 6. **Keep database changes separate from releases.** Use "expand and contract" (add the new thing first, remove the old later). Add the index days before the code that needs it, at a quiet time, through its own pipeline.
 7. **Practise on data as big as production.** Time every change on a recent copy of the 400-million-row table. Record how long it takes, how much log it writes, and growth of the version store (where old row versions are kept).
@@ -4041,6 +4042,7 @@ Each upgraded user now makes about seven times the calls. When the other 60% upd
 ```
 
    Use an identity the gateway has checked as the key, never only a header the client sends.
+
 4. **Do not send 429 (too many requests) errors to the app.** An error message makes customers try again. A saved answer is better than a refusal.
 
 **Lasting fix.**

@@ -1147,6 +1147,7 @@ o.Events.OnTokenValidated = async ctx =>
 ```
 
    Run this after Microsoft.Identity.Web's own handler. Do not replace it.
+
 6. **Tie data access to that claim.**
    - Every query filters on `customer_id` from the claim. Use an EF Core global query filter or SQL row-level security.
    - A customer ID in the address is only compared with the claim. If they differ, return 404.
@@ -1239,6 +1240,7 @@ static string? CallerApp(ClaimsPrincipal u) =>
 ```
 
    Identify users by `oid` plus `tid`, not by `upn`.
+
 4. **Test v2 before the switch.** Copy the registration into a test tenant with version 2. Run every client's contract tests (tests of the agreed request and reply) against it, with real v2 tokens.
 5. **Switch, then watch.** Plot the mix of `ver` values and the 401 errors by failure reason. The change is complete only when v1 tokens reach zero, about 90 minutes later. Remove v1 support in a later release.
 6. **Guardrail.** Manage app registrations as code, and require the API owner to review changes. Alert on "Update application" events in the Entra audit log for shared registrations.
@@ -2003,6 +2005,7 @@ public sealed class ApproveHandler(IApproverProfiles profiles)
 ```
 
    `context.Fail()` makes sure the answer is deny, even if another handler succeeds. Handlers run in any order, so never depend on the order. Make the handler scoped (one for each request), because it depends on a scoped data store.
+
 3. **Where the checks live.**
    - Controllers keep the broad policy (is the caller an approver at all).
    - The **application service** that handles the `ApproveRequest` command is the single gate. It loads the request and calls `AuthorizeAsync(user, request, "CanApprove")`.
@@ -2182,6 +2185,7 @@ Shape only - check the current docs
 ```
 
    Both the new and the existing `tenant` tag must equal the steward's own attribute. So nobody can claim untagged blobs or other tenants' blobs.
+
 5. **Guardrails:**
    - An Azure Policy or a scheduled audit that flags any storage data role assignment with no condition, at any scope.
    - Alerts on `SetBlobTags` calls that change a `tenant` key.
@@ -2463,6 +2467,7 @@ decision_logs: { console: false, service: audit-sink }
 | Admin | Change depot roles | Always needs fresh rules. Otherwise deny |
 
    Fail-open (allow on failure) is never "allow everything". At most it means: allow this low-harm, reversible action for a signed-in scanner, record it, and review it later.
+
 4. **Where a remote call stays,** set a timeout for each route that is shorter than the caller's time budget. Add a circuit breaker and a limited number of retries with random delays. Keep `failure_mode_allow` false, except on routes that must keep work going. There, `failure_mode_allow_header_add` marks the request so the service logs it as degraded.
 5. **Audit.** Send OPA decision logs, with their `decision_id` and the bundle version, to a local buffer and then to Log Analytics. After an incident, run the degraded decisions again with the correct rules, and report any that differ.
 6. **Guardrails.**
@@ -2710,6 +2715,7 @@ $users | ForEach-Object { Revoke-MgUserSignInSession -UserId $_ }
 ```
 
    Revoking sessions (or the admin action "Revoke sessions") cancels every refresh token, including confidential client ones. Keep the disabled service principal as evidence. If you delete it, a new consent can create it again.
+
 3. **Measure the breach.**
    - Use `MailItemsAccessed` for each user, and the app's IP addresses from sign-in logs.
    - Treat it as a personal data incident that you may have to report.
@@ -2951,6 +2957,7 @@ The service account is a user identity doing an app's job. Learn recommends movi
 | Break-glass | Left out of every blocking policy. Alerted |
 
    Target **All resources** wherever possible. Learn recommends at least one policy on every app. Name policies by number, persona, resources and control, for example "CA010-Admins-AllResources-PhishResistant".
+
 4. **Release without locking anyone out.**
    - Create each new policy in **report-only** (templates start that way). Run it next to the old set for at least a week.
    - In the insights workbook, compare the "Report-only: Failure" counts for each persona.
@@ -3502,6 +3509,7 @@ So the defence must sit in front of Entra.
 ```
 
    Shape only. The limit is illustrative.
+
 3. **Separate the queue from sign-in.**
    - Ask fans to sign in hours before the sale, with sessions that last past it.
    - Let into the queue only sessions that passed the WAF challenge.

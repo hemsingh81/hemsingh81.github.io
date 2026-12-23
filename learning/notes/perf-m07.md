@@ -1304,6 +1304,7 @@ dependencies
 ```
 
    If pricing finishes last on, say, 85% of pages (illustrative), that is where the time is.
+
 2. **Spend next quarter on pricing, and know when to stop.** The target is "just under the next slowest call" (about 280 ms). Going lower than that gains nothing until the other calls get faster too. Options:
    - cache prices per product for a short time
    - work out prices for listed items in advance

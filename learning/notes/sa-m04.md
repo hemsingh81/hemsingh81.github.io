@@ -2288,6 +2288,7 @@ var api = new HttpClient(handler);
 ```
 
    On Android and iOS, use the matching settings on those platforms (check their docs). Old app versions stay in use for months. For Java backends, set `networkaddress.cache.ttl` yourself in `java.security`.
+
 3. **Detect failures faster, not just lower the TTL.** Use fast probing (every 10 seconds, which costs more), a 5 second timeout and 1 allowed failure. The FAQ says these settings can give failover in under 10 seconds after an endpoint is unhealthy and a query arrives. A TTL below 30 seconds adds query cost and does nothing against resolvers that use a minimum.
 4. **Design so you don't depend on clients looking up DNS again.** Put one global entry point in front of the regions.
    - With **Azure Front Door** (HTTP), DNS returns a PoP address chosen from the client or resolver IP. Since May 2026 that is a unicast PoP VIP (an address of one site), not anycast.

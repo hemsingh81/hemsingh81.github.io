@@ -3322,6 +3322,7 @@ az vm list -g rg-fleet --query "[?storageProfile.osDisk.osType=='Linux'].name" -
 ```
 
    For a named contractor account, VMAccess `remove_user` is cleaner. Do not use VMAccess to manage keys: `az vm user update` only *adds* keys. And user updates rewrite `sshd_config` to `PasswordAuthentication yes`.
+
 3. **Fix the models.** Rebuild the affected scale sets and templates without the key, using the image pipeline from [Q40](#sa-m01/h-q40-trusted-launch-golden-image-pipeline-rebuild). Most of `osProfile` cannot be changed after creation: check the current docs before you plan a change in place.
 4. **Entra ID sign-in** (sign in with the company account).
    - Turn on a system-assigned managed identity and install the `AADSSHLoginForLinux` extension. The built-in policy "Configure Windows and Linux virtual machines to use Microsoft Entra ID for sign-in" (DeployIfNotExists) does this across all VMs.
@@ -3581,6 +3582,7 @@ How to prove it: export 30 days of pipeline history and group jobs by run time, 
 | Integration test sets with retries | Agents that hold large warm incremental caches |
 
    An illustrative split is 300 agents on Spot and 100 regular. Splitting the long cook into parts moves even more work to Spot.
+
 2. **Set the eviction policy to Delete.** Agents are "cattle" (easy to replace). Deallocate keeps using quota and charging for disks, for VMs you will never restart. And Azure Pipelines replaces lost agents anyway. Use ephemeral (temporary) OS disks for fast reimage. The agent guidance recommends this where the size supports it.
 3. **Set the maximum price to `-1`.** Then eviction happens only when capacity is needed. You are never charged more than the pay-as-you-go price, and price never causes eviction. A low price limit adds evictions and saves little. Use one only if finance needs a firm limit, then measure how often jobs rerun.
 4. **Build the Spot pool to survive.**

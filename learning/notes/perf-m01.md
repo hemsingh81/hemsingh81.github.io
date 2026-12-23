@@ -217,6 +217,7 @@ sequenceDiagram
 ```
 
    Forty-eight ranges move, four to eight a night, which takes about two weeks. Each move can be undone with one command, until the old copy is deleted a week later.
+
 5. **Close the rest of the gap.** Move every shard to the size with the log rate your sums need. Write fewer log bytes per order: drop unused indexes, compress rows and move the order event audit record to a store that only adds rows.
 6. **Prove the spare capacity (week 5).** Replay traffic shaped like production, with real uneven sellers and customers, at 1.2 × 36,000 = 43,200 orders a second. To pass:
    - every shard stays below 70% log write;
@@ -795,6 +796,7 @@ The regulator's need is about **keeping data and being able to get it back**. It
 | Archive | 2 to 7 years | Immutable (unchangeable) Blob Storage | Parquet files by date, with a list of contents |
 
    The daytime trading path now sees 30 days. Its indexes, statistics and maintenance become about one hundred times smaller.
+
 3. **Move data by switching, not deleting.**
    - Each night, switch the oldest hot partition into a staging table, copy it to warm, check row counts and hashes, then empty it.
    - Each month, export warm partitions older than two years to Parquet, into a container with a **locked time-based retention policy** (nobody can delete before the date).
@@ -985,6 +987,7 @@ SELECT pg_last_wal_replay_lsn() >= $1::pg_lsn AS caught_up,
 ```
 
    If the replica is behind, wait up to 300 ms and check again. Then read **only that post** from the primary, through a rate-limited pool. Expect this for a small part of the 6%, because the wait closes most gaps.
+
 4. **Draw from the alert itself.** Put the small image URL and caption in the alert, so the screen appears at once. Comments load when the replica catches up.
 5. **Reduce the lag itself.**
    - Make replicas at least as big as the primary; Learn requires replica compute and key settings to be at least the primary's.
@@ -1817,6 +1820,7 @@ RETURNING balance;
 ```
 
    One round trip instead of three usually makes the hold time several times shorter. Measure it.
+
 5. **Use batches, with a single writer for each account.** Send the bureau's debits to one writer for each funding account, through a queue partitioned by account. Each loop:
    - takes up to 200 debits;
    - locks the row once;
@@ -2082,6 +2086,7 @@ RETURNING slot_id;
 ```
 
    An expired hold can be used again the moment it expires. Availability = slots that are free or expired. Keep it as a count for each SKU, or calculate it from an index on (sku, status, expires_at).
+
 3. **Give the sweeper a smaller job.** It now only tidies rows for reports:
    - Delete in batches of 500 or fewer, with a short pause between batches.
    - Skip locked rows.
@@ -2824,6 +2829,7 @@ ORDER BY Rv;
 ```
 
    `MIN_ACTIVE_ROWVERSION()` returns the lowest row version still in an open transaction. So everything below it is committed. Learn's Azure AI Search docs use the same function, and note that it is not supported on read-only replicas. So these projectors read the primary.
+
 3. **Order within each stream, not globally.** Make the key `(StreamId, Version)` with a unique rule. The writer appends with an expected version. This gives optimistic concurrency (check at save time that nobody else changed it) for each account at no extra cost. Inserts now spread across the B-tree (index) by stream, so there is no single busy page. Set a fill factor (spare space in each page) to reduce page splits.
 4. **Give projectors a position for each partition.** Most projectors need order within a stream and a saved position to restart from, not one total order. Publish committed events to Event Hubs, keyed by `StreamId`, using an outbox relay (a process that forwards saved events) or change data capture. Each partition's sequence number becomes a position. 32 partitions give 32 separate checkpoints. Because the relay reads only after commit, events are no longer skipped.
 5. **Keep a total order only where it is truly needed.** A regulatory journal can read one combined stream at a lower rate, away from the payment path.
@@ -3704,6 +3710,7 @@ Four writes in one handler give you the **total of four delays, and four separat
 | Cosmos DB change feed | Cosmos DB is the main record | None | Latest version mode leaves out deletes; all versions and deletes mode needs continuous backup | RU and compute to read the feed |
 
    On Azure SQL, change event streaming to Event Hubs is still in preview. Check the current docs before you make it a standard.
+
 4. **Push to search; do not wait for it to pull.** The AI Search Azure SQL indexer can run at most every five minutes. For order lookups that must appear in seconds, the projector sends documents through the indexing API.
 5. **Let users see their own changes where they would notice.** The confirmation page reads from SQL, or from a copy that carries the order version. Never from a copy that may be behind.
 6. **Make the standard enforceable:**

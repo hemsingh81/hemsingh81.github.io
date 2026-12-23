@@ -794,6 +794,7 @@ AzureDiagnostics
 ```
 
    Join this to the PIM activation history (who switched on access, when and why) and the group member list. That is your answer to the customer: named people, access for a limited time, with a reason, and every statement recorded.
+
 7. **Guardrails.** Keep audits in immutable storage (nobody can change or delete it). Review access every quarter. Alert on any login outside the approved groups and identities.
 
 **3. Key trade-offs**
@@ -1835,6 +1836,7 @@ ALTER DATABASE CURRENT SET QUERY_STORE = ON (
 ```
 
    The capture policy values shown are Learn's documented defaults. Start with `AUTO`. Move to `CUSTOM` only if AUTO still floods the store. Keep data long enough to cover your longest time to find and study a problem, not "for ever". In Azure SQL Database the limit cannot exceed 10,240 MB, and you cannot turn Query Store off.
+
 4. **Fix the source of the flood.** Make the one-off callers use parameters. Where you cannot change them and there are few plans, use forced parameterisation (SQL adds the parameters itself).
 5. **Guardrails.**
    - Run a job or an Azure Monitor alert every 15 minutes. It fires when `actual_state_desc <> desired_state_desc`, or when `current_storage_size_mb` is above 80% of the limit.
@@ -1905,6 +1907,7 @@ FROM sys.query_store_query_hints;
 ```
 
    Hints stay after restarts and failovers. They override hints written in the statement. One catch: if the database uses forced parameterisation, `RECOMPILE` is ignored, with warning 12461.
+
 3. **Know what breaks it at upgrade time.** A `query_id` is tied to the query text, the context settings and the object that contains it. Learn says that dropping and creating a procedure again makes a new query entry. So an upgrade can leave your hint on an old `query_id` that no longer runs. This happens if it drops and re-creates the procedure, edits the text or changes SET options. Hints you add by hand are never cleaned up. So the orphan stays and looks healthy.
 4. **Make it survive.**
    - Keep a list of hints in source control. For each one, record: `query_hash`, a text fingerprint, the hint text, the reason, the owner and a review date.
@@ -2142,6 +2145,7 @@ WHERE t.query_sql_text LIKE N'%[A-Z][A-Z][0-9][0-9][0-9][0-9][0-9][0-9][A-D]%';
 ```
 
    Geo-secondaries follow the primary. Also check Extended Events files and the stores of monitoring tools. You cannot edit backups. Record them as not to be used, and let retention delete them, following that legal advice.
+
 3. **Fix the source.**
    - Make every caller use parameters, with `sp_executesql` or correct ORM parameters.
    - As a second safety, think about forced parameterisation for the whole database. Learn says it turns fixed values in SELECT, INSERT, UPDATE and DELETE statements into parameters. The exceptions include statements with a `RECOMPILE` hint, statements inside cursors, and more than 2,097 fixed values. It empties the plan cache and can change plans, so test it.
@@ -2866,6 +2870,7 @@ WITH (DROP_EXISTING = ON, ONLINE = ON);
 ```
 
    Check the INCLUDE list against the full SELECT list, including columns added since. Maybe the index exists only for a lookup that does not need `QtyOnHand`. Then you can instead remove that column from the index. The UPDATE then no longer touches it.
+
 3. **Then turn on RCSI as the lasting fix.** RCSI is read committed snapshot isolation. With `READ_COMMITTED_SNAPSHOT` on, readers take no shared locks. Learn recommends it unless the app depends on readers blocking. Before you switch, find any code that reads stock and then decides. That code must use a conditional `UPDATE ... WHERE QtyOnHand >= @n` or an `UPDLOCK` read, not a plain SELECT. RCSI adds version store work in tempdb, so size tempdb for it.
 4. **On SQL Server 2025, think about optimized locking.** It needs ADR (accelerated database recovery). Each row lock is released as soon as that row is updated. This cuts deadlocks between writers even more. It is off by default on SQL Server.
 5. **Guardrails.**
@@ -2942,6 +2947,7 @@ COMMIT;
 ```
 
    "Update first" means the common case (the row exists) is a single statement.
+
 3. **Or avoid range locks completely: insert first, and catch the duplicate.** Under READ COMMITTED, try the INSERT. On error 2627 or 2601 (duplicate key), run the UPDATE. The unique index makes the two racing sessions take turns. This works best when most upserts are new rows.
 4. **Do not use MERGE as the "atomic (all-in-one) upsert".** Learn says HOLDLOCK on a MERGE prevents unique key errors. It also warns that MERGE can bring hard concurrency problems at scale, and you should test it well. The two-statement pattern is easier to understand.
 5. **Make the caller idempotent** (safe to repeat). Give each grant a key, such as promotion plus subscriber, so a repeated request does no harm. See [Q215](#sa-m05/h-q215-idempotency-keys-for-a-timed-out-debit). Keep only these statements in the transaction, with no remote calls inside. Retry 1205 with jitter (random delay) as a last safety.
