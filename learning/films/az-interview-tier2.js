@@ -1,33 +1,37 @@
 LabFilm.kit("az-interview-tier2", `
 # az-interview-tier2 | 🛺 | Bus, boat, rickshaw: / will you be on time?
 @title 🚌 ⛵ 🛺
-- Each one is nearly always on time. Are you on time too? {hop 1 2 3}
-@stall
-r: The sales team promised a customer 99.99 percent. The portal is nearly always up. {sign We promised 99.99}
-r: Nobody had done the maths. {sign Who did the maths?}
-j: Every part has about that number. So the whole has it too, right?
-p: To my village I take a bus, a boat and a rickshaw. One is late, and I'm late. {table 🚌🛺}
+- Each one is nearly always on time. And you? {hop 1 2 3}
+@scene desk | Sandeep, CIO ; Neha, candidate
+Sandeep: We promised a customer 99.99 percent. Is that right? {sign 🤝 We promised 99.99}
+Neha: May I have a pen?
+Sandeep: It's a yes or a no. {look sandeep}
+- She takes the pen, and writes four numbers in a row. {table 🖊️📄}
 @map a 🚪 Front Door > b 📱 App > c 🗄️ Database ; b > d 🔑 Key Vault
-- A customer opens the portal. The call needs all four parts. {a>b call} {b>c data} {b>d key}
-- The front has 99.99 percent, and the app only 99.95. These are examples. {hot b}
-- If one part stops, the customer sees nothing. {no c} {shake a}
-- So we multiply all four. {num 99.92 | percent, not 99.99}
-@compare 🔗 In a row | 👯 Side by side
-- Parts in a row: all must work. The total is lower than the weakest one. {left All must work} {left Total goes down}
-- Two copies side by side: one is enough. The total goes up. {right One is enough} {right Total goes up}
-- That's why a spare copy helps, and one more part in the row doesn't. {hot right}
-@decide The app is the weakest part | 📱
-- Now you. The app is the weakest part in the row. How do you raise the total?
-A* Run a second copy = Good choice! If one copy stops, the other one answers. It costs more, but the total goes up.
-B Add a checking service = If every call needs it, that's one more part that can stop. A is better: a second copy.
-C Promise it anyway = The customer believes you, until the first bad day. A is better: a second copy.
-@place | 🎯 Ask first | +🧮 Multiply | +👯 Add a copy
-- In the interview, ask first: how long may it be down? {hot 1}
-- Then multiply the parts in the row. {cool 1} {show 2}
-- Then add copies, but only where it's worth the money. {show 3} {rule In a row it goes down, | side by side it goes up.}
-@lesson 🛺 | In a row, risks add up. | A spare copy helps. | Maths, then promise
-r: Parts in a row make the total lower.
-j: A second copy makes it higher, and it costs money.
-p: So I tell my mother: I come today, maybe! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- Every visitor needs all four parts. {a>b} {b>c} {b>d}
+- Each one is nearly always there. The app is the weakest, with 99.95. {hot b}
+- If one part is away, the visitor sees nothing. {no c} {shake a}
+- So she multiplies all four. {num 99.92 | percent, not 99.99}
+@bars Dark time in one year | Promised = 1 = 53 minutes | +Calculated = 7 = 7 hours
+- That sounds almost the same. The promise allows 53 minutes a year. {hot 1}
+- The sum says seven hours. {show 2} {hot 2}
+@stall
+p: To my village, I take a bus, a boat and a rickshaw. {table 🚌⛵🛺}
+p: All three are nearly always on time. I never am.
+@decide One region isn't enough | 📱
+- Now you. The portal runs once, in one region. The customer wants 99.99. What do you say?
+A Add a service that checks = If every visit needs it, that's one more part in the row. B is better: a second copy.
+B* Run it in two regions = Good choice! If one region stops, the other one answers.
+C Say yes, it's nearly true = The customer believes it, until the first long evening. B is better: a second copy.
+@scene desk | Sandeep, CIO ; Neha, candidate
+Neha: With a second region, you come to about 99.99. {sign 🏢🏢 Two regions}
+Sandeep: And I pay for two. {table 🧾🧾}
+Neha: Or you promise less. Both are honest.
+- For a while, he says nothing. Then he takes the pen. {table 🖊️} {hop sandeep}
+- First he calculates. And then he promises. {rule First calculate, | then promise.}
+@lesson 🛺 | In a row, the number falls. | A second copy lifts it. | First the pen, then the promise
+r: When all parts must work, multiply. The number falls.
+j: A second copy lifts it, and somebody pays for it.
+p: I tell my mother: I come today. Perhaps! {hop thing}
+- On the page, two regions share one database, and the sum falls again.
 `);

@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How to choose between Azure Front Door, Traffic Manager, Application Gateway and Load Balancer, how to chain them without paying for two WAFs, and how health probes, session affinity, end-to-end TLS and DRS 2.2 rule sets fit together, with Bicep and Terraform for each.
 ---
 
-A load balancer shares traffic between servers and moves it away from broken ones. Azure has several, and they're easy to confuse. This chapter shows you how to choose.
+It's raining in Rotterdam, and a planner is looking for forty containers. Her map shows one pin and a loading icon. In Manchester, the same page opens in under a second. After this chapter, you can choose between Azure's four load balancers, and say which of them really shortens her wait.
 
 ## Learning objectives
 
@@ -66,7 +66,7 @@ This chapter is about AetherCorp's customers in the EU. Today their service is s
 
 ## The outage or audit blocker
 
-This section shows the problems that lead to a redesign. Slow pages and two firewalls are part of the story.
+Two quick fixes follow each other here. Each one is meant well, and each one brings a new problem.
 
 ### Month 4: "The portal is slow in Rotterdam"
 
@@ -99,6 +99,10 @@ This is what really happens:
 - **The data-transfer cost grows.** Database traffic between regions is billed. Seema, the finance controller, will see this cost again in Chapter 8.
 
 **The everyday analogy:** it is like opening a bank branch in Rotterdam while the money vault stays in Manchester. The counter is closer. But every cash request is now a phone call across the North Sea.
+
+"How can a closer server be slower?" asks Sandeep.
+
+"It asks the database forty times for one map," you say. "And every question crosses the sea."
 
 With illustrative numbers, for one map refresh:
 
@@ -160,7 +164,7 @@ The **same** region. Traffic Manager never sees either user. It answers one DNS 
 
 ## How Azure does it under the hood
 
-Here you learn what each service does with a request.
+One request leaves Rotterdam. Follow it, and ask at each service: does it see this request, or only an address?
 
 > [!TIP]
 > Ask two questions first: is it global or regional, and is it web traffic or plain network traffic?
@@ -207,7 +211,7 @@ It chooses using the client's IP, or the DNS server's IP when the query has no c
 
 Think of Front Door as **airport check-in desks** in every major city. You check in at the desk nearest your home (the closest point of presence). From there your bags travel on the airline's private network (the Microsoft global network). You never drive the long road yourself.
 
-The analogy is not exact in one way: you do not choose the desk. DNS chooses it, based on where your request seems to come from. So a traveller in Rotterdam whose DNS server is in London gets a London desk.
+But you do not choose the desk. DNS chooses it, based on where your request seems to come from. So a traveller in Rotterdam whose DNS server is in London gets a London desk.
 
 How it works inside:
 
@@ -253,7 +257,7 @@ TCP needs one round trip (there and back). TLS 1.2 needs two more. The request n
 
 The long leg over Microsoft's network is still there. What goes away is the many setup messages over a long public path. They happen again for every connection the map opens. Apps that make many calls gain the most.
 
-> **Boundary check:** Front Door makes the **network** part of a request shorter. It does nothing for a slow query or a database in the wrong region. That is why the West Europe read replica (a read-only copy) mattered as much as the edge. Front Door carries only HTTP and HTTPS. It protects an origin only if there is no other way to reach it.
+> **Boundary check:** Front Door makes the **network** part of a request shorter. It does nothing for a slow query or a database in the wrong region. That is why the West Europe read replica (a read-only copy) mattered as much as the edge. For example, a report that needs eight seconds in the database needs them in Rotterdam too, with the best edge in the world. Front Door carries only HTTP and HTTPS. It protects an origin only if there is no other way to reach it.
 
 **Edge cases and exceptions:**
 
@@ -282,7 +286,13 @@ A **London** POP, and that is correct. Their traffic enters the internet in Lond
 | **Private Link origins** | No | Yes |
 | Typical use | Static sites, marketing pages, APIs that have their own WAF elsewhere | Business apps, regulated data, private origins |
 
-Check the current Front Door tier comparison page before you approve a design. The split of features has changed over time. The pen-test asked for two things: managed rule sets and Private Link origins. Both are Premium only. So AetherCorp needs Premium.
+Check the current Front Door tier comparison page before you approve a design. The split of features has changed over time.
+
+"What does Premium do for us that Standard doesn't?" asks Seema.
+
+"Two rows in this table," says Sanjay. "Managed rule sets and Private Link origins. The pen-test asked for both."
+
+So AetherCorp needs Premium.
 
 > **Boundary check:** Premium makes a private origin **possible**, not automatic. You must still switch off public network access on the origin and approve the Private Link connection. Premium in front of a public App Service has the same gap as Standard. Microsoft documents a way to upgrade from Standard to Premium. Check the current docs before you plan to switch later.
 
@@ -292,7 +302,7 @@ Check the current Front Door tier comparison page before you approve a design. T
 
 Traffic Manager is a **phone book that changes its answers**. You ask "where is `shiptrack.trafficmanager.net`?". It answers with the hostname or IP of one endpoint, picked by a routing method. Then it takes no further part.
 
-The analogy is not exact in one way. People copy numbers from phone books and keep using them. DNS servers and connection pools (saved open connections) do the same. A new answer only helps someone who looks it up again.
+But people copy numbers from phone books and keep using them. DNS servers and connection pools (saved open connections) do the same. A new answer only helps someone who looks it up again.
 
 ```mermaid
 sequenceDiagram
@@ -345,7 +355,7 @@ Traffic Manager is still the right tool in three cases:
 - **Mixed endpoints**, for example Azure plus a site in Leeds that you run yourself, or plus another cloud.
 - A **last backup layer** in front of Front Door, for organisations that want a way out at DNS level. See [Traffic Manager as a fallback layer](#sd-multi-region/h-traffic-manager-as-a-fallback-layer) in System Design.
 
-> **Boundary check:** Traffic Manager changes only **new lookups**. It cannot move a connection, retry a request or read a header. You control the shortest failover time (interval, threshold, TTL). You do not control the longest one, because other people's caches decide it.
+> **Boundary check:** Traffic Manager changes only **new lookups**. It cannot move a connection, retry a request or read a header. You control the shortest failover time (interval, threshold, TTL). You do not control the longest one, because other people's caches decide it. For example, a company DNS server that keeps every answer for ten minutes turns your 60 seconds into ten minutes.
 
 **Edge cases and exceptions:**
 
@@ -365,7 +375,7 @@ Application Gateway is a **hotel reception desk for one region**. It sits in you
 - mutual TLS (both sides show certificates);
 - connection draining and WAF.
 
-The analogy is not exact in one way. Behind the desk there are several instances. When it needs more staff, it takes minutes to get them, not seconds.
+But behind this desk there are several instances. When it needs more staff, it takes minutes to get them, not seconds.
 
 What matters about how it works:
 
@@ -383,7 +393,11 @@ What matters about how it works:
 5. `/consignments/*` matches the AKS pool.
 6. A new TLS session opens to the ingress, with the dispatcher's IP in `X-Forwarded-For`.
 
-The request never went over the internet.
+"And a planner in Rotterdam?" asks Amit. "Does she come in here too?"
+
+"She enters at the edge," says Ritu. "This desk is for people who are already in our own network."
+
+The dispatcher's request never went over the internet.
 
 > **Boundary check:** Application Gateway covers **one region**. Zones protect it inside UK South. To survive the loss of a region, you need a second gateway and a global service in front. Scale-out takes minutes. So a sudden rise above the minimum instance count can make requests wait for a short time.
 
@@ -403,9 +417,9 @@ The [Kubernetes and AKS track](#k8s-story) covers the cluster side.
 
 ### Load Balancer Standard: the SDN at line rate
 
-**In plain English:** Load Balancer spreads TCP and UDP connections across machines. It does not read what is inside them. That is why it is so fast.
+**In plain English:** Load Balancer spreads TCP and UDP connections across machines. It does not read what is inside them. For example, a file upload and a SQL query look the same to it. That is why it is so fast.
 
-**The everyday analogy:** a sorting machine that reads only the postcode, never the letter. The analogy is not exact in one way: Load Balancer keeps every packet of one connection on the same server. That connection is what "flow" means below.
+**The everyday analogy:** a sorting machine that reads only the postcode, never the letter. But Load Balancer keeps every packet of one connection on the same server. That connection is what "flow" means below.
 
 Azure Load Balancer is not a separate machine at all. It is a **rule that the SDN applies** on every host.
 
@@ -516,7 +530,7 @@ Every pod in both regions fails at once. Front Door marks every origin unhealthy
 | Load Balancer | Source IP affinity (2-tuple or 3-tuple) |
 | Traffic Manager | None. DNS caching keeps users on one server by accident, and you cannot rely on it |
 
-**In plain English:** affinity means "send this user back to the same server". Some apps need it because they keep data in one server's memory.
+**In plain English:** affinity means "send this user back to the same server". Some apps need it because they keep data in one server's memory. For example, only server 2 remembers the booking form that you filled in halfway.
 
 **The everyday analogy:** a regular customer always waits for the same barber, because only he remembers how she likes her hair. It works until he is sick, or until twenty regulars want him on Saturday.
 
@@ -535,7 +549,7 @@ ShipTrack's old .NET parts still keep some session data in memory. So for now af
 
 **In plain English:** the request is encrypted on every part of its journey. It is decrypted only at places you chose on purpose.
 
-**The everyday analogy:** a private parcel passes through three sorting offices. Each one opens the outer box to read the label, then puts it in a new box. The analogy is not exact in one way: a TLS proxy reads all the contents, not just the label. So your data exists at every place where TLS ends.
+**The everyday analogy:** a private parcel passes through three sorting offices. Each one opens the outer box to read the label, then puts it in a new box. But a TLS proxy reads all the contents, not just the label. So your data exists at every place where TLS ends.
 
 "TLS end to end" means the request is encrypted on **every step**, not only from the browser to the edge. A chained design has up to four steps. Each one has a certificate, a trust decision and an owner.
 
@@ -580,7 +594,7 @@ The fix: first add a certificate for the new name, then change the header.
 
 **In plain English:** a WAF reads every request and blocks those that look like attacks. The Default Rule Set is Microsoft's list of attack patterns, which Microsoft keeps up to date.
 
-**The everyday analogy:** a customs officer who counts points. Loose tea earns one point, a heavy bag one more. With enough points, you are searched. The analogy is not exact in one way: some things, like a weapon on the X-ray, stop you alone. Some WAF rules do the same.
+**The everyday analogy:** a customs officer who counts points. Loose tea earns one point, a heavy bag one more. With enough points, you are searched. But some things, like a weapon on the X-ray, stop you alone. Some WAF rules do the same.
 
 Front Door Premium and Application Gateway WAF_v2 both run Microsoft's **Default Rule Set (DRS)**. As of 2026:
 
@@ -618,7 +632,11 @@ stateDiagram-v2
 3. Their scores add up and pass the limit (check the current docs for severities).
 4. Sanjay excludes those two rule IDs on `manifestXml` only.
 
-Every other field is still checked, and so is every other rule on that field. That is what "narrow" means.
+"Why don't we just switch the rule off?" asks Amit.
+
+"Then it's off for every field and every partner," says Sanjay. "Like this, every other field is still checked, and so is every other rule on that field."
+
+That is what "narrow" means.
 
 > **Boundary check:** a WAF finds known attack **patterns**. It cannot see broken access control (users reaching data they should not), misuse of business rules, or data it cannot read. It checks request bodies only up to a size limit. Check the current limits and what happens above them.
 
@@ -667,7 +685,11 @@ mindmap
 
 *The four families. Most production designs use one global entry point and at most one regional layer.*
 
-AetherCorp has four traffic flows. Each one has its own answer:
+"Four services?" asks Seema. "Can't we buy one that does everything?"
+
+"We have four kinds of traffic," says Ritu. "A web page and a file transfer don't fit through the same door."
+
+Each traffic flow has its own answer:
 
 | Flow | Type | Answer |
 |---|---|---|
@@ -680,7 +702,7 @@ No flow needs more than two layers.
 
 ## Boundaries and the Well-Architected lens
 
-This section says when to use each service and lists the limits.
+Each of the four is the right answer to something. Most wrong designs use a good service in the wrong place.
 
 ### When to use each one
 
@@ -702,7 +724,7 @@ This section says when to use each service and lists the limits.
 
 ### Chaining: when Front Door to Application Gateway is right, and when it's waste
 
-**In plain English:** chaining sends a request through a global balancer and then a regional one. It is worth the cost when each layer has its own job.
+**In plain English:** chaining sends a request through a global balancer and then a regional one. It is worth the cost when each layer has its own job. For example, the edge stops attacks from the internet, and the regional gateway lets the Leeds staff in.
 
 **The everyday analogy:** a club has a door check at the street and a guest list at the VIP room. That makes sense. Two guards at the same door with slightly different lists only make the queue longer.
 
@@ -806,13 +828,17 @@ flowchart LR
 
 *Global failover without HTTP: one anycast IP for the carrier to allow, regional Standard Load Balancers, and clear outgoing paths through NAT Gateways.*
 
-**The everyday analogy:** one national phone number that rings in the nearest open call centre. The analogy is not exact in one way: a TCP session in a failed region is lost, and the client must connect again.
+**The everyday analogy:** one national phone number that rings in the nearest open call centre. But a TCP session in a failed region is lost, and the client must connect again.
 
 **Worked example:**
 
 - A carrier's allow-list takes three weeks to change.
 - With the cross-region Load Balancer, they allow one static IP. After a UK South failure, new connections to it go to West Europe. They change nothing.
 - But connections that AetherCorp **starts** leave through the NAT Gateway of whichever region is serving.
+
+"So one address was enough after all?" asks Kiran.
+
+"For the calls that come in," says Ritu. "When we call the carrier, we go out by another door, and each region has its own."
 
 So the carrier's allow-list needs **both** NAT IPs on day one. If not, the first real failover breaks every outgoing call.
 
@@ -882,7 +908,7 @@ quadrantChart
 
 ## AZ-305 decision matrix
 
-Use this table to go from a requirement to a service.
+Mark two things in every requirement: where the users are, and what kind of traffic they send.
 
 ### Choosing the entry point
 
@@ -931,7 +957,7 @@ The fix: **remove Traffic Manager**. Put both regional origins directly in a Fro
 
 ## Infrastructure as code
 
-Now you build the edge and the regional parts from code. The examples show the shape, so check current API versions.
+The new design has fewer boxes than the quick fix. Here it becomes code, first the edge and then the regional parts.
 
 All code below shows the **shape only: check the current API version** and current provider documentation before you use it. The Terraform samples use the **AzureRM 5.x** provider (GA 2026-07-28). That provider no longer registers resource providers by itself.
 
@@ -1547,6 +1573,8 @@ az network application-gateway show-backend-health -g rg-ops-uks -n agw-ops-uks 
 
 ### Guardrails checklist
 
+Ask for proof at each box, not for a yes. For the second one, try to open the origin from your own phone, without the edge.
+
 - [ ] **One global entry point** for each public HTTP app: Front Door Standard or Premium. Do not put Traffic Manager in front of it or behind it without a written reason and a tested runbook.
 - [ ] **Origins are private.** Use Front Door Premium Private Link origins. On Standard, use the `AzureFrontDoor.Backend` service tag and check the `X-Azure-FDID` header. An Azure Policy audits App Services and gateways with public network access in landing-zone subscriptions.
 - [ ] **One WAF owner, one rule-set plan.** Managed rules at the edge on **DRS 2.2**. A regional WAF only with a written reason. No Front Door policy stays on DRS 1.x after its support date.
@@ -1561,7 +1589,7 @@ az network application-gateway show-backend-health -g rg-ops-uks -n agw-ops-uks 
 
 ## War stories
 
-These stories show how a traffic setup can fail. Look at what each check was really testing.
+In each story, the setup looked safe on paper. Ask what was really tested, and who owned it.
 
 > **War story:** *The health probe that loved the homepage.*
 >
@@ -1589,7 +1617,7 @@ These stories show how a traffic setup can fail. Look at what each check was rea
 
 ## Interview corner
 
-Practise comparing two services in one or two sentences.
+Answer each question in two sentences first. Then add the reasons.
 
 **Q1. A global HTTP app needs a WAF, the lowest delay for users in Europe and Asia, and origins with no public access. What do you choose?**
 Azure Front Door **Premium**.

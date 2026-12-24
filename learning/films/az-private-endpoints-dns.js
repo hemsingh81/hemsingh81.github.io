@@ -1,34 +1,35 @@
 LabFilm.kit("az-private-endpoints-dns", `
 # az-private-endpoints-dns | 📒 | New house, / old address book
 @title 🏠 📒
-- You move to a new house. Your friends still have the old address. Who will find you? {hop 1}
-@stall
-r: Monday, 9 o'clock. Rahul gave the database a private address, and closed the public one. {sign Database: private now}
-r: Then everything that talks to it stopped. {sign Everything stops}
-j: So the private connection is broken!
-p: When I moved my stall, the post still went to the old corner. {table 📮📒}
-@map a 📱 App > n 📒 Names > p 🔒 Private ; n > o 🌍 Public
-- The app knows only the name of the database. It asks: what's the address? {a>n where?}
-- DNS is the address book of the network. It gave the old, public address. {n>o go here} {hot n}
-- And that door was closed. {no o}
-- The private door was fine all the time. Nobody was sent there. {ok p}
-@place | 🏠 Hub | 📱 App network | 🏭 Leeds
-- Ritu asks for the same name from different places.
-- The hub gets the private address. {hot 1} {bubble 1 Private!}
-- The app's network and Leeds get the public one. {cool 1} {shake 2 3} {bubble 2 Public?}
-- Each network looks in its own book. {rule Same name, other answer: | it depends who asks.}
-@decide Many networks, and one more every month | 📒
-- Now you. You have many networks, and more will come. How do they all get the right address?
+- You move to a new house. Your friends have the old address. Where will they ring? {hop 1}
+@time 08:15 🔒 New door | +08:30 ✅ Test | +08:55 🚪 Old one shut | +09:00 🔴 Stop
+- Monday morning. The database gets a new, private door. {hot 1}
+- Rahul has prepared it well. He tests the door, and it opens. {show 2}
+- So he closes the old, public one. The shift starts in five minutes. {show 3}
+- Nine o'clock. {show 4} {hot 4} {shake 4}
+@scene control | Kiran, operations lead ; Rahul, database administrator ; Ritu, network engineer
+Kiran: Route planning is red. The warehouse is red. And now Leeds! {alarm}
+Rahul: But the new door is fine. Look, from here it works! {look rahul}
+Ritu: From here, yes. Who else have you asked? {alarm off} {look ritu}
+@place | 🖥️ Rahul's test | 📱 Route planning | 🏭 Leeds
+- Ritu asks for the same name in three places. {sign Where is the database?}
+- Rahul's test machine knows the new address. {hot 1} {bubble 1 New door!}
+- Route planning still gets the old one. {shake 2} {bubble 2 Old door}
+- And Leeds does, too. {shake 3} {bubble 3 Old door}
+- Each place asks its own address book. That's DNS. {rule Same name, two answers. | It depends who asks.}
+@decide Every month, a new network | 📒
+- Now you. More networks will come. How do they all learn the new address?
 A Type it into every app = It works today. When the address changes, you visit every app. C is better: one book in the hub.
-B Link the book to each one = That's a quick fix, and Ritu did it too. But someone must remember it every time. C is better: one book in the hub.
-C* One address book in the hub = Good choice! Everybody asks the hub, Leeds too. You keep the names in one place.
-@map a 📒 Names > b 🔒 Private door > c 🔎 Test > d 🚪 Close old
-- The order matters too. First the names. {hot a}
-- Then the private door, and a test from every place. {cool a} {b>c test} {hot c}
-- Close the old door last. It takes longer, but nobody is locked out. {cool c} {ok d}
-@lesson 📒 | The name is the hard part. | Keep one address book. | Close the old last
-r: The name is the hard part, not the connection.
-j: Keep one address book, and test from everywhere.
-p: First I tell the postman, then I move! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+B Copy the book for each = That's quick, and Ritu did it too. But one day, somebody forgets a copy. C is better: one book in the hub.
+C* One book in the hub = Good choice! Everybody asks the same book, Leeds too. So you must look after it well.
+@scene control | Rahul, database administrator ; Kiran, operations lead
+- Thursday, eight o'clock. This time, they asked from every place first. {sign Asked everywhere: new door}
+Rahul: I'm closing the old door. Now. {look rahul}
+- Nobody says a word. {dark}
+Kiran: All green. You can breathe again, Rahul. {dark off} {sign 🟢 All green}
+@lesson 📒 | Same name, two answers. | One address book for all. | Close the old last
+r: One name can have two answers.
+j: So keep one book, and ask from everywhere.
+p: First I tell the postman. Then I move! {hop thing}
+- On the page, you rewrite the one step that could have saved this Monday.
 `);

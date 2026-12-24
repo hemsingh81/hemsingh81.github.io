@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: Eighteen basic questions on the Azure resource hierarchy, VNets, NSGs, peering, storage redundancy, Bicep, Terraform state, RBAC, locks, zones and regions. Each has a short answer, a full AetherCorp answer, red flags and AZ-305 scenario follow-ups.
 ---
 
-These are the basic interview questions for the Azure Infrastructure track. They cover the resource hierarchy, networking, storage and infrastructure as code. Try to answer each one before you read on.
+There's a torch in the kitchen drawer, for the night when the lights go out. Everybody knows where it is. Its batteries are in the toy car.
+
+After these 18 questions, you can look at a setting in Azure and say what it really protects, and where it stops. Try to answer each one before you read on.
 
 ## Learning objectives
 
@@ -29,24 +31,32 @@ This is part 1 of the Azure Infrastructure interview bank: **Q1–Q18, the found
 - Which storage redundancy (extra copies) survives a region outage?
 - What is Terraform state for?
 
-Every answer uses **AetherCorp**. It makes software for logistics and manufacturing. You joined it as principal Azure architect.
+Every answer uses **AetherCorp**. It makes software for logistics and manufacturing. "TMS" (transport management system) means its main product, ShipTrack. You joined it as principal Azure architect.
 
 At first it had one subscription and no rules:
 
 - In week 1, Amit's storage account was open to the internet.
 - By month 2, the VNets had no free IP addresses.
 - In month 1, an Owner deleted a production resource group.
-- Seema got a surprise bill of **£180K** for data transfer.
+- Seema got a bill with a data-transfer line that nobody could explain. In month 7, that line was **£180K** too high.
 
-Each question shows how a strong candidate would explain the fix.
-
-> **Aha!** Tier 1 questions are not "easy" questions. They are *basic* questions that you must get right. Suppose you say "tags are inherited from the resource group" or "peering is transitive through the hub". The interviewer then trusts all your later answers less. They now know your basic knowledge has a gap.
+> **Aha!** Tier 1 questions are not "easy" questions. They are *basic* questions that you must get right. Suppose you say "tags are inherited from the resource group" or "peering is transitive through the hub". The interviewer then trusts all your later answers less.
 
 ## How to use this bank
 
 ### How answers are scored
 
-At this level, interviewers do not only check that you can repeat a definition. They listen for five things:
+At this level, interviewers do not only check that you can repeat a definition.
+
+"Peering connects two networks," says the candidate.
+
+"And the third one behind them?" asks Ritu.
+
+"No. It stops at the second."
+
+"You should say that before I ask."
+
+They listen for five things. Ritu's question is the third row:
 
 | What they score | What it sounds like when you get it right |
 |---|---|
@@ -58,7 +68,7 @@ At this level, interviewers do not only check that you can repeat a definition. 
 
 ### The answer framework
 
-Use the same five steps for almost every question:
+Use the same five steps for almost every question. For example, take a delete lock on a storage account. It stops the control plane, but not somebody who deletes a single file inside. That's steps 2 and 3:
 
 ```mermaid
 flowchart TB
@@ -78,7 +88,7 @@ flowchart TB
 | [Tier 2](#az-interview-tier2) | Q19–Q40 | Private endpoints, DNS, Policy, load balancing, SLAs, egress, hybrid and cost |
 | [Tier 3](#az-interview-tier3) | Q41 onwards | AZ-305 architect scenarios and whiteboard designs |
 
-Keep the [AZ-305 architecture decision cheat sheet](#az-cheatsheet) open beside this page. It has "If the requirement says X" tables. Each table matches at least one question here. To read the story behind every answer, start with [the AetherCorp story](#az-story).
+Keep the [AZ-305 architecture decision cheat sheet](#az-cheatsheet) open beside this page. It has "If the requirement says X" tables. To read the story behind every answer, start with [the AetherCorp story](#az-story).
 
 > **Try this yourself:** cover the full answer and read only the question. Answer aloud and use a timer. Aim for 30 seconds on the short answer and 3 minutes on the full one. Then answer the scenario follow-ups. A real interview sounds like that.
 
@@ -87,6 +97,8 @@ Keep the [AZ-305 architecture decision cheat sheet](#az-cheatsheet) open beside 
 ---
 
 ## The resource hierarchy and governance scopes
+
+How far down does it reach? For example, a rule for all landing zones also reaches a subscription that somebody creates next year. A tag on a resource group doesn't even reach the VM inside it.
 
 ### Q1. Describe the Azure resource hierarchy. How does inheritance work for RBAC, Policy and tags?
 
@@ -295,7 +307,7 @@ Many limits are per subscription: vCPU quotas, role assignments and some resourc
 AetherCorp's first subscription held production, dev, the data platform, three experiments and Amit's demo. Three things went wrong. A subscription boundary would have stopped them:
 
 1. **Blast radius** (how far damage spreads). An Owner on "the subscription" was also an Owner on production.
-2. **Cost.** Seema could not tell which team caused the £180K transfer bill. Everything was on one invoice line, and many tags were missing.
+2. **Cost.** Seema could not tell which team caused the data-transfer line. Everything was on one invoice line, and many tags were missing.
 3. **Quota.** In month 2, a data team load test used all the vCPU quota in the region. The production scale set (a group of VMs) could not add VMs during a customer import.
 
 Azure counts limits against a subscription. So, in the landing-zone model:
@@ -354,6 +366,14 @@ Sandboxes are cheap to create and cheap to delete. If the hackathon goes into a 
 In an interview, mention quota alerts. It shows that you have done this in real life, not only read about it.
 
 ---
+
+"I only wanted to delete a test VM," says an engineer.
+
+"And the group was called shared," says Manoj. "What else was in it?"
+
+"The name didn't say."
+
+"No. It didn't tell us, either. That's what we have to repair."
 
 ### Q4. What is a resource group for? What should and shouldn't share a resource group?
 
@@ -435,7 +455,7 @@ A tag that nobody reads is just noise.
 
 **Full answer:**
 
-Seema's first question about the £180K bill was "whose is it?" Half of AetherCorp's resources had no tags. The other half had `Owner`, `owner`, `OWNER` and `owner-email`, all with different values.
+Seema's first question about the bill in week 1 was "whose is it?" Half of AetherCorp's resources had no tags. The other half had `Owner`, `owner`, `OWNER` and `owner-email`, all with different values.
 
 The standard that AetherCorp agreed:
 
@@ -508,6 +528,8 @@ Tags tell you who owns a resource. Allocation rules decide who pays for a shared
 ---
 
 ## Networking foundations
+
+An address range looks like a harmless box in a form. For example, the portal has already written `10.0.0.0/16` into it. The trouble starts when two networks want to talk.
 
 ### Q6. How do you plan a VNet and its subnets? What CIDR mistakes do you see most often?
 
@@ -601,6 +623,15 @@ Sometimes you cannot avoid overlap, for example after buying another company. Th
 - offering services through a Private Link *service* from a separate address space.
 
 ---
+
+"I have three VMs, so a `/29` is enough," says the candidate. "It has eight addresses."
+
+"Azure keeps five of them," says Ritu.
+
+"Exactly three. Perfect!"
+
+"Until Monday, when you need a fourth."
+
 ### Q7. What's the difference between an NSG and an ASG? How are NSG rules evaluated?
 
 > **The idea:** An NSG decides which traffic passes. An ASG is only a name for a group of network cards that those rules can use.
@@ -765,6 +796,8 @@ Delete and recreate the missing side, or sync the peering after address changes.
 ---
 
 ## Storage foundations
+
+Three copies sound safe, until you ask where they are. For example, `Standard_LRS` keeps three copies of a shipment document, all in one datacentre.
 
 ### Q9. Which storage account types and redundancy options are there, and how do you choose?
 
@@ -951,6 +984,14 @@ Check the cost by meter (billing item). Turn on last-access tracking. Choose tie
 
 ---
 
+"Archive is the cheapest," says Seema. "Why isn't everything there?"
+
+"Because it's asleep," says the candidate. "Waking it can take many hours."
+
+"And the auditor waits?"
+
+"For four hours. Not longer."
+
 ### Q11. What are managed disks, and how do you choose between disk types?
 
 > **The idea:** A managed disk is a virtual hard disk that Azure looks after. The disk and the VM size both limit the speed.
@@ -1039,6 +1080,8 @@ Some teams add a policy that audits unattached disks. Automatic deletion is risk
 ---
 
 ## Infrastructure as code foundations
+
+Somebody changes a setting in the portal at night, and it helps. The code never hears about it. For example, the next pipeline run may put the old value back, politely and without a question.
 
 ### Q12. What is Bicep, and how does it relate to ARM templates? Walk through a basic module.
 
@@ -1360,7 +1403,15 @@ Unexplained changes to networking cause outages.
 
 ---
 
+"Did you read the what-if?" asks Manoj.
+
+"It's green," says the candidate.
+
+"That's a colour. What did it say?"
+
 ## Access and protection
+
+Ask what exactly a lock locks. For example, a storage account can have a `ReadOnly` lock, and somebody with data access can still delete the files inside.
 
 ### Q15. Explain Azure RBAC: role definitions, assignments, scopes and the built-in roles you'd use.
 
@@ -1519,6 +1570,8 @@ Check the current phase dates in the retirement FAQ. There is more in [Chapter 2
 ---
 
 ## Resilience foundations
+
+Two machines sound like a spare. Ask where they stand. For example, two VMs in the same zone lose their cooling together.
 
 ### Q17. What are availability zones, and what's the difference between zonal and zone-redundant deployments?
 
@@ -1692,6 +1745,16 @@ Then you copy data to your chosen region at app level, not with GRS. You lose tw
 
 Answer each in one short breath. If you cannot, go back to the question.
 
+"Can Contributor assign roles?" asks Sanjay.
+
+"Well, it depends on..."
+
+"One breath."
+
+"No."
+
+"Thank you."
+
 | Question | One-breath answer |
 |---|---|
 | Do tags inherit? | No. Use a `modify` policy and Cost Management tag inheritance. |
@@ -1724,6 +1787,8 @@ Answer each in one short breath. If you cannot, go back to the question.
 - Plan address space early, and remember that peering isn't transitive.
 - Choose redundancy and recovery by the failure you must survive.
 - Protect state, grant the smallest access that works and lock long-lived resources.
+
+Now take one thing in your own work that everybody calls safe. Ask what it protects, and where it stops. Then look into the drawer.
 
 ## Sources
 

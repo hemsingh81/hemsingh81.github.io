@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Why AetherCorp's first private endpoint for Azure SQL broke the app at 9 a.m. while working perfectly, and how private DNS zones, VNet links, DNS Private Resolver, conditional forwarders from Leeds and Azure Policy turn "one name, two answers" into a design instead of an outage.
 ---
 
-A private endpoint lets your network reach an Azure service through a private IP address. Creating one is easy. Getting the name to point to it from everywhere is the hard part, and this chapter shows how.
+The ticket was written, the change was tested, and at 08:55 Rahul made the last click. At nine o'clock, everything that needs the database stops. After this chapter, you can give an Azure service a private address, and be sure that everybody finds it before you close the public door.
 
 ## Learning objectives
 
@@ -60,7 +60,7 @@ The Enterprise Architecture track's [governance chapter](#ea-governance) explain
 
 ## The outage or audit blocker
 
-This section follows a failure where everyone blames the private endpoint. The real cause is somewhere else.
+Nobody made a careless step on this Monday morning. Read the times, and ask yourself where you would have stopped.
 
 At 09:00:07 on a Monday, the first red square appears on the warehouse operations dashboard: "RoutePlan API, 5xx" (server errors). By 09:10 there are three. Everyone is about to blame the private endpoint. It is healthy and approved. It has been there, unused, for forty-five minutes.
 
@@ -91,11 +91,15 @@ At 09:00 the RoutePlan API starts to return errors. The App Service log is full 
 
 At 09:04 the order-sync service on the WareFlow scale set fails in the same way. At 09:10 the Leeds ERP's morning matching job, which reads shipment totals from `aether-sql`, fails too. Kiran opens a major incident.
 
-Rahul is confused, and he has good reason to be. The private endpoint is healthy. The connection state says **Approved**. The A record is there. His own test passed.
+"Did you change something?" asks Kiran.
+
+"Yes, and I tested it," says Rahul. "The endpoint is healthy, the state is **Approved**, and the A record is there. Look, from here it still works."
+
+"From where?" asks Ritu.
 
 ### Monday, 09:40: one name, three answers
 
-Ritu runs the same `nslookup` from three places.
+Ritu runs the same `nslookup` from four places. Three different address lists answer her.
 
 | Where she asks from | Which DNS server answers | What it returns | Why |
 |---|---|---|---|
@@ -134,7 +138,7 @@ timeline
   09.10 : Leeds ERP reconciliation fails
   09.40 : Ritu finds three different answers for one name
   10.05 : Zone linked to the RoutePlan spoke, RoutePlan recovers
-  10.40 : 48-hour public access exception for WareFlow and Leeds, signed by Sanjay
+  10.40 : 72-hour public access exception for WareFlow and Leeds, signed by Sanjay
   Wednesday : DNS Private Resolver live, Leeds forwarders added
   Thursday 08.00 : Public access disabled again, nothing breaks
 ```
@@ -166,7 +170,7 @@ flowchart LR
 
 ## How Azure does it under the hood
 
-Here you follow a name as it turns into an IP address. You see what changes depending on who asks.
+Follow one name on its way to an address, and always ask the same question: who is asking?
 
 ### Three ways to make PaaS private, and why they're not the same thing
 
@@ -178,7 +182,7 @@ Here you follow a name as it turns into an IP address. You see what changes depe
 
 **The everyday analogy:** a service endpoint is like a staff-only entrance to a public building. You still go to the public building, but only people with your badge get in. A private endpoint is a private corridor from your office straight into one room of that building. A Private Link service is you building that corridor into your own shop, so customers can walk in without using the street.
 
-Before you fix DNS, be clear which tool you are using. Azure has three features with "private" or "endpoint" in the name, and they solve different problems.
+The names sound alike, so people order the wrong one. For example, somebody turns on a *service* endpoint for the Leeds ERP, and the ERP still can't reach the database.
 
 **Service endpoints** give a PaaS service your subnet's identity.
 
@@ -282,7 +286,7 @@ None of these four steps change DNS by default. DNS is the fifth step, and you h
 
 **Worked example:** the data team asks for "a private endpoint for the analytics lake". The account is a Data Lake Storage account. Their Spark jobs use the `dfs` endpoint, but their Power BI gateway reads through `blob`.
 
-With only a `dfs` endpoint, the Spark jobs work. The gateway still resolves `blob` to the public address, and fails as soon as public access is disabled. They need two endpoints, two zone groups and two records, in two different zones.
+With only a `dfs` endpoint, the Spark jobs work. The Power BI gateway still resolves `blob` to the public address, and fails as soon as public access is disabled. They need two endpoints, two zone groups and two records, in two different zones.
 
 > **Boundary check:** an endpoint is tied to one resource and one sub-resource. It does not follow the resource if it moves. It does not cover a sub-resource that you did not ask for. It does not replace the resource's own access controls.
 
@@ -366,7 +370,7 @@ Some services need several zones. Azure Monitor Private Link Scope uses a whole 
 
 **In plain English:** Azure's built-in DNS gives each VNet its own view of private names. A "link" adds a private zone to one VNet's view. Peering two VNets does not join their views.
 
-**The everyday analogy:** every office floor has its own copy of the internal phone list. Linking a zone adds a page to one floor's copy. A corridor between two floors (peering) lets people walk across, but it does not copy the page. The analogy is not perfect. A floor can "borrow" another floor's list by phoning someone there and asking them to look it up. A central resolver does exactly that.
+**The everyday analogy:** every office floor has its own copy of the internal phone list. Linking a zone adds a page to one floor's copy. A corridor between two floors (peering) lets people walk across, but it does not copy the page. But a floor can "borrow" another floor's list. Somebody phones a colleague there and asks them to look it up. A central resolver does exactly that.
 
 Every VNet that uses Azure's built-in DNS sends queries to `168.63.129.16`, the platform's virtual IP. Behind that address is Azure's resolver. It answers **from the view of each VNet**:
 
@@ -380,7 +384,11 @@ A **virtual network link** is the only thing that makes a Private DNS zone visib
 - A zone can be linked to many VNets, up to a limit per zone in the hundreds or low thousands (check current limits).
 - A VNet can be linked to many zones.
 
-The key result: **peering shares routes, not DNS**. The RoutePlan spoke is peered to the hub, so it can *route* to `10.110.4.5`. But the App Service in the spoke asks `168.63.129.16` *from the spoke*, and no `privatelink.database.windows.net` zone is linked to the spoke. So Azure DNS resolves publicly and returns the public IP.
+"But the spoke is peered with the hub," says Amit. "So it sees the zone in the hub."
+
+"It can reach the hub," says Ritu. "That's a road. The list of names is another thing, and nobody gave it to the spoke."
+
+The key result: **peering shares routes, not DNS**. The App Service in the spoke asks `168.63.129.16` *from the spoke*, and no `privatelink.database.windows.net` zone is linked to the spoke. So Azure DNS resolves publicly and returns the public IP.
 
 ```mermaid
 sequenceDiagram
@@ -414,7 +422,11 @@ It does **nothing** for:
 - a spoke with custom DNS servers, like WareFlow, which points to the Leeds domain controllers. Those VMs never ask `168.63.129.16` directly, so a link on their VNet is never used;
 - Leeds, which is not a VNet at all.
 
-Ritu finds exactly this at 10:15. She links the zone to the WareFlow spoke too, and nothing changes. WareFlow's VMs ask the Leeds DCs (domain controllers), and the Leeds DCs ask the internet.
+Ritu finds exactly this at 10:15. She links the zone to the WareFlow spoke too, and nothing changes.
+
+"RoutePlan needed one minute," says Kiran. "Why is WareFlow still red?"
+
+"It never opens our list," says Ritu. "Its VMs ask the Leeds DCs (domain controllers), and the Leeds DCs ask the internet."
 
 > **Boundary check:** Fix 1 is a good emergency fix and a bad way to run things. Each new spoke silently depends on someone remembering every zone. With 30 zones, the forgotten one is always the service that nobody has used yet.
 
@@ -422,7 +434,7 @@ Ritu finds exactly this at 10:15. She links the zone to the WareFlow spoke too, 
 
 **In plain English:** instead of giving every VNet its own copy of the phone list, you make everyone ask one place that already has it.
 
-**The everyday analogy:** in a hotel, guests do not each get a city guide. They ring the reception desk, which has the only up-to-date one. The analogy is not perfect. If the desk closes, nobody can find anything. That is why AetherCorp runs two.
+**The everyday analogy:** in a hotel, guests do not each get a city guide. They ring the reception desk, which has the only up-to-date one. But if the desk closes, nobody can find anything. That is why AetherCorp runs two.
 
 The lasting fix is to make **every** client in Azure ask a resolver in the hub. Then every query is answered *from the hub's view*, where the zones are linked. There are three ways to put a resolver in the hub:
 
@@ -502,7 +514,7 @@ It was not Amit's fault. The platform let him miss a step that it should have do
 
 You deploy DNS Private Resolver into a VNet, normally the hub. It has two kinds of endpoint, and they solve opposite problems. Think of an embassy with two doors. Foreigners come in one door to ask about the country (inbound). The embassy sends its own questions abroad through the other (outbound).
 
-**Inbound endpoints** receive DNS queries from outside the VNet's own Azure DNS view. That includes spokes pointed at it, Leeds through conditional forwarders, and anything else that can route to the endpoint's private IP. The inbound endpoint answers as if the query started in the resolver's VNet.
+**Inbound endpoints** receive DNS queries from outside the VNet's own Azure DNS view. That includes spokes pointed at it, Leeds through conditional forwarders, and anything else that can route to the endpoint's private IP. The inbound endpoint answers as if the query started in the resolver's VNet. For example, the ERP server in Leeds asks for `aether-sql`, and gets the same answer as the management VM in the hub.
 
 First it uses linked Private DNS zones, then public DNS, and then the forwarding rulesets linked to that VNet.
 
@@ -510,7 +522,11 @@ First it uses linked Private DNS zones, then public DNS, and then the forwarding
 
 Each rule links a domain (with a dot at the end, such as `corp.aethercorp.internal.`) to up to six target DNS servers. You **link a ruleset to VNets**. For any linked VNet that uses Azure's built-in DNS, matching queries go out through the outbound endpoint to the targets.
 
-These are the published limits, useful in design reviews (check the current limits page before you depend on them):
+"In and out, at the same desk?" asks Manoj. "Can't one endpoint do both?"
+
+"No," says Ritu. "Inbound is for people who ask us. Outbound is for the questions that we ask Leeds. And each one wants a subnet of its own."
+
+The published limits for a design review (check the current limits page before you depend on them):
 
 | Limit | Value |
 |---|---|
@@ -677,7 +693,7 @@ That is a loop, and it times out. Even without the loop, Leeds would answer from
 
 **The everyday analogy:** a city's land register. A house only officially exists when it is in the central register. A builder who keeps their own notebook of addresses does not help anyone looking for the house. Policy is the rule that the council registers every new house centrally, whether the builder remembers or not.
 
-Fix 2 only works if every private endpoint's A record goes into the **central** zone, and nowhere else. Without guardrails, two things go wrong:
+Fix 2 only works if every private endpoint's A record goes into the **central** zone, and nowhere else. For example, one Key Vault with its record in a second zone is private for its own team, and public for everybody else. Without guardrails, two things go wrong:
 
 - **Extra zones appear.** In the portal, "integrate with private DNS zone" by default creates a *new* `privatelink.database.windows.net` zone in the workload's resource group. Now there are two zones with the same name. The spoke's zone is linked to nothing useful, and the central one has no record.
 - **Old or missing records.** Someone creates an endpoint with DNS integration off, or adds an A record by hand. Later the endpoint is recreated with a new IP, and the hand-made record still points to the old one.
@@ -740,7 +756,7 @@ For years, NSGs and UDRs did not apply to private endpoints at all. Now they can
 
 AetherCorp sets `Enabled` on every `snet-pe` subnet. Then the NSG can limit who reaches the SQL endpoint on 1433. For example: only the RoutePlan app subnet, the WareFlow subnet and Leeds through the firewall.
 
-The routing detail catches almost everyone. A private endpoint adds a **`/32` route** for its IP into its VNet and peered VNets. A `/32` is the most exact route possible, so it beats your `0.0.0.0/0` UDR by longest prefix. To force traffic to a private endpoint through the firewall:
+The routing detail catches almost everyone. A private endpoint adds a **`/32` route** for its IP into its VNet and peered VNets. A `/32` is the most exact route possible, so it beats your `0.0.0.0/0` UDR by longest prefix. For example, the route to `10.110.4.5` names one house, and `0.0.0.0/0` names the whole world. The house wins. To force traffic to a private endpoint through the firewall:
 
 1. Turn on the route-table policy on the endpoint's subnet.
 2. In the client's route table, add a UDR to the firewall. Its range must be **at least as broad as the endpoint VNet's address range**, for example `10.110.0.0/20`.
@@ -781,7 +797,7 @@ A few notes for particular services. Check all of them against current docs:
 - **Key Vault**: the same pattern applies, plus the trusted-services exception.
 - **Network Security Perimeter** is a newer way to group PaaS resources inside a logical boundary. It helps with PaaS-to-PaaS traffic that private endpoints do not cover well. Check its current GA status and supported services before you design around it.
 
-**Worked example:** on the second attempt, Rahul watches the SQL audit logs for a week before Thursday.
+**Worked example:** on the second attempt, Rahul watches the SQL audit logs from Monday to Thursday.
 
 | When | What he sees or does |
 |---|---|
@@ -801,7 +817,7 @@ A few notes for particular services. Check all of them against current docs:
 
 ### Limits that bite at scale
 
-Do not put any of these numbers in a design without checking the current limits pages. But you should know the limits exist:
+Nobody meets these limits in the first month. For example, one resolver endpoint is plenty for 2,800 queries a second, and too small for 12,000. Check the current limits pages before you put a number in a design:
 
 - **Azure DNS query rate.** `168.63.129.16` limits queries per second per VM, to about a thousand. A client that asks constantly and does not cache can hit it. It looks like random DNS timeouts.
 - **Resolver throughput.** About 10,000 QPS (queries per second) per inbound or outbound endpoint. A busy company sending everything through one inbound endpoint needs a second endpoint, or caching in the firewall's DNS proxy.
@@ -848,12 +864,16 @@ mindmap
 
 ## Boundaries and the Well-Architected lens
 
-This section says when to use private endpoints and lists their limits.
+Not every service needs a private door. Each one costs money, and each one brings a name that somebody must look after.
 
 > [!IMPORTANT]
 > Set up DNS first, then the endpoint. Test from every client location before you turn off public access.
 
 ### When to use it
+
+"Then let's give everything a private endpoint," says Sanjay. "One rule, no discussion."
+
+"Also the log archive that one subnet uses?" asks Seema. "I'd pay per hour and per GB for that one. The service endpoint is free."
 
 Use **private endpoints** when:
 
@@ -908,7 +928,11 @@ Check current limits before you depend on any number here.
 | **Cost Optimisation** | One endpoint per resource, same-region endpoints, service endpoints where they are enough | Endpoints cost per hour and per GB, and cross-region ones add transfer costs. See the [architectural cost levers](#ea-finops/h-the-architectural-cost-levers). |
 | **Performance Efficiency** | Resolver endpoints sized for QPS, DNS proxy caching, FastPath where available | Every connection starts with a lookup |
 
-This chart shows the main DNS designs. The positions are illustrative.
+"The dot at the top left covers the most and needs the least work," says Kiran. "Why did we start at the bottom?"
+
+"Everybody does," says Ritu. "One zone, one link, one test in the hub. It looks finished."
+
+The positions are illustrative.
 
 ```mermaid
 quadrantChart
@@ -929,7 +953,7 @@ quadrantChart
 
 ## AZ-305 decision matrix
 
-Use these tables to pick the right way to reach a service privately.
+Look for one word first: on-premises. If it's in the requirement, a service endpoint can't be the answer.
 
 | If the requirement says… | Choose… | Why the alternative fails |
 |---|---|---|
@@ -947,7 +971,7 @@ Use these tables to pick the right way to reach a service privately.
 
 ## Infrastructure as code
 
-Now you build the DNS zones, endpoints and rules from code. Policy makes sure teams don't have to remember each step.
+Rahul's Monday must not depend on Rahul's memory. So the zones, the endpoints and the rules become code, and policy does the step that somebody forgets.
 
 AetherCorp's platform pipeline deploys the central zones and the resolver into the Connectivity subscription. Workload pipelines deploy private endpoints with zone groups. **Shape only — check the current API version** and argument names before use. [Chapter 6](#az-iac) covers how these modules are versioned and released.
 
@@ -1305,7 +1329,7 @@ The role ID shown is the built-in Network Contributor role. Assign the policy on
 
 ### Diagnostics: nslookup, dig and az CLI
 
-When the next "it can't connect to SQL" ticket arrives, work through it in this order:
+When the next "it can't connect to SQL" ticket arrives, work through it in this order. For example, if the name already gives the private IP, nobody needs to open the DNS zones:
 
 ```mermaid
 flowchart TD
@@ -1391,6 +1415,8 @@ Keep registration off on every `privatelink` link. If you want VM names register
 
 ### Guardrails checklist
 
+Tick a box only after you've seen the answer from a spoke *and* from Leeds. An answer from the hub proves nothing about the other places.
+
 - [ ] Central `privatelink.*` zones exist only in the Connectivity subscription, linked to every hub with a resolver. A policy denies `privatelink.*` zones anywhere else.
 - [ ] Every spoke VNet's DNS servers point to the hub DNS address (the resolver inbound endpoint or firewall DNS proxy). The vending pipeline sets it, and policy audits it.
 - [ ] DNS Private Resolver in each hub region, with its own `/28` subnets for the inbound and outbound endpoints.
@@ -1405,7 +1431,7 @@ Keep registration off on every `privatelink` link. If you want VM names register
 
 ## War stories
 
-These stories show how name setup can go wrong.
+Three times, somebody changed a small thing about a name. Ask each time: who else uses this name?
 
 > **War story:** *The hosts file that outlived the project.* A team could not wait for the network team's DNS change. So it added the private endpoint's IP to the hosts file (local name list) on its application servers "for a week".
 >
@@ -1427,7 +1453,7 @@ These stories show how name setup can go wrong.
 
 ## Interview corner
 
-Practise explaining how one name can give two answers.
+Explain it first to somebody who knows no Azure: one name, two answers. If you need the word "zone", begin again.
 
 **Q1. A private DNS zone is linked to the hub. A spoke is peered to the hub. A VM in the spoke still resolves the public IP of a private endpoint. Why, and what are the two fixes?**
 DNS does not follow peering. The VM uses Azure's built-in DNS. `168.63.129.16` answers from the view of the VNet the query came from. The spoke has no link to the `privatelink` zone, so the name resolves publicly.

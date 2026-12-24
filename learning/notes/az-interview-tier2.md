@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: Twenty-two questions with AetherCorp answers and AZ-305 scenario follow-ups. Topics include private endpoints and the split-horizon DNS trap, DNS Private Resolver and Policy effects. There are also deployment stacks, Front Door vs Application Gateway, composite SLAs and BCDR. They also cover NAT and forced tunnelling. Others are ExpressRoute, Virtual WAN, commitment discounts and OIDC pipelines.
 ---
 
-These interview questions go deeper into Azure design. They cover private access, policy, load balancing, availability, networking and cost. Each one asks you to compare options and give a reason.
+The sales team promises a customer 99.99%. That leaves about 53 minutes of darkness in a whole year. Three slow restarts of 20 minutes each, and all of it is gone.
+
+After these 22 questions, you can say where a design breaks and what the repair costs. And you can check such a promise before somebody signs it.
 
 ## Learning objectives
 
@@ -36,6 +38,12 @@ The story is still **AetherCorp**. It is now in months 3 to 8 of its move from o
 ## How to use this tier
 
 ### How answers are scored
+
+"DNS is weird with peering," says the candidate.
+
+"DNS isn't weird," says Ritu. "What exactly isn't linked to what?"
+
+Each row below is a way to answer her:
 
 | What they score | What it sounds like when you get it right |
 |---|---|
@@ -69,11 +77,13 @@ flowchart TB
 
 The [AZ-305 decision cheat sheet](#az-cheatsheet) has "if the requirement says X → choose Y" tables for every section here.
 
-> **Try this yourself:** for each question, answer the scenario follow-ups first, before you read the full answer. If you can answer them, you know the topic well. If you cannot, the full answer shows which mechanism you did not know.
+> **Try this yourself:** for each question, answer the scenario follow-ups first, before you read the full answer. If you can't, the full answer shows which mechanism you missed.
 
 ---
 
 ## Private connectivity and DNS
+
+The private door is there, and it works. For example, an app asks for a storage account by name, and still gets the public address.
 
 ### Q19. Private endpoint vs service endpoint: what's the difference, and when would you use each?
 
@@ -367,6 +377,8 @@ A common pattern is spokes → firewall DNS proxy → resolver inbound endpoint.
 
 ## Governance as code
 
+A rule that finds a gap hasn't closed it yet. For example, a report shows 200 servers without logs today. Tomorrow it shows 200 again, very exactly.
+
 ### Q22. Explain the Azure Policy effects and the order they're evaluated in.
 
 > **The idea:** An effect is what a policy does when it matches. The order matters, because a change can happen before a block is checked.
@@ -603,6 +615,14 @@ If you had used exclusions, those scopes would not appear at all. An auditor wil
 
 ---
 
+"The exemption is only for two weeks," says the candidate.
+
+"Which two weeks?" asks Sanjay.
+
+"The next ones."
+
+"Then write the date. Next year, they'll still be the next ones."
+
 ### Q25. What are deployment stacks, and why are they the replacement for Azure Blueprints?
 
 > **The idea:** A deployment stack treats a set of resources as one unit. It knows what it created, so it can protect or remove it.
@@ -697,6 +717,8 @@ Protecting the platform must not make incidents impossible to fix.
 
 ## Load balancing and the edge
 
+Four services can "spread traffic", so people mix them up. For example, one of them never sees the traffic. It gives out an address and goes home.
+
 ### Q26. Front Door vs Application Gateway vs Traffic Manager vs Load Balancer: how do you choose?
 
 > **The idea:** Ask two questions: is the traffic global or regional, and is it web traffic or plain network traffic? Each answer points to a service.
@@ -789,6 +811,14 @@ Delay for EU users dropped. TLS now ends at a nearby edge, and the edge reuses o
 Front Door cannot help, because it only handles HTTP(S). Note that Traffic Manager failover is only as fast as DNS TTLs and client caching allow.
 
 ---
+
+"So Traffic Manager makes the portal faster," says the candidate.
+
+"It gives them an address," says Manoj. "Who shortens the long way across Europe?"
+
+"Nobody?"
+
+"Nobody. It's a very good signpost, on the same long road."
 
 ### Q27. When and how do you chain Front Door with Application Gateway, and how do you lock down the origin?
 
@@ -966,6 +996,8 @@ Some companies use no WAF for internal APIs. A principal answer weighs several t
 ---
 ## Resilience and continuity
 
+A promise takes three seconds to say and one minute to check. For example, two parts in a row that each work 99.9% of the time give only about 99.8%.
+
 ### Q29. How do you calculate a composite SLA, and how do you raise it?
 
 > **The idea:** If every part must work, the chances multiply and the total drops. Spare copies work the other way and raise it.
@@ -979,7 +1011,7 @@ Raise it with redundancy (zones, regions), by removing parts that the chain depe
 
 **Full answer:**
 
-In month 6, Sandeep's sales team had promised a customer "99.99% availability" for the TMS portal. Nobody had done the maths. You did it on the whiteboard with **example** figures (check each service's current SLA for real numbers):
+In month 6, the sales team had promised a customer "99.99% availability" for the TMS portal. Nobody had done the maths. You did it on the whiteboard with **example** figures (check each service's current SLA for real numbers):
 
 ```mermaid
 flowchart LR
@@ -1195,6 +1227,18 @@ There is no cost for a standby. If the business accepts this, the ongoing replic
 
 ---
 
+"How much data may we lose?" asks the candidate.
+
+"None," says Sandeep.
+
+"And how long may it be down?"
+
+"Not at all."
+
+"Then we need two of everything, always running. Shall I ask again when you've seen the price?"
+
+Sandeep thinks about it. "Ask again."
+
 ### Q32. What are RPO and RTO, and how do they drive the architecture?
 
 > **The idea:** RPO is about lost data and RTO is about lost time. The business sets both, and they decide what you build and pay for.
@@ -1218,6 +1262,8 @@ You and the business owners sorted the workloads into tiers (levels of importanc
 | **Tier 1** | Customer portal | ≤ 15 min | ≤ 4 hours | Warm standby | ASR, SQL geo-replication |
 | **Tier 2** | Internal reporting | ≤ 24 hours | ≤ 24 hours | Backup and restore | Azure Backup with cross-region restore |
 | **Tier 3** | Development and test | Best effort | Days | Rebuild from IaC | Bicep and Terraform |
+
+The tier numbers are only names, so say what yours mean. In [Chapter 7](#az-bcdr), Tier 0 is the foundation, such as DNS and the hub. There, ShipTrack booking is Tier 1.
 
 ```mermaid
 timeline
@@ -1274,6 +1320,8 @@ Fix them, then practise again. The first drill is expected to fail.
 ---
 
 ## Egress, routing and hybrid connectivity
+
+The way out gets little attention, until it's closed. For example, thousands of connections share one public address, and at 9 a.m. there's no port left for the next one.
 
 ### Q33. How does outbound internet access work in Azure, what is SNAT port exhaustion, and why use NAT Gateway?
 
@@ -1713,7 +1761,13 @@ With three VNets you would pay hub costs and accept limits for no benefit. Think
 
 ---
 
+"Your own hub worked," says the candidate. "Why did you change it?"
+
+"Because I wanted a holiday," says Ritu. "Every new spoke needed routes in three places. And all three were in my head."
+
 ## Cost and delivery
+
+Nobody orders data transfer. It comes on the bill all the same. For example, a nightly job reads 20 TB a week from another region, and every morning it reports success.
 
 ### Q38. Where do surprise data-transfer and networking bills come from, and how do you design them out?
 
@@ -1736,7 +1790,7 @@ Transfer between zones has been **free since May 2024**. To avoid surprise bills
 
 **Full answer:**
 
-In month 7, Seema got a **£180K** (illustrative) surprise bill. The team checked Cost Management, grouped by meter and by resource. They found four causes:
+In month 7, Seema got a **£180K** (illustrative) surprise bill. The team checked Cost Management, grouped by meter and by resource. Here are four of the causes, in a short version with example numbers. [Chapter 8](#az-cost) takes the whole bill apart:
 
 | Source | What happened | Fix |
 |---|---|---|
@@ -1964,6 +2018,16 @@ This is least privilege for your most powerful pipeline.
 
 ## Rapid-fire round
 
+"Is ExpressRoute encrypted?" asks Ritu.
+
+"Well, it's a private circuit, so..."
+
+"That wasn't my question."
+
+"No. Not by default."
+
+Answer only what was asked:
+
 | Question | One-breath answer |
 |---|---|
 | Does peering share Private DNS zone links? | No. Link the zone to the spoke, or point the spoke's DNS to a resolver in the hub. |
@@ -2001,6 +2065,8 @@ This is least privilege for your most powerful pipeline.
 - Choose load balancers by scope and traffic type.
 - Set RPO and RTO first, then test the design that meets them.
 - Design outbound traffic, hybrid paths and data movement on purpose.
+
+And when somebody wants a number from you, ask for a pen and one quiet minute first.
 
 ## Sources
 

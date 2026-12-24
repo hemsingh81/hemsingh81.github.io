@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: The story, the people, the list of problems and the target design for an Azure infrastructure and AZ-305 course, plus an exam map and every link from this track to the application tutorials on this site.
 ---
 
-This page introduces the Azure Infrastructure track and the company used in every chapter. Read it first. It shows you the problems, the people, the target design and where each topic is taught.
+It's your first morning in a new job. You have a visitor badge, half a laptop and no coffee. Then somebody sits down opposite you, and it can't wait. After this page, you know AetherCorp, its people and its problems, and you can choose your own way through the track.
 
 ## Learning objectives
 
@@ -72,8 +72,6 @@ This page is your map. It:
 | SLA | A promise about how often a service is working |
 ## Week 1: the Monday the internet found us
 
-This story shows three problems that arrive on one day: open data, an unexplained bill and an audit deadline.
-
 It is 8:47 a.m. on your first Monday. You have not found the coffee machine yet.
 
 Your laptop is still being set up. Sanjay, the security architect, sits down opposite you. He turns his own laptop towards you.
@@ -105,7 +103,7 @@ Sanjay nods slowly. He has been saying something like this for a year.
 
 At 2 p.m. Seema, the finance controller, finds you. She has printed something, so you know she is very serious.
 
-"This is last quarter's Azure invoice (bill)," she says. "It is **£180,000** more than we expected. Most of it is a line called 'bandwidth' (data moving over the network). The engineering managers say it is not theirs. The data team says it is not theirs. Everything is in one subscription, so I cannot even tell whose it is. Can you?"
+"This is last quarter's Azure invoice (bill)," she says. "It is **far more** than we expected. Most of it is a line called 'bandwidth' (data moving over the network). The engineering managers say it is not theirs. The data team says it is not theirs. Everything is in one subscription, so I cannot even tell whose it is. Can you?"
 
 You look at the invoice. There is one subscription. Most resources have no tags (labels such as team or owner).
 
@@ -131,7 +129,7 @@ timeline
   title Week 1 at AetherCorp
   Monday 08.47 : A researcher's email reports a public blob container : 3,000 customer manifests readable anonymously
   Monday 09.30 : Container made private : Activity log traced to one portal click eight months ago
-  Monday 14.00 : Seema brings the invoice : £180K over forecast, mostly bandwidth, nobody owns it
+  Monday 14.00 : Seema brings the invoice : Far over forecast, mostly bandwidth, nobody owns it
   Monday 16.30 : Sandeep sets the deadline : Auditor pre-assessment in six months
   Wednesday : Ritu reports the VNet address space is nearly full : Two ranges overlap with Leeds
   Friday : You present the plan : Landing zone first, then network, then everything else
@@ -141,7 +139,7 @@ By Friday you have checked the whole Azure setup. This whole track fixes what yo
 
 ## The premise
 
-Here you meet AetherCorp and its starting setup. You also see why locking everything down would fail.
+Before you repair a platform, look at the company that lives on it. And look at the quick answer, locking everything, and why it would fail.
 
 **Think of it like this:** a road with barriers. Drivers still go where they need, but they can't drive off the edge.
 
@@ -152,17 +150,25 @@ AetherCorp makes **software for business customers in logistics and manufacturin
 | Fact | Detail |
 |---|---|
 | **Customers** | About 400 business customers in the UK and the EU. Several contracts say the data must stay in the UK or the EU |
-| **Products** | RoutePlan (online route planning, sold as SaaS: software as a service). WareFlow (warehouse management). ShopFloor (factory scheduling, partly running on the customers' own sites) |
+| **Products** | RoutePlan (online route planning, sold as SaaS: software as a service). ShipTrack (the portal where business customers track shipments and book collections). WareFlow (warehouse management). ShopFloor (factory scheduling, partly running on the customers' own sites) |
 | **Azure** | One subscription. It was created six years ago on a company credit card. Later it moved to an Enterprise Agreement (a large company contract). Around 2,400 resources. Regions: mostly UK South, a few things in West Europe |
 | **On-premises** | A datacentre in **Leeds**. It has about 300 VMware VMs (virtual machines), the old ERP (business management system), Active Directory (the sign-in system), many SQL Servers and the file servers. One site-to-site VPN (encrypted link) connects it to Azure |
 | **People who run it** | A platform team of five that really just works through tickets. One network engineer, one DBA (database administrator) and one security architect. An operations team that mostly looks after Leeds |
 | **The commercial pressure** | Large customers want ISO 27001 and SOC 2 proof. There is a six-month audit deadline. The finance controller cannot explain the bill |
 
+"Who looks after the network?" you ask on day two.
+
+"Ritu," says Manoj, the platform lead.
+
+"Ritu and who else?"
+
+"Ritu," says Manoj.
+
 > **Watch out!** The companies, incidents and amounts in this track are illustrative (made-up examples). Every pound figure is an example, not a real price. The Azure services, features and retirement dates are real, and were checked in December 2026. But Azure changes quickly. Before you build, check limits, SKUs (product tiers) and API versions on Microsoft Learn.
 
 ### The Wild West you inherit
 
-This is what one subscription for everything looks like:
+One subscription holds everything. Start with the two arrows that come from the internet, and see where they end:
 
 ```mermaid
 flowchart TB
@@ -177,7 +183,7 @@ flowchart TB
     owners["41 people with Owner<br/>on the whole subscription"]
   end
   vpn["VPN Gateway<br/>one tunnel to Leeds"]
-  leeds["Leeds datacentre<br/>10.0.0.0/8 in places"]
+  leeds["Leeds datacentre<br/>10.0.0.0/16 in places"]
   inet["The internet"]
   vnet --> vpn
   vpn --> leeds
@@ -187,9 +193,9 @@ flowchart TB
 
 The Friday check found nine problems. They became the nine chapters:
 
-- **No separation.** Production, test, development and experiments share one subscription. You cannot split costs, access or rules by environment, product or team.
+- **No separation.** Production, test, development and experiments share one subscription. You cannot split costs, access or rules by environment, product or team. For example, RoutePlan's test system runs right beside the live one, on the same bill.
 - **Owner everywhere.** 41 people have the Owner role (full control) on the whole subscription. Three of them are former contractors. Nobody uses Privileged Identity Management (PIM: temporary admin rights).
-- **Rules only on a wiki.** A "Cloud Standards" wiki page has 60 rules. Nothing enforces any of them. Someone once built an Azure Blueprint (an older setup template) for it. Microsoft is now retiring Blueprints.
+- **Rules only on a wiki.** A "Cloud Standards" wiki page has 60 rules. Nothing enforces any of them. For example, no wiki page asked Amit a question when he made his container public. Someone once built an Azure Blueprint (an older setup template) for it. Microsoft is now retiring Blueprints.
 - **One network, no plan.** There is a single 10.0.0.0/16 VNet (virtual network), and 94% of it is used. Two of its address ranges are also used in Leeds. So Azure cannot reach some Leeds servers at all.
 - **Public data services.** Azure SQL, storage and Key Vault (the secret store) can all be reached from the internet. Only firewall rules protect them, and nobody reviews those rules.
 - **Click-ops (manual changes in the portal).** Almost everything was built by hand. The three Terraform code stores that exist do not match what is really there.
@@ -229,7 +235,7 @@ These are the people in the story. Each one wants something different from the p
 | **Manoj** | Cloud platform lead | A landing zone the team can run like a product, all in code | [Ch 1](#az-hierarchy-alz), [Ch 2](#az-governance-policy), [Ch 6](#az-iac) |
 | **Ritu** | Network engineer | A hub she can understand: firewall, DNS, ExpressRoute (private line to Microsoft) and an IP plan that does not clash with Leeds | [Ch 3](#az-hub-spoke), [Ch 4](#az-private-endpoints-dns), [Ch 5](#az-load-balancing) |
 | **Sanjay** | Security architect | No public data services. Least privilege (only the access each person needs). Proof he can give an auditor | [Ch 1](#az-hierarchy-alz), [Ch 2](#az-governance-policy), [Ch 4](#az-private-endpoints-dns) |
-| **Seema** | Finance controller | A bill that explains itself, budgets per team and no more £180K surprises | [Ch 8](#az-cost) |
+| **Seema** | Finance controller | A bill that explains itself, budgets per team and no more surprises | [Ch 8](#az-cost) |
 | **Amit** | Application developer | To release RoutePlan features without causing the next incident, and to be trusted again | [Ch 1](#az-hierarchy-alz), [Ch 6](#az-iac) |
 | **Rahul** | Database administrator | Private Azure SQL whose name really gives the private address, and a failover (switch to a backup copy) he has tested | [Ch 4](#az-private-endpoints-dns), [Ch 7](#az-bcdr) |
 | **Kiran** | Operations and SRE (site reliability) lead | Backups she can prove, disaster recovery (DR) practice runs that pass, and one way to update Azure and Leeds | [Ch 7](#az-bcdr), [Ch 9](#az-ops-hybrid) |
@@ -263,9 +269,7 @@ flowchart LR
 
 ## The crisis map
 
-This table links each chapter to the problem that starts it. Some problems must be solved before others.
-
-Each chapter starts with the next thing that goes wrong. The problems build on each other:
+Each chapter starts with the next thing that goes wrong. You can't choose the order freely, because the problems build on each other:
 
 - You cannot fix DNS before you have a hub.
 - You cannot explain the bill before you have subscriptions and tags.
@@ -279,21 +283,27 @@ Each chapter starts with the next thing that goes wrong. The problems build on e
 | 5 | Month 4 | EU customers find the app slow. Someone puts Traffic Manager in front of a web app. Then they add a WAF (web application firewall) at the edge *and* in the region | Front Door with origin groups (sets of back-end servers). Application Gateway where it belongs. Load Balancer for L4 (network-level traffic). One WAF layer, with a reason | [Global and regional load balancing](#az-load-balancing) |
 | 6 | Month 5 | Changes in the portal make the code and reality different. Two people damage a Terraform state file at the same time. Secrets are stored in pipeline variables | Bicep and Terraform modules from Azure Verified Modules. Remote state with locking. OIDC workload identity federation (sign-in without stored passwords). Drift (difference) detection | [Bicep vs Terraform and platform automation](#az-iac) |
 | 7 | Month 6 | Something that the app needs in the region fails. Nobody had tested the RTO (time to recover). The combined SLA is lower than the one sold to customers | Availability zones, Azure Backup, Azure Site Recovery, storage and database copies, combined SLA maths, DR practice runs | [Availability zones, BCDR and composite SLAs](#az-bcdr) |
-| 8 | Month 7 | The cause of Seema's £180K data-transfer and NAT surprise is found at last. Also unused disks, machines that are too big and far too much log data | Network design that considers cost. Tags and budgets set by policy. Reservations and savings plans (discounts for a promise to use). Azure Hybrid Benefit. Log tiers | [Cloud economics and cost optimisation architecture](#az-cost) |
+| 8 | Month 7 | The bill jumps by £180K, mostly for data transfer and NAT. This time, the cause can be found. Also unused disks, machines that are too big and far too much log data | Network design that considers cost. Tags and budgets set by policy. Reservations and savings plans (discounts for a promise to use). Azure Hybrid Benefit. Log tiers | [Cloud economics and cost optimisation architecture](#az-cost) |
 | 9 | Month 8 | Updating servers in Azure and Leeds is a mess. Backups have no central control. Azure's controls do not see the Leeds servers | A basic monitoring setup for the platform, Azure Update Manager, central Azure Backup, Azure Arc for servers and Kubernetes, and an operations RACI (who does what table) | [Operations baseline and hybrid with Azure Arc](#az-ops-hybrid) |
 | I | Any time | Basic knowledge, tested in an interview | Model answers on hierarchy, networking, storage and IaC (infrastructure as code) basics | [Interview bank · Tier 1](#az-interview-tier1) |
 | II | Any time | The trick questions interviewers like | Private endpoints, policy, load balancing and SLA maths | [Interview bank · Tier 2](#az-interview-tier2) |
 | III | Any time | Interview rounds about designing the whole platform | AZ-305 architect scenarios, from start to finish | [Interview bank · Tier 3](#az-interview-tier3) |
 
-The £180K bill arrives in week 1. Why is it not fixed until Chapter 8? Because you cannot fix it sooner. A bill reflects the design underneath. You cannot assign the cost to anyone until you have:
+Seema's strange bill arrives in week 1, but cost comes only in Chapter 8. Seema sees that at once.
+
+"I came to you on Monday," she says. "Why am I number eight?"
+
+"Because a bill only repeats the design underneath," you say. "And today the design says: one big box."
+
+You cannot assign the cost to anyone until you have:
 
 - a subscription per application;
 - a tagging rule;
 - a hub where you can see the traffic.
 
-In month 7 the landing zone is in place. Then Seema and Ritu find the cause in two days. Chapter 8 tells you what it was.
+In month 7 the landing zone is in place. The bill jumps again, this time by £180K, and you find the causes within a week. Chapter 8 tells you what they were.
 
-The problems also depend on each other. This is the order in which you must fix them, and why:
+So this is the order of the repairs. Read the words on the arrows, because each one is somebody's bad day:
 
 ```mermaid
 stateDiagram-v2
@@ -322,15 +332,13 @@ stateDiagram-v2
 
 ## The target architecture
 
-These pictures show the finished design. Don't worry about the detail yet, because each chapter builds one part.
-
-This section shows the finished result. Each chapter builds one part of it.
+This is where you will stand in eight months. Don't worry about the detail yet, because each chapter builds one part.
 
 ### From Wild West to landing zone
 
 The main change is this. Today one subscription contains everything. In the new design there is a **hierarchy of management groups**.
 
-Each subscription is a unit of ownership, rules and cost. This is the shape of the Azure Landing Zone (ALZ) reference architecture from Microsoft's Cloud Adoption Framework (Microsoft's guide to moving to Azure). AetherCorp uses it almost without changes.
+Each subscription is a unit of ownership, rules and cost. For example, RoutePlan in production gets its own, so Seema sees its cost without asking anybody. This is the shape of the Azure Landing Zone (ALZ) reference architecture from Microsoft's Cloud Adoption Framework (Microsoft's guide to moving to Azure). AetherCorp uses it almost without changes.
 
 ```mermaid
 flowchart TB
@@ -415,11 +423,17 @@ flowchart LR
 
 Three rules hold this design together. [Chapter 3](#az-hub-spoke) explains each in depth.
 
-1. **Peering is not transitive.** Spoke 1 and spoke 2 both peer with the hub. That does not let spoke 1 reach spoke 2. Traffic between spokes goes through Azure Firewall because user-defined routes (UDRs: your own traffic directions) send it there. This is useful: the firewall is where you check and record the traffic.
+1. **Peering is not transitive.** Spoke 1 and spoke 2 both peer with the hub. That does not let spoke 1 reach spoke 2. For example, a call from RoutePlan to WareFlow does not go straight across. Traffic between spokes goes through Azure Firewall because user-defined routes (UDRs: your own traffic directions) send it there. This is useful: the firewall is where you check and record the traffic.
 2. **Addresses come from a plan.** Ritu's IP plan gives each region a large block and each spoke a part of it. It also reserves the Leeds ranges, so they never clash again.
 3. **One way out.** Spokes do not get their own way to the internet. New VNets now have private subnets by default, with no automatic outgoing access. So outgoing access is always a clear decision. It goes through the firewall, or through a NAT Gateway where the design needs one.
 
-When does AetherCorp choose **Virtual WAN** (a hub that Microsoft manages) instead? Chapter 3 answers that fully. In short:
+There is also **Virtual WAN**, a hub that Microsoft manages.
+
+"Then why do we build our own?" asks Manoj.
+
+"How many datacentres do we have?" Ritu asks back. "One. I don't need a railway station for one train."
+
+Chapter 3 gives the full answer. In short:
 
 - AetherCorp has one hub region, one datacentre and about twelve spokes. For this, a hub you manage yourself is simpler and cheaper.
 - Virtual WAN is worth it with many branch offices and several hub regions. It also needs a need for every site to reach every other with routing intent (central routing rules).
@@ -455,7 +469,13 @@ sequenceDiagram
   App->>App: connects privately over ExpressRoute
 ```
 
-This is what happened at 9 a.m. in month 3, before the fix. Leeds still asked public DNS.
+And this was 9 a.m. in month 3, before the fix.
+
+"The database is running," says Rahul. "I can see it from here."
+
+"Now ask Leeds which address it has for it," says Ritu.
+
+Leeds still asked public DNS. So it got the public address, and nobody answers there any more.
 
 ```mermaid
 sequenceDiagram
@@ -478,7 +498,7 @@ sequenceDiagram
 
 ### Resilience and cost at a glance
 
-The last part of the design is the hardest to draw. It is a set of trade-offs, not a set of boxes. Every application is somewhere between "cheap and easy to break" and "strong and expensive". The job is to put each one where the business needs it, not where habit put it.
+The last part of the design is the hardest to draw. It is a set of trade-offs, not a set of boxes. Every application is somewhere between "cheap and easy to break" and "strong and expensive". For example, the internal wiki may be gone for an hour, and nobody calls. RoutePlan is different. The job is to put each one where the business needs it, not where habit put it.
 
 ```mermaid
 quadrantChart
@@ -498,7 +518,7 @@ quadrantChart
   Hub and firewall: [0.70, 0.88]
 ```
 
-This one picture shows [Chapter 7](#az-bcdr) and [Chapter 8](#az-cost):
+See who moves, and in which direction. [Chapter 7](#az-bcdr) and [Chapter 8](#az-cost) are the reasons:
 
 - **RoutePlan**, the SaaS product that customers use, moves up. It gets copies across availability zones (separate datacentres) and a tested failover to a second region, for a small extra cost.
 - **WareFlow** has VMs that are too big and never switched off. It moves left *and* up: the right size, spread across zones and properly backed up.
@@ -513,7 +533,7 @@ timeline
   Month 1 : Management groups and first policies : Owner removed from 38 people, PIM for the rest
   Month 2 : IP plan and hub VNet : Spokes peered, Azure Firewall in the path
   Month 3 : Private endpoints with hub DNS : DNS Private Resolver for Leeds
-  Month 4 : Front Door for RoutePlan in the EU : One WAF layer, with a reason
+  Month 4 : Front Door for ShipTrack in the EU : One WAF layer, with a reason
   Month 5 : Platform in Bicep and Terraform : OIDC pipelines, no secrets
   Month 6 : Zones, Backup and Site Recovery : First DR drill passes
   Month 7 : The £180K bill traced and fixed : Budgets and showback per team
@@ -536,8 +556,6 @@ timeline
 > </details>
 
 ## The 5-step Azure mastery loop
-
-Every chapter has the same five steps. Knowing them helps you jump to what you need.
 
 Every chapter uses the same five steps, in the same order. Once you know them, you can go straight to the step you need:
 
@@ -617,13 +635,13 @@ You will see these boxes:
 
 > 🔗 **Workload deep dive:** A link to the exact section of another track that already has the application-level detail.
 
-The code shows the shape first. The Bicep and Terraform examples show how a module with settings is built. Exact property names and API versions are marked "shape only — check the current API version".
+Read the code for its shape: how a module with settings is built in Bicep and Terraform. Exact property names and API versions are marked "shape only — check the current API version".
 
 Azure services change faster than any tutorial. The Terraform examples use the **AzureRM 5.x** provider (GA, generally available, in July 2026). It no longer registers Azure resource providers automatically by default.
 
 ## The cross-link map
 
-This track teaches infrastructure. This section shows where to read about the applications that run on it.
+This track teaches the ground. The applications that stand on it live in other tracks.
 
 > [!NOTE]
 > The pound amounts and incidents are made-up examples. Check current limits and versions on Microsoft Learn.
@@ -638,7 +656,11 @@ This track does not repeat them. When a chapter touches one of these topics, it 
 
 > 🔗 **Workload deep dive:** [Services · Ch 8 · The decision tree](#services-compute/h-the-decision-tree) explains how to choose a compute option for a service. The options are App Service, Functions, Container Apps and AKS (Azure's Kubernetes). This track adds the landing zone where those platforms run: the spoke, its private endpoints and its rules.
 
-The Enterprise Architecture track is a special case. It explains **why** a company needs governance as code (rules written as code) and FinOps (managing cloud cost together). It covers the way of working, the review boards and the business reasons. This track shows **how**: the management groups, the policy definitions, the budgets as code.
+The Enterprise Architecture track is a special case.
+
+"Everybody has told me why we need rules," says Amit. "But what do I type on Monday?"
+
+That is the border between the two tracks. Enterprise Architecture explains **why**: governance as code (rules written as code), FinOps (managing cloud cost together), the review boards. This track shows **how**: the management groups, the policy definitions, the budgets as code.
 
 This is how the tracks connect:
 
@@ -665,7 +687,7 @@ flowchart LR
   msg -.->|"broker failover"| rel
 ```
 
-The tables below list every topic that this track links to, with the exact sections. They also show what this track adds, so nothing is repeated.
+Use the next four tables like a timetable. Find your topic, then the exact section. The last column says what this track adds, so nothing is repeated.
 
 ### Governance, identity and cost
 
@@ -722,8 +744,6 @@ The tables below list every topic that this track links to, with the exact secti
 
 ## The AZ-305 exam map
 
-This section shows which chapter covers each part of the exam.
-
 AZ-305, *Designing Microsoft Azure Infrastructure Solutions*, is the design exam for the **Azure Solutions Architect Expert** certificate. You need it together with the AZ-104 administrator exam to earn the Expert certificate. Check Microsoft Learn for the current entry requirements and renewal rules.
 
 The study guide puts the tested skills into four areas. At the time of writing, their weights (share of the exam) were roughly as below. Microsoft changes the study guide often. So **check the current AZ-305 study guide** for the exact percentages and wording before you plan your revision.
@@ -735,7 +755,7 @@ The study guide puts the tested skills into four areas. At the time of writing, 
 | **Design business continuity solutions** | About a sixth to a fifth | Backup and disaster recovery, high availability (staying up) | [Ch 7](#az-bcdr), [Ch 9](#az-ops-hybrid) |
 | **Design infrastructure solutions** | The largest area, about a third | Compute, application design, migrations (moving systems), network solutions | [Ch 3](#az-hub-spoke), [Ch 4](#az-private-endpoints-dns), [Ch 5](#az-load-balancing), [Ch 6](#az-iac), [Ch 8](#az-cost) |
 
-This picture shows the same map, with the chapter for each topic:
+The same map as a picture. Look for Chapter 9, because it hides in three of the four areas:
 
 ```mermaid
 mindmap
@@ -771,7 +791,7 @@ The exam and this track differ on purpose in these ways:
 
 ## Master table of contents
 
-This table lists every page in the track.
+Nine chapters, three interview banks and one cheat sheet. Start where your problem is.
 
 | # | Page | One line |
 |---|---|---|
@@ -792,9 +812,7 @@ This table lists every page in the track.
 
 ## Choose your reading path
 
-You don't have to read in number order. Pick the row that matches what you need now.
-
-Start from what you need this month:
+You don't have to read in number order. Start from what you need this month:
 
 ```mermaid
 flowchart TB
@@ -833,6 +851,12 @@ flowchart TB
 | 10 | Tier 3 bank and the simple rules in the cheat sheet | One full design round: take AetherCorp from Wild West to landing zone, in 45 minutes |
 
 ## Vocabulary
+
+"What is a landing zone?" asks Seema. "It sounds like an airport."
+
+"It's a place that is ready before you arrive," says Manoj. "The lights are on, and the rules are on the wall."
+
+Nobody knows all these words in week 1. Take the one that you have just met.
 
 | Term | Plain meaning | Taught in |
 |---|---|---|
@@ -888,8 +912,6 @@ flowchart TB
 
 ## A promise before you begin
 
-This section says what kind of honesty to expect from the track.
-
 This track will not say that Azure is simple. Some decisions are really hard. Some limits are surprising.
 
 Some default settings were made for an older world (anonymous blob access, public endpoints, Owner for everyone). The track shows you every trap in a story first. Then it explains why the trap exists.
@@ -898,7 +920,7 @@ Then it gives you code that makes the safe choice the default.
 
 At the end, you will be able to explain the AetherCorp platform to an auditor, a finance controller or in the AZ-305 exam. You can explain it from the tenant root (top level) to the last private DNS record, and why each decision was made.
 
-By the way, Amit becomes the first product engineer to create his own landing zone with vending. It takes eleven minutes, and every guardrail is on by default. That is the goal.
+By the way, Amit becomes the first product engineer to create his own landing zone with vending. It takes eleven minutes, and every guardrail is on by default. "Is that really all?" he asks. Yes. That is the goal.
 
 **Next:** [Chapter 1 · Resource hierarchy, management groups and landing zones](#az-hierarchy-alz)
 

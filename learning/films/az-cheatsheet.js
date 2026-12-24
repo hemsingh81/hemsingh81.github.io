@@ -1,34 +1,35 @@
 LabFilm.kit("az-cheatsheet", `
 # az-cheatsheet | 🎫 | First the town, / then the ticket
-@title 🎫 ❓
-- Someone asks which Azure service to pick. You have thirty seconds. How? {hop 2}
+@title 🎫 🏙️ ❓
+- One ticket, please! Yes, but where do you want to go? {shake 1}
+@scene desk | Sandeep, CIO ; Manoj, cloud platform lead ; Kavita, architect
+Sandeep: RoutePlan needs a new database. Which one? You have thirty seconds. {sign ⏱️ 30 seconds}
+Manoj: SQL Server, on our own machine! I know it best. {hop manoj}
+- Kavita says nothing. The clock is very loud. {look kavita}
+- Now everybody looks at her. {dark}
+Kavita: What exactly did the team ask for? {dark off} {look kavita}
+Sandeep: Little work. And it must stay private. {sign 📝 Little work, private}
+@compare 👂 They say | 🚫 So it's out
+- Little work? Then a server that you repair yourself is out. {left Little work} {right Your own server}
+- Private? Then an open public address is out. {left Stay private} {right Public address}
+@map a 🏢 Leeds > +b 🔒 Private door > c 🗄️ Database
+- What's left? A database that Azure looks after. {ok c}
+- And a private door, so Leeds can reach it. {show b} {a>b hello} {b>c hello}
+@decide Move old servers, change very little | 🚚
+- Now you. Old servers must move to Azure, with little change. What do you pick?
+A* Virtual machines = Good choice! You heard the words "little change". The old software moves as it is.
+B The newest service = It's nice, but then the team must rebuild the software. A is better: virtual machines.
+C The one you know best = That's comfortable, but nobody asked for it. A is better: virtual machines.
 @stall
-r: In a meeting, somebody asks: which one? You have thirty seconds. {sign Which one? 30 seconds}
-j: Easy! I know all the service names. I say the best one.
-p: Do you buy a train ticket before you know the town? {table 🎫🚆}
-r: That's it. The need comes first, the name comes second. {sign First the need}
-@compare 👂 They say | 🚫 It rules out
-- So listen for the small words. Each one removes some options.
-- Least admin work? Then running your own server is out. {left Least admin work} {right Your own server}
-- It must stay private? Then an open public address is out. {left Must stay private} {right Public address}
-@map a 🏢 Office > +b 🔒 Private door > c 🗄️ Database
-- A clinic needs a new database, private, with little work.
-- So we take a managed database. Azure does the patches and backups. {ok c}
-- A private endpoint gives it an address inside the network. {show b} {a>b hello}
-- And the office must find its name too. {b>c name} {hot a}
-@decide Move old servers to Azure, change little | 🚚
-- Now you. A team must move its old servers to Azure, with little change. What do you pick?
-A* Virtual machines = Good choice! The words were little change. A virtual machine is a computer in Azure, so the old software moves as it is.
-B The newest service = New is nice, but the team must rewrite the software. A is better: virtual machines need little change.
-C The one you know best = It's comfortable, but it may not fit the need. A is better: virtual machines need little change.
-@place | 👂 Need | +✅ Choice | +🚫 Why not
-- A good answer has three parts. First, repeat the need. {hot 1}
-- Then name your choice. {show 2}
-- Then say why the other good one fails. That takes practice. {show 3}
-- And check limits and dates before you promise. {rule Read the need first, | then say the name.}
-@lesson 🎫 | Small words decide. | Say why the other one fails. | First the need
-r: Small words decide, like private or cheapest.
+j: So I learn all the names, and I'm ready!
+p: My brother bought the best ticket. It went to the wrong town. {table 🎫🚆}
+@scene desk | Sandeep, CIO ; Manoj, cloud platform lead
+Sandeep: Next one. What do we put in front of the website? {sign ❓ Which one?}
+Manoj: First tell me: where are the users? {look manoj}
+- Now Sandeep needs the thirty seconds. {hop sandeep} {rule Read the need first, | then say the name.}
+@lesson 🎫 | Small words decide. | Say why the other one fails. | First the town
+r: Small words decide, like "private" or "little work".
 j: And I say why the other one fails.
 p: First the town, then the ticket! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- On the page, each decision table tells you why the other one fails.
 `);

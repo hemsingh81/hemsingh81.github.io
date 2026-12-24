@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: After an Owner deletes a production resource group and the security standards turn out to be wiki pages, AetherCorp turns its rules into code, covering RBAC versus Azure Policy, custom roles and PIM, policy definition anatomy, all eleven effects and their evaluation order, managed-identity remediation, initiatives, exemptions, a policy-as-code pipeline, resource locks and their traps, and the move from retiring Azure Blueprints to Template Specs and deployment stacks with deny settings.
 ---
 
-Written rules on a wiki don't stop anyone. This chapter shows how to turn your rules into code that Azure enforces. You learn who may act, and what they're allowed to create.
+It's 16:40 on a Thursday. The kettle is on, the day is over in twenty minutes, and only one small job is left on the list. After this chapter, you can write rules that Azure itself keeps: who may act, and what may exist.
 
 ## Learning objectives
 
@@ -23,7 +23,7 @@ For every change you make, Azure asks **two separate questions**:
 1. **RBAC** (role-based access control) asks: *may this identity do this action at this scope (level)?*
 2. **Azure Policy** asks: *may the resulting resource exist in this form at this scope, no matter who asked?*
 
-The questions are separate. So an **Owner** passes the first and can still fail the second. That is the point. With policy you write rules that even your most powerful people cannot break by accident.
+The questions are separate. So an **Owner** passes the first and can still fail the second. For example, an Owner may create a storage account, but a public one is still refused. That is the point. With policy you write rules that even your most powerful people cannot break by accident.
 
 On top of these there are two more tools:
 
@@ -62,11 +62,11 @@ The Enterprise Architecture track's [governance chapter](#ea-governance) explain
 
 ## The outage or audit blocker
 
-This section starts with a deleted resource group. It shows which protections were missing.
+This story starts before a kettle boils. It ends at 22:50.
 
 ### Month 1, Thursday, 16:40: the resource group that vanished
 
-It is 16:40 on a Thursday, twenty minutes before the end of a long week. A support engineer pastes eleven resource group names from a ticket called "Pre-migration tidy-up" into a terminal. He presses Enter and goes to make a cup of tea.
+It is 16:40 on a Thursday, twenty minutes before the end of a long day. A support engineer pastes eleven resource group names from a ticket called "Pre-migration tidy-up" into a terminal. He presses Enter and goes to make a cup of tea.
 
 Before the water boils, delivery companies (carriers) across the UK get errors every time they send a delivery event.
 
@@ -123,7 +123,7 @@ Manoj, the platform lead, has read the retirement notice:
 
 The only real protection on the hub network will disappear on a fixed date, with no warning.
 
-**Owner is everywhere.** Thirty-eight people have it all the time, because "Contributor can't assign roles, and we kept needing to".
+**Owner is everywhere.** Thirty-eight people have it all the time, because "Contributor can't assign roles, and we kept needing to". (In week 1 it was 41. The three former contractors lost it first.)
 
 Sandeep, the CIO, puts it like this: "I asked for a platform where people can't do what Amit did. Now I'm learning that our *admins* can do anything at all, permanently. And the one control we had is being switched off by Microsoft in a few weeks."
 
@@ -131,7 +131,7 @@ Sandeep, the CIO, puts it like this: "I asked for a platform where people can't 
 
 ## How Azure does it under the hood
 
-Here you follow a change request through Azure's checks. You then learn each tool: roles, policies, locks and deployment stacks.
+What could have stopped that one wrong line? There are four gates, and each one has other people who can open it.
 
 > [!NOTE]
 > RBAC decides who may act. Policy decides what may exist. An Owner can pass the first and still fail the second.
@@ -140,7 +140,7 @@ Here you follow a change request through Azure's checks. You then learn each too
 
 **In plain English:** when anyone asks Azure to create, change or delete something, four separate checks can say no. Different people can override each one. Knowing which check stops what is most of governance.
 
-You met ARM (Azure Resource Manager) in Chapter 1. These are the four separate tools that can stop a control-plane request, and what each is for.
+You met ARM (Azure Resource Manager) in Chapter 1. Follow one request from left to right, and count the places that can say no:
 
 ```mermaid
 flowchart LR
@@ -173,7 +173,7 @@ The drawing shows them in a line. But Microsoft does not document the internal o
 - A **lock** is a **"do not remove" sticker**. It stops accidents, but the flat's owner can remove it.
 - A **deny assignment** from a deployment stack is a **locked cabinet** with a list of named key holders. Even the building owner is not on the list unless someone added them.
 
-The analogy is not perfect. An inspector checks building regulations once. Azure Policy checks every request, at once. A `modify` policy can even change your plans before the check.
+But an inspector checks building regulations once. Azure Policy checks every request, at once. A `modify` policy can even change your plans before the check.
 
 #### Worked example: the 16:40 DELETE, replayed against the target design
 
@@ -200,7 +200,7 @@ Two gates now say no. Neither depends on the engineer reading the list carefully
 
 **In plain English:** RBAC answers "who can do what, where". A role is a list of allowed actions. An assignment gives that list to a person, group or identity at one level of the tree. Everything below that level gets it too.
 
-**The everyday analogy:** a job description for one department. "Ward nurse, Ward 7" lets you do nurse tasks on Ward 7 and every room in it, but nothing in the pharmacy. The analogy is not perfect. In a hospital, two job descriptions do not combine. In Azure, roles add up. A person in two groups has the actions of both roles at once.
+**The everyday analogy:** a job description for one department. "Ward nurse, Ward 7" lets you do nurse tasks on Ward 7 and every room in it, but nothing in the pharmacy. In a real hospital, two job descriptions do not combine. In Azure, roles add up. A person in two groups has the actions of both roles at once.
 
 A **role definition** is a list of permissions:
 
@@ -243,7 +243,7 @@ The team releases without a ticket, and nobody got the power to make themselves 
 
 Custom roles have limits (roughly 5,000 per tenant). There are also restrictions when a role can be assigned on a management group, for example no `DataActions` there. Check the current docs before you design many roles close to these limits.
 
-> **Boundary check:** RBAC says who may act, not what the result may look like. It cannot say "only in UK South" or "never with a public IP". That is policy's job. Also, RBAC controls the control plane: Reader on the subscription gives no access to blob data at all.
+> **Boundary check:** RBAC says who may act, not what the result may look like. It cannot say "only in UK South" or "never with a public IP". That is policy's job. Also, RBAC controls the control plane: Reader on the subscription gives no access to blob data at all. For example, with Reader, Seema sees that a storage account exists, but she can't open a file in it.
 
 **Edge cases and exceptions:**
 
@@ -253,9 +253,9 @@ Custom roles have limits (roughly 5,000 per tenant). There are also restrictions
 
 ### PIM: Owner on request, not on payroll
 
-**In plain English:** people do not hold powerful roles all the time. They are *eligible* for them (allowed to ask). When they need one, they ask, prove who they are and say why. They get it for an hour or two. Then it disappears by itself, and the log records it.
+**In plain English:** people do not hold powerful roles all the time. They are *eligible* for them (allowed to ask). When they need one, they ask, prove who they are and say why. They get it for an hour or two. Then it disappears by itself, and the log records it. For example, Ritu becomes Owner before lunch for one change. After lunch she isn't Owner any more, and she had to do nothing.
 
-**The everyday analogy:** the cupboard for controlled drugs on a hospital ward. Nurses do not carry the key. They sign it out, a second person watches, and a record shows who, when and why. The analogy is not perfect. The cupboard key goes back on a hook. A PIM role ends by itself, so nobody has to remember to return it.
+**The everyday analogy:** the cupboard for controlled drugs on a hospital ward. Nurses do not carry the key. They sign it out, a second person watches, and a record shows who, when and why. But somebody must bring the cupboard key back. A PIM role ends by itself, so nobody has to remember to return it.
 
 **Privileged Identity Management (PIM)** turns permanent roles into **eligible** ones. When an eligible user needs a role, they activate it:
 
@@ -309,7 +309,7 @@ It does nothing about destructive actions that normal roles already include. So 
 
 **In plain English:** a policy definition is an "if this, then that" rule about what resources may look like. The "if" looks at the properties of a create or update request. The "then" says what to do on a match: block it, flag it, fix it or ignore it.
 
-**The everyday analogy:** one rule in the building regulations: "if the wall holds up the building, then you may not remove it". It does not care who the builder is, only what the plan says. The analogy is not perfect. Azure Policy can only read properties that have an **alias** (a policy name for that property). It cannot see a property with no alias.
+**The everyday analogy:** one rule in the building regulations: "if the wall holds up the building, then you may not remove it". It does not care who the builder is, only what the plan says. But an inspector can walk around the house and look. Azure Policy can only read properties that have an **alias** (a policy name for that property). It cannot see a property with no alias.
 
 A policy definition is a JSON document with a rule and an effect. This is AetherCorp's custom version of "no anonymous blob access":
 
@@ -411,7 +411,7 @@ The important parts:
 - The site manager signs a form (`manual`).
 - A guard stands by the demolition crane (`denyAction`).
 
-The analogy is not perfect. On a site, people argue. In Azure, the order is fixed (next section).
+On a site, these people argue. In Azure, the order is fixed (next section).
 
 Microsoft's effect documentation lists **eleven** effects:
 
@@ -453,7 +453,7 @@ Sanjay and Manoj go through the 23-page wiki one rule at a time:
 
 **In plain English:** sometimes several policies apply to one request. Azure does not run them in the order you assigned them. It runs them by type of effect, in a fixed order. Changes happen first, then the checks. So the checks see the changed request.
 
-**The everyday analogy:** a wedding with a dress code. A tailor at the door changes your suit (`modify`) before the doorman checks it (`deny`). The photographer notes anyone who still looks untidy (`audit`). The analogy is not perfect. The tailor may only change what the policy allows, such as tags and a few properties.
+**The everyday analogy:** a wedding with a dress code. A tailor at the door changes your suit (`modify`) before the doorman checks it (`deny`). The photographer notes anyone who still looks untidy (`audit`). But the tailor may only change what the policy allows, such as tags and a few properties.
 
 When a create or update request arrives, Azure evaluates **effects** in this documented order:
 
@@ -518,7 +518,7 @@ A pipeline creates `stshiptrackdocs` with `minimumTlsVersion: TLS1_0` and no tag
 
 **In plain English:** some policies fix things instead of blocking them. To fix things they need permissions. So the assignment gets its own identity, and you give it exactly the roles it needs. New resources are fixed automatically. Existing ones wait for a remediation task.
 
-**The everyday analogy:** a building caretaker who fixes broken handrails. The caretaker needs a key to every floor (role assignments). The caretaker only visits new flats automatically. Older flats need a work order (a remediation task). The analogy is not perfect. A caretaker without a key would tell you. A policy identity without roles just fails silently, unless you set an alert.
+**The everyday analogy:** a building caretaker who fixes broken handrails. The caretaker needs a key to every floor (role assignments). The caretaker only visits new flats automatically. Older flats need a work order (a remediation task). But a caretaker without a key would tell you. A policy identity without roles just fails silently, unless you set an alert.
 
 `deployIfNotExists` (DINE) and `modify` change resources, so they need an identity. The **policy assignment** gets a **managed identity** (system-assigned or user-assigned). That identity needs **role assignments** with the roles listed in the definition's `roleDefinitionIds`.
 
@@ -540,7 +540,11 @@ sequenceDiagram
   Note over Pol,LA: Existing vaults need a remediation task to get the same fix
 ```
 
-For **new or updated** resources, DINE deploys automatically, soon after the resource is created. For **existing** resources that already broke the rule, nothing happens until you run a **remediation task**. The task deploys the fix to each non-compliant resource with the same identity.
+"The rule has been on since yesterday," says Kiran. "Why does this old Key Vault still send no logs?"
+
+"Because it was there before the rule," says Manoj. "DINE repairs **new or updated** resources by itself. For the **existing** ones, we must start a **remediation task**."
+
+The task deploys the fix to each non-compliant resource with the same identity.
 
 There are two common traps:
 
@@ -567,7 +571,7 @@ The most important result is a new alert on failed remediation tasks. Without it
 
 **In plain English:** an initiative groups related policies so you assign and track them as one. An assignment applies a policy or initiative at a scope, with settings for that scope. An exemption says "not here, for now, for this reason", and it stays visible.
 
-**The everyday analogy:** a school rulebook given to every class. An exemption is a signed note from the head teacher. It says which rule, for whom and until when. `notScopes` is like tearing the page out of one class's copy: nobody can see it was there. The analogy is not perfect. A paper note can be forgotten. An exemption with `expiresOn` ends by itself on that day.
+**The everyday analogy:** a school rulebook given to every class. An exemption is a signed note from the head teacher. It says which rule, for whom and until when. `notScopes` is like tearing the page out of one class's copy: nobody can see it was there. But a paper note can be forgotten. An exemption with `expiresOn` ends by itself on that day.
 
 ```mermaid
 erDiagram
@@ -619,7 +623,7 @@ An old container of product images still needs anonymous read while it moves beh
 2. The team's pipeline deploys the exemption (the Bicep is in the IaC section). Compliance shows **Exempt**, not Compliant, so the auditor sees it.
 3. Day 88: the migration finishes and public access is turned off. Day 90: the exemption ends. If the migration was late, the account would show Non-compliant again. That is what we want.
 
-> **Boundary check:** an exemption turns off the check. It does not remove the risk. An exemption on a `deny` lets the risky change through. Choose the category honestly: use `Mitigated` only when another control really handles the risk.
+> **Boundary check:** an exemption turns off the check. It does not remove the risk. An exemption on a `deny` lets the risky change through. For example, that image container has its paper in order, and for 90 days it is still public. Choose the category honestly: use `Mitigated` only when another control really handles the risk.
 
 **Edge cases and exceptions:**
 
@@ -629,7 +633,7 @@ An old container of product images still needs anonymous read while it moves beh
 
 **In plain English:** blocking happens at once, but the compliance report is made later. New assignments and new resources appear after a delay. The full report updates about once a day.
 
-**The everyday analogy:** a doorman and a register. The doorman stops people at the door at once (`deny`). The register is taken once a day, so it can miss someone who just came in. The analogy is not perfect. You can ask for an extra register (an on-demand scan), but it still takes time.
+**The everyday analogy:** a doorman and a register. The doorman stops people at the door at once (`deny`). The register is taken once a day, so it can miss someone who just came in. You can also ask for an extra register (an on-demand scan), but it still takes time.
 
 ```mermaid
 stateDiagram-v2
@@ -645,7 +649,7 @@ stateDiagram-v2
   Compliant --> [*]: assignment removed
 ```
 
-Compliance is **eventually consistent** (it becomes correct after a while). A `deny` happens at once, when the request arrives. The **compliance dashboard** catches up later. These are rough figures. Check the current docs, because they change:
+Compliance is **eventually consistent** (it becomes correct after a while). A `deny` happens at once, when the request arrives. The **compliance dashboard** catches up later. For example, you repair an account, look at once, and it is still on the red list. That is normal. These are rough figures. Check the current docs, because they change:
 
 - a **new or changed assignment** takes some minutes to start applying. Its first full check of existing resources can take half an hour or more on a large scope;
 - a resource you **create or update** gets its compliance state within minutes;
@@ -752,6 +756,10 @@ flowchart LR
 
 > **Boundary check:** on 31 January 2027 the blueprint **locks** are removed without warning. The resources that the blueprint deployed stay. Its policy and role assignments also stay, and someone must then own them. List them before that date.
 
+"It goes away anyway," says Manoj. "Let's remove it today."
+
+"And who holds my network tomorrow?" asks Ritu.
+
 **Edge cases and exceptions:**
 
 - **The order matters.** Unassigning a blueprint removes its locks at once. Build and check the new stack first (the third war story shows why).
@@ -760,7 +768,7 @@ flowchart LR
 
 **In plain English:** a deployment stack is a deployment that keeps a list of what it created. It can protect those resources from everyone except named identities. It can also clean up anything that you remove from the template.
 
-**The everyday analogy:** a museum display case with an alarm. Only the named staff can open it, and a card lists every object inside. The analogy is not perfect. The case only protects what is on the card. A resource that someone added by hand, outside the stack, has no protection.
+**The everyday analogy:** a museum display case with an alarm. Only the named staff can open it, and a card lists every object inside. But the case only protects what is on the card. A resource that someone added by hand, outside the stack, has no protection.
 
 A **deployment stack** remembers what it created. You deploy a template as a stack on a resource group, subscription or management group. The stack keeps a list of its **managed resources**. Stacks are generally available since **May 2024**.
 
@@ -793,7 +801,7 @@ That is what the hub network needs. The blueprint lock disappears on 31 January 
 
 #### Worked example: a 2 a.m. firewall change
 
-During an incident, a network engineer uses PIM to become Owner on the connectivity subscription. He tries to add a firewall rule in the portal. The stack's deny assignment refuses, because Owner is not an excluded principal.
+During an incident, a network engineer uses PIM to become Owner on the connectivity subscription. She tries to add a firewall rule in the portal. The stack's deny assignment refuses, because Owner is not an excluded principal.
 
 The engineer raises an emergency pull request instead. The pipeline is excluded, so it deploys the rule in minutes. The rule is in code, reviewed and repeatable.
 
@@ -821,7 +829,7 @@ Cost Management also has a **tag inheritance** setting. It applies subscription 
 
 AetherCorp uses both. The Enterprise Architecture track's [FinOps chapter](#ea-finops) explains the *why* (showback, unit economics, which tags to require). [Chapter 8](#az-cost) covers the cost architecture.
 
-> **Boundary check:** policy makes tags exist and be consistent, not correct. A resource group with the wrong cost centre passes every check, and the wrong team gets the cost. Owners still need to check their team's cost report every month.
+> **Boundary check:** policy makes tags exist and be consistent, not correct. For example, somebody types `CC-LOG-01` on a manufacturing group. It passes every check, and logistics gets the cost. Owners still need to check their team's cost report every month.
 
 > **Mini-challenge:** A developer's Bicep creates a storage account with no tags, in a resource group tagged `costCentre: CC-LOG-01`. The `corp` MG has a `deny` policy "resources must have `costCentre`" and a `modify` policy "inherit `costCentre` from the resource group". Does the deployment succeed?
 
@@ -835,9 +843,13 @@ Then `deny` checks the changed request and finds the tag. The storage account is
 
 ## Boundaries and the Well-Architected lens
 
-This section says when to use each control and when not to. It also lists the limits.
+Every tool on this page is the wrong tool somewhere. Here is where.
 
 ### When to use each control
+
+"Why don't we use `deny` for everything?" asks Sanjay.
+
+"Because a missing tag isn't a danger," says Manoj. "It needs help, not a closed door."
 
 - **Azure Policy `deny`** when a resource form must never exist. Examples: public IPs in Corp, regions outside the UK and EU, public blob access, TLS below 1.2. You get compliance evidence for free.
 - **`modify` and DINE** when the platform can fix something better than a person can: tags, diagnostic settings, private endpoint DNS records, Defender plans.
@@ -848,6 +860,10 @@ This section says when to use each control and when not to. It also lists the li
 - **Deployment stacks with deny settings** for platform resources that even Owners must not change outside the pipeline.
 
 ### When NOT to
+
+"Then at least the storage rule," says Sanjay. "`deny`, from today."
+
+"Three old apps would stop today," says Amit. "Can we see the list first?"
 
 - **Do not use policy to protect data.** It does not see blob reads, SQL queries or API calls. Use data-plane RBAC, private endpoints and network rules.
 - **Do not `deny` on day one** in a brownfield (already running) setup. First run the same assignment with `DoNotEnforce` or `audit`. Read the results, then fix or exempt, *then* enforce. Going straight to `deny` in `AetherCorp-Prod` would break three old apps.
@@ -959,7 +975,7 @@ Use this when a question asks you to prevent, ensure or audit something. The act
 
 ## Infrastructure as code
 
-Now you see governance stored in a repository and deployed by a pipeline. Changes are reviewed like any other code.
+A rule in a repository has a history, a reviewer and a way back. A rule that somebody clicks in the portal has no reviewer.
 
 > [!TIP]
 > Start a new rule in audit mode or DoNotEnforce. Enforce it after you've seen what it would block.
@@ -1317,7 +1333,7 @@ az policy exemption create --name legacy-images-public-blob \
 
 ### A deployment stack with deny settings for the hub
 
-[Chapter 3](#az-hub-spoke) covers the hub's Bicep. This is how Manoj deploys it as a stack, to replace the blueprint lock before 31 January 2027.
+[Chapter 3](#az-hub-spoke) covers the hub's Bicep. This is how Manoj deploys it as a stack, to replace the blueprint lock before 31 January 2027. Find the line with the excluded principals. They are the only ones who can still change the hub.
 
 ```bash
 # Shape only — check current az stack flags and values
@@ -1390,7 +1406,7 @@ resource "azapi_resource" "hub_stack" {
 
 ## War stories
 
-These stories show controls that didn't work as the team expected.
+Three teams had a control in place, and felt safe.
 
 > **War story:** *The DINE that never deployed.* A platform team assigned a "deploy diagnostic settings" initiative in Terraform. For a month the dashboard showed 4,000 non-compliant resources.
 >
@@ -1411,6 +1427,10 @@ These stories show controls that didn't work as the team expected.
 > AetherCorp's lesson: **build the deployment stack with deny settings first**, check that it protects the resources, *then* remove the blueprint.
 
 ### How AetherCorp got there
+
+"You're taking my Owner role away?" asks a team lead in week 3.
+
+"We're putting it in a drawer," says Sanjay. "Take it when you need it, and write down why. After an hour or two, it goes back by itself."
 
 - **Week 1 of month 1:** `rg-tracking` rebuilt by hand. The next week, Manoj's team writes it as Bicep. A practice rebuild now takes 20 minutes.
 - **Week 2:** The 23-page wiki becomes 41 policy definitions, 34 of them built-ins. They are grouped into four initiatives (intermediate root, Corp, Online, Sandbox), all assigned in `Audit`.

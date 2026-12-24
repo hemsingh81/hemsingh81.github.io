@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How AetherCorp turned patching chaos, ungoverned backups and an invisible Leeds datacentre into one operations baseline, with a central monitoring design, Azure Update Manager, policy-driven Azure Backup, Azure Arc, Defender for Cloud and a clear RACI between the platform and app teams.
 ---
 
-Building a platform is not enough. Someone has to watch it, patch it, back it up and keep it secure. This chapter sets that up for Azure and for your own datacentre.
+In a lift, somebody types an honest answer to a simple question, reads it again, and doesn't send it. The question was how many servers are exposed. After this chapter you can answer it in minutes, for Azure and for your own datacentre. And you can make sure that every server is watched, patched and backed up from its first day.
 
 ## Learning objectives
 
@@ -56,7 +56,7 @@ The *why* (who decides the baseline and how it is paid for) is in the Enterprise
 
 ## The outage or audit blocker
 
-This section shows the gaps that appear when nobody owns daily operations.
+The new town is built. Now somebody asks who repairs the street lights.
 
 ### Month 8, Tuesday 08:40: "How many are unpatched?"
 
@@ -146,7 +146,7 @@ You write the goal on the whiteboard in one sentence: **"Every server and cluste
 
 ## How Azure does it under the hood
 
-Here you learn about monitoring, patching, backup and security checks. Then you see how **Azure Arc** brings them to servers outside Azure.
+Monitoring, patching, backup and security checks are four jobs with one place to control them. **Azure Arc** brings them to servers outside Azure.
 
 > [!NOTE]
 > Azure Arc doesn't move or run your servers. It only lets Azure manage them.
@@ -155,7 +155,11 @@ Here you learn about monitoring, patching, backup and security checks. Then you 
 
 **In plain English:** the operations baseline is the list of things every server gets without anyone asking: monitoring, patching, backup and security checks. The platform turns them on automatically, everywhere, and can prove it.
 
-This is the goal.
+"So what must my team do to get all this?" asks Amit.
+
+"Nothing," says Manoj. "Your server joins on the day it's created."
+
+Three things make that work:
 
 - The **Management subscription** (under the Platform management group from [chapter 1](#az-hierarchy-alz)) holds the shared operations resources.
 - The **Security subscription** (under the Security management group that Azure Landing Zones added in 2025) holds Microsoft Sentinel (security monitoring) and security tools.
@@ -192,7 +196,7 @@ flowchart LR
   LAW --> SEN
 ```
 
-The key idea: **almost everything in that picture is a control-plane object** (a description). A DCR, a maintenance configuration, a backup policy and a policy assignment are small JSON documents in ARM. The real work (collecting logs, installing patches, taking snapshots) happens in the **data plane**, on the machine.
+The key idea: **almost everything in that picture is a control-plane object** (a description). A DCR, a maintenance configuration, a backup policy and a policy assignment are small JSON documents in ARM. The real work (collecting logs, installing patches, taking snapshots) happens in the **data plane**, on the machine. For example, a backup policy is only a page of text. It has never copied a single file.
 
 Agents and extensions (small add-on programs) do it, reading their instructions from those documents.
 
@@ -235,7 +239,7 @@ Ritu adds the Azure Monitor endpoints to the proxy's bypass list (addresses it d
 
 **In plain English:** an agent on each machine reads a rule that says what to collect and where to send it. The rule is stored in Azure. So you change what a thousand machines collect by editing one rule.
 
-**The everyday analogy:** a meter reader with a job sheet. The reader (the agent) visits every house. The job sheet (the DCR) says which meters to read, which numbers to skip and which office gets the readings. Change the sheet, and every reader does something different tomorrow. The analogy is not exact in one way: one house can have several job sheets at once, and the reader follows all of them. This is how teams add their own collection without touching the platform's.
+**The everyday analogy:** a meter reader with a job sheet. The reader (the agent) visits every house. The job sheet (the DCR) says which meters to read, which numbers to skip and which office gets the readings. Change the sheet, and every reader does something different tomorrow. One house can also have several job sheets at once, and the reader follows all of them. This is how teams add their own collection without touching the platform's.
 
 Azure Monitor's modern pipeline has three parts:
 
@@ -292,7 +296,7 @@ The one-line transform in this chapter's DCR (`source | where EventID != 7036`) 
 
 **In plain English:** a Log Analytics workspace is where logs are stored and searched. You can have one or many. Fewer is simpler and cheaper. Split them only when a law or a security rule forces you to.
 
-**The everyday analogy:** one city library with access cards, or every department with its own library. With one library, a researcher can follow a story across every shelf in one afternoon. With fourteen, they spend the afternoon applying for fourteen cards. The analogy is not exact in one way: in Log Analytics, the access card can be very precise (per resource, per table). So one building really can keep departments away from each other's shelves.
+**The everyday analogy:** one city library with access cards, or every department with its own library. With one library, a researcher can follow a story across every shelf in one afternoon. With fourteen, they spend the afternoon applying for fourteen cards. In Log Analytics, the access card can be very precise (per resource, per table). So one building really can keep departments away from each other's shelves.
 
 Kiran and Manoj argue about this decision for a week. Fourteen workspaces happened by accident. What is the right number *on purpose*?
 
@@ -333,7 +337,7 @@ This is what the merge gave during an incident.
 - **Before:** to trace a failed warehouse order, you queried three places. These were the app team's workspace for the API error, the platform's workspace for the firewall block, and a third one for the VM's event log. Then you matched the times by hand.
 - **After:** it is one KQL query over one workspace, with a `join` on time and host. An on-call engineer can run it at 03:00.
 
-> **Boundary check:** resource-context access works only for rows that carry the resource ID of the Azure or Arc resource that sent them. It does not cover logs that an app sends directly, or custom tables without that ID. For those you need table-level RBAC or a different design. Also, you cannot change a workspace's region later. You decide residency only once.
+> **Boundary check:** resource-context access works only for rows that carry the resource ID of the Azure or Arc resource that sent them. It does not cover logs that an app sends directly, or custom tables without that ID. For those you need table-level RBAC or a different design. Also, you cannot change a workspace's region later. You decide residency only once. For example, somebody creates it in UK South and the logs belong in the EU. Then you need a new workspace.
 
 **Edge cases and exceptions:**
 
@@ -362,7 +366,7 @@ The team gets resource-context access to their own logs. They do not get an extr
 
 **In plain English:** a DeployIfNotExists policy says "every VM must have X; if it does not, deploy X". It turns a checklist into something that happens by itself.
 
-**The everyday analogy:** a town building inspector finds a new house with no smoke alarm. She does not only write a report; she sends an electrician to fit one. The analogy is not exact in one way: she visits new and changed houses automatically. Houses built before the rule get a visit only when you ask for a check of all of them, which is the remediation task.
+**The everyday analogy:** a town building inspector finds a new house with no smoke alarm. She does not only write a report; she sends an electrician to fit one. She visits new and changed houses automatically. But houses built before the rule get a visit only when you ask for a check of all of them, which is the remediation task.
 
 How does every VM get AMA, a DCR association, backup and Defender without anyone remembering? With **DeployIfNotExists (DINE)** and **Modify** policies, assigned at management-group scope, from [chapter 2](#az-governance-policy).
 
@@ -408,7 +412,7 @@ A small policy change does not fix this. AetherCorp must decide if Sweden Centra
 **Edge cases and exceptions:**
 
 - **Tags added later.** A VM tagged `backup: tier1` a week after creation counts as a change, so the policy checks it. But give the check time to run before you call it a failure.
-- **Exemptions that never end.** An exemption (exception) without an end date becomes a permanent hole. Require an end date and an owner on every one.
+- **Exemptions that never end.** An exemption (exception) without an end date becomes a permanent hole. For example, "two weeks, for a test" is still there two years later. Require an end date and an owner on every one.
 
 The ALZ accelerators include many of these policies, ready to assign. One is the Azure Monitor Baseline Alerts (AMBA) initiative (a group of policies) for platform alerts, such as Service Health, Resource Health and important metric limits. Check the current ALZ policy library for exact names, because they change between releases.
 
@@ -416,7 +420,7 @@ The ALZ accelerators include many of these policies, ready to assign. One is the
 
 **In plain English:** Update Manager checks every machine for missing updates and installs them on a schedule that you set. It works for Azure VMs and for Leeds servers.
 
-**The everyday analogy:** a town's rubbish collection calendar, organised by street. You do not list every house. You say "Elm Street, second Tuesday". A house built on Elm Street next year is then collected automatically. A dynamic scope is the street; the tag is the address. The analogy is not exact in one way. A rubbish lorry never knocks down two houses at once. But a careless scope can restart both halves of a cluster together.
+**The everyday analogy:** a town's rubbish collection calendar, organised by street. You do not list every house. You say "Elm Street, second Tuesday". A house built on Elm Street next year is then collected automatically. A dynamic scope is the street; the tag is the address. A rubbish lorry never knocks down two houses at once. But a careless scope can restart both halves of a cluster together.
 
 Azure Update Manager is the Azure service for patching Windows and Linux machines in Azure **and** on Arc-enabled servers. It replaced Azure Automation Update Management. It has a few control-plane parts:
 
@@ -496,7 +500,7 @@ A third possibility is a package installed outside the package manager, which no
 - Deleted boxes wait two weeks in a holding room before they are destroyed (soft delete).
 - Opening the holding room needs a second key held by another department (multi-user authorisation).
 
-The analogy is not exact in one way: here the bank also keeps a copy of every box in another city (cross-region restore), which no real bank does.
+And one thing no real bank does: here, a copy of every box can wait in another city (cross-region restore).
 
 Azure Backup has two vault types:
 
@@ -552,7 +556,7 @@ In a tabletop exercise (a talk-through), imagine an attacker who stole the sign-
 
 Each layer covers a gap in the one before. Sanjay's team practises this table as a game day once a year.
 
-> **Boundary check:** backup protects against **loss**, not against **downtime**. Restoring 40 VMs one by one is slow and has no set order. That is why a 1-hour RTO needs Site Recovery, not backup. Also, a perfect backup of data that ransomware encrypted is useless. Restore tests must check that the restored data is good, not only that the job succeeded.
+> **Boundary check:** backup protects against **loss**, not against **downtime**. Restoring 40 VMs one by one is slow and has no set order. For example, at 15 minutes each, the last one is back after 10 hours. That is why a 1-hour RTO needs Site Recovery, not backup. Also, a perfect backup of data that ransomware encrypted is useless. Restore tests must check that the restored data is good, not only that the job succeeded.
 
 **Edge cases and exceptions:**
 
@@ -583,7 +587,7 @@ This is the key idea of the chapter. Azure Policy, RBAC, tags, Defender, Update 
 - An Arc-enabled server becomes `Microsoft.HybridCompute/machines`.
 - An Arc-enabled Kubernetes cluster becomes `Microsoft.Kubernetes/connectedClusters`.
 
-> **Analogy:** Arc is an **embassy**. The building (the server) stays in its own country, Leeds, and AetherCorp's own staff still run it. But it is registered with Azure. It carries an Azure passport (a resource ID and a managed identity), and Azure's rules (policy, RBAC, Defender) apply to it. Azure does not run the building. It can only check it and send it instructions. The analogy is not exact in one way: a host country cannot close an embassy from inside. But a local administrator on the server can stop or disconnect the agent, and Azure only notices that it went quiet.
+> **Analogy:** Arc is an **embassy**. The building (the server) stays in its own country, Leeds, and AetherCorp's own staff still run it. But it is registered with Azure. It carries an Azure passport (a resource ID and a managed identity), and Azure's rules (policy, RBAC, Defender) apply to it. Azure does not run the building. It can only check it and send it instructions. But a local administrator on the server can stop or disconnect the agent, and Azure only notices that it went quiet.
 
 **What is in the agent?** The **Azure Connected Machine agent** (`azcmagent`) runs a few services on the server:
 
@@ -655,7 +659,7 @@ In the next policy cycle, DINE:
 
 Three servers fail the endpoint check: they are in a part of the network that the proxy rule does not cover. Ritu fixes the rule, and they join the next afternoon. The auditor's dashboard now shows 27, then 30, Leeds machines next to the Azure VMs.
 
-> **Boundary check:** Arc is a way to manage, not a security wall. It cannot stop a local administrator from changing the operating system. Machine configuration mostly **reports** drift and does not prevent it. Arc lets the auditor see Leeds. It does not make Leeds as controlled as a locked-down Azure subscription.
+> **Boundary check:** Arc is a way to manage, not a security wall. It cannot stop a local administrator from changing the operating system. Machine configuration mostly **reports** drift and does not prevent it. For example, someone changes a setting on Monday. The dashboard turns red, and the setting stays until a person changes it back. Arc lets the auditor see Leeds. It does not make Leeds as controlled as a locked-down Azure subscription.
 
 **Edge cases and exceptions:**
 
@@ -682,7 +686,7 @@ The auditor's question becomes "show me every disconnected period and what you d
 
 **In plain English:** Defender for Cloud does two jobs. It scores how safely things are set up (posture). And it watches running resources for attacks (protection plans, paid per resource).
 
-**The everyday analogy:** an inspector's report card for every floor of a building, plus security guards that you hire for each floor. The report card is cheap and tells you which doors are unlocked. The guards cost money and catch someone who really breaks in. The analogy is not exact in one way: guards do not lock the doors for you, and Defender does not either. Someone still has to fix the findings.
+**The everyday analogy:** an inspector's report card for every floor of a building, plus security guards that you hire for each floor. The report card is cheap and tells you which doors are unlocked. The guards cost money and catch someone who really breaks in. But guards do not lock the doors for you, and Defender does not either. Someone still has to fix the findings.
 
 Defender for Cloud has two layers:
 
@@ -691,6 +695,10 @@ Defender for Cloud has two layers:
    - The paid **Defender CSPM** plan adds attack-path analysis (how an attacker could move), scanning without agents, data-aware posture and governance features.
    - The CIEM (managing who has which cloud rights) feature from the retired Entra Permissions Management is now in Defender for Cloud too.
 2. **Workload protection plans.** One per resource type: Defender for Servers (Plan 1 or 2), Containers, Storage, SQL, Key Vault, App Service, Resource Manager, APIs and more. Each is turned on **per subscription** and charged per protected resource. Check the current price page for every plan.
+
+"Our score is green," says Sandeep. "So nobody can break in?"
+
+"It means that most doors are locked," says Sanjay. "It doesn't tell you who is trying the handles. For that, we pay for guards."
 
 The platform must decide **which plans are required everywhere** and which each team chooses. AetherCorp's ADR:
 
@@ -756,7 +764,7 @@ mindmap
 
 ## Boundaries and the Well-Architected lens
 
-This section says when to use each service and lists the limits.
+A baseline is work, too. Somebody must build it, pay for it and keep it.
 
 ### When to use it
 
@@ -800,6 +808,10 @@ Check current limits for every number in this section. These matter for design:
 
 ### Mapping to the Well-Architected pillars
 
+"I only need the cost column," says Seema.
+
+"Read the first row to the end," says Kiran. "The workspaces that save you money also save me time at 03:00."
+
 | Decision | Reliability | Security | Cost Optimization | Operational Excellence | Performance Efficiency |
 |---|---|---|---|---|---|
 | Few workspaces, resource-context access | Faster incident queries across teams | Access follows resource RBAC | Less data stored twice, commitment tiers possible | One place to look | One query does not need to search 14 workspaces |
@@ -834,7 +846,13 @@ quadrantChart
 
 **The everyday analogy:** planning a wedding. Many people help with the cake, but exactly one person answers for it arriving on the day. If nobody is that person, the cake arrives on the wrong day, and everyone is sure they told someone.
 
-The deepest cause of the month-8 week was not a missing feature. "Operations" belonged to everyone, so it belonged to no one. The fix is a **RACI** that Sandeep signs and that is kept next to the landing-zone code.
+The deepest cause of the month-8 week was not a missing feature. "Operations" belonged to everyone, so it belonged to no one.
+
+"Who looks after the backups?" asks Sandeep.
+
+"Kiran," says Manoj. "Manoj," says Kiran. They say it at the same moment.
+
+The fix is a **RACI** that Sandeep signs and that is kept next to the landing-zone code.
 
 The rule is the same split as in the rest of the landing zone. **The platform team owns the standard route and the protections; app teams own what they build on it.**
 
@@ -863,7 +881,7 @@ The rule is the same split as in the rest of the landing zone. **The platform te
 
 > **Aha!** See that **Kiran is accountable for the results of patching and backup**, but **app teams are responsible for choosing a ring and testing their app**. This split turns the 9-day question into a 9-minute query. The platform can patch everything. Only the app team knows if their app still works afterwards.
 
-> **Boundary check:** a RACI on a wiki changes nothing at 02:00. It works only when it is built into alert routing, on-call schedules and access rights. Then the person marked **R** really gets the call and has the rights to act. Review it each time a team or service is created or removed.
+> **Boundary check:** a RACI on a wiki changes nothing at 02:00. It works only when it is built into alert routing, on-call schedules and access rights. Then the person marked **R** really gets the call and has the rights to act. For example, a backup job fails, and the message goes to somebody who left in spring. No table repairs that. Review it each time a team or service is created or removed.
 
 > **Mini-challenge:** At 02:00 a Defender for SQL alert fires on the order database that the logistics team owns. Using the RACI, who is called, and who decides whether to isolate the server (cut it off)?
 
@@ -876,8 +894,6 @@ Kiran's operations team is **Consulted**, because isolating a production databas
 </details>
 
 ## AZ-305 decision matrix
-
-Use these tables to match an operations requirement to a service.
 
 ### Monitoring
 
@@ -926,7 +942,9 @@ Use these tables to match an operations requirement to a service.
 
 ## Infrastructure as code
 
-Now you set up the baseline from code and policy, so new resources get it automatically.
+"It's one tick in the portal," says a new colleague. "Two seconds!"
+
+"And in a year, nobody knows who ticked it, or why," says Manoj.
 
 Everything in this chapter is a control-plane resource, so everything is code. Manoj's rule from [chapter 6](#az-iac) applies: **no operations setting is made in the portal**. The baseline is in the platform repository.
 
@@ -1335,7 +1353,7 @@ The CLI section runs `az policy remediation create` by hand. That works once but
 
 ## War stories
 
-These stories show how a setup can look safe when it isn't.
+In all three stories, the setup looked right to the people who built it.
 
 > **War story:** *The DINE policy that never did anything.*
 >
@@ -1367,7 +1385,9 @@ These stories show how a setup can look safe when it isn't.
 
 ## Interview corner
 
-Practise saying who does what after an incident.
+"The platform team," says a candidate. The question was who fixes a full disk.
+
+"Whose disk is it?" asks the interviewer. So practise saying who does what after an incident, and why.
 
 **Q: A company has 600 Azure VMs and 250 on-premises servers. They want one patching process, one compliance dashboard and minimal administrative effort. What do you propose?**
 Arc-enable the on-premises servers so that they become ARM resources. Then:

@@ -1,32 +1,35 @@
 LabFilm.kit("az-bcdr", `
-# az-bcdr | 📞 | Two shops, / one wrong recipe
-@title 🏪 📞 🏪
-- Two shops, the same recipes. If one burns down, the other one cooks. So what can go wrong? {hop 3}
+# az-bcdr | 🏪 | The second shop / has no oven
+@title 🏪 🔥 🏪
+- Two shops. If one burns down, the other one bakes. That's the plan. {hop 3}
+@scene home | Kiran, operations lead
+- Tuesday, 06:40. Half a packed lunch, and a phone that won't stop. {table 🥪📱} {alarm}
+Kiran: Our customers can't book. Four of ten requests fail! {num 40% | of all requests fail}
+Kiran: But we have a plan. It says: back in 4 hours. {sign 📄 14 pages: 4 hours}
+- "So we move to the other region? Is this a failover?" asks Manoj on the phone. {look kiran}
+- Four people are on the call. Nobody answers. {alarm off} {dark}
+@place 1 | 🗄️ Data | +🖥️ Servers | +🏷️ Address
+- They look into the other region. The data is there. Good! {ok 1}
+- But there are no servers. Only an old file that should build them. {show 2} {no 2}
+- And eleven apps still know only the old address. {show 3} {no 3}
 @stall
-r: A customer's contract says: our system is almost never down. {sign Almost never down}
-j: Easy! We build everything twice, in two cities.
-p: My sister has a shop in the next town. I phone her every new recipe. {table 📞📖}
-p: One day I said salt, not sugar. Then both shops were salty! {table 🧂🧂}
-@place 1 | 🔧 A part breaks | +🔥 A city is down | +🙈 Our own slip
-- There are three different troubles. First, one small part breaks. {hot 1} {sign Help: a second copy nearby}
-- Second, a whole region is gone. That's all the data centres of one area. {show 2} {sign Help: a second region}
-- Third, somebody makes a mistake. And here two regions don't help. {show 3} {sign Help: ?}
-@map a 🧑‍💻 Person > b 🗄️ Region 1 > c 🗄️ Region 2
-- Somebody deletes the wrong table. {a>b delete} {no b}
-- Within seconds, the second region copies it. Deleted there too. {b>c delete} {no c}
-- The copy did its work perfectly. It copied the mistake. {shake c}
-@decide The table is gone in both regions | 🗑️
-- Now you. What would save you here?
-A A third region = It would copy the mistake as well. C is better: a locked backup from yesterday.
-B A faster copy = Then the mistake arrives even sooner. C is better: a locked backup from yesterday.
-C* A locked backup from yesterday = Good choice! It's an older copy that nobody can change. From there, you bring the table back.
-@compare 🌍 Second region | 🔒 Backup
-- The second region is for the fire. You're open again soon. {left When a region is lost} {left Copies mistakes too}
-- The backup is for the mistake. It's slower, but it remembers. {right When data is wrong} {right Nobody can change it}
-- Both cost money, and both need practice. {rule A second region is no backup, | and a backup is no second region.}
-@lesson 📞 | A second region for the fire. | A locked backup for the mistake. | And practise both
-r: A second region for the fire.
-j: A locked backup for our own mistakes. And practise both.
-p: My old recipe book is now locked in the cupboard. No salt! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: My sister's shop has all my recipes. But she has no oven! {table 📖🏪}
+r: And you learn that on the day of the fire. {sign 🔥 A bad day to learn it}
+@time 06:40 🔴 Down | +11:15 🔧 Region fixed | +11:40 ✅ Back
+- So they wait. At 11:15, the first region is repaired. {show 2}
+- Five hours are gone. And the plan never ran. {show 3} {sign Five hours. No failover.}
+@decide Everything works again. What now? | 🏙️
+- Now you. The next bad Tuesday will come. What helps most?
+A* Practise on a quiet day = Good choice! Then you find the missing oven before the fire.
+B Write a longer plan = Nobody has tried that one, either. A is better: practise on a quiet day.
+C Copy the data once more = The data was there. The rest was missing. A is better: practise on a quiet day.
+@scene office | Kiran, operations lead ; Manoj, platform lead
+Kiran: Nothing is broken today. And I say: failover! Start the clock. {sign ⏱️ Goal: 60 minutes}
+Manoj: The other region takes bookings. And I have three new jobs on my list. {num 50 | minutes}
+Kiran: Better today than on a bad Tuesday. {rule A plan is only a guess, | until you try it.}
+@lesson 🏪 | Say who decides. | Keep the second place ready. | Try it before the fire
+r: Say today who decides on the bad day.
+j: Keep the second place ready, with everything in it.
+p: I gave my sister an oven. Now her bread is better than mine! {hop thing}
+- On the page, a customer has a big promise in writing. You calculate if it was ever true.
 `);

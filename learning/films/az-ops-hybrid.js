@@ -1,34 +1,39 @@
 LabFilm.kit("az-ops-hybrid", `
 # az-ops-hybrid | 🪴 | The plant / that everybody watered
-@title 🪴 💧
-- Everybody thought that somebody waters the plant. How is the plant? {shake 1}
+@title 🥀 💧
+- The whole street looks after this plant. So why does it look like that? {shake 1}
+@place 1 | 🛗 In the lift | +📱 A question | +✍️ An answer
+- Tuesday, 08:40. Kiran runs operations. She's in the lift. {hot 1}
+- A message. How many of our servers are open to attack? {show 2} {bubble 2 How many?}
+- She types an honest answer: between 40 and 400. {show 3} {bubble 3 40? 400?}
+- She reads it again. And she doesn't send it. {no 3}
+@scene desk | Kiran, operations lead ; Manoj, platform lead
+- She starts to count. Also in Leeds, in the old datacentre. {table 📋🗄️}
+Kiran: Here's a list of all updates! Who keeps it?
+Manoj: Somebody who left in spring. {look manoj}
+Kiran: And these two had no update for a year. {look kiran}
+- It takes nine days to count them all. {num 9 days | for one number}
 @stall
-r: AetherCorp tested its backups. A backup is a safe copy of a server. {sign Backup test}
-r: 23 live servers had no backup at all. {sign 23 without a backup}
-j: Someone forgot to click. We must remind people!
-p: Our street has one plant. Everybody thought the neighbour waters it. {table 🪴💧}
-@map a 👷 Person > c 🖥️ Server > d 💾 Backup ; +b 🤖 Pipeline > c
-- Before, a person made each server by hand in the Azure portal. {a>c make}
-- There was a small box: enable backup. People clicked it, from habit. {c>d copy} {ok d}
-- Then a pipeline, an automatic helper, made the servers. Good and fast. {show b} {b>c new}
-- But nobody told it about the habit. {no d} {hot b}
-@place | 🖥️ New server | +📏 Rule | +💾 Backup
-- So don't remind people. Give the habit to a rule. {hot 1}
-- Azure Policy looks at every new server. {cool 1} {show 2} {1>2 new}
-- No backup? The rule adds it, on day one. {show 3} {2>3 add}
-- The same way works for updates and logs. {rule An old habit goes away? | Write a rule for it.}
-@decide How do you know every server has a backup? | 💾
-- Now you. The boss asks: does every server have a backup? How do you answer?
-A Ask every team = Each team thinks that it's fine. They thought so before. B is better: ask Azure itself.
-B* Ask Azure with a query = Good choice! A query is a question to the system. You get a list of the servers without a backup.
-C Trust the new rule = The rule is good, but old servers may need a repair run. B is better: ask, and see the list.
-@compare 👍 You get | 🧾 You pay
-- Now the protection is there from the first day. {left Safe from day one}
-- But copies cost money, and the rule needs an owner. {right Copies cost money} {right A named owner}
-- The old servers in Leeds can join too, with Azure Arc. {left Leeds joins too}
-@lesson 🪴 | Safe from the first day. | Prove it with a query. | One name per job
-r: Protection must be there from the first day.
-j: Prove it with a query, and give every job one owner.
-p: The plant is mine now. It has a name too! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: Our street has one plant. Everybody thought the neighbour waters it. {table 🥀💧}
+j: So more people must help!
+p: The whole street helped! It needed one name.
+@map r 📏 One rule > a ☁️ Azure ; r > l 🏭 Leeds
+- So one rule checks every server for updates, every day. {r>a check} {ok a}
+- But the rule sees only Azure. Leeds is dark. {no l}
+- Azure Arc gives each server in Leeds an ID card. It has a fee, and the servers stay there. {hot l}
+- Now one question reaches them all. {r>l check} {ok l}
+@decide Who answers for the updates now? | 🥀
+- Now you. All servers are on one list. Who answers for the updates?
+A All teams together = That was the plant in the street. B is better: one person, by name.
+B* One person, by name = Good choice! Kiran answers for the updates. And each team tests its own app.
+C The rule alone = A rule can't pick up the phone. B is better: one person, by name.
+@scene office | Sanjay, security architect ; Kiran, operations lead
+Sanjay: Month 10, and a new problem. How many servers this time? {sign 08:40 How many?}
+Kiran: 57 of 412. We start at ten. {num 9 | minutes, not nine days}
+- This time, she sends the answer. {rule A job for everybody is for nobody. | Give it one name.}
+@lesson 🪴 | One list for all servers. | One rule for every day. | One name per job
+r: Put all servers on one list, also the old ones.
+j: Let a rule check them, every day.
+p: The plant is mine now. I gave it a name, too! {hop thing}
+- On the page, 23 servers have no backup, and nobody did anything wrong.
 `);

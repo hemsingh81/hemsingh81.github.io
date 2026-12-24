@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How ARM, Bicep and Terraform really work, how to choose between them, and how to run a landing zone as code with modules, environments, drift detection, testing and secretless CI/CD through workload identity federation, with the same spoke module written in both languages.
 ---
 
-Clicking in a portal is easy once, but hard to repeat and check. **Infrastructure as code** means you describe resources in files. This chapter compares the main tools and shows how to run them safely.
+A partner's files don't come through. Somebody repairs it by hand in the portal, and it's a good repair. One day it's simply gone, and nobody remembers removing it. **Infrastructure as code** means you describe resources in files. After this chapter you can choose between the main tools, run them safely, and find such a change before your customer does.
 
 ## Learning objectives
 
@@ -57,7 +57,7 @@ AetherCorp starts with three problems: manual changes in the portal (click-ops),
 
 ## The outage or audit blocker
 
-This section shows what goes wrong when the code and the real resources don't match.
+AetherCorp's new platform is almost finished. Then comes month 5.
 
 ### Month 5: three bad days in one fortnight
 
@@ -128,7 +128,7 @@ Only a process fixes this: add the hotfix to the code, or undo it, through a PR 
 
 ## How Azure does it under the hood
 
-Here you see how every tool ends at Azure Resource Manager, the service that handles changes. Then you look at state, modules and pipelines.
+Portal, script, Bicep or Terraform: they all end at the same service, Azure Resource Manager. What happens before that is the difference.
 
 ### Imperative, declarative and idempotent
 
@@ -148,7 +148,7 @@ Declarative does not automatically mean idempotent. Some code changes something 
 | Bicep, `snet-app` in the VNet's `subnets` array | Creates it | What-if shows no change; ARM's `PUT` is a no-op |
 | Terraform, `azurerm_subnet.app` | Plan: 1 to add | Plan: no changes |
 
-> **Boundary check:** idempotent does not mean harmless. A declarative tool will happily move to a wrong desired state, again and again. Some property changes need the resource to be deleted and created again. In every plan, look for replacements, not only the number of changes.
+> **Boundary check:** idempotent does not mean harmless. A declarative tool will happily move to a wrong desired state, again and again. For example, the code has 5 firewall rules and you need 6. Every run removes your sixth rule, and no error tells you. Some property changes need the resource to be deleted and created again. In every plan, look for replacements, not only the number of changes.
 
 **Edge cases and exceptions:**
 
@@ -168,7 +168,7 @@ The portal, the `az` CLI, PowerShell, Bicep and Terraform all use this same API.
 
 **In plain English:** however you change Azure, the request reaches the same desk. Your tool only decides how the request is written.
 
-**The everyday analogy:** one passport office with many ways to apply: online, by post or at a counter. The rules, checks and records are the same for all of them. A faster form does not give you a different passport.
+**The everyday analogy:** one passport office with many ways to apply: online, by post or at a counter. The rules, checks and records are the same for all of them. A faster form does not give you a different passport. For example, policy forbids a public IP. Then it is refused from the portal, from Bicep and from Terraform.
 
 A **deployment** is also an ARM resource. When you send a template, ARM:
 
@@ -221,7 +221,7 @@ sequenceDiagram
 
 ### Bicep: a better pen for ARM
 
-Think of Bicep as **a better pen**. The paper is still ARM. The analogy is not exact in one way: a pen does not check your spelling, but Bicep does.
+Think of Bicep as **a better pen**. The paper is still ARM. But this pen also checks your spelling.
 
 The compiler and linter (a code checker) catch type errors and old API versions before ARM sees anything. Bicep only produces ARM JSON. So Bicep can describe anything ARM can deploy, usually on the day the resource provider releases it.
 
@@ -295,7 +295,7 @@ Think of Terraform as a **building contractor with a record book**.
 - It writes a **plan**: "add 2, change 1, destroy 0".
 - You approve the plan, and it builds exactly that.
 
-The analogy is not exact in one way. A real contractor would notice a house on the site even if the book said "no house here". Terraform trusts its book to know which resource is which. If state loses a resource, Terraform plans to create a second one, or fails because the name is taken.
+But a real contractor would notice a house on the site even if the book said "no house here". Terraform trusts its book to know which resource is which. If state loses a resource, Terraform plans to create a second one, or fails because the name is taken.
 
 How it works:
 
@@ -358,7 +358,7 @@ A plan that suddenly wants to replace dozens of things is almost never a real ch
 **The everyday analogy:** two ways to run a shop's storeroom. One manager keeps a record book of every item and checks it against the shelves (Terraform). The other just counts the shelves every time (Bicep).
 
 - The book can tell you what is *missing*. It can also be wrong, lost or stolen.
-- Counting shelves is never wrong about what is there. It cannot tell you what used to be there.
+- Counting shelves is never wrong about what is there. It cannot tell you what used to be there. For example, somebody takes the last lamp. The count says "no lamps", and nobody asks why.
 
 | Question | Bicep (ARM is the state) | Terraform (state file) |
 |---|---|---|
@@ -384,7 +384,7 @@ A plan that suddenly wants to replace dozens of things is almost never a real ch
 
 There are **resource modules** (one resource and its close extras), **pattern modules** (several resources joined together) and **utility modules**.
 
-**The everyday analogy:** a car maker's list of approved parts. Every bolt has a part number, a specification and a test certificate, so designers stop making their own. The analogy is not exact in one way: the list gives you good parts, not a good car. AVM does not know your IP plan, your naming or your firewall.
+**The everyday analogy:** a car maker's list of approved parts. Every bolt has a part number, a specification and a test certificate, so designers stop making their own. But the list gives you good parts, not a good car. AVM does not know your IP plan, your naming or your firewall.
 
 The landing-zone accelerators (ready-made starter setups) are also built on AVM.
 
@@ -394,7 +394,7 @@ The landing-zone accelerators (ready-made starter setups) are also built on AVM.
 
 If your platform was built from ALZ-Bicep Classic, plan the move now.
 
-AetherCorp's rule is **wrap, don't fork**. Platform modules call AVM modules and add AetherCorp's own choices (naming, tags, the route to the hub firewall). They never copy AVM source code into the repo. So an upgrade is only a version number change.
+AetherCorp's rule is **wrap, don't fork**. Platform modules call AVM modules and add AetherCorp's own choices (naming, tags, the route to the hub firewall). For example, the wrapper always adds the `costCentre` tag, so no team can forget it. They never copy AVM source code into the repo. So an upgrade is only a version number change.
 
 **Edge cases and exceptions:**
 
@@ -450,7 +450,7 @@ mindmap
 
 ## Boundaries and the Well-Architected lens
 
-This section says when to use each tool and lists the limits.
+Both tools can run this platform. Ask what each one gives you, and what you must look after.
 
 > [!CAUTION]
 > Terraform state can hold sensitive data. Protect the store like a secret store, with versioning and soft delete.
@@ -485,7 +485,11 @@ This section says when to use each tool and lists the limits.
 
 **The everyday analogy:** a ship has separate watertight rooms. A hole floods one room, not the whole ship. One giant state file is a ship with no walls inside.
 
-A better lock does not fix the Day 6 incident. **Smaller locks** do. AetherCorp splits the platform into **layers**. Each layer has, for each environment:
+"After Day 6, we need a better lock," says Ritu.
+
+"The lock was good," you say. "But everybody stood in front of the same door. We need more doors, and a **smaller lock** on each."
+
+So AetherCorp splits the platform into **layers**. Each layer has, for each environment:
 
 - its own state file (or stack);
 - its own pipeline;
@@ -514,7 +518,7 @@ The border is the **spoke VNet**. The platform team owns it and publishes its su
 
 These are the two halves of the old connectivity state. They have different files and different leases. So neither run waits for the other, and nobody is tempted to break a lock. If one run got stuck, only half of one layer in one region would be affected.
 
-> **Boundary check:** small states replace one big problem with many small dependencies. A spoke needs the hub's firewall IP. The vending layer needs the governance layer's management groups. Pass values through published outputs. Do not reach into another layer's state. Remember: changing an output changes every user of it.
+> **Boundary check:** small states replace one big problem with many small dependencies. A spoke needs the hub's firewall IP. The vending layer needs the governance layer's management groups. Pass values through published outputs. Do not reach into another layer's state. Remember: changing an output changes every user of it. For example, the firewall gets a new IP. Then every spoke needs a new route.
 
 **Edge cases and exceptions:**
 
@@ -597,7 +601,11 @@ stateDiagram-v2
 
 *Every drift can end in three ways. A person decides each one, in a pull request.*
 
-AetherCorp adds these controls:
+"Then we forbid all changes by hand," says Sanjay.
+
+"In the middle of the night, with a partner on the phone?" asks Kiran. "I will make that change. But I'll write it down the next morning."
+
+So AetherCorp adds four controls:
 
 - **Detect.** Every night, a pipeline runs `terraform plan -detailed-exitcode` for every layer and environment (exit code 2 means there are changes). It runs `what-if` for every Bicep workload. Any change it finds creates a work item for the owner of that layer.
 - **Prevent.** In production, people get **Reader** access by default. For incidents, they get more rights for a limited time through Privileged Identity Management (PIM). Workload stacks use `denyWriteAndDelete` with the pipeline identity excluded. An Activity Log alert fires when a person writes to a production subscription.
@@ -655,7 +663,11 @@ The Day 11 fix is to have no secret at all. **Workload identity federation** wor
 
 No secret is stored anywhere. So nothing can expire, need replacing or leak.
 
-**The everyday analogy:** a day visitor's badge. Reception checks who you are each morning and prints a badge that stops working at 6 p.m. The Day 11 client secret was like a master key copied six times and lent out. The analogy is not exact in one way: the badge is only as good as reception's rule. A rule that says "anyone from this company" lets in more people than you wanted.
+"Where do I find the new password?" asks a developer.
+
+"There isn't one," says Sanjay. It is his favourite sentence of the month.
+
+**The everyday analogy:** a day visitor's badge. Reception checks who you are each morning and prints a badge that stops working at 6 p.m. The Day 11 client secret was like a master key copied six times and lent out. But the badge is only as good as reception's rule. A rule that says "anyone from this company" lets in more people than you wanted.
 
 ```mermaid
 sequenceDiagram
@@ -712,7 +724,11 @@ flowchart LR
 
 *Every production change passes two checks by people: a code review on the PR, and an environment approval of the exact plan.*
 
-In production, the plan that the approver reviewed is the plan that gets applied.
+"I approved the pull request yesterday," says Manoj. "Why must I click again today?"
+
+"Yesterday you read the code," says Sanjay. "Today you read what it will do. Somebody may have changed the network in between."
+
+So in production, the plan that the approver reviewed is the plan that gets applied.
 
 - In Terraform, save the plan file as a pipeline artifact (a saved build output) and apply that file. If the state changed between plan and apply, Terraform refuses the old plan. That is exactly what you want.
 - In Bicep, run what-if in the approval stage. Then deploy the same compiled template and parameters.
@@ -783,8 +799,6 @@ quadrantChart
 
 ## AZ-305 decision matrix
 
-Use these tables to choose a tool or setup for a requirement.
-
 AZ-305 tests the Azure options (ARM, Bicep, Template Specs, Deployment Stacks, Azure Policy) more than Terraform. But you must know when a non-Microsoft tool fits.
 
 ### Choosing the tool and the mechanism
@@ -848,8 +862,6 @@ For the unused cache now: confirm that nothing uses it, then delete it through a
 </details>
 
 ## Infrastructure as code
-
-Now you see working shapes of pipelines, modules and tests. Check current API and provider versions.
 
 All code below shows the **shape only: check the current API version**, the current AVM module versions and the current provider documentation. We write the same **spoke module** twice, so you can compare the two languages on the same requirements:
 
@@ -1233,7 +1245,11 @@ module "spoke" {
 | Preview | `what-if` | `plan` |
 | Protecting from changes made outside the code | Deployment Stack deny settings | RBAC, policy and drift detection |
 
-One row needs more explanation. In Bicep, you can declare subnets in two ways:
+"I took a subnet out of the Bicep file," says Ritu. "Is it gone in Azure now?"
+
+"Where did you write it?" asks Manoj. "Inside the VNet, or as its own resource?"
+
+The answer depends on exactly that. In Bicep, you can declare subnets in two ways:
 
 - **Inside** the VNet's `subnets` array: the array owns the subnet list. A redeploy without a subnet tries to remove it (and fails if something is still attached).
 - As **separate child resources**: they are not owned by that array.
@@ -1547,9 +1563,13 @@ timeline
                  : Audit walkthrough rehearsed with Sandeep
 ```
 
-*Six weeks from three incidents to an answer that is ready for the audit. The order matters: protect the state and the secrets before you add features.*
+*About five weeks from three incidents to an answer that is ready for the audit. The order matters: protect the state and the secrets before you add features.*
 
 ### Guardrails checklist
+
+"Thirteen boxes," says Sandeep. "Which one comes first?"
+
+"The state storage and the secrets," you say. "If we lose those, the other boxes can't help us."
 
 - [ ] **One tool for each layer**, one owner for each layer, and a written border (the spoke VNet) between platform and workload code.
 - [ ] **One Terraform state or Deployment Stack for each layer and environment.** No single state file for the whole platform.
@@ -1567,7 +1587,7 @@ timeline
 
 ## War stories
 
-These stories show how infrastructure code can leak secrets or cause damage.
+Two of these stories end with a restore. The third one ends in a meeting room.
 
 > **War story:** *The state file that held the keys.*
 >
@@ -1606,7 +1626,9 @@ These stories show how infrastructure code can leak secrets or cause damage.
 
 ## Interview corner
 
-Practise giving a reason for your tool choice, not only its name.
+"I'd take Terraform," says a candidate. "It's the standard."
+
+"And when would you not take it?" asks the interviewer. That is the real question, so practise the reason and not only the name.
 
 **Q1. What is the difference between declarative and idempotent?**
 Declarative means you describe the end result, not the steps. Idempotent means that the same input, applied again, changes nothing more. Bicep and Terraform are declarative and *try* to be idempotent. But a template is not if it uses `utcNow()` in a name or a random value that is not saved. See [Interview bank · Tier 1](#az-interview-tier1).

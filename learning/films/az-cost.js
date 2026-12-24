@@ -1,33 +1,36 @@
 LabFilm.kit("az-cost", `
 # az-cost | 🚌 | The cheap flat, / and the bus every day
 @title 🏠 🚌 🏢
-- What a cheap flat! But the work is far away. And the bus wants money, every single day. {hop 2}
+- What a cheap flat! But the bus to work wants money, every single day. {hop 2}
+@scene office | Seema, finance controller ; Manoj, cloud platform lead ; Kiran, operations lead
+- Seema's email had one word, and three question marks. {sign ✉️ Azure ???}
+Seema: 180 thousand pounds more than we planned. Who can explain this? {table 📄}
+Manoj: It must be the extra zones. {look manoj}
+Kiran: Or my debug logs. Maybe they're still on. {look kiran}
+Seema: On Monday I close the books. What do I write? {look seema}
+- Nobody answers. {dark}
+@bars Too much, in thousand pounds | Logs = 24 = 24 | +Moving data = 135 = 135
+- The logs cost 24 thousand. That's not it. {hot 1}
+- Moving data: 135 thousand. {show 2} {hot 2}
 @stall
-r: One morning, the cloud bill was far too high. {sign The bill is far too high}
-j: Then the servers are too big. Make them smaller!
-r: Everybody thought so. But most of it wasn't the servers. {sign It's not the servers}
-p: My cousin looked at the rent too. He forgot the bus. {table 🏠🚌}
+p: My cousin found a very cheap flat. He forgot the bus. {table 🏠🚌}
 @map a 🗄️ Data > b 📊 Reports
-- The data lived in one region, in the south of the UK. {hot a}
-- A new team put its reports in another region, far away. {hot b} {sign Another region}
-- Every night, a full copy travelled across. And every trip costs. {a>b full copy} {a>b again}
-- Of 180 thousand too much, 135 thousand was for moving data. {num 135 of 180 | thousand: moving data}
-@map a 👥 Users > b 🖥️ App > c 🗄️ Data ; b > d 🌍 Far region
-- So look at the arrows in your drawing, not only at the boxes. {a>b} {b>c}
-- Inside one region, moving data is mostly free. {ok c}
-- To another region, or out to the internet, a meter is running. {b>d meter runs} {hot d}
+- The data lives in the south of the UK. Inside one region, moving it is mostly free. {ok a}
+- The reports run in the west of Europe. Nobody chose that. It was the default. {hot b} {sign The default region}
+- So every night, a full copy takes the bus. {a>b full copy} {a>b again}
 @decide The reports are far from the data | 📊
-- Now you. What do you do about this bill?
-A* Move the reports to the data = Good choice! The trip is gone, and so is its bill. The users see no difference.
-B Buy smaller servers = That saves a little, but the trip still costs. A is better: move the reports to the data.
-C Set a budget = A budget only warns you. It doesn't stop anything. A is better: move the reports to the data.
-@compare 📐 Before building | 🧾 After building
-- On paper, you move a box with a pencil. {left Move a box on paper} {left Write the cost down}
-- Later it's real work. And sometimes the far region is needed, for safety. {right Moving is real work} {right Some trips are needed}
-- So ask early. {rule Every arrow can have a meter. | Ask before you build.}
-@lesson 🚌 | Look at the arrows. | Keep data near its readers. | Count the bus too
+- Now you. Every night costs a ticket. What do you do?
+A Buy smaller servers = That saves a little, but the copy still travels. B is better: move the reports to the data.
+B* Move the reports = Good choice! Now they work next to the data. No trip, no ticket.
+C Set a budget = A budget only warns you, and the copy travels on. B is better: move the reports to the data.
+@scene office | Seema, finance controller ; Manoj, cloud platform lead
+- Seema comes in with a sheet of paper again. {table 📄}
+Manoj: Oh no. How many question marks? {look manoj}
+Seema: None. Every line has a team now. {sign ✅ Every line has a team} {hop seema}
+- And the next bill starts with a drawing. {rule Every arrow can have a meter. | Ask before you build.}
+@lesson 🚌 | Look at the arrows. | Keep data near its readers. | Count the bus, too
 r: Don't only look at the boxes. Look at the arrows.
-j: Keep the data near the people who read it.
-p: And before you take the cheap flat, ask about the bus! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: And keep the data near the people who read it.
+p: A cheap flat? First, ask about the bus! {hop thing}
+- On the page, you find the seven decisions behind this one bill.
 `);

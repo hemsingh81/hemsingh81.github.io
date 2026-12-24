@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Every AZ-305 infrastructure decision on one page, as "if the requirement says X, choose Y, and why Z fails" tables, with decision trees, a retirement watchlist, hedged limits, a naming and tagging standard and rules of thumb.
 ---
 
-This page puts the Azure Infrastructure track into short decisions. Use it before the AZ-305 exam or a design review. Read the chapters first if a topic is new to you.
+Somebody in the meeting asks "which one?", and then everybody looks at you. You have about thirty seconds. With this page, you can find the word in the requirement that decides, name your choice, and say why the other good-looking one fails.
 
 ## Learning objectives
 
@@ -18,7 +18,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This page puts the whole Azure Infrastructure track into short decisions. Use it the night before AZ-305 (the Azure architect exam) or before a design review. Also use it when someone at AetherCorp asks "which one?" in a meeting and you have thirty seconds.
+Here is the whole Azure Infrastructure track as short decisions. Use it the night before AZ-305 (the Azure architect exam) or before a design review.
 
 Every table has the same shape:
 
@@ -49,7 +49,7 @@ To test yourself after that, use the [Tier 1](#az-interview-tier1), [Tier 2](#az
 
 ## How to read an AZ-305 requirement
 
-Most wrong answers happen because people read the service names first. Read the requirement first:
+Most wrong answers happen because people read the service names first. For example, "global users" sounds like Front Door, until the next line says that the traffic isn't HTTP. Read the requirement first:
 
 ```mermaid
 flowchart LR
@@ -86,7 +86,7 @@ These requirement words change the answer most often:
 
 ## Identity and governance
 
-Where you assign something is as important as what you assign. Azure Policy (rules for resources) and RBAC (role-based access control, who can do what) both pass down to child levels. So use the highest scope (level) where the rule is true for everything below:
+Where you assign something is as important as what you assign. Azure Policy (rules for resources) and RBAC (role-based access control, who can do what) both pass down to child levels. So use the highest scope (level) where the rule is true for everything below. For example, "no public blob access" is true for every team, so it sits near the top:
 
 ```mermaid
 flowchart TB
@@ -127,7 +127,7 @@ flowchart TB
 | Keep a record of management changes for longer than the default | **Diagnostic settings that export the Activity log** to Log Analytics or storage, set up by policy | The Activity log alone keeps only a limited period (about 90 days; check the current docs) |
 | A team needs to experiment freely and not touch production | **Sandbox management group** with budgets, no connection to the hub and looser policy | A shared "dev" resource group in a production subscription |
 
-This is the life of a resource under policy. It shows why `deny` and `deployIfNotExists` behave so differently:
+With `deny`, the resource never exists. With `deployIfNotExists`, it's created first and repaired afterwards:
 
 ```mermaid
 stateDiagram-v2
@@ -361,6 +361,10 @@ flowchart LR
 | Very fast NFS or SMB file shares for company apps | **Azure NetApp Files** or Azure Files premium (check the current docs for protocol support) | Standard Azure Files may be too slow for the target |
 | Move rarely used data to cheaper tiers automatically | **Lifecycle management policies** | If people must move data by hand, it never happens |
 
+"We copy everything to a second region," Amit says. "So it's no problem if I delete a file by mistake."
+
+"Then you delete it twice," Rahul says.
+
 > **Watch out!** Replication (copying) is not backup. If ransomware encrypts your data, or someone deletes it by mistake, GRS copies that to the second region. Also use soft delete, versioning, immutability or Azure Backup for blobs.
 
 ## Compute
@@ -471,11 +475,15 @@ flowchart LR
 | Two regions in parallel (in theory) | 1 − (1 − 0.9994)² | About 99.99996% |
 | Front Door in front of both regions | 0.9999 × 0.9999996 | About 99.99%, limited by Front Door |
 
+"Every service here has 99.95% or more," Sandeep says. "So can we promise 99.95%?"
+
+"Not with one region," Kiran says. "A customer needs all of them at the same moment. Look at the second row: about 99.93%."
+
 > **Watch out!** The parallel number assumes that failures are independent and failover is instant. In real life, neither is true. Both regions share some things (identity, DNS, the deployment pipeline). It also takes time to detect a failure and switch. So promise a number below the theory number, and prove it with a drill (practice test).
 
 > 🔗 **Workload deep dive:** RPO, RTO and the DR ladder, from backup-and-restore to active-active, are in [System Design · Ch 11 · The DR ladder](#sd-multi-region/h-the-dr-ladder-five-strategies-from-cheap-to-bulletproof). Broker (message server) failover is in [Messaging · Ch 4 · Geo-recovery: what to deploy and how to fail over](#messaging-service-bus/h-11-geo-recovery-what-to-deploy-and-how-to-fail-over).
 
-This chart shows the cost and recovery speed of each DR strategy:
+Look at "zone-redundant only": quite fast and quite cheap. But it doesn't help when the whole region fails:
 
 ```mermaid
 quadrantChart
@@ -590,7 +598,7 @@ flowchart TB
 
 ## Retirement and date watchlist
 
-Checked December 2026. Past dates are included because old exam questions and old templates still use the retired SKUs.
+Checked December 2026. Past dates are included because old exam questions and old templates still use the retired SKUs. For example, a template from 2024 may still ask for a Basic public IP, and Azure now blocks new ones.
 
 | Date | What happens | What to use instead |
 |---|---|---|
@@ -614,7 +622,7 @@ Checked December 2026. Past dates are included because old exam questions and ol
 | **2027-03-31** | **Front Door (classic)** retired | Front Door Standard or Premium |
 | 2027-09-30 | CDN Standard from Microsoft (classic) retired | Front Door Standard or Premium |
 
-The same dates on one chart:
+Look at the start of 2027. Blueprints end in January, and Front Door (classic) ends in March:
 
 ```mermaid
 gantt
@@ -642,6 +650,10 @@ gantt
 
 These limits change a design most often. Only three rows were checked against the official pages in December 2026: DNS Private Resolver, Azure Firewall and private endpoint routing. **Every other number is from general knowledge: check current limits** on the Azure subscription and service limits page before you depend on it.
 
+"I need eight addresses, so I took a /29," Amit says.
+
+"Then you have three," Ritu says. "Azure keeps five in every subnet."
+
 | Area | Limit or boundary | Why it matters |
 |---|---|---|
 | **DNS Private Resolver** | Per resolver: 5 inbound and 5 outbound endpoints. 2 forwarding rulesets per outbound endpoint. 1,000 rules per ruleset. 500 VNet links per ruleset. 6 target DNS servers per rule. 15 resolvers per subscription. About 10,000 queries per second per endpoint. Endpoint subnets must be /28 to /24 and used only for this | One resolver in the hub is usually enough for all your systems. Plan its own subnets in the IP plan |
@@ -660,7 +672,7 @@ These limits change a design most often. Only three rows were checked against th
 
 ## Naming and tagging standard
 
-AetherCorp uses the naming pattern of the Cloud Adoption Framework (CAF, Microsoft's cloud guidance): `type-workload-environment-region-instance`. It uses the short CAF resource codes. The codes below are the common ones. For anything not shown, check the CAF abbreviation list for the current spelling.
+AetherCorp uses the naming pattern of the Cloud Adoption Framework (CAF, Microsoft's cloud guidance): `type-workload-environment-region-instance`. It uses the short CAF resource codes. For example, `rg-routeplan-prod-uks-001` tells you the product, the environment and the region before you open it. For a code that isn't here, check the CAF abbreviation list for the current spelling.
 
 | Resource | Abbreviation | Example |
 |---|---|---|
@@ -703,7 +715,7 @@ Policy enforces the tags. Resource groups must have them (`deny`). Resources cop
 
 ## Rules of thumb
 
-1. **Use subscriptions to separate ownership, cost and limits.** Use resource groups for things that are created and deleted together. Do not swap these.
+1. **Use subscriptions to separate ownership, cost and limits.** Use resource groups for things that are created and deleted together. For example, ShipTrack in production has its own subscription, and a trial web app shares a group with its database. Do not swap these.
 2. **Assign policy at the highest scope where the rule is true for everything below.** This is usually a management group. It is almost never the tenant root.
 3. **Audit first, deny second.** Start a new rule as `audit`. Fix what it finds. Then change to `deny`.
 4. **`deny` prevents, `modify` and `deployIfNotExists` fix, `audit` only tells you.** Match the effect to the action word in the requirement.

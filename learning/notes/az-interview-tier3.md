@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: Eighteen AZ-305 architect scenarios, Q41 to Q58. They start with designing a landing zone from zero and moving a one-subscription estate. They also cover DNS for forty spokes, a failed DR test and a £180K bill. PCI, sovereignty and AI landing zones are included too. Each has model answers, red flags and hard follow-ups.
 ---
 
-These are architect-level scenarios for the AZ-305 exam and senior interviews. Each gives you a situation at AetherCorp with real limits. State your assumptions, choose a design and explain what you give up.
+"We need a second region," says the customer. "Can you start on Monday?" It sounds clear. Only in week six, somebody mentions that the data mustn't leave the EU.
+
+After these 18 scenarios, you can hear what's missing in such a sentence, and ask for it on the first day. Then you choose a design, and say what you give up.
 
 ## Learning objectives
 
@@ -68,6 +70,8 @@ Sandeep, AetherCorp's CIO, said this after he interviewed three candidates for y
 
 ### The answer shape that works
 
+Most candidates want to begin at step 3. For example, somebody says "we need two regions". First comes a question back: how long may it be down?
+
 ```mermaid
 flowchart LR
   A["1 · Restate<br/>requirement and constraints"] --> B["2 · Non-negotiables<br/>compliance, RTO, RPO, residency"]
@@ -91,6 +95,8 @@ Each question has two extra parts, followed by the interviewer's follow-ups:
 ---
 
 ## Part A · Platform foundations
+
+An empty page is tempting. But thirty teams wait while you draw. For example, you could spend a month on your own names for things that the standard design has already named.
 
 ### Q41. AetherCorp asks you to design an enterprise landing zone from scratch. Walk us through it.
 
@@ -474,6 +480,14 @@ Shaming people does not work. A faster way does.
 
 ---
 
+"Share everything," says Seema. "It's cheaper."
+
+"Give every team its own," says Amit. "Then nobody breaks mine."
+
+"Which services do you mean?" asks the candidate.
+
+Now both of them look at the list.
+
 ### Q45. Which platform services should AetherCorp share across teams, and which should each workload get its own copy of?
 
 > **The idea:** Sharing saves money, but a shared failure hurts everyone. Decide for each service which matters more.
@@ -560,6 +574,8 @@ If finance needs exact ingestion per team, show them the `_BilledSize` by resour
 ---
 
 ## Part B · Connectivity, DNS and private networking
+
+In this part, the big drawing is often right, and one small address isn't. For example, 40 spokes ask for the same name, and one of them gets a different answer.
 
 ### Q46. Design hybrid connectivity between Leeds, UK South and West Europe. Would you use ExpressRoute with Virtual WAN?
 
@@ -739,6 +755,14 @@ A common pattern: spokes point to the firewall's DNS proxy, which forwards to th
 
 ---
 
+"Give my team its own DNS zone," says Rahul. "Then we're faster."
+
+"For how long?" asks Ritu.
+
+"Until something changes."
+
+"And then we repair 40 copies. With one zone, I repair one."
+
 ### Q48. Design the edge for AetherCorp's customer portal: Azure Front Door, Application Gateway and AKS. Where does the WAF go, and how do you stop people bypassing Front Door?
 
 > **The idea:** Put one inspection point at the front door. Then make sure the back door only accepts traffic from it.
@@ -907,6 +931,14 @@ Move that step to a runner inside the VNet. Or let the app upload the content it
 
 ---
 
+"Zero means zero," says Sandeep.
+
+"Then nobody can sign in," says the candidate. "The sign-in service is public, too."
+
+"So what does zero mean?"
+
+"No open door to our data, except the one that we watch."
+
 ### Q50. AetherCorp's AKS spokes have run out of IP addresses, and the ranges overlap with Leeds. Recover without a rebuild weekend.
 
 > **The idea:** Fix what's broken first, then the cause. New address space buys time, and a proper IP plan stops it happening again.
@@ -981,6 +1013,8 @@ Do not try to route overlapping ranges. It fails in ways that only show under lo
 ---
 
 ## Part C · Resilience, regions and sovereignty
+
+A clock runs through this part. For example, the target is one hour. If a person needs 30 minutes to decide, half of it is gone before anybody has started.
 
 ### Q51. Design multi-region BCDR for AetherCorp's tier-1 logistics portal: RTO 1 hour, RPO 5 minutes.
 
@@ -1316,7 +1350,17 @@ Export this every month as a pack of proof, not only when the audit asks.
 
 ---
 
+"The regions are in the EU, so we're done," says the candidate.
+
+"And who reads the monthly report?" asks Sanjay.
+
+"A colleague in Leeds."
+
+"Then look at the map again."
+
 ## Part D · Compliance, cost and new workloads
+
+Here the design is only half of the answer. The other half is who pays for it, and who can prove it. For example, all boxes are green, and the auditor still finds a problem.
 
 ### Q55. AetherCorp will start taking card payments. Use Azure Policy to make PCI DSS compliance continuous, not an annual scramble.
 
@@ -1412,6 +1456,14 @@ The fix is a coverage map: each requirement, the control that meets it, how you 
 Sometimes a direct public endpoint really cannot be avoided. Then give a narrow exemption with an end date, approved by Sanjay, and write down the extra controls. Never exempt the whole subscription.
 
 ---
+
+"The dashboard is green," says the candidate. "So we're compliant."
+
+"Who reviews the access every quarter?" asks the auditor.
+
+"A person."
+
+"And is that person green, too?"
 
 ### Q56. Design identity and network for a regulated workload: AetherCorp's new customs-declaration service, which handles government data.
 
@@ -1519,7 +1571,7 @@ Traffic between zones is **free since May 2024**, so it is not the cause. Fix th
 
 **Full answer:**
 
-This is how Seema and you investigated in month 7:
+This is how you investigate it with Seema. The causes are a practice version, so you can train on a second bill. [Chapter 8](#az-cost) tells what happened in month 7.
 
 1. **Cost analysis, grouped by meter subcategory and meter.** The "bandwidth" bill line split into inter-region transfer, internet egress and data processing meters.
 2. **Group by resource.** The jump in inter-region traffic came from the NAT Gateway of the UK South AKS cluster and the SQL server in West Europe.
@@ -1581,6 +1633,12 @@ A one-day jump in inter-region transfer would have raised an alert on day 2.
 Then that team has a reason to fix chatty designs. Write the rule in the FinOps operating model (how teams manage cost) before the argument starts.
 
 ---
+
+"So what do I write next to the £180K?" asks Seema.
+
+"Three words," says the candidate. "Cause, repair, alarm."
+
+"The alarm first, please. I don't like surprises."
 
 ### Q58. Design a landing zone for AI workloads at AetherCorp: five teams want to build on Azure OpenAI and other models.
 
@@ -1685,6 +1743,8 @@ Without a register and a gateway, five teams find out on the same morning.
 - **To investigate cost, follow meters, resources and data flows.** Traffic between regions and egress cost money; traffic between zones does not.
 - **Compliance means a smaller scope, plus policy, plus proof.** A green dashboard is not an audit.
 - **AI is a workload with a gateway**, not a separate cloud.
+
+And before all of them, one small question: what has nobody told me yet?
 
 ## Sources
 
