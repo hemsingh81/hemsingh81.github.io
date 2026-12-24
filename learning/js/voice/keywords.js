@@ -34,7 +34,7 @@ export const keywords = (pane, talk) => {
       queue.splice(0, MOST).forEach((q, n) => {
         done.add(q.k); const t = { s: q.s, e: q.e, kw: true, brk: true };
         if (!n && withStudent()) items.push({ ...t, el: q.el, ex: true, top: true, say: ASK[asked++ % ASK.length](speak(q.name)), gap: 0.3, role: "S" });
-        items.push(...talk(q.el, dict[q.k], { ...t, gap: 0.6, role: "E" }));
+        items.push(...talk(q.el, dict[q.k], { ...t, gap: 0.6, role: "K" }));
       });
     },
     drop() { queue = []; },

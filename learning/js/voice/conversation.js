@@ -3,7 +3,7 @@
    short question of the student at a place where it always fits: before the simple version or before an example */
 import { cfg } from "lab/voice-settings";
 
-export const ROLES = { T: "Teacher", E: "Explainer", S: "Student" };
+export const ROLES = { T: "Teacher", E: "Explainer", K: "Keywords", S: "Student" };
 export const roleOf = (it) => (it.who ? "" : it.role || (it.ex ? "E" : "T"));
 export const withStudent = () => cfg.talk !== false;
 

@@ -5,7 +5,7 @@ import { speak } from "lab/speech-text";
 import { TONES, cue, setTones } from "lab/tones";
 import { nodesOf, explains, talks, TOPIC, explanation, recap, build, rangeOf } from "lab/page-script";
 import { unlight, shade, light } from "lab/follow";
-import { NATURAL, synth, deviceVoices, canNatural, phone, checked } from "lab/voices";
+import { NATURAL, YOUNG, synth, deviceVoices, canNatural, phone, checked } from "lab/voices";
 import { splits, soften } from "lab/sound";
 import { ROLES, roleOf } from "lab/conversation";
 import { LabStudy } from "lab/lesson-page";
@@ -27,8 +27,9 @@ const size = (t) => t.length + 4 * (t.match(/\d/g) || []).length;       // a num
 // Which voice says it: you choose one for the page and one for the explanations; people in stories get their own
 const WOMEN = ["af_heart", "af_sarah", "bf_emma", "af_kore", "af_aoede", "bf_isabella", "af_bella"], MEN = ["am_michael", "am_fenrir", "bm_george", "am_puck", "bm_fable"];
 const teachN = () => (cfg.teach === "same" ? cfg.voice : cfg.teach || (cfg.voice === "bf_emma" ? "af_heart" : "bf_emma"));
-// The student: a young voice that is neither the teacher nor the explainer
-const studentN = () => { const taken = [cfg.voice, teachN()], man = taken.filter((v) => /^.m/.test(v)).length; return cfg.student || (man > 1 ? ["af_bella", "af_sarah"] : ["am_puck", "am_fenrir", "am_michael"]).find((v) => !taken.includes(v)); };
+// The student: a young voice. Keywords: a voice that nobody else has here
+const studentN = () => cfg.student || "young_boy", rawOf = (v) => (YOUNG[v] ? YOUNG[v][0] : v);
+const keyN = () => (cfg.keyVoice === "same" ? teachN() : cfg.keyVoice || ["am_michael", "af_sarah", "bm_george", "af_heart"].find((v) => ![cfg.voice, teachN(), rawOf(studentN())].includes(v)));
 const HE = /\b(daniel|rishi|aman|alex|arthur|fred|oliver|tom|male|guy|ryan|david|mark|george|james)\b/i;
 const mainD = () => deviceVoices()[0];
 const teachD = () => { const all = deviceVoices(), m = mainD(); return m && all.find((x) => x !== m && HE.test(x.name) !== HE.test(m.name)) || m; };
@@ -45,22 +46,24 @@ const seats = (key, taken = []) => {
   all.filter((who) => !sit(who, 0)).forEach((who) => { let j = 1; while (j < 40 && !sit(who, j)) j++; });
   return at;                                                    // nobody here: more people than voices, so the own voice
 };
-const natural = (k, n, j) => { const pool = (k === "w" ? WOMEN : MEN).filter((v) => v !== cfg.voice && v !== teachN() && (cfg.talk === false || v !== studentN())); return j ? [...pool, ...SPARE[k]][j - 1] : pool[n % pool.length]; };
+const natural = (k, n, j) => { const pool = (k === "w" ? WOMEN : MEN).filter((v) => v !== cfg.voice && v !== teachN() && (cfg.talk === false || v !== rawOf(studentN()))); return j ? [...pool, ...SPARE[k]][j - 1] : pool[n % pool.length]; };
 // "Livelier": the plain and the calm sentences get more life, and everything is a little faster. Films keep their own way
 const lively = () => cfg.live !== false && !movie, awake = (it) => lively() && !it.who && !it.demo && (!it.tone || /[cw]/.test(it.tone)) && TONES.l;
-const dress = () => { const at = seats(natural, items.map((it) => !it.who && it.voice).filter(Boolean)); items.forEach((it) => {
+const dress = () => { const at = seats(natural, items.map((it) => !it.who && (it.voice || (it.role === "K" && keyN()))).filter(Boolean)); items.forEach((it) => {
   const up = awake(it), t = up || (cfg.tone !== false && TONES[it.tone]), f = up ? 0.7 : it.force, who = cfg.people !== false && it.who;
   if (who) it.nv = natural(...personOf(who), at[who] || 0);
-  else it.nv = it.voice || { S: studentN, E: teachN, T: () => cfg.voice }[roleOf(it)]();
+  else it.nv = it.voice || { S: studentN, E: teachN, K: keyN, T: () => cfg.voice }[roleOf(it)]();
+  it.up = 1; if (YOUNG[it.nv]) [it.nv, it.up] = YOUNG[it.nv];
   const mix = t && (/^.m/.test(it.nv) ? t.m : t.f);
   it.mix = mix && mix[0] !== it.nv ? [mix[0], mix[1] * f] : null; it.pace = (t ? 1 + (t.pace - 1) * f : 1) * (it.film ? 0.96 : lively() ? 1.05 : 1);
-  it.vk = `${it.nv}|${it.mix || ""}|${it.pace}`;
+  it.vk = `${it.nv}|${it.up}|${it.mix || ""}|${it.pace}`;
 }); };
 // The same for the voices of this device: they can change their pitch and pace
 const deviceFor = (it) => {
   const all = deviceVoices(), t = cfg.tone !== false && TONES[it.tone], f = it.force || 0; const role = roleOf(it);
   let v = role === "E" ? teachD() : mainD(), pitch = it.pitch || 1;
-  if (role === "S") { v = all.find((x) => x !== mainD() && x !== teachD()) || mainD(); pitch = 1.22; }
+  if (role === "S") { v = all.find((x) => x !== mainD() && x !== teachD()) || mainD(); pitch = 1.32; }
+  if (role === "K") { v = all.find((x) => x !== mainD() && x !== teachD()) || teachD(); pitch = 0.9; }
   if (it.like) v = all.find((x) => it.like.test(x.name)) || v;
   else if (cfg.people !== false && it.who) {
     const PITCH = [1, 1.14, 0.88, 1.06, 0.94], pools = {};
@@ -140,7 +143,7 @@ const pump = () => {
   const g = items[i].g;
   for (const [k, m] of made) if (k < g - 3 || k > g + 10) { URL.revokeObjectURL(m.url); made.delete(k); }
   for (let k = g; k < Math.min(groups.length, g + 7); k++) if (!made.has(k)) {
-    busy = true; worker.postMessage({ type: "say", id: k, gen, text: items.slice(groups[k].a, groups[k].b + 1).map((it) => it.say).join(" "), voice: items[groups[k].a].nv, mix: items[groups[k].a].mix, pace: items[groups[k].a].pace }); return;
+    busy = true; worker.postMessage({ type: "say", id: k, gen, text: items.slice(groups[k].a, groups[k].b + 1).map((it) => it.say).join(" "), voice: items[groups[k].a].nv, mix: items[groups[k].a].mix, pace: items[groups[k].a].pace / items[groups[k].a].up }); return;
   }
 };
 const startWorker = () => {
@@ -160,7 +163,7 @@ const startWorker = () => {
       busy = false;
       // One paragraph that fails is skipped, not the whole page
       const its = items.slice(groups[d.id].a, groups[d.id].b + 1);
-      made.set(d.id, d.type === "audio" ? wav(d.audio, d.rate, its) : wav(new Float32Array(1), 24000, its.slice(0, 1)));
+      made.set(d.id, d.type === "audio" ? wav(d.audio, Math.round(d.rate * its[0].up), its) : wav(new Float32Array(1), 24000, its.slice(0, 1)));
       if (d.id === items[i].g && state === "play" && !early) sound();
       pump();
     }
@@ -188,7 +191,7 @@ const quiet = () => {
 const next = () => {
   if (items[i] && items[i].ask) { pause(); note = "Your turn: choose A, B or C"; draw(); return movie.ask(); }     // a film waits for your answer
   if (i + 1 < items.length) return go(i + 1);
-  const m = movie; stop(); note = m ? "The end" : items[i] && items[i].demo ? "Those were the voices" : solo ? (items[i] && items[i].part ? "That was the recap." : "That was the explanation.") : pane && pane.matches(".prac-pane") ? "That is all of it." : "End of the chapter.";
+  const m = movie; stop(); note = m ? "The end" : items[i] && items[i].demo ? (items.length > 1 ? "Those were the voices" : "That was the voice") : solo ? (items[i] && items[i].part ? "That was the recap." : "That was the explanation.") : pane && pane.matches(".prac-pane") ? "That is all of it." : "End of the chapter.";
   if (!m && !solo && pane && LabStudy.ended(pane)) note = "Your turn: answer aloud, then finish the lesson";
   draw(); if (m) m.end(); };
 const sound = (resume) => {
@@ -395,13 +398,11 @@ document.body.append(box);
 const panel = document.createElement("div");
 panel.className = "pl-cast"; panel.id = "pl-cast"; panel.hidden = true; panel.setAttribute("role", "group"); panel.setAttribute("aria-label", "Voices and tone");
 panel.innerHTML = `<p><b>Voices and tone</b><button type="button" data-c="close" aria-label="Close">✕</button></p>
-  <label>Teacher, reads <select data-c="read"></select></label>
-  <label>Explainer <select data-c="teach"></select></label>
-  <label>Student, asks <select data-c="student"></select></label>
+  ${[["T", "read", "📖 Reads the page"], ["E", "teach", "💡 Explain"], ["K", "keyVoice", "🔑 Keywords"], ["S", "student", "🙋 Student"]].map(([k, c, n]) => `<div class="pl-row"><label for="pl-v-${k}">${n}</label><select id="pl-v-${k}" data-c="${c}"></select><button type="button" data-c="hear" data-r="${k}" aria-label="Hear this voice" title="Hear this voice">▶</button></div>`).join("\n  ")}
   <label class="on"><input type="checkbox" data-c="people"> People in the stories have their own voices</label>
   <label class="on"><input type="checkbox" data-c="tone"> The tone changes with the topic</label>
   <label class="on"><input type="checkbox" data-c="live"> Livelier and a little faster, to keep you awake</label>
-  <button type="button" data-c="try" class="try">▶ Hear the voices and tones</button>`;
+  <button type="button" data-c="try" class="try">▶ Hear all voices and tones</button>`;
 document.body.append(panel);
 const gauge = document.createElement("div");
 gauge.className = "pl-speed"; gauge.id = "pl-speed"; gauge.hidden = true; gauge.setAttribute("role", "group"); gauge.setAttribute("aria-label", "Reading speed");
@@ -453,11 +454,11 @@ const draw = () => {
   $(".pl-get").hidden = !asking; $(".pl-main").hidden = asking;
   ["stop", "back", "fwd"].forEach((p) => { $(`[data-p="${p}"]`).disabled = state === "stop"; });
   $('[data-p="prev"]').disabled = state === "stop" || !parts.length; $('[data-p="next"]').disabled = state === "stop" || !parts[partAt(i) + 1];
-  const msg = note || (loading ? (prog < 1 && !cfg.got ? `Downloading the voice… ${Math.round(prog * 100)}%` : "Getting the voice ready…") : waiting ? "One moment…" : state === "stop" ? (movie ? "Press play to watch" : LabStudy.partNow() == null ? "Listen to this chapter" : "Listen to this lesson") : `${!on ? "Paused" : movie ? "🎬 Film" : items[i] && items[i].demo ? "🎭 " + (items[i].tone ? "Tone: " + TONES[items[i].tone].name : items[i].who ? "A person in a story" : "The page") : items[i] && items[i].who ? "🗣 " + items[i].who[0].toUpperCase() + items[i].who.slice(1) : ""}${drag ? partName(itemAt(+range.value)) : partName(i)}`);
+  const msg = note || (loading ? (prog < 1 && !cfg.got ? `Downloading the voice… ${Math.round(prog * 100)}%` : "Getting the voice ready…") : waiting ? "One moment…" : state === "stop" ? (movie ? "Press play to watch" : LabStudy.partNow() == null ? "Listen to this chapter" : "Listen to this lesson") : `${!on ? "Paused" : movie ? "🎬 Film" : items[i] && items[i].demo ? "🎭 " + (items[i].tone ? "Tone: " + TONES[items[i].tone].name : items[i].who ? "A person in a story" : items[i].role === "K" ? "Keywords" : "The page") : items[i] && items[i].who ? "🗣 " + items[i].who[0].toUpperCase() + items[i].who.slice(1) : ""}${drag ? partName(itemAt(+range.value)) : partName(i)}`);
   const clean = msg.replace(/^ · /, ""); put(".pl-msg", clean); $(".pl-msg").title = clean;
   // Who is speaking: the three people of the lesson, the one who speaks is lit
   const it = items[i], cast = $(".pl-who"), role = it && state !== "stop" && !movie && !note ? roleOf(it) : "";
-  cast.hidden = !role; cast.querySelectorAll("b").forEach((b) => { b.classList.toggle("on", b.dataset.r === role); b.hidden = b.dataset.r === "S" && cfg.talk === false; });
+  cast.hidden = !role; cast.querySelectorAll("b").forEach((b) => { b.classList.toggle("on", b.dataset.r === role); b.hidden = b.dataset.r === "S" && cfg.talk === false || b.dataset.r === "K" && (cfg.key === false || !known); });
   LabStudy.at(it && it.el, on && !movie && !!(it && it.el));
   stayAwake();
   if (marksOf !== at) { marksOf = at; marks(); } else times();
@@ -466,12 +467,14 @@ const draw = () => {
   if (navigator.mediaSession) navigator.mediaSession.playbackState = on ? "playing" : state === "pause" ? "paused" : "none";
 };
 const fillVoices = () => {
-  const opts = NATURAL.map(([v, l]) => `<option value="${v}">${l}</option>`).join(""), sel = $('[data-s="voice"]');
-  const read = panel.querySelector('[data-c="read"]'), teach = panel.querySelector('[data-c="teach"]'), stud = panel.querySelector('[data-c="student"]');
-  sel.hidden = read.parentElement.hidden = teach.parentElement.hidden = stud.parentElement.hidden = !canNatural; box.classList.toggle("one-voice", !canNatural);
-  sel.innerHTML = read.innerHTML = opts; sel.value = read.value = cfg.voice;
-  teach.innerHTML = `<option value="">Chosen for you</option><option value="same">The same voice</option>${opts}`; teach.value = cfg.teach || "";
-  stud.innerHTML = `<option value="">Chosen for you</option>${opts}<option value="am_puck">Puck · young man, US</option>`; stud.value = cfg.student || "";
+  const opt = ([v, l]) => `<option value="${v}">${l}</option>`, group = (n, re) => `<optgroup label="${n}">${NATURAL.filter(([v]) => re.test(v)).map(opt).join("")}</optgroup>`;
+  const all = group("Women", /^.f/) + group("Men", /^.m/), auto = (key, f) => { const was = cfg[key]; cfg[key] = ""; const v = f(); cfg[key] = was; return opt(["", `${NATURAL.find(([x]) => x === v)[1].split(" ·")[0]} · chosen for you`]); }, young = `<optgroup label="Young">${Object.entries(YOUNG).map(([k, y]) => opt([k, y[2]])).join("")}</optgroup>`;
+  const fill = (e, html, v) => { e.innerHTML = html; e.value = v; };
+  $('[data-s="voice"]').hidden = !canNatural; panel.querySelectorAll(".pl-row").forEach((e) => { e.hidden = !canNatural; }); box.classList.toggle("one-voice", !canNatural);
+  fill($('[data-s="voice"]'), all, cfg.voice);
+  const at = (c) => panel.querySelector(`[data-c="${c}"]`);
+  fill(at("read"), all, cfg.voice); fill(at("teach"), auto("teach", teachN) + opt(["same", "Same as the page"]) + all, cfg.teach || "");
+  fill(at("keyVoice"), auto("keyVoice", keyN) + opt(["same", "Same as Explain"]) + all, cfg.keyVoice || ""); fill(at("student"), young + all, studentN());
   panel.querySelector('[data-c="people"]').checked = cfg.people !== false; panel.querySelector('[data-c="tone"]').checked = cfg.tone !== false; panel.querySelector('[data-c="live"]').checked = cfg.live !== false;
 };
 // Pinned: a bar along the bottom that takes its own space. Floating: stay inside the window, wherever it was dragged
@@ -555,18 +558,19 @@ gauge.addEventListener("click", (e) => { const b = e.target.closest("button"); i
 document.addEventListener("pointerdown", (e) => { if (!gauge.hidden && !e.target.closest('.pl-speed, [data-p="speed"]')) showSpeed(false); });
 // Say it again in the new way, from the same sentence
 const again = () => { save(); const was = state; quiet(); forget(); regroup(); if (was === "play") go(i); else { state = was; draw(); } };
-const TRY = [["", "This is the voice that reads the page to you."], ["w", "And I'm the one who explains it. Welcome!", 1], ["q", "Hello, I'm the student. I'll ask what you may want to ask too.", 1, "", "S"], ["l", "Imagine a parcel that crows like a rooster!", 1], ["q", "Now, who would notice if nothing happens?", 1], ["c", "Let's go through this slowly, one step at a time.", 1], ["t", "Monday, twenty past four. The payment is taken, and nobody comes."], ["s", "Be careful. A missing step makes no noise.", 1], ["k", "Remember this: somebody must notice the silence.", 1], ["", "Hello! I'm a person in one of the stories.", 0, "w1"], ["", "And so am I. We all sound a little different.", 0, "m1"]];
-const tryOut = () => {
+const TRY = [["", "This is the voice that reads the page to you."], ["w", "And I'm the one who explains it. Welcome!", 1], ["q", "Hello, I'm the student. I'll ask what you may want to ask too.", 1, "", "S"], ["", "And I tell you what a keyword means, when a new name comes up.", 1, "", "K"], ["l", "Imagine a parcel that crows like a rooster!", 1], ["q", "Now, who would notice if nothing happens?", 1], ["c", "Let's go through this slowly, one step at a time.", 1], ["t", "Monday, twenty past four. The payment is taken, and nobody comes."], ["s", "Be careful. A missing step makes no noise.", 1], ["k", "Remember this: somebody must notice the silence.", 1], ["", "Hello! I'm a person in one of the stories.", 0, "w1"], ["", "And so am I. We all sound a little different.", 0, "m1"]];
+const tryOut = (one) => {
   const p = detail.querySelector(".pane"); if (!p) return;
   unlock(); if (movie) return; quiet(); load(p); solo = true; panel.hidden = false;
-  items = TRY.map(([tone, say, ex, who, role]) => { if (who) shared.cast["try-" + who] = who; return { el: p, demo: true, role, say, tone, force: 1, ex: !!ex, who: who && "try-" + who, gap: 0.6, top: true, brk: true }; });
+  items = TRY.filter((x) => !one || (x[3] ? "" : x[4] || (x[2] ? "E" : "T")) === one).slice(0, one ? 1 : 99).map(([tone, say, ex, who, role]) => { if (who) shared.cast["try-" + who] = who; return { el: p, demo: true, role, say, tone, force: 1, ex: !!ex, who: who && "try-" + who, gap: 0.6, top: true, brk: true }; });
   regroup(); if (mode === "natural" && !worker) startWorker(); note = ""; go(0);
 };
-panel.addEventListener("click", (e) => { const c = (e.target.closest("button") || { dataset: {} }).dataset.c; if (c === "close") showCast(false); else if (c === "try") tryOut(); });
+panel.addEventListener("click", (e) => { const c = (e.target.closest("button") || { dataset: {} }).dataset.c; if (c === "close") showCast(false); else if (c === "try") tryOut(); else if (c === "hear") tryOut(e.target.closest("button").dataset.r); });
 panel.addEventListener("change", (e) => {
   const c = e.target.dataset.c, v = e.target.value;
   if (c === "read") return pick(v), fillVoices();
-  if (c === "teach" || c === "student") cfg[c] = v; else cfg[c] = e.target.checked;
+  if (e.target.matches("select")) cfg[c] = v; else cfg[c] = e.target.checked;
+  fillVoices();
   if (c === "people" && pane && !solo) { save(); return sync(); }
   again();
 });

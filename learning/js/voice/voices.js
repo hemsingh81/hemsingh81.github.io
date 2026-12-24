@@ -1,6 +1,10 @@
 /* Which voices this computer or phone has */
 /* ---------- 4. Voices ---------- */
-export const NATURAL = [["af_heart", "Heart · woman, US (best)"], ["af_bella", "Bella · woman, US"], ["bf_emma", "Emma · woman, UK"], ["am_michael", "Michael · man, US"], ["am_fenrir", "Fenrir · man, US"], ["bm_george", "George · man, UK"]];
+export const NATURAL = [["af_heart", "Heart · woman, US (best)"], ["af_bella", "Bella · woman, US"], ["af_sarah", "Sarah · woman, US"], ["af_aoede", "Aoede · woman, US"], ["af_kore", "Kore · woman, US"], ["bf_emma", "Emma · woman, UK"], ["bf_isabella", "Isabella · woman, UK"],
+  ["am_michael", "Michael · man, US"], ["am_fenrir", "Fenrir · man, US"], ["am_puck", "Puck · man, US"], ["bm_george", "George · man, UK"], ["bm_fable", "Fable · man, UK"]];
+// Young voices for the student: a grown-up voice, spoken slower and then played faster, so that only the pitch goes up.
+// name: [the voice, how much higher, label]
+export const YOUNG = { young_boy: ["am_puck", 1.32, "Young boy"], young_girl: ["af_bella", 1.17, "Young girl"] };
 export const synth = window.speechSynthesis;
 const FUN = /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|ralph|kathy|eddy|flo\b|grandma|grandpa|reed|rocko|sandy|shelley/i;
 const rank = (v) => (/natural|premium|siri/i.test(v.name) ? 0 : /enhanced|neural/i.test(v.name) ? 1 : /^google/i.test(v.name) ? 2 : /samantha|daniel|karen|rishi|aman|moira|ava|zoe/i.test(v.name) ? 3 : 4);
