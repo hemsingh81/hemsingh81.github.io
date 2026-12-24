@@ -1,32 +1,35 @@
 LabFilm.kit("agentic-small-team", `
 # agentic-small-team | 🥗 | The diet / without a scale
 @title 🥗 ⚖️
-- One month of salad. Did it help? Nobody knows. Nobody stood on the scale on day one. {hop 2}
+- One month of salad. Did it help? You only know if you stood on the scale first. {hop 2}
+@bars Finished changes in a week | Before = 14 = 14 | +With agents = 18 = 18
+- A small team. Before the AI agents, they finish 14 changes a week. {hot 1}
+- Four weeks later, it's 18. Everybody smiles. {show 2} {sign 😀 Four good weeks}
+@scene office | Sunita, CEO ; Vikram, CTO ; Ritu, CI and Azure ; Pooja, front-end
+Sunita: Wonderful. And what did it bring us? {look sunita}
+Vikram: More changes! More of everything!
+Sunita: Does a customer get them earlier? {look sunita}
+- Nobody says a word. {dark}
+Ritu: I measured us on day one. It was 2.9 days. Now it's 2.5. {dark off} {num 2.5 | days, it was 2.9}
+Sunita: Finally, one honest number. {hop sunita}
 @stall
-r: SwiftLaunch had six engineers, and AI agents for everyone. {sign 6 engineers}
-r: But also six different setups, and nobody counted anything. {sign 6 setups, 0 numbers}
-j: Just ask them if they feel faster!
-p: My brother feels thinner every Monday. His trousers don't agree. {table 👖⚖️}
-@place 📏 Measure | +🧑‍🤝‍🧑 Two try it | +🛑 Set limits | +👥 Everybody
-- So make a plan for 30 days. In week one, first measure how you work today. {hot 1} {sign Week 1: measure}
-- Then two people try it: one fan and one who doubts. The doubter finds the weak spots. {show 2} {cool 1}
-- Set safety rules and a money limit before it grows. {show 3} {sign Rules before growth}
-- Only then everybody joins, with one shared setup. {show 4} {sign One setup, one owner}
+p: My brother feels thinner every Monday. But his trousers don't agree. {table 👖⚖️}
+j: So he needs a number from the first day!
 @compare 📅 Before | 📅 After 30 days
-- On day 30, put the numbers side by side. {left 14 changes a week} {right 18 changes a week}
-- More changes. But look, they wait longer for a second pair of eyes. {left 38% of time waiting} {right 44% of time waiting}
-- That was an early warning. You only see it if you measured before.
+- Then Pooja looks at another number: waiting for a second pair of eyes. {left 38% of time waiting} {right 44% of time waiting}
+- The writing got faster. The checking didn't. That was an early warning. {hot right}
 @decide Day 30, the numbers are on the table | 📊
-- Now you. More work gets done, but the checking gets slower. What do you do?
-A Celebrate, and stop measuring = SwiftLaunch didn't look again, and the queue hurt them later. B is better: decide, and keep measuring.
-B* Decide, and keep measuring = Good choice! Keep what helps, change what's slow, and look again next month.
-C Throw the agents out = Then you lose the good part too. B is better: keep, change or stop each thing.
-@map a 📏 Measure > b 🧪 Try > c ⚖️ Compare > d ✅ Decide
-- It costs a slow first week, and somebody must look after the setup. {hot a} {sign The first week feels slow}
-- But then you know, and don't only feel. {a>b} {ok d} {rule Measure before you change, | and after it too.}
-@lesson 🥗 | Measure first. | Two people try, then everybody. | Then you know
-r: Measure first, then change.
-j: Start with a fan and a doubter, and set the limits early.
-p: So first the scale, brother, and then the salad! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- Now you. More work gets done, but the checking is slow. What do you do?
+A* Decide, and measure again = Good choice! Keep what helps, change what's slow, and look again next month.
+B Celebrate, and stop measuring = Then the queue grows, and nobody sees it. A is better: decide, and look again.
+C Throw the agents out = Then you lose the good part, too. A is better: keep, change or stop each thing.
+@time Day 1 📏 Measure | +Day 30 ⚖️ Compare | +Month 6 ⏳ 61% waiting
+- They measured, and they compared. {show 2} {ok 1 2}
+- Then nobody looked again. In month 6, most of the time was waiting. {show 3} {hot 3}
+- Now a report comes every month, and somebody reads it. {rule Measure before you change, | and then every month.}
+@lesson 🥗 | Measure on day one. | Compare, decide, look again. | First the scale, then the salad
+r: Measure first. You can't do it later.
+j: Then compare, decide, and look again.
+p: First the scale, brother, and then the salad! {hop thing}
+- On the page, all four weeks are waiting for you, mistakes included.
 `);

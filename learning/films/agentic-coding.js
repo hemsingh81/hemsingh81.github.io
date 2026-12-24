@@ -2,31 +2,37 @@ LabFilm.kit("agentic-coding", `
 # agentic-coding | 🪣 | Three painters, / one bucket
 @title 🖌️ 🖌️ 🖌️ 🪣
 - Three painters, one bucket, one wall. What could go wrong? {hop 4}
+@place | 🤖 Agent one | 🤖 Agent two | 🤖 Agent three | 📁 One folder
+- Three features by Monday. So Amit starts three agents, all in one folder. {hop 1 2 3} {hot 4}
+- The second one saves its work, and the first work is gone. {2>4 save} {no 1}
+- The first one repairs it. Now the second work is gone. {1>4 save} {no 2}
+- They undo each other for twenty minutes. {shake 4}
+@scene desk | Amit, senior engineer ; Ritu, builds and Azure
+Amit: Now each one has its own folder. All green! {table 💻☕}
+- It's 17:12. Every waiting list page is broken. {alarm} {sign 🔴 No waiting list}
+Ritu: Two agents made a change number 42. The system skipped the second one. {alarm off} {sign 42 and 42}
+Amit: But they were in different rooms! {look amit}
+Ritu: Yes. So nobody saw the other one's number. {look ritu}
 @stall
-r: Amit started three AI agents at the same time. All in one folder! {sign 3 agents, 1 folder}
-r: One saved its work, and the next one wiped it away. For twenty minutes. {sign Twenty minutes, nothing done}
-j: Then he must tell them to be careful!
-p: My cousins painted one wall together. One had blue, one had yellow. Now it's green! {table 🪣🖌️}
-@map a 🤖 Agent one > f 📄 One file ; b 🤖 Agent two > f
-- The first agent writes its change into the file. {a>f change}
-- The second one writes too, and the first change is gone. {b>f change} {shake f}
-- Each one thinks: something is broken, I'll repair it. {no f} {sign They undo each other}
-@place | 📁 Own folder | 🚧 Own part | 📜 Same rules
-- So each agent gets its own folder, with its own copy. {ok 1}
-- Each one may change only its own part. {ok 2}
-- And they can't see each other. So write down the shared rules first. {ok 3}
-@decide The agent says: my code is good | 🧐
-- Now you. An agent has written some code. Who checks it?
-A The same agent again = It thinks the same way, and misses the same mistake. B is better: fresh eyes.
-B* Another agent, then a person = Good choice! Fresh eyes see more, and a person has the last word.
-C Nobody, it sounds sure = It always sounds sure. B is better: fresh eyes.
-@map p 📝 Planner > c 🤖 Coder > r 🔍 Checker > h 🧑 Person
-- So one agent plans, one writes and one checks. {p>c plan} {c>r code}
-- Then a person says yes. No agent sends it out alone. {r>h ready?} {ok h}
-- But more agents cost more. So begin with one. {rule Own room, own bucket, | fresh eyes.}
-@lesson 🪣 | Every agent has its own place. | Somebody else checks the work. | Own room, own bucket
-r: Every agent needs its own place to work.
-j: And somebody else checks it, with fresh eyes.
-p: Now each cousin has his own room. But my wall is still green! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: My cousins paint in different rooms, too. {table 🪣🖌️}
+j: Good idea!
+p: One took blue, one took pink. It's one flat!
+@decide Tomorrow, three agents start again | 🤖
+- Now you. What does each agent get?
+A* Own folder, own part, same rules = Good choice! Nobody overwrites anything, and the shared things are fixed before they start.
+B Its own folder, nothing else = The files are safe, but number 42 comes twice. A is better: also an own part and the same rules.
+C A note: please be careful = Careful with what? They can't see each other. A is better: own folder, own part, same rules.
+@map a 🤖 Agent > c 🔍 Checker > h 🧑 Person
+- And who checks the work? Another agent, with fresh eyes. {a>c code} {hot c}
+- Then a person says yes. {c>h ready?} {ok h}
+@scene desk | Ritu, builds and Azure ; Amit, senior engineer ; Vivek, payments engineer
+Vivek: An agent wanted something in my payments. It stopped and asked. {sign It stopped and asked}
+Amit: Three features. But it took the whole day! {look amit}
+Ritu: And tonight, we all go home. {hop ritu}
+- That's the price, and it's a good one. {rule Own room, shared rules, | one after the other.}
+@lesson 🪣 | Every agent has its own place. | Shared things are fixed first. | Own room, one colour
+r: Every agent gets its own folder and its own part.
+j: And what they share is fixed before they start.
+p: Now I buy the paint. One colour! {hop thing}
+- On the page, the agents also get doors to real data. You decide which ones stay shut.
 `);

@@ -5,7 +5,9 @@ date: 2026-12-01
 summary: Why agents forget, copy deprecated patterns and invent their own, and how SwiftLaunch and ApexBank fix it with context engineering, a layered CLAUDE.md hierarchy, path-scoped rules, skills, subagents, plan-mode design sessions and permission-aware grounding on internal standards through Foundry IQ and an MCP server on Container Apps.
 ---
 
-Every agent session is like a first day at your company. This chapter shows you how to give the agent the right facts, at the right time, without drowning it.
+The new colleague is excellent: fast, friendly, never tired. Every morning, they stand in the hall and ask where the coffee machine is. You showed them yesterday. They don't remember yesterday.
+
+After this chapter, you can write the one page that such a colleague needs in the morning. You can also keep it true, and find a good place for everything else.
 
 ## Learning objectives
 
@@ -56,7 +58,7 @@ In this chapter:
 
 ## The bottleneck
 
-This section shows an agent that copies an old pattern. It also shows the same trouble growing across many repos at a bank.
+Rohan gets his first ticket alone. At the bank, somebody counts the mistakes in 200 pull requests. In both stories, ask one question: what did the agent have in front of it?
 
 ### SwiftLaunch
 
@@ -167,7 +169,7 @@ Sandeep, the CIO, asks you directly: "Is the agent just not very good?"
 
 ## How the agentic solution works
 
-Here you learn what the model sees, what that costs and how to keep it true. **Context** means all the text the model reads for a request.
+Here you learn what the model sees, what that costs and how to keep it true.
 
 > [!IMPORTANT]
 > Check that your instruction files are still true. An agent trusts a false line and follows it with confidence.
@@ -182,7 +184,7 @@ Each morning they read what is taped to the door, look at the work already done,
 
 What would you tape to the door? Not the 214-page manual. One page: where things are, the five rules that stop people getting hurt, who to ask, and where the detailed drawings are.
 
-The example is not perfect. A human worker would notice that 38 old pipes and 2 new ones look strange, and ask why. An agent usually only counts them.
+But a human worker would notice that 38 old pipes and 2 new ones look strange, and ask why. An agent usually only counts them.
 
 Coding agents fail in four known ways when that page is missing, wrong or too big:
 
@@ -231,7 +233,11 @@ Probably `@swiftlaunch/pay`, because a clear instruction with a reason usually b
 
 **In plain English:** context engineering means choosing what the model sees on every request. The few important things must be there, true and easy to notice. Everything else stays out.
 
-**The everyday analogy:** a surgeon's tool tray. The nurse does not bring the whole store room into the operation. She puts out exactly the tools for this operation, in order, and gets unusual ones when asked. A tray with three hundred tools is slower and more dangerous than one with thirty. The example is not perfect. A nurse will not hand over the wrong tool because two labels disagree. An agent with contradictory context picks one and continues.
+**The everyday analogy:** a surgeon's tool tray. The nurse does not bring the whole store room into the operation. She puts out exactly the tools for this operation, in order, and gets unusual ones when asked. A tray with three hundred tools is slower and more dangerous than one with thirty. But when two labels disagree, a nurse stops and asks. An agent with contradictory context picks one and continues.
+
+"So context engineering is a longer prompt?" Amit asks.
+
+"My prompt had 600 words," Pooja says. "Yours had five. And both of our agents read the same wrong file."
 
 **Prompt engineering** is about the words of one request. **Context engineering** is about *everything* the model sees on every request:
 
@@ -250,7 +256,7 @@ Three questions guide every decision:
 
 1. **Can the agent work it out from the code?** If yes, leave it out. You don't need to tell Claude that the project uses TypeScript.
 2. **Will a mistake here cause real damage?** If yes, say it clearly *and* force it with a hook or test.
-3. **Is it needed in every session, or only sometimes?** Always load facts that are always needed. Load everything else only when it matters.
+3. **Is it needed in every session, or only sometimes?** Always load facts that are always needed. Load everything else only when it matters. For example, every session needs the test command. Almost none needs the steps for a new database column.
 
 | Put it in context | Keep it out |
 |---|---|
@@ -296,7 +302,15 @@ Compare ApexBank's extreme case:
 - A 5,000-token setup costs about 200,000 tokens over the same 40 calls.
 - That is **36 times less**.
 
-Claude Code uses prompt caching (cheaper reuse of repeated text at the start). This lowers the bill for both, so check current cache prices. But caching does not fix attention. The rule on page 147 is just as hidden when it is cached.
+Claude Code uses prompt caching (cheaper reuse of repeated text at the start). This lowers the bill for both, so check current cache prices. But caching does not fix attention.
+
+"If caching makes it cheap, can our 214 pages stay?" a developer from that team asks.
+
+"Cheaper, yes," Seema says. "And did they keep the account number out of the log?"
+
+"No. The rule was in there. On page 147."
+
+"Then you paid less for a rule that nobody found."
 
 > **Boundary check:** these budgets are working rules. The product does not force them. Tokens are also not lines. A full table or a long code block can cost several times its number of lines. That is why the CI check below counts characters, not lines.
 
@@ -346,13 +360,13 @@ flowchart TB
 **Edge cases and exceptions:**
 
 - **Skill descriptions decide everything.** With a vague description ("helps with APIs"), the skill never starts, or starts for everything. Name the task and the trigger words, as the `add-api-endpoint` skill below does.
-- **Subagent summaries can lose the key fact.** The main session sees only the summary. So ask subagents for a clear section: "things I couldn't confirm".
+- **Subagent summaries can lose the key fact.** The main session sees only the summary. For example, "all 38 places checked" sounds complete, even if two files could not be opened. So ask subagents for a clear section: "things I couldn't confirm".
 
 ### The CLAUDE.md hierarchy
 
-`CLAUDE.md` is a plain Markdown file. Claude Code reads it at the start of a session as standing instructions. There is not only one. There is a **hierarchy** (a set of layers), and each layer has a different owner and job:
+`CLAUDE.md` is a plain Markdown file. Claude Code reads it at the start of a session as standing instructions. There is not only one. There is a **hierarchy** (a set of layers), and each layer has a different owner and job.
 
-**The everyday analogy:** the papers a new employee gets. The company handbook is for everyone, and HR owns it (managed). The team wiki covers this team's systems (project). A note on one printer says "this one jams on A3" (a path-scoped rule). Your own notebook is only yours (user and local). The example is not perfect. A person reads the handbook once. The agent reads every relevant layer at the start of every session, so you pay for every line again and again.
+**The everyday analogy:** the papers a new employee gets. The company handbook is for everyone, and HR owns it (managed). The team wiki covers this team's systems (project). A note on one printer says "this one jams on A3" (a path-scoped rule). Your own notebook is only yours (user and local). But a person reads the handbook once. The agent reads every relevant layer at the start of every session, so you pay for every line again and again.
 
 | Layer | Location | Owner | In git? | What belongs there |
 |---|---|---|---|---|
@@ -398,7 +412,7 @@ Karan edits an endpoint in `payments-limits-api`. This is what reaches the model
 
 That is about 3,750 tokens of standing instructions. It is inside the 5,000 budget, and every line matters for this job.
 
-> **Boundary check:** users cannot remove managed instructions. But nothing stops a project file from disagreeing with them, and then the model must guess. The layers decide what is **loaded**, not which rule **wins**. So look for disagreements between layers in review.
+> **Boundary check:** users cannot remove managed instructions. But nothing stops a project file from disagreeing with them, and then the model must guess. The layers decide what is **loaded**, not which rule **wins**. For example, the managed file bans an old library, and a project file says "use it". Claude reads both. So look for disagreements between layers in review.
 
 **Edge cases and exceptions:**
 
@@ -462,7 +476,11 @@ Pooja's rewrite at SwiftLaunch followed nine rules. Later, ApexBank copied them 
 
 ### Skills vs CLAUDE.md vs subagents vs hooks: what goes where
 
-Every team asks this in the second week. Here is the full map, with the related tools:
+Every team asks this in the second week.
+
+"A skill is something that the agent has learned, right?" Vivek asks.
+
+"No," Pooja says. "It's a page on a shelf. The agent takes it down when the task fits. Tomorrow it has forgotten the page again."
 
 **In plain English:** each tool suits one kind of knowledge. Put facts where they are always seen. Put procedures where they load when needed. Give judgement to a fresh mind. Let code enforce anything that must never happen.
 
@@ -474,6 +492,8 @@ Every team asks this in the second week. Here is the full map, with the related 
 - The cupboard for dangerous drugs is locked, whatever the noticeboard says (hooks and permissions).
 - The pharmacy phone line answers current questions (MCP).
 - And the supplier sends the same packs to every ward (plugins).
+
+In the full map, read the column "Enforced" first. Only two tools have a clear **yes**:
 
 | Tool | When it is loaded or run | Best for | Enforced (forced)? | SwiftLaunch example | ApexBank example |
 |---|---|---|---|---|---|
@@ -589,7 +609,7 @@ Two weeks later, they deleted `lib/payments/v1` completely.
 
 > **Small team tip:** Often the best context fix is **deleting the wrong example**. While 38 files used v1, every agent session saw 38 votes for the wrong pattern. After the move, the code and the instructions finally agreed.
 
-> **Watch out!** Plan mode protects you from *edits*, not from bad plans. A plan that "looks complete" can still depend on a wrong guess. Read the "Decisions needed" part of the plan, not only its length. Also ask a reviewer subagent with **different instructions** to criticise it.
+> **Watch out!** Plan mode protects you from *edits*, not from bad plans. A plan that "looks complete" can still depend on a wrong guess. For example, the first plan for the limit service had an idempotency key and looked safe. It had no word about the same ID with a different amount. Read the "Decisions needed" part of the plan, not only its length. Also ask a reviewer subagent with **different instructions** to criticise it.
 
 **Edge cases and exceptions:**
 
@@ -598,11 +618,13 @@ Two weeks later, they deleted `lib/payments/v1` completely.
 
 ### Grounding on internal docs: Foundry IQ through MCP
 
-Some knowledge is too big, changes too often or is too restricted to live in `CLAUDE.md`:
+Some knowledge is too big, changes too often or is too restricted to live in `CLAUDE.md`.
 
 **In plain English:** do not copy documents into the agent's instructions. Index them once (prepare them for search) and let the agent search. The search returns only what the person using the agent is allowed to read.
 
-**The everyday analogy:** a library with a locked room. Anyone can ask the librarian a question. But she checks your card before she gets anything from the locked room. She never lets someone swap your card during a request. The example is not perfect. A librarian can see you. The server sees only a token (a signed digital ID). So everything depends on checking that token properly.
+**The everyday analogy:** a library with a locked room. Anyone can ask the librarian a question. But she checks your card before she gets anything from the locked room. She never lets someone swap your card during a request. But a librarian can see you. The server sees only a token (a signed digital ID). So everything depends on checking that token properly.
+
+At ApexBank, this is the knowledge for the library:
 
 - ApexBank's 214-page standards site;
 - three wikis;
@@ -713,7 +735,7 @@ A knowledge tool that returns 40 pages per call creates the 180,000-token proble
 
 ### Keeping context fresh
 
-Context also goes bad in another way: the **files** become old. SwiftLaunch's `/init` file was correct on the day it was made and wrong three weeks later. Keeping it fresh needs the same process as code:
+Context also goes bad in another way: the **files** become old. SwiftLaunch's `/init` file was correct on the day it was made and wrong three weeks later. Keeping it fresh needs the same process as code.
 
 **The everyday analogy:** a restaurant menu. Printing it is easy. The problem starts when the kitchen stops making a dish and the menu still shows it. Customers order it, the waiter says sorry, and trust falls a little each time. A `CLAUDE.md` with a dead command is that menu. But the agent never complains. It just believes it.
 
@@ -732,7 +754,7 @@ Context also goes bad in another way: the **files** become old. SwiftLaunch's `/
 
   It is in the blueprint below.
 - **Evals that catch changes in behaviour.** A drift check proves the file is *valid*. It does not prove the agent behaves *better*. For that, you need a small set of standard test tasks (for example "add a refund endpoint", "add a migration") that runs whenever the context changes. [Chapter 12](#agentic-evals) builds that set. It is how Vikram finally answers "did the new `CLAUDE.md` make things better or worse?".
-- **Telemetry** (usage data). Claude Code's OpenTelemetry measures (such as `claude_code.token.usage`) show when the average input tokens per session start to grow. This is often the first sign that the context is getting too big.
+- **Telemetry** (usage data). Claude Code's OpenTelemetry measures (such as `claude_code.token.usage`) show when the average input tokens per session start to grow. This is often the first sign that the context is getting too big. For example, the line climbs for a month, and then you find a manual that somebody pasted in.
 
 #### A worked example: the drift check on the old file
 
@@ -894,6 +916,12 @@ One repo needs one good file, while many repos need something shared. The last t
 
 ### ApexBank
 
+"Every agent will ask the knowledge server," Kiran says. "Who gets the call when it's down at night?"
+
+"My team," Manoj says.
+
+"Then write it into the plan, with names. A server that everybody needs is never only an experiment."
+
 | | ApexBank (about 650 engineers, about 1,400 repos) |
 |---|---|
 | **Challenges** | Standards spread over wikis, SharePoint and bought companies. Team files that disagree. Restricted documents. Four language stacks plus COBOL. No internet access. Audit and data protection rules. Tired reviewers. |
@@ -904,6 +932,14 @@ One repo needs one good file, while many repos need something shared. The last t
 | **Hidden costs** | Running the knowledge server and index: Container Apps, APIM, Azure AI Search capacity and data loading pipelines. Keeping `group_ids` labels correct when teams change. The Entra app registrations for the MCP server and their review. Owners for 214 pages of standards that nobody had reviewed in years. Evals for every change to the managed file. |
 
 ### Which context strategy fits?
+
+"One good file, copied into 1,400 repos," Sandeep says. "You could do that by Friday. Why do you need weeks?"
+
+"Because on Monday, the first team changes its copy," Manoj says.
+
+"And by the end of the year?"
+
+"Then you ask me which copy is right, and I don't know."
 
 | | Personal prompts | One shared file | Layered context + retrieval |
 |---|---|---|---|
@@ -928,7 +964,7 @@ It is not worth it for one file and two people.
 
 ## The Claude + Azure blueprint
 
-These are the real files and checks for both teams. You'll see instruction files, rules, a skill, a subagent and a knowledge server.
+These are the real files and checks for both teams. With every line in an instruction file, ask: what would go wrong without it?
 
 ### SwiftLaunch: the complete `CLAUDE.md`
 
@@ -1660,6 +1696,10 @@ steps:
 - [ ] **Usage data is watched**: average input tokens per session, by team, is reviewed every month with FinOps.
 
 ### Guardrails checklist
+
+"Eleven points," Manoj says. "Which one do you check yourself?"
+
+"The last one," Shweta says. "I take an account with very few rights and ask for the runbook. If I get it, the other ten don't help me."
 
 - [ ] **Must-follow company rules are in a managed `CLAUDE.md`** sent by device management, owned by Platform and reviewed by Security.
 - [ ] **Each rule is in exactly one layer.** Exceptions to company rules are written clearly, with a reason.

@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: SwiftLaunch's first large business customer sends a security questionnaire. ApexBank turns a trial of 40 people into a zero-trust Claude platform on Azure, with private endpoints, an APIM AI gateway, managed settings, sandboxes, audit records, charging teams and a paved road.
 ---
 
-What works for 40 engineers can break with 650. This chapter shows you how a large company makes agents safe, traceable and affordable, and still easy to use.
+Everybody in the room likes the new rule. It's short, it's right, and it stands in the team's document. Two days later, nobody follows it, and nobody even notices. After this chapter, you can plan how 650 engineers use an agent: who may ask, what is counted, and who signs at the end.
 
 ## Learning objectives
 
@@ -52,7 +52,7 @@ SwiftLaunch gets a five-day version of the same ideas.
 
 ## The bottleneck
 
-This section shows a big customer asking hard questions. It also shows a successful trial that can't simply be copied to everyone.
+Two successes, and both become a problem. The small company may win a big customer, and the customer has questions. The bank has a very good trial, and somebody says no.
 
 ### SwiftLaunch
 
@@ -183,7 +183,7 @@ An agent is like a **very fast contractor** (hired outside worker) in that hotel
 - **cameras in every corridor** (logs you can replay);
 - a **signature from a member of staff** before its work counts (human review and approval gates).
 
-The analogy is not perfect. A human contractor who finds a note saying "also unlock the safe" knows it is strange. An agent may not, and it works very fast. So the badge, the rooms and the guard must still work when the contractor is sure it is doing the right thing.
+But a human contractor who finds a note saying "also unlock the safe" knows it is strange. An agent may not, and it works very fast. So the badge, the rooms and the guard must still work when the contractor is sure it is doing the right thing.
 
 This is how it matches Microsoft's three zero trust principles:
 
@@ -231,7 +231,7 @@ The logs could not say who did it. Each MCP server should check an Entra token t
 
 **In plain English:** every model call leaves a managed device with a short-lived token. It passes one internal front door that checks and counts it. Then it reaches the model over a private network. Every step reports to central monitoring.
 
-**The everyday analogy:** a bank branch. You show ID at the door (Entra). Every payment goes through a counter that checks limits and records it (the gateway). The safe is behind a wall you cannot walk through from the street (the Private Endpoint). Cameras record every step (Log Analytics). The analogy is not perfect: a branch closes at five. The gateway serves every call all day, so if it fails, every developer stops at once.
+**The everyday analogy:** a bank branch. You show ID at the door (Entra). Every payment goes through a counter that checks limits and records it (the gateway). The safe is behind a wall you cannot walk through from the street (the Private Endpoint). Cameras record every step (Log Analytics). But a branch closes at five. The gateway serves every call all day, so if it fails, every developer stops at once.
 
 This is what Manoj's team built in quarter 3. Read it from the top. A developer's request travels down through identity, the gateway and the private network to the model. Every layer also reports to monitoring.
 
@@ -328,7 +328,7 @@ First, **the developer's token never reaches Foundry**. The gateway checks it, t
 
 A token made for the gateway is useless anywhere else. So if it leaks, the possible damage is very small.
 
-Second, **the gateway logs facts about the call, not prompts**. Who called, from which cost centre, which model, how many tokens, what status. Prompts contain source code and sometimes worse. They do not belong in a log that 40 people can search.
+Second, **the gateway logs facts about the call, not prompts**. Who called, from which cost centre, which model, how many tokens, what status. For example: Karan, Payments, Sonnet 5.5, 12,000 tokens, status 200, and not one line of his code. Prompts contain source code and sometimes worse. They do not belong in a log that 40 people can search.
 
 > **Boundary check:** the token's short life limits a leak to about an hour, not to zero. In that hour, whoever holds it can use up the owner's limit from any place that can reach the gateway. The gateway log records the owner's `oid` (user ID), so the evidence is good. But stopping it still depends on the device and the network.
 
@@ -351,7 +351,7 @@ You would see it in the gateway log: calls under that `oid` from an unusual addr
 
 **In plain English:** before you protect a route, find out where it ends. For Claude on Foundry it ends at two companies. Microsoft runs the platform and the bill. Anthropic runs the model under its own terms. Your contracts and settings decide what each one can see and keep.
 
-**The everyday analogy:** a chain restaurant inside a shopping centre. The centre (Microsoft) owns the building, the security and the payment machine. The restaurant company (Anthropic) still does the cooking, under its own hygiene rules, which you must read separately. The analogy is not perfect: in a shopping centre you can see the kitchen door. In Foundry both companies sit behind one screen, which is why teams forget the second set of terms.
+**The everyday analogy:** a chain restaurant inside a shopping centre. The centre (Microsoft) owns the building, the security and the payment machine. The restaurant company (Anthropic) still does the cooking, under its own hygiene rules, which you must read separately. But in a shopping centre you can see the kitchen door. In Foundry both companies sit behind one screen, which is why teams forget the second set of terms.
 
 Rekha's question came first, because every other control depends on the answer. Microsoft Foundry offers Claude with two hosting choices:
 
@@ -377,7 +377,7 @@ Rekha and Shweta's review produced a one-page **AI data-processing record**. It 
 7. **Telemetry.** On Foundry, Claude Code's own telemetry, error reporting and `/feedback` are off by default. ApexBank's OpenTelemetry goes only to its own collector.
 8. **Missing features.** Azure-hosted deployments reject the Files API, code execution, API Agent Skills and programmatic tool calling. Claude Managed Agents is not available on Foundry. Claude Code needs none of these, but they limit what the platform team can build. This is one reason ApexBank runs its own sandboxes, as you will see below.
 
-> **Aha!** Notice how much of the data review is about **settings**, not contracts. The contract says what the provider may do with data. Settings like `cleanupPeriodDays`, `skipWebFetchPreflight` and `OTEL_LOG_USER_PROMPTS` decide what really leaves the laptop.
+> **Aha!** Notice how much of the data review is about **settings**, not contracts. The contract says what the provider may do with data. Settings like `cleanupPeriodDays`, `skipWebFetchPreflight` and `OTEL_LOG_USER_PROMPTS` decide what really leaves the laptop, and what stays on it. For example, no contract deletes an old chat record on a laptop. `cleanupPeriodDays` does.
 
 #### Worked example: tracing Amit's month-3 paste
 
@@ -402,11 +402,13 @@ So SwiftLaunch's answer to question 14.5 can be honest **and** calm. There was o
 
 ### APIM as the AI gateway
 
-Why have a gateway at all? Without one, every team connects Claude straight to Foundry and you get the trial again: 31 keys, no limits, one line on the bill. A gateway is **one front door for every model call**.
+"Why do we need a gateway at all?" asks a payments developer. "The trial worked without one."
+
+"It did," says Manoj. "With 31 keys, no limits and one line on the bill. For 650 people, I want **one front door for every model call**."
 
 At that door you apply the same five things to everyone: identity, limits, counting, routing and content checks.
 
-**The everyday analogy:** a company mail room. Every parcel goes through one door. There it is signed for, weighed, charged to a department and checked for danger before it leaves the building. The analogy is not perfect: a mail room can open a suspicious parcel and look inside. The gateway only sees the request, and it must not log what is inside it. The Security track's [APIM as the AI gateway](#sec-owasp-llm/h-apim-as-the-ai-gateway) covers the threats to language models at this door.
+**The everyday analogy:** a company mail room. Every parcel goes through one door. There it is signed for, weighed, charged to a department and checked for danger before it leaves the building. The mail room can also open a suspicious parcel and look inside. The gateway only sees the request, and it must not log what is inside it. The Security track's [APIM as the AI gateway](#sec-owasp-llm/h-apim-as-the-ai-gateway) covers the threats to language models at this door.
 
 ```mermaid
 flowchart LR
@@ -482,7 +484,7 @@ Use either the `llm-content-safety` policy (check its Anthropic support) or a `s
 
 The gateway controls what reaches the model. **Managed settings** control what the agent can do on the device.
 
-**The everyday analogy:** a company's cars. Drivers choose the radio station and seat position. But the speed limiter, the tracker and the fuel card are fitted at the company garage and cannot be changed from the driver's seat. The analogy is not perfect: anyone with admin rights on a laptop can open the bonnet and change things. Managed settings are only as strong as the device management behind them.
+**The everyday analogy:** a company's cars. Drivers choose the radio station and seat position. But the speed limiter, the tracker and the fuel card are fitted at the company garage and cannot be changed from the driver's seat. But anyone with admin rights on a laptop can open the bonnet and change things. Managed settings are only as strong as the device management behind them.
 
 Claude Code reads settings from several places. The one with the most authority wins:
 
@@ -574,6 +576,8 @@ The events go to an OTel collector on Container Apps, which sends them on to Azu
 | Agent log | What did the agent run, read and change, and what did the developer approve or refuse? | Claude Code OTel through the collector into Application Insights |
 | Delivery log | What was merged and deployed, who approved it, and did AI help? | Azure DevOps audit, branch policies, PR details and commit trailers (tag lines in commit messages) |
 
+You need all three. For example, an auditor picks one change from last Tuesday. The delivery log gives the name of the approver, and the agent log gives the commands. The gateway log gives the model and the cost centre.
+
 > **Watch out!** Before you use OTel for audit, check which identity details your events have when you sign in through a cloud provider. If the user is missing, add it. ApexBank's Intune profile writes a small extra settings file on each device. It sets `OTEL_RESOURCE_ATTRIBUTES` with the device's main user and cost centre. Check what your MDM can fill in, and how these extra files are combined.
 
 #### Worked example: one of the two bypass-mode laptops, before and after
@@ -613,7 +617,7 @@ If it is approved, it goes behind the gateway and into `managed-mcp.json`, or in
 
 **In plain English:** code written by an agent is not trusted until a person has read it. So when it must run before review, it runs in a box. The box cannot see secrets, cannot reach the network and is thrown away afterwards.
 
-**The everyday analogy:** a safety cabinet in a science lab. You do the dangerous chemistry behind glass, with its own air supply, so a bad reaction stays inside. The analogy is not perfect: what comes **out** (the output, a report, a chart) goes back to the agent and then to people. The box contains the running code, not the conclusions drawn from it.
+**The everyday analogy:** a safety cabinet in a science lab. You do the dangerous chemistry behind glass, with its own air supply, so a bad reaction stays inside. But what comes **out** (the output, a report, a chart) goes back to the agent and then to people. The box contains the running code, not the conclusions drawn from it.
 
 Code written by agents runs in two places, and each needs its own sandbox.
 
@@ -677,7 +681,7 @@ The session has none of the three. That is why it is worth the cost.
 
 ### Human approval gates
 
-**The everyday analogy:** a company cheque that needs two signatures. The clerk can prepare it, fill in every field and attach the bill. But money moves only when two named people sign, and the clerk cannot be one of them. The analogy is not perfect: a signature proves someone signed, not that they read the bill. Approval gates have the same weakness, and [Chapter 10](#agentic-change-roi) deals with it directly.
+**The everyday analogy:** a company cheque that needs two signatures. The clerk can prepare it, fill in every field and attach the bill. But money moves only when two named people sign, and the clerk cannot be one of them. A signature proves only that someone signed, not that they read the bill. Approval gates have the same weakness, and [Chapter 10](#agentic-change-roi) deals with it directly.
 
 The rule is short: **agents suggest, people approve**. ApexBank enforces it at three gates.
 
@@ -687,7 +691,7 @@ The rule is short: **agents suggest, people approve**. ApexBank enforces it at t
 
 Changes written by agents are not a new kind of change. They are changes. What is different is the **evidence**, which the agent can put together better than most people do.
 
-Under all three gates is **separation of duties**: the identity that writes cannot be the identity that approves. In Azure DevOps, the agent's service principal (its software account) can open pull requests but is not in any approver group.
+Under all three gates is **separation of duties**: the identity that writes cannot be the identity that approves. In Azure DevOps, the agent's service principal (its software account) can open pull requests but is not in any approver group. For example, the upgrade bot may open 20 pull requests in one night. It can't approve a single one.
 
 The policy that lets authors approve their own changes is off. Microsoft Entra Agent ID, an identity system for AI agents, may later give each agent its own identity with a sponsor. Some features need extra licences, so check its current status before you design around it.
 
@@ -732,7 +736,7 @@ Generated code raises questions that the legal team will ask sooner or later. Ha
 3. **Where did this code come from?** This is called provenance. Every commit made with AI help has a trailer. Every PR made with AI help has a label and a note about AI use. The PR description records the Claude Code session ID. The engineer who commits stays the official author and is responsible for the change.
 4. **Did it copy something it should not?** WebFetch is limited to documentation websites. The managed `CLAUDE.md` says: "Don't paste code from web pages. Cite the documentation and write the code." If the legal team needs more, add a code similarity scan for large blocks copied word for word.
 
-**The everyday analogy:** a ghostwriter (someone who writes a book for you). The book can carry your name. But your publisher still checks that no chapter was copied from someone else, and that every quoted source is named. The analogy is not perfect: a ghostwriter remembers where a phrase came from. An agent cannot tell you. So the checks must run on the output itself.
+**The everyday analogy:** a ghostwriter (someone who writes a book for you). The book can carry your name. But your publisher still checks that no chapter was copied from someone else, and that every quoted source is named. A ghostwriter remembers where a phrase came from. An agent cannot tell you. So the checks must run on the output itself.
 
 > **Boundary check:** licence scanning sees listed dependencies. It does not see a function of 200 lines pasted from a blog, or a copied-in folder with no list of its packages. The similarity scan and the "cite, don't paste" rule cover part of that gap. Review covers the rest.
 
@@ -742,11 +746,15 @@ Generated code raises questions that the legal team will ask sooner or later. Ha
 
 ### The paved road
 
-Controls alone do not win. If the approved way takes three weeks and a ticket, people go back to personal accounts. Shadow AI (tools used without approval) returns.
+Controls alone do not win. "No personal accounts," says Shweta. "Everybody agrees with that rule."
+
+"They do," says Manoj. "And then they wait three weeks for the approved way. What do they use in those three weeks?"
+
+Shweta doesn't like the answer. It's called shadow AI: tools used without approval.
 
 Manoj's answer is **platform engineering**. Treat the agent platform as a product for your own company. Build a **paved road**, where the easiest way to work is also the safe way.
 
-**The everyday analogy:** a university lawn with a muddy diagonal path worn across it. Putting a fence on it just moves the mud. The clever grounds team paves the diagonal. The analogy is not perfect: students find the shortest walk by themselves. Developers also need to **be told** the road exists. That is what champions (keen helpers) and office hours are for.
+**The everyday analogy:** a university lawn with a muddy diagonal path worn across it. Putting a fence on it just moves the mud. The clever grounds team paves the diagonal. Students find the shortest walk by themselves. Developers also need to **be told** the road exists. That is what champions (keen helpers) and office hours are for.
 
 | Paved-road item | What a team gets | Where it lives |
 |---|---|---|
@@ -783,7 +791,7 @@ The road did not win by being stricter. It won by being three weeks faster.
 > **Boundary check:** a paved road only works while it is the fastest route. If onboarding becomes a week again, or the private store lacks the skills people need, the muddy path comes back.
 
 **Edge cases and exceptions:**
-- **Teams with unusual needs.** A data team wants a tool that nobody else uses. Give the road an exception route with a named owner and a time limit. Do not force them to choose between "obey" and "go around".
+- **Teams with unusual needs.** A data team wants a tool that nobody else uses. Give the road an exception route with a named owner and a time limit. For example: "allowed for three months, and Manoj's team asks again in the last week". Do not force them to choose between "obey" and "go around".
 - **Old templates.** A repo template is copied once and then gets old. Send standards that must stay current through the managed `CLAUDE.md` and plugins, which are updated from one place.
 
 > **Aha!** The paved road is how you beat shadow AI. You do not win by blocking personal accounts harder. You win when the approved way is faster than the unapproved one.
@@ -792,11 +800,15 @@ The road did not win by being stricter. It won by being three weeks faster.
 
 Seema's goal is easy to say: every token has an owner, and no owner gets a surprise. She splits the work into three tools.
 
-**The everyday analogy:** separate electricity meters in a shared office building. The landlord gets one bill, but each tenant's meter shows their share, and the bill is split by the meters. The analogy is not perfect: electricity meters are accurate. Token counts are estimates that miss cache discounts. So the split must be checked against the real bill every month.
+**The everyday analogy:** separate electricity meters in a shared office building. The landlord gets one bill, but each tenant's meter shows their share, and the bill is split by the meters. But electricity meters are accurate. Token counts are estimates that miss cache discounts. So the split must be checked against the real bill every month.
 
 1. **Budgets warn. Quotas stop.** Azure budgets in Cost Management, on the AI platform's subscription and resource groups, send alerts at 50%, 80% and 100%. But a budget only sends an email; it does not stop spending. The **hard stop** is the APIM token quota for each cost centre.
-2. **Showback first, chargeback later.** In quarter 3, each cost centre sees its own usage (showback) but does not pay for it. In quarter 4, when the numbers are trusted, the cost is taken from the cost centre's budget (chargeback). Charging people for numbers they do not yet trust starts arguments, not savings.
+2. **Showback first, chargeback later.** In quarter 3, each cost centre sees its own usage (showback) but does not pay for it. In quarter 4, when the numbers are trusted, the cost is taken from the cost centre's budget (chargeback).
 3. **Check estimates against the invoice.** Gateway token counts times a price list give an **estimate** for each cost centre. Cost Management shows the **real** CCU charges, but only for each resource, not for each team. Each month Seema splits the real invoice in the same proportion as the estimates, and explains the difference (prompt cache discounts and different rates).
+
+"Why don't the teams pay from the first month?" asks Sandeep.
+
+"Would you pay a bill that I can't explain yet?" asks Seema.
 
 This is how a month of tokens becomes a number that each cost centre can trust:
 
@@ -935,6 +947,14 @@ The two companies face the same kind of questions at different sizes. Compare wh
 
 ### SwiftLaunch
 
+"Do we need everything that the bank has?" asks Sunita.
+
+"No," says Vikram. "One page of rules, one settings file, one log. And I'm the only one who can change them."
+
+"And when you're on a plane?" asks Ritu.
+
+That's a good question. It stands in the last row.
+
 | | SwiftLaunch (6 engineers) |
 |---|---|
 | **Challenges** | A large customer expects large-company answers. No security team, six laptops, a deadline in four days, and no budget yet for an expensive gateway level or private network work. |
@@ -946,6 +966,12 @@ The two companies face the same kind of questions at different sizes. Compare wh
 
 ### ApexBank
 
+"Solution A looks the simplest," says Sandeep. "Every team calls the model directly."
+
+"And when an auditor asks me who used it last March?" asks Rekha.
+
+That question decides a lot in this table.
+
 | | ApexBank (about 650 engineers) |
 |---|---|
 | **Challenges** | 650 engineers, 1,400 repos, Windows, Mac and Linux machines, no internet access from build machines, regulators, model risk and 40 cost centres. |
@@ -955,13 +981,11 @@ The two companies face the same kind of questions at different sizes. Compare wh
 | **Disadvantages** | Everything depends on the gateway, so it needs copies in several zones and a second region. It adds delay. Policy XML is real code with real bugs. Some Claude features are not on Foundry. |
 | **Hidden costs** | The premium APIM tier. Running private DNS. Paying to store logs (tool detail events are many). A platform team of about six people. Weeks of legal review. Dev Box costs. Supporting WSL2 for Windows developers. |
 
-> **How to choose:** put a control **in the path of each request** only when you can name who needs it. That is a regulator, a contract or a real incident. Everything else starts as **a policy plus a log**. Move it into the path when the log shows that you need it.
+> **How to choose:** put a control **in the path of each request** only when you can name who needs it. That is a regulator, a contract or a real incident. Everything else starts as **a policy plus a log**. Move it into the path when the log shows that you need it. For example, SwiftLaunch only writes a log today. A contract that asks for a check on every request would change that.
 
 ## The Claude + Azure blueprint
 
-These are outlines of the bank's setup, not finished code. Check versions and features against the current docs before you deploy.
-
-Everything below is ApexBank's setup, made simpler to read. Treat the Bicep and policy as **outlines**: check API versions, attribute names and tier features against the current docs before you deploy them.
+These are outlines of the bank's setup, not finished code. Check versions, attribute names and tier features against the current docs before you deploy.
 
 ### 1. Bicep: private Foundry, the gateway and the wiring (shape only)
 
@@ -1098,7 +1122,7 @@ If not, you find out the hard way that a zone was not linked.
 
 ### 2. APIM policy: identity, limits, metering and no passthrough
 
-This policy is on the `claude-messages` API, which APIM offers at `/anthropic`. Claude Code calls `/anthropic/v1/messages`.
+This policy is on the `claude-messages` API, which APIM offers at `/anthropic`. Claude Code calls `/anthropic/v1/messages`. The numbered comments tell the story. You can read them without the XML.
 
 ```xml
 <!-- Shape only: check attribute names in the current APIM policy reference. -->
@@ -1256,7 +1280,7 @@ Notice the test allow-list. Without it, well-known test card numbers and test va
 
 ### 4. `managed-settings.json` for ApexBank
 
-Intune sends this to macOS (as a configuration profile for `com.anthropic.claudecode`), Windows (under `HKLM\SOFTWARE\Policies\ClaudeCode`) and Linux or WSL (as a file in `/etc/claude-code/`). Dev Box images include it.
+Intune sends this to macOS (as a configuration profile for `com.anthropic.claudecode`), Windows (under `HKLM\SOFTWARE\Policies\ClaudeCode`) and Linux or WSL (as a file in `/etc/claude-code/`). Dev Box images include it. Look for the keys that end in `Only`. They turn a wish into a lock.
 
 ```json
 {
@@ -1691,6 +1715,8 @@ stages:
 The agent's service principal can open the PR and run the pipeline up to the approval. It cannot approve either of them.
 
 ### Guardrails checklist
+
+Shweta reads such a list with a red pen. "Don't tell me that we have it," she says. "Show it to me." So for every box, have one thing that you can show: a log, a setting or a name.
 
 - [ ] Every model call goes through the gateway. Foundry has public access **turned off** and local sign-in **turned off**.
 - [ ] No fixed keys on any laptop or pipeline. `apiKeyHelper` or managed identity everywhere.

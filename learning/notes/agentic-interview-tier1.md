@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Eighteen basic questions on agentic development with Claude and Azure. Topics run from the agent loop and context rot to CLAUDE.md, permissions, MCP and its OAuth model. Each has a SwiftLaunch and ApexBank answer, red flags and follow-ups.
 ---
 
-This page gives you eighteen basic interview questions about coding agents, context and MCP. Use it to practise clear answers, first in 20 seconds and then in full.
+"How do you keep the agent away from the payments code?" asks the interviewer. "I just tell it not to," says the candidate. The interviewer puts down the pen. Here you practise eighteen basic questions about coding agents, context and MCP, first in 20 seconds and then in full, so that the pen keeps writing.
 
 ## Learning objectives
 
@@ -365,7 +365,7 @@ Each level matches a managed-settings profile. So the system enforces the limit.
 
 **What great candidates add:**
 - You set autonomy **for each task type**, not for each person or each model.
-- **How easy it is to undo** matters more than how hard the task is. A hard change that is easy to undo can go higher than an easy change that cannot be undone.
+- **How easy it is to undo** matters more than how hard the task is. For example, a difficult refactor on a branch can be thrown away. One short command that deletes customer data can't.
 - To move up you need evidence: eval (test of the agent) pass rates, revert rates (how often changes are undone), incident history.
 
 **Red flags:**
@@ -384,7 +384,7 @@ Each level matches a managed-settings profile. So the system enforces the limit.
 
 If reviewers changed almost nothing and nothing was reverted, move it up. Keep a rule to move it back: one incident drops it one level.
 
-This diagram shows the ladder for one task type, with the rule to move up and the rule to move back:
+Compare the arrows that go up with the arrows that go down. The way up needs about 30 good PRs. The way down needs one incident:
 
 ```mermaid
 stateDiagram-v2
@@ -499,7 +499,7 @@ Your typed prompt is only a very small part of the tokens in the window.
 
 **Full answer:**
 
-In a normal agent turn, your request may be 50 tokens out of tens of thousands. The rest is system prompt, `CLAUDE.md`, tool definitions, file text and tool results. If that 99% is messy or wrong, better wording of the 1% will not help.
+In a normal agent turn, your request may be 50 tokens out of tens of thousands. The rest is system prompt, `CLAUDE.md`, tool definitions, file text and tool results. If that 99% is messy or wrong, better wording of the 1% will not help. For example, you ask very clearly for a refund button. But the `CLAUDE.md` still names the old payments client. So you get a tidy button on the wrong client.
 
 These are the layers you design:
 
@@ -807,6 +807,8 @@ The `opusplan` model setting works well with it. Opus writes the plan and Sonnet
 
 **The steps:** Claude explores and suggests a plan. You disagree or edit. You approve. Claude leaves plan mode and does the work in the mode you choose.
 
+"I approve every plan," says a candidate. "What was in the last one?" asks the interviewer. An approval only counts if you've read these points.
+
 **What a good plan contains:**
 - The files to change, in order, and why.
 - The method, and any other method it rejected.
@@ -905,6 +907,8 @@ The modes:
 | `bypassPermissions` | Skips permission checks | Only a throwaway sandbox with limited network |
 
 **Which settings win:** managed, then command line, then `.claude/settings.local.json`, then `.claude/settings.json`, then `~/.claude/settings.json`. Project and local settings cannot set `defaultMode` to `auto` or `bypassPermissions`. So a harmful repo cannot silently turn your safety off.
+
+"Nothing leaves our laptops. We deny `curl`," says a candidate. "And if a Python script makes the call?" asks the interviewer. The next points are the answer.
 
 **Rules and the sandbox are different.**
 
@@ -1654,7 +1658,7 @@ They also tend to do too much: more than you asked, and they say they are finish
 | **Non-determinism** (different results each time) | The same prompt gives different results on different days | Evals with repeated runs ([Tier 2 Q26](#agentic-interview-tier2)) |
 | **Calibration** (knowing how sure it is) | Sounds sure whether right or wrong. Agrees with a wrong idea you give it | Ask for proof and other options. Praise "I don't know" |
 
-The pattern in the table: agents are very good at **searching and trying again against a reliable signal** (such as a test). Where there is no reliable signal (no tests, unclear requirements, judgement), they keep going towards something that only looks right.
+The pattern in the table: agents are very good at **searching and trying again against a reliable signal** (such as a test). Where there is no reliable signal (no tests, unclear requirements, judgement), they keep going towards something that only looks right. For example, a red test says "stop". Nothing says "stop" when a checkout screen works but feels wrong.
 
 Do not simply avoid those areas. Change the conditions:
 
@@ -1673,6 +1677,8 @@ That is the theme of [Chapter 1](#agentic-what-is) and [Chapter 10](#agentic-cha
 - "Nothing. They're better than humans now."
 - "Everything. It's just fancy autocomplete."
 - Only complaints, with no ways to reduce the problems.
+
+"It invents methods," says a candidate. "And what do you do about it?" asks the interviewer. "We compile in the loop, so we know in seconds." That's one weakness and its answer, and it's enough for a good start.
 
 **Interviewer / CTO follow-up:** *Name a task you'd never hand to an agent unsupervised at ApexBank.*
 

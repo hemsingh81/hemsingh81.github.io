@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Agents draft Bicep that must pass what-if and policy gates, and explain canary results on Container Apps while fixed code rules decide. At 3 a.m. they study alerts with read-only tools, then draft a hotfix PR that only a person can merge.
 ---
 
-A mistake in a live system costs far more than a mistake on your laptop. This chapter shows you how agents can help with deploys and night-time alerts without changing production themselves.
+It's seven minutes past one at night, and a warning goes out. It lands in a mail folder that the six engineers read on Mondays. It's nobody's job to look. After this chapter, you can plan such a night: what an agent may do, what a few lines of fixed code decide, and where a person says yes.
 
 ## Learning objectives
 
@@ -53,7 +53,7 @@ In this chapter SwiftLaunch and ApexBank split the work into three parts:
 
 ## The bottleneck
 
-This section shows two bad nights. A deploy goes out with nobody watching, and a storm of alerts wakes one engineer.
+Two bad nights. In the first one, nobody is watching. In the second one, nine people are watching, and it still takes almost two hours.
 
 ### SwiftLaunch: the 1 a.m. deploy nobody saw
 
@@ -160,7 +160,7 @@ The main idea is a clear split of work, and the parts below apply it. A **canary
 
 Each one fails in a different way. The split keeps every failure cheap.
 
-**The everyday analogy:** a hospital emergency department. The **triage nurse** decides who is most urgent. The nurse checks vital signs, reads the patient notes and asks the right questions. Then the nurse calls the right doctor with a short clear summary. The nurse does not operate. The **monitors** beep at fixed limits that nobody argues about at 3 a.m. The **surgeon** decides and operates. The analogy is not perfect. A triage nurse is trained, licensed and responsible for what they say. An agent is none of these. So its notes must include the proof, and not ask you to just trust it.
+**The everyday analogy:** a hospital emergency department. The **triage nurse** decides who is most urgent. The nurse checks vital signs, reads the patient notes and asks the right questions. Then the nurse calls the right doctor with a short clear summary. The nurse does not operate. The **monitors** beep at fixed limits that nobody argues about at 3 a.m. The **surgeon** decides and operates. But a triage nurse is trained, licensed and responsible for what they say. An agent is none of these. So its notes must include the proof, and not ask you to just trust it.
 
 The same three roles fit agent operations:
 
@@ -198,7 +198,7 @@ flowchart TB
 >
 > - Reading is always safe.
 > - Drafting is safe if a person checks the draft.
-> - Writing to production is only safe when the change can be undone in seconds and the rule can be written down before. Then you do not need an LLM (language model) to make it.
+> - Writing to production is only safe when the change can be undone in seconds and the rule can be written down before. For example, you can move 10% of the traffic back at once. A deleted table doesn't come back so easily. And with a written rule, you do not need an LLM (language model) to make the change.
 
 #### Worked example: sorting Vikram's wish list
 
@@ -238,7 +238,7 @@ Offer Amit the two honest choices:
 
 **In plain English:** the agent writes infrastructure changes as code in a branch. Then a series of checks without any AI decides if the change is good enough to show a person. A person decides whether to release it. Only a pipeline (automated release process) can apply it.
 
-**The everyday analogy:** plans for making a house bigger. The architect (the agent) can draw anything quickly. The building inspector (lint, policy and what-if) checks the plan against the rules and against the house as it really is. The homeowner (the reviewer) signs. Only the licensed builder (the pipeline) picks up a hammer. The analogy is not perfect: a building inspector checks once, but Azure Policy checks every deployment for ever. That is why it is the last protection and not the first.
+**The everyday analogy:** plans for making a house bigger. The architect (the agent) can draw anything quickly. The building inspector (lint, policy and what-if) checks the plan against the rules and against the house as it really is. The homeowner (the reviewer) signs. Only the licensed builder (the pipeline) picks up a hammer. A building inspector checks once. Azure Policy checks every deployment for ever. That is why it is the last protection and not the first.
 
 **Why agents are good at it.** Bicep and Terraform are long, repeat the same patterns and are well documented. Most changes are small versions of something already in the repo. Microsoft's **Azure Verified Modules** (AVM) give you checked building blocks for both languages.
 
@@ -274,7 +274,7 @@ flowchart LR
 
 **What-if has limits. Know them.**
 - **False changes (noise).** Some settings always show as changed, even when they will not be. The agent should list them under "probably noise", not hide them.
-- **Unsupported resources.** Templates that need values known only at run time (for example, some `reference()` calls) can show as `Unsupported`. This means "look more carefully", not "passed".
+- **Unsupported resources.** Templates that need values known only at run time (for example, some `reference()` calls) can show as `Unsupported`. This means "look more carefully", not "passed". For example, one `Unsupported` line between 40 harmless ones is the line that a person must open.
 - **Incremental mode.** In the normal incremental mode, resources that are not in the template show as `Ignore`, not `Delete`. what-if will not warn you about drift (real setup no longer matches code) that you did not describe.
 - **Side effects.** what-if says *what* changes, not whether the change restarts a server. The agent must check the documents and say so clearly ("changing this server parameter may require a restart: check").
 
@@ -339,7 +339,7 @@ Also fix the summary prompt: a replace must always appear under DESTRUCTIVE CHAN
 
 A canary sends a small share of real traffic to a new version and watches it before everyone gets it. [Zero-downtime deployments](#services-deployments) explains the methods in detail. Here we care about **who decides** to promote (give it to everyone).
 
-**The everyday analogy:** a restaurant tries a new recipe on two tables on a quiet Tuesday before adding it to the menu. The head chef does not ask the waiter if the guests "seemed happy". She counts the plates that came back. The waiter's job is to explain why table four sent theirs back. The analogy is not perfect: a bad dish harms only two tables. A bad canary can still harm everyone through anything both versions share, such as the database.
+**The everyday analogy:** a restaurant tries a new recipe on two tables on a quiet Tuesday before adding it to the menu. The head chef does not ask the waiter if the guests "seemed happy". She counts the plates that came back. The waiter's job is to explain why table four sent theirs back. But a bad dish harms only two tables. A bad canary can still harm everyone through anything both versions share, such as the database.
 
 **Where canaries run on Azure:**
 
@@ -369,6 +369,8 @@ Check this mapping for your exporter version. See [Observability](#services-obse
 | Business measure | Checkout success within 1 point of stable | ROLLBACK |
 | Time of day | Promotions only between 08:00 and 20:00 local time | HOLD until morning |
 
+The first row stops a lot of false alarms. For example, one error in 40 canary requests is already 2.5%, far above the 1% limit. But it's one unlucky request, and proves nothing. So the gate waits.
+
 **Why not let the LLM decide?**
 1. **Same result every time.** The same numbers must always give the same answer. A model at temperature zero (the least random setting) still does not promise that.
 2. **Can be audited.** "Promoted because 0.31% is under 1%" survives an audit (official check). "Promoted because the model thought it looked fine" does not.
@@ -381,7 +383,11 @@ Check this mapping for your exporter version. See [Observability](#services-obse
 - It writes a *suggestion* to promote, hold or roll back as a PR comment and a Slack message. A person can act on it from a phone.
 - On HOLD, it says **what to check next**, not just "investigate".
 
-The gate decides the result. The agent's note is only advice and cannot change it. A ROLLBACK result rolls back even if the agent writes "looks fine".
+The gate decides the result. The agent's note is only advice.
+
+"And if the agent writes that everything looks fine, but the gate says ROLLBACK?" asks Pooja.
+
+"Then it rolls back," says Ritu. "I read the friendly note in the morning."
 
 #### Worked example: the gate reads one soak, line by line
 
@@ -436,7 +442,7 @@ It is also outside promotion hours. The canary stays at 10% until it has enough 
 
 **In plain English:** when alerts fire, a small program groups them into one incident. It waits for all the alerts to arrive. Then it gives the group to an agent that can only read. The agent finds the first thing that went wrong, links it to a recent change and a runbook step, and writes a short report. A person decides.
 
-**The everyday analogy:** a hotel night manager when every room's phone rings at once. They look at the phone system and see that the calls started on the third floor, two minutes after the boiler engineer left. They call the engineer on duty with one sentence. The analogy is not perfect: the manager can walk upstairs and look. The agent sees only what its queries return. So every report must say what it did not check.
+**The everyday analogy:** a hotel night manager when every room's phone rings at once. They look at the phone system and see that the calls started on the third floor, two minutes after the boiler engineer left. They call the engineer on duty with one sentence. The manager can also walk upstairs and look. The agent sees only what its queries return. So every report must say what it did not check.
 
 This is the shape both companies end up with. The details differ (Part 6 and the blueprint), but the flow is the same:
 
@@ -479,7 +485,7 @@ flowchart LR
 - run once;
 - let later alerts **join** the existing incident.
 
-The worker gives the whole group to the agent: "these 340 alerts arrived in 14 minutes; find the first."
+The worker gives the whole group to the agent: "these 340 alerts arrived in 14 minutes; find the first." For example, a mobile banking timeout at 02:50 is only an echo. The full database at 02:41 is the voice.
 
 #### Worked example: why the fx-rates storm became two runs, not one
 
@@ -525,7 +531,7 @@ Then a small hotfix is the fastest way, and an agent can draft it.
 
 **In plain English:** when rolling back is not enough, a second agent writes a small fix as a draft pull request. It is a different agent from the one that read production. It has no access to production. Its fix goes through the same review and canary as any other change.
 
-**The everyday analogy:** a newspaper. A reporter collects quotes, a sub-editor writes the story, and only the editor sends it to print. So one fake quote cannot reach the front page alone. The analogy is not perfect: a sub-editor can phone the source to check a quote. The drafting agent cannot check the incident summary, so it treats the summary as text it cannot trust.
+**The everyday analogy:** a newspaper. A reporter collects quotes, a sub-editor writes the story, and only the editor sends it to print. So one fake quote cannot reach the front page alone. A sub-editor can phone the source to check a quote. The drafting agent cannot check the incident summary, so it treats the summary as text it cannot trust.
 
 The key is **two identities that share nothing**:
 
@@ -610,7 +616,7 @@ It joins the two identities. The drafter would read log text that attackers cont
 | **L2 · Pre-approved actions** | Run a **named** runbook that can be undone and is safe to repeat: roll back to the previous revision, grow to N copies (replicas) | A pipeline identity, **started by a person's click** | The runbook's code is reviewed; the log records who clicked |
 | **L3 · Break-glass** (emergency access) | Anything else in production | **People only**, never an agent | Short-time extra rights through Microsoft Entra Privileged Identity Management (PIM): limited time (1–2 hours), a reason, a second approver, full record |
 
-**The everyday analogy:** medicines on a hospital ward. Anyone on the ward can read a patient chart (L0). A junior doctor writes a prescription and a senior doctor signs it too (L1). A nurse gives a dose under an agreed rule when a named condition is met (L2). Strong controlled medicines need two signatures, a record book and a locked cupboard (L3). The analogy is not perfect: the nurse uses judgement inside the rule. An agent gets no such freedom. So L2 runbooks are started by a person's click, not by the agent.
+**The everyday analogy:** medicines on a hospital ward. Anyone on the ward can read a patient chart (L0). A junior doctor writes a prescription and a senior doctor signs it too (L1). A nurse gives a dose under an agreed rule when a named condition is met (L2). Strong controlled medicines need two signatures, a record book and a locked cupboard (L3). But the nurse uses judgement inside the rule. An agent gets no such freedom. So L2 runbooks are started by a person's click, not by the agent.
 
 To place any new action on this scale, follow these questions:
 
@@ -631,7 +637,15 @@ flowchart TB
 3. **Can be undone, or a person does it.** Automation may only do things that can be undone in seconds. Examples are traffic shares, scaling (more or fewer copies) and feature flags (on/off switches for features). Data changes, deletes and key changes are L3.
 4. **Keep secrets out of reach.** Reader cannot call `listKeys` or read Key Vault secrets. Keep it that way. Never put secrets in plain Container Apps environment variables, which Reader *can* see.
 5. **Emergency access is visible.** Every PIM activation posts to the incident channel and appears in the review.
-6. **Each agent has its own identity**, never a person's. Then the activity log shows exactly what it touched. **Microsoft Entra Agent ID** is Microsoft's new identity system for agents; check its status and licensing.
+6. **Each agent has its own identity**, never a person's. Then the activity log shows exactly what it touched. For example, "`id-sre-agent` read the settings at 01:09" is clear. "Ritu read the settings" would be wrong. Ritu was still looking for her glasses. **Microsoft Entra Agent ID** is Microsoft's new identity system for agents; check its status and licensing.
+
+Pooja reads the levels and stops at L2. "A rollback changes production. Why isn't it L3?"
+
+"Because it has a name, and we can undo it in seconds," says Ritu. "The code behind the button was reviewed in daytime. I tap, and the pipeline does it."
+
+"And if I want to do something at night that has no button?"
+
+"Then it's L3. You ask for the rights, somebody else says yes, and they're gone again after an hour or two."
 
 #### Worked example: placing Kiran's five requests on the ladder
 
@@ -645,7 +659,7 @@ After the trial, Kiran brings five requests to the leadership group:
 | Restart the `fx-rates` revision | L3 for this service | A restart empties the rate cache in memory. An empty (cold) cache is exactly what overloaded the SQL database at 02:41. It can be "undone" in theory, not in real effect |
 | Change the database password | L3 | Automation never decides key changes (rule 3) |
 
-The restart row is the lesson: blast radius depends on the action **and** on what the action touches.
+The restart row is the lesson: blast radius depends on the action **and** on what the action touches. For example, a service that keeps nothing in memory could restart at L2.
 
 > **Boundary check:** levels describe permissions, not judgement. An L2 runbook is only safe when the reason for using it is right. Adding copies of a service that is failing because of a database lock only adds more users waiting for the lock.
 
@@ -676,7 +690,7 @@ It runs under a managed identity with Azure RBAC, so its power is exactly the ro
 
 **In plain English:** you can use Microsoft's ready-made SRE agent, or build your own with the Claude Agent SDK. Use Microsoft's when your incidents are mostly Azure problems. Build your own when they are mostly problems in your code. Large companies often do both.
 
-**The everyday analogy:** a hospital choosing between a temporary doctor from an agency and training its own junior doctor. The temporary doctor starts Monday and knows medicine, but not your ward. The junior takes months but learns your patients. The analogy is not perfect: you cannot replay a temporary doctor's last ten shifts to score them. But you can replay your own past incidents with either agent, and you should.
+**The everyday analogy:** a hospital choosing between a temporary doctor from an agency and training its own junior doctor. The temporary doctor starts Monday and knows medicine, but not your ward. The junior takes months but learns your patients. You cannot replay a temporary doctor's last ten shifts to score them. But you can replay your own past incidents with either agent, and you should.
 
 A fair comparison:
 
@@ -725,7 +739,7 @@ A **post-incident review** (PIR) is the written report after an incident, withou
 
 Writing a good one takes an engineer half a day. So PIRs get skipped or rushed, and the same incident happens again.
 
-**The everyday analogy:** investigating an air accident. The flight recorders give the timeline with nobody's opinion in it. The investigators decide what it means. The report fixes the system and does not blame the pilot. The analogy is not perfect: a flight recorder never explains anything. An agent does, and it can quickly turn a messy night into a neat story.
+**The everyday analogy:** investigating an air accident. The flight recorders give the timeline with nobody's opinion in it. The investigators decide what it means. The report fixes the system and does not blame the pilot. But a flight recorder never explains anything. An agent does, and it can quickly turn a messy night into a neat story.
 
 An agent drafts the PIR from evidence that already exists:
 - **The incident record:** the triage JSON and the grouped alerts.
@@ -829,6 +843,14 @@ One team has nobody on call, while the other has formal change boards. Their ans
 
 ### SwiftLaunch (6 engineers, nobody on call)
 
+"So we start with the agent?" asks Vikram.
+
+"No, the agent comes last," you say. "First the canary, the gate and the rule for the night. That's one afternoon, without any AI."
+
+"And then nobody has to wake up?"
+
+"Somebody does," says Ritu. "But for 10 minutes, not for 3 hours."
+
 | | |
 |---|---|
 | **Challenges** | Nobody on call; one shared Postgres server; deploys went straight to 100%; alerts went to an inbox nobody read; a strict monthly AI budget; no time to look after platforms |
@@ -839,6 +861,10 @@ One team has nobody on call, while the other has formal change boards. Their ans
 | **Hidden costs** | Keeping telemetry clean (revision tags, `ItemCount`, sampling); paying to store logs in Log Analytics; model cost during storms; writing runbooks the agent can quote; testing the rollback path every month |
 
 ### ApexBank (650 engineers, regulated)
+
+The bank has more people, and more questions. "We'll have an agent on call," says Kiran. "And who is on call for the on-call agent?"
+
+Nobody in the room answers. Manoj writes the question on the whiteboard, and it stays there.
 
 | | |
 |---|---|
@@ -854,8 +880,6 @@ One team has nobody on call, while the other has formal change boards. Their ans
 ## The Claude + Azure blueprint
 
 These are working starting points, not finished products. Check versions and options against the current docs, and try them in a test subscription first.
-
-Everything below is a working starting point. Fix your versions, check every API version and option against the current docs, and run it in a test subscription first.
 
 ### 1. Infra rules and the Bicep generation skill
 
@@ -1387,6 +1411,8 @@ ContainerAppSystemLogs_CL
 
 ### 8. The SRE agent in Python with the Claude Agent SDK
 
+This is the longest code of the chapter. Look for the list of allowed tables first, and then for everything that the agent does **not** get.
+
 ```python
 # sre_agent/agent.py
 """Read-only on-call triage agent. One run per incident. Returns a dict."""
@@ -1587,6 +1613,8 @@ Notes on the design:
 
 ### 9. The Azure Function trigger
 
+Look for two small things: the function that puts a storm into one group, and the one that takes unknown links out of the agent's text.
+
 ```python
 # function_app.py: Azure Functions, Python v2 programming model
 import asyncio
@@ -1731,6 +1759,8 @@ sequenceDiagram
 
 ### 11. The permissions profile
 
+Read the column Scope first. A role can sound big, and the scope makes it small.
+
 | Identity | Role | Scope | Why |
 |---|---|---|---|
 | `id-sre-intake` (Function) | Storage Table Data Contributor, Storage Queue Data Contributor | The SRE storage account only | Record alerts, create incidents, add to the queue |
@@ -1839,6 +1869,10 @@ jobs:
 ApexBank does the same in Azure Pipelines with headless `claude -p`, and opens a draft PR in Azure Repos. A person starts the pipeline from the Teams message.
 
 ### Guardrails checklist
+
+"Sixteen points," says an engineer of the night team. "If I only have time for one today?"
+
+"Take the last one," says Kiran. "Practise the way back, without the agent. At three in the morning, you don't want to use that button for the first time."
 
 - [ ] Agents draft infrastructure only in branches; their identities cannot deploy, and laptop identities are Reader in production.
 - [ ] Settings block `az ... create`, `delete`, `role assignment`, `terraform apply` and reading state files for interactive agents.

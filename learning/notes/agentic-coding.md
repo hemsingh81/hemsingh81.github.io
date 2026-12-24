@@ -5,7 +5,9 @@ date: 2026-12-01
 summary: How SwiftLaunch stops parallel agents from trampling each other, and how ApexBank gives agents governed, read-only doors into its data with MCP servers on Container Apps behind API Management, plus a Planner, Coder and Reviewer flow built with Claude Code subagents and the Claude Agent SDK.
 ---
 
-A coding agent is only as good as the way it works and the tools it can reach. This chapter shows you both, and how to run several agents without them getting in each other's way.
+Three quick workers share one table. The first puts down the parts. The second needs space and clears them away. The third is helpful and saws a piece off the table.
+
+After this chapter, you can give every agent its own place, open only the doors that it needs, and stop it where a person must decide.
 
 ## Learning objectives
 
@@ -55,7 +57,7 @@ In this chapter:
 
 ## The bottleneck
 
-This section shows two troubles. A small team's agents collide, and a bank needs safe access to live data.
+Both stories begin with somebody who wants to be quick. Amit has three features to finish by Monday. Karan has one error, and the facts about it are in four other places.
 
 ### SwiftLaunch
 
@@ -160,7 +162,7 @@ Think of a good builder who is changing a kitchen. First they **look** (measure,
 
 Only when you sign the drawings do they **build**, one wall at a time. An inspector **checks** each stage before the next. A bad builder breaks walls on day one.
 
-The example is not perfect. A builder who finds damp behind a wall calls you. An agent that finds a surprise often invents a new plan, unless its instructions say to stop and report.
+But a builder who finds damp behind a wall calls you. An agent that finds a surprise often invents a new plan, unless its instructions say to stop and report.
 
 An agent's inner loop has the same four steps:
 
@@ -183,10 +185,10 @@ flowchart LR
   H2 -->|"approved"| C["Commit and<br/>pull request"]
 ```
 
-**Where the human sits, and why.** The picture has two human-in-the-loop (HITL) approval points. Both are important:
+**Where the human sits, and why.** Work stops twice for a person (human-in-the-loop, HITL). Both stops are important:
 
 - **Approve the plan.** A wrong plan that is built perfectly is the most expensive failure in agent coding. Fixing a plan takes a minute. Fixing 41 changed files (the "refactor auth" disaster from Chapter 1) takes a day.
-- **Review the diff.** The agent can check that the code does what it thinks you asked. Only you can check that this is what you meant.
+- **Review the diff.** The agent can check that the code does what it thinks you asked. Only you can check that this is what you meant. For example, "hide old orders" can mean older than a month or older than a year.
 
 Everything between the two points can be automatic, if **verify** is real: a build that fails on type errors, and tests that fail when behaviour breaks. All of Chapter 6 is about making this check trustworthy.
 
@@ -203,7 +205,7 @@ This is how the loop works on ApexBank's failing transfers ticket, after the con
 
 The human helps twice, for 14 minutes in total, around 20 minutes of agent work. The correction at the plan stage cost one sentence. The same gap found after the PR would cost a full review round.
 
-> **Boundary check:** the loop is only as safe as its check step. If the tests do not cover the behaviour you care about, a pass means nothing, and the agent will happily report success. The loop also assumes the task can be split into small steps. A bug that appears only sometimes may need many explore rounds before any plan is possible.
+> **Boundary check:** the loop is only as safe as its check step. If the tests do not cover the behaviour you care about, a pass means nothing, and the agent will happily report success. For example, without Karan's extra sentence, nobody would have tested a 17-digit account number. The loop also assumes the task can be split into small steps. A bug that appears only sometimes may need many explore rounds before any plan is possible.
 
 **Edge cases and exceptions:**
 
@@ -227,7 +229,7 @@ Three habits make the difference between teams that love agents and teams that b
 
 **In plain English:** plan first, so expensive mistakes happen on paper. Keep save points, so experiments are cheap to undo. Keep each change small, so a human can really read it.
 
-**The everyday analogy:** a video game with save points. You save before a hard fight, so losing costs one new try, not the whole evening. The example is not perfect. In a game, loading a save undoes everything. A checkpoint undoes only file edits. It does not undo an email you sent or a database you changed. That is why git commits still matter.
+**The everyday analogy:** a video game with save points. You save before a hard fight, so losing costs one new try, not the whole evening. But in a game, loading a save undoes everything. A checkpoint undoes only file edits. It does not undo an email you sent or a database you changed. That is why git commits still matter.
 
 **1. Plan mode by default for anything that is not tiny.** Pooja has a rule at SwiftLaunch. "If it touches more than one file, or anything with *payment*, *auth* or *migration* in the path, start in plan mode." The plan becomes a Markdown file in the PR description. So reviewers see the intention before the code.
 
@@ -282,9 +284,17 @@ Before MCP, every AI tool needed its own connection to every data source: Claude
 
 The **Model Context Protocol (MCP)** makes it M+N. Each application builds the client side once, each data source builds the server side once, and all speak the same protocol (set of rules). People often compare it to **USB-C**: one plug shape, any device.
 
-The example is not perfect. A USB-C charger cannot talk your laptop into doing something. An MCP server's tool descriptions are read by the model as text.
+But a USB-C charger cannot talk your laptop into doing something. An MCP server's tool descriptions are read by the model as text.
 
-So a bad server can push the agent in a wrong direction. That is why choosing servers is a security decision.
+So a bad server can push the agent in a wrong direction.
+
+"This one is from a blog post, and it fits at once," Amit says.
+
+"The plug fits," Ritu says. "That's all you know so far. Who wrote what's behind it?"
+
+"I'd have to look."
+
+"Then look first. Choosing a server is a security decision."
 
 MCP is an open protocol. Anthropic created it and, in December 2025, donated it to the **Agentic AI Foundation** under the Linux Foundation. The latest version of the specification is **2025-11-25**. Messages use **JSON-RPC 2.0** (a simple format for calling functions with JSON).
 
@@ -429,7 +439,7 @@ This is the design you draw on the whiteboard for Shweta, Manoj and Rekha.
 
 **In plain English:** agents never touch ApexBank's data directly. They ask a few small, read-only services through one gateway. The gateway checks who is asking, limits how much they get and writes down every request.
 
-**The everyday analogy:** a bank teller (counter clerk). Customers do not walk into the money store room. They ask at the counter. The teller checks their ID, gets what they are allowed with her own key, and writes every request in the record book. The example is not perfect. A customer cannot paste the teller's answer on a public board by accident. An agent with a way to send data out can. So read-only doors are only half of the story (Chapter 11 covers the other half).
+**The everyday analogy:** a bank teller (counter clerk). Customers do not walk into the money store room. They ask at the counter. The teller checks their ID, gets what they are allowed with her own key, and writes every request in the record book. But a customer rarely puts the teller's answer on a public board by accident. An agent with a way to send data out can do that. So read-only doors are only half of the story (Chapter 11 covers the other half).
 
 ```mermaid
 flowchart LR
@@ -520,7 +530,15 @@ That is why ApexBank's pipelines block `WebFetch` and keep account numbers hidde
 
 ### MCP governance: allowed servers, denied servers, allowed tools
 
-Claude Code gives administrators several levels of control. Choose the one that fits your risk:
+Claude Code gives administrators several levels of control. Choose the one that fits your risk.
+
+"Can't we just block the bad servers?" Manoj asks.
+
+"Then I must know every bad server in the world," Shweta says. "Also the one from tomorrow."
+
+"And the other way round?"
+
+"Then I must know the good ones. We have five."
 
 **In plain English:** decide in one central place which tool servers may load at all. Then decide for each tool which calls run freely, which need a human yes, and which are never allowed.
 
@@ -539,7 +557,7 @@ Some details that matter in practice (check the current managed MCP docs, becaus
 - The **denylist always wins**, even over managed servers.
 - Do not put passwords or keys in `managed-mcp.json`, because any user on the computer can read it. Use a sign-in per user, `${VAR}` values from the user's environment, or a `headersHelper` command that gets a token when connecting.
 
-Then control **tools**, not only servers, with permission rules:
+Then control **tools**, not only servers, with permission rules. For example, the agent may read a work item freely, but a new comment on it needs a yes:
 
 - `mcp__sql-payments-ro` allows every tool on that server.
 - `mcp__ado__wit_get_work_item` allows one tool.
@@ -566,7 +584,7 @@ Back to Vikram's question. Parallel agents are worth it when the work is **reall
 
 **In plain English:** running agents side by side is safe only with three things. Each agent has its own copy of the code. Each has its own part of the code that it may change. All share rules for the things that everyone touches.
 
-**The everyday analogy:** a restaurant kitchen team. The fish cook owns the fish area and the dessert cook owns desserts. One person checks every plate before it leaves, so nothing goes out half made. The example is not perfect. Cooks can see each other and shout. Agents in separate worktrees cannot see each other's choices at all. So every shared decision must be written down first.
+**The everyday analogy:** a restaurant kitchen team. The fish cook owns the fish area and the dessert cook owns desserts. One person checks every plate before it leaves, so nothing goes out half made. But cooks can see each other and shout. Agents in separate worktrees cannot see each other's choices at all. For example, two agents needed a date library, and each one chose its own. So every shared decision must be written down first.
 
 | Clash | What happened | Fix |
 |---|---|---|
@@ -609,7 +627,13 @@ Claude Code includes **Explore**, **Plan** and **general-purpose** subagents. Yo
 | integrator (Ritu) | Route list, migrations, lock file | Nothing blocked; she added the two route lines and both time-stamped migrations | One clean deploy |
 | SEO | `apps/web/seo/*` | Change `payments/checkout.ts`: outside its lane | Asked Vivek for a field; he said no |
 
-Three features in a day instead of an afternoon, and nothing to undo.
+"In week 7, you promised me an afternoon," Sunita says. "Now it's a whole day."
+
+"In week 7, you got three features and an error page at 17:12," Ritu says.
+
+"And today?"
+
+"Today you get three features, and I go home."
 
 > **Boundary check:** lanes are drawn by folder, but code connections are not. If the referral lane changes a shared TypeScript type that the web app uses, both lanes work alone and fail together. Update from main and run all tests before each merge. That is why SwiftLaunch merges one PR at a time.
 
@@ -642,7 +666,7 @@ A chain of specialists, each with **its own context, tools and model**:
 - **Coder** (Sonnet, edit and test tools): builds the approved plan.
 - **Reviewer** (Opus, read-only tools): checks the diff against the plan, `CLAUDE.md` and a security checklist.
 
-Why split them? **Fresh eyes.** A reviewer that did not write the code does not share the coder's assumptions. Human teams do not let authors approve their own PRs for the same reason. And **least privilege** (only the rights needed): the planner and reviewer cannot edit files at all.
+Why split them? **Fresh eyes.** A reviewer that did not write the code does not share the coder's assumptions. For example, the coder knows why line 40 looks strange. The reviewer only sees that it looks strange, and asks. Human teams do not let authors approve their own PRs for the same reason. And **least privilege** (only the rights needed): the planner and reviewer cannot edit files at all.
 
 ```mermaid
 sequenceDiagram
@@ -737,7 +761,15 @@ Multi-agent setups are popular now. They are also slower to debug, harder to und
 
 Input tokens are most of the cost, because an agent loop sends its context again on every turn. Prompt caching lowers the real bill a lot. The important thing is the **ratio** (the comparison): the three-agent flow costs about 60% more.
 
-It is worth it when the reviewer finds things that the single session misses. You should **measure** this (Chapter 12: [Evaluating agents and measuring quality](#agentic-evals)), not guess.
+"60% more," Vikram says. "What do I get for it?"
+
+"Fresh eyes," you say. "If they find something."
+
+"And if they don't?"
+
+"Then you pay for a second opinion that always says yes."
+
+So it is worth it when the reviewer finds things that the single session misses. You should **measure** this (Chapter 12: [Evaluating agents and measuring quality](#agentic-evals)), not guess.
 
 A rough break-even point (where extra cost equals the saving), using Chapter 10's illustrative $90 an hour:
 
@@ -810,6 +842,14 @@ The small team worries about clashes. The bank worries about live data and hidde
 
 ### ApexBank
 
+"How long do I wait for a new tool?" Karan asks.
+
+"The first one that can write took three weeks," Manoj says.
+
+"Three weeks? It puts a comment on a work item!"
+
+"The comment was easy," Shweta says. "The right to write was the hard part."
+
 | Aspect | What it looks like at ApexBank |
 |---|---|
 | **Challenges** | Live data in prompts. 14 teams with hidden MCP servers. No list for model risk. Build agents have no internet access. Strict access roles and rules on where data is stored |
@@ -842,7 +882,7 @@ But you need several controls. The database must force read-only (a `SELECT`-onl
 
 ## The Claude + Azure blueprint
 
-These are the files and scripts for both teams. They limit what each agent can read, write and call.
+These are the files and scripts for both teams. In each one, look for the line that says no: a blocked path, a missing right, a limit.
 
 ### 1. SwiftLaunch: `.mcp.json`, a read-only database role and tool rules
 
@@ -1872,6 +1912,10 @@ The approvals and the people who approved go into the pipeline's audit history. 
 > **Boundary check:** `max_budget_usd` is an estimate made on your side at list prices, not a billing limit. So keep limits at the gateway as the real maximum. `dontAsk` refuses anything not listed, so the allowed list is the whole security model. A wide entry such as `Bash(npm *)` quietly allows `npm publish`. Keep entries as narrow as the commands you really need. (Check the SDK reference for the current option names; they have changed between releases.)
 
 ### Guardrails checklist
+
+"Sixteen points," Rekha says. "Which one can I check without asking anybody?"
+
+"The last one," you say. "Open the list. If a server has no owner there, we switch it off."
 
 - [ ] Plan mode (or a planner agent) for any change that touches more than one file, or any payments, login or migration folder.
 - [ ] A diff budget in `CLAUDE.md`, and a planner that estimates diff size and suggests splits.

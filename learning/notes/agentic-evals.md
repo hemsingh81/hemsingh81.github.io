@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: SwiftLaunch can't tell whether a new CLAUDE.md helped, and ApexBank's model-risk team wants evidence. Both build eval suites (sets of test tasks) from their own history. They grade agents with hidden tests, checked AI judges and human samples, and run the tests whenever the agent's configuration changes.
 ---
 
-You changed your agent's instructions, but did it get better or worse? This chapter shows you how to test an agent properly, so you decide with evidence instead of a feeling.
+"It got worse," says one colleague. "It got much better," says the other. They mean the same change, in the same week, and both have seen it with their own eyes. After this chapter, you can build a test for your agent, read its noisy results and decide if a change is safe.
 
 ## Learning objectives
 
@@ -53,7 +53,7 @@ SwiftLaunch builds a set of 25 test tasks from its own merged PRs. It runs them 
 
 ## The bottleneck
 
-This section shows one team that can't tell if a new file helped. It also shows a bank that must prove it to a review board.
+One team can't tell if a new file helped. A bank has the same question, and must also prove the answer to a review board.
 
 ### SwiftLaunch: "Did the new CLAUDE.md make things better or worse?"
 
@@ -113,7 +113,7 @@ Here you choose what to measure, build the test set and grade the runs. An **eva
 
 **In plain English:** an agent behaves a little differently each time. The work it gets also changes every day. So a few sessions that you remember cannot tell you if a change helped. You need the same tasks, run several times, with each version, and graded in the same way.
 
-**The everyday analogy:** judging an agent by a few sessions is like judging a restaurant's new recipe by one spoonful, from one plate, on one night. Where the analogy breaks: the chef at least cooked the same dish. Amit and Rohan were not even tasting the same recipe. They were doing different tasks.
+**The everyday analogy:** judging an agent by a few sessions is like judging a restaurant's new recipe by one spoonful, from one plate, on one night. But the chef at least cooked the same dish. Amit and Rohan were doing different tasks.
 
 There are five kinds of bias (errors that push you to a wrong answer):
 
@@ -184,9 +184,9 @@ Different tasks is also a fair third answer. His sessions were not the same as R
 
 ### What to evaluate
 
-**In plain English:** "did it work?" is only the first question. You also want to know if the change was correct, tidy, safe, cheap enough and fast enough. An agent can pass the tests and still cost a reviewer an hour.
+**In plain English:** "did it work?" is only the first question. You also want to know if the change was correct, tidy, safe, cheap enough and fast enough. An agent can pass the tests and still cost a reviewer an hour. For example, it fixes one missing check, and renames 30 variables on the way.
 
-**The everyday analogy:** a driving test. Just arriving at the test centre is not a pass. The examiner also watches mirrors, speed, signals and the one moment you nearly hit a cyclist. Where the analogy breaks: the examiner has one standard form. You choose what to measure. So choose the things your reviewers really complain about.
+**The everyday analogy:** a driving test. Just arriving at the test centre is not a pass. The examiner also watches mirrors, speed, signals and the one moment you nearly hit a cyclist. But the examiner has one standard form, and you choose what to measure. So choose the things your reviewers really complain about.
 
 A dimension is one side of quality that you measure.
 
@@ -227,7 +227,7 @@ It is a pass. But the judge's note ("no log line") is what Vivek would have writ
 
 The best eval tasks are ones your team has already solved. Think of an exam made from last year's papers. The questions are real, the marking guide already exists, and the answers are locked in the examiner's drawer.
 
-Where the analogy breaks: students cannot search last year's marking guide. An agent with git history can. That is the next warning.
+But students can't search the examiner's drawer. An agent with git history can. That's the warning below.
 
 Every merged PR that fixed an issue and added a test can become a **golden task**. It is a real problem, in your real code, with a known good answer and a test that proves it.
 
@@ -321,7 +321,7 @@ Organise the suite in tiers (levels):
 
 You need several graders, because each one catches things the others miss. Think of a ladder. Cheap, objective checks come first. More expensive judgement comes after.
 
-**The everyday analogy:** marking exams. A machine marks the multiple-choice part. An examiner marks the essays using a marking guide. A second marker checks a sample of each examiner's marks, to make sure they are not too strict or too kind. Where the analogy breaks: an examiner is trained and responsible. The judge is a model with known biases, so the second marker's sample is required.
+**The everyday analogy:** marking exams. A machine marks the multiple-choice part. An examiner marks the essays using a marking guide. A second marker checks a sample of each examiner's marks, to make sure they are not too strict or too kind. An examiner is trained and responsible. The judge is a model with known biases, so here the second marker isn't optional.
 
 ```mermaid
 flowchart TB
@@ -337,7 +337,7 @@ flowchart TB
 
 **Deterministic graders** (checks that always give the same answer) are the base. They include hidden tests, the build, linters, type checks and secret scanners. They also include limits on the diff, such as forbidden paths and a maximum number of changed files.
 
-They are cheap, fast and impossible to argue with. Their weakness is that tests check behaviour, not quality. A change can pass the tests and still be so messy that a reviewer would reject it.
+They are cheap, fast and impossible to argue with. Their weakness is that tests check behaviour, not quality. For example, the same new check stands in four files, copied four times. Every test is green, and Vivek still sends the PR back.
 
 **LLM-as-judge** means asking a model to grade the agent's change against a written **rubric**. A rubric is a list of criteria, with a clear description of what each score means. The judge sees the task, the agent's diff and the reference diff.
 
@@ -362,9 +362,9 @@ The usual measure is **Cohen's kappa**. It is the agreement that remains after y
 
 If the judge does not reach it, read the cases where they disagree. Improve the score descriptions in the rubric. Then test again on a **new** graded set, not the one you used to improve it.
 
-**Pairwise comparison** asks a judge (or a human) "which of these two changes is better for this task?". It does not score each one alone. It is better at finding small differences, such as two versions of `CLAUDE.md` that both pass most tests. Show both orders and count only results that agree.
+**Pairwise comparison** asks a judge (or a human) "which of these two changes is better for this task?". It does not score each one alone. It is better at finding small differences, such as two versions of `CLAUDE.md` that both pass most tests. For example, both versions fix the bug, but one changes 12 lines and the other 90. Show both orders and count only results that agree.
 
-**Human review sampling** is the true standard that keeps everything else honest. Each week, a reviewer grades a small random sample of eval runs (and of real agent PRs) with the same rubric. This helps calibration. It also finds kinds of failure that no rubric expected.
+**Human review sampling** is the true standard that keeps everything else honest. Each week, a reviewer grades a small random sample of eval runs (and of real agent PRs) with the same rubric. This helps calibration. It also finds failures that no rubric expected. For example, Deepak notices that every new error message says only "Something went wrong".
 
 | Method | Cost per run | Catches | Misses |
 |---|---|---|---|
@@ -424,7 +424,7 @@ If 92% of the sample were accepts, a judge that always says accept would score a
 
 ### CI for your agent configuration
 
-**The everyday analogy:** a blind taste test. Both recipes are cooked in the same kitchen, on the same evening, from the same delivery of food. If you cook one last week and one today, you are really comparing the tomatoes. Where the analogy breaks: tasters get tired, but an eval job does not. Its random differences come from the agent itself. That is why each dish is cooked three times.
+**The everyday analogy:** a blind taste test. Both recipes are cooked in the same kitchen, on the same evening, from the same delivery of food. If you cook one last week and one today, you are really comparing the tomatoes. One thing is different here: the same agent never cooks quite the same dish twice. That is why each dish is cooked three times.
 
 Treat everything that changes agent behaviour as code that needs testing:
 
@@ -436,7 +436,11 @@ Treat everything that changes agent behaviour as code that needs testing:
 
 When any of these changes, run the eval suite. Compare it with the current baseline **on the same tasks, in the same job**. Running both configurations side by side matters.
 
-The model, the provider's free capacity and even the time of day change results a little. So a baseline from last week is not a fair comparison.
+> **Vikram:** "We have the numbers of the old file from last week. Why do I pay for them again?"
+>
+> **Ritu:** "Because the provider was busy last week, and today it isn't. If we only run the new file, we measure the provider, not Pooja's work."
+
+The model and even the time of day change results a little too. So both sides run today.
 
 ```mermaid
 sequenceDiagram
@@ -487,13 +491,11 @@ Pooja then looks at the one worse task, as the variance mini-challenge suggests.
 
 ### Variance: reading noisy results in plain words
 
-Variance means that results change from run to run. Run the same task with the same settings three times and you can get pass, fail, pass.
-
-Agents are **non-deterministic**. A small difference early in a session (which file the agent opens first, which command it tries) grows into a different result. So one run per task tells you very little.
+Variance means that results change from run to run. Agents are **non-deterministic**. A small difference early in a session (which file the agent opens first, which command it tries) grows into a different result. So one run per task tells you very little.
 
 **In plain English:** the same agent on the same task can pass, then fail, then pass. So you run it several times. Then you describe the result as a range of likely values, not as one score.
 
-**The everyday analogy:** a new cricket batter scores 80 in the first game. Nobody puts them in the national team after one game. Nobody removes them after one score of zero. A batting average needs many games. Where the analogy breaks: a batter faces different bowlers every time. Your eval keeps the tasks the same, so the differences you see come from the agent.
+**The everyday analogy:** a new cricket batter scores 80 in the first game. Nobody puts them in the national team after one game. Nobody removes them after one score of zero. A batting average needs many games. A batter meets different bowlers every time, but your eval keeps the tasks the same. So the differences come from the agent.
 
 **Run each task several times.** Three runs is the minimum for smoke tests. Five is better for decisions. Then read the pass rate as a **range**, not one number. The harness uses a standard formula (the Wilson interval) to give a likely range for the true pass rate:
 
@@ -506,7 +508,7 @@ Agents are **non-deterministic**. A small difference early in a session (which f
 
 **Compare task by task, not only totals.** When you compare two configurations on the same tasks, look at the tasks where the result *changed*. If 5 tasks got better and 1 got worse, that is a meaningful sign. If 3 got better and 3 got worse, the totals may differ, but you have learned nothing.
 
-**Tasks matter more than runs.** Five runs of one task are not five separate pieces of evidence. They all share how hard that task is. A suite of 30 tasks run 3 times each behaves more like 30 data points than 90.
+**Tasks matter more than runs.** Five runs of one task are not five separate pieces of evidence. They all share how hard that task is. For example, if a task needs a library that the agent uses wrongly, it may fail all five times. You've learned one thing, not five. A suite of 30 tasks run 3 times each behaves more like 30 data points than 90.
 
 As a rough guide, take 30 tasks at 3 runs each. Overall differences below about 10 to 15 percentage points may be only chance.
 
@@ -554,7 +556,7 @@ SwiftLaunch's rule is "ship if it's not worse on any safety task and leans bette
 
 Offline evals use yesterday's tasks. Online signals tell you how the agent does on today's work.
 
-**The everyday analogy:** a restaurant's test kitchen and its first month open. The test kitchen shows that the menu works. In the first month, returned plates, complaints and repeat bookings show that it keeps working with real customers. Where the analogy breaks: customers complain loudly. Tired reviewers just approve. So some online signals look better exactly when quality gets worse.
+**The everyday analogy:** a restaurant's test kitchen and its first month open. The test kitchen shows that the menu works. In the first month, returned plates, complaints and repeat bookings show that it keeps working with real customers. But customers complain loudly, and tired reviewers just approve. So some online signals look better exactly when quality gets worse.
 
 | Signal | Source | What it tells you | Caveat |
 |---|---|---|---|
@@ -565,6 +567,14 @@ Offline evals use yesterday's tasks. Online signals tell you how the agent does 
 | **Edit acceptance** | `claude_code.code_edit_tool.decision` (OpenTelemetry) | How often developers accept or reject the agent's edits during a session | Auto-accept modes make it too high |
 | **Cost per merged PR** | `claude_code.cost.usage` or token numbers from APIM (the API gateway), divided by merged PRs | Efficiency | The CLI cost is an estimate. Foundry bills in CCU |
 | **Safety pressure** | `tool_decision` events, blocks by hooks | Attempts to attack or misuse | Many random changes. Trends matter more than counts |
+
+The first row looks like good news, until somebody asks how it was made:
+
+> **Manoj:** "Acceptance went up again this month. So the agent got better?"
+>
+> **Deepak:** "Or I got tired. On Friday I had nine agent PRs. The first three got questions from me. The last three got a yes."
+>
+> **Manoj:** "Then I'll put the reverts next to it, on the same chart."
 
 Claude Code sends OpenTelemetry metrics and events (standard usage data). Send them through a collector to Azure Monitor (see [Chapter 9](#agentic-enterprise) and [Observability](#services-observability)). Then show them in Application Insights next to your DORA metrics ([Chapter 10](#agentic-change-roi) covers ROI).
 
@@ -593,9 +603,9 @@ Deepak remembered two bad weeks after an edit to the Payments `CLAUDE.md`, but n
 | Weeks 1 and 2 after | `9d0e` | 310 | 2.6 | 2 |
 | After the next edit | `c7b2` | 135 | 1.5 | 0 |
 
-With one SHA, diff size and review rounds more than doubled. With the next one, they fell back. This is one table in a monthly review. It needs only one habit: record the configuration SHA on every PR written by an agent.
+With one SHA, the diffs grew to more than double, and the review rounds nearly doubled. With the next one, they fell back. This is one table in a monthly review. It needs only one habit: record the configuration SHA on every PR written by an agent.
 
-> **Boundary check:** online signals show **that** quality changed, but rarely **why**. Teams, tasks and people change from week to week. Use the signals to start an offline eval, not to replace one.
+> **Boundary check:** online signals show **that** quality changed, but rarely **why**. For example, reverts go up in the same week in which two new people start and a migration begins. Use the signals to start an offline eval, not to replace one.
 
 **Edge cases and exceptions:**
 
@@ -612,7 +622,7 @@ With one SHA, diff size and review rounds more than doubled. With the next one, 
 - who approved each change,
 - how you would know if it got worse.
 
-**The everyday analogy:** an aircraft's maintenance record. It does not say "the plane feels fine". It lists every part, every inspection, the method, the result and the signature. So an inspector who never met the engineers can still trust the aircraft. Where the analogy breaks: aircraft parts do not change how they behave when you edit a text file. Agents do. So the record must cover settings, not only the model.
+**The everyday analogy:** an aircraft's maintenance record. It does not say "the plane feels fine". It lists every part, every inspection, the method, the result and the signature. So an inspector who never met the engineers can still trust the aircraft. But aircraft parts don't behave differently because somebody edited a text file. Agents do. So the record must cover settings, not only the model.
 
 In US banks, model-risk teams often follow the Federal Reserve and OCC guidance on model risk management (SR 11-7). Rekha decides whether a coding agent counts as a "model" under that guidance, not you. But her questions match what any auditor wants:
 
@@ -707,7 +717,11 @@ Prompt caching usually makes it cheaper. Vikram calls it the cheapest insurance 
 
 ### Where the human-in-the-loop boundaries sit
 
-Human-in-the-loop means a person must take part in the step.
+Human-in-the-loop means a person must take part in the step. Amit wants to save time exactly here:
+
+> **Amit:** "The agent writes a draft task in two minutes. Why do I need twenty to check it?"
+>
+> **Pooja:** "Because the agent also sits the exam."
 
 - **Humans own the exam.** Engineers choose, review and remove golden tasks. The agent may write draft tasks. It never approves them.
 - **Humans own the true answers.** The grades for calibration come from senior reviewers who do not know which configuration made each change.
@@ -719,6 +733,10 @@ Human-in-the-loop means a person must take part in the step.
 A small team needs a light check, and a bank needs written evidence. One rule about possible harm helps both.
 
 ### SwiftLaunch (6 engineers)
+
+> **Sunita:** "We're six engineers. Do we need an exam for a text file?"
+>
+> **Vikram:** "All six of us work with that text file, every hour. I'd like to know what's in it."
 
 | Aspect | Detail |
 |---|---|
@@ -747,6 +765,10 @@ A small team needs a light check, and a bank needs written evidence. One rule ab
 > - One team's `CLAUDE.md`: a smoke comparison.
 > - A skill or MCP server used by the whole company: the full suite.
 > - A model version: the full suite, the holdout and a human sample, with limits agreed before the results arrive.
+
+> **Karan:** "I change four lines in my team's file. Do I have to wait for the full suite?"
+>
+> **Manoj:** "No, the smoke tasks are enough. But if I change four lines in the file for everybody, I wait. The number of lines doesn't matter. The number of people behind them does."
 
 ## The Claude + Azure blueprint
 
@@ -805,7 +827,7 @@ The prompt comes from the issue and reads like a ticket, with no hint about the 
 5. It records pass or fail, tokens, time, turns, estimated cost and safety flags.
 6. It writes `results.jsonl` and a Markdown report.
 
-It needs only Python 3.9+, git and the Claude Code CLI.
+It needs only Python 3.9+, git and the Claude Code CLI. When you read the code, look for the order: the hidden tests arrive only after the agent has finished.
 
 ```python
 #!/usr/bin/env python3
@@ -1386,6 +1408,8 @@ Show it on a chart next to revert rate and review rounds per PR, for PRs labelle
 
 ### Guardrails checklist
 
+Thirteen boxes are a lot for one Monday. "Which one first?" asks Rohan. "The third," says Pooja. "If the agent can see the answers, the other twelve don't help us."
+
 - [ ] Changes to agent configuration (`CLAUDE.md`, `.claude/**`, `.mcp.json`, model versions) start an eval run
 - [ ] The old and new versions run on the same tasks, in the same job, with the same limits
 - [ ] Task folders have no git history, and hidden tests are added after the agent finishes
@@ -1402,7 +1426,7 @@ Show it on a chart next to revert rate and review rounds per PR, for PRs labelle
 
 ## War stories
 
-This story shows an eval where the agent could see the answer. The scores looked good for the wrong reason.
+Three teams were happy about their numbers. Then somebody looked at how the numbers were made.
 
 > [!CAUTION]
 > Make sure the agent can't see the fix it is being tested on. A normal copy of the repo may still hold that history.

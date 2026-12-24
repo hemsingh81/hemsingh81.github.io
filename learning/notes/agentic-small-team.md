@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: SwiftLaunch's 30-day plan week by week, from a DORA baseline, one shared CLAUDE.md and two volunteers to skills, CI review, budget limits and a new junior developer. Also what really happened, a complete starter kit and an honest list of what ApexBank can and cannot copy.
 ---
 
-A small team can't spend months planning an agent rollout. This chapter gives you a 30-day plan that measures first, shares one setup and keeps the bill under control.
+Four good weeks. The new tool works, people smile, and then somebody asks one simple question: what did it bring us? After this chapter, you can plan the first 30 days of a small team so that you have an answer, and no surprise on the bill.
 
 ## Learning objectives
 
@@ -52,7 +52,7 @@ Then Rohan joins, and the kit must work for someone who is still learning. At th
 
 ## The bottleneck
 
-This section shows a small team with no shared setup and no numbers. It also shows a bank asking why it can't move as fast.
+One small team is full of energy and has no numbers. One bank looks at that team and asks why everything takes so long at home.
 
 ### SwiftLaunch: six engineers, six setups, zero numbers
 
@@ -96,14 +96,14 @@ Here is the plan, week by week, followed by month two. A **baseline** is a recor
 ### Five rules behind the 30 days
 
 1. **Measure before you change anything.** Without a baseline in week 1, you will never know.
-2. **One shared setup, in the repo, reviewed like code, with a named owner.** Personal changes go in local files that git ignores.
+2. **One shared setup, in the repo, reviewed like code, with a named owner.** Personal changes go in local files that git ignores. For example, the way the agent talks to Vikram is private. The list of blocked files isn't.
 3. **Volunteers first: a doubter and a keen person, reviewing each other.** Keen people find what is possible. Doubters find where it fails.
 4. **Safety rules before growth.** Settings and budget limits come before skills and CI automation.
 5. **Decide on day 30 with data, then keep measuring.** Each practice gets its own decision, and measuring happens on a schedule.
 
 **In plain English:** measure first and share one setup. Start small with people who will tell you the truth. Add safety before speed. Decide with numbers, and then keep checking.
 
-**The everyday analogy:** think of starting at a gym. You do not begin with six training days a week and a cupboard full of supplements. You weigh yourself on day 1. You go twice a week with a friend who knows the right technique. You add weight only when your technique is right. You check the numbers after a month, and every month after that. The analogy is not perfect: at the gym only you get hurt. At SwiftLaunch, bad technique harms customers' checkout pages. So the "safety rules before weight" rule matters more, not less.
+**The everyday analogy:** think of starting at a gym. You do not begin with six training days a week and a cupboard full of supplements. You weigh yourself on day 1. You go twice a week with a friend who knows the right technique. You add weight only when your technique is right. You check the numbers after a month, and every month after that. But at the gym only you get hurt. At SwiftLaunch, bad technique harms customers' checkout pages. So the "safety rules before weight" rule matters more, not less.
 
 ```mermaid
 flowchart LR
@@ -148,6 +148,12 @@ $63. His workflow (automated job) ran on every push with no limit. It spent abou
 
 It takes about two hours. Most of that time is spent agreeing what the words mean, not running code.
 
+"Does a release to the test copy count as a deploy?" asks Pooja.
+
+"No," says Ritu. "Only what a customer can use."
+
+"Then we deploy less often than I thought."
+
 **The four DORA metrics.** DORA is a long-running research programme on how well teams deliver software:
 
 | Metric | Plain-English meaning | How SwiftLaunch measures it from GitHub | The trap |
@@ -190,7 +196,7 @@ Without labels, change failure rate is a guess.
 
 A team that measured only cycle time would miss the Monday and the Thursday. Those are exactly the days that agents change the most (writing faster) and the least (waiting for deploys).
 
-> **Boundary check:** ninety days for a team of six is about 200 merged PRs and fewer than ten failures. That is enough to see a big change, not a small one. Agree the definitions carefully and accept that the numbers only show a direction. False precision is worse than none.
+> **Boundary check:** ninety days for a team of six is about 200 merged PRs and fewer than ten failures. That is enough to see a big change, not a small one. For example, 7 failures give a rate of about 8%. One failure more, and it's already about 9%. Agree the definitions carefully and accept that the numbers only show a direction. False precision is worse than none.
 
 **Edge cases and exceptions:**
 
@@ -199,7 +205,7 @@ A team that measured only cycle time would miss the Monday and the Thursday. Tho
 - **Rebased branches.** A rebase (moving commits onto a newer base) changes commit dates but keeps author dates. That is why the script uses `authoredDate`.
 
 **Numbers the team agrees not to report:** lines of code, "percentage of code written by AI", number of PRs, suggestion acceptance rate and tokens used. Each one rewards the wrong thing:
-- Lines of code and number of PRs reward volume.
+- Lines of code and number of PRs reward volume. For example, an agent can write 900 lines where 90 do the job.
 - "% written by AI" rewards using the tool, not getting results.
 - Acceptance rate rewards accepting.
 - Tokens used is a cost, not a result.
@@ -282,7 +288,7 @@ A **skill** is like a senior engineer's advice written down. It is a `SKILL.md` 
 
 **In plain English:** a skill is a short written "this is how we do it here". The agent reads it only when the task matches. So the knowledge is there when needed and out of the way when not.
 
-**The everyday analogy:** recipe cards on the wall of a restaurant kitchen. The head chef does not read out every recipe at the start of each shift. A cook takes the right card when that dish is ordered. The analogy is not perfect: a cook reads the card's title and knows what it is for. The agent decides from the `description` alone. A vague description is a card nobody can find. A description that is too wide is a card that gets into every dish.
+**The everyday analogy:** recipe cards on the wall of a restaurant kitchen. The head chef does not read out every recipe at the start of each shift. A cook takes the right card when that dish is ordered. But a cook reads the card's title and knows what it is for. The agent decides from the `description` alone. A vague description is a card nobody can find. A description that is too wide is a card that gets into every dish.
 
 **A real-life worked example: the endpoint skill, from start to end.** It is week 5, because the skills were late (see below). Pooja asks: "Add an endpoint that returns the waitlist count for a storefront."
 
@@ -322,7 +328,7 @@ Writing to GitHub stays with `gh` commands that ask first. The rule: **a new MCP
 
 The author writes "what and why" **in their own words, not the agent's**.
 
-Saying how AI helped is not about blame. It **sets how to review**. Reviewers read an agent-authored PR differently. They look for invented APIs, changes that are too wide and tests that mock (fake) the real behaviour away. It also helps the metrics: you can compare rework and change failure rates for each type.
+Saying how AI helped is not about blame. It **sets how to review**. Reviewers read an agent-authored PR differently. For example, Pooja first checks if every function that it calls really exists. They look for invented APIs, changes that are too wide and tests that mock (fake) the real behaviour away. It also helps the metrics: you can compare rework and change failure rates for each type.
 
 > **Watch out!** This only works if there is **no blame**. The first time someone is laughed at for "agent-authored", everyone starts choosing "AI-assisted". The person who leads the team should choose "agent-authored" on their own PRs first, on purpose.
 
@@ -338,7 +344,7 @@ The PR template finally arrived in month 6, as part of the new review design in 
 
 **In plain English:** an AI reads every PR first, before a person. It marks what it finds and never decides anything. A person still approves.
 
-**The everyday analogy:** a proofreader (error checker) who reads every chapter before the editor. The editor's time goes to the ideas, not the spelling. The analogy is not perfect: a proofreader does not invent words. An AI reviewer can report, with confidence, a bug that does not exist. That is why it only advises and never blocks.
+**The everyday analogy:** a proofreader (error checker) who reads every chapter before the editor. The editor's time goes to the ideas, not the spelling. But a proofreader does not invent words. An AI reviewer can report, with confidence, a bug that does not exist. That is why it only advises and never blocks.
 
 It runs through `anthropics/claude-code-action@v1` with strict rules:
 - one summary comment, with findings ordered by how serious they are, each with a file and line;
@@ -400,7 +406,7 @@ The worst case for one PR is a few minutes and a dollar. The worst case for the 
 
 **In plain English:** week 4 compares the "after" numbers with the "before" numbers. For each practice it asks: keep it, change it or stop it?
 
-**The everyday analogy:** a blood test. One number alone means little. A doctor compares it with your last result and the normal range, and looks for the value that is slowly moving the wrong way. The analogy is not perfect: your blood does not change because you know it is being tested. Teams do.
+**The everyday analogy:** a blood test. One number alone means little. A doctor compares it with your last result and the normal range, and looks for the value that is slowly moving the wrong way. But your blood does not change because you know it is being tested. Teams do.
 
 On day 28 Ritu runs the metrics script again for days 1–30. Vikram sends a survey of five questions, loosely based on **SPACE** (a way to measure developer work: satisfaction, performance, activity, communication, efficiency). It asks about satisfaction, focus, trust in quality, review load, and "would you be upset to lose this?"
 
@@ -421,6 +427,12 @@ On day 28 Ritu runs the metrics script again for days 1–30. Vikram sends a sur
 
 > **Watch out!** Thirty days, six people and about 70 PRs **shows a direction. It is not strong statistics**. People also work differently when they know they are being measured (the Hawthorne effect). Trust a trend only after three months. So **you must keep measuring after day 30.**
 
+"Lead time is down!" says Amit. "It works."
+
+"Then why is my pile of reviews not getting smaller?" asks Pooja.
+
+It's a good question. Nobody picks it up.
+
 **A real-life worked example: the number that was slowly getting worse.** Multiply each median lead time by its share of time waiting for review:
 
 | | Lead time | Share waiting for review | Days waiting | Days doing everything else |
@@ -434,7 +446,7 @@ The waiting time did not get shorter at all. **All of the improvement came from 
 
 **Edge cases and exceptions:**
 
-- **Goodhart's law** (when a measure becomes a target, people game it). Once lead time is the target, people split PRs to change the number, not to make review easier. Watch PR count and PR size together.
+- **Goodhart's law** (when a measure becomes a target, people game it). Once lead time is the target, people split PRs to change the number, not to make review easier. For example, one change becomes three small PRs, and the reviewer must read all three together anyway. Watch PR count and PR size together.
 - **You only see what survived.** Agent PRs that are given up never merge, so they never appear in lead time or cycle time. Also count PRs closed without merging. If not, the agent's failures disappear from the data.
 
 **The decision meeting** gave every practice its own decision. This is what they decided, and how each choice turned out later:
@@ -484,7 +496,7 @@ Rohan is bright and keen, and used AI tools all through his degree. That is both
 
 **In plain English:** the agent must make a junior better, not only faster. The rules below make sure Rohan still does the thinking, with the agent as a teacher, not a secret writer.
 
-**The everyday analogy:** a learner driver in a car with two sets of pedals. The instructor's pedal is for safety. But if the instructor drives every lesson from the passenger seat, the learner cannot pass anything. The analogy is not perfect: a learner knows when the instructor braked. Rohan could not say which lines in his PR came from his own judgement and which from the agent, until Vivek asked.
+**The everyday analogy:** a learner driver in a car with two sets of pedals. The instructor's pedal is for safety. But if the instructor drives every lesson from the passenger seat, the learner cannot pass anything. And a learner at least knows when the instructor braked. Rohan could not say which lines in his PR came from his own judgement and which from the agent, until Vivek asked.
 
 **What happened first.** The plan for Rohan was very light: a laptop, a seat, the `CLAUDE.md` and some easy starter tickets. Within a week he was shipping agent-written PRs that passed review. In his third week, Vivek asked him a question.
 
@@ -552,7 +564,7 @@ SwiftLaunch's limit is $1,500 a month, CI included. There is no person in charge
 
 **In plain English:** set limits for every time period, from one run to one month. Then a loop that gets out of control stops in minutes, and slow growth is noticed in days, with nobody watching a dashboard.
 
-**The everyday analogy:** a pay-as-you-go phone for a teenager. There is a limit on each call, a text message when the week's spending looks high, and a monthly top-up that simply runs out. The analogy is not perfect: a phone's limits are exact. Claude Code's `--max-budget-usd` works from an estimate, and Cost Management data arrives hours late. So the instant walls are the limits on each run.
+**The everyday analogy:** a pay-as-you-go phone for a teenager. There is a limit on each call, a text message when the week's spending looks high, and a monthly top-up that simply runs out. But a phone's limits are exact. Claude Code's `--max-budget-usd` works from an estimate, and Cost Management data arrives hours late. So the instant walls are the limits on each run.
 
 **Three ways to pay, and what each one limits:**
 
@@ -622,7 +634,11 @@ The limit per run stops *one* run that goes wild. The start rule stops *many* no
 
 ### The lean governance checklist
 
-SwiftLaunch's whole AI policy fits on one page, and every item has an owner:
+SwiftLaunch's whole AI policy fits on one page, and every item has an owner.
+
+"Why do we need names?" asks Amit. "The whole team can look after it."
+
+"On a busy day, the whole team does nothing," says Pooja. "One person with a date in the calendar does."
 
 1. **Owners.** Ritu owns AI tools and the budget; Pooja owns `CLAUDE.md` and the rules files; Vikram is the backup for both.
 2. **Approved routes.** Claude Code on Team plan seats for people; the limited CI workspace for automated jobs. No personal accounts or keys for company code.
@@ -634,7 +650,7 @@ SwiftLaunch's whole AI policy fits on one page, and every item has an owner:
 8. **Surprises.** Anything surprising an agent does goes in the team's agent-oops channel and gets a settings or `CLAUDE.md` fix within a day.
 9. **Measurement.** The metrics report runs on the 1st of every month, and someone reads it at the retro (team review meeting).
 10. **Juniors.** Explain before merge, a partner to work with, fewer permissions in month 1.
-11. **Exit plan.** Build, test and deploy all work without any agent. Checked every three months.
+11. **Exit plan.** Build, test and deploy all work without any agent. Checked every three months. For example, Ritu turns the AI jobs off for a day, and the team still releases.
 12. **Customer questions.** Keep a one-page answer to "how do you use AI on our data?" ready. The question arrives with the first large business customer ([Chapter 9](#agentic-enterprise)).
 
 > **Boundary check:** a one-page policy works because six people can remember it and Vikram can say "stop". It stops working when nobody reads the monthly report (item 9). That is exactly what happened after day 30. A checklist with no date in the calendar is only a wish list.
@@ -643,7 +659,7 @@ SwiftLaunch's whole AI policy fits on one page, and every item has an owner:
 
 Back to Manoj's list. You go through SwiftLaunch's plan line by line:
 
-**The everyday analogy:** a restaurant chain. The recipe and the order of kitchen work travel from the first restaurant to the hundredth. The kitchen itself (ovens, suppliers, health checks) must be built again at each site. The analogy is not perfect: a chain copies a recipe that is already proven. In SwiftLaunch's plan only the order is proven; half the steps were missed.
+**The everyday analogy:** a restaurant chain. The recipe and the order of kitchen work travel from the first restaurant to the hundredth. The kitchen itself (ovens, suppliers, health checks) must be built again at each site. But a chain copies a recipe that is already proven. In SwiftLaunch's plan only the order is proven; half the steps were missed.
 
 | SwiftLaunch practice | ApexBank verdict | How it changes at 650 engineers |
 |---|---|---|
@@ -711,9 +727,17 @@ APIM's `llm-token-limit` and token measurements do all three. It is the same ide
 
 ## Small team vs enterprise: the trade-offs
 
-The six-person team and the bank have very different needs. The tables show which parts of the plan do not move across.
+The six-person team and the bank have very different needs. Look for the parts of the plan that do not travel.
 
 ### SwiftLaunch (6 engineers, $1,500 a month)
+
+"So what do we keep?" asks Sunita.
+
+"Everything that five of us would miss," says Vikram.
+
+"And the sixth one?" asks Vivek.
+
+"The sixth one is you. We'll ask you again after payments."
 
 | | |
 |---|---|
@@ -725,6 +749,10 @@ The six-person team and the bank have very different needs. The tables show whic
 | **Hidden costs** | Keeping `CLAUDE.md` short and true; time to guide Rohan; seats for people who use them rarely; care with labels; someone reading the monthly report |
 
 ### ApexBank (650 engineers, regulated)
+
+"Which of their files can we copy?" asks Sandeep.
+
+"Almost none," says Manoj. "But we can copy the order. And we get their mistakes for free."
 
 | | |
 |---|---|
@@ -760,7 +788,7 @@ quadrantChart
 
 This is a starter kit of real files. Copy the shape, then change it to fit your own repo.
 
-This is the SwiftLaunch starter kit. Vikram now gives these files to any founder who asks, with the missed parts of the plan included. Where a later chapter grows a file into its full form, the section says so. Copy it, then remove what you do not need.
+Vikram now gives these files to any founder who asks, with the missed parts of the plan included. Where a later chapter grows a file into its full form, the section says so.
 
 ### 1. Layout
 
@@ -1278,7 +1306,7 @@ jobs:
 
 ### 10. The metrics script
 
-`ops/dora_metrics.py` uses only the `gh` command-line tool and Python's standard library:
+`ops/dora_metrics.py` uses only the `gh` command-line tool and Python's standard library. Look for the labels in it. Without `hotfix` and `incident`, the script finds no failures, and the team looks perfect:
 
 ```python
 #!/usr/bin/env python3
@@ -1449,6 +1477,8 @@ jobs:
 ```
 
 ### Guardrails checklist
+
+If you can look after only one box, take the third one. It's the box that SwiftLaunch forgot.
 
 - [ ] A 90-day baseline exists, with written metric definitions, before the rollout starts.
 - [ ] `hotfix`, `incident` and `escaped` labels are used from day 1.

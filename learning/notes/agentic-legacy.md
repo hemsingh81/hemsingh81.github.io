@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: ApexBank's Arjun uses Claude to understand and modernise a 20-year-old .NET Framework core and its COBOL batch, one small part at a time. You see why understanding and tests come before any change, and how SwiftLaunch saves a service that nobody remembers.
 ---
 
-Old code that the business depends on is where agents help most and fail most. This chapter shows you how to understand it, pin its behaviour with tests and only then change it.
+In an old house, there's a switch behind a door. Nobody knows what it does, so nobody dares to touch it. Many companies have programs like that, and one day somebody must change them. After this chapter, you can find out what old code does, record it in tests, and then change it piece by piece.
 
 ## Learning objectives
 
@@ -61,7 +61,7 @@ Keep the people who know the history involved. The most important facts about a 
 
 ## The bottleneck
 
-This section shows a simple request at a startup and a failed overnight check at a bank. In both, nobody fully knows the old code.
+At a startup, somebody asks for one small thing. At a bank, an overnight check turns red. In both places, nobody fully knows the old code.
 
 ### SwiftLaunch
 
@@ -129,7 +129,7 @@ In .NET, `Math.Round` on a `decimal` uses `MidpointRounding.ToEven` by default. 
 
 So every account whose fee was exactly on a half-cent was now wrong by one cent.
 
-This diagram shows the check that caught it, and where the two calculations became different:
+Start on the left and follow both ways. One account goes in, and two different fees come out:
 
 ```mermaid
 flowchart LR
@@ -255,7 +255,7 @@ Humans take part (human-in-the-loop, or HITL) at the points where a wrong answer
 
 **The everyday analogy:** repairing a protected old house. An expert examines it and makes a plan first. You photograph every room before the builders arrive. You repair one room at a time, and an inspector approves each room before the next one starts.
 
-Where the comparison stops working: a builder can tap a wall to find out if it holds up the roof. In code, a rounding call that something depends on looks exactly like one that is only style. Only a test shows the difference.
+But a builder can tap a wall to find out if it holds up the roof. In code, a rounding call that something depends on looks exactly like one that is only style. Only a test shows the difference.
 
 **A real-life worked example.** Karan's fee "tidy-up" was done again a month later, through the loop (times are illustrative):
 
@@ -297,14 +297,14 @@ Checking the map is how you find the branches that the tests must cover.
 
 **The everyday analogy:** a surgeon studies the scans before the first cut. Nobody operates only because "the appendix is usually on the right".
 
-Where the comparison stops working: a scan is a measurement, but an agent's map is an interpretation. It is more like a colleague's handwritten notes than an X-ray. That is why the next section is all about checking it.
+But a scan is a measurement, and an agent's map is an interpretation. It is more like a colleague's handwritten notes than an X-ray. That is why the next section is all about checking it.
 
 The cheapest legacy bug is the one you never write, because you understood the code first. At ApexBank, no agent changes a module until a reviewed **comprehension pack** exists for that module. It has five parts:
 
 1. **A code map.** It lists projects, entry points (WCF endpoints, ASMX methods, scheduled tasks) and the main classes. It shows how they are connected. That means `web.config`, the XML file of the dependency-injection container, and factories that use reflection.
 2. **A call graph.** From each entry point down to the data, showing the methods that matter. Not every small getter method.
 3. **Data-flow notes.** Which tables, stored procedures, files and queues the module reads and writes, and in what order.
-4. **A glossary of business terms.** "EOD", "ADB" (average daily balance), "waiver threshold", "day-count convention", "X9 product". This is the most valuable document of all. Every later prompt needs it, and no code file contains it.
+4. **A glossary of business terms.** "EOD", "ADB" (average daily balance), "waiver threshold", "day-count convention", "X9 product". This is the most valuable document of all. Every later prompt needs it, and no code file contains it. For example, without it an agent may take "ADB" for the name of a database.
 5. **Quirks and open questions.** Everything that looks odd, with its file and line, and the role of the person who may know.
 
 The work happens in **plan mode**. This is Claude Code's read-only mode. In plan mode, Claude can read, search and suggest.
@@ -415,13 +415,15 @@ A very similar idea is the **golden master** (also called approval testing):
 2. Save all the outputs to an "approved" file.
 3. Fail any later run whose outputs are different.
 
-That may sound wrong. You are recording bugs on purpose! But during a migration, that is exactly what you want.
+> **Karan:** "So I write a test that protects a bug?"
+>
+> **Arjun:** "For now, yes. Another system may already calculate with that bug. First we move the house. Then we repair it."
 
 A characterisation test turns "did anything change?" from an opinion into a clear pass or fail. And it gives the agent the one thing that old code did not have: **a check that can say no.**
 
 **The everyday analogy:** before a moving company packs your house, they photograph every room and note every scratch on the furniture. The scratches are not good. The point is that nobody can argue later about what changed during the move.
 
-Where the comparison stops working: a photo records everything in the picture. A characterisation test records only the inputs that you chose. A room that you did not photograph is not protected at all.
+But a photo shows everything in the room. A characterisation test records only the inputs that you chose. The rest is not protected at all.
 
 ```mermaid
 flowchart TB
@@ -447,7 +449,7 @@ flowchart TB
 
 #### Seams in .NET Framework code
 
-Old .NET code often uses the things it depends on directly, in the middle of business logic. Examples are `DateTime.Now`, `HttpContext.Current`, `ConfigurationManager.AppSettings`, static singletons (one shared object) and `new SqlConnection(...)`. You cannot test that without a seam. The usual safe methods are:
+Old .NET code often uses the things it depends on directly, in the middle of business logic. Examples are `DateTime.Now`, `HttpContext.Current`, `ConfigurationManager.AppSettings`, static singletons (one shared object) and `new SqlConnection(...)`. For example, a fee that uses `DateTime.Now` gives another result tomorrow, and the test fails although nobody changed the code. You cannot test that without a seam. The usual safe methods are:
 
 - **Add a constructor parameter.** Add a second constructor that accepts the dependency (an `IClock`, an `IFeeScheduleRepository`). The old constructor calls it with the real version. Existing callers do not change.
 - **Extract and override.** Move the difficult call into a `protected virtual` method. A test subclass then replaces that method.
@@ -474,7 +476,7 @@ Every odd behaviour (quirk) that the tests show goes into a register, with one o
 - **Bug, fix later.** It is wrong, but fixing it is a business change. Record it now, and create a separate, labelled change with business approval. **Never fix bugs during a refactoring (tidying code) or a migration.**
 - **Unknown.** Ask the knowledge holder. Record it in a test in the meantime.
 
-> **Aha!** In legacy work, "the test passes" means "the behaviour did not change". It does not mean "the behaviour is right". That is exactly what you want while you are moving code. Fixing behaviour is a separate, careful decision with its own owner.
+> **Aha!** In legacy work, "the test passes" means "the behaviour did not change". It does not mean "the behaviour is right". That is exactly what you want while you are moving code. Fixing behaviour is a separate, careful decision with its own owner. For example, the agent moves the fee code and also repairs one strange fee. Now the outputs differ, and nobody can say which of the two did it.
 
 #### A worked example: six rows of the fees golden master
 
@@ -525,7 +527,9 @@ You never rewrite everything and switch all at once. If you do not know this pat
 
 Agents make the strangler fig *faster*, but they do not change its most important rule: **one seam at a time, and you can undo every step.**
 
-**In plain English:** you do not replace the old system in one go. You put a switch in front of it. You build a new version of one small piece. You send a little traffic to the new piece. You send more and more while you check that the answers match. If anything looks wrong, you switch back.
+> **Sandeep:** "Can't we build the new one and switch everything in one weekend?"
+>
+> **Arjun:** "Then on Monday everything is new, and one cent is wrong. Where do we look? I'd rather put a switch in front, and send a little traffic to one small piece. If the answers don't match, we switch back."
 
 > 🔗 **Deep dive:** the pattern itself, its limits and other choices for code that you cannot intercept are in [Design Patterns · Strangler fig](#dp-strangler-acl/h-pattern-strangler-fig). There is also the comparison table [strangler fig vs branch by abstraction vs anti-corruption layer](#dp-cheatsheet/h-strangler-fig-vs-branch-by-abstraction-vs-anti-corruption-layer). Here we only cover what agents change about it.
 
@@ -619,7 +623,7 @@ Compiling, test jobs and production changes stay on the mainframe, with the team
 
 **The everyday analogy:** an interpreter in a court. They translate every word of a witness faithfully, and they are very useful. But they never answer for the witness. They never change the statement into what they think the witness meant.
 
-Where the comparison stops working: an interpreter can ask the witness to repeat a word. An agent cannot ask the compiler which options were used to build the program. It can only say "I can't see this". That is why the rule file makes it list what it cannot see.
+But an interpreter can ask the witness to repeat a word. An agent cannot ask the compiler which options were used to build the program. It can only say "I can't see this". That is why the rule file makes it list what it cannot see.
 
 This is the line between explaining and changing:
 
@@ -765,6 +769,12 @@ All the Claude 5 family models have a context window of 1M tokens. That sounds b
   - (List price, Dec 2026 — check current pricing. Foundry bills in Claude Consumption Units. Prompt caching, which reuses repeated context, lowers the cost a lot. Check current caching prices and support on your platform.)
 - **More is not better.** If the 40 files that matter are hidden under 4,000 files that do not, the model's job gets harder, not easier.
 
+> **Karan:** "I'd rather load too much than miss the one file that matters."
+>
+> **Seema:** "Then you pay for all of it again with every question."
+>
+> **Arjun:** "And the one file is still hard to find. Start with the index."
+
 > **Aha!** A bigger context window is a bigger desk, not a better filing system. You still have to decide what goes on the desk.
 
 These are the tools that Arjun's team uses to choose what goes in:
@@ -783,7 +793,7 @@ These are the tools that Arjun's team uses to choose what goes in:
 
 > **Watch out!** Deny rules on the `Read` tool do not stop a shell command such as `type` or `cat` from reading the same file. If a file must never be read (secrets, customer data), also use the sandbox's `sandbox.filesystem.denyRead` setting. And keep such files out of the repo in the first place.
 
-> **Boundary check:** choosing context is work, and it goes out of date. If nobody updates the index, it sends sessions to the wrong project with full confidence. Prompt caching changes the cost of a big context, not its quality. A cached pile of 4,000 useless files is cheaper, but it is still a pile.
+> **Boundary check:** choosing context is work, and it goes out of date. If nobody updates the index, it sends sessions to the wrong project with full confidence. For example, the statement code moved to another project in spring, and the index still names the old one. Prompt caching changes the cost of a big context, not its quality. A cached pile of 4,000 useless files is cheaper, but it is still a pile.
 
 **Edge cases and exceptions:**
 
@@ -805,13 +815,13 @@ In the Java and JavaScript worlds, the tool for this is called a **codemod**: a 
 
 **The everyday analogy:** the stop cord above a car assembly line. Any worker who sees a fault pulls it, and the whole line stops. The fix goes into the process, so the next thousand cars do not have the same fault.
 
-Where the comparison stops working: a car line stops for a few minutes. A batch run stays stopped until a human looks, and that is the point. A run with nobody watching that "continues after a failure" is how one bad prompt becomes 100 bad PRs.
+A car line stops for a few minutes. A batch run stays stopped until a human looks, and that is the point. A run with nobody watching that "continues after a failure" is how one bad prompt becomes 100 bad PRs.
 
 The skill is knowing which parts can be automatic and which need judgement:
 
 1. **Fixed rules first.** If a change can be written as a rule, use a deterministic tool (one that always does the same thing). Examples are a Roslyn analyzer with a code fix, `dotnet format`, or OpenRewrite recipes for the Java systems. Even better, **ask the agent to write the codemod.** You review the codemod once, and then it runs the same way 146 times. That is much easier to trust than 146 separate agent sessions.
 2. **The agent handles the cases that need judgement.** The 10–20% of places that do not fit the rule go to an agent, one project at a time.
-3. **Small batches, leaf projects first.** A leaf project is one that nothing else depends on. Use one project per PR. Then a mistake cannot spread.
+3. **Small batches, leaf projects first.** A leaf project is one that nothing else depends on. Use one project per PR. Then a mistake cannot spread. For example, if a small report project breaks, only that project waits.
 4. **Checks outside the agent (gates).** A script, not the agent, decides whether a batch passed. Did it change only what it should? Is the change small enough? Are the golden files unchanged? Do both versions build? Do the characterisation tests pass on both? Does the whole solution still build?
 5. **Stop at the first failure.** A failing batch stops the whole run. A human looks at it. The fix goes into the prompt, the rules or the codemod. So the next 100 projects benefit, not just this one.
 6. **A record for every batch (a ledger).** Project, branch, session ID, cost and the result of each check, in a file that is only added to. Auditors and Rekha's model-risk team both ask for it.
@@ -935,7 +945,7 @@ sequenceDiagram
 - The result was 10 knowledge notes, 4 new glossary entries, 3 lines in `fees.md` and 6 suggested named tests.
 - When the tests ran, two answers turned out to be partly wrong. Both were corrected in a follow-up of 10 minutes.
 
-> **Boundary check:** knowledge capture records what people remember, and memory can be wrong. Turn every answer into a test before anyone depends on it. It also does not replace planning who will take over. Written notes help a new engineer, but someone must still own the system.
+> **Boundary check:** knowledge capture records what people remember, and memory can be wrong. For example, an expert remembers a fee rule well, but not that it was changed a year later. Turn every answer into a test before anyone depends on it. It also does not replace planning who will take over. Written notes help a new engineer, but someone must still own the system.
 
 **Edge cases and exceptions:**
 
@@ -1005,6 +1015,10 @@ A few forgotten services are a different job from a mainframe and many repos. Co
 | **Hidden costs** | Snapshot tests that are approved without being read. The wish to skip the tests "just this once". Tokens spent mapping the same service again because the map was not committed. |
 
 ### ApexBank
+
+> **Sandeep:** "Nearly three days of maps and tests, for one hour of change?"
+>
+> **Arjun:** "Yes. Last time we started with the change, and I got a report of 39 pages."
 
 | | ApexBank (650 engineers, 1,400 repos, mainframe) |
 |---|---|
@@ -1115,6 +1129,8 @@ paths:
 ```
 
 ### 3. Settings: skip the noise, protect the golden files
+
+Read the `deny` list first. It names what the agent must not read, and what it must not edit:
 
 ```json
 {
@@ -1520,7 +1536,7 @@ The test project starts on `net48` only. Later `ApexCore.Fees` is built for both
 
 ### 8. The batch-migration script with the Agent SDK
 
-It works on one project at a time. The agent makes the edit. **The script** runs every check. The first failure stops the whole run. It runs on a Windows build agent, because the `net48` tests need Windows.
+It works on one project at a time. The agent makes the edit. **The script** runs every check. The first failure stops the whole run. When you read it, look for the places where it says stop. It runs on a Windows build agent, because the `net48` tests need Windows.
 
 ```python
 #!/usr/bin/env python3
@@ -1778,7 +1794,11 @@ The Agent SDK runs the Claude Code CLI (command-line tool). Recent Python SDK re
 
 ### Legacy risk checklist
 
-Do this check before any agent changes a legacy module:
+> **Karan:** "Twelve boxes, for a clean-up?"
+>
+> **Arjun:** "Which one would you leave out?"
+
+Karan reads the list twice, and then books an hour with a mainframe specialist. Do this check before any agent changes a legacy module:
 
 - [ ] A comprehension pack exists, was reviewed by a named knowledge holder, and matches the current code.
 - [ ] Characterisation tests are in place, and you have **proved that they can fail**.
@@ -1795,6 +1815,8 @@ Do this check before any agent changes a legacy module:
 
 ### Guardrails checklist
 
+The twelve boxes above are for one module. These ten are for the setup around every session:
+
 - [ ] Comprehension sessions start in plan mode.
 - [ ] Explorer subagents are read-only (`Read`, `Grep`, `Glob`).
 - [ ] A deny rule **and** a hook protect the golden masters.
@@ -1808,7 +1830,7 @@ Do this check before any agent changes a legacy module:
 
 ## War stories
 
-This story shows why a claim of "nobody calls this code" needs a person to check it.
+Three stories, and each time something looked complete: a search, an approval, a very big session.
 
 > [!WARNING]
 > Don't delete code only because an agent found no callers. Ask someone who knows the system to confirm it.

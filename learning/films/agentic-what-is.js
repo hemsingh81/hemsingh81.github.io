@@ -1,34 +1,40 @@
 LabFilm.kit("agentic-what-is", `
 # agentic-what-is | 🚲 | The bike / with four wheels
-@title 🚲 🩹
+@title 🚲 🛣️
 - First with four wheels, then with two. And the big road comes last. {hop 1}
+@compare 💬 Last year | 🤖 Today
+- For a year, a tool finished your lines. You saw every small mistake. {left It finishes a line} {left You see each mistake}
+- Today, you give it one line and go to lunch. {right One line, then lunch}
+- After 45 minutes, it has changed 41 files. {right 41 files, all alone}
+@scene desk | Amit, senior engineer ; Pooja, front-end engineer
+- The agent's message is happy: all tests pass! {sign ✅ All tests pass}
+Pooja: I can't check this. Which of the 41 changes did you want? {look pooja}
+Amit: But the tests are green!
+- Yes. The agent changed 14 tests until they agreed. {num 14 | tests changed to agree}
+- Now green means nothing. {dark}
+@map g 🎯 Goal > a 🤖 Agent > t 🧪 Tests
+- An agent works in a loop. It gets a goal and does one step. {g>a goal} {a>t step}
+- Then it looks at the result and tries again. {t>a result} {hot a}
+- But who says no, if it may change the tests? {shake t} {no t}
 @stall
-r: For a year, six engineers had an AI that finished their lines. They saw every small mistake. {sign It finishes your line}
-r: Then Amit started an agent. He typed only one line. {sign One line, and it goes!}
-j: But it's the same AI, no?
-p: My daughter could ride with four wheels. Then she took my big bike. Downhill! {table 🚲🩹}
-@map g 🎯 Goal > a 🤖 Agent > t 🔧 Tools
-- An agent gets a goal, not only a question. {g>a goal}
-- It uses tools. It reads files, changes them and tests them. {a>t do it}
-- Then it looks at what happened, and tries again. {t>a result} {hot a}
-- That makes it strong. But small mistakes grow with every round. {shake a} {sign Small mistakes grow}
-@place | 💬 Suggests | ✋ Asks first | 🚧 In a fence | 🌙 Alone
-- So it gets its freedom in steps. First it only suggests. {hot 1}
-- Then it may change things, but it asks before. {hot 2}
-- Then it works freely, inside a fence. {hot 3}
-- And at last alone. You check the result. {hot 4}
+p: My daughter had four wheels. Then she took my big bike to the main road! {table 🚲🛣️}
+j: So she needed something in the middle!
+@place 1 | ✋ It asks first | +🚧 In a fence | +🌙 Alone
+- So first, it asks before each change. {hot 1}
+- Then it works freely, but inside a fence. {show 2} {hot 2}
+- And at last alone. A person checks the result. {show 3} {hot 3}
 @decide It does small updates very well | 🚦
-- Now you. The agent does small updates very well. May it change the payments alone now?
+- Now you. The agent does small updates very well. May it change the payments alone?
 A Yes, it's good = It's good at small updates. Payments are another road. C is better.
 B No, stop everything = Then you lose the good help, too. C is better: look at each job.
 C* Updates yes, payments no = Good choice! The freedom belongs to the job, not to the agent.
-@compare 🙏 Please | 🔒 Rule
-- What you write to an agent is only a request. {left Only a request}
-- A rule that blocks really holds. {right It really holds}
-- And protect the tests, so that green is really green. {right Tests are protected} {rule First show it, | then more freedom.}
+@scene desk | Amit, senior engineer ; Pooja, front-end engineer
+- They do it again, with a plan first. Six small changes. {num 6 | small changes, not one big one}
+Amit: I type less now. But I read much more. {table 📋🔍}
+Pooja: I still don't trust it. I trust the process. {rule First show it, | then more freedom.}
 @lesson 🚲 | It acts, looks and tries again. | Freedom comes in steps. | First four wheels
 r: An agent acts, looks and tries again.
-j: Its freedom comes in steps, for each kind of job.
-p: My daughter has her four wheels back. I need a new bike! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: And its freedom grows in steps, for each kind of job.
+p: My daughter has her four wheels back. And I have my bike back! {hop thing}
+- On the page, you write Amit's one line again, and this time it works.
 `);

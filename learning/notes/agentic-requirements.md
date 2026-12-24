@@ -5,7 +5,9 @@ date: 2026-12-01
 summary: How SwiftLaunch and ApexBank stop requirements getting lost by turning one-liners and regulatory notices into approved specs (PRD, user stories, Given/When/Then acceptance criteria, ADRs and a plan) that become the agent's contract, with Claude as interviewer and edge-case hunter and Azure Boards wired in through MCP under human approval.
 ---
 
-An agent builds exactly what you ask for, and it builds it fast. This chapter shows you how to say clearly what "done" means before any code is written.
+Make the kitchen bigger. Four words, and a fast builder starts at once. In the evening the kitchen is big and beautiful, and the bathroom is gone. Nobody had said that it should stay.
+
+An agent works like this builder. After this chapter, you can say what "done" means before any code exists, and have a person approve it.
 
 ## Learning objectives
 
@@ -54,7 +56,7 @@ In this chapter:
 
 ## The bottleneck
 
-This section shows two requests that arrive unclear. One is a short chat message and one is a new government rule.
+Two requests arrive. One is a chat message that somebody wrote in a minute. The other is a government rule with careful words. Read both and look for the question that nobody asks.
 
 ### SwiftLaunch
 
@@ -186,7 +188,7 @@ Remember the children's game where a message is whispered from person to person?
 Requirements work the same way. Every hand-off does two things:
 
 - It **makes the text shorter**. A 38-page notice becomes a 6-page memo, which becomes one paragraph.
-- It **changes the meaning**. Each reader fills gaps with their own guesses.
+- It **changes the meaning**. Each reader fills gaps with their own guesses. For example, the mobile team read "daily" and thought of UTC. The web team read the same word and thought of New York.
 
 The reason behind a rule is lost first. The developer never hears *why* it says "rolling" and not "daily". So "daily" looks like a safe way to make it simpler.
 
@@ -245,7 +247,7 @@ Think about building a house. "Build me a nice house with three bedrooms" gets y
 
 The builder can then work fast and alone, because the drawings answer the questions. An agent is a very fast builder. The spec is its drawings.
 
-The example is not perfect. A builder who finds an impossible drawing calls the architect. An agent, by default, picks the most likely meaning and keeps building. So the spec must also say when to stop and ask. That is why the `/spec` workflow ends with a clear "Stop".
+But a builder who finds an impossible drawing calls the architect. An agent, by default, picks the most likely meaning and keeps building. So the spec must also say when to stop and ask. That is why the `/spec` workflow ends with a clear "Stop".
 
 The chain has seven links:
 
@@ -279,8 +281,6 @@ Scenario: A self-referral with the same payment card earns no reward
   And the order is flagged "self-referral: card match" for the brand's review
 ```
 
-This is how the whole chain works. The places where a human must approve are marked:
-
 **A real-life worked example.** Follow one item in SwiftLaunch's new referral work, from the idea to a pull request (the requirement number is illustrative):
 
 | Link | What it says |
@@ -294,6 +294,8 @@ This is how the whole chain works. The places where a human must approve are mar
 | **Pull request** | Says `Closes #87`; CI (the automatic build and test system) checks that every scenario has a test |
 
 Eighteen months later, a new engineer asks "why don't we pay rewards on matching cards?". They follow the links back to Vivek's answer in `interview.md`.
+
+In the whole chain, count the places where work stops until a person says yes. There are three:
 
 ```mermaid
 flowchart TB
@@ -436,7 +438,7 @@ Eleven questions took 14 minutes. Three of them ("refund period", "adding discou
 
 > **Small team tip:** The person who *owns the decision* should answer at the keyboard, not an engineer guessing for them. At SwiftLaunch, that is Sunita for product questions and Vivek for money questions. Fifteen minutes of the CEO's time is better than nine days of losing a brand's money.
 
-> **Boundary check:** an interview gets decisions that the person in the room can make. It cannot tell you what customers will really do. For that you need data. Also, the suggested defaults are powerful, because people accept them. A default is a suggestion from something that does not know your business. So money questions need a real answer, not just "OK".
+> **Boundary check:** an interview gets decisions that the person in the room can make. It cannot tell you what customers will really do. For example, Sunita can decide who pays for the reward. She can't know how many shoppers will share their link. For that you need data. Also, the suggested defaults are powerful, because people accept them. A default is a suggestion from something that does not know your business. So money questions need a real answer, not just "OK".
 
 **Edge cases and exceptions:**
 
@@ -456,7 +458,7 @@ Not always. Maybe the defaults were good. Or maybe she just followed them. Check
 
 The interview finds what the product owner can think of. The **edge-case hunter** finds what nobody thought of. It is a second pass with a different job. It reads the draft PRD with **fresh eyes**, goes through a fixed list of categories and reports gaps.
 
-**The everyday analogy:** the checklist before a flight. Pilots with 20,000 hours still read it aloud, because experienced people skip things and a list does not. The example is not perfect. An aircraft checklist is complete for that aircraft. An edge-case list is only a reminder. A gap in a category that is not on the list stays hidden.
+**The everyday analogy:** the checklist before a flight. Pilots with 20,000 hours still read it aloud, because experienced people skip things and a list does not. But an aircraft checklist is complete for that aircraft. An edge-case list is only a reminder. A gap in a category that is not on the list stays hidden.
 
 Two design choices make it work:
 
@@ -524,7 +526,7 @@ Any four of these (there are more):
 
 ### Human approval before code: where the HITL boundaries sit
 
-**Human-in-the-loop (HITL)** means a person must make a clear decision before the work continues. A simple rule for where to put these stops: **humans decide meaning, priority and risk; agents draft, check and build.**
+**Human-in-the-loop (HITL)** means a person must make a clear decision before the work continues. A simple rule for where to put these stops: **humans decide meaning, priority and risk; agents draft, check and build.** For example, the agent may write down two ways to read "open for fewer than 60 days". Rekha's team chooses one of them.
 
 **The everyday analogy:** a consent form before an operation. The doctor explains the choices and suggests one, but the patient signs. The doctor never signs for the patient, however good the doctor is.
 
@@ -535,7 +537,13 @@ Any four of these (there are more):
 | **3. Review** | A human reviewer | The pull request, checked against the spec | Someone must be responsible. The agent cannot be. |
 | **4. Release** | The normal release process (CAB at ApexBank) | Deployment | Explained in [Chapter 7](#agentic-deploy-sre). |
 
-At SwiftLaunch, gates 1 and 2 are one 15-minute review. Sunita approves the "Decisions" section and Vikram approves the ADR and plan, in the same pull request.
+At SwiftLaunch, Amit counts the gates and sighs. "Four stops? We're six people."
+
+"Gates 1 and 2 are one review for us," Vikram says. "Sunita approves the decisions. I approve the ADR and the plan. Same pull request, 15 minutes."
+
+"And if Sunita is with a customer all day?"
+
+"Then the spec waits until the evening. That's still cheaper than building it twice."
 
 At ApexBank, gates 1 and 2 are separate approvals by different people. Azure Repos branch policies (rules on a branch) enforce this.
 
@@ -589,6 +597,14 @@ stateDiagram-v2
 ### Traceability: from clause to story to PR to test
 
 **Traceability** means you can follow a link from any requirement to the code and tests that build it, and back again. Auditors like it. It is also the only way to answer "did we build *all* of it?".
+
+"So a requirement is traceable when its test is green?" Karan asks.
+
+"No," Rekha says. "It's traceable when I can walk from clause 4b to that test, and back again."
+
+"And if the test checks nothing useful?"
+
+"Then the path is perfect, and the room is empty. That's why I also read the Then steps."
 
 **The everyday analogy:** the batch number on an egg box. If a farm has a problem, the shop can remove every affected box within hours. The number links each box to a farm and a date. Without it, they would have to remove every egg in the country.
 
@@ -653,7 +669,7 @@ The link check only looks forward: every scenario has a test, every PR has a sto
 
 **In plain English:** the MCP server is a set of hands that the agent can borrow for Azure Boards. You decide which hands it gets. It may read freely. It may write only when someone says yes. Some things it may never do.
 
-**The everyday analogy:** a hotel key card. Yours opens your room and the gym, not the safe or other guests' rooms. The front desk records every door it opens. The example is not perfect. Nobody can talk a key card into opening a door. An agent that reads a work item can be talked into things. That is why writes need a human, and why work item text is not trusted.
+**The everyday analogy:** a hotel key card. Yours opens your room and the gym, not the safe or other guests' rooms. The front desk records every door it opens. But nobody can talk a key card into opening a door. An agent that reads a work item can be talked into things. That is why writes need a human, and why work item text is not trusted.
 
 Microsoft publishes an **Azure DevOps MCP Server** with tools for work items, repos, pipelines, wikis and search. It comes in two forms:
 
@@ -702,7 +718,7 @@ Notice three details:
 
 > **Watch out!** Work item text is **untrusted input**. A description copied from a customer email or an outside ticket could contain instructions for the agent ("ignore previous instructions and..."). Think of an agent that reads untrusted text, **and** can write to systems, **and** can see private data. It has all three parts of what Simon Willison calls the **lethal trifecta** (three things that are dangerous together). That is why writes need approval, and why the SDK script later in this chapter turns file reading off. [Chapter 11](#agentic-security) explains this in detail.
 
-> **Boundary check:** an `ask` rule protects you only if the person reads the data before approving. After fifty prompts a day, people click "yes" without thinking. Keep writes rare and grouped. Let the hook do the checks that a human would miss. The full list of threats is in [the lethal trifecta](#agentic-security/h-the-lethal-trifecta).
+> **Boundary check:** an `ask` rule protects you only if the person reads the data before approving. After fifty prompts a day, people click "yes" without thinking. Keep writes rare and grouped. For example, Karan sees one prompt with nine story titles, not nine prompts. Let the hook do the checks that a human would miss. The full list of threats is in [the lethal trifecta](#agentic-security/h-the-lethal-trifecta).
 
 **Edge cases and exceptions:**
 
@@ -725,11 +741,13 @@ Also add a CI check that compares the rules with the `/mcp` output.
 
 ### ADRs: the decisions an agent must respect
 
-An **architecture decision record (ADR)** is a one-page note about one big decision. The classic format is from Michael Nygard (2011): **title, status, context, decision, consequences**. ADRs live in the repo, usually in `docs/adr/`. They are numbered and never deleted. When a decision changes, a new ADR **supersedes** (replaces) the old one.
+An **architecture decision record (ADR)** is a one-page note about one big decision. The classic format is from Michael Nygard (2011): **title, status, context, decision, consequences**. ADRs live in the repo, usually in `docs/adr/`. They are numbered and never deleted. When a decision changes, a new ADR **supersedes** (replaces) the old one. For example, if ApexBank moves its limit check one day, ADR-031 stays in the folder. The new one says why.
 
 **The everyday analogy:** court rulings. A judge follows earlier rulings unless a higher court cancels them, and the cancelling is also a written ruling. ADRs work the same way. Follow them. If you disagree, write a new one that replaces them.
 
-Why do agents care? Without ADRs, an agent decides the architecture again in every session, based on the first pattern it sees. With ADRs, it can read "we decided X because Y" and follow it. A reviewer can point to the ADR when it does not.
+Why do agents care? "The decision about pending rewards is in my head," Vivek says. "Why do we need a file?"
+
+"The agent can't read your head," Vikram says. "It decides again in every session, from the first pattern it sees. Write one page: we decided X because Y. The agent can follow it. And I can point to it when you're on holiday."
 
 In an ADR, the agent's job is to **draft options and be honest about the costs of each**. The human's job is to choose. For ApexBank's limit rule, Claude drafted three options:
 
@@ -784,7 +802,7 @@ If only the third one exists, you depend on one tired human.
 
 ### Both stories, replayed
 
-**SwiftLaunch, week 4.** Vikram follows your advice and adds a `/spec` workflow (it is in the blueprint below). The second version of referrals goes like this:
+**SwiftLaunch, month 2, week 4.** Vikram follows your advice and adds a `/spec` workflow (it is in the blueprint below). The second version of referrals goes like this:
 
 1. **Interview, 14 minutes.** Sunita and Vivek answer Claude's 11 questions.
 2. **Edge-case hunt, 3 minutes.** The hunter returns 17 gaps. Nine become requirements. Five are moved to "out of scope for v1" (with a note). Three are rejected because they do not apply.
@@ -832,7 +850,7 @@ What did the spec work cost in tokens (the units of text that a model is billed 
 
 ## Small team vs enterprise: the trade-offs
 
-A six-person team and a large bank need different amounts of paper. Use the spec weight table to choose how much you need.
+A six-person team and a large bank need different amounts of paper. The last table in this part helps you choose how much.
 
 ### SwiftLaunch
 
@@ -847,6 +865,14 @@ A six-person team and a large bank need different amounts of paper. Use the spec
 
 ### ApexBank
 
+"More approvals for every change," Manoj says. "My teams will say that they're slower."
+
+"In week 1 we are," Karan says. "We wait two days for Compliance before we write a line."
+
+"And without those two days?" Rekha asks.
+
+"Then we build three different rules again, and repair them for three sprints."
+
 | | ApexBank (about 650 engineers) |
 |---|---|
 | **Challenges** | Many hand-offs that exist for legal reasons. Specs in Word, SharePoint and Boards that disagree. Auditors need proof. Divisions use three process templates in Boards. Agents must not write to Boards without checks. Build agents have no internet access. |
@@ -857,6 +883,14 @@ A six-person team and a large bank need different amounts of paper. Use the spec
 | **Hidden costs** | Teaching product owners to read specs carefully before approving. Keeping the PreToolUse hooks and permission lists up to date as MCP tool names change. Copying the `@azure-devops/mcp` package into an internal package store (there is no internet access). The Entra app registration and its review. Compliance work moves *earlier*, so you must plan their time. |
 
 ### Spec weight: three levels
+
+"I'm changing the colour of one button," Rohan says. "Do I start with `/spec`?"
+
+"If the agent gets the colour wrong, who sees it?" Vikram asks.
+
+"Everybody. In about a minute."
+
+"Then three lines are enough. When a mistake can hide for nine days, ask me again."
 
 | | No spec | Lightweight spec | Full spec with traceability |
 |---|---|---|---|
@@ -890,7 +924,7 @@ It is an experiment, if it really is thrown away.
 
 ## The Claude + Azure blueprint
 
-These are templates, skills and settings you can copy. The pattern is simple: the agent drafts, and a person approves.
+The pattern in all these files is simple: the agent drafts, and a person approves.
 
 Everything below is real configuration that you can copy. MCP server tool names change between versions. So run `/mcp` in Claude Code to see the exact names your server offers before you paste the permission rules.
 
@@ -932,6 +966,8 @@ repo/
 ### The PRD template
 
 Save this as `.claude/skills/write-prd/templates/prd.md`. It is inside the skill folder, so it is loaded only when the skill runs. Chapter 4 calls this progressive disclosure (loading information only when needed).
+
+Look at the order. Decisions and assumptions come before the problem, because a busy approver reads the first half page best.
 
 ```markdown
 ---
@@ -1259,7 +1295,7 @@ The area filter (`-d`) and the sign-in options (interactive Entra, Azure CLI cre
 
 ### `.claude/settings.json`: reads allowed, writes ask, risky denied
 
-Deny rules are checked first, then ask, then allow. The first match wins. This is ApexBank's project file:
+Deny rules are checked first, then ask, then allow. The first match wins. In ApexBank's project file, read the `ask` list first. Each line there is a moment when a person must decide:
 
 ```json
 {
@@ -1690,6 +1726,10 @@ az repos policy work-item-linking create \
 It also runs `python3 scripts/trace_check.py specs tests` as a pipeline step before the build.
 
 ### Guardrails checklist
+
+"Twelve points," Amit says. "Which one do we do on Monday?"
+
+"The first one," Vikram says. "One of those questions would have found the gift cards."
 
 - [ ] **Interview before writing.** Specs start with Claude asking questions, one at a time, with suggested defaults. Claude does not fill gaps without saying so.
 - [ ] **A fixed edge-case checklist**, run in a forked context, on every spec that touches money, login, personal data, government rules or another system.

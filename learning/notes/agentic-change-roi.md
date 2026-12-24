@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: SwiftLaunch asks whether "faster" is really faster. ApexBank's PR volume jumps 300% and its lead reviewer burns out. This chapter covers developer resistance, a new review system, honest ROI with worked examples, a board update and 28 anti-patterns with fixes.
 ---
 
-Agents can write code much faster, but people still have to accept the change and review the work. This chapter shows you how to bring people along and prove whether it was worth it.
+In a small bakery, the new oven makes four times as many rolls. At the end of the line, the same person packs them, with the same two hands. After this chapter, you can find the slow place in your own team, change how you review code, and say honestly what the agents are worth.
 
 ## Learning objectives
 
@@ -57,7 +57,7 @@ You'll leave with a review policy, a PR template, review-load queries, a survey,
 
 ## The bottleneck
 
-This section shows numbers that look good and people who are struggling. One review queue has grown far too long.
+Every arrow is green, and the people behind the numbers are tired. One review queue has grown far too long.
 
 ### SwiftLaunch
 
@@ -173,11 +173,11 @@ Here you handle people, review, measures and money, in that order. A list of com
 
 ### Why good engineers resist
 
-**In plain English:** people rarely resist a tool itself. They resist what they think the tool means for them. Your job is to find out which worry you are facing. Each worry needs a different answer. The wrong answer makes it worse.
+**In plain English:** people rarely resist a tool itself. They resist what they think the tool means for them. Your job is to find out which worry you are facing. Each worry needs a different answer. For example, better example code doesn't help somebody who fears for their job. The wrong answer makes it worse.
 
 **The everyday analogy:** a hospital ward moves from paper charts to tablets. A senior nurse has kept patients safe for twenty years. When she hesitates, she is not being difficult. She knows exactly what the paper chart catches and what the new screen might hide. If you listen to her, she finds the dangerous gaps before they harm a patient.
 
-Where the analogy breaks: a tablet only does what you tell it. An agent acts on its own. So the worry about "loss of control" is more reasonable with agents than with most tools.
+But a tablet only does what you tell it. An agent acts on its own. So the worry about "loss of control" is more reasonable with agents than with most tools.
 
 Rolling out a tool is a technical project. **Adoption** (people really using it) is a human one. Resistance to agents mostly comes from the sources below. Each needs a different response.
 
@@ -286,7 +286,11 @@ At office hours you find the cause. The mobile repos have no `CLAUDE.md`, becaus
 
 ### Review fatigue: the physics
 
-**In plain English:** one step in a process can only handle so much. If you make the earlier steps faster, work just collects in front of that step. In most teams, that step is human review. Agents make the waiting pile grow very fast.
+> **Manoj:** "Everybody writes faster now. Why does everything arrive later?"
+>
+> **Karan:** "Because it all goes to the same few people at the end. We made their pile bigger, not their day."
+
+One step in a process can only handle so much. In most teams, that step is human review.
 
 Deepak did not burn out because he was weak. He burned out because of simple maths.
 
@@ -294,13 +298,13 @@ Think of a motorway with three lanes going into one toll booth. If you make the 
 
 **Speeding up a step that is not the bottleneck only makes the queue longer.** The queue grows in front of the bottleneck. This is the main idea of the Theory of Constraints (improve the slowest step first).
 
-Where the analogy breaks: a toll booth takes the same time for every car. A review takes longer for a bigger PR, and its quality drops faster than the size grows. So making PRs smaller is like making the booth itself faster.
+But a toll booth takes the same time for every car. A review takes longer for a bigger PR, and its quality drops faster than the size grows. So making PRs smaller is like making the booth itself faster.
 
 That is why size is the first change in the new review design below.
 
 For ApexBank, writing code was the motorway and human review was the toll booth.
 
-A simple rule called **Little's Law** shows this. The average number of items in a queue equals the arrival rate multiplied by the average time each item stays there.
+A simple rule called **Little's Law** shows this. The average number of items in a queue equals the arrival rate multiplied by the average time each item stays there. For example, if 10 PRs arrive each day and each one waits 2 days, 20 PRs are in the queue.
 
 Deepak could do about 25 careful reviews a week. When 35 arrived, he managed with some extra hours. When 140 arrived, only two things could happen:
 
@@ -361,7 +365,7 @@ In week 7, you, Manoj and Karan design review again. Deepak is back from leave a
 
 **The everyday analogy:** a hospital emergency department. A triage nurse (a nurse who sorts patients by urgency) sees everyone first. She sends a hurt ankle to the minor-injuries queue. She sends chest pain straight to a senior doctor. Tests are done before the doctor arrives, so the doctor reads results and does not have to order them. Nobody expects one doctor to see every patient.
 
-Where the analogy breaks: patients cannot be cut into smaller pieces, but PRs can be split. So a review system can control the size of what arrives. An emergency department cannot.
+And review has one advantage. An emergency department can't choose the size of what arrives. A review system can, because a PR can be split.
 
 **1. Smaller PRs, as a rule.** Reviewers find far fewer problems when one review is more than a few hundred lines. A well-known industry study of code review found exactly that.
 
@@ -404,6 +408,8 @@ The reviewer's first question changes:
 
 - Before: "Is line 214 right?"
 - Now: "Does this do what the spec says, and does each acceptance criterion have a test?"
+
+For example, the spec says that a refund is never larger than the payment. The reviewer looks for the test with exactly that case.
 
 A human can answer the second question well in 15 minutes, even for a large change.
 
@@ -515,7 +521,7 @@ It is T2, because it changes a money folder and the highest tier wins. A Settlem
 
 **The everyday analogy:** judging a restaurant kitchen by how many pans it dirties. A kitchen using twice as many pans might be serving twice as many meals. Or it might be cooking every dish twice, because the first one was sent back. You learn the truth from the meals served, the plates returned, and how the chefs feel after a busy Saturday.
 
-Where the analogy breaks: a diner sends a bad plate back within minutes. A bad code change can stay in production for weeks without anyone noticing. That is why rework is measured over 21 days.
+But a diner sends a bad plate back within minutes. A bad code change can stay in production for weeks without anyone noticing. That is why rework is measured over 21 days.
 
 Sunita's dashboard and the vendor's "58% AI-written" have the same problem. They measure **activity**, not **results**. Activity is easy to count and easy to make bigger. Goodhart's law says it: when a measure becomes a target, it stops being a good measure.
 
@@ -540,7 +546,7 @@ Claude Code sends OpenTelemetry data (a standard format for usage data) (Chapter
 - **Change failure rate:** the share of deployments that cause a failure needing a fix.
 - **Failed-deployment recovery time:** how long it takes to recover from a failed deployment (it was called MTTR before).
 
-The first two measure **throughput** (how much you deliver). The last two measure **stability** (how often it breaks). You need both. Agents can easily raise throughput while stability slowly falls.
+The first two measure **throughput** (how much you deliver). The last two measure **stability** (how often it breaks). You need both. Agents can easily raise throughput while stability slowly falls. For example, a team deploys twice as often, and also spends twice as many evenings on urgent fixes.
 
 DORA's research on AI-assisted development has reported that individuals became more productive. It also reported that delivery became less stable where teams did not change practices such as batch size (how much goes in each change). Read the current report at dora.dev. Do not rely on anyone's summary, including this one.
 
@@ -613,7 +619,7 @@ The method has four steps:
 
 1. **Count every cost,** including people, not just tokens.
 2. **Measure the total time saved,** then subtract the time agents **add** (extra review, rework). This gives net hours.
-3. **Apply a realisation factor.** Freed hours are only worth something if they become delivered work or money not spent. Hours that disappear into meetings are worth nothing.
+3. **Apply a realisation factor.** Freed hours are only worth something if they become delivered work or money not spent. Hours that disappear into meetings are worth nothing. For example, an engineer saves an hour on Thursday, and a new status meeting takes it.
 4. **Show a range** (conservative, expected, optimistic). Say which inputs change the result most.
 
 **Year 1 costs (300 engineers).** Model usage is $110 per engineer per month on average. This comes from Seema's showback (a report of what each team used), after caching discounts, at list price, Dec 2026 — check current pricing. Foundry bills in Claude Consumption Units.
@@ -681,7 +687,7 @@ flowchart TB
 
 Realised value is 650 times 3 net hours times 44 weeks times $90 times 60%. That is **$4,633,200**. The ROI is about **plus 57%**.
 
-> **Aha!** Look at what changes the result. Take **one hour per week** of net time, across 300 engineers, at 60% realisation. It is worth about **$712,800** a year. The **whole** year-1 token bill is $396,000. The extra time Deepak spent reviewing was worth more than the model bill. That is why the new review design is the most valuable ROI work in this chapter. It is also why arguing about model prices mostly misses the point.
+> **Aha!** Look at what changes the result. Take **one hour per week** of net time, across 300 engineers, at 60% realisation. It is worth about **$712,800** a year. The **whole** year-1 token bill is $396,000. The extra review time (1.2 hours a week for each engineer) cost more than the model bill. That is why the new review design is the most valuable ROI work in this chapter. It is also why arguing about model prices mostly misses the point.
 
 > **Enterprise tip:** year 1 of a platform almost always looks like break-even (no gain, no loss) or worse. The costs of the platform team, training and legal review come first. Say this **before** the board asks. Then judge year 1 on early signs (lead time, review health, survey trends) and on the year-2 forecast.
 
@@ -792,7 +798,7 @@ Here are 28 ways that agent rollouts go wrong, grouped by the area they harm. Ea
 
 **The everyday analogy:** a pilot's list of known dangers. Pilots do not learn about ice on the wings by flying into it. They learn the warning signs on the ground, and a checklist reminds them at the right moment.
 
-Where the analogy breaks: aviation checklists have been tested for decades. Working with agents is only a few years old, so expect this list to change.
+But aviation checklists have been tested for decades. Working with agents is only a few years old, so expect this list to change.
 
 #### Operating agents
 
@@ -876,6 +882,10 @@ Ask: "Is any number about individual people being shown or discussed?" If yes, r
 In the small team, one person's review time can be the whole limit. In the bank, many reviewers feel the load.
 
 ### SwiftLaunch
+
+> **Sunita:** "So I can't buy speed with more agents?"
+>
+> **Vikram:** "Not while every change waits for me. At the moment, I'm the slow part."
 
 | | SwiftLaunch (7 engineers) |
 |---|---|
@@ -1343,7 +1353,11 @@ The "Reviewer guide" section is the cheapest way to make review faster. The auth
 - how often big PRs are approved suspiciously fast,
 - how PR size is changing.
 
-Think of the waiting-time screen in an emergency department. It judges no doctor. It shows the shift manager where patients are waiting.
+Think of the waiting-time screen in an emergency department. It judges no doctor. It shows the shift manager where patients are waiting. Deepak wants to be sure about that:
+
+> **Deepak:** "So now there's a chart of how fast I approve?"
+>
+> **Manoj:** "There's a chart of how full your team's queue is. If big PRs go through in two minutes, we take work away. Nobody gets a score."
 
 First, here is where each team's review data comes from:
 
@@ -1511,7 +1525,13 @@ The rules that help people answer honestly:
 
 ### 7. The ROI spreadsheet layout
 
-One sheet, four blocks, three columns for the three cases. Every input has an owner and a source, so anyone can question it.
+One sheet, four blocks, three columns for the three cases. Every input has an owner and a source, so anyone can question it. Sandeep does it at once:
+
+> **Sandeep:** "Five hours saved per week. Who says that?"
+>
+> **You:** "The engineers, and people guess too high. That's why three sources stand next to it."
+>
+> **Seema:** "And the model cost is mine. That one I can show you on the bill."
 
 | Row | Item | Formula or source | Conservative | Expected | Optimistic |
 |---|---|---|---|---|---|
@@ -1589,6 +1609,8 @@ And the 30-day version for SwiftLaunch:
 
 ### Guardrails checklist
 
+Fifteen boxes. Deepak has only one wish: the first box comes before the next wave, not after it.
+
 - [ ] Review capacity is planned **before** each rollout wave, not after the queue has grown out of control.
 - [ ] PR size limits: a warning at 400 reviewable lines and a block at 800, with a labelled way to make exceptions.
 - [ ] Risk tiers by folder, with owner **groups** of at least three people, never a single owner.
@@ -1607,7 +1629,7 @@ And the 30-day version for SwiftLaunch:
 
 ## War stories
 
-This story shows what happens when a team rewards the number of pull requests.
+Three teams meant well. One put up a screen, one let a small clean-up pass, and one had somebody who always helped.
 
 > [!WARNING]
 > Don't rank people by how many AI-assisted pull requests they open. People will chase the number instead of the result.

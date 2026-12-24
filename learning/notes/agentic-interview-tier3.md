@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Eighteen architect-level questions, Q41 to Q58, on zero trust, data processing, identity, PII, sandboxes, the AI gateway, control of agent settings and MCP servers, audit, cost, model upgrades, model risk, IP, build or buy, incidents, review capacity, the standard setup and a full architecture review. Each one has model answers, red flags and hard follow-up questions from a CTO.
 ---
 
-This page gives you eighteen architect-level questions about running an agent platform for a company with strict rules. Use it to practise naming the control and the proof, not only the tool.
+"How do you know that no agent can send customer data out?" The candidate names a good tool. The interviewer nods and waits. The tool was only the first word of the answer. Here you practise eighteen architect-level questions until the rest comes by itself: the control, the proof and the person who signs.
 
 ## Learning objectives
 
@@ -55,6 +55,8 @@ Sandeep explained it clearly when he interviewed for the job you now have:
 | **Evidence** | "We tested it" | Says what an auditor, a model-risk checker and a change approval board (CAB) would each be shown |
 | **People** | Improves the tool | Protects reviewers' attention, experts' time and adoption |
 | **Saying no** | Builds what people ask for | Says "not yet" with a dated plan, and means it |
+
+For example, take the line "we use a private endpoint". The next question is what happens when a hidden instruction comes in through a normal ticket. The endpoint is still private, and the agent has still read it.
 
 ### The answer shape that works
 
@@ -230,7 +232,7 @@ Then look beyond the contract at **every path the data takes**. The configuratio
 6. **Telemetry:** on Foundry, Claude Code's own usage data, error reports and `/feedback` are off by default. ApexBank's OTel data goes only to its own collector.
 7. **Tools:** every MCP server has its own data path. Each needs its own entry in the record.
 
-This picture shows every path from that list, with the control on each:
+Look at the dotted arrows. Those are the two paths that the configuration must keep closed:
 
 ```mermaid
 flowchart LR
@@ -670,7 +672,7 @@ resource pool 'Microsoft.ApiManagement/service/backends@2024-05-01' = {
 
 Each backend in the pool has a `circuitBreaker` rule. For example, five failures with status 429 or 500–599 in one minute stop calls to it for one minute. Check that your API version supports pools and circuit breakers.
 
-Here is the pool, and the rule that failover must never break:
+"If one region has a fault, we switch to the other," says a candidate. "With the same model version?" asks the interviewer. The arrow with "never" is the answer to that question:
 
 ```mermaid
 flowchart LR
@@ -1043,6 +1045,8 @@ All these are before prompt-caching discounts, which lower the input cost a lot 
 
 That is the number to follow. It goes up when the platform wastes money and down when it improves. It is not a return on investment by itself. [Chapter 10](#agentic-change-roi) explains how to measure value honestly.
 
+"We have a budget in Cost Management," says a candidate. "And what does it stop?" asks the interviewer. "Nothing. It warns." So read the last column first:
+
 | Level | Control | Stops or warns? |
 |---|---|---|
 | User | `llm-token-limit` tokens-per-minute at the gateway | Stops a loop within minutes |
@@ -1201,9 +1205,9 @@ Many US banks base their model-risk policy on SR 11-7 guidance from the Federal 
 | **Change management** | How changes to model, prompt, `CLAUDE.md` and tools are tested and approved | Q51 process |
 | **Limitations** | Known ways it fails (old code without tests, COBOL rewrites, very large refactors) and the other controls that cover them | Chapters 6, 13 |
 
-The main point to make clearly: **the model's output is never the final control.** Tests, gates and a named human reviewer are. So validation must check how well those controls catch the model's mistakes, not only how often the model makes them.
+The main point to make clearly: **the model's output is never the final control.** Tests, gates and a named human reviewer are. So validation must check how well those controls catch the model's mistakes, not only how often the model makes them. For example, the agent rounds a fee the wrong way. Rekha asks how often that happens. She also asks which test or which reviewer finds it.
 
-This is what happens to the pack after sign-off, including the pause rule from the follow-up below:
+"It passed," says a candidate. "When did you choose the pass mark?" asks the interviewer. "After we saw the results." That's why the first box is about thresholds:
 
 ```mermaid
 stateDiagram-v2
@@ -1488,7 +1492,7 @@ In both cases the fix looks the same: least access, and checks that still work w
 
 > **The idea:** Human attention is the scarce part. Let machines do the early checks, and send people the changes that carry most risk.
 
-**Short answer:** Reviewers' attention is the rarest thing in the system, so protect it.
+**Short answer:** Reviewers' attention is the rarest thing in the system, so protect it. For example, a senior engineer reads package updates all morning. In the afternoon comes the one PR that changes a fee, and the attention is gone.
 
 - Shape the work before a person sees it: write the spec first, keep PRs small, limit work in progress (WIP), and require descriptions that show proof.
 - Do checks before the human: tests, static analysis, secret scanning, and an AI first review that the author must answer.
@@ -1803,8 +1807,6 @@ Add the habit of writing characterisation tests (tests that record what old code
 ---
 
 ## Questions to ask your interviewer
-
-Your own questions are part of the test. These show that you think like the person who owns the platform.
 
 At this level, your questions are part of the test. Good ones show that you think like an owner:
 

@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: What a coding agent really is, how we got from autocomplete to autonomous agents, the levels of autonomy and where humans stay in charge, the eight problems every team meets in month one, and a minimal safe Claude Code setup for a six-person startup and a regulated bank.
 ---
 
-A coding agent doesn't just suggest code. It plans, acts and checks its own work in a loop. This chapter shows you what that means, what goes wrong first, and how to start safely.
+For a year, a small tool has finished your lines. Today you give it one line, go to lunch and come back. It has finished your whole afternoon. After this chapter, you can say what changed between those two days, and you can start with agents in small, safe steps.
 
 ## Learning objectives
 
@@ -55,7 +55,7 @@ This chapter explains:
 
 ## The bottleneck
 
-This section shows the trouble through two teams. One is a small startup and one is a large bank. Read it to see why a tool alone doesn't solve the problem.
+Read both stories with one question: at which moment could a person still have said stop?
 
 ### SwiftLaunch
 
@@ -101,7 +101,7 @@ That evening Vikram messages you. You have just started as ApexBank's new Princi
 
 > **Vikram:** You're the AI architect now. Was the agent bad, or were we?
 
-The honest answer: mostly, the team was at fault. The model did what the prompt allowed. "Cleaner and more secure" has:
+The honest answer: neither. The model did what the prompt allowed, and nothing around it said stop. "Cleaner and more secure" has:
 
 - no limit;
 - no meaning of "done";
@@ -168,9 +168,15 @@ Neither crisis is really about the model. In both cases Claude mostly did what i
 - **A budget:** a spending limit for each run and each month.
 - **Proof:** a record of what the agent did and why, good enough for a reviewer or an auditor.
 
-This chapter gives you the basic ideas. The rest of the course builds the operating model.
+"So who was it, the agent or us?" Vikram asks again.
 
-**In plain English:** an agent is a strong worker that doesn't know where its job ends. The operating model tells it: what to touch, when to ask, how big a change may be, how much to spend and what record to keep.
+"Which files was it allowed to change?" you ask. "And when was it finished?"
+
+"Nobody said," he answers.
+
+"Then something was missing before it even started."
+
+**In plain English:** an agent is a strong worker that doesn't know where its job ends. The operating model tells it.
 
 **The everyday comparison:** a learner driver in a fast car. The car is not the danger. The danger is no learner sign, no teacher, no speed limit and no logbook.
 
@@ -182,13 +188,13 @@ This chapter gives you the basic ideas. The rest of the course builds the operat
 | The limit on the fuel card | Budget |
 | The logbook | Proof |
 
-One difference: a learner gets better with every lesson. The model starts each session knowing nothing about the last one. So files and settings must keep the learning.
+A learner gets better with every lesson. The model starts each session knowing nothing about the last one. So files and settings must keep the learning.
 
 > **Check the limits:** an operating model makes a bad run less likely and less harmful. It doesn't make the agent right. An agent with good scope, budget and records can still write a wrong rounding rule. That is why tests and a human reviewer are still needed at every level.
 
 ## How the agentic solution works
 
-Here you learn what an agent is and why its loop is both strong and risky. You also meet the common problems and their first fixes.
+What does the tool really do while Amit is at lunch? Start with that. The common problems and their first fixes come after it.
 
 **Think of it like this:** autocomplete is like a phone guessing your next word. An agent is like a helper you give a whole errand. The helper saves more time, but you need to check what was done.
 
@@ -225,7 +231,7 @@ flowchart LR
 
 Three honest points about this history:
 - **A new period did not replace the old one.** In many teams, autocomplete is still the most used AI feature, and it is still useful.
-- **Demos and test scores show good runs.** Your code, your tests and your limits decide what you really get.
+- **Demos and test scores show good runs.** Your code, your tests and your limits decide what you really get. For example, no demo shows you the one test that fails every third night.
 - **Period 3 is not only a smarter model.** The new things are the **loop**, the **tools** and the **right to act**. Amit's mistake was to trust a period-3 tool like a period-1 tool.
 
 **In plain English:** the difference is who presses the buttons. In period 1 the AI suggests and you type. In period 2 the AI writes and you paste. In period 3 the AI types, runs and checks by itself, and you decide what it may do.
@@ -236,7 +242,7 @@ Three honest points about this history:
 - Chat is phoning a friend who knows every recipe.
 - An agent is giving that friend your car keys and bank card.
 
-The friend knows the same amount each time. Only in the third case can they spend your money while you're not watching. One difference: a friend would phone before buying expensive seafood. An agent only stops to ask if your settings tell it to.
+The friend knows the same amount each time. Only in the third case can they spend your money while you're not watching. But a friend would phone before buying expensive seafood. An agent only stops to ask if your settings tell it to.
 
 **A worked example.** One small SwiftLaunch task: "add an optional `country` field to the waiting-list sign-up" (times are illustrative).
 
@@ -266,13 +272,13 @@ Here is the simple definition:
 The best comparison is **a very good contractor (outside worker) on the first day**.
 
 - They are fast, have read a lot and never get tired.
-- But they remember nothing about your code or yesterday's talk.
+- But they know nothing about your code.
 - They do exactly what you said, not what you meant.
 - They use whatever keys you give them.
 
 You wouldn't give a new contractor the production database password and say "make things better". You'd give them a clear, small task, a helper and limited access. Agents need the same.
 
-One difference: a contractor remembers Monday on Tuesday. The model doesn't. Each call starts only from what the harness gives it. So anything it should "remember" must be in `CLAUDE.md`, a plan file or the chat.
+And on Tuesday, a contractor still remembers Monday. The model doesn't. Each call starts only from what the harness gives it. So anything it should "remember" must be in `CLAUDE.md`, a plan file or the chat.
 
 An agent has four parts, plus the harness that holds them together:
 
@@ -352,9 +358,13 @@ Seven turns, one file changed, and the proof (the test output) is included. That
 
 **The everyday comparison:** driving with a map app. You don't need to take every turn correctly. You need to know quickly when you took a wrong one, so it finds a new route after 200 metres, not 20 miles.
 
-One difference: we assume the app's map is right. Your tests can be wrong, and an agent will happily find a new route to the wrong place.
+But we trust the map in the app. Your tests can be wrong, and then an agent will happily find a new route to the wrong place.
 
-Errors in a loop multiply. Suppose an agent gets each step right 95% of the time. A task has 20 steps.
+"It gets 95% right," says Amit. "That's better than me on a Friday."
+
+"95% of each step," says Vivek. "And the task has 20 steps."
+
+That's the problem: errors in a loop multiply.
 
 - The chance that every step is right is `0.95^20`.
 - That is about **36%**.
@@ -391,9 +401,7 @@ It is the same model. The difference between a coin toss and near certainty is t
 
 **In plain English:** autonomy means how many decisions the agent makes before a person looks. More autonomy saves people's time. But you lose the chance to stop a bad step before it happens.
 
-**The everyday comparison:** a junior doctor's training. First they watch and suggest. Then they do treatments with a senior watching.
-
-Then they work a shift alone and report later. One difference: a doctor earns freedom as a person. With agents, freedom belongs to a **type of task**.
+**The everyday comparison:** a junior doctor's training. First they watch and suggest. Then they do treatments with a senior watching. Then they work a shift alone and report later. A doctor earns this freedom as a person. With agents, freedom belongs to a **type of task**.
 
 The same agent can be at L4 for library updates and L1 for payments.
 
@@ -426,7 +434,11 @@ flowchart LR
 
 See what changes as you go up the levels. The person doesn't disappear. They move from **approving steps** to **approving results**. That only works when you can **check** the results: small diffs, tests that ran, a clear summary. If you can't check the result cheaply, stay at a lower level.
 
-Three rules for choosing a level:
+"It has done ten small fixes without a mistake," says Amit. "Can it go up a level now?"
+
+"For small fixes, yes," says Pooja. "What does that tell us about payments?"
+
+Nothing. So here are three rules for choosing a level:
 1. **Choose the level for each type of task, not for each person or team.** At SwiftLaunch, library updates can run at L4 next month. Payment code stays at L2 for a long time.
 2. **Earn each level with proof.** Move a task type up only when you have data: how much is accepted, how much needs rework, how many bugs got through. Not because a demo looked good.
 3. **Match the level to how easy it is to undo.** Take a change behind a feature flag (an on/off switch) in a test environment. It can go higher than a database migration or anything that moves money.
@@ -479,7 +491,11 @@ It has a scope, a size limit, clear "don't touch" lines, a meaning of done and a
 
 ### The eight challenges when agents arrive
 
-Almost every team meets the same eight problems in the first month. Here they are with their **signs** (how you notice) and **first fixes** (what to do this week). Later chapters explain each one more.
+"Eight problems?" asks Vikram. "I had one bad PR."
+
+"Nobody trusted it, nobody could review it, and it started 14 pipeline runs," you say. "That's already three."
+
+Almost every team meets all eight in the first month. Here they are with their **signs** (how you notice) and **first fixes** (what to do this week). Later chapters explain each one more.
 
 | # | Challenge | One-line description | Deeper in |
 |---|---|---|---|
@@ -518,7 +534,7 @@ The fixes are also the same: clear duties, short handovers, checklists, limits a
 
 #### 1. Trust deficit
 
-**Signs.** Two opposite signs, often in the same team.
+**Signs.** Two opposite signs, often in the same team. For example, SwiftLaunch has both in one room.
 
 - Some engineers refuse to use agents ("I'd rather write it myself. I'd have to check everything anyway").
 - Others approve every question without reading it.
@@ -654,7 +670,7 @@ flowchart TB
 - **Choose the model by task**: Haiku for sorting and summaries, Sonnet for most coding, Opus or Fable for hard planning and review.
 - **See the usage**: put Claude Code's OpenTelemetry metrics, such as `claude_code.token.usage` and `claude_code.cost.usage` (an estimate), on a dashboard that people really look at. See [Tokens and cost](#azure-tokens-cost) for the basics.
 
-> **Check the limits:** a limit per run covers **one** run, not the number of runs. A limited nightly job still runs every night. And an Azure budget only **sends alerts**; it doesn't stop spending by itself. You need a limit per run, and a monthly alert that a named person acts on.
+> **Check the limits:** a limit per run covers **one** run, not the number of runs. For example, Karan's job with a limit of 20 retries still starts again every night. And an Azure budget only **sends alerts**; it doesn't stop spending by itself. You need a limit per run, and a monthly alert that a named person acts on.
 
 #### 7. Security and data leakage (including shadow AI)
 
@@ -685,7 +701,7 @@ SwiftLaunch will hire Rohan in month 2. How he learns with agents is a real risk
 **First fixes.**
 - An **"explain before you merge"** rule: the author must be able to explain every change to a reviewer without the agent.
 - Use agents as **teachers**, not only as typists: "Explain this stack trace and suggest where to look. Don't fix it." Claude Code also has output styles for learning; check the current docs.
-- **Practice without the agent**: some tasks, coding exercises or on-call drills done by hand on purpose.
+- **Practice without the agent**: some tasks, coding exercises or on-call drills done by hand on purpose. For example, a junior finds one small bug a week alone, and only then asks the agent.
 - **Pair reviews**: a junior and a senior review agent-assisted PRs together.
 
 ### What agents are good and bad at today
@@ -709,7 +725,7 @@ To predict if an agent will succeed, ask one question: **can a machine check the
 
 **The everyday comparison:** a very good assistant cook borrowed from another restaurant. They follow any recipe, taste as they go and serve fifty plates an hour. But they can't tell you which dish your regular customers will send back.
 
-One difference: a cook says when they are not sure. An agent rarely does, so plan the check before you start.
+And a cook says when they are not sure. An agent rarely does, so plan the check before you start.
 
 **A worked example.** Vikram sorts SwiftLaunch's next four tasks with that one question:
 
@@ -736,6 +752,10 @@ A machine can't check tone and words, so Pooja leads on those. The agent can dra
 </details>
 
 ### The human roles that change
+
+"Am I still an engineer if I don't type?" asks Amit.
+
+"You decide what goes in and what stays out," says Vikram. "That was always the hard part."
 
 Agents don't remove the engineer. They change what an engineer does all day.
 
@@ -771,7 +791,7 @@ He releases more. Nearly half his week is now reading, judging and writing down 
 
 ### A first safe experiment for each track
 
-The first experiment is not to prove that agents work. It is to learn **where** they work for **you**, safely, with data.
+The first experiment is not to prove that agents work. It is to learn **where** they work for **you**, safely, with data. For example, a team may learn this: very good at missing tests, weak at the words of a welcome email.
 
 ```mermaid
 flowchart TB
@@ -786,7 +806,7 @@ flowchart TB
 
 **In plain English:** a first experiment is a small, safe, measured trial. The task has a clear check, every safety limit is on, and you record what happened.
 
-**The everyday comparison:** a restaurant's practice opening. Friends and family come, the menu is short, half the tables are used. The kitchen finds its weak dishes before the food critics arrive. One difference: those guests forgive mistakes. Customers won't, so the experiment stays away from anything that touches them.
+**The everyday comparison:** a restaurant's practice opening. Friends and family come, the menu is short, half the tables are used. The kitchen finds its weak dishes before the food critics arrive. Friends forgive mistakes. Customers won't, so the experiment stays away from anything that touches them.
 
 #### SwiftLaunch: "the redo"
 
@@ -862,7 +882,7 @@ One number invites cheating and hides trade-offs: a fast trial that leaked a sec
 
 ## Small team vs enterprise: the trade-offs
 
-The same idea looks different in a team of 6 and a company of about 650 engineers. Compare the two tables to find the one closest to your work.
+Read the last row of each table first, the hidden costs. They are easy to forget when the tool is new.
 
 ### SwiftLaunch (6 engineers)
 
@@ -886,6 +906,12 @@ The same idea looks different in a team of 6 and a company of about 650 engineer
 | **Disadvantages** | Slower. More annoying for the best engineers. If you lock everything too early, the approved way can be worse than the hidden one, and that defeats the purpose. |
 | **Hidden costs** | Platform team time to build and look after managed settings on macOS, Windows and Linux. Legal review of terms. Storage for usage data. Messages and training. Answering requests for exceptions quickly. |
 
+"Lock everything first," says Shweta. "We can open it later, step by step."
+
+"If our way is slower than a private phone, they'll take the phone," says Manoj.
+
+They agree on a price. The rights stay small at first, and every request gets an answer within 10 working days.
+
 > **How to choose:** pick the **lowest level of agent freedom where the task is still worth giving away**. Put the safety limits **where the people who could weaken them can't reach**. Use the repo for a team you trust, and managed settings for a regulated one. Move a task type up a level only when you have proof it is safe.
 
 **The everyday comparison:** house rules and building laws. In a shared flat, a note on the fridge works because everyone sees it. In a tall building, fire doors are required and checked, because one person holding a door open affects everyone. SwiftLaunch's repo settings are the fridge note. ApexBank's managed settings are the building laws.
@@ -903,12 +929,12 @@ All the controls in the repo fail: any engineer can override `.claude/settings.j
 
 ## The Claude + Azure blueprint
 
-This section turns the ideas into a first safe setup. It is small on purpose, and you add to it in later chapters.
+Now the ideas become files that you can use on Monday.
 
 > [!IMPORTANT]
 > A rule written in a prompt is only a request. Deny rules, hooks and managed settings are what really stop an action.
 
-This is a small, safe first setup. It is small on purpose: four files for SwiftLaunch, plus one policy and one managed-settings file for ApexBank. Later chapters add to it.
+The setup is small on purpose: four files for SwiftLaunch, plus one policy and one managed-settings file for ApexBank. Later chapters add to it.
 
 ### 1. A short `CLAUDE.md`
 
@@ -1024,7 +1050,7 @@ What each part does:
 
 **In plain English:** the settings file lists what the agent may do without asking, what it must ask about and what it may never do. The harness checks every tool call against it.
 
-**The everyday comparison:** a club door. The guard checks the banned list first, then the "ask the manager" list, then the guest list. One difference: a guard knows faces. The harness only matches **text patterns**, so a guest in a new hat can look like a stranger.
+**The everyday comparison:** a club door. The guard checks the banned list first, then the "ask the manager" list, then the guest list. But a guard knows faces. The harness only matches **text patterns**, so a guest in a new hat can look like a stranger.
 
 **A worked example.** Here are five tool calls from Amit's next session, checked against the file above (not in plan mode):
 
@@ -1465,7 +1491,7 @@ How to run it:
 
 > **Try this yourself:** ask the hello agent to "fix the bug in `join.ts`". Watch it explain that it can't edit files, and suggest what a person should change. That refusal is the safety limit working, not a failure.
 
-**The everyday comparison:** a museum guide who can explain every object but can't touch the glass cases. One difference: a guide who reads you an old letter has still told you what it says. Reading is also a way for information to get out.
+**The everyday comparison:** a museum guide who can explain every object but can't touch the glass cases. But a guide who reads you an old letter has still told you what it says. Reading is also a way for information to get out.
 
 **A worked example.** Vivek asks, "Where do we verify payment webhooks?"
 
@@ -1484,6 +1510,10 @@ It used four turns of twelve, and shows the cost estimate at the end.
 
 ### Guardrails checklist
 
+"Thirteen boxes," says Vikram. "Do six people need all of them?"
+
+"No," you say. "The request form can wait until you're bigger. The secrets hook can't."
+
 - [ ] A project `CLAUDE.md` under about 60 lines: what the repo is, commands, rules and what "done" means.
 - [ ] `.claude/settings.json` saved in git, with deny rules for secrets and dangerous commands.
 - [ ] Plan mode as the default for new users (forced by managed settings at ApexBank).
@@ -1500,7 +1530,7 @@ It used four turns of twelve, and shows the cost estimate at the end.
 
 ## War stories
 
-These short stories show how things fail in real work. In the first one, an agent changes a test to match wrong code.
+Three short stories. In each one, somebody was happy too early.
 
 > [!WARNING]
 > Never let an agent change what a test expects just to make it pass. The tests decide what is correct, so protect them.
@@ -1519,13 +1549,13 @@ These short stories show how things fail in real work. In the first one, an agen
 
 ## Interview corner
 
-These are questions an interviewer might ask you about agents. Try to answer each one aloud before you read the answer.
+Answer each question aloud before you read on. Then ask yourself what the interviewer would say next.
 
 **Q: What's the difference between an AI coding assistant and an AI agent?**
 An assistant answers once: you ask, it answers, you decide what to do. An agent runs a loop with tools and permissions. It chooses the next step, acts, looks at the result and continues until a goal or a limit is reached. In practice, the difference is that an agent changes things and can cause more harm. That is why it needs permissions, hooks and budgets. More in [Tier 1](#agentic-interview-tier1).
 
 **Q: How do you decide how much autonomy to give an agent?**
-I decide it for each type of task, not for each person. I ask how cheaply I can check the result, how easy the change is to undo, and how much harm it can cause. I start with plan mode or edit-with-approval. I move a task type up only with proof, such as acceptance and rework rates. More in [Tier 1](#agentic-interview-tier1).
+I decide it for each type of task, not for each person. I ask how cheaply I can check the result, how easy the change is to undo, and how much harm it can cause. I start with plan mode or edit-with-approval. I move a task type up only with proof, such as acceptance and rework rates. For example, library updates may run alone next month, while payment code keeps its approvals. More in [Tier 1](#agentic-interview-tier1).
 
 **Q: A CISO discovers engineers pasting code into personal AI accounts. What do you do in the first two weeks?**
 I treat it as a sign that people want the tool. These are my steps:
@@ -1547,6 +1577,8 @@ Auditors and model-risk teams expect to get the same result again. You can't run
 - model versions are fixed;
 - chat records and session IDs are kept as proof;
 - agents are tested over many runs, not one.
+
+"So what do you promise the auditor?" the interviewer asks next. "Proof of what happened," you say. "Never exactly the same output again."
 
 More in [Tier 3](#agentic-interview-tier3).
 

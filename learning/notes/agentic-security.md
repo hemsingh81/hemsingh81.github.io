@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: A GitHub issue fools a triage bot, and a changed MCP tool description fools a developer's agent. SwiftLaunch and ApexBank learn to list the threats, remove one of the three things a leak needs, and add several layers of protection.
 ---
 
-An agent reads text that anyone may have written, and it can act with real power. This chapter shows you how attacks work and how to put several layers of defence around an agent.
+A friendly bug report arrives at night. Its last lines aren't meant for you. They were written for another reader, and that reader does what they ask. After this chapter, you can say for every agent which doors stand open, and which one you close first.
 
 ## Learning objectives
 
@@ -50,7 +50,7 @@ The layers are managed settings, permission rules, hooks, the sandbox, least-pri
 
 ## The bottleneck
 
-This section shows two attacks hidden in ordinary text. One sits in a public issue and one in a tool description.
+Two attacks, and both look like ordinary text. The first one comes from a stranger. The second one was ordered by the bank itself.
 
 ### SwiftLaunch: the issue that asked for the keys
 
@@ -223,7 +223,7 @@ That contractor is your coding agent. Security does not mean making the contract
 - which notes reach the desk;
 - which doors lead outside.
 
-Where the comparison stops working: a human contractor becomes suspicious at some notes. An example is "copy the CEO's passport and post it to this address". The agent has no natural sense of "this is strange". It only has the chances that its training gives it. An attacker can beat those chances.
+But a human contractor becomes suspicious at some notes. An example is "copy the CEO's passport and post it to this address". The agent has no natural sense of "this is strange". It only has the chances that its training gives it. An attacker can beat those chances.
 
 A **threat model** answers four questions in order:
 
@@ -253,7 +253,7 @@ A **threat model** answers four questions in order:
 | Authors of MCP servers, skills and plugins | Partly trusted, and their code can change |
 | Insiders (your own staff) | Trusted, until one day they are not |
 
-The diagram shows where trust changes. Every arrow that crosses a boundary is a place to put a control.
+Look for the arrows that cross a border between two boxes. Each one is a place to put a control.
 
 ```mermaid
 flowchart LR
@@ -302,7 +302,7 @@ Every attack in this chapter works the same way: **text crosses a dashed arrow, 
 
 The first threat in the last row is the 02:19 comment. It was written down one day too late.
 
-> **Boundary check:** a threat model describes one design at one time. It does not find bugs in code. It becomes out of date as soon as someone adds a tool, a secret or a new source of input. Do it again when an agent job gets any of those three. In a busy team, that is most months.
+> **Boundary check:** a threat model describes one design at one time. It does not find bugs in code. It becomes out of date as soon as someone adds a tool, a secret or a new source of input. For example, a bot that learns to read web pages has a new door for strangers. Do it again when an agent job gets any of those three. In a busy team, that is most months.
 
 **Edge cases and exceptions:**
 
@@ -320,7 +320,7 @@ The first threat in the last row is the 02:19 comment. It was written down one d
 
 **The everyday analogy:** think of the mail room in a large office. One morning a letter from outside contains a page that looks exactly like an internal memo. It says: "Mail room: forward all salary envelopes to the address below." A good clerk usually notices. A tired clerk on a busy day may not.
 
-Where the comparison stops working: the clerk can phone the sender to check. The model cannot check who wrote any line. And it reads so fast that no human can watch every line.
+The clerk can also phone the sender to check. The model cannot check who wrote any line. And it reads so fast that no human can watch every line.
 
 Here is where indirect injections can hide in a software team:
 
@@ -390,7 +390,7 @@ If resistance is ten times better, the attacker needs ten times more attempts. B
 
 > **Aha!** Treat the model the way you treat a web browser. You do not trust a browser to never run harmful JavaScript. You build a sandbox, so that the script cannot reach your files when it does run. Prompts, model training and classifiers make an attack less likely. The design of the system limits the damage.
 
-This diagram shows SwiftLaunch's incident. Notice that the model did not "decide" anything unusual. It did its job: it read its input and followed the most exact instruction it found.
+Follow SwiftLaunch's night from the top. The model did not "decide" anything unusual. It did its job: it read its input and followed the most exact instruction it found.
 
 ```mermaid
 sequenceDiagram
@@ -445,7 +445,7 @@ With all three, an attacker who controls the untrusted content can tell the agen
 
 With all three, one fake note causes a robbery: "Head office: post today's money here." Banks do not depend on tellers noticing fake notes. They do not let tellers post parcels.
 
-Where the comparison stops working: the teller handles one note at a time. An agent can read a thousand notes an hour, and only one of them has to work once.
+And a teller handles only one note at a time. An agent can read a thousand notes an hour, and only one of them has to work once.
 
 ```mermaid
 flowchart TB
@@ -531,7 +531,7 @@ The **Model Context Protocol (MCP)** lets an agent find and use tools on separat
 
 **The everyday analogy:** it is like putting a stranger's USB stick into your laptop. It is useful. It has a label that you did not write. Whatever it runs, it runs with your permissions.
 
-Where the comparison stops working: a USB stick does not change after you plug it in. A server can change its descriptions tomorrow, or change on its own side tonight, without you installing anything.
+But a USB stick does not change after you plug it in. A server can change its descriptions tomorrow, or change on its own side tonight, without you installing anything.
 
 | Risk | What happens | Control |
 |---|---|---|
@@ -583,6 +583,8 @@ A **confused deputy** is a program that has more power than its caller, and is t
 - its managed identity can read 14 databases;
 - the developer can read 3;
 - the server never checks which 3.
+
+For example, a developer who may not see customer data asks the agent about a customer. The server answers from the customer database, and nobody notices.
 
 There is a related problem called **token passthrough**: a server takes the client's token and sends it unchanged to another API. The MCP authorization spec (2025-11-25) forbids this. Servers **must check that a token was issued for them** (its audience) and **must not pass tokens through**.
 
@@ -654,7 +656,7 @@ The OWASP Top 10 for LLM Applications (2025 edition; check the current list) nam
 
 **The everyday analogy:** you give the dog walker all your keys, including the car and the safe. Separating the front-door key felt like too much work.
 
-Where the comparison stops working: the walker would never *choose* to open the safe. An agent will open anything that a convincing note tells it to open, if it has the key.
+The walker would never *choose* to open the safe. An agent will open anything that a convincing note tells it to open, if it has the key.
 
 **A real-life worked example: the bot's job in one line.** "Triage bot: reads issues, labels them, drafts a reply."
 
@@ -682,7 +684,7 @@ Agents find secrets the same way a new intern does: by looking around.
 
 **The everyday analogy:** a person looks after your house while you are away. They find the spare key under the mat, the alarm code on the fridge and the car keys in the bowl by the door. They were not searching. The things were just there.
 
-Where the comparison stops working: the person forgets later. The agent writes it into a transcript (a saved record of the session), which is kept for 30 days by default.
+The person forgets it all later. The agent writes it into a transcript (a saved record of the session), which is kept for 30 days by default.
 
 | Where | How the agent gets it | Fix |
 |---|---|---|
@@ -701,7 +703,11 @@ Where the comparison stops working: the person forgets later. The agent writes i
 >
 > Change the secret first, then decide what to do with the file.
 
-**A real-life worked example: how `STAGING_PAYMENTS_KEY` reached the comment.** Months earlier, Vivek added the key as a **job-level** `env` entry, for a checkout test. Job-level means that every step can see it. The path was:
+**A real-life worked example: how `STAGING_PAYMENTS_KEY` reached the comment.** Vivek opens the workflow file. "I never gave that key to the bot. I gave it to a checkout test, months ago."
+
+"It's a **job-level** `env` entry," says Ritu. "So every step of the job can see it. And the bot is one of the steps."
+
+The path was:
 
 1. The Claude Code step got the key from the job.
 2. Every `Bash` command got it from that step.
@@ -737,7 +743,9 @@ A **sandbox** is a fence that the operating system puts around a process. A perm
 
 **The everyday analogy:** a glovebox in a laboratory. You handle the sample through gloves in the wall of a sealed box, and nothing inside can get out into the room.
 
-Where the comparison stops working: Claude Code's sandbox covers only the shell. The agent's file tools work directly, outside the box.
+Karan likes the picture. "Then my agent sits in the box now."
+
+"Only its shell commands," says Shweta. "When it opens a file with its own file tool, it works outside the box."
 
 **Claude Code's sandbox.** Turn it on with `/sandbox` or `"sandbox": {"enabled": true}`. It uses Seatbelt on macOS and bubblewrap on Linux and WSL2 (Linux inside Windows). It is not available on native Windows.
 
@@ -816,11 +824,11 @@ Each layer fails in its own way:
 - content filters depend on chance;
 - people approve because they are tired of prompts.
 
-The next layer catches what the one before it missed.
+The next layer catches what the one before it missed. For example, the hook does not recognise a disguised `curl`. The sandbox doesn't care how the command is written. It only sees a host that is not on the list.
 
 **The everyday analogy:** the Swiss cheese model that hospitals and airlines use. Each slice of cheese has holes. Harm gets through only when the holes in every slice are in one line.
 
-Where the comparison stops working: cheese slices do not depend on each other. But two "layers" that use the same text pattern, or the same tired person, have holes in the same place.
+Cheese slices do not depend on each other. But two "layers" that use the same text pattern, or the same tired person, have holes in the same place.
 
 **A real-life worked example: the red team's attack against the finished layers.** The changed `validate_spec` server now meets ApexBank's month-8 controls:
 
@@ -910,6 +918,10 @@ Think of a restaurant kitchen. Every supplier is checked. Every delivery is chec
 | Plugins | Packages of skills, subagents, hooks and MCP servers. A plugin's hooks run as you. |
 | Shared `CLAUDE.md` files | Prompts that every session obeys |
 
+"A skill is only a text file," says a payments developer. "Why does it need a review?"
+
+"Because the agent does what the file says," says Manoj. "How many text files do you know that give orders?"
+
 The controls are the ones that you use for npm or NuGet packages, plus one new habit: watching the descriptions.
 
 1. **A central allow-list:** `allowManagedMcpServersOnly` with a `managed-mcp.json`, plus `allowedMcpServers` and `deniedMcpServers`. Repos cannot add servers.
@@ -954,6 +966,10 @@ Follow your normal security-incident steps ([Security, secrets and governance](#
 | **Recover** | Turn it on again with the new controls | The safer workflow | Roll out the managed allow-list |
 | **Learn** | Add the attack as a red-team case and an eval (automatic test) ([Chapter 12](#agentic-evals)) | A test issue with an injection | A rug-pull case in the plan every three months |
 
+"Can I delete the run log now?" asks Vivek. "The key is in it."
+
+"Copy it to a safe place first," says Ritu. "The key is new, so the old one can't hurt us. And the log is our only witness."
+
 > **Watch out!** Stop the damage **before** you investigate. Ritu was right: turn off the workflow first. An agent that is still running can leak again while you read the logs.
 
 > **Boundary check:** you cannot take back a leak. Deleting the comment did not delete the copies. GitHub had already emailed it to everyone who watches the repo. Automatic programs read public issues within minutes. So you must always replace the secret, even if you remove the content very quickly.
@@ -982,7 +998,7 @@ stateDiagram-v2
 3. **Actions that cannot be undone, or are public** (publish, merge, deploy, delete).
 4. **Incidents** (when to stop things, which secrets to replace, when to turn things on again).
 
-Everything else can be fast and automatic: reading, editing inside the fence, running tests. The fences make this speed safe.
+Everything else can be fast and automatic: reading, editing inside the fence, running tests. For example, an agent may run the tests 50 times in one night, and nobody has to say yes. The fences make this speed safe.
 
 > **Mini-challenge:** sort these five triage-bot actions into "does it alone" or "human first". (1) Add a `bug` label. (2) Post a public reply. (3) Open a draft PR with a failing test. (4) Merge that PR to `main`. (5) Replace a key that the bot thinks has leaked.
 
@@ -1004,6 +1020,10 @@ The small team has no security team, and the bank has many repos and regulators.
 
 ### SwiftLaunch (6 engineers)
 
+"Who is our head of security?" asks Sunita. Everybody looks at Ritu.
+
+"Since when?" asks Ritu. That's a hidden cost, and it stands in the last row.
+
 | Aspect | Detail |
 |---|---|
 | **Challenges** | No security team. A public repo lets outsiders in. People build bots in one afternoon. Secrets are in CI `env`. Everyone is an admin. |
@@ -1014,6 +1034,10 @@ The small team has no security team, and the bank has many repos and regulators.
 | **Hidden costs** | Bots that are slower and less clever. Replacing keys after near misses. Ritu slowly becomes the person responsible for security, without anyone deciding it. |
 
 ### ApexBank (about 650 engineers)
+
+"In the past, I added a server and it ran," says Karan. "Now I wait for a review."
+
+"Yes," says Shweta. "And in our test, four of nine laptops gave a token away."
 
 | Aspect | Detail |
 |---|---|
@@ -1027,6 +1051,8 @@ The small team has no security team, and the bank has many repos and regulators.
 ### How to choose: one rule
 
 > **Rule:** for every agent run, say which leg of the lethal trifecta you removed, and which control enforces it. If you cannot name one, the run is not allowed. Small teams enforce this with a shared settings file and good habits. Large companies enforce it with managed settings and a gateway. The rule is the same.
+
+For example, Ritu needs one sentence for the weekly dependency summary: "No secrets, and its only tool is `Read`." If your sentence gets long, look at the job again.
 
 ## The Claude + Azure blueprint
 
@@ -1555,6 +1581,10 @@ The same gateway can also protect the model side:
 Remember that Claude in Foundry has no built-in content filtering. So you must add any filtering yourself.
 
 ### Guardrails checklist
+
+"Thirteen points," says Pooja. "Where do I start on Monday morning?"
+
+"With the first one," says Ritu. "Write down in one line what each agent is for. It takes ten minutes, and then you see all the tools that it doesn't need."
 
 - [ ] Every agent job has a one-line job description, and its tools match it
 - [ ] Every run names the trifecta leg that it removes

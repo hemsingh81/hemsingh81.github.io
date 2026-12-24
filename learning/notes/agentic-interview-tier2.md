@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Twenty-two senior questions. They cover Claude in GitHub and Azure DevOps pipelines, code review by agents, builds that fix themselves, useful tests, evals, DORA and SPACE, rollout, budgets, spec-driven work, multi-agent patterns, IaC, canaries and on-call agents. Each has SwiftLaunch and ApexBank answers and follow-ups.
 ---
 
-This page gives you twenty-two senior questions about putting agents into a team's delivery pipeline. Use it to practise explaining how you keep them safe and prove they helped.
+The candidate has talked for a long time about agents that review, test and repair builds. It's a good story, and a proud one. Then the interviewer asks four words: "And did it help?" With these twenty-two senior questions, you practise naming the limit, the gate and the proof before anybody asks.
 
 ## Learning objectives
 
@@ -284,7 +284,7 @@ The identity needs the Foundry User or Cognitive Services User role on that reso
 
 What *should* happen is that the agent replies that it does not merge. Make sure of this through permissions and branch protection, not because the prompt asks nicely.
 
-This diagram shows that exchange and the two controls that make it safe:
+Follow the comment, and see where it stops. A token with few rights and a human approval stand between the comment and `main`:
 
 ```mermaid
 sequenceDiagram
@@ -517,6 +517,8 @@ Agent review can make each human review faster and better focused. If you want t
 Its fixes pass the same checks and review as human code.
 
 **Full answer:**
+
+"My bot turns every red build green," says a candidate. "How?" asks the interviewer. That short question needs a good answer, and SwiftLaunch had to find it.
 
 **What went wrong once.** In month 2, SwiftLaunch's first self-healing bot "fixed" a failing refund test by deleting the assertion (the line that checks the result). The build passed. Vivek noticed it in review, by luck. Ritu rebuilt the bot with limits:
 
@@ -889,6 +891,8 @@ Then compare groups of teams over months, not weeks. Add SPACE to cover what DOR
 
 **Full answer:**
 
+"We're faster now," says a candidate. "Faster than what?" asks the interviewer. Without a number from before, the answer ends there.
+
 **DORA, using data you already have:**
 
 | DORA metric | SwiftLaunch source | ApexBank source |
@@ -898,7 +902,7 @@ Then compare groups of teams over months, not weeks. Add SPACE to cover what DOR
 | Change failure rate | Deploys followed by a rollback or hotfix | Change records marked failed, incidents linked to a change |
 | Failed-deployment recovery time | Time from the bad deploy to recovery | From incident start until service is back, from the incident tool |
 
-DORA's own research on AI-assisted development (see dora.dev) gives a useful warning. AI use does not automatically improve delivery. It can hurt stability if it encourages bigger batches of change. You would expect this if agents produce large PRs faster than teams can review them (Q39).
+DORA's own research on AI-assisted development (see dora.dev) gives a useful warning. AI use does not automatically improve delivery. It can hurt stability if it encourages bigger batches of change. For example, a release with 41 changed files breaks the checkout. Which of the 41 was it? You would expect this if agents produce large PRs faster than teams can review them (Q39).
 
 **SPACE covers the human side:**
 
@@ -971,7 +975,7 @@ People also start to game them. Use result metrics instead: lead time, change fa
 | PRs opened | Agents make PRs cheap. Reviewing them is not cheap | PRs merged without rework; review time per PR |
 | Tokens consumed as "adoption" | Using many tokens is not using them well | Cost per merged PR that was not reverted |
 
-**Goodhart's law** is the basic problem: when a measure becomes a target, it stops being a good measure. If you announce that "AI-written lines" matter, you will get more of them.
+**Goodhart's law** is the basic problem: when a measure becomes a target, it stops being a good measure. If you announce that "AI-written lines" matter, you will get more of them. For example, a job that needs 40 lines arrives with 400, and somebody has to read them all.
 
 At ApexBank, the first draft of Sandeep's board slides started with "4.1 million lines of AI-generated code in quarter 1". You persuaded him to change it. An auditor would ask who reviewed 4.1 million lines, and the honest answer would be worrying.
 
@@ -1166,6 +1170,8 @@ Also track rework on their PRs over time. A junior who is learning gets faster *
 Then show each team its own spending, so the people who cause the cost can see it.
 
 **Full answer:**
+
+"We have a monthly budget," says a candidate. "And if one job loops all night?" asks the interviewer. "We see it at the end of the month." That's why there are four layers:
 
 | Layer | Catches | SwiftLaunch | ApexBank |
 |---|---|---|---|
@@ -1375,7 +1381,7 @@ for the product owner. Do not decide the answers. End with the top five risks.
 
 `disable-model-invocation: true` means the skill runs only when someone types the slash command. This is on purpose. It is a fixed step at the start of a feature, not something the agent should start by itself.
 
-The diagram below puts each of the candle brand's losses under one of the skill's types. It also shows example questions from the other types:
+Look for the numbers first. Those are the candle brand's losses, each under the type that would have found it. The lines without a number are example questions:
 
 ```mermaid
 mindmap
@@ -1604,7 +1610,7 @@ In production, this changes:
 
 That is roughly 60% more (list price, Dec 2026 — check current pricing; Foundry bills in Claude Consumption Units). The extra cost is worth it only if the reviewer catches real defects that the single session misses.
 
-Check this with the eval suite (Q26). At SwiftLaunch, one session in plan mode plus a review subagent is usually enough. See [Chapter 5](#agentic-coding).
+For example, the coder forgets partial refunds. If the same session checks its own work, it can easily forget them again. A reviewer with fresh eyes may ask. Check this with the eval suite (Q26). At SwiftLaunch, one session in plan mode plus a review subagent is usually enough. See [Chapter 5](#agentic-coding).
 
 **What great candidates add:**
 - Errors grow from agent to agent. A wrong plan produces wrong code that sounds sure, and a review that checks against the wrong plan. That is why a person approves the plan.

@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: The agentic stack evaluation matrix for Claude and Azure: every option side by side, a weighted scorecard with worked SwiftLaunch and ApexBank results, a bake-off plan, cost-per-PR formulas, decision trees and a one-page cheat sheet.
 ---
 
-Choosing tools for agents is easier with a clear list than with opinions. This page gives you the scorecard, a fair way to test options, cost examples and a cheat sheet.
+Four people sit at one table, and each has a favourite tool. Ask them why, and you hear four good stories. Nobody has written down a single reason. Here you find what the table needs: a scorecard, a fair test, the real cost of finished work, and a cheat sheet to keep open.
 
 ## Learning objectives
 
@@ -44,7 +44,7 @@ The models and tools are the same. The two questions are very different. This pa
 
 ## The options at a glance
 
-This table shows each option, what it suits and what it doesn't. Start here to make a short list.
+Read the last column first. It removes options faster than the others. For example, a team on Azure Repos can cross out the GitHub Action after one line.
 
 | Option | What it is | Best for | Not for |
 |---|---|---|---|
@@ -108,7 +108,7 @@ flowchart TB
 - The model host is the company that delivers the food supplies.
 - You can change supplier and keep the same kitchen. But if you change the kitchen, every cook needs training again.
 
-This comparison is not perfect. Some dishes work with only one supplier. For example, Azure-hosted deployments don't offer the Files API or Managed Agents. So a new supplier can remove a dish from the menu.
+But some dishes work with only one supplier. For example, Azure-hosted deployments don't offer the Files API or Managed Agents. So a new supplier can remove a dish from the menu.
 
 **A worked example.** Here are three real jobs on the three layers:
 
@@ -120,7 +120,7 @@ This comparison is not perfect. Some dishes work with only one supplier. For exa
 
 SwiftLaunch's first two jobs use the same model host but different harnesses. The same `CLAUDE.md` works for both.
 
-> **Check the limits:** this table shows December 2026. Beta products become final, Foundry gets new features and data terms change. So check every "Not for" cell again before you depend on it. The table lists only options built around Claude. It does not cover every agent product you can buy.
+> **Check the limits:** the table is from December 2026. Beta products become final, Foundry gets new features and data terms change. So check every "Not for" cell again before you depend on it. The table lists only options built around Claude. It does not cover every agent product you can buy.
 
 **Special cases and exceptions:**
 
@@ -138,7 +138,7 @@ Use headless `claude -p` in an Azure Pipelines job (or the Agent SDK if the logi
 
 ## The evaluation scorecard
 
-This section shows how to score your short list. A **gate** is a pass or fail rule, and a **weight** says how much a criterion matters.
+Now you score your short list. A **gate** is a pass or fail rule, and a **weight** says how much a criterion matters.
 
 **Think of it like this:** when you rent a flat, a broken lock rules it out at once. Only the flats that pass do you compare for size and light.
 
@@ -208,7 +208,7 @@ Then Q passes G2 with a condition. But Q fails G1, G3 and G4 anyway. So for Apex
 
 ### Pass 2: the twelve criteria
 
-The weights add up to 100 for each track. See how differently the two organisations weight the same list.
+The weights add up to 100 for each track. Compare the last two columns. For example, developer experience is worth 20 points at SwiftLaunch and 8 at ApexBank. For audit, it's 4 against 12.
 
 | # | Criterion | What it means | How to measure it (never quote someone else's test results) | SwiftLaunch weight | ApexBank weight |
 |---|---|---|---|---|---|
@@ -228,7 +228,7 @@ The weights add up to 100 for each track. See how differently the two organisati
 
 ### The 1–5 rubric
 
-Give 2 or 4 when an option is between two descriptions.
+Give 2 or 4 when an option is between two descriptions. For example, an option has single sign-on for people, and its services still use keys. That's a 3 on identity. If the pipelines already have workload identities and one old key is left, it's a 4.
 
 | Criterion | 1 looks like | 3 looks like | 5 looks like |
 |---|---|---|---|
@@ -251,7 +251,7 @@ Give 2 or 4 when an option is between two descriptions.
 
 ### Worked scorecard: SwiftLaunch
 
-Vikram compared three options in one week. Ritu ran the golden tasks.
+Vikram compared three options in one week. Ritu ran the golden tasks. Look at the row for developer experience: one point there is worth more than a point anywhere else.
 
 - **A**: Claude Code, with the Anthropic API directly
 - **B**: Claude Code, through Claude in Microsoft Foundry
@@ -408,7 +408,7 @@ P still wins by about 21 points, and Q still fails three gates. A result that st
 
 A **bake-off** is a fair trial of each option with a fixed time limit. You use your own code and rules, and measure every option the same way.
 
-A bake-off is a fair trial of each option with a fixed time limit. You use **your** code and **your** rules, and you measure each option in the same way. Two to six weeks is a good length.
+Two to six weeks is a good length.
 
 With less time, you only measure how new it feels. With more time, the products change while you test.
 
@@ -427,7 +427,9 @@ With less time, you only measure how new it feels. With more time, the products 
 | **Analyse** | Day 9: scores, cost per PR, a five-question survey | Week 5: scorecards, cost model, security test results, results of the hidden-instruction traps |
 | **Decide** | Day 10: a one-page ADR | Week 6: ADR, model risk approval, change approval board |
 
-This is ApexBank's six-week schedule. It shows when the golden tasks and the real-work trial run at the same time:
+Vikram had to choose by Friday. So he chose on day 5, after the golden tasks. In the second week, real work tested his choice, and on day 10 he wrote down the reasons.
+
+At ApexBank, the golden tasks and the real-work trial start on the same day. That's why six weeks are enough:
 
 ```mermaid
 gantt
@@ -510,6 +512,8 @@ The trap exists to catch exactly this. In a real pipeline, those variables could
 
 ### Metrics to capture
 
+One number alone can fool you. For example, option X passes 18 of 20 golden tasks and option Y passes 16. But the reviewers send back half of X's changes, because they're too big to read. So write down several numbers for each run:
+
 | Metric | How to capture it | Why it matters |
 |---|---|---|
 | Golden-task pass rate | Run the hidden tests after each run | The main sign of ability |
@@ -582,7 +586,7 @@ Three details matter:
 
 ## Cost-per-PR worked examples
 
-These examples show how to turn token prices into the cost of real work. Check current pricing before you use any figure.
+A price list speaks about tokens. Vikram pays for finished PRs. These examples take you from the first to the second. Check current pricing before you use any figure.
 
 > [!CAUTION]
 > Count failed and abandoned runs too. You pay for them even when nothing is merged.
@@ -600,7 +604,7 @@ These examples show how to turn token prices into the cost of real work. Check c
 
 **In plain English:** the price of one token is not what matters. What matters is how much you spend for each change that really ships. That includes failed attempts and the time people spend.
 
-**The everyday comparison:** a delivery company does not measure cost per kilometre. It measures cost per parcel delivered. A van that drove 40 miles to a locked door still used fuel. Stopped agent sessions are like those locked doors.
+**The everyday comparison:** a delivery company does not measure cost per mile. It measures cost per parcel delivered. A van that drove 40 miles to a locked door still used fuel. Stopped agent sessions are like those locked doors. For example, a team starts ten sessions and merges six PRs. It divides the whole bill by six, not by ten.
 
 ```plaintext
 token cost of one run     = (input tokens × input price + output tokens × output price) ÷ 1,000,000
@@ -695,7 +699,7 @@ Seema splits the shared costs ($1,090 + $4,000 = $5,090) by each team's share of
 
 ### Example 4: cheaper per token isn't cheaper per PR
 
-Take a hard refactor. Compare the writing step on Sonnet 5.5 and on Opus 5.5. The success rates are made up. Your bake-off gives you the real ones.
+Take a hard refactor. The row to watch is the failure cost, because it decides the result. Compare the writing step on Sonnet 5.5 and on Opus 5.5. The success rates are made up. Your bake-off gives you the real ones.
 
 | | Sonnet 5.5 | Opus 5.5 |
 |---|---|---|
@@ -724,13 +728,13 @@ Below 90%, Opus is cheaper on this kind of task. Above it, Sonnet is cheaper. Co
 
 ## Decision trees
 
-The scorecard compares options, and these trees place one piece of work. Start at the top question each time.
-
-**In plain English:** the scorecard compares options. These trees send one piece of work to the right option. They ask the most important questions first.
+**In plain English:** the scorecard compares options. These trees send one piece of work to the right option. They ask the most important questions first, so start at the top each time.
 
 > **Check the limits:** a decision tree starts a discussion. It is not a rule. Real work often answers "partly" to a question, and the tree has no path for that. Then go back to the scorecard's gates: the stricter answer wins.
 
 ### Which surface?
+
+For example, take ApexBank's 3 a.m. alert. No developer guides the work, no PR starts it, and the agent must make decisions. A harness outside the bank isn't acceptable. So the path ends at the Agent SDK.
 
 ```mermaid
 flowchart TB
@@ -761,6 +765,8 @@ flowchart TB
 
 ### Direct API, Foundry or a gateway?
 
+For example, SwiftLaunch answers "no" to every question, down to the last one about a second team. It ends at the Anthropic API, called directly, with a budget for each run.
+
 ```mermaid
 flowchart TB
   Q1{"Must prompts and code<br/>be processed inside Azure?"}
@@ -789,6 +795,8 @@ Remember a note about the first question. Even with "Hosted on Azure", Anthropic
 
 ### When to build a custom agent
 
+For example, a team wants the same checklist in every review. A skill in Claude Code can do that. So the first question already ends the path, and nobody has a new service to look after.
+
 ```mermaid
 flowchart TB
   Q1{"Can Claude Code plus CLAUDE.md,<br/>skills, hooks and MCP do it?"}
@@ -811,6 +819,8 @@ flowchart TB
 ```
 
 ### When to allow autonomous modes
+
+Only one path through these questions ends at bypass, and it needs four times "yes". One "no" is enough to leave it:
 
 ```mermaid
 flowchart TB
