@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: How PulseStream went from 14 copies of Card, a 23-boolean ProductCard and a Drop timer that turned red on every page to typed, composable components — props, slots, compound components, render props vs hooks, polymorphic components, controlled APIs, and Tailwind CSS v4 vs CSS Modules vs CSS-in-JS.
 ---
 
-Almost everything you build in React is a component. A badly designed one grows flags and special cases until nobody dares to change it. This chapter shows you how to keep components small, clear and safe to style.
+8,388,608, says Karan. Six, says Simran. They're talking about the same small card in the same shop, and both of them are right. After this chapter, you can build a card that knows only the six. And you can give it a style that doesn't leak into other pages.
 
 ## Learning objectives
 
@@ -48,7 +48,7 @@ Then it fixes the other leak: **CSS** that spreads outside its component. You co
 
 ## The crisis
 
-This section shows how a small app ended up with many cards that look almost the same. It also shows what happened to the CSS. These are the two problems that the chapter fixes.
+Two things go wrong this week. One hangs on a wall, and everybody can see it. The other one is red, and only some people can see it.
 
 **Month 2. Monday, 10:00.**
 
@@ -91,7 +91,7 @@ Karan types `isMegaDrop?: boolean;`, then `showStockBar?: boolean;`. Now there a
 
 **Wednesday, 21:00.** Pre-registration (signing up early) opens on Priya's headphones Drop page. The countdown says **2d 04h 13m**. On some phones it is **bright red and bold**. That style is meant only for the last 60 seconds.
 
-**21:20.** Raju, in Pune, sees red and thinks the Drop is closing. Hundreds of others think the same: **212 support tickets** in two hours. QA cannot repeat the problem, because every freshly loaded page shows a calm grey timer.
+**21:20.** Raju, in Pune, sees red and thinks the Drop is closing. Hundreds of others think the same: **168 support tickets** in two hours. QA cannot repeat the problem, because every freshly loaded page shows a calm grey timer.
 
 **23:40.** Karan compares the `<head>` (the top part of the page) on a "red" phone and a "grey" phone. The red phones have one extra `<style>` tag. It comes from the **checkout** route (page), where someone styled the payment countdown weeks ago:
 
@@ -115,13 +115,13 @@ The Drop page also uses the name `.timer`. In a single-page app, a page's CSS is
 >
 > **Rajesh:** "And the Mega Drop card by Friday?"
 >
-> **Karan:** "Friday. Built from parts, not from a twenty-fourth boolean."
+> **Karan:** "Friday. Built from parts, not from a twenty-sixth boolean."
 
 > **Aha!** A true/false prop splits your component's code into two paths. Twenty-three of them give 8 million paths through one file, and you have tested maybe twenty. Every change in this chapter **removes paths that should never exist**.
 
 ## How it works in plain English
 
-This section builds up from one simple idea: a component is a function of its props. Then it shows ways to join components together. It ends with four ways to style them.
+Everything here grows from one small idea: a component is a function of its props. Then you join such parts together. And at the end, you find out who made the timer red.
 
 **Think of it like this:** toy building blocks. Small blocks that fit together make many shapes. One large block with many switches is hard to change.
 
@@ -148,7 +148,7 @@ Three rules decide everything else:
 
 **An everyday example:** think of a component as a **vending machine** (a snack machine). Props are the buttons you press. The same buttons always give the same snack. The machine never changes its own buttons. A good machine has a few clearly named buttons, not 23 unnamed switches on the back.
 
-The example is not perfect. A vending machine cannot call you back, but a component can. A prop can be a function, such as `onBuy`. A child calls it to "talk up" without breaking the one-way flow.
+But a vending machine cannot call you back, and a component can. A prop can be a function, such as `onBuy`. A child calls it to "talk up" without breaking the one-way flow.
 
 **A worked example: Raju taps Buy.**
 
@@ -172,7 +172,7 @@ Data went down, one call went up, and nobody changed their own props.
 
 **An everyday example:** a railway booking form. Fields with a star are required. Some boxes accept only certain values ("lower, middle, upper berth").
 
-The clerk refuses a wrong mix before printing a ticket. The example is not perfect. TypeScript checks only code that it can see at build time.
+The clerk refuses a wrong mix before printing a ticket. But the clerk sees every passenger, and TypeScript checks only code that it can see at build time.
 
 It never checks data that comes from an API while the app runs.
 
@@ -200,7 +200,7 @@ export function Avatar({ src, alt, size = 'md' }: AvatarProps) {  // default as 
 }
 ```
 
-Make a prop **required** unless there is a sensible default. A caller can forget every optional prop.
+Make a prop **required** unless there is a sensible default. A caller can forget every optional prop. For example, forget an optional `onBuy`, and you get a Buy button that does nothing.
 
 > **Legacy vs modern:** The old way was `Avatar.defaultProps = { size: 'md' }` and `Avatar.propTypes = {...}`. React 19 **removed** both for function components. Use parameter defaults and TypeScript.
 
@@ -267,7 +267,7 @@ Now `<ProductCard variant="drop" product={p} />` is a **compile error** (the bui
 **A worked example: the compiler checks your code.**
 
 - On Thursday, Karan types `<ProductCard variant="drop" product={headphones} onBuy={startCheckout} />`. The editor underlines it at once: `drop` is missing.
-- Rohan copies code from search and writes a `variant="standard"` card with `onBuy`. He gets the opposite error.
+- Meera copies code from search and writes a `variant="standard"` card with `onBuy`. She gets the opposite error.
 
 The bug that caused 41 failed checkouts on Tuesday now only causes two red underlines.
 
@@ -306,7 +306,7 @@ It is not *wrong*, only extra. Write `export function Card(props: CardProps)`.
 
 **An everyday example:** a hotel room with 23 unnamed light switches. Nobody knows what all 23 do together. Simran's six designs are like six named settings on one panel, such as "Reading", "Night" and "Wake up".
 
-The example is not perfect. A wrong light does no harm. A wrong card can sell a jacket that does not exist.
+But a wrong light does no harm. A wrong card can sell a jacket that does not exist.
 
 The **boolean trap** (too many true/false props) has three costs.
 
@@ -334,6 +334,10 @@ After the change, the props are `variant`, `product`, `layout`, `badge` and the 
 - In practice there are fewer, because the upsell card always uses the list layout.
 
 QA can check twelve shapes, with one Storybook (component preview tool) story each.
+
+"I drew six, and now you say twelve," says Simran. "Who draws the others?"
+
+"Twelve is only the upper limit," says Karan. "And we can look at every one of them before lunch. Try that with eight million."
 
 > **Limits:** not every boolean is a trap. `disabled`, `required` and `open` are separate on/off switches that copy HTML, and they are fine. The trap is booleans that **affect each other**. A union also removes only the impossible states that you described. It cannot stop a legal but wrong `variant="standard"` on a Drop product.
 
@@ -366,7 +370,7 @@ flowchart TB
 
 **An everyday example:** a tiffin (lunch box) carried by a Mumbai dabbawala (lunch delivery worker). It has fixed levels. The carrier delivers it on time without knowing if it holds dal or rotis.
 
-The family fills each level. The example is not perfect. A level has a fixed size, but a slot accepts anything React can show.
+The family fills each level. But a level has a fixed size, and a slot accepts anything React can show.
 
 So a caller can put a video in the `eyebrow` slot (the small area above the title). Slots give up control to gain freedom.
 
@@ -379,7 +383,7 @@ So a caller can put a video in the `eyebrow` slot (the small area above the titl
 </Card>
 ```
 
-`Card` does not know what a creator or a stock bar is. It only puts `children` in its body. The caller decides.
+`Card` does not know what a creator or a stock bar is. It only puts `children` in its body. The caller decides. For example, somebody puts a small video in it tomorrow, and not one line of `Card` changes.
 
 **Named slots** are props that take elements. Use them when a component has *several* places to fill:
 
@@ -404,7 +408,11 @@ No badge? Do not pass `eyebrow`. There is no more `showBadge`. The card's API sa
 | Search result | Image | (empty) | Price and Add to cart |
 | Checkout upsell | Small image | (empty) | Price and Add |
 
-`Card` got no new prop for any row. Later, Rajesh may want a "Live now" label on search cards. That is one element passed to `eyebrow` in one place.
+`Card` got no new prop for any row.
+
+"And if I want a small Live now label on the search cards next week?" asks Rajesh.
+
+"Then the search page puts it into `eyebrow`," says Karan. "One element, in one place. The card doesn't even notice."
 
 > **Aha!** A slot moves a decision from inside the component (an `if` on a flag) to the place where you use it. There you pass an element or you do not. Each slot removes at least one boolean and its `if`. The caller's code then looks like the UI it creates.
 
@@ -432,7 +440,7 @@ No badge? Do not pass `eyebrow`. There is no more `showBadge`. The card's API sa
 
 **An everyday example:** a wedding. The planner (the Root) holds the one schedule. The cook, the DJ and the photographer (the parts) all read it.
 
-The family decides which workers to hire and where they stand. The example is not perfect. A worker in the wrong hall can still work something out.
+The family decides which workers to hire and where they stand. But a worker in the wrong hall can still ask somebody.
 
 A part outside its Root has no schedule at all, so `useDrop()` throws an error.
 
@@ -463,7 +471,7 @@ Trade-offs to know:
 
 The screen never shows the timer as "live" and the button as "sold out", because all three read one value.
 
-> **Limits:** parts agree only under the **same** Root. Two Roots for one Drop (in the feed and in a pop-up) calculate status separately. They can disagree for up to one tick (second). If widgets across the page must agree, move the value higher or into a store ([Chapter 7](#react-context-state)).
+> **Limits:** parts agree only under the **same** Root. Two Roots for one Drop (in the feed and in a pop-up) calculate status separately. They can disagree for up to one tick (second). For example, the pop-up already says that the Drop is open, and the feed still counts down. If widgets across the page must agree, move the value higher or into a store ([Chapter 7](#react-context-state)).
 
 **Special cases:**
 
@@ -490,7 +498,7 @@ const { label, urgent } = useCountdown(drop.endsAt);
 return <span className={urgent ? 'text-danger-500' : ''}>{label}</span>;
 ```
 
-**An everyday example:** a hook is a recipe card that you take home and cook yourself. A render prop is a restaurant kitchen that cooks the meal but sends the waiter to ask, "How would you like your eggs?" The example is not perfect.
+**An everyday example:** a hook is a recipe card that you take home and cook yourself. A render prop is a restaurant kitchen that cooks the meal but sends the waiter to ask, "How would you like your eggs?"
 
 The kitchen may ask 30 times in one meal, once per row, so your answer must be quick.
 
@@ -526,7 +534,7 @@ The typing method: make the component **generic** over the element type `E`, and
 
 **An everyday example:** an actor wears one costume and plays a doctor in Act 1 and a postman in Act 2. The costume (the classes) stays. The lines (the allowed props) change with the role.
 
-The example is not perfect. An audience forgives a postman who talks like a doctor. Keyboards and screen readers do not forgive an `a` that behaves like a `button`.
+But an audience forgives a postman who talks like a doctor. Keyboards and screen readers do not forgive an `a` that behaves like a `button`.
 
 ```tsx
 import type { ComponentProps, ElementType } from 'react';
@@ -565,7 +573,7 @@ Another way is the **`asChild` pattern** from Radix UI. `<Button asChild><Link t
 
 **An everyday example:** a hotel thermostat (temperature dial). In a cheap hotel, you turn the dial and the room keeps your setting (uncontrolled). In a smart building, the dial shows what the building says.
 
-Turning it sends a request that the system may refuse (controlled). The example is not perfect. A smart building tells you that it refused.
+Turning it sends a request that the system may refuse (controlled). But a smart building tells you that it refused.
 
 A controlled component whose parent ignores `onValueChange` only looks frozen.
 
@@ -612,7 +620,11 @@ export function QuantityStepper({ value, defaultValue = 1, onValueChange, min = 
 1. Raju taps + at 2. The stepper asks for 3, the parent accepts, and the screen shows 3.
 2. He taps + again. The stepper asks for 4. The parent limits it to the stock and passes `value={3}` back with an "Only 3 left" hint.
 
-An uncontrolled stepper would have shown 4. **If the parent must be able to say no, make it controlled.**
+"And if the stepper keeps its own number?" asks Simran.
+
+"Then it shows 4," says Karan. "There are three jackets, and our screen promises four."
+
+**If the parent must be able to say no, make it controlled.**
 
 > **Limits:** an uncontrolled component reads `defaultValue` once, when it first appears. So the parent cannot reset it by changing that prop. Change its `key` instead ([Chapter 3](#react-state/h-11-resetting-state-with-key)). A controlled component makes the parent answer every change, so a slow parent makes typing feel slow.
 
@@ -623,9 +635,9 @@ An uncontrolled stepper would have shown 4. **If the parent must be able to say 
 
 ### 9. Container and presentational, in a hooks world
 
-**In plain English:** some components only draw. Others fetch data and decide. If the drawing components have no app logic, you can reuse them. Hooks made the old data-fetching wrapper mostly unnecessary.
+**In plain English:** some components only draw. Others fetch data and decide. If the drawing components have no app logic, you can reuse them. For example, the same `Avatar` works in the feed, in the chat and at checkout, because it never asks where it is. Hooks made the old data-fetching wrapper mostly unnecessary.
 
-**An everyday example:** a restaurant. Waiters serve what the kitchen sends and never go to the market. The kitchen buys, cooks and decides. The example is not perfect. In React, one component can do both, and for small features that is often right.
+**An everyday example:** a restaurant. Waiters serve what the kitchen sends and never go to the market. The kitchen buys, cooks and decides. But in React, one component can do both, and for small features that is often right.
 
 In 2015, Dan Abramov made a split popular. **Container** components fetch data and hold state. **Presentational** components receive props and draw UI. In 2019 he added a note to that article. He said he no longer suggests this split, because hooks let you share logic without the extra layer.
 
@@ -646,7 +658,7 @@ The useful core remains:
 
 **An everyday example:** a notice board in a student hostel. If two notices have the same title, the newer one on top wins. The Drop team pinned "TIMER: grey".
 
-Weeks later, checkout pinned "TIMER: red" for its own timer. The example is not perfect. On a real board you can see both notices.
+Weeks later, checkout pinned "TIMER: red" for its own timer. But on a real board you can see both notices.
 
 In the browser, you cannot see the losing rule unless you open DevTools.
 
@@ -690,7 +702,7 @@ The same code gives three results, decided by browsing history.
 
 #### Option A: global CSS with discipline
 
-Naming rules such as BEM (`drop-card__timer--urgent`) and **cascade layers** (`@layer`, which set the order of groups of rules) reduce clashes. But they depend on everyone remembering every rule. Global CSS is still right for a **small** layer: resets, basic text styles and design tokens as CSS variables.
+Naming rules such as BEM (`drop-card__timer--urgent`) and **cascade layers** (`@layer`, which set the order of groups of rules) reduce clashes. But they depend on everyone remembering every rule. For example, one tired person writes a plain `.badge` on a Friday evening, and the rule is broken for the whole app. Global CSS is still right for a **small** layer: resets, basic text styles and design tokens as CSS variables.
 
 #### Option B: CSS Modules
 
@@ -748,9 +760,13 @@ Require local styles by design: CSS Modules or Tailwind utilities for component 
 
 ## Trade-offs and anti-patterns
 
-There is more than one good way to design and style a component. This section compares the choices and helps you pick one.
+There is more than one good way to build a card. Two questions help you choose: who must be able to decide, and what must never happen?
 
 ### Component API patterns
+
+"Which of the six is the best?" asks Rajesh.
+
+"None of them," says Karan. "Read the column **When NOT to use** first. After that, only one or two are left."
 
 | Pattern | Why | When to use | When NOT to use | Pros | Cons |
 |---|---|---|---|---|---|
@@ -762,6 +778,10 @@ There is more than one good way to design and style a component. This section co
 | Polymorphic `as` | One look, many elements | Design system Button, Text, Box | Elements with different meanings | Reuse styles across tags | Hard generics; accessibility risk |
 
 ### Styling options
+
+"Global CSS made our timer red," says Meera. "So we forbid it?"
+
+"Not all of it," says Simran. "Somebody has to say once what our purple is." In the last column, every option has a job, even that one.
 
 | Option | Scoping | Runtime cost | Server Components and streaming | Theming | Best for |
 |---|---|---|---|---|---|
@@ -829,7 +849,7 @@ The one thing you do not add is `showFooter`.
 
 ## The production code
 
-This section turns the ideas into files for PulseStream Web. You see one set of design values, a typed button, a card built from slots and a Drop card built from parts.
+Rajesh's Mega Drop card is due on Friday, so the order matters. First the design values, then a typed button, then a card with slots. The Drop card comes last, built from those parts.
 
 > [!CAUTION]
 > With Tailwind, write complete class names. A class name that you join together at run time may be missing in production.
@@ -1404,6 +1424,10 @@ And Rajesh's Mega Drop card, on Friday, is one use of the component, not a new c
 
 ### Production guardrails
 
+"So a new yes-or-no prop is forbidden?" asks Rajesh.
+
+"No," says Simran. "But whoever adds one has to answer a question first." It's the second box:
+
 - [ ] Props are typed with `type`. No `React.FC`, no `defaultProps`, no `propTypes`.
 - [ ] Code review marks any new **boolean** prop on a shared component and asks: variant, slot, or calculated from data?
 - [ ] Modes that cannot happen together are discriminated unions, drawn with a `switch` that covers every case.
@@ -1419,7 +1443,7 @@ And Rajesh's Mega Drop card, on Friday, is one use of the component, not a new c
 
 ## War stories
 
-These stories show how component and styling choices can fail for real users. Each one ends with a fix.
+All three looked fine to the people who built them. Before you read a fix, ask yourself which test would have found it.
 
 > **Production war story: the clickable card that nobody could reach with Tab.** This is a common public pattern. A whole product card is made clickable with `<div onClick>`, or a polymorphic component is rendered `as="div"`. It works with a mouse. But keyboard users cannot reach it, and screen readers read it as plain text. So an accessibility audit (check) fails.
 >
@@ -1431,7 +1455,11 @@ These stories show how component and styling choices can fail for real users. Ea
 
 ## Interview corner
 
-These questions check that you can explain your design choices. Answer each one yourself before you read on.
+"I never use booleans," says a candidate.
+
+"Not even `disabled`?" asks Karan.
+
+A rule without its limit is only half an answer. So say both aloud, the rule and the limit, before you read ours.
 
 **Q: Why avoid many boolean props on a component? What do you use instead?**
 Each boolean doubles the possible states, and many mixes are impossible or untested. Replace modes that cannot happen together with a discriminated union `variant`. Replace "show this?" flags with slots or `children`. Calculate data facts (sold out, on sale) from the data. More in [Tier 1](#react-interview-tier1).

@@ -5,7 +5,9 @@ date: 2026-12-01
 summary: Eighteen core React questions, from declarative UI and what JSX compiles to, through keys, effects, refs and Context, to Error Boundaries, Strict Mode and React 19 basics. Each has a short answer, a PulseStream answer, red flags and likely follow-up questions.
 ---
 
-These 18 questions cover the basics of React, JSX and hooks, which interviews often start with. Good answers here build trust for the harder questions.
+"Why do lists need keys?" asks the interviewer. The candidate smiles, because this one is easy. The answer is right, and it takes eight seconds. "Fine," says the interviewer. "And now somebody deletes the second comment."
+
+The 18 questions here are short, and the second question behind each one is not. Practise both, and you can start with one clear sentence and still have more to say.
 
 ## Learning objectives
 
@@ -45,6 +47,12 @@ Interviewers at this level rarely check if you can repeat a definition. They che
 | **Edge cases** | You say what breaks (index keys, missing cleanup, `0 &&`) before they ask. |
 | **Modern React** | You know what changed in React 18 and 19 and what is now legacy: `forwardRef`, `defaultProps`, Create React App, string refs. |
 
+"Keys are for the comparison, and for speed, and React warns you, and Meera once used the index," says one candidate, almost without a breath.
+
+"A key tells React which item is which," says another, and stops.
+
+The second answer gets more points for clarity, and the interviewer can choose where to go deeper.
+
 ### The answer framework
 
 Use the same six steps for almost every question. A short question gets a sentence for each step. A big one gets a minute for each step.
@@ -83,6 +91,8 @@ You will meet:
 - Raju, the viewer in Pune who always finds the bug first.
 
 For quick syntax checks, keep the [Modern React cheat sheet](#react-cheatsheet) open.
+
+"I know this one," you think, and you scroll on. Say it aloud, and it often ends after half a sentence: "A key is something that React needs for..."
 
 > **Try this yourself:** Hide the full answer. Read only the question, and say your answer out loud with a timer. Aim for 20 seconds for the short version and 2–3 minutes for the full one. Then read the follow-ups and answer those too. This is what the real interview is like.
 
@@ -334,7 +344,7 @@ We do not use `React.FC`. In older type definitions it silently added a `childre
 
 **Why props are read-only.** React may call your component more than once for the same update, throw a render away, or render in the background (concurrent rendering). Strict Mode also renders twice on purpose in development.
 
-If rendering changes its inputs, those repeated calls damage the data. Worse, props often point to the parent's state. So changing them changes the parent's data without telling React.
+If rendering changes its inputs, those repeated calls damage the data. For example, a component that adds a line to the list from its parent adds two lines when it runs twice. Worse, props often point to the parent's state. So changing them changes the parent's data without telling React.
 
 Rohan had exactly this bug in month 3:
 
@@ -416,7 +426,7 @@ export function DropPurchase({ priceInPaise, maxPerOrder }: DropPurchaseProps) {
 
 **Where state really lives.** The component is just a function, so state cannot live inside it. React stores it on the component's **fiber** (React's internal record for one component on screen), at its position in the tree.
 
-Two `QtyStepper` elements in different places have separate state. If the same component type stays in the same place, its state survives re-renders. If the type or the `key` changes, React throws the old state away.
+Two `QtyStepper` elements in different places have separate state. For example, Raju can choose two caps and one bag, and neither number changes the other. If the same component type stays in the same place, its state survives re-renders. If the type or the `key` changes, React throws the old state away.
 
 **What great candidates add:**
 - The rule of **minimal state**: store the fewest values you can, and calculate the rest.
@@ -475,7 +485,7 @@ function addThreeCorrectly() {
 
 [Tier 2 Q20](#react-interview-tier2) and [Chapter 3](#react-state) explain the updater form in detail. The point here is that state is a **snapshot** (a fixed copy) in each render.
 
-**Batching** means that React waits until your event handler finishes. Then it processes all queued updates in one render:
+**Batching** means that React waits until your event handler finishes. Then it processes all queued updates in one render. For example, one tap on Buy sets four values here, and the screen is drawn twice, not four times:
 
 ```tsx
 async function handleBuy() {
@@ -492,7 +502,7 @@ async function handleBuy() {
 | React 17 and earlier | Batched | **Not batched**: each setter caused its own render |
 | React 18+ with `createRoot` | Batched | Batched ("automatic batching") |
 
-Here is how the four setters in `handleBuy` become renders in React 18 and later:
+The same tap in React 18 and later, step by step:
 
 ```mermaid
 sequenceDiagram
@@ -525,6 +535,12 @@ Two more details that interviewers like:
 - "setState is async" as the whole explanation (you cannot `await` it; React only *schedules* it).
 - Expecting `console.log(qty)` right after `setQty(5)` to print 5.
 - Mutating arrays or objects held in state.
+
+"setState is asynchronous," says the candidate.
+
+"So you can wait for it?" asks the interviewer.
+
+It was half of the answer, and now the other half is missing.
 
 **Follow-up:** *Can you `await setQty(5)` and then read the new value?*
 
@@ -680,6 +696,12 @@ export function ReportForm({ onReport }: ReportFormProps) {
   );
 }
 ```
+
+"So uncontrolled inputs are the lazy way," says the candidate.
+
+"Do you need the text while I'm still typing?" asks the interviewer.
+
+"For the character counter, yes. For the report form, only at the end." The other differences:
 
 | | Controlled | Uncontrolled |
 |---|---|---|
@@ -881,6 +903,10 @@ export function DropStatusPanel({ drop }: { drop: DropState }) {
 {unread && <UnreadBadge count={unread} />}      // shows "0" when unread is 0
 {unread > 0 && <UnreadBadge count={unread} />}  // correct
 ```
+
+"Who wrote a zero next to the bell?" asks Simran.
+
+"Nobody," says Rohan. "There's nothing unread, so the count is 0. And React shows it."
 
 **Lists.** Filter, then map, then key:
 
@@ -1167,7 +1193,7 @@ function stopRepeat() {
 }
 ```
 
-If you stored the timer ID in state, every change would cause a useless re-render, because nothing on screen shows it.
+If you stored the timer ID in state, every change would cause a useless re-render, because nothing on screen shows it. The quantity is different. For example, Raju reads it before he pays, so it belongs in state.
 
 **The rule that people miss:** do not read or write `ref.current` during rendering. React cannot see refs, so a render that depends on one can show old output. React Compiler also expects you to follow this rule. Rohan once showed `renderCount.current` on screen and spent an afternoon asking why the number was one behind.
 
@@ -1264,6 +1290,12 @@ Notice that the child gets a callback with **meaning**, `onChange(next)`, not th
 - **Prop drilling** (passing props through layers that do not use them). In year 2, PulseBoard passed `creatorId` and `dateRange` through 10 layers. That is when [Chapter 7](#react-context-state) added Context and a store.
 - **How much re-renders.** State at the top re-renders everything below on every change. Keep state as **low** as you can, and move it up only as far as needed. This is called **colocation**.
 
+"Then I put everything at the top, and nobody has to search," says the candidate.
+
+"And when Raju types one letter in the chat?" asks the interviewer.
+
+"Then the whole page renders again," says the candidate. "Not at the top, then."
+
 **What great candidates add:**
 - The "controlled component" idea also applies here: once you move a child's important state up, the parent controls the child.
 - Composition can remove prop drilling without Context. Pass ready-made elements down as `children` or slot props, so middle layers never see the data.
@@ -1323,7 +1355,7 @@ export function useTheme(): ThemeContextValue {
 
 **How it works.** When a component reads a context, React looks up the tree for the nearest matching provider. When that provider's `value` changes (compared with `Object.is`), React re-renders **every** component that reads it, even through parents wrapped in `memo`.
 
-If there is no provider above, the component gets the default value that you gave to `createContext`.
+If there is no provider above, the component gets the default value that you gave to `createContext`. For example, a button in a test without any provider gets it.
 
 Which components re-render when the theme changes:
 
@@ -1344,6 +1376,12 @@ Every change re-rendered all 1,400 components that read `AppContext`, even those
 - split contexts by how often they change;
 - memoise the provider values;
 - move fast-changing data into a store with selectors.
+
+"So Context is slow," says the candidate.
+
+"What was slow here?" asks the interviewer. "The theme?"
+
+"No, the viewer count. But it sat in the same box as the theme."
 
 **What great candidates add:**
 - `<Context value>` as a provider is new in React 19; `Context.Provider` still works.
@@ -1613,6 +1651,12 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   <LiveChat dropId={dropId} />
 </ErrorBoundary>
 ```
+
+"So one boundary around the whole app is enough," says the candidate.
+
+"The chat breaks. What does Raju see?" asks the interviewer.
+
+"A friendly error page," says the candidate, and stops. "And no Buy button."
 
 **Where you put boundaries is a product decision.** One boundary at the root gives you a nicer crash page and nothing else. PulseStream puts one around each independent part (chat, video player, recommendations). Then a failure in one never breaks checkout. The `key={dropId}` resets the boundary when Raju moves to another Drop.
 

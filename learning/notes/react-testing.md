@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: A release breaks mobile checkout while 1,912 tests pass. So Swati rebuilds PulseStream's testing around the testing trophy. It uses Vitest, React Testing Library, user-event and MSW for integration tests, Playwright for stable end-to-end runs, and accessibility, visual and contract checks in CI.
 ---
 
-Tests can all pass while real users cannot pay. This chapter shows how to write tests that fail when the product breaks. You'll learn which kinds of test are worth your time.
+1,912 tests are green. Raju taps Pay seven times, and nothing happens. Both sentences are true on the same evening. After this chapter, you can write tests that fail when a customer cannot do something. You also know which tests are not worth your time.
 
 ## Learning objectives
 
@@ -50,7 +50,7 @@ This chapter rebuilds testing around the **testing trophy** (a shape that shows 
 
 ## The crisis
 
-This section shows a release with all checks passing while checkout on a phone fails. It is the question behind the whole chapter.
+Read the first box as the team read it that evening: with relief. Then look at Raju's thumb.
 
 **Year 3, eleven weeks after the global launch. A Thursday.**
 
@@ -108,7 +108,7 @@ The decision: Swati owns the testing plan and the E2E platform. Karan's team own
 
 ## How it works in plain English
 
-This section starts with why we test. Then it covers the tools, how to query like a user and how to handle slow or unstable tests.
+Take one question with you through all the tools: would this test have noticed Raju?
 
 > [!IMPORTANT]
 > Test what the user sees and does. A test tied to class names or inner functions breaks when you tidy code.
@@ -252,9 +252,13 @@ await user.keyboard("{ArrowDown}{Enter}");
 await user.tab();
 ```
 
-Every user-event call is `async`, so always `await` it. The checkout test that used `fireEvent.submit(form)` skipped the button completely. `user.click(payButton)` on a portal button with no form submits nothing, and the test fails. That is what we want.
+Every user-event call is `async`, so always `await` it. The checkout test that used `fireEvent.submit(form)` skipped the button completely. `user.click(payButton)` on a portal button with no form submits nothing, and the test fails.
 
-> **Boundary check:** user-event still runs on jsdom. It respects `disabled` and `pointer-events: none`. But it cannot know that a cookie banner covers the button on screen. Only a real browser can (Playwright checks that the element can be clicked).
+"So my new test is red," says Rohan. "On the code from Thursday."
+
+"Good," says Swati. "That's the first test here that has met Raju."
+
+> **Boundary check:** user-event still runs on jsdom. It respects `disabled` and `pointer-events: none`. But it cannot know that something covers the button on screen, for example a cookie banner. Only a real browser can (Playwright checks that the element can be clicked).
 
 **Edge cases and exceptions:**
 
@@ -292,7 +296,7 @@ sequenceDiagram
   R-->>T: heading found, assertion runs
 ```
 
-> **Boundary check:** `findBy` gives up after 1 second by default. A slow CI computer can need more. But raising the limit for all tests hides real slowness. Raise it for one check only, with a comment that says why.
+> **Boundary check:** `findBy` gives up after 1 second by default. A slow CI computer can need more. But raising the limit for all tests hides real slowness. For example, with a limit of 10 seconds, a page that got five times slower still passes. Raise it for one check only, with a comment that says why.
 
 **Edge cases and exceptions:**
 
@@ -328,7 +332,7 @@ The rules we follow:
 - `onUnhandledRequest: "error"` makes an unexpected request fail the test loudly, so it never reaches a real server.
 - Storybook and local development without a backend use the same handlers.
 
-The risk is **drift** (moving apart): the real API changes but the handlers do not. Section 12 handles this.
+The risk is **drift** (moving apart): the real API changes but the handlers do not. Section 12 handles this. For example, your fake server still answers with `totalMinor`, and the real one no longer does. Every test stays green.
 
 **A real-life worked example.** Swati's cart outage test changes one handler to return a 503.
 
@@ -352,7 +356,7 @@ Five layers ran for real, and only the server was fake.
 
 **The everyday analogy:** to test a lamp you need a socket. Use a new socket for each lamp. Do not share one that the last lamp left switched on.
 
-**TanStack Query.** Make a **new `QueryClient` for each test**. A shared client lets saved data move from one test into the next. Turn **retries off**. By default, a failed query tries again three times with longer waits each time. So an error test would take seconds or run out of time.
+**TanStack Query.** Make a **new `QueryClient` for each test**. A shared client lets saved data move from one test into the next. For example, test 1 puts a hoodie in the bag, and test 2 starts with a bag that is already full. Turn **retries off**. By default, a failed query tries again three times with longer waits each time. So an error test would take seconds or run out of time.
 
 **Zustand.** A store is one shared object for the whole module. So state moves between tests unless you reset it: `useLiveStore.setState(useLiveStore.getInitialState(), true)` in `beforeEach`. Test the store's actions directly with `getState()`. Test components that read it by rendering them for real. (The Zustand docs also show a fake that resets every store automatically.)
 
@@ -381,9 +385,13 @@ Test the shared Zod schema separately with fast unit tests. The server uses the 
 
 **In plain English:** React code for the server is hard to run inside a component test. So you move logic into simple functions, test Server Actions as normal async functions and let Playwright prove the whole flow.
 
+"And how do I test a component that only lives on the server?" asks Rohan.
+
+"Mostly, you don't," says Vivek. "You take the logic out of it, and you test that."
+
 Async Server Components are hard to unit test. At the time of writing, the Next.js docs say Vitest does not support them and advise end-to-end tests (check the Next.js testing guide for your version). PulseStream's plan:
 
-1. **Keep logic out of components.** Price, input checks and permission checks are simple functions with unit tests.
+1. **Keep logic out of components.** Price, input checks and permission checks are simple functions with unit tests. For example, "free delivery from ₹999" needs no component at all.
 2. **Test Server Actions as functions.** A `"use server"` module is just a module in Vitest. So you can call `placeOrder(prevState, formData)` directly. Fake what exists only inside a Next.js request (the session, `server-only`, `next/cache`). Check the returned state and the calls to the API client.
 3. **Test the Client Components** that get an action as a prop with a fake action.
 4. **Cover the whole flow with Playwright** against a production build (`next build && next start`) or a preview deployment.
@@ -416,7 +424,7 @@ What makes it reliable:
 - **Trace viewer.** With `trace: "on-first-retry"`, a failed retry records a trace: every action, page copy, network call and console line. Open it with `npx playwright show-trace`.
 - **Sharding and retries.** `--shard=2/4` splits the tests across machines, and the reports join into one HTML report. Retries in CI absorb rare machine problems. A test that passes only on retry is reported as **flaky**, not green.
 
-> **Boundary check:** a passing E2E test proves that one path works, in one environment, today. It does not cover all the combinations (the integration layer does that). Auto-waiting waits for an element, not for the **right data** in it.
+> **Boundary check:** a passing E2E test proves that one path works, in one environment, today. It does not cover all the combinations (the integration layer does that). Auto-waiting waits for an element, not for the **right data** in it. For example, the total is on the screen, but it is still the old one.
 
 **Edge cases and exceptions:**
 
@@ -426,7 +434,11 @@ What makes it reliable:
 
 ### 11. A flaky-test policy
 
-A **flaky test** passes and fails on the same code. Its usual causes are below.
+A **flaky test** passes and fails on the same code.
+
+"I just run it again until it's green," says Rohan. "Everybody does."
+
+"And when it's red for a real reason?" asks Swati. "How will you know?"
 
 **The everyday analogy:** a fire alarm that rings at random. After the third false alarm, people stop leaving the building. Flaky tests teach a team to ignore red. That is exactly how a real checkout failure got `test.skip`.
 
@@ -465,6 +477,10 @@ stateDiagram-v2
   Deleted --> [*]
 ```
 
+"Fourteen days, and then you delete a test?" asks Meera. "That sounds dangerous."
+
+"A test that nobody believes protects nobody," says Swati. "And look at rule 4."
+
 Rule 4 alone would have saved the Winter Capsule Drop.
 
 > **Boundary check:** quarantine is a waiting room, not a bin. A quarantined test still runs every night and still has an owner. After 14 days it leaves, one way or the other. Also, a retry that "fixes" a test can hide a real race (two things that run in an unsafe order), like the countdown bug in the war stories.
@@ -489,7 +505,13 @@ Rule 4 alone would have saved the Winter Capsule Drop.
 
 So CI creates and compares images inside the same container image (a packaged environment). Hide changing parts such as countdown timers and viewer counts, and turn off animations. Services built on Storybook do the same for each component; check their docs.
 
-**Contract testing with the .NET API.** MSW handlers are only as true as their test data. Amit's team renamed `totalMinor` to `amountMinor`. Every web test still passed, and staging (the test copy of the site) broke. The options:
+**Contract testing with the .NET API.** MSW handlers are only as true as their test data. Amit's team renamed `totalMinor` to `amountMinor`. Every web test still passed, and staging (the test copy of the site) broke.
+
+"We only changed a name," says Amit.
+
+"And our fake server never heard about it," says Swati.
+
+The options:
 
 - **Consumer-driven contracts** with Pact: the web tests record the requests and responses they need. The ASP.NET Core build checks that the API still gives them (check the Pact docs for the .NET checker).
 - **Schema-first:** ASP.NET Core publishes an OpenAPI document (a description of the API). The web build creates TypeScript types or Zod schemas from it. MSW test data is typed with `satisfies` against those types, so a renamed field fails `tsc` (the type check). A small set of `@smoke` Playwright tests (quick basic checks) also runs against staging.
@@ -580,9 +602,13 @@ A better test renders it with MSW, clicks the button by role and name (`"Like"`)
 
 ## Trade-offs and anti-patterns
 
-This section helps you decide where tests run and what to fake. It also compares old and new tools.
+Real is slow, and fake is quick. Every table here is about the same question: how much of the real thing do you need for this check?
 
 ### Where tests run
+
+"Playwright is the closest to real use," says Rajesh. "So why don't we test everything there?"
+
+"Because you'd wait for the answer until tomorrow," says Swati. "We do that for about 40 paths."
 
 | Option | Why | When to use | When NOT to use | Pros | Cons |
 |---|---|---|---|---|---|
@@ -634,7 +660,7 @@ Fake the **network** (MSW for `/api/drops`) and **time**. For `Date.now()`, use 
 
 ## The production code
 
-This section shows the new test setup for PulseStream Web. It includes the test that would have caught the payment bug.
+One test in here would have stopped the release on Thursday evening. Look for the test that taps Pay on a phone.
 
 > [!TIP]
 > Give each test its own new data cache and store. Then one test cannot change the result of another.
@@ -1390,6 +1416,10 @@ Fix each action to its current major version. A nightly workflow runs the same t
 
 ### Production guardrails
 
+"Which line comes from that Thursday?" asks Manoj.
+
+"Count the ones that don't," says Swati. "It's quicker."
+
 - [ ] Use role, label or text queries. A test ID needs a comment that says why.
 - [ ] Use user-event for every action, always with `await`.
 - [ ] MSW with `onUnhandledRequest: "error"`. Never fake your own hooks or child components.
@@ -1404,7 +1434,7 @@ Fix each action to its current major version. A nightly workflow runs the same t
 
 ## War stories
 
-These stories show tests that looked healthy but did not protect users. Each one ends with a better rule.
+A test can be green and still say nothing. In each story, ask what the test really looked at.
 
 > **Production war story: the tests that tested their fakes.** This is common in large React codebases. A team fakes every child component and hook "for isolation". Coverage reaches 90%. Each test checks that a fake received certain props. Then someone changes how two real components talk. Every test passes, because no test renders them together. The fix: delete the fakes, render the real tree and fake only the network.
 
@@ -1433,7 +1463,11 @@ flowchart LR
 
 ## Interview corner
 
-These questions ask how you think about risk. Say what you would test and why.
+"Do you want 100% coverage?" asks the interviewer.
+
+"I want the Pay button to work," you say. "I'd start with a test for that."
+
+Say for each question what you would test, and which customer it protects.
 
 **Q: Why does the testing trophy prefer integration tests?**
 They render real component trees with real state, routing and data libraries, and fake only the network. So they catch connection bugs, where most UI bugs are, and stay fast. Unit tests miss these connections. E2E tests are slower and more flaky, so keep them for important paths. More in [Tier 2](#react-interview-tier2).

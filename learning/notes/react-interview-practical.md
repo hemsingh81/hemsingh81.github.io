@@ -5,7 +5,9 @@ date: 2026-12-01
 summary: Ten live-coding exercises in React 19 and TypeScript, six debugging cases from production and three frontend system design rounds. Each has a short answer, a full solution, what great candidates add and likely follow-up questions.
 ---
 
-Many interviews ask you to build, fix or design something while someone watches. This page gives you practice tasks for all three. It also shows how to talk about your choices as you work.
+The code on the shared screen is good. It has been good for eleven minutes, and in all that time nobody has said a word. The interviewer writes one short note: "Why like this?"
+
+Ten things to build, six bugs to find and three products to design wait here. Solve them aloud, and an interviewer can follow your reasons as well as your code.
 
 ## Learning objectives
 
@@ -30,7 +32,7 @@ Each one gives a short answer first, then more depth, then the follow-ups that i
 
 ## How frontend interview loops run
 
-This section shows the usual rounds, how long they take and what interviewers look for. It also lists warning signs to avoid.
+Read the last column of the table first. Working code is only one of the things that bring points.
 
 > [!TIP]
 > Before you write code, ask what you may use. For example, ask if a data library is allowed.
@@ -55,6 +57,12 @@ flowchart LR
   D --> E["Tests and follow-ups<br/>10 min"]
 ```
 
+After about fifteen minutes, the search box works. "Done," says the candidate.
+
+"Type a bit faster," says the interviewer.
+
+The candidate types three letters quickly, and for a moment the wrong names stand there. "Not done," says the candidate. "An old answer came late. I'd like to repair that next."
+
 **How to talk while you code:**
 
 - **Ask about the environment first.** "Can I use TanStack Query, or should I write the fetch myself?" Both answers are fine. Not asking is not.
@@ -68,6 +76,14 @@ flowchart LR
 - a `useEffect` to calculate derived state;
 - ignoring keyboard users;
 - saying "I would just use a library" without being able to explain what the library does.
+
+The last point often comes like this:
+
+"I'd just use a library," says the candidate.
+
+"Good. And what does it do for you?"
+
+Two sentences are enough for an answer: it keeps each result under its own search, so an old result can't replace a new one.
 
 ---
 
@@ -173,13 +189,13 @@ export function CreatorSearch() {
 
 **Follow-up:** *Why not use `useDeferredValue` instead of a debounce?*
 
-**Answer:** They solve different problems. `useDeferredValue` lets React draw a slow list with a value that lags behind, while the input stays quick. But it does not reduce **network** calls: a fetch that depends on the delayed value still runs for almost every key press.
+**Answer:** They solve different problems. `useDeferredValue` lets React draw a slow list with a value that lags behind, while the input stays quick. But it does not reduce **network** calls: a fetch that depends on the delayed value still runs for almost every key press. For example, five quick letters can still mean five requests. With a debounce, they mean one.
 
 Debounce the network, and delay the slow rendering. On Geeta's cheap phone you might use both.
 
 **Follow-up:** *How would you test the race?*
 
-**Answer:** With MSW, make the handler for `q=an` answer after 500 ms and for `q=anu` after 50 ms. With user-event, type "anu" and move fake timers past the debounce. Check that the "anu" results appear and that the "an" results never appear, even after the slow answer arrives ([Chapter 14](#react-testing)).
+**Answer:** With MSW, make the handler for `q=pr` answer after 500 ms and for `q=pri` after 50 ms. With user-event, type "pri" and move fake timers past the debounce. Check that the "pri" results appear and that the "pr" results never appear, even after the slow answer arrives ([Chapter 14](#react-testing)).
 
 ---
 
@@ -357,7 +373,7 @@ flowchart TB
 
 **Follow-up:** *Why not `useState` initialised from localStorage, plus an effect that writes back?*
 
-**Answer:** Two components with the same key drift apart, other tabs never update, and SSR causes a flash or a mismatch. `useSyncExternalStore` gives one true source, no tearing and clear behaviour on the server.
+**Answer:** Two components with the same key drift apart, other tabs never update, and SSR causes a flash or a mismatch. For example, the switch in the header says "dark", and the settings page still says "light". `useSyncExternalStore` gives one true source, no tearing and clear behaviour on the server.
 
 **Follow-up:** *What happens if `getSnapshot` returns `JSON.parse(raw)`?*
 
@@ -431,7 +447,7 @@ export function OrdersList({ orders }: OrdersListProps) {
 
 **Follow-up:** *What does virtualisation break?*
 
-**Answer:** Find in page (rows off screen do not exist), printing, links to a place on the page, and reading modes of screen readers. To help, add search inside the app, pages from the server and export. For a few hundred rows, CSS `content-visibility: auto` keeps everything in the DOM.
+**Answer:** Find in page (rows off screen do not exist), printing, links to a place on the page, and reading modes of screen readers. For example, Priya searches for an order number with Ctrl+F. The browser finds nothing, although the order is in the list. To help, add search inside the app, pages from the server and export. For a few hundred rows, CSS `content-visibility: auto` keeps everything in the DOM.
 
 ---
 
@@ -570,7 +586,7 @@ On the server, a like means "this user is in the set of likers", not "add one to
 
 **Follow-up:** *When should you NOT be optimistic?*
 
-**Answer:** When failure is likely, or when a wrong guess costs money or trust: Drop checkout, payments, stock during a Mega Drop, and anything that cannot be undone. There, show a waiting state and confirm only after the server answers ([Chapter 8](#react-server-state)).
+**Answer:** When failure is likely, or when a wrong guess costs money or trust: Drop checkout, payments, stock during a Mega Drop, and anything that cannot be undone. There, show a waiting state and confirm only after the server answers ([Chapter 8](#react-server-state)). For example, "It's yours!" and then "Sorry, sold out" hurts more than a short wait.
 
 ---
 
@@ -680,6 +696,12 @@ export function Modal({ open, onClose, title, children, appRootId = "root" }: Mo
 So a click inside the pop-up still reaches an `onClick` on the component that rendered it, although the DOM elements are under `body`.
 
 **Follow-up:** *How do you test it?*
+
+"It opens, and it closes," says the candidate.
+
+"And without the mouse?" asks the interviewer.
+
+The candidate presses Tab a few times and looks for the focus. "Then I'd start my test exactly here."
 
 **Answer:** With Testing Library and user-event:
 
@@ -1170,7 +1192,7 @@ export function Checkout({ checkoutId, lines, holdExpiresAt }: CheckoutProps) {
 
 ## Debugging scenarios
 
-These six cases start with a symptom, as real bugs do. Follow the same steps each time, from symptom to a guard that stops it coming back.
+These six cases start with a symptom, as real bugs do.
 
 Use the same method every time, and say it out loud. The method is **symptom → guess → evidence → root cause → fix → guard**. The guard is a test or a lint rule, so the bug cannot come back.
 
@@ -1202,7 +1224,7 @@ const { data = [] } = useQuery({
 
 ### Scenario 2 · A hydration mismatch
 
-**Symptoms:** After PulseStream Web moved to Next.js, creator pages log a hydration error (the server HTML and the browser's render do not match). React 19's comparison shows that the server drew "5 minutes ago" and the browser "6 minutes ago". On some pages, the whole part of the tree is rendered again in the browser.
+**Symptoms:** After PulseStream Web moved to Next.js, creator pages log a hydration error (the server HTML and the browser's render do not match). React 19's comparison shows that the server drew "5 minutes ago" and the browser "6 minutes ago". For example, one second between the server and the phone can be enough for that. On some pages, the whole part of the tree is rendered again in the browser.
 
 **Short answer:** The server HTML and the browser's first render must match exactly. These break that: time, locale, time zone, `typeof window` branches, random IDs and wrong HTML nesting.
 
@@ -1247,6 +1269,12 @@ export function PostedAt({ iso }: { iso: string }) {
 
 **Symptoms:** In live chat, the message that Raju has half typed disappears every time a new message arrives. No code calls `setText("")`.
 
+"So something empties the box," says the candidate, and searches the code. Nothing does.
+
+"And now?" asks the interviewer.
+
+It's quiet for a moment. "Then perhaps nobody empties it," says the candidate. "Perhaps it's a new box."
+
 **Short answer:** The message box is being **remounted** (removed and created again). React keeps state by the component's **type and position** in the tree. A component defined inside another component is a new type on every render. A changing `key` or a changed wrapper does the same.
 
 **Finding the cause:** Add `useEffect(() => () => console.log("unmount"), [])` to the message box. It logs on every message. Then look at the parent:
@@ -1268,7 +1296,7 @@ function ChatPanel({ messages }: { messages: Message[] }) {
 
 **Short answer:** One context holds fast-changing data (the live viewer count) together with slow data (user, theme, cart). Every update creates a new value, and every reader renders again, even if it does not use the count.
 
-**Finding the cause:** The Profiler's "why did this render?" points at `LiveAppContext`. Its value is `{ user, theme, cart, viewerCount }`, and `viewerCount` changes every second.
+**Finding the cause:** The Profiler's "why did this render?" points at `AppContext`. Its value is `{ user, theme, cart, viewerCount }`, and `viewerCount` changes every second.
 
 **Fix:** Split contexts by how often they change, and move fast-changing values to an external store with selectors:
 
@@ -1307,7 +1335,7 @@ Now only the one badge that shows the count renders again. Zustand with selector
 
 **Symptoms:** After each PulseBoard deploy, Application Insights shows many errors "Failed to fetch dynamically imported module: /assets/Checkout-9f3a1c.js". This lasts about two hours.
 
-**Short answer:** Users with an old tab open still run the old `index` bundle. It points to chunks named by their content, which the deploy deleted. When they open a page that loads on demand, the chunk is gone.
+**Short answer:** Users with an old tab open still run the old `index` bundle. It points to chunks named by their content, which the deploy deleted. When they open a page that loads on demand, the chunk is gone. For example, Priya opens PulseBoard in the morning, and the deploy comes at noon. In the afternoon, she clicks on a page that she hasn't opened yet.
 
 **Finding the cause:** The failing addresses have old hashes, from sessions that started before the deploy.
 
@@ -1338,6 +1366,12 @@ For Next.js, look at its version-skew protection options for your host (check th
 **Symptoms:** A creator's Drop price changed to ₹1 overnight. The logs show that it came through the `updateDropPrice` Server Action, from another creator's session.
 
 **Short answer:** Server Functions are **public HTTP endpoints**. An attacker controls their arguments. This one trusted a `creatorId` argument to decide permission, and never checked the price.
+
+"But only the owner sees the button," says the candidate.
+
+"Does every request come from your button?" asks the interviewer.
+
+"No," says the candidate slowly. "So the server has to ask again, every time."
 
 **Finding the cause:**
 
@@ -1391,7 +1425,7 @@ These rounds ask you to design the browser side of a product. Start with users a
 
 ### The framework
 
-Frontend system design is not backend design with a browser added on top. Interviewers want to see how you structure the **browser side**: rendering, state, data flow, speed on real devices, accessibility and security. Use these eight steps. Keep the backend as a box with an API, unless they ask for more.
+Frontend system design is not backend design with a browser added on top. Interviewers want to see how you structure the **browser side**: rendering, state, data flow, speed on real devices, accessibility and security. Use these eight steps.
 
 | Step | Questions to answer | Time (45 min) |
 |---|---|---|
@@ -1406,6 +1440,10 @@ Frontend system design is not backend design with a browser added on top. Interv
 
 > **Watch out!** The usual failure is to spend 30 minutes on the backend. Say "I will treat the backend as an API" and move on, unless they pull you back.
 
+The candidate has drawn three servers and a queue. "And what does Geeta see now?" asks the interviewer.
+
+The candidate looks at the board. There's no phone on it. "Let me start again," says the candidate. "With her."
+
 ### Round 1 · PulseStream live chat for a Mega Drop
 
 **The task:** *"Design the live chat panel for Priya's Mega Drop: two million people watching at the same time, on everything from laptops to Geeta's cheap Android."*
@@ -1419,6 +1457,10 @@ Frontend system design is not backend design with a browser added on top. Interv
 - Treat the stream as a *sample of a broadcast*, not a chat where every message must arrive.
 
 **1 · Requirements.** A fast stream with slow mode (one message every 10 seconds), marked messages from the creator and moderators, deletes and one pinned message. Typing INP under 200 ms on cheap phones, unstable networks, and Hindi, Spanish and Japanese text.
+
+"Two million people are watching," says the interviewer. "Does Raju see every message?"
+
+"No, and nobody could read them all," says the candidate. "He's angry only when his own typing gets slow."
 
 Not included: every viewer seeing every message. The server sends only a **sample** ([the chat case study](#sd-case-chat) explains the backend).
 
@@ -1554,7 +1596,7 @@ Then fix the cause with Nisha: an endpoint with totals calculated in advance.
 
 **Follow-up:** *A shared link must show exactly what I see. How?*
 
-**Answer:** Put every choice that changes the view into the URL, and check it, so bad links fall back safely. When sharing, turn "last 7 days" into fixed dates and include the time zone. If not, a colleague in Madrid sees a different "today".
+**Answer:** Put every choice that changes the view into the URL, and check it, so bad links fall back safely. When sharing, turn "last 7 days" into fixed dates and include the time zone. For example, a link that Priya sends on Friday would show other days on Monday. If not, a colleague in Madrid sees a different "today".
 
 **Follow-up:** *Priya wants to export two million rows.*
 

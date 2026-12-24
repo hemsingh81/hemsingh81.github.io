@@ -1,31 +1,36 @@
 LabFilm.kit("react-server-state", `
 # react-server-state | 🚆 | The old photo of / the train times
 @title 📷 🚆
-- You took a photo of the train times last month. It's a very good photo. Is the train still at ten past nine? {hop 1}
-@stall
-r: Priya opened her dashboard. She needed one number, for a call in twenty minutes. {sign 📞 One number, please}
-r: The page asked the server 23 times. It jumped, and it took 6.2 seconds. {num 6.2 | seconds for one page}
-j: Then every part should keep its own copy!
-p: If everybody has his own photo, who has the newest one? {table 📷📷}
-@map a 💰 Money > d 📋 One cache ; b 👀 Views > d ; c 📈 Chart > d ; d > e 🗄️ Server
-- Data from a server isn't yours. It's a copy, and it gets old. {hot e} {sign 📷 A copy gets old}
-- So all parts look at one shared place, the cache. {cool e} {hot d} {a>d sales?} {b>d sales?} {c>d sales?}
-- Three parts ask the same thing. But only one request goes to the server. {d>e sales?} {ok d}
-@place 🔄 Ask again | 🧹 Throw away
-- Now set two clocks. The first says when a copy is too old, and we ask again. {hot 1}
-- The second says when we throw away a copy that nobody needs. {cool 1} {hot 2}
-@decide You tap a heart, and the server is slow | ❤️
-- Now you. The answer from the server takes a moment. What does the heart do?
-A Wait for the server = It's correct, but it feels slow, and people tap again. B is better: show it, and be ready.
-B* Light up, but be ready = Good choice! It shows at once. If saving fails, it goes back.
-C Light up, and forget it = If saving fails, the heart tells a lie. B is better: be ready to go back.
-@compare 📋 One shared cache | 🧾 It costs
-- The number is there quickly, and every part shows the same one. {left Fewer requests} {left One number for all}
-- But you decide how old a copy may be. And after a change, you tell the cache. {right How old is too old?} {right Tell it what changed}
-- So never forget what you have in your hand. {rule Server data is a copy. | Keep one, and renew it.}
-@lesson 🚆 | Server data is only a copy. | Share one copy, and renew it. | Look at the date of the photo
-r: Data from the server is only a copy.
-j: So we share one copy, and we ask again in time.
-p: On the photo in my passport, I have a lot of hair. An old copy, too! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- You took a photo of the train times last month. Is your train still at ten past nine? {hop 1}
+@scene home | Priya, creator
+- A hotel room. A laptop on a suitcase. {table 🧳💻}
+Priya: Just one number, please. They call me in twenty minutes! {sign 📞 In 20 minutes}
+- A card appears, and the page jumps. Another card. It jumps again. {shake priya}
+Priya: Stand still! {look priya}
+- 6.2 seconds. That's long, when somebody waits. {num 6.2 | seconds for one page}
+@scene office | Nisha, data engineer ; Amit, runs the servers
+Nisha: One page, and I calculate the same sum six times. {sign 🧮 🧮 🧮 🧮 🧮 🧮}
+Amit: Six cards, and each one asks for itself. {look amit}
+@map a 💰 Money > d 📋 One copy ; b 👀 Views > d ; c 📈 Chart > d ; d > e 🗄️ Server
+- So let them share one copy. All cards look there. {a>d sales?} {b>d sales?} {c>d sales?}
+- Only one question goes to the server. {d>e sales?} {ok d}
+- But a copy is a photo. The truth stays on the server, and it moves on. {hot e} {sign 📷 Only a photo}
+@scene home | Priya, creator
+Priya: I've made it cheaper. It says: saved. {sign ✅ Saved}
+- One card further down still shows the old price. {sign ✅ Saved · 📷 Old price}
+Priya: Did it work or not? {dark}
+@decide The new price is saved. What now? | 🏷️
+- Now you. The server has the new price. The page still holds old copies. What do you do?
+A* Mark them old, ask again = Good choice! The word saved and the new price appear together.
+B Show the word saved = That's what Priya saw, and she didn't believe it. A is better: ask again.
+C Ask every second = Then all dashboards ask all day, mostly for nothing. A is better: ask when something changed.
+@scene home | Priya, creator
+- Another suitcase, another call. 1.6 seconds, and nothing jumps. {sign ⏱️ 1.6 seconds}
+Priya: There it is! And I still have time for my hair. {hop priya}
+- One copy for all, and a rule for its age. {rule Server data is a copy. | Know how old it may be.}
+@lesson 🚆 | Server data is only a copy. | Share one, and renew it. | Look at the date of the photo
+r: What comes from the server is only a copy.
+j: So we share one, and we ask again when it's old.
+p: On the photo in my passport, I have a lot of hair! {hop thing}
+- On the page, 23 questions become 9. You see which ones go away.
 `);

@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Why PulseBoard's launch fired 23 waterfall requests, fetched one endpoint six times, showed stale numbers and slow likes, and how TanStack Query v5 fixes it with query keys, staleTime and gcTime, deduplication, invalidation, optimistic updates, pagination, infinite scroll, prefetching, Suspense and a typed fetch wrapper with correlation IDs.
 ---
 
-Most data on a screen comes from a server, and it can change without your app knowing. This chapter shows how to fetch, cache and update that data with TanStack Query. You'll get faster screens with less hand-written code.
+A hotel room, three minutes past ten. Priya's laptop stands on a suitcase, and a brand will call her in twenty minutes. She needs one number, and the page shows her a spinner. After this chapter, you can fetch data from a server, share one copy of it, and decide when that copy is too old.
 
 ## Learning objectives
 
@@ -21,7 +21,7 @@ After reading this page, you'll be able to:
 
 Data from your API is not **your** state. It is a **saved copy of someone else's** data, and it gets old (stale). If you fetch it with `useEffect` and `useState`, you build a cache by hand, badly, in every component.
 
-This chapter replaces PulseBoard's 40 hand-written fetch effects with **TanStack Query v5**. It is one cache, organised by **query keys** (names for saved data). It gives:
+**TanStack Query v5** replaces PulseBoard's 40 hand-written fetch effects. It is one cache, organised by **query keys** (names for saved data). It gives:
 
 - stale-while-revalidate (show old data while getting new);
 - removal of duplicate requests, retries and invalidation (marking data as old);
@@ -48,8 +48,6 @@ Every request also carries a **correlation ID** (a tracking number) through a ty
 | Idempotent | Safe to repeat with the same result |
 
 ## The crisis
-
-This section shows a creator dashboard that loads slowly, in jumps. It sets the goal for the rest of the chapter.
 
 **Year 2, autumn. 9 million users.** PulseBoard, the creator analytics dashboard, opens to the top 500 creators.
 
@@ -122,7 +120,7 @@ The targets are one request for each piece of data and at most two waves. Also c
 
 ## How it works in plain English
 
-This section explains why hand-written fetching goes wrong. Then it builds up one shared cache, from reading data to changing it.
+Start with one question: who owns the data? The rest follows from it. How do you share one copy, when do you ask again, and what do you do after a change?
 
 > [!IMPORTANT]
 > Server data is a copy of someone else's data. Always decide when it is too old.
@@ -131,7 +129,7 @@ This section explains why hand-written fetching goes wrong. Then it builds up on
 
 **In plain English:** fetching inside an effect works for one component on a good day. When data is shared, fetched again or edited, you need rules that one component cannot control.
 
-**The everyday analogy:** six colleagues each phone the same shop for the same price list. Each writes it on their own sticky note, and nobody hears when prices change. Where the analogy stops working: a sticky note stays when you leave your desk. Component state is lost when the component is removed.
+**The everyday analogy:** six colleagues each phone the same shop for the same price list. Each writes it on their own sticky note, and nobody hears when prices change. But a sticky note stays when you leave your desk. Component state is lost when the component is removed.
 
 That `SummaryCard` looks fine. It has at least seven problems:
 
@@ -143,7 +141,11 @@ That `SummaryCard` looks fine. It has at least seven problems:
 6. **Loading flashes.** `setLoading(true)` replaces good data with a spinner on every new fetch.
 7. **No invalidation.** After Priya's edit, nothing knows which data is now wrong.
 
-If you fix all seven by hand, you have written a library. react.dev itself advises using a framework's data fetching or a browser cache library instead of plain effects.
+> **Rohan:** "I can fix all seven by hand."
+>
+> **Karan:** "I believe you. Then you've written a library, and you have to look after it, too."
+
+react.dev itself advises using a framework's data fetching or a browser cache library instead of plain effects.
 
 **A real-life worked example: Rohan's tab switch.** Overview, Audience, Overview again. Before: every switch removes the cards, so each return means new requests and new spinners. After the change, the second visit to Overview comes from the cache at once.
 
@@ -161,9 +163,9 @@ If you fix all seven by hand, you have written a library. react.dev itself advis
 
 **In plain English:** API data is a photocopy of a document that someone else keeps editing.
 
-**The everyday analogy:** your watch is yours. The station's train board belongs to the railway, and the times you remembered get old. Where the analogy stops working: the board updates itself. Most APIs do not, so you decide when to look again.
+**The everyday analogy:** your watch is yours. The station's train board belongs to the railway, and the times you remembered get old. But the board updates itself. Most APIs do not, so you decide when to look again.
 
-When you see API data as **a cache of data that lives elsewhere**, you ask different questions. Not "where do I store it?" but "**how old may it be, and what makes it wrong?**"
+When you see API data as **a cache of data that lives elsewhere**, you ask different questions. Not "where do I store it?" but "**how old may it be, and what makes it wrong?**" For example, Priya's revenue may be five minutes old. The price that she has just changed may not.
 
 ### 3. The mental model: one cache, keyed by query keys
 
@@ -187,7 +189,7 @@ flowchart TB
   M1 -.->|"invalidates"| Q1
 ```
 
-**The everyday analogy:** a library. There is one copy of each book (key) and many readers (observers) who share it. A librarian brings in new editions (refetching) and removes books nobody has borrowed for a while (garbage collection). Where the analogy stops working: every reader holds the *same* copy at once. If one writes in it (changes `data` directly), every reader sees the writing.
+**The everyday analogy:** a library. There is one copy of each book (key) and many readers (observers) who share it. A librarian brings in new editions (refetching) and removes books nobody has borrowed for a while (garbage collection). But here, every reader holds the *same* copy at once. If one writes in it (changes `data` directly), every reader sees the writing.
 
 ```tsx
 const { data, isPending, isError, error } = useQuery({
@@ -198,7 +200,12 @@ const { data, isPending, isError, error } = useQuery({
 
 `queryFn` (the function that fetches) receives an `AbortSignal`. Pass it to `fetch`, and TanStack Query cancels requests whose results nobody needs any more. That removes the race from [Chapter 5](#react-effects).
 
-**A real-life worked example: the six summary cards.** Six observers, one key, one query, one request. Nisha's 350 ms calculation runs once per dashboard open, not six times.
+**A real-life worked example: the six summary cards.** Six observers, one key, one query, one request.
+
+> **Nisha:** "Six cards on the screen, and my database calculates only once?"
+>
+> **Karan:** "Once per dashboard. The first card asks. The other five wait for the same answer."
+
 
 > **Boundary check:** the cache lives in the memory of one tab. Two tabs mean two caches and two sets of requests. To keep data after a reload you need a persister plugin.
 
@@ -208,7 +215,7 @@ const { data, isPending, isError, error } = useQuery({
 
 ### 4. Query keys
 
-**In plain English:** a key is the name of a cache entry. Two requests that can return different data need different names.
+**In plain English:** a key is the name of a cache entry. Two requests that can return different data need different names. For example, page 3 and page 4 of Priya's orders are two answers, so they need two names.
 
 - **Keys are arrays.** They are turned into a fixed text form, so the order of fields inside objects does not matter.
 - **Put everything the `queryFn` uses in the key**, like effect dependencies. If not, two different requests share one cache entry and you show wrong data. `@tanstack/eslint-plugin-query` has an `exhaustive-deps` rule for this.
@@ -224,7 +231,7 @@ const { data, isPending, isError, error } = useQuery({
 
 **In plain English:** there are two timers. One says when cached data is too old to trust without checking. The other says when to delete data nobody is looking at.
 
-**The everyday analogy:** milk in the fridge. `staleTime` is the use-by date. Before it, pour without thinking. After it, pour, then buy a new bottle on the way home. `gcTime` is how long a bottle nobody wants stays before you throw it out. Where the analogy stops working: you would not drink old milk. Stale data is still shown, at once.
+**The everyday analogy:** milk in the fridge. `staleTime` is the use-by date. Before it, pour without thinking. After it, pour, then buy a new bottle on the way home. `gcTime` is how long a bottle nobody wants stays before you throw it out. But you would not drink old milk. Stale data is still shown, at once.
 
 Every cached query is in one of these states:
 
@@ -281,7 +288,7 @@ Show a skeleton (grey placeholder) only for `isPending`. During a background fet
 
 **In plain English:** the cache decides when to ask again, joins identical requests, and tries again after short failures.
 
-**The everyday analogy:** a lift button. Press it six times and one lift comes. Where the analogy stops working: a lift cannot fail. A request can, and retrying during an outage adds load.
+**The everyday analogy:** a lift button. Press it six times and one lift comes. But a request can fail, and retrying during an outage adds load.
 
 **Triggers.** Stale queries fetch again when:
 
@@ -308,7 +315,13 @@ Mutations are not retried by default. Repeating a write is only safe if the API 
 
 **Dependent queries** wait for something: `enabled: Boolean(creatorId)`. For type safety, v5 also offers `skipToken`: `queryFn: creatorId ? () => fetchX(creatorId) : skipToken`.
 
-But a dependent query **is always a waterfall**. Before you write one, ask if the API should return both. Amit changed `/me` to include `creatorId`, and the drops list to accept `include=stats`. That removed two whole waves. (A backend-for-frontend, a server made for one screen app, is the general fix; see [gateways and BFFs](#services-gateways).)
+But a dependent query **is always a waterfall**.
+
+> **Rohan:** "First I load the Drops. Then I load the numbers for each Drop. That's eight more requests."
+>
+> **Amit:** "Why do you ask me eight times? I can put the numbers into the list."
+
+So before you write one, ask if the API should return both. Amit changed `/me` to include `creatorId`, and the drops list to accept `include=stats`. That removed two whole waves. (A backend-for-frontend, a server made for one screen app, is the general fix; see [gateways and BFFs](#services-gateways).)
 
 **Parallel queries.** Several `useQuery` calls in one component run at the same time by default. For a changing number of queries, use `useQueries({ queries: ids.map(...) })`, with `combine` to join the results into one value.
 
@@ -322,7 +335,7 @@ But a dependent query **is always a waterfall**. Before you write one, ask if th
 
 **In plain English:** take only the part of the cached data a component needs. Keep everything that did not change exactly as it was.
 
-**`select`** changes the shape of data for one observer, like `select: (s) => s.followers`. The component renders again only when the selected value changes.
+**`select`** changes the shape of data for one observer, like `select: (s) => s.followers`. The component renders again only when the selected value changes. For example, a header shows the number of followers. New revenue numbers don't draw it again.
 
 **Structural sharing.** After a new fetch, TanStack Query keeps the **same old object** for every part of the data that did not change. So `memo` and selectors keep working with no extra work.
 
@@ -339,7 +352,7 @@ But a dependent query **is always a waterfall**. Before you write one, ask if th
 
 ### 9. Query-key factories and `queryOptions`
 
-If you type keys by hand in 40 files, you will make typing mistakes. Use a **key factory** instead: one object per feature that builds keys in levels (`dropKeys.detail(id)`). Then wrap each query's key, function and options in **`queryOptions`**.
+If you type keys by hand in 40 files, you will make typing mistakes. For example, one file says `drop`, another says `drops`, and the cache keeps two copies. Use a **key factory** instead: one object per feature that builds keys in levels (`dropKeys.detail(id)`). Then wrap each query's key, function and options in **`queryOptions`**.
 
 One definition works for `useQuery`, `useSuspenseQuery`, `prefetchQuery` and `ensureQueryData`. TypeScript then knows that `queryClient.getQueryData(dropQueries.detail(id).queryKey)` returns a `Drop`. The production code builds both.
 
@@ -347,7 +360,7 @@ One definition works for `useQuery`, `useSuspenseQuery`, `prefetchQuery` and `en
 
 **In plain English:** after you change something on the server, tell the cache which copies are now wrong, or give it the new copy.
 
-**The everyday analogy:** changing your address at the bank. The clerk either gives you your updated record at once (`setQueryData`) or says "we will print your statements again" (invalidate). Where the analogy stops working: the bank knows every document with your address. The cache only knows the keys you name.
+**The everyday analogy:** changing your address at the bank. The clerk either gives you your updated record at once (`setQueryData`) or says "we will print your statements again" (invalidate). But the bank knows every document with your address. The cache only knows the keys you name.
 
 A **mutation** is a write: `useMutation({ mutationFn })`. Call `mutate(variables)` from an event handler, or `mutateAsync` if you need to wait for it. After it succeeds, tell the cache what is now wrong:
 
@@ -376,7 +389,7 @@ The "Saved" tick appears at once, and the numbers change a moment later. Because
 
 **In plain English:** an **optimistic update** shows the result **before** the server confirms it. It undoes it if the server says no.
 
-**The everyday analogy:** a waiter writes "paid" on your bill as you give your card, and crosses it out if the card is refused. Where the analogy stops working: the waiter handles one card at a time. Fast taps send several requests, and the answers can arrive in the wrong order.
+**The everyday analogy:** a waiter writes "paid" on your bill as you give your card, and crosses it out if the card is refused. But the waiter handles one card at a time. Fast taps send several requests, and the answers can arrive in the wrong order.
 
 **Via variables (simple).** Show the waiting value straight from the mutation. Nothing in the cache changes, so there is nothing to undo.
 
@@ -424,6 +437,11 @@ In `onMutate`:
 
 **A real-life worked example: Raju's heart.** He taps. On the next frame the heart fills and the count goes from 1,203 to 1,204. About 900 ms later on 4G, the server confirms 1,204 and the cache takes the server's number. He never sees a delay, so he never taps again to "fix" it.
 
+> **Mohan:** "The heart is so quick now! Can the Buy button do the same?"
+>
+> **You:** "No. If a heart is wrong for a second, nobody loses anything. If we say 'bought' and it isn't true, Raju has no shoes."
+
+
 > **Boundary check:** use optimistic updates only for writes that are idempotent and almost always succeed. Never for payments, stock or anything that must not show false information.
 
 **Edge cases and exceptions:**
@@ -452,13 +470,19 @@ For feeds, cursors are better than page numbers, because new items do not change
 
 **In plain English:** the fastest request is one that finished before the user asked.
 
-**The everyday analogy:** a waiter sees you look at the dessert menu and warms the oven. Where the analogy stops working: on a phone there is no "look". Touch screens have no hover, so prefetch on a page change or when a row comes into view.
+**The everyday analogy:** a waiter sees you look at the dessert menu and warms the oven. But on a phone there is no "look". Touch screens have no hover, so prefetch on a page change or when a row comes into view.
 - **When the user shows interest:** `onMouseEnter` and `onFocus` on a Drop row call `queryClient.prefetchQuery(dropQueries.detail(id))`. It does nothing while the data is fresh.
 - **On a page change:** a router loader calls `prefetchQuery` (do not wait) or `ensureQueryData` (wait, and return cached data if there is some). It does this for everything the page needs. This happens **all at once**, before any component renders. [Chapter 9](#react-routing) connects this to React Router.
 
 ### 14. Suspense queries and Error Boundaries
 
-`useSuspenseQuery` **suspends** (pauses rendering) while loading, so the nearest `<Suspense>` shows its backup screen. It **throws** errors to the nearest Error Boundary when there is no cached data to show. In return, `data` is always there: no `isPending` checks.
+`useSuspenseQuery` **suspends** (pauses rendering) while loading, so the nearest `<Suspense>` shows its backup screen. It **throws** errors to the nearest Error Boundary when there is no cached data to show.
+
+> **Rohan:** "So who shows the placeholder now?"
+>
+> **Karan:** "Not the card. The frame around it. When the card draws, its `data` is always there, so it needs no `isPending` checks."
+
+Three limits:
 
 - `enabled` and `placeholderData` are not supported.
 - Wrap boundaries in `QueryErrorResetBoundary`, so "Try again" resets the failed query.
@@ -506,7 +530,7 @@ Wave 1: `/me`, now including `creatorId`. Wave 2, at the same time: summary, aud
 
 **In plain English:** the server fetches the data and puts it into the page. So the browser's cache starts full, not empty.
 
-**The everyday analogy:** a hotel leaves the newspaper at your door, so you do not go down to get it. Where the analogy stops working: every guest gets the same newspaper. Data for one user must be packed for that user only.
+**The everyday analogy:** a hotel leaves the newspaper at your door, so you do not go down to get it. But every guest gets the same newspaper. Data for one user must be packed for that user only.
 
 When PulseStream Web moves to Next.js App Router ([Chapter 12](#react-server-components)), Query works across the server and browser:
 
@@ -560,7 +584,7 @@ sequenceDiagram
 
 **Where RSC (React Server Components) fit.** Data that is only shown (a bio, a product description) can be fetched in a Server Component and cached with `"use cache"`. No browser cache is needed. Query is worth it for **interactive** data: infinite lists, polling, optimistic mutations, fetching again on focus.
 
-> **Boundary check:** dehydrated data is inside the HTML. Anyone can read it with "view source". If a CDN caches that HTML, the data is shared too. So include only what the viewer of that page may see.
+> **Boundary check:** dehydrated data is inside the HTML. Anyone can read it with "view source". If a CDN caches that HTML, the data is shared too. So include only what the viewer of that page may see. For example, Priya's bio may stand there, but not her revenue.
 
 **Edge cases and exceptions:**
 
@@ -570,7 +594,7 @@ sequenceDiagram
 
 **In plain English:** every request goes out through one function. It adds the same labels and turns every failure into the same kind of error.
 
-**The everyday analogy:** a post room puts a tracking number on every parcel and records every return the same way. Where the analogy stops working: a tracking number only helps if every courier on the way scans it. A service that drops `traceparent` breaks the chain.
+**The everyday analogy:** a post room puts a tracking number on every parcel and records every return the same way. But a tracking number only helps if every courier on the way scans it. A service that drops `traceparent` breaks the chain.
 
 Every request leaves the browser through **one** function, which:
 
@@ -610,9 +634,13 @@ Show the correlation ID in error messages ("Reference 4bf92f35"), so support can
 
 ## Trade-offs and anti-patterns
 
-This section compares ways to fetch and update data. It also lists mistakes that cause old or repeated data.
+Two questions help you choose: how many parts of the screen need the data, and does it change while somebody looks at it?
 
 ### Data-fetching approaches
+
+> **Mohan:** "Which of these is the fastest?"
+>
+> **You:** "The request that we don't send. So look for the words 'removes duplicates' first."
 
 | Approach | Why | When to use | When NOT to use | Pros | Cons |
 |---|---|---|---|---|---|
@@ -685,7 +713,7 @@ In the [Angular track](#ng-story), `HttpClient` interceptors do the job of the f
 
 ## The production code
 
-This section builds the data layer of PulseBoard step by step. It starts with errors and one fetch client, and ends with full screens.
+The errors and the one fetch client come first. The full screens come last, because they stand on everything before them.
 
 > [!CAUTION]
 > When you render on a server, create a new query cache for each request. A shared cache can show one user's data to another.
@@ -1451,6 +1479,10 @@ createRoot(rootElement).render(
 | Returning to a tab | Spinner and new fetch | Instant from cache; quiet update if stale |
 | Like feedback | 900 ms | Next frame |
 
+> **Nisha:** "My database is so quiet. Is the dashboard switched off?"
+>
+> **Karan:** "No. It only asks you once now."
+
 > **Mini-challenge:** A teammate adds a 7-day range picker. They write `queryKey: creatorKeys.revenueAll(id)`, with a `queryFn` that fetches `?range=${range}`. Priya changes from 7 to 28 days. What does she see?
 
 <details><summary>Answer</summary>
@@ -1475,7 +1507,7 @@ The 7-day chart, labelled as 28 days. The range is not in the key, so both range
 
 ## War stories
 
-These stories show cache settings that hurt a real system or confused users. Each one ends with the fix.
+None of these three needed a new library. Each needed one more rule.
 
 > **Production war story: the focus storm.** Just after launch, PulseBoard's `staleTime` was still 0, and creators kept a dozen tabs open. Each time they came back to the browser, every query in every tab fetched again. Analytics load jumped every lunchtime. A `staleTime` for each query, matching how often the data changes, made those focus fetches do nothing.
 
@@ -1485,7 +1517,7 @@ These stories show cache settings that hurt a real system or confused users. Eac
 
 ## Interview corner
 
-These questions check that you can explain caching in simple words. Try them before reading the answers.
+Try each one before you read the answer. An everyday thing helps. For example, think of the milk in the fridge when somebody asks about `staleTime`.
 
 **Q: What's the difference between `staleTime` and `gcTime`?**
 `staleTime` is how long data counts as fresh: no new fetch on mount, focus or reconnect. `gcTime` is how long **unused** data stays in memory after its last observer is removed. Stale data is still shown at once, then updated in the background. More in [Tier 2](#react-interview-tier2).

@@ -1,32 +1,38 @@
 LabFilm.kit("react-interview-tier1", `
 # react-interview-tier1 | 🧥 | A name on / every coat
 @title 🧥 🧥 🧥
-- Three coats hang in a row. Yours is number two. Somebody takes the first one away. Which one is yours now? {hop 2}
+- Three coats hang in a row. Yours is the third. Now somebody takes one away. {hop 2}
 @stall
-r: Here's a first question from almost every React interview. Why does a list need keys? {sign 🔑 Why do lists need keys?}
-j: Easy! Because React gives a warning without them.
-r: True. Now somebody types a reply. Above it, a comment is deleted. Where is the reply? {sign ✍️ And the half-typed reply?}
-p: If I say, the coat at place two, what happens when the row moves? {table 🧥🧥}
-@place 💬 Place 1 | ✍️ Place 2 | 💬 Place 3
-- Here the name of each comment is only its place. The reply belongs to place 2. {hot 2} {sign ✍️ Reply: place 2}
-- Now the first comment goes. All the others move up. {hide 1} {shake 2 3}
-- Place 2 is a different comment now. And React puts your reply there. {cool 2} {hot 3} {no 3}
-@map a 🏷️ Name tag > b ⚛️ React > c ✍️ Same reply
-- So give every comment a key, a name tag from your data. The number of the comment is good. {hot a}
-- React reads the tag, not the place. {a>b name tag} {hot b}
-- The comment moves, and the reply moves with it. {b>c still yours} {ok c}
+p: At my cousin's wedding they told me: your coat is at place three. {table 🧥🧥🧥}
+j: And when one coat goes?
+p: Then there's no place three. I went home in my shirt! {sign 🧥 Place 3 is gone}
+@scene home | Raju, viewer
+- A live show in Pune. Raju answers a comment, letter by letter. {sign ✍️ Tomorrow, I th…}
+- Somewhere above, a bad comment is deleted. {shake raju}
+Raju: Where's my answer? {sign ✍️ Gone}
+Raju: And who tapped this heart? I didn't! {sign ❤️ Not me}
+@place 💬 Place 1 | 💬 Place 2 | ✍️ Place 3
+- The app knows every comment only by its place. Raju writes at three. {hot 3}
+- One comment goes. Now there are only two places. {hide 3} {shake 1 2}
+- His comment moved up to two. His answer was still at three. {no 2} {sign ✍️ No place, no answer}
 @decide "Why do lists need keys?" | 🎤
-- Now you. The interviewer asks you this. What's the best answer?
-A To stop the warning = It's true, but it only shows that you saw the warning. C is better: say what it's for.
+- Now you. An interviewer asks you this, and it sounds so easy. What do you say?
+A To stop the warning = It's true, but it isn't the reason. C is better: a key says who is who.
 B To make lists fast = Speed isn't the main point. C is better: a key says who is who.
-C* A key says who is who = Good choice! One clear sentence, then the reason, then the story of the reply.
-@compare 🏷️ Name tag | 🔢 Place in the row
-- A name tag needs a fixed name in your data. Then you can delete and sort. {left Needs a fixed name} {left Delete and sort safely}
-- The place costs nothing. But it's only safe if the list never changes. {right Costs nothing} {right Only for fixed lists}
-- So remember. {rule A key is a name, | not a place.}
-@lesson 🧥 | A key says who is who. | One sentence, a reason, a case. | A name on every coat
+C* A key says who is who = Good choice! One clear sentence. And you're ready for the next question.
+@map a 🏷️ Name tag > b ⚛️ React > c ✍️ Same answer
+- So every comment gets a key, a name tag that never changes. {hot a}
+- React reads the name, not the place. {a>b name} {hot b}
+- The comment moves, and the answer comes along. {b>c still yours} {ok c}
+@scene office | Amit, interviewer ; Pooja, candidate
+Amit: And if the comments come without a name? {sign 🏷️ No name?}
+Pooja: Who sends them?
+Amit: My team.
+Pooja: Then I'd ask you for one. {hop amit}
+- Amit laughs, and writes it down. {table 📝} {rule A key is a name, | not a place.}
+@lesson 🧥 | A key says who is who. | One sentence, then the reason. | A name on every coat
 r: A key says who is who. Take it from your data.
-j: I answer in one sentence, then a reason, then a real case.
-p: Last winter I went home in a wrong coat. It was much better than mine! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: One clear sentence first, and then the reason.
+p: Now my name is in my coat. And in my shirt, too! {hop thing}
+- On the page, 18 short questions wait. Each one brings a second question.
 `);

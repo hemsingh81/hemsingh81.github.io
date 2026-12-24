@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Effects as synchronisation with systems outside React — the setup and cleanup lifecycle, dependency rules, races and AbortController, stale closures, useEffectEvent, Strict Mode's double run, useSyncExternalStore, and the long list of effects you should simply delete.
 ---
 
-`useEffect` is one of the most used and most misused parts of React. A wrong effect can show old results, reconnect a chat or flood your API. This chapter shows when you need an effect and how to write it safely.
+One Thursday evening, Amit writes in the channel: "Is someone load-testing me?" Nobody is. It's a normal evening with normal viewers, and the pages look fine. After this chapter, you can write an effect that starts and stops cleanly, and you can tell when you need no effect at all.
 
 ## Learning objectives
 
@@ -23,14 +23,14 @@ An effect keeps a component **matching something outside React**. Examples: a so
 
 It is not "run this after render". It is not `componentDidMount`. Every effect has a **setup** (start) and a **cleanup** (stop). React runs them again when the values the effect uses change.
 
-This chapter fixes PulseStream's four effect bugs:
+PulseStream had four effect bugs:
 
 - old search results replaced newer ones;
 - chat reconnected on every key press;
 - an effect loop hit Amit's API with 40,000 requests a second;
 - an analytics event (a usage record) "fired twice".
 
-Then it deletes about half the effects in the code, because they were never needed.
+After the repairs, about half the effects in the code go away completely. They were never needed.
 
 ## Words you need
 
@@ -51,8 +51,6 @@ Then it deletes about half the effects in the code, because they were never need
 | Hydration | React makes server-built HTML interactive in the browser |
 
 ## The crisis
-
-This section shows a quiet evening that turns into an overload. Keep it in mind, because the chapter returns to the effects behind it.
 
 **Month 6. A Thursday evening.**
 
@@ -157,7 +155,7 @@ mindmap
 
 ## How it works in plain English
 
-This section explains what an effect is for and how it starts and stops. Then it covers common bugs and the many cases where you don't need an effect.
+An effect starts something and stops it again. Most effect bugs are a start without a stop, or a start that nobody needed.
 
 > [!IMPORTANT]
 > If you cannot name the outside system that your effect talks to, you probably don't need the effect.
@@ -174,7 +172,7 @@ An effect is a thermostat for something outside React:
 - **Start heating** is the setup function (connect to room `drop-42`).
 - **Stop heating** is the cleanup function (disconnect from room `drop-42`).
 
-Where the analogy stops working: a thermostat moves slowly towards the new temperature. An effect does not move slowly. It stops the old work completely and starts again.
+But a thermostat moves slowly towards the new temperature, and an effect does not. It stops the old work completely and starts again.
 
 [Chapter 1](#react-how-it-works) and [Chapter 3](#react-state) said that **rendering must be pure**. That means: with the same props and state, a component returns the same JSX and changes nothing else. So where do side effects (changes to the outside world) go? There are exactly two places:
 
@@ -213,7 +211,7 @@ Components mount, update and unmount. **Effects do not think that way.** An effe
 
 **In plain English:** an effect goes start, stop, start, stop. You write the two halves. React decides when to call them.
 
-**The everyday analogy:** a hotel key card. When you move from room 214 to 318, the desk turns off the old card (cleanup). Then it makes a new one (setup). When you leave the hotel, it turns off the last card. Where the analogy stops working: the desk looks up today's booking. React's cleanup always uses the values it was created with, which is what you want.
+**The everyday analogy:** a hotel key card. When you move from room 214 to 318, the desk turns off the old card (cleanup). Then it makes a new one (setup). When you leave the hotel, it turns off the last card. But the desk looks up today's booking, and React's cleanup does not. It always uses the values it was created with, which is what you want.
 
 Here's Raju in live chat, from the chat effect's point of view:
 
@@ -251,7 +249,15 @@ Notice three things:
 - In production: 2 setups and 2 cleanups.
 - In development: Strict Mode adds one setup and one cleanup at mount. That makes 3 and 3.
 
-At every moment, setups minus cleanups is 0 or 1. So there are never two open connections, and none is left open. A correct effect always behaves like this.
+> **Rohan:** "So chat starts when the component mounts, and stops when it unmounts?"
+>
+> **Karan:** "Raju changed the room once. How often did the component mount?"
+>
+> **Rohan:** "Once. But chat started twice!"
+>
+> **Karan:** "So count starts and stops, not mounts. Starts minus stops is always 0 or 1."
+
+There are never two open connections, and none is left open. A correct effect always behaves like this.
 
 > **Boundary check:** React promises to run cleanup while the page is alive. It cannot run cleanup when the tab is closed by force, the phone sleeps or the browser crashes. Anything that *must* end, such as a held Drop booking, also needs a time limit on the server.
 
@@ -272,7 +278,7 @@ At every moment, setups minus cleanups is 0 or 1. So there are never two open co
 
 **In plain English:** the dependency array lists every value the effect reads that can change between renders. If any of them is different from last time, React stops the effect and starts it again.
 
-**The everyday analogy:** a phone map plans a new route when you change where you are going, not when you turn up the radio. The dependency list tells React which values affect the route. Where the analogy stops working: the map notices a new place by itself. React notices only what you list. That is why the lint check exists.
+**The everyday analogy:** a phone map plans a new route when you change where you are going, not when you turn up the radio. The dependency list tells React which values affect the route. But the map notices a new place by itself. React notices only what you list. That is why the lint check exists.
 
 The second argument of `useEffect` tells React when to start again:
 
@@ -367,7 +373,7 @@ Once for every key press. Each render builds a new `ids` array. So React unsubsc
 
 **In plain English:** cleanup is the undo button for setup. Cleanup switches off whatever setup switched on.
 
-**The everyday analogy:** the camping rule: leave the place as you found it. Whatever you put up, you take down before you move. Where the analogy stops working: React may ask you to move many times an hour, so packing must be quick and complete.
+**The everyday analogy:** the camping rule: leave the place as you found it. Whatever you put up, you take down before you move. But React may ask you to move many times an hour, so packing must be quick and complete.
 
 Here is a good test for any effect. To the user, **setup → cleanup → setup should look exactly like one setup.** Cleanup must stop everything setup started. Then nobody can see the restart.
 
@@ -418,7 +424,7 @@ The two arrow functions are different objects, so nothing is removed and the lis
 
 **In plain English:** when you send several requests, the answers can come back in any order. A race bug is when an old answer arrives last and replaces a newer one.
 
-**The everyday analogy:** you order one coffee, then change your order, and the café makes both. If you take the cup that comes out last, you may take the wrong one. The ignore flag crosses the old coffee off your ticket. `AbortController` tells the café to stop making it. Where the analogy stops working: cancelling stops the *browser* waiting, but the server may already have done the work.
+**The everyday analogy:** you order one coffee, then change your order, and the café makes both. If you take the cup that comes out last, you may take the wrong one. The ignore flag crosses the old coffee off your ticket. `AbortController` tells the café to stop making it. But cancelling only stops the *browser* waiting. The server may already have done the work.
 
 Here is what happened to Raju, in time order:
 
@@ -503,7 +509,7 @@ When you call `abort()`, the waiting `fetch` fails (by default with a `DOMExcept
 
 **In plain English:** a function remembers the variables from when it was created. If you keep an old function, it keeps reading old values.
 
-**The everyday analogy:** a photo of the inside of your fridge. If you shop using the photo, you buy milk you already have. Where the analogy stops working: sometimes the old photo is what you want. A cleanup *should* see the values its setup used.
+**The everyday analogy:** a photo of the inside of your fridge. If you shop using the photo, you buy milk you already have. But sometimes the old photo is what you want. A cleanup *should* see the values its setup used.
 
 [Chapter 3](#react-state) showed that every render is a **snapshot** (a fixed copy). Functions created during a render always see that render's props and state. Effects are functions created during a render. So an effect that is never created again keeps reading its first snapshot.
 
@@ -537,7 +543,13 @@ The input box on screen shows "hi".
 The listener lives in render 1's world.
 ```
 
-The screen is right, because it comes from the latest render. The listener is wrong, because it comes from the first render. This is a **stale closure**: a function that holds values from an old snapshot.
+> **Rohan:** "I can see the word in the box. How can my code see an empty one?"
+>
+> **Karan:** "The box comes from the latest render. Your listener was made in the first render, when the box was empty."
+>
+> **Rohan:** "So it still lives in the first second of the page."
+
+This is a **stale closure**: a function that holds values from an old snapshot.
 
 The other common case is a repeating timer:
 
@@ -674,7 +686,7 @@ sequenceDiagram
 
 **In plain English:** only in development, React starts, stops and starts each effect again when the component appears. This finds missing cleanups.
 
-**The everyday analogy:** a fire drill (a practice). If a building empties well in practice, it will empty well in a real fire. Where the analogy stops working: drills are rare. Strict Mode drills every mount in development. So treat the double run as useful information.
+**The everyday analogy:** a fire drill (a practice). If a building empties well in practice, it will empty well in a real fire. But drills in a building are rare. Strict Mode drills every mount in development. So treat the double run as useful information.
 
 In development, `<StrictMode>` does extra work on purpose to find bugs. When a component mounts, React:
 
@@ -712,7 +724,9 @@ So what about Rohan's "double" `profile_view`?
 - **Setups that cost money or start server jobs** run twice in development. Move them to the handler the user triggers, or let the server drop repeats by using a key.
 - **Two connects and no disconnect in the console** means cleanup is missing. It is not Strict Mode being strange. Production would leave one connection open for every room change.
 
-In development you may see two requests in the Network panel, with the first one marked cancelled. **Be happy**: your `AbortController` cleanup works.
+> **Rohan:** "The Network panel shows two stats requests, and the first one says cancelled. Did I break it again?"
+>
+> **Karan:** "No. **Be happy** about the cancelled one. It proves that your `AbortController` cleanup works."
 
 > **Watch out!** There is one real "run once" case: starting the whole app (reading settings, starting an SDK). That does not belong in a component effect. Do it at module level in your entry file, or behind a module-level `let didInit = false` flag. Not in a ref.
 
@@ -720,7 +734,7 @@ In development you may see two requests in the Network panel, with the first one
 
 **In plain English:** they look like `useEffect` but run earlier: before the screen is drawn.
 
-**The everyday analogy:** a theatre. `useLayoutEffect` is the stage worker who moves a chair while the curtain is still closed. `useEffect` is the worker who hands out leaflets after the curtain opens. Where the analogy stops working: the curtain waits for the stage worker, so a slow layout effect makes the whole audience wait.
+**The everyday analogy:** a theatre. `useLayoutEffect` is the stage worker who moves a chair while the curtain is still closed. `useEffect` is the worker who hands out leaflets after the curtain opens. But the curtain waits for the stage worker, so a slow layout effect makes the whole audience wait.
 
 React has two more effect hooks. They look the same but run at different times:
 
@@ -747,7 +761,9 @@ flowchart LR
 
 - **Server rendering.** Layout effects do not run on the server. The HTML shows the unmeasured position until hydration. Render a sensible default, or show the tooltip only in the browser.
 
-Use `useEffect` by default. Use `useLayoutEffect` only when you see a flicker that measuring before drawing would fix.
+> **Meera:** "Then why not always take the early one? No flicker, anywhere."
+>
+> **Karan:** "Because the screen waits for each of them. Take `useEffect` first. Change it only when you see a flicker that measuring before drawing would fix."
 
 ### 11. Subscribing to external stores: `useSyncExternalStore`
 
@@ -791,7 +807,7 @@ The production code below includes `useOnlineStatus`. [Chapter 6](#react-custom-
 
 This is the most important section in the chapter. On Friday afternoon, you and Karan search the code and find **212 `useEffect` calls**. You check them one by one and ask, "What outside system does this keep in step?" For **118** of them, the honest answer is "none".
 
-They only moved data from one piece of React state to another. React already does that for free by rendering again.
+They only moved data from one piece of React state to another. For example, one effect waited for a new product list, and then stored how many products it had. But the list knows its own length. React already does that for free by rendering again.
 
 **In plain English:** you need an effect only when React must talk to something outside itself. Moving data between pieces of state, or reacting to a click, needs no effect.
 
@@ -847,7 +863,7 @@ The "before" version draws the old `visible` list, runs the effect, then renders
 
 #### b. Expensive calculations
 
-If the filter really is slow (measure first, as Karan would say), wrap it in `useMemo(() => ..., [products, category])`. With the React Compiler on, it does this saving for you ([Chapter 11](#react-performance)). In both cases, do not use an effect.
+For example, filtering 20 products takes no time that anybody can feel. Filtering 4,000 videos may be worth a look. If the filter really is slow (measure first, as Karan would say), wrap it in `useMemo(() => ..., [products, category])`. With the React Compiler on, it does this saving for you ([Chapter 11](#react-performance)). In both cases, do not use an effect.
 
 #### c. Resetting all state when an identity changes
 
@@ -855,7 +871,7 @@ When Raju moves to another video, the comment draft should become empty. Do not 
 
 #### d. Adjusting some state when a prop changes
 
-Usually the answer is **store less**. Do not store the chosen variant **object** and then repair it when the product changes. Store its **ID** and find the object during render. Refactor 3 below shows this.
+Usually the answer is **store less**. Do not store the chosen variant **object** and then repair it when the product changes. Store its **ID** and find the object during render. For example, remember only "the red pair, size 42". When its price changes, the lookup finds the new price by itself. Refactor 3 below shows this.
 
 Sometimes you really must change state because a prop changed. You can do it during render: keep the previous value in state and compare (react.dev shows the pattern). It is still better than an effect, which would draw the wrong thing first.
 
@@ -865,7 +881,7 @@ Sometimes you really must change state because a prop changed. You can do it dur
 
 #### f. Chains of effects
 
-Effect A sets state that starts effect B. B sets state that starts effect C. Each step is a separate render and commit, and the logic is spread across the file. Calculate the whole next state in the event handler (or in a reducer) at once.
+Effect A sets state that starts effect B. B sets state that starts effect C. Each step is a separate render and commit, and the logic is spread across the file. For example, a new size sets the price, the price sets the shipping, and the shipping sets the total. That's three extra renders for one tap. Calculate the whole next state in the event handler (or in a reducer) at once.
 
 #### g. Notifying a parent about a change
 
@@ -878,7 +894,7 @@ This runs on mount, so the parent hears about a follow that never happened. It a
 
 #### h. Passing data up to a parent
 
-A child fetches data and sends it up to the parent through an effect. But in React, data flows down. Let the parent fetch it and pass it down.
+A child fetches data and sends it up to the parent through an effect. But in React, data flows down. For example, the stats strip and the page header may both need Priya's follower count. Let the parent fetch it and pass it down.
 
 #### i. Initialising the application
 
@@ -938,9 +954,9 @@ flowchart TB
 
 ## Trade-offs and anti-patterns
 
-This section compares the effect hooks and lists common mistakes. It also shows old and new ways side by side.
-
 ### The effect-family hooks compared
+
+Read the column "When NOT to use" first. Its first row alone covers 106 of the 118 effects without an outside system: derived data, click logic, resets and messages to a parent.
 
 | Tool | Why it exists | When to use | When NOT to use | Pros | Cons |
 |---|---|---|---|---|---|
@@ -988,7 +1004,11 @@ This section compares the effect hooks and lists common mistakes. It also shows 
 | Solid | `createEffect` | Tracked automatically from signals read |
 | Angular | `effect()` with signals | Tracked automatically from signals read (the Angular track covers it) |
 
-Frameworks based on signals (values that track who reads them) find dependencies by themselves, so you cannot "forget" one. The problem is that a dependency can be added by accident. So each one needs a way out (`untracked`, `untrack`) for reads that should not subscribe.
+> **Meera:** "The others find their dependencies by themselves. Why do we still write a list?"
+>
+> **You:** "They use signals, values that track who reads them. You can't forget one. But you can add one by accident."
+>
+> **Karan:** "For example, you only read the sound setting, and now the chat restarts with it. So they need a way out, `untracked` or `untrack`."
 
 `useEffectEvent` solves the same problem in React. React chose written lists and tools that check them.
 
@@ -1006,7 +1026,7 @@ Frameworks based on signals (values that track who reads them) find dependencies
 
 ## The production code
 
-This section fixes the chapter's four bugs one by one. Then it shows five ways to delete effects from real code.
+First come the repairs, one after another. After that, five effects leave the code completely.
 
 > [!TIP]
 > Do not hide a lint warning about dependencies. Change the code so that the value is no longer needed.
@@ -1541,6 +1561,10 @@ sequenceDiagram
 
 ### Five refactors that delete effects
 
+> **Rohan:** "Which effects go first?"
+>
+> **Karan:** "The ones that copy. If you can calculate the value, there is nothing to keep in step."
+
 #### Refactor 1: derived data
 
 **src/features/drops/DropProductGrid.tsx**
@@ -1756,6 +1780,10 @@ The button may need to keep its own state (for example in a shared design packag
 
 ### Production guardrails
 
+> **Rajesh:** "Twelve rules? Who will read twelve rules?"
+>
+> **Karan:** "Nobody, on a Friday evening. So the first rule is a machine. The build stops, even if nobody reads."
+
 - [ ] **The recommended `eslint-plugin-react-hooks` settings are on, and CI (the automatic build) fails on warnings** (`eslint --max-warnings 0`). Nobody reads warning number 87 of 140.
 - [ ] **No `eslint-disable` for `exhaustive-deps`** without a review comment. It must say which outside system the effect matches, and why leaving out the dependency is safe. Prefer `useEffectEvent`.
 - [ ] **Every effect names its outside system** in a short comment or in the custom hook's name. "None" means delete it.
@@ -1771,7 +1799,7 @@ The button may need to keep its own state (for example in a shared design packag
 
 ## War stories
 
-These stories show how a small effect mistake can hurt users or servers. Each has a simple fix.
+The first two happened at PulseStream. The third happens in many teams.
 
 > **Production war story:** *The chat that forgot.* In month 4, before these fixes, live chat showed only **one message at a time**. Each new message replaced the last one. The socket handler was added once in an effect and did `setMessages([...messages, incoming])`. It remembered `messages` from the first render, which was an empty array. So every message produced `[incoming]`. On a developer laptop it looked fine, because test rooms were quiet. The fix was one line: `setMessages((previous) => [...previous, incoming])`. A functional update always gets the current state, so it cannot be old.
 
@@ -1781,7 +1809,7 @@ These stories show how a small effect mistake can hurt users or servers. Each ha
 
 ## Interview corner
 
-Effects come up often in interviews. Practise short, clear answers here.
+Say each answer aloud before you read it. Start with the outside system, for example "the chat server", and only then name the hook.
 
 **Q: What is `useEffect` for, in one sentence?**
 It keeps a component in step with an outside system (network, browser APIs, third-party widgets) while it is on screen. Setup starts the work and cleanup stops it. It is not a mount/unmount method and not for changing data shapes. More in [Tier 1](#react-interview-tier1).

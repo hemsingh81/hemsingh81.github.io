@@ -2,31 +2,35 @@ LabFilm.kit("react-performance", `
 # react-performance | 🍽️ | 5,000 plates / for 12 guests
 @title 🍽️ 😅
 - Twelve guests are coming. The cook puts 5,000 plates on the tables. Dinner is a little late. {hop 1}
+@scene home | Geeta, viewer
+- A small town, a cheap phone. Geeta wants the new shoes. {table 📱👟}
+Geeta: I tap Size 7. And... nothing. {look geeta}
+- Two seconds. She taps again. {sign 👆 Size 7?} {shake geeta}
+- Then the page wakes up. Size 7 is sold out. {sign ❌ Size 7: sold out} {dark}
+@bars Who is slow? | Server = 38 = 38 ms | +Phones = 690 = 690 ms
+- Is it the server? No. It answers in 38 thousandths of a second. {hot 1}
+- It's the phones. They need 690 for one tap. {show 2} {shake 2}
+@map a ⌨️ One letter > b 💬 Chat > c 📜 5,000 rows
+- So we make a recording. Somebody types one letter in the chat. {a>b s}
+- And the phone draws all 5,000 messages again. {b>c all again} {hot c}
+- On the screen, you see about twelve. {num 12 | messages fit on the screen}
 @stall
-r: In our live chat, each key press felt slow on a cheap phone. {sign 🐌 Slow typing}
-r: It took about 700 milliseconds. You feel that. {sign ⏱️ 700 ms for one key}
-j: Let's save every result, everywhere. Then it's fast!
-p: How many guests do you have, and how many plates? {table 🍽️👥}
-@map a ⌨️ Key press > b 💬 Chat > c 📜 5,000 rows
-- So first we measured. A tool showed what the page draws again. {sign 🔎 Measure first}
-- One letter was typed, and all 5,000 messages were drawn again. {a>b A} {b>c draw all} {hot c}
-- But the phone shows only 12 of them. {num 12 | messages fit on the screen}
-@place ⌨️ Typing | +👀 On screen | +💤 Others
-- Step one: the typed text moves into its own small part. Now a key redraws only that. {ok 1}
-- Step two: draw only the rows that people can see. {show 2} {bubble 2 12 rows}
-- The others wait, until somebody scrolls. {show 3}
-@decide A filter with a very big list | 🔎
-- Now you. A user types in a filter, and a big list must change. What comes first?
-A The whole list = Then the letters appear late, and typing feels broken. B is better: letters first.
-B* The typed letter = Good choice! The letter appears at once, and the list may come a moment later.
-C Both at the same time = The phone can do only one thing at a time here. B is better: letters first.
-@compare ⚡ Fast again | 🧾 It costs
-- Typing feels quick, even on a cheap phone. {left Quick typing} {left Less to draw}
-- But such a list is harder to build. Scrolling must not jump. {right Harder to build} {right Scrolling needs care}
-- Remember this. {rule Measure first. Then draw | only what people see.}
+j: Then let's remember every result, everywhere!
+r: That was the first quick repair, too. It got a little slower. {sign 🐌 690, then 710}
+p: Because you polish all the plates. How many guests are there? {table 🍽️👥}
+@decide Geeta taps, and 480 cards must change | 👟
+- Now you. What does her phone do first?
+A Draw all 480 cards = Then nothing moves for almost two seconds, and she taps again. C is better: her button first.
+B Wait for a second tap = She'll do that, and she'll be angry. C is better: her button first.
+C* Light up her button = Good choice! She sees that her tap worked. The cards come a moment later.
+@scene home | Geeta, viewer
+- The next big sale. The same small town, the same phone. {table 📱👟}
+Geeta: I tap, and it answers. Is this really my phone? {hop geeta}
+- Only the rows near her screen are drawn now. About 30. {sign 30 rows, not 5,000}
+- {rule Measure first. Then draw | only what people see.}
 @lesson 🍽️ | Measure before you change. | Draw only what people see. | 12 guests, 12 plates
-r: Measure, before you change something.
-j: Then draw only what's on the screen.
-p: And who washes the other plates? Nobody asked me! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+r: Measure, before you change anything.
+j: Then draw only what people can see.
+p: Twelve guests, twelve plates. And I'm home before midnight! {hop thing}
+- On the page, one small move saves more time than all the others.
 `);

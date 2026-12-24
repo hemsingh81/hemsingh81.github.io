@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: How PulseStream survived a creator bio that ran code, an npm package that stole tokens and the real React2Shell security warning of December 2025. Covers JSX escaping, DOMPurify, URL checks, CSP with nonces, Trusted Types, token storage and the BFF, CSRF and Server Actions, RSC risks and supply-chain safety.
 ---
 
-React protects you from many script attacks, but not from all of them. One unsafe choice or one bad package can put your users at risk. This chapter shows where the risks are and how to reduce them.
+Karan is on the sofa with a plate of dal-chawal. The on-call laptop is closed, and there hasn't been one alert for nine days. This chapter begins on that quiet evening. After it, you know who may run code in your page and what that code can reach. You also have a plan for the day when a serious warning arrives.
 
 ## Learning objectives
 
@@ -58,7 +58,7 @@ You also get a practice plan for the next time a CVSS 10 (the worst score) warni
 
 ## The crisis
 
-This section tells three attacks in one month, as three acts. Each act points to a different weak place.
+Three attacks in one month. Watch the door each time: it's never the same one.
 
 ### Act 1: the bio that ran code
 
@@ -182,7 +182,7 @@ PulseStream Web has used Next.js for months, with Server Actions for Follow and 
 
 "Next.js includes its own copy inside the `next` package," you say. "Your framework *is* your React server. Check the Next.js warning, not only React's."
 
-**09:40.** The list of affected apps is ready. PulseStream Web is affected. The small creator sign-up site (Next.js 15) is affected. PulseBoard, a Vite SPA with no Server Components, is not.
+**09:40.** The list of affected apps is ready. PulseStream Web is affected. The small creator sign-up site (Next.js 15) has one test page on the App Router, so it counts as affected, too. PulseBoard, a Vite SPA with no Server Components, is not.
 
 **09:50.** Ritu adds a temporary WAF rule at Azure Front Door. Everyone agrees it is only temporary.
 
@@ -225,7 +225,7 @@ By the end of this chapter, you can answer all three.
 
 ## How it works in plain English
 
-This section starts with who can run code on your page. Then it covers each defence, from cleaning HTML to safe packages and headers.
+One question comes before every defence: who can run code on your page, and what can that code reach?
 
 > [!WARNING]
 > `dangerouslySetInnerHTML` can run an attacker's code. Never pass user HTML to it without cleaning it first.
@@ -241,7 +241,7 @@ This section starts with who can run code on your page. Then it covers each defe
 - An analytics script from another company's server has a key.
 - If an attacker adds a script, they get a key too.
 
-Inside one **origin** (scheme + host + port, like `https://www.pulsestream.example`), all JavaScript has **exactly the same power**. Once code runs, there is no "trusted" and "untrusted" code. Where the analogy is not true: in a real flat you would notice a stranger in the kitchen.
+Inside one **origin** (scheme + host + port, like `https://www.pulsestream.example`), all JavaScript has **exactly the same power**. Once code runs, there is no "trusted" and "untrusted" code. And in a real flat, you would notice a stranger in the kitchen. Here, nobody does.
 
 A bad dependency runs from your own bundle file. So nothing in DevTools marks it as a stranger.
 
@@ -294,7 +294,7 @@ The three that could are not "a hacker on another site". The origin decides powe
 
 **Edge cases and exceptions:**
 
-- **A forgotten subdomain.** A DNS record that still points to a deleted service can be taken by someone else. They can then set cookies for the parent domain. Use `__Host-` cookies and delete DNS records together with their services.
+- **A forgotten subdomain.** A DNS record that still points to a deleted service can be taken by someone else. For example, the page of an old Drop is deleted, but its DNS name stays. The new owner of that address can then set cookies for the parent domain. Use `__Host-` cookies and delete DNS records together with their services.
 - **Browser extensions** have more power than your page. You cannot defend against a harmful one. Keep money movement behind step-up checks, as Amit did for payouts.
 
 ### XSS in three flavours
@@ -307,7 +307,7 @@ The three that could are not "a hacker on another site". The origin decides powe
 - **Reflected** is poison on an order slip that the kitchen copies onto the plate: only the person tricked into giving it gets it.
 - **DOM-based** is the waiter adding it at the table, where the kitchen cannot see.
 
-Where the analogy is not true: the kitchen really cannot see here. The part of a URL after `#` is never sent to the server. So logs and a WAF never see it.
+In that last case, the kitchen really has no window. The part of a URL after `#` is never sent to the server. So logs and a WAF never see it.
 
 **Cross-site scripting (XSS)** means an attacker gets their JavaScript to run in your page, under your origin. There are three types:
 
@@ -317,7 +317,11 @@ Where the analogy is not true: the kitchen really cannot see here. The part of a
 | **Reflected** | In a URL, copied back by the server into the HTML | A search page that puts `?q=` into server HTML without escaping |
 | **DOM-based** | In the URL or storage, written into the DOM by *browser* code | `element.innerHTML = location.hash.slice(1)` in a "share" widget |
 
-Stored XSS is the most dangerous, because one attack hits everyone who views the content. DOM-based XSS is the type React developers create most often. It lives fully in frontend code: a ref, an `innerHTML`, a widget from another company.
+"So the strange link is the worst one?" asks Rohan. "One click, and it runs."
+
+"It gets the person who clicks," says Karan. "Stored XSS gets everyone who views the content. With our bio, that was 2,914 sessions."
+
+Karan points at the last row. "And this is the type that React developers create most often. It lives fully in frontend code: a ref, an `innerHTML`, a widget from another company."
 
 **A real-life worked example: who notices first?**
 
@@ -336,7 +340,7 @@ Stored XSS is the most dangerous, because one attack hits everyone who views the
 
 **In plain English:** React writes your values into the page as words to show, never as instructions to follow. The exception is when you use an escape hatch (a way around the safety).
 
-**The everyday analogy:** a person in court types exactly what a witness says. If the witness shouts "remove that from the record!", it is typed, not obeyed. `dangerouslySetInnerHTML` gives the witness the keyboard. Where the analogy is not true: a URL is not only words to show. The browser *acts* on an `href` when someone clicks it.
+**The everyday analogy:** a person in court types exactly what a witness says. If the witness shouts "remove that from the record!", it is typed, not obeyed. `dangerouslySetInnerHTML` gives the witness the keyboard. But a URL is more than words to show. The browser *acts* on an `href` when someone clicks it.
 
 When you write `{creator.bio}` in JSX, React does not build an HTML string. It creates a **text node** and sets its text. The browser never reads the value as HTML. So `<img onerror=...>` appears on screen as plain characters. Attribute values are the same. React sets them through DOM APIs, so a quote character cannot "break out" of an attribute.
 
@@ -414,7 +418,7 @@ On the server there is no browser DOM. So you give DOMPurify one from **jsdom** 
 - **On save (server)**: the database never holds an attack, and every reader (the iOS app, emails, search results) benefits.
 - **On render (browser or Server Component)**: this also covers old rows saved before the fix, rows written by another service, and future sanitiser improvements.
 
-**The everyday analogy:** a restaurant washes vegetables when they arrive *and* again before cooking. The second wash costs little and catches what the first one missed. Where the analogy is not true: today's perfect wash can miss tomorrow's dirt. Sanitisers learn new tricks, and washing at render time uses them on old rows too.
+**The everyday analogy:** a restaurant washes vegetables when they arrive *and* again before cooking. The second wash costs little and catches what the first one missed. It also gets better with time. Sanitisers learn new tricks, and washing at render time uses them on old rows too.
 
 The two washes, with everything that reads the saved bio:
 
@@ -453,7 +457,7 @@ The creator keeps the formatting. Raju gets a bold line and a link that does not
 
 **In plain English:** a link is an instruction to the browser: "go here", or sometimes "run this". Check which one before you pass it on.
 
-**The everyday analogy:** a hotel helper books taxis to street addresses. He refuses an envelope marked "take me wherever this says". Where the analogy is not true: some address types, like `data:`, hold the whole destination inside themselves.
+**The everyday analogy:** a hotel helper books taxis to street addresses. He refuses an envelope marked "take me wherever this says". But some URLs, like `data:`, aren't the address of a place. They carry the whole destination inside themselves.
 
 Every URL from a user needs two checks:
 
@@ -481,7 +485,7 @@ Watch for `//evil.example` (a URL with no protocol) and `/\evil.example` (browse
 
 The row with no scheme shows a product bug: the editor should add `https://` while the creator types.
 
-> **Boundary check:** a protocol check proves that a link is a web link, not that the site is honest. Scam sites need reputation checks, `rel="nofollow ugc"` and a report button.
+> **Boundary check:** a protocol check proves that a link is a web link, not that the site is honest. For example, `https://cheap-hoodies.example` passes, and the hoodie never arrives. Scam sites need reputation checks, `rel="nofollow ugc"` and a report button.
 
 **Edge cases and exceptions:**
 
@@ -494,7 +498,7 @@ The row with no scheme shows a product bug: the editor should add `https://` whi
 
 A **Content Security Policy** (CSP) is a response header. It tells the browser which sources of scripts, styles, images and connections your page may use.
 
-**The everyday analogy:** a **guard at the door with a guest list**. An attacker may get a script into the HTML, but the guard does not let it run unless it is on the list. Where the analogy is not true: the guard checks who comes in, not what an invited guest does inside. A bad dependency in your own bundle *is* on the list.
+**The everyday analogy:** a **guard at the door with a guest list**. An attacker may get a script into the HTML, but the guard does not let it run unless it is on the list. The guard checks who comes in, not what an invited guest does inside. And a bad dependency in your own bundle *is* on the list.
 
 The most important directives (rules):
 
@@ -576,9 +580,11 @@ CSP decides *which scripts* may run. **Trusted Types** go one level deeper. They
 
 With the CSP rule `require-trusted-types-for 'script'`, those sinks **refuse plain strings**. They accept only special objects (`TrustedHTML`, `TrustedScript`, `TrustedScriptURL`). These are made by a **policy** that you registered. You name the allowed policies with the `trusted-types` rule.
 
-**The everyday analogy:** a building where dangerous rooms open only with a key card, and only the cleaning team gives out cards. Where the analogy is not true: a policy that returns its input unchanged gives a card to everyone.
+**The everyday analogy:** a building where dangerous rooms open only with a key card, and only the cleaning team gives out cards. But the team must really clean. A policy that returns its input unchanged gives a card to everyone.
 
-Why this is strong: you do not need to check every `innerHTML` in your app *and every dependency*. You check **one policy**. A forgotten `el.innerHTML = userText` in some widget throws an error (and sends a report) and does not run.
+"I can just search our code for `innerHTML`," says Rohan. "That takes five minutes."
+
+"And every dependency, too?" asks Karan. "With Trusted Types, you check **one policy**. A forgotten `el.innerHTML = userText` in some widget throws an error and does not run. And we get a report."
 
 **React 19.3 added Trusted Types support.** So a `TrustedHTML` value can pass through `dangerouslySetInnerHTML` under a blocking policy. DOMPurify can return `TrustedHTML` directly with `RETURN_TRUSTED_TYPE: true`. This shows the shape only.
 
@@ -608,7 +614,7 @@ The report told Karan which widget to replace before the day of blocking.
 - In memory is the key in your pocket while you are awake.
 - An `HttpOnly` cookie is the front desk holding the key and opening your door when they see you.
 
-Where the analogy is not true: someone already in your room (an XSS) can still ask the desk to open doors while you are there.
+The desk can't help against someone who is already in your room. An XSS can still ask it to open doors while you are there.
 
 This is the hard truth from Act 2: **if JavaScript can read a token, every script on the page can read it.**
 
@@ -618,6 +624,10 @@ This is the hard truth from Act 2: **if JavaScript can read a token, every scrip
 | `sessionStorage` | Yes | Per tab | No | Same theft, shorter time window |
 | In-memory variable | Harder (scripts can still intercept `fetch` while the page is open) | No | No | Lost on reload, so you need silent renewal (getting a new one quietly) |
 | `HttpOnly` cookie | **No** | Yes | Yes, to its own site | CSRF, so you need SameSite and Origin checks |
+
+"In memory sounds safe," says Mohan. "But if creators must sign in again after every reload, they'll call me."
+
+"Then go one row down," says Karan. "The cookie survives a reload, and no script can read it. The price is in the last column: we have to think about CSRF."
 
 JavaScript cannot read an `HttpOnly` cookie at all. Add `Secure` (HTTPS only) and `SameSite=Lax` or `Strict`. Also use the `__Host-` name prefix. It forces `Secure`, `Path=/` and no `Domain`, so a subdomain cannot replace it.
 
@@ -640,7 +650,7 @@ JavaScript cannot read an `HttpOnly` cookie at all. Add `Secure` (HTTPS only) an
 
 **In plain English:** a small server that you own keeps the keys. The browser gets only a ticket that means "this is me again".
 
-**The everyday analogy:** a hotel helper keeps your theatre tickets and shows them at the door for you. Your room card is useless outside the hotel. Where the analogy is not true: if the helper (the BFF or its session store) is down, nobody gets in.
+**The everyday analogy:** a hotel helper keeps your theatre tickets and shows them at the door for you. Your room card is useless outside the hotel. But if the helper (the BFF or its session store) is down, nobody gets in.
 
 A **backend-for-frontend (BFF)** is a small server that belongs to one frontend. For security, its job is to be the OAuth client (the app that does the sign-in), so the browser does not have to be:
 1. The BFF runs the sign-in with the identity provider (the login service) as a **confidential client**. It has a secret, or better, a certificate or federated credential.
@@ -681,7 +691,7 @@ It passes the user's identity to the linked backend in the `x-ms-client-principa
 
 A script in the page could read the answer, and nothing else.
 
-> **Boundary check:** a BFF stops token theft. It does not fix XSS. The costs are one more step for each call, a session store to run, and server-side refresh that you must get right.
+> **Boundary check:** a BFF stops token theft. It does not fix XSS. The costs are one more step for each call, a session store to run, and server-side refresh that you must get right. For example, when the session store stops, Raju can't follow Priya until it's back.
 
 **Edge cases and exceptions:**
 
@@ -692,7 +702,7 @@ A script in the page could read the answer, and nothing else.
 
 **In plain English:** PKCE makes sure that only the app that started a sign-in can finish it, even if someone takes the one-time code on the way back.
 
-**The everyday analogy:** a parcel at the post office with your own lock on it. A thief with the pickup slip (the code) still has no key (the verifier). Where the analogy is not true: PKCE protects only the code while it travels, not the tokens you get later.
+**The everyday analogy:** a parcel at the post office with your own lock on it. A thief with the pickup slip (the code) still has no key (the verifier). The lock protects only the code while it travels, not the tokens you get later.
 
 **OpenID Connect (OIDC)** is the sign-in layer on top of OAuth 2.0. The modern flow for every client, browser or server, is the **authorization code flow with PKCE** (Proof Key for Code Exchange, said "pixie"):
 1. The client makes a random secret, the **code verifier**. With the sign-in redirect it sends only its SHA-256 hash, the **code challenge**.
@@ -730,9 +740,13 @@ Every sign-in breaks. Returning from Entra is a full page move from another site
 
 **In plain English:** the browser sends cookies automatically. So another website can make the user's browser send you a request the user never wanted.
 
-**The everyday analogy:** a loyal assistant puts your company badge on every letter sent to your company, whoever wrote it. `SameSite` makes them check the sender. Where the analogy is not true: "site" means the registered domain. So a letter from a sister subdomain still looks like it is from home.
+**The everyday analogy:** a loyal assistant puts your company badge on every letter sent to your company, whoever wrote it. `SameSite` makes them check the sender. But they only look at the registered domain. So a letter from a sister subdomain still looks like it is from home.
 
-Putting tokens in cookies brings back an old enemy. **Cross-site request forgery (CSRF)** means another website makes the victim's browser send a request to *your* site, and the browser adds your cookies. Think of a hidden form on `evil.example` that submits `POST /api/follow` by itself.
+"We moved the login into a cookie to be safer," says Rohan. "And now we have a new problem?"
+
+"An old one," says Vivek. "No script can read the cookie. But the browser adds it by itself. If we set no rules, it does that even when another site started the request."
+
+That is **cross-site request forgery (CSRF)**: another website makes the victim's browser send a request to *your* site, and the browser adds your cookies. Think of a hidden form on `evil.example` that submits `POST /api/follow` by itself.
 
 The defences, strongest first:
 1. **`SameSite` cookies.** `Lax` (the default in modern browsers for cookies without the setting) is not sent on cross-site `POST`s, iframes or `fetch` calls. It is sent only on full page `GET` moves. `Strict` is never sent cross-site.
@@ -766,7 +780,7 @@ The last case is why you keep the check. More in [CSRF and SameSite](#sec-owasp-
 
 **In plain English:** a Server Component and the Client Component it renders may be in the same folder. But between them is the internet. Anything sent down can be read. Anything sent up can be faked.
 
-**The everyday analogy:** the serving window between a restaurant kitchen and the dining room. Whatever you put on it leaves the kitchen, and any slip that comes back might be faked. Where the analogy is not true: a waiter knows which table a slip came from. A Server Function sees only bytes.
+**The everyday analogy:** the serving window between a restaurant kitchen and the dining room. Whatever you put on it leaves the kitchen, and any slip that comes back might be faked. A waiter at least knows which table a slip came from. A Server Function sees only bytes.
 
 Server Components blur the line between frontend and backend in your *code*. In *reality*, the line is sharper than ever. It is a network boundary, and the attacker is on the client side of it.
 
@@ -808,7 +822,7 @@ Four rules:
 - Pass the whole `creator` row: all 8 fields, including `email`, `payoutAccountId` and `ownerUserId`, go into the page payload for every viewer. So does every column the API adds next year.
 - Pass `PublicCreatorDTO`: exactly 4 fields go: `id`, `handle`, `displayName`, `bioHtml`. A new field can leak only through a reviewed change to the DTO.
 
-> **Boundary check:** `server-only` catches **imports**, not **data**. A Server Component can still pass a secret as a prop. Taint catches only what you registered. The reviewed DTO is the real control.
+> **Boundary check:** `server-only` catches **imports**, not **data**. A Server Component can still pass a secret as a prop. For example, Priya's `payoutAccountId` can go down to every viewer, and the build stays green. Taint catches only what you registered. The reviewed DTO is the real control.
 
 **Edge cases and exceptions:**
 
@@ -827,7 +841,7 @@ It checks who the user is and that the ID is valid, but never **authorises**. An
 
 **In plain English:** a flaw in the code that reads Server Function requests let a specially made request run code on the server. PulseStream did not write that code, but it shipped it.
 
-**The everyday analogy:** a car part recall (the maker calls back cars) for a part from a supplier your car manual never names. Only the garage (the framework) can say if your car has it. Where the analogy is not true: a recall gives you weeks. For a CVSS 10 in a popular framework, expect automatic attack scans within hours.
+**The everyday analogy:** a car part recall (the maker calls back cars) for a part from a supplier your car manual never names. Only the garage (the framework) can say if your car has it. But a recall gives you weeks. For a CVSS 10 in a popular framework, expect automatic attack scans within hours.
 
 This is the real timeline, with nothing added:
 
@@ -871,9 +885,13 @@ flowchart LR
 
 **In plain English:** every package you install, and every package *it* installs, runs in your users' browsers with the power of your page. So updating them is a security decision.
 
-**The everyday analogy:** a restaurant trusts its flour mill, the mill's farmer and the farmer's seed supplier. Where the analogy is not true: when a new supplier appears, someone signs a delivery note. A new version of an indirect npm package appears only as 1,400 lockfile lines that nobody reads.
+**The everyday analogy:** a restaurant trusts its flour mill, the mill's farmer and the farmer's seed supplier. When the mill changes its farmer, someone signs a delivery note. A new version of an indirect npm package appears only as 1,400 lockfile lines that nobody reads.
 
-A typical React app ships code from hundreds of packages written by thousands of people you have never met. Each one has a key to the shared flat. Here is the Act 2 attack as a chain, with the defence that breaks each link:
+"But I only added a date picker," says Rohan.
+
+"And the date picker was fine," says Manoj. "The colour package sat five levels below something else. Your install only moved it to a newer version."
+
+Nobody in the room had ever heard its name. That is normal. A typical React app ships code from hundreds of packages written by thousands of people you have never met. Each one has a key to the shared flat. Here is the Act 2 attack as a chain, with the defence that breaks each link:
 
 ```mermaid
 flowchart TB
@@ -905,7 +923,7 @@ The good habits that matter:
 - A five-day cooldown would have covered Dependabot's pull requests. It covers an `npm install` run by hand only if the package manager enforces a minimum release age (check yours).
 - No token in JavaScript, or a blocking `connect-src`, would each have made the theft useless.
 
-> **Boundary check:** these controls slow new attacks. They miss a package that behaves well for months and then turns bad. Provenance proves **where** a package was built, not that its code is safe.
+> **Boundary check:** these controls slow new attacks. They miss a package that behaves well for months and then turns bad. Provenance is like the stamp on a parcel. It proves **where** a package was built, not that its code is safe.
 
 **Edge cases and exceptions:**
 
@@ -916,7 +934,7 @@ The good habits that matter:
 
 **In plain English:** do not let other sites put your page inside theirs, where they can hide it under something else.
 
-**The everyday analogy:** someone puts a clear sheet over a contract, so you think you are signing a birthday card. Where the analogy is not true: the click is real and lands on your real page, so your server sees nothing strange.
+**The everyday analogy:** someone puts a clear sheet over a contract, so you think you are signing a birthday card. The click is real and lands on your real page, so your server sees nothing strange.
 
 **Clickjacking** means an attacker loads your page in an invisible iframe over a fake "Claim your prize" button. So the victim's click really lands on *your* "Buy now". The fix is CSP `frame-ancestors 'none'` (or `'self'`). The older `X-Frame-Options: DENY` header does the same for older browsers. You can send both.
 
@@ -938,10 +956,13 @@ OWASP has very good guides: the XSS Prevention, CSRF Prevention, Content Securit
 
 ## Trade-offs and anti-patterns
 
-No single defence is enough. This section compares ways to handle rich text, CSP and tokens.
+No single defence is enough, and each one costs something. In the next three tables, read the row "When NOT to use" first.
 
 ### Rich text strategies
 
+"I want bold text and links back in the bios," says Simran. "Which column is mine?"
+
+"The old bios are HTML already, so we clean them. That's the last column," says Karan. "For the next new feature, we start in the middle. Then we never store HTML at all."
 | | Plain text | Structured format (Markdown subset, editor JSON) | Sanitised HTML |
 |---|---|---|---|
 | **Why** | No HTML risk | Rich formatting, rendered by React | Old content, formatting like email |
@@ -952,6 +973,11 @@ No single defence is enough. This section compares ways to handle rich text, CSP
 
 ### CSP strategies
 
+"Strongest protection," reads Swati. "So why don't we take the middle column everywhere?"
+
+"Because a nonce is new for every response," says Ritu. "Then I can't keep the finished HTML at the edge any more. Every page is built again for every visitor."
+
+For example, PulseBoard is only static files. There, `'self'` without inline scripts is enough.
 | | Allow-list of hosts | Strict CSP with nonces | Hash-based (static) |
 |---|---|---|---|
 | **Why** | Easy to write | Strongest protection against added scripts | Strong protection without a server for each request |
@@ -1027,7 +1053,7 @@ Pasted HTML from another tool is the right case for sanitised HTML. Use DOMPurif
 
 ## The production code
 
-This section shows the defences as files you can follow. Some are marked "shape only", so check the library docs for those.
+Every defence from above comes back here as a file you can follow.
 
 > [!IMPORTANT]
 > Inside every Server Action, check the user, check the input and check permission for that object.
@@ -1907,6 +1933,7 @@ jobs:
 
 ### Production guardrails
 
+Swati asks the same thing at every box: "How can I see that it's true?" For example, for the tokens, she opens DevTools on the live site and looks into `localStorage`. An empty list is an answer. "I think so" isn't.
 - [ ] A lint rule bans `dangerouslySetInnerHTML` everywhere except `SafeRichText` and the server `CreatorBio` (for example with `no-restricted-syntax`, or `react/no-danger` with an override for those files).
 - [ ] A lint rule bans `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval` and `new Function` in app code.
 - [ ] Every URL from a user goes through `checkExternalUrl`, and every redirect through `safeRedirectPath`.
@@ -1926,7 +1953,7 @@ jobs:
 
 ## War stories
 
-These stories show attacks that happen outside your own code as well as inside it. Each one ends with a lesson.
+In one of these stories, the team's own code did nothing wrong. Look for the door that stood open.
 
 > **Production war story: the worm that made friends.** One of the most famous XSS incidents happened on a large social network in the mid-2000s. The site had filters, but a user found a way to put a script into his profile. The filters blocked obvious things like `<script>` but missed unusual ways of writing it. Anyone who viewed the profile ran the script. It added the author as a friend and copied the attack into the *viewer's* profile. It spread to over a million profiles in about a day. The site had to go offline to clean up.
 >
@@ -1943,7 +1970,7 @@ These stories show attacks that happen outside your own code as well as inside i
 
 ## Interview corner
 
-These questions are common for senior roles. Explain the threat first, then your defence.
+"I use DOMPurify" names a tool. "A creator's bio can run code in a viewer's browser, so I clean it" names the danger, too. Interviewers for senior roles wait for the second kind of answer. So say the threat first, then your defence.
 
 **Q: React escapes JSX, so how can a React app have XSS?**
 A: Escaping covers text and attribute values. XSS comes through things React does not treat as text. Examples are `dangerouslySetInnerHTML`, and URLs in `href` and `src` (`javascript:` or `data:`). Others are spreading untrusted objects as props, direct DOM access through refs, and hand-written script tags in server HTML. More on this in [Tier 2](#react-interview-tier2).

@@ -1,32 +1,38 @@
 LabFilm.kit("react-azure-deploy", `
 # react-azure-deploy | 🍽️ | The guest with / yesterday's menu
 @title 🍽️ 📜
-- A guest still holds yesterday's menu. He orders the soup. But the kitchen threw the soup away. What now? {shake 2}
+- A guest opens the menu and orders dish 14. The cook looks at him. Dish what? {shake 2}
+@time 09:00 💻 Tab opens | +16:02 🚀 New version | +16:04 ⬜ White page
+- One browser tab. It has been open since nine in the morning. {hot 1}
+- At two minutes past four, a new version goes out. Everything is green. {show 2} {ok 2}
+- Two minutes later, somebody clicks in the old tab. {show 3} {no 3}
+@scene desk | Priya, creator ; Mohan, product manager
+Priya: We're in the middle of our review. And the page is white! {table 💻} {shake priya}
+- Mohan takes a screenshot and sends it to the developers. With one word.
+- "Again?" {dark} {sign 💬 Again?}
+@map a 💻 Old tab > b 🚪 Entrance > c 📁 Files
+- The tab still runs the morning's code. So it asks for a file from the morning. {a>b old file} {hot a}
+- But the new version has replaced every file. {cut b>c} {no c}
+- By half past four, there are 3,412 errors. {num 3,412 | errors by 16:30}
+@decide Tomorrow, the next version goes out | 🚀
+- Now you. Many tabs will be open again. What do you do?
+A Release late at night = Somebody always has a tab open, even at night. C is better: keep the old files.
+B Tell everybody to reload = And who is halfway through a form? C is better: keep the old files.
+C* Keep the old files, too = Good choice! The old tab finds its file, and nobody notices anything.
 @stall
-r: At PulseStream, the build passed and the release was green. {sign ✅ Release done}
-r: But people had the shop open since the morning. Their pages broke. {sign 💥 Open tabs broke}
-j: They can just load the page again!
-p: Does the guest know that the menu is new? Who tells him? {table 🍲📜}
-@map a 📱 Open tab > b 🚪 Front Door > c 📁 Files
-- An open tab still runs yesterday's code. Now it asks for one more file. {hot a}
-- The request goes through the entrance, Azure Front Door, to the files. {a>b old file} {b>c old file}
-- But the release deleted yesterday's files. The page stops in the middle of a booking. {no c} {no a}
+j: But then we keep old files for ever!
+p: No. Only until the last guest with the old menu goes home. {table 📜🍲}
+r: At PulseStream, that's 30 days. {sign 📁 Old files stay 30 days}
 @place 1 | 📁 Old files | +✨ New files | +🔔 A message
-- So the first help is simple. Put the new files next to the old ones. {show 2}
-- Keep the old ones for a while. Yesterday's guest still gets his soup. {ok 1}
-- And show a small message: there's a new version. {show 3} {bubble 3 New version!}
-@decide One file is still missing | 📱
-- Now you. A tab asks for a file, and it's really gone. What should the page do?
-A Show an empty page = Then the user thinks that the shop is closed. B is better: load again, once.
-B* Load itself again, once = Good choice! The page gets the new menu, and everything fits together.
-C Load again until it works = Then it can turn in circles for ever. B is better: load again, but once.
-@compare 🔔 It helps | 🧾 It costs
-- Nobody loses a half-finished order, and you can go back quickly. {left Open tabs still work} {left A quick way back}
-- But two versions live side by side, so both must work. {right Two versions at once} {right Old files to clean up}
-- A release isn't finished when the build passes. {rule Think of the people | who still have yesterday's page.}
-@lesson 🍽️ | Keep the old files for a while. | Load again once, and tell people. | Yesterday's menu still counts
-r: Keep the old files for a while.
-j: If one is missing, load again once, and tell people.
-p: My menu never changes. So I never have this problem! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- So the new files come next to the old ones. {show 2}
+- And a small message says: there's a new version. {show 3} {bubble 3 New version!}
+@scene desk | Priya, creator ; Manoj, platform engineer
+Priya: A new version? I'll finish this first, and then I click. {sign 🔔 Refresh when you like}
+Manoj: And until then, I look after two versions. Both must work. {look manoj}
+- That's his price for her quiet afternoon. {rule A release isn't finished | while old tabs are still open.}
+@lesson 🍽️ | Open tabs run the old version. | Keep its files, and say what's new. | Dish 14 is still on
+r: Open tabs still run the old version.
+j: So keep its files, and tell people about the new one.
+p: Dish 14? Of course. It's tea. All my dishes are tea! {hop thing}
+- On the page, a creator comes back from a holiday to a very, very old tab.
 `);

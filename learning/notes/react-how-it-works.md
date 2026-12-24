@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Why PulseStream's launch-week comments panel drifted, teleported Raju's reply and froze for 300 ms, and what React really does underneath — declarative UI, JSX compilation, the virtual DOM myth, render vs commit, Fiber, reconciliation, keys, Strict Mode and concurrent rendering.
 ---
 
-React looks simple until a comment moves to the wrong row or typing freezes. This chapter shows you what React does after your data changes. Once you can picture that, you can find the cause of these bugs instead of guessing.
+"Where is my reply?" asks Raju. He's on his phone in Pune, and it's the third time tonight. He types half a sentence, and it's gone again. He didn't delete it, and nobody else did either. After this chapter, you can say what React does between new data and a new picture. So you can find the cause of such a bug instead of guessing.
 
 ## Learning objectives
 
@@ -51,7 +51,7 @@ If you understand these four ideas, most "strange React bugs" make sense.
 
 ## The crisis
 
-This section tells what went wrong on launch night and in the days after. It gives you three real bugs to keep in mind. The rest of the chapter explains each one.
+Three evenings, three bugs. After each one, stop for a moment and guess the cause. At the end of the chapter, you can compare.
 
 **Launch week. Thursday, 23:46.**
 
@@ -107,7 +107,9 @@ By midnight, no two screens in the room agree.
 
 ## How it works in plain English
 
-This section follows one update from your code to the screen. It starts with the main idea: you describe the screen, and React changes the page. Then it looks inside at JSX, rendering, Fiber, keys and priorities.
+"I change the data," says Meera. "And who changes the page?"
+
+"React does," you say. "Let's follow one change on its way, from your code to Raju's screen."
 
 **Think of it like this:** you order food at a counter. You say what you want, not how to cook it. In React you say what the screen should show, and React does the steps.
 
@@ -125,7 +127,7 @@ This section follows one update from your code to the screen. It starts with the
 - Imperative is giving directions for every turn: "left at the temple, right after the tea stall". If a road is closed, or you start somewhere else, the directions are wrong.
 - Declarative is giving the address: "Koregaon Park, please". The driver finds a route from where the car is *now*.
 
-The example is not perfect. A driver can think of clever new routes. React only compares by type and key (sections 7 and 8). So you must still give it good identities.
+But a driver can think of clever new routes, and React can't. It only compares by type and key (sections 7 and 8). So you must still give it good identities.
 
 Meera's panel gave directions, and each step expected a certain starting point.
 
@@ -187,7 +189,7 @@ The "Thinking in React" page on react.dev gives five steps. Here they are for th
 
 **An everyday example:** a restaurant kitchen. Each station (component) keeps its own prepared food (state) close by. The shared soup pot sits where every station that needs it can reach it.
 
-The example is not perfect. A cook can walk to another station. In React, data only flows down, and changes go back up through callbacks (functions passed down).
+But a cook can walk to another station. In React, data only flows down, and changes go back up through callbacks (functions passed down).
 
 **Step 1: split the UI into a tree of components.** Draw a box around each part of the design that has one job.
 
@@ -218,6 +220,14 @@ DropPage
 | The comment count | **No** | It is `comments.length`. Meera stored it, and it became wrong |
 | Raju's reply draft, the collapsed flag, a filter | Yes | The user changes them |
 | The filtered list | **No** | Computed from the comments and the filter |
+
+"The count isn't state?" asks Meera. "But it changes all the time!"
+
+"Can you get it by counting the list?" asks Karan.
+
+"Yes."
+
+"Then don't store it. On Thursday you had to keep two things equal by hand, and one of them was too much."
 
 **Step 4: decide where each piece of state lives.** Put it in the closest shared parent of all components that read it, or lower.
 
@@ -262,7 +272,7 @@ JSX looks like HTML, but browsers cannot run it. A compiler in your tools (TypeS
 
 **In plain English:** JSX is a short way of writing. A compiler turns each tag into a normal function call. The call returns a small object that describes the UI.
 
-**An everyday example:** a waiter writes "2 × dosa, no chutney" on a pad. The kitchen turns the short note into full instructions. The example is not perfect. JSX is never unclear, but small details change its meaning. For example, a capital letter turns a tag into a component.
+**An everyday example:** a waiter writes "2 × dosa, no chutney" on a pad. The kitchen turns the short note into full instructions. But a cook can guess what a bad note means, and a compiler never guesses. For example, one capital letter turns a tag into a component.
 
 You write:
 
@@ -336,9 +346,9 @@ Make a new description of the part that may have changed. Compare it with the la
 
 **In plain English:** the virtual DOM is React's quick drawing of the screen. React compares the new drawing with its memory of the old one. It changes only what is different on the real page.
 
-**An everyday example:** "track changes" in a document. Comparing two versions takes effort. An editor who knows exactly which word changed is faster. But comparing is much safer than guessing which pages to print again. The example is not perfect. React does not compare two whole documents. It compares new elements with its fiber memory.
+**An everyday example:** "track changes" in a document. Comparing two versions takes effort. An editor who knows exactly which word changed is faster. But comparing is much safer than guessing which pages to print again. And React does not even compare two whole documents. It compares the new elements with its own memory, the fibers.
 
-Many people believe this: **"React is fast because the virtual DOM is fast."** This is wrong. The comparison is *extra work* on top of the DOM update that you would write by hand. A perfect, hand-written `textContent = '1,205'` is always faster than "rebuild, compare, then set `textContent`".
+Many people believe this: **"React is fast because the virtual DOM is fast."** This is wrong. The comparison is *extra work* on top of the DOM update that you would write by hand. A perfect, hand-written `textContent = '1,205'` is always faster than "rebuild, compare, then set `textContent`". For example, one new like arrives. Your own line of code touches one number. React runs the component first, compares, and then touches the same number.
 
 Rich Harris, who created Svelte, said this in his 2018 post "Virtual DOM is pure overhead".
 
@@ -369,7 +379,7 @@ react.dev describes every update as three steps.
 
 **2. Render.** React **calls your components** and works out what is different. By default, it calls the changed component and everything below it.
 
-"Render" means calling your functions, not drawing pixels. Rendering must be **pure**: no DOM changes, no network calls, no changing outside variables. This is because React may call a component twice, pause halfway or throw the result away.
+"Render" means calling your functions, not drawing pixels. Rendering must be **pure**: no DOM changes, no network calls, no changing outside variables. This is because React may call a component twice, pause halfway or throw the result away. For example, a component that sends an email while it renders may send two.
 
 **3. Commit.** React adds, updates and removes DOM items, sets refs and runs layout effects (`useLayoutEffect`). The browser draws the screen. Then React runs passive effects (`useEffect`).
 
@@ -397,7 +407,7 @@ sequenceDiagram
 - **Render** is the chef preparing plates. Any plate can be made again before anyone sees it.
 - **Commit** is the whole tray going out at once. Guests never see half a meal.
 
-The example is not perfect. A kitchen rarely cooks a plate and then throws it away. React may do render work that never commits. That is why render must be pure.
+But a kitchen rarely cooks a plate and then throws it away. React may do render work that never commits. That is why render must be pure.
 
 **A worked example: Raju taps the heart.**
 
@@ -429,7 +439,7 @@ Before React 16 (2017), React walked the tree with plain recursion (a function t
 
 So a 3,000-row update was one long task that nothing could interrupt. **Fiber** was React 16's rewrite of the core. It splits rendering into **small units of work**.
 
-React does them one at a time and can pause between them.
+React does them one at a time and can pause between them. For example, it can stop after row 400, show Raju's next letter, and come back to the rows.
 
 **In plain English:** Fiber is how React breaks one big render into many small steps. Between steps, it can stop and handle something more urgent.
 
@@ -572,9 +582,9 @@ No. `CommentMood` is one fiber, and React cannot pause inside it. So a key press
 
 **An everyday example:** a teacher checks attendance by desk and name. Same desk, same student: continue. If the chemistry bench becomes an art table (a new type), everything on it is removed.
 
-The example is not perfect. React never looks for the same student at another desk. So if you move a component under a different parent, React creates it again.
+But a teacher sees when a student has only changed desks. React never looks for them at another desk. So if you move a component under a different parent, React creates it again.
 
-**Reconciliation** is how React matches new elements to existing fibers. It decides what to keep, update, create or destroy. Finding the smallest possible change between two trees costs about n³ operations.
+**Reconciliation** is the name for this matching. Finding the smallest possible change between two trees costs about n³ operations.
 
 For 3,000 rows that is 27 billion. So React uses two cheap **heuristics** (simple rules of thumb), which make the cost grow roughly in line with the number of items:
 
@@ -661,7 +671,7 @@ With `key={comment.id}`, React matches by identity. Key "A" disappears, so React
 
 If items have no id, create one **when you create the item**, not when you render it. An index key is acceptable only for a list that never changes and has no row state, such as a footer menu.
 
-> **Limits:** keys must be unique among siblings, not across the whole app. They only matter where React compares lists of children. A key does not make a list faster by itself. It makes it *correct*, and it lets React move DOM items instead of rewriting them.
+> **Limits:** keys must be unique among siblings, not across the whole app. For example, two Drops may both have a comment 17, because they stand in two different lists. Keys only matter where React compares lists of children. A key does not make a list faster by itself. It makes it *correct*, and it lets React move DOM items instead of rewriting them.
 
 **Special cases:**
 
@@ -715,7 +725,13 @@ export function CommentRow({ comment }: { comment: Comment }) {
 }
 ```
 
-In development, the numbers go up by two. Strict Mode is not broken. It shows that this render is not safe to repeat, and concurrent React may repeat it in production too. The same double run makes an analytics event "fire twice" in development. You will meet that worry in [Chapter 5](#react-effects).
+In development, the numbers go up by two.
+
+"Row 2, row 4, row 6," reads Meera. "Strict Mode can't count."
+
+"It counts very well," says Karan. "It asks the same question twice, and this row gives two different answers. In production, concurrent React may ask twice too."
+
+The same double run makes an analytics event "fire twice" in development. You will meet that worry in [Chapter 5](#react-effects).
 
 > **Limits:** Strict Mode finds impurity that changes the result when code runs twice. It cannot find a render that reads a changeable value that happens to be the same both times. It adds nothing in production.
 
@@ -729,7 +745,7 @@ In development, the numbers go up by two. Strict Mode is not broken. It shows th
 
 **In plain English:** concurrent rendering lets React treat some updates as "can wait". It works on them in small slices and stops at once for a key press.
 
-**An everyday example:** a chef is preparing 3,000 small snacks for a wedding. A guest asks for water, so the chef stops, serves the water, then continues. The example is not perfect. React may have to *start again* on the work it was doing, because the order may have changed.
+**An everyday example:** a chef is preparing 3,000 small snacks for a wedding. A guest asks for water, so the chef stops, serves the water, then continues. But the chef goes on where they stopped. React may have to *start again* on the work it was doing, because the order may have changed.
 
 Back to Friday, 19:45.
 
@@ -791,7 +807,7 @@ Keep the draft urgent and close to the input. Instead, delay the slow *reader* o
 
 All modern frameworks are declarative. They differ in **how they find out what changed** and **how much work they do again**.
 
-**In plain English:** every framework turns data into a screen. They differ in how they find changes and how much they redo.
+**In plain English:** every framework turns data into a screen. For example, one like count changes. React runs the whole component again and compares. Solid changes only the place that shows the number.
 
 **An everyday example:** two newspaper offices. One prints the whole section again and compares it with yesterday's (React). The other puts a small note on every line that says who to tell when a fact changes (signals). The first is simpler to run. The second wastes less paper, but someone must keep the notes correct.
 
@@ -838,7 +854,7 @@ React's model is the easiest to understand ("my function runs again"). By defaul
 
 ## Trade-offs and anti-patterns
 
-No tool is right for every job. This section says when to use each idea, when not to use it, and which mistakes people often make.
+Everything in this chapter has a price. If you're in a hurry, read only the lines that start with **When NOT to use**.
 
 ### Declarative rendering
 
@@ -853,6 +869,10 @@ No tool is right for every job. This section says when to use each idea, when no
 - **When NOT to use:** pages that almost never change (plain HTML or a static site generator is simpler). Also a canvas or WebGL scene (control it directly through a ref).
 - **Pros:** markup is type-checked; elements are cheap plain objects; the simple model is fast enough for most screens.
 - **Cons:** you need a compile step. JSX is not HTML (`className`, `htmlFor`, camelCase events). It does repeated work by default, which you avoid with `memo`, the Compiler and virtualisation.
+
+"So it does more work than we need, and we like that?" asks Rajesh.
+
+"We pay with a little computer time," says Karan. "And we never again have an evening with three different screens in one room."
 
 ### Keys
 
@@ -876,6 +896,10 @@ No tool is right for every job. This section says when to use each idea, when no
 - **Pros:** the app reacts quickly without a rewrite. **Cons:** the total work is the same; renders may be thrown away and started again.
 
 ### Common mistakes
+
+"Rows 1 and 2, that was me," says Meera.
+
+"Row 3 was me," says Karan. "And row 6 was all of us, on Friday."
 
 | Mistake | Symptom | Fix |
 |---|---|---|
@@ -904,7 +928,7 @@ No tool is right for every job. This section says when to use each idea, when no
 
 ## The production code
 
-This section shows the comments panel built badly, and then built well. Read the bad version first. Then look for how the good version keeps one source of truth.
+In the bad version, look for every place that keeps its own copy of the truth. In the good one, look for the only place.
 
 > [!TIP]
 > Code comments that say BAD or GOOD show you which version to copy.
@@ -1333,7 +1357,7 @@ Read it like this: "an `ol` whose children are descriptions of `CommentRow`s, ea
 
 ## War stories
 
-These short stories show the same ideas breaking in real apps. Each one has a symptom, a cause and a fix.
+You already know the causes of all three. So read the symptom, stop, and guess.
 
 > **Production war story: the translated page that crashed.** This is a well-known public pattern. Browser translation and some extensions rewrite text that React still holds. On the next update, React tries to remove an item that has moved. The app crashes with "Failed to execute 'removeChild' on 'Node'". It is the same imperative-vs-declarative problem as launch week, but someone else's code causes it. Teams put bare text next to elements inside a `span`, add error boundaries, and label these errors separately in monitoring.
 
@@ -1343,7 +1367,11 @@ These short stories show the same ideas breaking in real apps. Each one has a sy
 
 ## Interview corner
 
-These questions let you practise saying the ideas out loud. Try your own answer before you read the one given.
+"Keys make a list faster," says a candidate in an interview.
+
+"Faster?" asks Karan. "Or correct?"
+
+The candidate thinks, smiles, and finds the right word. Do the same here: say your own answer aloud first, and then read ours.
 
 **Q: What happens, step by step, when you call a state setter?**
 React schedules an update with a priority (a lane). Render: it calls the affected components, builds a work-in-progress fiber tree and matches elements with fibers by type and key. Commit: it applies DOM changes in one unbroken step, switches the current tree, runs layout effects, lets the browser draw, then runs passive effects. More in [Tier 1](#react-interview-tier1).

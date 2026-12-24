@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: The 40-field Drop-creation form lags on every keystroke and its client and server validation disagree. Controlled vs uncontrolled inputs, React 19 form Actions, React Hook Form v7 with field arrays, one Zod 4 schema shared with the server, ProblemDetails mapped back to fields, and accessible errors fix it.
 ---
 
-Forms look simple, but long forms can become slow, confusing and easy to break. This chapter shows who should hold the typed text and where the rules should live. It also shows how to make errors clear for everyone.
+A note hangs above the desks: "Festive Capsule. Thursday, 19:30 IST. Do not be late." On Thursday at 19:30, 1.9 million fans open the page, and the page tells them something else. After this chapter, you can build a long form that stays quick while people type. You also know where its rules live, and how it says clearly what is wrong.
 
 ## Learning objectives
 
@@ -48,7 +48,7 @@ It puts **ASP.NET Core ProblemDetails** (standard error answers) on the right fi
 
 ## The crisis
 
-This section shows a very long form that must work before an important deadline. It gives the chapter a real problem to solve.
+Three people will tell you on Friday what went wrong. Before you read it, watch what the person at the tablet sees.
 
 **Year 2, late autumn.** Priya is preparing the **Festive Capsule**, her biggest Drop yet. It has 4 sizes in 3 colours (12 variants, or versions), three price levels, a waitlist and a schedule. PulseBoard's form for creating a Drop has grown to **40 fields**.
 
@@ -96,7 +96,7 @@ Rajesh (CEO) is on the phone at 19:31. Amit corrects the start time in the datab
 
 ## How it works in plain English
 
-This section starts with who holds each value. Then it covers Actions, React Hook Form, validation, server errors and harder cases.
+Ask the same question again and again here: who owns this? First the typed text, then the rules, then the mistakes that come back from the server.
 
 > [!IMPORTANT]
 > Checks in the browser help the user. The server must still check everything.
@@ -105,7 +105,7 @@ This section starts with who holds each value. Then it covers Actions, React Hoo
 
 **In plain English:** the current text of every input must be stored somewhere. Either React keeps it in state (controlled), or the browser keeps it in the input itself (uncontrolled), and React asks for it when needed.
 
-**The everyday analogy:** a controlled input is like saying a letter aloud to a helper, who checks every word before writing it. An uncontrolled input is writing the letter yourself and handing it over when it is done. Where the analogy stops working: one helper is fast. The cost hurts when 40 letters share one desk.
+**The everyday analogy:** a controlled input is like saying a letter aloud to a helper, who checks every word before writing it. An uncontrolled input is writing the letter yourself and handing it over when it is done. One helper is fast. The cost hurts when 40 letters share one desk.
 
 A **controlled** input gets its value from React state. Every key press goes through `onChange`, `setState` and a render before the letter shows. An **uncontrolled** input keeps its value in the DOM, as browsers always have, and React reads it when needed.
 
@@ -149,9 +149,13 @@ flowchart TB
   end
 ```
 
-Do the maths: about 5 key presses a second, at 190 ms each, keeps the tablet's main thread almost always busy. So letters appear late. The **React Compiler** ([Chapter 11](#react-performance)) would skip children whose props did not change.
+Do the maths: about 5 key presses a second, at 190 ms each, keeps the tablet's main thread almost always busy. So letters appear late. For example, the word "Festive" has seven letters. That is seven renders and more than 1.3 seconds of work, for one word in one field. The **React Compiler** ([Chapter 11](#react-performance)) would skip children whose props did not change.
 
-That helps, but the top component and the check of the whole form still run again. Keeping the typed text outside React's rendering removes the work, not just saves it.
+"So we switch it on, and we're done?" asks Rohan.
+
+"It helps," says Karan. "But the top component and the check of the whole form still run again."
+
+Keeping the typed text outside React's rendering removes the work, not just saves it.
 
 > **Boundary check:** this cost grows with the size of the form and the slowness of the device. A login form with five fields, controlled at the top, is perfectly fine. Measure before you change anything.
 
@@ -165,7 +169,7 @@ Browsers have had forms for 30 years. They include `name` attributes, `<label>`,
 
 **In plain English:** a form Action is "the function to run when this form is sent". React calls it with the form data and tracks whether it is still running. So you do not write `isLoading` by hand.
 
-**The everyday analogy:** a post office counter. You give the envelope (`FormData`), the worker shows a "processing" sign (`isPending`), and you get a receipt (the returned state). Where the analogy stops working: when the worker finishes, React clears the counter and empties the form fields, whatever the receipt says.
+**The everyday analogy:** a post office counter. You give the envelope (`FormData`), the worker shows a "processing" sign (`isPending`), and you get a receipt (the returned state). But this worker is very tidy. When the action finishes, React clears the counter and empties the form fields, whatever the receipt says.
 
 React 19 lets you give a **function** to a form's `action`. When the form is sent, React calls it with the form's `FormData` inside a **transition** (a low-priority update, so the screen still responds). React tracks the waiting state.
 
@@ -219,7 +223,11 @@ Errors **thrown** in an action go to the nearest error boundary. Wrong input is 
 
 **The everyday analogy:** a shop door with a handle *and* an automatic opener. If the opener is not working yet (JavaScript still loading), you can still push the door.
 
-With Server Functions (Next.js, [Chapter 12](#react-server-components)), the action can be a `"use server"` function. Then the `<form>` works **before JavaScript loads**: the browser sends it and the server runs the action. After hydration, the browser code takes over sending. `useActionState` accepts an optional permalink (page address) argument for this (check react.dev). PulseBoard is a Vite SPA, so its actions run in the browser. PulseStream Web's Follow and checkout forms get the full version in Chapter 12.
+With Server Functions (Next.js, [Chapter 12](#react-server-components)), the action can be a `"use server"` function. Then the `<form>` works **before JavaScript loads**: the browser sends it and the server runs the action. For example, a fan on a train taps Follow before the JavaScript has arrived. The tap still counts. After hydration, the browser code takes over sending. `useActionState` accepts an optional permalink (page address) argument for this (check react.dev). PulseStream Web's Follow and checkout forms get the full version in Chapter 12.
+
+"And PulseBoard?" asks Rohan. "Does our Drop form get that, too?"
+
+"No," says Vivek. "PulseBoard is a Vite SPA, so its actions run in the browser. Without JavaScript, there isn't even a form to send."
 
 > **Watch out!** A Server Function is a **public HTTP address**. Check its input with the same schema, and check permission inside it, every time ([Chapter 15](#react-security)).
 
@@ -227,7 +235,7 @@ With Server Functions (Next.js, [Chapter 12](#react-server-components)), the act
 
 **In plain English:** React Hook Form lets the browser hold the typed text. It tells React to render again only the parts of the screen that asked about that field.
 
-**The everyday analogy:** a newspaper with sections. The sports fan gets the sports page, not the whole paper printed again every time a score changes. Where the analogy stops working: in RHF you subscribe just by *reading* a value during render. So one careless read at the top subscribes the whole form.
+**The everyday analogy:** a newspaper with sections. The sports fan gets the sports page, not the whole paper printed again every time a score changes. But a newspaper asks before you subscribe. In RHF, you subscribe just by *reading* a value during render. So one careless read at the top subscribes the whole form.
 
 **React Hook Form v7** (v8 is in beta) has two main ideas:
 
@@ -282,7 +290,11 @@ A simple rule: use `getValues()` in event handlers (no subscription). Use `useWa
 
 **The everyday analogy:** a travel plug adapter. A local plug goes straight into the socket (`register`). A foreign plug needs an adapter in between (`Controller`).
 
-`register` suits anything that behaves like a built-in input (`<input>`, `<select>`, `<textarea>`). **`Controller`** (or `useController`) is for inputs that do not: date pickers, rich text editors, select boxes from UI libraries, and PulseBoard's price input. That input shows "1,499.00" but stores the whole number `149900` (paise, the small unit of the rupee).
+`register` suits anything that behaves like a built-in input (`<input>`, `<select>`, `<textarea>`). **`Controller`** (or `useController`) is for inputs that do not: date pickers, rich text editors, select boxes from UI libraries, and PulseBoard's price input.
+
+"Why does the price need an adapter?" asks Rohan. "It's only a number."
+
+"It's two," says Karan. "Priya reads 1,499.00. The form keeps the whole number `149900`, in paise, the small unit of the rupee."
 
 Its render function gets `field` (`value`, `onChange`, `onBlur`, `name`, `ref`) and `fieldState` (`error`, `invalid`). Only that field renders again when its value changes.
 
@@ -352,7 +364,7 @@ function SlugAvailability({ form }: { form: DropFormApi }) {
 
 Keep network checks **out of the Zod schema**. A resolver runs the whole schema again on every check. So an async rule in it would call your API on every key press after the first submit.
 
-> **Boundary check:** the check for a free link is advice, not a booking. Between "available" and Create, someone else can take the link. The database's unique index decides, and its error comes back through section 11.
+> **Boundary check:** the check for a free link is advice, not a booking. Between "available" and Create, someone else can take the link. For example, two creators type `diwali-drop` in the same minute. Both read "available", and only one of them gets it. The database's unique index decides, and its error comes back through section 11.
 
 **Edge cases and exceptions:**
 
@@ -364,7 +376,7 @@ Keep network checks **out of the Zod schema**. A resolver runs the whole schema 
 
 **In plain English:** a schema is one written description of what correct data looks like. From it you get the checks, the types and the messages, so they cannot drift apart.
 
-**The everyday analogy:** a building rule book. The architect, builder and inspector all use the same book, so nobody argues about stair heights at the end. Where the analogy stops working: a building rule book is one book. PulseStream's C# API cannot read a TypeScript schema, so it shares the test examples instead.
+**The everyday analogy:** a building rule book. The architect, builder and inspector all use the same book, so nobody argues about stair heights at the end. But one member of this team can't open the book. PulseStream's C# API cannot read a TypeScript schema, so it shares the test examples instead.
 
 **Input and output types.** Schemas can change values (`.trim()`, `.toLowerCase()`), so there are two types. `z.input<typeof dropSchema>` is what the form holds. `z.output` (the same as `z.infer`) is what checking returns. React Hook Form takes both, `useForm<DropInput, unknown, Drop>`, and `handleSubmit` receives the **checked, trimmed** output. Use a recent `@hookform/resolvers` (v5 or later) for Zod 4; check its docs.
 
@@ -387,7 +399,7 @@ In Zod 4, `z.coerce.number()` also has the input type `unknown`, which makes for
 
 Or make messages **translation keys** (`"drop.title.tooShort"`) and translate them on screen. PulseStream uses keys, so all product text is in one translation system.
 
-**Keep out of the shared schema** anything that needs "now" (device clocks differ), the database ("this link is unique") or permissions ("may sell in Japan"). The server checks those, and they come back as errors. That is section 11.
+**Keep out of the shared schema** anything that needs "now" (device clocks differ), the database ("this link is unique") or permissions ("may sell in Japan"). For example, the clock of a tablet is ten minutes fast. It would refuse a start time that is really five minutes away. The server checks those, and they come back as errors. That is section 11.
 
 **Sharing the schema.** It lives in a small package, `@pulse/contracts`. PulseBoard's form checks with it. Vivek (full-stack TypeScript developer) checks with the *same import* in the BFF and later in Server Functions.
 
@@ -488,7 +500,7 @@ Simran's checklist, which is also about what WCAG 2.2 (web accessibility standar
 
 **In plain English:** big files do not go through your API. The API gives a one-time, short permission to write one file, and the browser sends the file straight to storage.
 
-**The everyday analogy:** a hotel gives a delivery person a key card that opens one room for ten minutes, instead of carrying every parcel through the front desk. Where the analogy stops working: anyone who holds the card in those minutes can use it. That is why it is short-lived and limited to one file.
+**The everyday analogy:** a hotel gives a delivery person a key card that opens one room for ten minutes, instead of carrying every parcel through the front desk. But anyone who holds the card in those minutes can use it. That is why it is short-lived and limited to one file.
 
 The Drop's cover image goes straight to Azure Blob Storage (file storage), not through Amit's API. The API gives a short-lived, write-only **SAS URL** (a web address with permission built in) for one file. The browser sends the file there with `PUT`, and the form stores the public URL. Here is the round trip:
 
@@ -575,7 +587,11 @@ export function CoverImageField({ form }: { form: DropFormApi }) {
 }
 ```
 
-The storage account needs a CORS rule for PulseBoard's site. The server checks type and size again after upload: `accept` is only a hint, not a protection. For very large files, the Azure Storage SDK's block uploads add retries.
+The storage account needs a CORS rule for PulseBoard's site. For very large files, the Azure Storage SDK's block uploads add retries.
+
+"The file picker asks for images," says Rohan. "So only images arrive?"
+
+"`accept` is only a hint, not a protection," says Amit. "The server checks type and size again after the upload."
 
 > **Boundary check:** a write-only SAS limits what a leaked URL can do, but it does not check the file. Type, size and content are checked after upload. The form only trusts the `publicUrl` it got from the API.
 
@@ -589,7 +605,13 @@ The storage account needs a CORS rule for PulseBoard's site. The server checks t
 
 **The everyday analogy:** airline check-in: passport, then seat, then bags. It is one booking. Each screen checks its own part before you go on.
 
-Forty fields fit better in three steps. Keep **one `useForm`** for the whole wizard. Steps that are not shown keep their values, because `shouldUnregister` is `false` by default. Check only the current step before you move on:
+Forty fields fit better in three steps.
+
+"Three steps, so three forms?" asks Mohan.
+
+"One form," says Karan. "If you go back from step 3 to step 1, your title is still there."
+
+So keep **one `useForm`** for the whole wizard. Steps that are not shown keep their values, because `shouldUnregister` is `false` by default. Check only the current step before you move on:
 
 ```ts
 const STEP_FIELDS = {
@@ -606,7 +628,7 @@ Put the step in the URL (`?step=variants`, [Chapter 9](#react-routing)) so Back 
 
 **Edge cases and exceptions:**
 
-- **`trigger("variants")` checks the whole list**, so one bad row stops the step. Say which row in the step's message.
+- **`trigger("variants")` checks the whole list**, so one bad row stops the step. Say which row in the step's message, for example "Variant 9 needs a stock number".
 
 ### 15. Dirty tracking and unsaved changes
 
@@ -614,7 +636,11 @@ Put the step in the URL (`?step=variants`, [Chapter 9](#react-routing)) so Back 
 
 **The everyday analogy:** the dot a text editor shows on the close button when the file has unsaved changes.
 
-`formState.isDirty` is `true` when any value differs from `defaultValues` (so **every** field needs one). `dirtyFields` says which ones differ. Use it to warn before work is lost:
+`formState.isDirty` is `true` when any value differs from `defaultValues` (so **every** field needs one). `dirtyFields` says which ones differ. For example, somebody changes the title and then types the old title again. The form is not dirty any more.
+
+"Do creators get this question every time they leave?" asks Mohan.
+
+"Only when something would be lost," says Karan. "No change, no question."
 
 ```tsx
 // Shape only — check the React Router v8 docs for useBlocker.
@@ -638,7 +664,7 @@ Browsers show their own general "leave site?" message. After saving, call `reset
 
 ## Trade-offs and anti-patterns
 
-This section compares the ways to build a form. It helps you pick one for the size of your form.
+Read the column "Don't use when" first. It decides faster than the praise.
 
 | Concept | Why | Use when | Don't use when | Pros | Cons |
 |---|---|---|---|---|---|
@@ -648,6 +674,10 @@ This section compares the ways to build a form. It helps you pick one for the si
 | **One shared Zod schema** | One set of rules for all TypeScript code | Any form whose server uses TypeScript or shares test examples | Rules that need "now", the database or permissions | Types and rules cannot drift; checked, trimmed output | Rules across fields run last; non-TypeScript servers need test examples |
 
 ### Choosing a form approach
+
+"So which one is the best?" asks Mohan.
+
+"The invite form has three fields, and plain Actions are enough," says Karan. "The Drop form has 40. There, I want React Hook Form."
 
 | | Plain Actions (`<form action>`, `useActionState`, `useFormStatus`) | React Hook Form v7 | TanStack Form |
 |---|---|---|---|
@@ -660,6 +690,10 @@ This section compares the ways to build a form. It helps you pick one for the si
 > **Legacy vs modern:** class forms kept every field in `this.state` with `this.setState({ [e.target.name]: e.target.value })`: everything controlled. Formik made that pleasant but was still controlled at the top. Redux Form sent every key press through the Redux store, a well-known speed problem. Angular's Reactive Forms keep the data *outside* rendering, close to React Hook Form's idea. Vue's `v-model` and Svelte's `bind:value` look controlled, but their fine-grained updates make key presses cheap.
 
 ### Common mistakes
+
+"Number two was me," says Rohan.
+
+"Number six was all of us," says Amit. "The form didn't say the time zone, and my API didn't ask."
 
 1. Every field controlled at the top of a big form.
 2. `watch()` at the top to feed one small preview. Use `useWatch` in the preview.
@@ -683,7 +717,7 @@ This section compares the ways to build a form. It helps you pick one for the si
 
 ## The production code
 
-This section shows the Drop editor and a small form that uses Actions. Notice how one schema describes the data for both sides.
+While you read, look for the rules. They stand in one schema, and both sides ask it.
 
 > [!TIP]
 > Turn off the submit button while a form is sending. It helps to stop double requests.
@@ -1318,6 +1352,10 @@ In PulseStream Web on Next.js ([Chapter 12](#react-server-components)), `inviteA
 
 ### Production guardrails
 
+"Which line would have saved Thursday?" asks Mohan.
+
+"The fourth," says Karan. "It's about dates."
+
 - [ ] Big forms use uncontrolled inputs; no `watch()` at the top; `useWatch` and `useFormState` in small child components.
 - [ ] One Zod schema per data contract in a shared package; BFF and Server Functions check again; other servers share test examples.
 - [ ] Rules about "now", the database and permissions stay on the server and come back as ProblemDetails.
@@ -1332,7 +1370,7 @@ In PulseStream Web on Next.js ([Chapter 12](#react-server-components)), `inviteA
 
 ## War stories
 
-These stories show small form bugs with large effects. Each one has a clear fix.
+Nobody does anything strange in these stories. Somebody clears a field, somebody clicks twice, and somebody types an email.
 
 > **Production war story: the Drop with zero stock.** Before the rewrite, a stock field used `z.coerce.number().min(0)`. A creator cleared it to type again, got distracted and pressed Create. `Number("")` is `0`, so the Drop went live with nothing to sell: "Sold out" from the first second. The fix: `valueAsNumber` (empty becomes `NaN`), `z.number({ error: "Enter the stock" })`, and a server rule of at least 1.
 
@@ -1342,7 +1380,11 @@ These stories show small form bugs with large effects. Each one has a clear fix.
 
 ## Interview corner
 
-These questions test both speed and accessibility. Answer them in your own words first.
+"So React Hook Form is always better?" asks the interviewer.
+
+"Not for a login form with five fields," you say. "I'd measure before I change anything."
+
+Answer the next questions in your own words first, and name a form each time.
 
 **Q: Controlled or uncontrolled inputs: when would you use each?**
 Use controlled when the screen reacts to every key press (masks, counters, live search). Use uncontrolled when you need the value only on blur (leaving the field) or submit. React Hook Form keeps big forms uncontrolled, and components subscribe to what they read. More in [Tier 1](#react-interview-tier1).

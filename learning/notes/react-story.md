@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: The premise, cast, crisis map, reading paths and lab kit of a story-driven masterclass that takes PulseStream's web app and creator dashboard from a 1,800-line prototype to enterprise-grade React 19.3 on Azure.
 ---
 
-This page is the starting point for the React track. You'll meet PulseStream, its two apps and the people who build them. Then you can pick the reading path that fits you.
+It's 11:59 on a Thursday night, in a small rented office in Pune. Three screens in one room show the same live sale. Each of them tells a different truth, and nobody knows which one is right. After this page, you know the people and the two apps of this course, and you know which chapter you need first.
 
 ## Learning objectives
 
@@ -57,7 +57,7 @@ A [cheat sheet](#react-cheatsheet) and four interview pages complete the set.
 
 ## Launch week: the night the comments lied
 
-This section tells the story of the first live sale, when the comments panel showed wrong data. It gives you the reason for the whole course.
+Watch one number while you read: **212**.
 
 **Think of it like this:** a scoreboard that someone updates by hand. If one update is counted twice or missed, the score stays wrong. A board that is redrawn from the real results does not have this problem.
 
@@ -70,7 +70,7 @@ You and **Karan** start work on Monday.
 
 But **Meera**, co-founder and CTO (chief technology officer), invited you both to watch "the first Drop, just for fun".
 
-Meera has two windows open:
+Meera has two laptops open:
 
 - One shows the server's CPU graph. What happens to it tonight is part of the [System Design track's](#sd-story) story.
 - The other shows the Drop page as viewers see it. It has **Priya**'s live video, a **Buy** button and, on the right, the **live comments panel**.
@@ -165,7 +165,7 @@ Over four years, that panel grows into two products:
 
 ## The premise
 
-This section describes the product and its two apps. Keep the table in mind, because the two apps make very different choices.
+One product, two apps. A viewer opens the first one on a cheap phone. A creator leaves the second one open through the whole Drop.
 
 **PulseStream** is a social-commerce app.
 
@@ -200,9 +200,9 @@ It starts as a **Vite + React SPA**. An SPA (single-page app) is one HTML page, 
 | **Worst failure** | An empty page, or chat that freezes in the middle of a Drop | Wrong numbers, or a lost 40-field form |
 | **Azure home** | App Service or Container Apps, behind Azure Front Door | Static Web Apps, behind Azure Front Door |
 
-**LCP** (Largest Contentful Paint) is how quickly the main content appears. **INP** (Interaction to Next Paint) is how quickly the page reacts to a tap or key press.
+**LCP** (Largest Contentful Paint) is how quickly the main content appears. **INP** (Interaction to Next Paint) is how quickly the page reacts to a tap or key press. For example, Geeta opens a profile and looks at an empty page: that's a bad LCP. Priya types into a filter, and the letters come late: that's a bad INP.
 
-Every feature hides a frontend problem, and every problem has a chapter:
+Every feature hides a frontend problem. For example, a "+" button in a cart sounds easy, until three taps add one item. And every problem has a chapter:
 
 | Feature | The frontend problem hiding inside it | Chapter |
 |---|---|---|
@@ -217,11 +217,9 @@ Every feature hides a frontend problem, and every problem has a chapter:
 | Global launch; rich-text bios | Accessibility and i18n; XSS and CSP | [13](#react-a11y-design-system), [15](#react-security) |
 | Seven teams, daily deploys | Testing, Azure hosting, monorepos, migrations | [14](#react-testing), [16](#react-azure-deploy), [17](#react-architecture) |
 
-> **Aha!** "What is the right React architecture?" has no single answer, even inside one company. PulseStream Web and PulseBoard make **opposite** choices about rendering, caching and bundle size. A principal architect's job is to know **why**.
+> **Aha!** "What is the right React architecture?" has no single answer, even inside one company. PulseStream Web and PulseBoard make **opposite** choices about rendering, caching and bundle size. For example, Google must find Priya's profile, but nobody searches for her revenue chart. A principal architect's job is to know **why**.
 
 ## Why React for PulseStream
-
-This section weighs the reasons for React against what you must choose yourself. It also says when another tool is better.
 
 On Monday, Meera repeats Rajesh's question: "Are we right to stay on React?" You promise an honest answer by Friday.
 
@@ -234,9 +232,17 @@ On Monday, Meera repeats Rajesh's question: "Are we right to stay on React?" You
 5. **Neutral ownership.** Since 24 February 2026, React belongs to the **React Foundation** under the Linux Foundation. No single company controls it.
 6. **Meera already built it in React.** A prototype that runs is better than a rewrite that does not.
 
+"Number 6 sounds like an excuse," says Rajesh. "We keep it because we have it?"
+
+"We keep it because it runs," you say. "A rewrite helps no viewer until the day it's finished."
+
 ### What React leaves to you
 
 React is a **UI library**. It turns state into UI and keeps them matching. You choose almost everything else. That gives you freedom, and it also gives you work. QuickCart's team in [the Angular track](#ng-story) gets most of these things included.
+
+"I chose all this alone, at night," says Meera. "Is that bad?"
+
+"Not with three people," says Karan. "But with seven teams, each row of this table needs one answer, not seven."
 
 | Concern | Angular includes | In React, you choose | PulseStream's pick |
 |---|---|---|---|
@@ -248,7 +254,7 @@ React is a **UI library**. It turns state into UI and keeps them matching. You c
 | Accessible primitives | CDK and Angular Aria | React Aria, Radix UI, shadcn/ui | Headless primitives under one design system |
 | Upgrades | `ng update` | Codemods, each library on its own schedule | A written upgrade playbook |
 
-> **Watch out!** React does not force choices on you. That is how seven teams can end up with seven different sets of tools. Every row above needs **one written decision per company**. Karan keeps them as ADRs (architecture decision records: short notes that record a decision and why). [Chapter 17](#react-architecture) shows what happens when teams skip them.
+> **Watch out!** React does not force choices on you. That is how seven teams can end up with seven different sets of tools. For example, one team checks its forms with Zod, and the team next to it writes its own checks for the same form. Every row above needs **one written decision per company**. Karan keeps them as ADRs (architecture decision records: short notes that record a decision and why). [Chapter 17](#react-architecture) shows what happens when teams skip them.
 
 ### When React is the wrong choice
 
@@ -257,7 +263,7 @@ React is a **UI library**. It turns state into UI and keeps them matching. You c
 - **A very small widget inside other people's pages.** Preact, Svelte or web components are lighter.
 - **A deadline next week and nobody who knows React.** Use what you know.
 
-Here are the same four checks as one quick decision:
+Start at the top, and stop at the first "yes":
 
 ```mermaid
 flowchart TB
@@ -284,7 +290,7 @@ Meera reads it twice. "And if we are wrong?" "Then something specific will hurt,
 
 ## Meet the cast
 
-These are the people you'll meet in the chapters. Each one cares about something different.
+Read the last column first. It tells you who will disagree with whom.
 
 Meera, Rajesh, Amit, Nisha, Suresh, Ritu, Priya and Raju are **the same people as in the [System Design track](#sd-story)**. They have the same roles. While you fix the frontend, they live the backend story in the same building.
 
@@ -318,7 +324,7 @@ All three are invented. Anyone else appears by role only, for example "an on-cal
 
 ## The growth timeline and crisis map
 
-This table links each stage of growth to a problem and a chapter. Use it to jump to what you need.
+Read only the crisis column, from top to bottom. If one line sounds like your last week at work, start with that chapter.
 
 | Stage | Scale | The crisis | Chapter |
 |---|---|---|---|
@@ -346,7 +352,7 @@ This table links each stage of growth to a problem and a chapter. Use it to jump
 
 ## How the architecture evolves
 
-This section shows how the design changes over four years. Each change answers a real problem.
+At the start, there are three people and one file. At the end, there are seven teams. In between, somebody always had a bad day first.
 
 > [!IMPORTANT]
 > No step in this story is added because it is fashionable. Each one solves a problem that has already happened.
@@ -399,6 +405,8 @@ The backend side of Front Door, API Management and the BFF is in [Gateways, APIs
 
 ### Year 4: seven teams, one repository
 
+Both apps stand on the same packages, so nobody has to build a button twice.
+
 ```mermaid
 flowchart TB
   subgraph REPO["One pnpm workspace · Turborepo or Nx"]
@@ -436,13 +444,15 @@ The seven teams look roughly like this:
 
 Manoj's pipelines serve all seven.
 
-> **Watch out!** This is where you **end**, not where you start. If you draw it for three people in launch week, you will spend a year building a platform instead of a product. Karan's rule: a real crisis that you have had must justify every box.
+"Why didn't we build it like this from the first day?" asks Mohan.
+
+"Because three people need a year for this," says Karan. "Then we have a platform, and still no product."
+
+> **Watch out!** This is where you **end**, not where you start. Karan's rule: a real crisis that you have had must justify every box.
 
 ## What "modern React" means in December 2026
 
-This section lists the normal choices in current React. You can use it to see what has changed since older code.
-
-"Modern React" is not a version number. It is a set of normal choices. You can write 2017-style React in a 19.3 app, and many teams do.
+"Modern React" is not a version number. It is a set of normal choices. You can write 2017-style React in a 19.3 app, and many teams do. For example, a new screen with a class component runs well in 19.3. It's still old React.
 
 | Default or status | In plain English | Since | Chapter |
 |---|---|---|---|
@@ -494,9 +504,7 @@ The safe path: first upgrade to React 18.3 and fix its warnings. Then run the of
 
 ## How every chapter works
 
-Each chapter follows the same pattern. Once you know it, you can find things faster.
-
-Chapters 1 to 17 all start with a problem and follow the same steps:
+Chapters 1 to 17 all start with a problem and follow the same steps. Only 20 minutes in the train? Then read the crisis and the trade-offs, and leave the code for later.
 
 1. **The crisis.** A real PulseStream incident, with times, numbers and dialogue.
 2. **How it works in plain English.** How React solves it inside (Fiber, snapshots, closures, render and commit). Examples and diagrams come **before** code.
@@ -544,6 +552,8 @@ Start with the [cheat sheet's legacy-to-modern table](#react-cheatsheet). Then r
 
 ### Path 3: Coming from Angular
 
+You know more than you think. Many ideas only have another name here:
+
 | In Angular | In React | Chapter |
 |---|---|---|
 | Component class and template | A function that returns JSX | [1](#react-how-it-works) |
@@ -555,7 +565,11 @@ Start with the [cheat sheet's legacy-to-modern table](#react-cheatsheet). Then r
 | `@defer` | `lazy` + `Suspense` | [11](#react-performance) |
 | Angular SSR | Next.js App Router with Server Components | [12](#react-server-components) |
 
-The biggest surprise: **React runs your component function again on every render**. React does not "check" anything inside it. The function just runs again with a new snapshot. The [Angular track](#ng-story) tells QuickCart's version of this story, if you want to compare.
+One thing really is different. "Where does React check what has changed inside my function?" asks a developer who comes from Angular.
+
+"Nowhere," says Karan. "**React runs your component function again on every render.** The whole function, with a new snapshot."
+
+The [Angular track](#ng-story) tells QuickCart's version of this story, if you want to compare.
 
 ### Path 4: Two-week interview prep
 
@@ -581,7 +595,7 @@ Finish with [Tier 3](#react-interview-tier3) and the [design rounds](#react-inte
 
 ## Your lab kit
 
-These are the tools to install before you write code.
+Two installs, one editor, and PulseBoard runs on your own laptop.
 
 > [!TIP]
 > Type the code yourself instead of only reading it. You'll remember much more.
@@ -649,7 +663,11 @@ In `src/main.tsx`, start the worker before `createRoot`, and only in development
 
 The same handlers run your tests in [Chapter 14](#react-testing).
 
-This is what happens to one request when the worker is running:
+"Why does the fake server wait 150 milliseconds?" asks Meera. "It could answer at once."
+
+"Then you never see your own loading screen," says Karan. "Real servers are slow sometimes. Ours was, on Thursday."
+
+The component never notices that no real server answered. Follow one request:
 
 ```mermaid
 sequenceDiagram
@@ -671,7 +689,7 @@ sequenceDiagram
 
 ## The master table of contents
 
-This table lists every page, the crisis that starts it and what you'll learn there.
+New here? Go from top to bottom. In a hurry? Look for your own problem in the middle column.
 
 | Page | The crisis that opens it | What you'll own |
 |---|---|---|
@@ -706,6 +724,12 @@ This table lists every page, the crisis that starts it and what you'll learn the
 | [Live coding and frontend system design](#react-interview-practical) | | Drills, debugging, design rounds |
 
 ## Vocabulary
+
+"Render means that the browser draws the screen again, right?" asks Meera.
+
+"No," says Karan. "Render means that React calls our functions. Drawing comes later." They've used the same word for two things all morning.
+
+Come back to this table when that happens to you:
 
 | Term | Plain-English meaning | Ch |
 |---|---|---|
@@ -753,7 +777,11 @@ The core of React is small:
 - **An effect synchronises** with the world outside React.
 - **A key is identity.**
 
-Almost everything else here is those four ideas under real traffic, with real teams and real deadlines. So there are four promises:
+Meera counts the lines. "Four ideas. And for that you need seventeen chapters?"
+
+"The ideas stay small," you say. "The traffic doesn't. And there are real teams, and real deadlines."
+
+So there are four promises:
 
 1. **No hook without a reason.** Every API arrives with the problem it solves.
 2. **No speed-up without a measurement.** Karan's rule: if the Profiler did not show it, do not fix it.

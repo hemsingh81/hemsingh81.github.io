@@ -2,31 +2,34 @@ LabFilm.kit("react-forms", `
 # react-forms | 📝 | One mistake somewhere, / says the teacher
 @title 📝 🤷
 - You get your test back. On top it says: one mistake somewhere. Thank you, teacher! {hop 2}
+@scene office night | Rajesh, CEO ; Mohan, product manager
+- Thursday, 19:31. The big sale should be open. And a phone rings. {table 📱}
+Rajesh: 1.9 million people are looking at this page. Where's the sale? {look rajesh}
+Mohan: My note says 19:30. And the page says... {sign ⏳ Starts in 5 h 30 m}
+- Mohan reads it again. It's still there. {shake mohan}
+@map a 📝 Form > b 🗄️ Server > c ⏰ Sale
+- The form sent a time, and not a word about the time zone. {a>b 19:30}
+- So the server guessed. Now the sale waits until one in the morning. {hot b} {b>c 01:00}
 @stall
-r: We had a form with 40 fields. At the end it only said: not valid. {sign ❌ Not valid}
-r: The browser had its rules, and the server had others. {sign 📏 Two sets of rules}
-j: Then let's check only in the browser. That's quick!
-p: So the pupil gives himself the marks? {table 📝🖍️}
-@map a 🧑 User > b 🖥️ Browser > c 🗄️ Server
-- The browser checks at once. That helps the user. {a>b text} {ok b}
-- But anybody can go around the browser's check. {sign A check for help, not for safety}
-- So the server checks again. It has the last word. {b>c form} {hot c}
-@place 📏 One rule list | +🖥️ Browser | +🗄️ Server
-- Write the rules once. That one list is called a schema. {hot 1}
-- The browser reads it, and the server side reads it too. {show 2} {show 3}
-- Some things only the server knows. Is this place still free? {bubble 3 Taken!}
-@decide The server says: this time is taken | 📅
-- Now you. The form comes back with a mistake. Where do you show it?
-A* Right beside the field = Good choice! The user sees it, corrects it, and sends the form again.
-B At the top: not valid = Then the user looks through all 40 fields. A is better: beside the field.
-C Lock the send button = The user can't send, and doesn't know why. A is better: say it beside the field.
-@compare 🙂 It helps | 🧾 It costs
-- Mistakes are clear, also for people who listen to the page. {left Clear mistakes} {left Good for everyone}
-- But the server's answer must name the field, and somebody must build that. {right Answers name the field} {right More to build}
-- Remember this. {rule The browser helps, | the server decides.}
-@lesson 📝 | Write the rules once. | Show the mistake beside the field. | Tell me where!
-r: Write the rules once, and let the server decide.
-j: And show each mistake right beside its field.
-p: My wife says: you forgot something. For three days I've been searching! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+r: Two days earlier, the same form only said: something went wrong. {sign 💥 Something went wrong}
+j: And the server knew what was wrong?
+p: Like my teacher! She knows the mistake, and she keeps it a secret. {table 📝🤐}
+@decide 40 fields, and two mistakes | 📝
+- Now you. The server finds two mistakes in a long form. What do people see?
+A A red message on top = It's gone in four seconds, and nobody knows where to look. B is better: beside the field.
+B* A note beside each field = Good choice! Now they see where it is, and what to change.
+C A grey send button = Then they can't send, and don't know why. B is better: beside the field.
+@place 1 | 📏 One rule list | +📝 The form | +🗄️ The server
+- Now all rules stand in one list, and both sides read it. {show 2 3} {hot 1}
+- The form helps at once. But the server has the last word. {bubble 3 I decide}
+@scene desk | Priya, creator ; Karan, developer
+Priya: It says: 2 problems. And it takes me there. {sign 2️⃣ Two problems, two links}
+Priya: That's all? I wanted to call somebody! {hop priya}
+Karan: And your 19:30 is now one exact moment, for everybody. {table 🕢🌍}
+- {rule Say where the mistake is. | And say which 19:30.}
+@lesson 📝 | Show the mistake at its field. | Send one exact moment. | Not somewhere. Here!
+r: Show each mistake right beside its field.
+j: And send a time that nobody has to guess.
+p: I still have that old test. I'm still looking for the mistake! {hop thing}
+- On the page, you also find out why every letter came late.
 `);

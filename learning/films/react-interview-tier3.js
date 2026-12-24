@@ -1,31 +1,37 @@
 LabFilm.kit("react-interview-tier3", `
 # react-interview-tier3 | 🥾 | One pair of shoes / for everything?
 @title 🥾 👠 🩴
-- You go to the mountains, to a wedding and to the beach. And you take only one pair of shoes? {hop 1}
-@stall
-r: This is a question for architects. Where should a page be built, on the server or in the browser? {sign 🏗️ Server or browser?}
-j: On the server! That's modern, so we do it everywhere.
-r: That's half right. PulseStream has two apps, and they are very different. {sign 📱 📊 Two different apps}
-p: I wear sandals here all day. Would you climb a mountain in them? {table 🩴⛰️}
-@compare 📱 The shop | 📊 The dashboard
-- The shop is public. People come from a link, often with a cheap phone. {left Open to everybody} {left Cheap phones}
-- The dashboard is behind a sign-in. Creators work in it for hours. {right Only after sign-in} {right Open for hours}
-@map a 📱 Shop > c 🗄️ Server ; b 📊 Dashboard > d 💻 Browser ; e 📰 Ad pages > f 📁 Ready files
-- So the shop is built on the server. The phone gets a page that's nearly ready. {a>c fast start} {ok a}
-- The dashboard is built in the browser. It loads once, and then it reacts quickly. {b>d many clicks} {ok b}
-- Pages that hardly ever change are built before, only once. {e>f built once} {ok e}
-@decide "Which way of building is the best?" | 🎤
-- Now you. The interviewer wants one answer for the whole company. What do you say?
-A The newest one, everywhere = Then the dashboard gets work that it doesn't need. B is better: choose for each part.
-B* It depends, and here's why = Good choice! You ask who uses each part, then you recommend one way and say why.
-C Both are good = That's polite, but nobody can decide with it. B is better: choose for each part, and say why.
-@place 👥 Who uses it? | 📱 Which phone? | 🧾 What price?
-- So ask first. Who uses this part, and with which phone? {hot 1 2}
-- And what does it cost? Two ways of building mean two things to look after. {cool 1 2} {hot 3}
-- A strong answer ends with a clear choice. {rule Choose for each part, | and say why.}
-@lesson 🥾 | Look at the part and its users. | Recommend one way, and explain it. | The right shoe for each road
-r: Look at each part and the people who use it.
-j: Then recommend one way, and explain why.
+- The mountains, a wedding and the beach. And you pack only one pair of shoes? {hop 1}
+@scene office | Meera, interviewer ; Neha, candidate
+Meera: Where should we build a page? On the server, or in the browser? {sign 🏗️ Server or browser?}
+Neha: It depends.
+Meera: On what? {look meera}
+- It was a true answer. And it's suddenly very short. {look neha}
+@scene desk night | Priya, creator
+- It's late. Priya's dashboard has been open for days. {table 💻}
+Priya: This week. No, last week. And now only the bags. {sign 📊 Click, click, click}
+- Every click is quick, because the tools are already there. {hop priya}
+@compare 📱 Geeta, one link | 💻 Priya, all day
+- Geeta taps a link from a friend. She has a cheap phone and weak data. {left Cheap phone} {left Weak data}
+- She stays for a minute, and she doesn't sign in. {left One short visit}
+- Priya signs in once, and works for hours. {right Behind a login} {right Open for hours}
+@decide "So which way is the best?" | 🎤
+- Now you. You sit on Neha's chair, and Meera waits. What do you say?
+A The newest one, everywhere = Then the dashboard pays for things that it doesn't need. B is better: choose for each part.
+B* One way for each part = Good choice! You look at the people first. Then you decide, and you say why.
+C Both are good = That's polite, but nobody can plan with it. B is better: choose for each part.
+@map a 📱 Geeta > c 🗄️ Server ; b 💻 Priya > d 🌐 Browser
+- For Geeta, the server prepares the page. Her phone has less to do. {c>a ready page} {ok a}
+- Priya's browser loads the tools once, and keeps them. {b>d many clicks} {ok b}
+@scene office | Meera, interviewer ; Neha, candidate
+Meera: And what does it cost us? {sign 🧾 What does it cost?}
+Neha: Two ways of building. Somebody has to look after both.
+Meera: And I'd still say yes?
+- Neha doesn't look at the table now. {look neha}
+Neha: For these two people, yes. {rule Choose for each part, | and say why.}
+@lesson 🥾 | Look at the people first. | Choose one way for each part. | The right shoe for each road
+r: Look first at the people, and what they do.
+r: Then choose, say why, and name the price.
 p: I have only one pair of shoes. But I also have only one road! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- On the page, eighteen questions wait. "It depends" is only the first half of each answer.
 `);

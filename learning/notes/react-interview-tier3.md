@@ -5,7 +5,13 @@ date: 2026-12-01
 summary: Eighteen React questions at principal and architect level, from Fiber, lanes and the React Compiler to RSC caching, React2Shell patch management, version skew and large migrations. Each has model answers, red flags and hard follow-up questions from the interviewer.
 ---
 
-This tier is for principal and architect roles. The questions test how you make choices for many teams, not only how React works inside.
+"Where should a page be built, on the server or in the browser?" asks Meera.
+
+"It depends," says the candidate.
+
+"On what?"
+
+The short answer was true, and nobody can plan with it. Eighteen questions here ask for the rest, and afterwards you can say what you'd choose, what it costs, and what would change your mind.
 
 ## Learning objectives
 
@@ -109,7 +115,7 @@ That is why Strict Mode calls components twice in development.
 
 If a single action such as a click caused the render, React may run passive effects earlier, so the next event sees a consistent state.
 
-**Lanes.** Each update gets one bit in a bitmask (a number where each bit is a flag). Roughly, there are lanes for single actions (click, key press), continuous input (scroll, pointer move), normal updates, transitions, Suspense retries and idle work.
+**Lanes.** Each update gets one bit in a bitmask (a number where each bit is a flag). Roughly, there are lanes for single actions (click, key press), continuous input (scroll, pointer move), normal updates, transitions, Suspense retries and idle work. For example, a letter that Raju types is more urgent than the grid below it.
 
 Bitmasks make batching cheap. They let React ask "is anything urgent waiting below here?" Urgent work may arrive during a render. Then React drops the work-in-progress and does the urgent work. Then it starts the lower-priority render again with the new state.
 
@@ -216,6 +222,12 @@ sequenceDiagram
 ```
 
 Geeta's slow phone just skips the grid in between. A fast laptop shows each one.
+
+"We put the filter into a transition, and now it's fast," says the candidate.
+
+"Is it fast?" asks Meera. "Or does it only wait politely?"
+
+The candidate looks at the numbers again. "It takes just as long. But Geeta can type while it works." Teams meet more surprises of this kind:
 
 | Surprise | What happens | Fix |
 |---|---|---|
@@ -347,7 +359,7 @@ It cannot fix slow algorithms, huge DOMs, waterfalls, bundle size or code that b
 3. groups code into **reactive scopes** that share inputs;
 4. writes code that saves each scope's result for each component on screen, and reuses it while the inputs do not change.
 
-When nothing changed, a child gets the **same element with the same props**, so React can skip it. This is what `memo`, `useMemo` and `useCallback` did by hand, but done everywhere. The generated code is an internal detail, not an API.
+When nothing changed, a child gets the **same element with the same props**, so React can skip it. This is what `memo`, `useMemo` and `useCallback` did by hand, but done everywhere. For example, a new theme colour doesn't calculate the total of an order again. The generated code is an internal detail, not an API.
 
 **The adoption plan for seven teams** ([Chapter 17](#react-architecture)):
 
@@ -444,7 +456,7 @@ sequenceDiagram
   N-->>B: RSC payload only
 ```
 
-**The payload** is included in the first HTML response, so React can hydrate without a second request. Page changes in the browser load only the payload. So on the first load you pay twice for props passed to Client Components (in the HTML and in the payload). Big props make every page change slower.
+**The payload** is included in the first HTML response, so React can hydrate without a second request. Page changes in the browser load only the payload. So on the first load you pay twice for props passed to Client Components (in the HTML and in the payload). For example, a list of 200 comments travels twice. Big props make every page change slower.
 
 **The boundary and serialisation.** `"use client"` makes a module, and everything that it imports, browser code. You can still pass Server Components **into** Client Components as `children` (the "donut" pattern), and they arrive already rendered. Props that cross the line must be serialisable: simple values, plain objects and arrays, `Date`, `Map`, `Set`, typed arrays, Promises, JSX and **Server Functions** as references. Class objects and normal functions are refused. Two points that principals make:
 
@@ -599,6 +611,12 @@ flowchart LR
   F --> G["Verify fleet<br/>version telemetry"]
 ```
 
+"Which of our apps are open to it?" asks Suresh.
+
+"PulseStream Web is. PulseBoard isn't," says the candidate. "And who looks after the small marketing site?"
+
+Nobody answers. "Good question for a quiet day," says Suresh.
+
 You need these before a warning arrives:
 
 - an SBOM for every deployed app (CycloneDX or SPDX), made by CI;
@@ -654,7 +672,7 @@ All three still pay for hydration.
 
 **Full answer:**
 
-The Mega Drop page has parts that rarely change (photos, description, creator header) and parts that change (live stock, Raju's price, his cart, his follow state).
+The Mega Drop page has parts that rarely change (photos, description, creator header) and parts that change (live stock, Raju's price, his cart, his follow state). With classic SSR, for example, all the quick parts wait for the slowest one.
 
 | | Classic SSR | Streaming SSR | Partial prerendering |
 |---|---|---|---|
@@ -730,6 +748,14 @@ PulseBoard is behind a login and needs no SEO, so loading data in the browser is
 PulseStream Web (public, needs SEO, mobile) uses Next.js App Router with RSC, streaming and a prerendered shell. It uses Client Components only for video, chat and checkout. PulseBoard (private, full of data, used for hours) stays a Vite SPA on Static Web Apps with TanStack Query. Marketing pages are static.
 
 **Full answer:**
+
+"One way for both apps would be simpler," says Meera.
+
+"For us, yes," says the candidate. "But Geeta opens one link on the way home. Priya leaves her dashboard open for days."
+
+"And if I ask you for one word?"
+
+"Then I'd say two." The table gives the reasons:
 
 | Question | PulseStream Web | PulseBoard |
 |---|---|---|
@@ -1088,6 +1114,14 @@ They are worth it when teams really cannot share one release. Examples are a com
 
 **Full answer:**
 
+"We need micro-frontends," says a team lead. "We always wait for the others."
+
+"What do you wait for?" asks the candidate.
+
+"For their tests."
+
+"Then let's repair the waiting first."
+
 Ask which problem you are solving. "Teams get in each other's way" has cheaper fixes than joining apps at runtime:
 
 | Problem | Monorepo fix | Micro-frontend fix |
@@ -1210,6 +1244,12 @@ customEvents
 | where samples > 500
 | order by p75 desc
 ```
+
+"Who looks after the speed of the Drop page?" asks Meera.
+
+"Everybody," says the candidate.
+
+Meera waits with her pen in her hand. "And who gets the call?"
 
 **Governance**, which is what the interviewer is really asking about:
 
@@ -1365,6 +1405,10 @@ Show the legal team the code, not a promise.
 
 Manoj's problem in year 4 was a wave of errors from old tabs after every deploy ([Chapter 16](#react-azure-deploy)). Priya keeps PulseBoard open for days. **Version skew is the normal state of a web app.**
 
+"Let's deploy at three in the night," says the candidate. "Nobody's there."
+
+"Priya's tab is there," says Manoj. "It's been open since Monday."
+
 | Skew | Symptom | Fix |
 |---|---|---|
 | Old JS asks for deleted chunks | `ChunkLoadError` | Keep hashed assets for days; reload-once handler |
@@ -1405,7 +1449,7 @@ On the server side ([Deployments](#services-deployments)):
 - Before big Drops, the team agrees with Rajesh on a period with no deploys.
 
 **What great candidates add:**
-- **N−1 in both directions**: a rollback also creates version skew.
+- **N−1 in both directions**: a rollback also creates version skew. For example, a tab with build 42 then talks to the servers of build 41.
 - WebSocket and SignalR clients must reconnect even when the server has a new version.
 - A **minimum client version** set on the server forces a refresh when an old client would be unsafe.
 
@@ -1488,6 +1532,12 @@ Class components **still work in React 19**. So the goal is not to convert all o
 | `getDerivedStateFromProps` | Compute in render, or `key` | Copying props into state |
 | `shouldComponentUpdate` | `memo`, or the React Compiler | Custom comparisons that hide bugs |
 | `componentDidCatch` | **No hook equivalent** | Keep a class error boundary |
+
+"Can't we do the build tool, React 19 and the hooks in one go?" asks Mohan.
+
+"We can," says the candidate. "And when a button breaks, which of the three was it?"
+
+Mohan thinks about his three features. "One after the other, please."
 
 There is a rule that avoids a feature stop: **new code is modern; old code becomes modern when someone touches it or when it has high priority.** Each step goes to a preview environment, then an internal ring, then everyone. Feature teams keep merging.
 

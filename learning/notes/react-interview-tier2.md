@@ -5,7 +5,9 @@ date: 2026-12-01
 summary: Twenty-two middle-level React questions, from state snapshots and stale closures to effect races, re-renders, the React Compiler, Context speed, TanStack Query, transitions, hydration errors and testing. Each has a PulseStream answer, red flags and hard follow-up questions.
 ---
 
-This tier goes past the basics into closures, rendering, state and data. Interviewers use these questions to see if you understand why React behaves as it does.
+"Predict what this shows," says the interviewer. The button says 10, and the code takes one away, twice. "Eight," says the candidate. Then the screen shows 9, and three seconds later a small window says 10.
+
+The 22 questions here are full of moments like this, about closures, rendering, state and data. Guess first and read afterwards, and you can explain why React does it, not only what it does.
 
 ## Learning objectives
 
@@ -365,7 +367,7 @@ Stop this in the cleanup, with an `ignore` flag or an `AbortController`. Even be
 
 **Full answer:**
 
-Month 6. On Priya's profile, Raju types "an", then "anushka". The search for "an" matches far more products and takes 900 ms. The search for "anushka" takes 200 ms.
+Month 6. On Priya's profile, Raju types "pr", then "priya". The search for "pr" matches far more products and takes 900 ms. The search for "priya" takes 200 ms.
 
 ```mermaid
 sequenceDiagram
@@ -382,7 +384,7 @@ sequenceDiagram
   C->>K: Overwrites with an results
 ```
 
-The input says "anushka", and the results are for "an". The fix is in the effect's cleanup, which runs before the next effect starts:
+The input says "priya", and the results are for "pr". The fix is in the effect's cleanup, which runs before the next effect starts:
 
 ```tsx
 // useCreatorSearch.ts
@@ -412,7 +414,7 @@ export function useCreatorSearch(creatorId: string, query: string) {
 }
 ```
 
-In production, PulseStream does not write this by hand. In [Chapter 8](#react-server-state) it becomes `useQuery({ queryKey: ["creator-search", creatorId, query], queryFn })`. Each query key has its own cache entry. So a late "an" answer fills the "an" entry and cannot replace "anushka". TanStack Query also passes an `AbortSignal` (a cancel signal) to your `queryFn`.
+In production, PulseStream does not write this by hand. In [Chapter 8](#react-server-state) it becomes `useQuery({ queryKey: ["creator-search", creatorId, query], queryFn })`. Each query key has its own cache entry. So a late "pr" answer fills the "pr" entry and cannot replace "priya". TanStack Query also passes an `AbortSignal` (a cancel signal) to your `queryFn`.
 
 **What great candidates add:**
 - Cancelling saves network data and can save server work, if the server respects the cancel. ASP.NET Core provides `HttpContext.RequestAborted`, and Amit's endpoints pass that token down to the database call.
@@ -497,6 +499,12 @@ flowchart TB
 - Do not list it in dependency lists.
 - Do not use it to avoid dependencies that *should* run the effect again. If a change of the value should subscribe again, it is reactive and belongs in the list.
 
+"Then I put everything into an Effect Event, and my list stays empty," says the candidate.
+
+"And when Raju opens the next Drop?" asks the interviewer.
+
+A pause. "Then he still hears the old one. So the Drop has to stay in the list, and only the mute setting moves out."
+
 **Before 19.2: the "latest ref" pattern.**
 
 ```tsx
@@ -569,7 +577,7 @@ useEffect(() => {
 const visible = products.filter((p) => p.inStock || showSoldOut);
 ```
 
-The "before" version renders once with the old `visible` list, draws it, and then renders again with the new one. That wastes work and may briefly show wrong content.
+The "before" version renders once with the old `visible` list, draws it, and then renders again with the new one. That wastes work and may briefly show wrong content. For example, Geeta hides all sold-out things, and for a moment they may still stand there.
 
 **Effects to keep:** the chat WebSocket, and keeping the ClipKit video player in step. Also an `IntersectionObserver` for autoplay, a `ResizeObserver` (or a ref callback with cleanup), and focus handling that needs elements on screen.
 
@@ -621,6 +629,12 @@ flowchart TB
 ```
 
 The DOM hardly changed, but React still called 5,000 component functions and compared their output, on every key press. The draft state was in `LiveChat`, the parent of the list. [Chapter 11](#react-performance) shows the whole Mega Drop investigation.
+
+"Components render again when their props change," says the candidate.
+
+"Karan pressed one key, and 5,000 messages rendered again," says the interviewer. "Which of them had changed?"
+
+"None." The candidate thinks. "So it came from above. Their parent rendered."
 
 **The four causes:**
 
@@ -864,7 +878,7 @@ The Profiler tells you which. Long render times need memoisation. Long commits o
 
 **Answer:** No. A debounce waits a fixed time before doing anything, even on a fast laptop. A transition starts at once and is dropped if newer input arrives.
 
-So fast devices feel instant and slow devices still respond. But a transition does not reduce network calls. For search requests, debounce the fetch, or key it in TanStack Query.
+So fast devices feel instant and slow devices still respond. But a transition does not reduce network calls. For example, five letters can still send five requests. For search requests, debounce the fetch, or key it in TanStack Query.
 
 ---
 
@@ -974,7 +988,7 @@ A pure `reducer(state, action)` over a discriminated-union state makes impossibl
 
 **Full answer:**
 
-Month 3: the checkout component had nine true/false values (`isLoading`, `isError`, `isPaid`, `isEditing`…). Once Raju saw a spinner, an error message and a "Paid" tick at the same time. Nine true/false values allow 512 combinations, but checkout has about four real states. [Chapter 3](#react-state) rebuilt it as a state machine.
+Month 3: the checkout component had nine true/false values (`isLoading`, `isError`, `isPaid`, `isEditing`…). Once Raju saw a spinner, an error message and a "Paid" tick at the same time. "Did I pay now, or not?" he asked. Nine true/false values allow 512 combinations, but checkout has about four real states. [Chapter 3](#react-state) rebuilt it as a state machine.
 
 ```ts
 // checkoutMachine.ts
@@ -1025,6 +1039,10 @@ stateDiagram-v2
   Failed --> Editing: retried
   note right of Paid: a late failed event is ignored, so an order cannot be un-paid
 ```
+
+"Why not simply add a tenth value, `isReallyPaid`?" asks the interviewer with a small smile.
+
+"It makes nothing impossible," says the candidate. "It's only one more thing that can be wrong."
 
 The side effect (calling PayFlex) is in the handler, around the dispatch calls:
 
@@ -1144,7 +1162,7 @@ Components that only *add* to the cart read `CartDispatchContext`. Its value nev
 - **Zustand v5** is a very small external store where components subscribe with selectors. It is great for shared client state that changes often, with very little code.
 - **Redux Toolkit 2.x** adds structure for large teams: slices, middleware, DevTools time travel, and RTK Query for server data.
 
-None of them should hold server data that TanStack Query can manage. Most apps need much less global client state than they think.
+None of them should hold server data that TanStack Query can manage. Most apps need much less global client state than they think. For example, an open menu concerns one component, so it needs none of the three.
 
 **Full answer:**
 
@@ -1234,6 +1252,10 @@ It prevents **tearing**, where different components show different versions of t
 
 The viewer badge in the header says 12,400 and the one in the chat says 12,950. `useSyncExternalStore` checks the value, and if it changed, forces a new render at once that is the same everywhere.
 
+"Which of the two numbers is right?" asks Simran.
+
+"Both were right," says Karan. "But not at the same moment."
+
 Geeta's phone often loses its connection. So PulseStream shows an "offline" banner and keeps her order in a queue:
 
 ```ts
@@ -1297,7 +1319,7 @@ export function useOnlineStatus(): boolean {
 
 **Short answer:** The browser owns client state: open panels, drafts, the theme. Server state is a **cached copy** of data that the backend owns. It gets old, and it needs reloading, removal of duplicate requests, invalidation (marking as old) after changes, and retries.
 
-TanStack Query v5 manages this cache by **query key**. `staleTime` is how long data counts as fresh, so there is no background reload (default 0). `gcTime` is how long an *unused* cache entry stays in memory before it is removed (default 5 minutes).
+TanStack Query v5 manages this cache by **query key**. `staleTime` is how long data counts as fresh, so there is no background reload (default 0). `gcTime` is how long an *unused* cache entry stays in memory before it is removed (default 5 minutes). For example, Priya leaves the orders page and comes back after three minutes. She sees the old rows at once, and new ones load behind them.
 
 **Full answer:**
 
@@ -1452,7 +1474,7 @@ export function DropAnalyticsPage({ dropId }: { dropId: string }) {
 
 **How it works.** When a component reads data that is not ready, it suspends. React stops rendering that part of the tree, shows the nearest `Suspense` fallback and tries again when the data arrives. Give every boundary an Error Boundary too, because a failed load throws to the nearest one.
 
-**Waterfalls are the usual trap.** Say `DropStats` suspends and its child `TopBuyers` also suspends. The child's request does not even start until the parent's data arrives. Start loading early instead:
+**Waterfalls are the usual trap.** Say `DropStats` suspends and its child `TopBuyers` also suspends. The child's request does not even start until the parent's data arrives. For example, if each needs one second, the buyers appear after two. Start loading early instead:
 
 - load ahead in the route loader (`queryClient.ensureQueryData(...)`);
 - use `useSuspenseQueries` for queries at the same time;
@@ -1674,6 +1696,14 @@ export async function createDrop(input: unknown) {
 | Works before JavaScript loads | No | Yes, with Server Functions |
 | PulseStream use | The 40-field Drop builder | Follow, report, newsletter sign-up |
 
+"The browser says that the price is fine, and the server says no," says the interviewer. "Who wins?"
+
+"The server," says the candidate. "The check in the browser is only quicker."
+
+"Then why do you write the rule twice?"
+
+"I don't. Both read the same schema."
+
 **What great candidates add:**
 - Errors that everyone can use: `aria-invalid`, `aria-describedby` linked to the message, and focus on the first wrong field (RHF does this by default).
 - Server Functions need sign-in checks, permission checks and input checks inside them. The React2Shell security warning of December 2025 showed that attackers can use these addresses ([Chapter 15](#react-security)).
@@ -1753,6 +1783,12 @@ export function useInView({ rootMargin = "0px", threshold = 0 }: InViewOptions =
 
 The video card uses it to autoplay ClipKit only when it is visible: `const { ref, inView } = useInView({ threshold: 0.6 });`.
 
+"My `useDropPage` does everything," says Rohan. "One line, and the page is there."
+
+"And if I need only the timer?" asks Karan.
+
+Rohan reads his own code again and has to laugh. "Then you get the whole page with it."
+
 **Design checklist:**
 
 | Guideline | Why |
@@ -1779,10 +1815,10 @@ afterEach(() => vi.useRealTimers());
 test("updates only after the delay", () => {
   vi.useFakeTimers();
   const { result, rerender } = renderHook(({ v }) => useDebouncedValue(v, 300), {
-    initialProps: { v: "an" },
+    initialProps: { v: "pr" },
   });
   rerender({ v: "priya" });
-  expect(result.current).toBe("an");
+  expect(result.current).toBe("pr");
   act(() => vi.advanceTimersByTime(300));
   expect(result.current).toBe("priya");
 });
@@ -1893,7 +1929,7 @@ It works only one level deep. It does not fix the mismatch (React still keeps th
 
 > **The idea:** Test what a user sees and does. Fake the network, and keep your own code real.
 
-**Short answer:** Test behaviour the way users meet it. Render the component, find elements by **role and accessible name** (the name a screen reader says), act with `user-event`, and check what is visible. Replace the **network** with fakes, not your own modules.
+**Short answer:** Test behaviour the way users meet it. Render the component, find elements by **role and accessible name** (the name a screen reader says), act with `user-event`, and check what is visible. Replace the **network** with fakes, not your own modules. For example, press "Buy now" and look for "Sold out" on the screen, not in the state.
 
 MSW v2 catches requests with handlers such as `http.get(...)` that return `HttpResponse.json(...)`, so your components, hooks and TanStack Query really run. Do not test internal details or large snapshots.
 

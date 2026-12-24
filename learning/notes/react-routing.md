@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: PulseBoard's Back button wipes filters, shared links lose them, protected pages flash private numbers and route data loads in waterfalls. Client-side routing, React Router v8 data mode, TanStack Router, loaders, validated search params and route-level code splitting fix all four.
 ---
 
-A router decides which screen to show for each web address. If you use it well, users can refresh, go back and share links without losing their view. This chapter shows how to build routes that keep state in the URL.
+A sticky note hangs on Mohan's screen. It says "filters gone", and under it are 31 small marks. After this chapter, you can build pages that survive the Back button, a refresh and a shared link. You can also decide who may see a page before anybody sees it.
 
 ## Learning objectives
 
@@ -26,7 +26,7 @@ A router is the code that turns web addresses into screens. It is a small state 
 - protected pages check access **before** they are drawn;
 - page data loads in parallel (at the same time).
 
-This chapter builds PulseBoard's router in **React Router v8 data mode**. It builds the same screen again in **TanStack Router v1**. It compares both with the Next.js App Router.
+We build PulseBoard's router in **React Router v8 data mode**, and the same screen again in **TanStack Router v1**. Then we compare both with the Next.js App Router.
 
 ## Words you need
 
@@ -48,8 +48,6 @@ This chapter builds PulseBoard's router in **React Router v8 data mode**. It bui
 
 ## The crisis
 
-This section shows a support problem that keeps growing: users lose their filters. The cause is where the app keeps that information.
-
 **Year 2. PulseBoard has been live for three weeks.** [Chapter 8](#react-server-state) fixed its data fetching, and Priya's dashboard is fast now. But support requests still keep growing.
 
 On Mohan's screen there is a sticky note that says "filters gone", with 31 marks under it. It is Monday morning.
@@ -62,7 +60,7 @@ On Mohan's screen there is a sticky note that says "filters gone", with 31 marks
 
 > **Priya:** "Your link shows me last month's shorts. Which numbers are real?"
 
-By Friday, the creator support channel holds **212 screenshots** of PulseBoard tables. A screenshot is the only way to share what you see.
+By Friday, the creator support channel holds **140 screenshots** of PulseBoard tables. A screenshot is the only way to share what you see.
 
 **Wednesday, 18:05. A creator meeting in Mumbai.** At PulseStream's stand, creators take turns signing in to PulseBoard on a demo laptop. One types `/pay` and the browser completes it to `/payouts`.
 
@@ -101,7 +99,7 @@ It takes **2.4 seconds** before a number appears.
 
 ## How it works in plain English
 
-This section explains what a router does and how the browser helps. Then it covers data loading, safety, speed and accessibility.
+Read this part with two questions in mind. What does the address know? And when does the app look at it?
 
 > [!IMPORTANT]
 > Users can change a URL by hand. Check every value from it and use a safe default.
@@ -110,7 +108,7 @@ This section explains what a router does and how the browser helps. Then it cove
 
 **In plain English:** a router turns the address bar into screens, and screens back into the address bar, without reloading the page.
 
-**The everyday analogy:** think of the URL as a **saved game for the screen**. Load it and you are back where you were: same page, tab, filters and selected row. Where the analogy stops working: a saved game holds everything. A URL should only hold what is worth sharing (section 8).
+**The everyday analogy:** think of the URL as a **saved game for the screen**. Load it and you are back where you were: same page, tab, filters and selected row. But a saved game holds everything. A URL should only hold what is worth sharing (section 8).
 
 A router does three jobs:
 
@@ -171,7 +169,7 @@ Real routers do the same. They use a **real `<a href>`** (so new tabs and screen
 
 **The everyday analogy:** bookmarks in a book. `pushState` adds a new bookmark. `replaceState` moves the current one. The server's fallback rule is like a librarian who gives you the whole book, whatever page you ask for.
 
-`history.pushState` adds a history entry, so Back returns to the earlier one. `history.replaceState` writes over the current entry, so Back skips it. Neither fires `popstate`. Only moving through history does.
+`history.pushState` adds a history entry, so Back returns to the earlier one. `history.replaceState` writes over the current entry, so Back skips it. For example, Priya opens a video from the list. With push, Back returns to the list. With replace, the list's entry is gone, and Back goes further back. Neither fires `popstate`. Only moving through history does.
 
 The newer **Navigation API** has one `navigate` event for every page change. It now works in all the major browsers (Chromium since 102, Firefox since 147, Safari since 26.2; check MDN for older versions you still support). Routers hide the difference.
 
@@ -296,7 +294,7 @@ sequenceDiagram
 
 This is **fetch-then-render**. **Fetch-on-render** cannot avoid waterfalls, because a component cannot ask for data before it exists.
 
-A loader can return data for `useLoaderData()`. But PulseBoard already has TanStack Query, and two caches are one too many. So its loaders **fill the Query cache in advance** (the pattern from TkDodo's "React Query meets React Router"), and components read from Query:
+A loader can return data for `useLoaderData()`. But PulseBoard already has TanStack Query, and two caches are one too many. For example, one could still hold the old price while the other has the new one. So its loaders **fill the Query cache in advance** (the pattern from TkDodo's "React Query meets React Router"), and components read from Query:
 
 ```ts
 // Shape only — check the React Router v8 docs.
@@ -350,7 +348,15 @@ Newer React Router versions add route middleware for this; check your version's 
 
 **The everyday analogy:** an airport waiting area with a flight board. You stay in your seat (the old page) while the board says "boarding" (the progress bar). A cancelled flight closes one gate, not the airport.
 
-**Pending (waiting) screens.** With loaders, the old page stays until the new data is ready. There is no blank flash, but the user needs to see that something is happening. `useNavigation()` reports `"idle"`, `"loading"` or `"submitting"`, plus `navigation.location` (where you are going).
+**Pending (waiting) screens.** There is no blank flash any more, but now something else is missing.
+
+> **Mohan:** "I click, and nothing happens. Is it broken?"
+>
+> **Karan:** "No, it's loading. With loaders, the old page stays until the new data is ready."
+>
+> **Mohan:** "Then tell me! I've clicked three times."
+
+`useNavigation()` reports `"idle"`, `"loading"` or `"submitting"`, plus `navigation.location` (where you are going).
 
 PulseBoard shows a thin progress bar. CSS delays it by 200 ms, so fast page changes never make it flash. It also dims the table with `aria-busy` while filters change. `<NavLink>` adds pending and active styles and sets `aria-current="page"`.
 
@@ -401,7 +407,11 @@ What matters for PulseBoard:
 - **`beforeLoad`** runs **parent first**, before any loader. It is the natural place for sign-in checks. What it returns is added to the **context** that every child gets.
 - **`defaultPreload: "intent"`** loads a route's code and data when the user hovers or focuses a link.
 
-Karan built a trial version of the videos screen in TanStack Router in two days. The team stayed on React Router, because switching meant changing 40 routes. But they borrowed its best idea: **check search values with a schema**.
+Karan built a trial version of the videos screen in TanStack Router in two days.
+
+> **Meera:** "Two days, and you like it. So we switch?"
+>
+> **Karan:** "Then we change 40 routes. I'd rather stay, and borrow its best idea: **check search values with a schema**."
 
 **A real-life worked example:** during the trial, Karan renamed the sort option `watch` to `watchTime`. The compiler marked three `Link`s that still used the old value. In React Router, those links would have been released, and would quietly fall back to sorting by views.
 
@@ -413,7 +423,7 @@ Karan built a trial version of the videos screen in TanStack Router in two days.
 
 **The everyday analogy:** a recipe card holds the instructions to make the dish again, not the dish. Server data is the dish. It stays in the cache.
 
-Here is the rule: **if two people who open the same link should see the same thing, it belongs in the URL.** So the *applied* dashboard filters also move into the URL. They come from the Redux store in [Chapter 7](#react-context-state). The draft and undo history stay in the store.
+Here is the rule: **if two people who open the same link should see the same thing, it belongs in the URL.** For example, "Drops only, sorted by revenue" belongs there. An open menu doesn't. So the *applied* dashboard filters also move into the URL. They come from the Redux store in [Chapter 7](#react-context-state). The draft and undo history stay in the store.
 
 | Belongs in the URL | Doesn't |
 |---|---|
@@ -452,7 +462,7 @@ flowchart LR
 
 **4. Debounce URL writes** (wait until typing stops). In data mode, every search value change is a page change that runs loaders again. Browsers also limit fast history updates, and some throw an error past their limit. Wait about 300 ms after typing, and save sliders when released.
 
-**5. Watch for the echo.** A debounced search box has **two** versions of the truth for a short time: the text in the box and `q` in the URL.
+**5. Watch for the echo.** A debounced search box has **two** versions of the truth for a short time: the text in the box and `q` in the URL. For example, the box already says "festive", and the URL still says "fest".
 
 - When your own write arrives 300 ms later, the box must not "correct" itself back to that older value while you type.
 - When the URL changes from *outside* (Back, "Clear filters"), the box must follow.
@@ -556,7 +566,7 @@ sequenceDiagram
   R-->>U: Videos renders without a wait
 ```
 
-Preload only when the user shows interest, not "just in case". On a cheap phone, too much preloading takes network speed away from what is on screen.
+Preload only when the user shows interest, not "just in case". For example, nobody should download the payouts page only because its link is on the screen. On a cheap phone, too much preloading takes network speed away from what is on screen.
 
 **A real-life worked example (illustrative).** The payouts chunk is about 300 KB, and most PulseBoard sessions never open it. So splitting saves every one of those users the download. For the others, a 200 ms hover before the click is usually enough to have the chunk and data ready.
 
@@ -575,7 +585,11 @@ Preload only when the user shows interest, not "just in case". On a cheap phone,
 
 **The everyday analogy:** a bookmark for every page you visited, not only one for the whole book.
 
-In an SPA, the browser cannot know when your content has appeared. So the router restores the scroll position. Data mode's `<ScrollRestoration />` saves it for each history entry. It restores it **after loaders finish**, when the content is there. Pass `preventScrollReset` when filters change or a side panel opens, so the page does not jump to the top. TanStack Router has a `scrollRestoration` router option.
+> **Rohan:** "The browser knows where I was. Why doesn't it just scroll there?"
+>
+> **Karan:** "In an SPA, it can't know when your table has appeared. And without a table, there is no row 140."
+
+So the router restores the scroll position. Data mode's `<ScrollRestoration />` saves it for each history entry. It restores it **after loaders finish**, when the content is there. Pass `preventScrollReset` when filters change or a side panel opens, so the page does not jump to the top. TanStack Router has a `scrollRestoration` router option.
 
 **A real-life worked example:** Priya scrolls to row 140, opens a video on a separate page and presses Back. The loaders finish, the table renders, and only then does the router scroll to row 140.
 
@@ -631,7 +645,7 @@ The Next.js App Router has a built-in route announcer. In other setups you add o
 
 ## Trade-offs and anti-patterns
 
-This section says when each routing tool helps and when it does not. It ends with advice on how to choose.
+Read the column "Don't use when" first. It tells you where each idea stops helping.
 
 | Concept | Why | Use when | Don't use when | Pros | Cons |
 |---|---|---|---|---|---|
@@ -652,7 +666,11 @@ This section says when each routing tool helps and when it does not. It ends wit
 | **Server rendering** | Framework mode (RSC still unstable) | Via TanStack Start (check its stability notes) | Built in, with React Server Components |
 | **Best fit** | Existing SPAs; full-stack apps on Vite | Type-heavy dashboards and SPAs | SEO-critical, server-rendered apps |
 
-**PulseBoard** stays on React Router data mode (an SPA behind sign-in). **PulseStream Web** moves to the Next.js App Router in [Chapter 12](#react-server-components). If PulseBoard started today, TanStack Router would be a strong choice just for its typed search values.
+**PulseBoard** stays on React Router data mode (an SPA behind sign-in). **PulseStream Web** moves to the Next.js App Router in [Chapter 12](#react-server-components).
+
+> **Mohan:** "And if we started PulseBoard today?"
+>
+> **You:** "Then TanStack Router would be a strong choice, just for its typed search values. But we don't start today. We have 40 routes and 31 marks on your note."
 
 ### Common mistakes
 
@@ -685,7 +703,7 @@ The comparison goes in the URL, `?compare=v_42,v_77`: two short IDs that a manag
 
 ## The production code
 
-This section builds PulseBoard's router with sign-in checks. It also shows the same filters in a second router, so you can compare.
+PulseBoard's router comes first, with its sign-in checks. After it, you find the same filters in a second router, so you can compare them.
 
 > [!WARNING]
 > Never redirect to an address from the URL without checking it. Attackers can use it to send users to a fake site.
@@ -1317,6 +1335,10 @@ In `main.tsx`, create the router with `createRouter({ routeTree, context: { quer
 
 ### Production guardrails
 
+> **Mohan:** "How do I know that it really works?"
+>
+> **Karan:** "Set some filters. Press Back, refresh the page, and open the link on your phone. If it's the same table each time, you can throw your note away."
+
 - [ ] View state that can be shared is in the URL, **checked with defaults**, written in one standard way.
 - [ ] Detail views are nested routes; the list stays on screen and the search string is kept.
 - [ ] **Push** for new places, **replace** for small changes and redirects; URL writes are debounced.
@@ -1331,7 +1353,7 @@ In `main.tsx`, create the router with `createRouter({ routeTree, context: { quer
 
 ## War stories
 
-These stories show routing mistakes that reached real users. Each one explains the cause and the repair.
+A login link, a slider and a release. At first, none of them looked like a routing problem.
 
 > **Production war story: the login link that sent people elsewhere.** A well-known public pattern: a sign-in page redirects to `?next=` without checking it. Attackers email a link to the *real* domain, so it passes every "check the address" training. Its `next` points to a fake copy that asks for the password "again". PulseBoard's first sign-in flow passed `next` straight to the BFF's `returnUrl`. A security review caught it first. The fix: `safeNextPath` in the browser and the same check in the BFF. OWASP's short guide on unchecked redirects describes exactly this.
 
@@ -1341,7 +1363,7 @@ These stories show routing mistakes that reached real users. Each one explains t
 
 ## Interview corner
 
-These questions are about real design choices. Say what you would do and why.
+Say what you would do and why. Start with a small case, for example "a manager presses Back and loses the filters".
 
 **Q: Filters disappear when the user presses Back. Why, and where should they live?**
 Back creates the page again, so component state is gone. A global store does not follow the history entry. Put filters in search values, check them with defaults, write them in one standard way, and use replace for small changes. More in [Tier 2](#react-interview-tier2).

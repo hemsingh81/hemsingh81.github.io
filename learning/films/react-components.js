@@ -1,32 +1,38 @@
 LabFilm.kit("react-components", `
 # react-components | 💡 | The lamp with / 23 switches
 @title 💡 🎛️
-- You only want some light. But this lamp has 23 switches. Which one do you press first? {shake 2}
-@stall
-r: PulseStream had one card for its products. Every new wish added one more switch. {sign 🎛️ On sale? Sold out? Big?}
-r: In the end, it had 23 of these yes-or-no switches. {num 23 | switches on one card}
-j: But every switch is so small!
-p: And if I press sold out and on sale together? What do I see? {table 🎛️💡}
+- You only want some light. But this lamp has 23 switches. Which one is it? {shake 2}
+@scene office | Simran, product designer ; Karan, React developer
+- Fourteen cards on a wall. From the door, they all look the same. {sign 🖼️🖼️🖼️ 14 cards}
+Simran: Now come closer. Four different purples! {hop simran}
+Simran: And how many cards can this one file draw? {table 🖼️}
+Karan: 8,388,608. {num 8,388,608 | possible cards}
+Simran: I drew six. {dark}
 @place 1 | 🔘 One switch | +🔘 Two switches | +😵 23 switches
-- One switch makes two versions of the card. {bubble 1 2 versions}
-- Every new switch doubles that number. {show 2} {bubble 2 twice as many}
-- With 23, there are about 8 million cards. Nobody can test them all. {show 3} {num 8 million | possible cards}
-@map a 📋 One list > d 🃏 Card ; b 🧩 Your piece > d
-- So take the switches away. Give the card one list with names, like normal, deal or sold out. {hot a} {a>d deal}
-- Only one name is true at a time. Strange mixes can't happen any more. {ok d}
-- For extra things, leave an empty place. Whoever uses the card puts a piece in. {hot b} {b>d a button}
-@decide The shop wants a badge on some cards | 🏅
-- Now you. Next week, some cards need a small badge. What do you do with the card?
-A* Leave a place for it = Good choice! The page puts the badge in, and the card itself stays small.
-B Add one more switch = It's quick today, but the versions double again. A is better: leave an empty place.
-C Copy the whole card = Then you must repair every mistake twice. A is better: leave an empty place.
-@compare 🃏 A small card | 🧾 It costs
-- The card stays easy to read and to test. {left Easy to read} {left Easy to test}
-- But the page must say a little more itself. And you must choose good names. {right More words in the page} {right Good names needed}
-- That's a fair price. {rule One list with names | is better than many switches.}
-@lesson 💡 | One list, not many switches. | Leave a place for extra pieces. | One lamp, one switch
-r: Use one list with clear names, not many switches.
-j: And leave an empty place for extra pieces.
-p: My lamp has one switch. And even that one, my son can't find at night! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- The card has yes-or-no switches. One switch makes two cards. {bubble 1 2 cards}
+- Each new switch doubles the number. {show 2} {bubble 2 4 cards}
+- After 23, nobody can look at them all. {show 3} {bubble 3 8 million}
+@scene home | Raju, viewer in Pune
+Raju: Sold out. But here's a button: quick buy? {sign 🧥 Sold out + Quick buy}
+- 41 people tap it. The shop says no to every one. {shake raju}
+@stall
+j: But every switch is so small!
+p: Bright and dark at the same time. What does your lamp do? {table 💡🎛️}
+@map a 🏷️ One name > c 🖼️ Card ; b ⏳ Extra > c
+- So the card gets one name. Normal, or live sale. Never two together. {a>c live sale} {hot a}
+- And it has empty places. The page puts something in. {b>c timer} {ok c}
+@decide A big sale on Friday, with a timer | ⏳
+- Now you. The boss wants a special card. What do you do?
+A One more switch = Quick today, but the number doubles again. C is better: use the empty place.
+B Copy the whole card = Then number fifteen hangs on the wall. C is better: use the empty place.
+C* Put it in the empty place = Good choice! The timer goes in, and the card itself doesn't change.
+@scene office | Simran, product designer ; Karan, React developer
+Simran: And how many can it draw now?
+Karan: Twelve at most. {num 12 | possible cards, at most}
+Simran: Twelve, I can look at. {rule One name, not many switches. | An empty place for the rest.}
+@lesson 💡 | One name, not many switches. | Empty places for extra things. | One lamp, one switch
+r: Give it one clear name, not many switches.
+j: And leave a place for the extra things.
+p: My lamp has one switch. At night, my son can't find it! {hop thing}
+- On the page, you find out who made the timer red.
 `);

@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Priya's Mega Drop freezes live chat and the product grid on budget phones. You learn to measure first with the Profiler and Performance Tracks, understand why components re-render, use memo and the React Compiler wisely, keep typing fast with useTransition and useDeferredValue, and add virtualisation, code splitting, Activity and Web Workers.
 ---
 
-A slow screen makes people tap twice, give up or leave. The good news is that you can measure the cause before you change any code. This chapter shows how to find slow parts in React and fix them in a sensible order.
+Two people tap "Size 7" in the same second. On a new laptop, the button lights up at once. On Geeta's cheap phone, nothing happens, so she taps again. It's the same page and the same code. After this chapter, you can measure where the time goes, and you can repair the slow parts in a sensible order.
 
 ## Learning objectives
 
@@ -52,7 +52,7 @@ In this chapter, PulseStream's live chat has an INP (the delay between a tap or 
 
 ## The crisis
 
-This section describes a very large live sale where the page must keep working. The pressure is real, so the fixes must be measured.
+Keep your eyes on two people in the next few minutes: Raju and Geeta. No dashboard for the servers can see what they see.
 
 **The Mega Drop, year 3. Friday, 19:58.**
 
@@ -115,16 +115,16 @@ Chrome shows "Page unresponsive". When the page works again, size 7 is sold out.
 
 ## How it works in plain English
 
-This section starts with measuring. Then it moves from free structural fixes to the compiler, concurrent rendering and loading less code.
+The order matters here. Measure first, then repair what costs nothing, and only then take the stronger tools.
 
 > [!IMPORTANT]
 > A transition lets React pause heavy work. It does not make that work smaller.
 
 ### 1. Measure first: three instruments
 
-**In plain English:** before you make anything faster, find out what is slow, for whom, and why. Rohan guessed, and he made things worse.
+**In plain English:** before you make anything faster, find out what is slow, for whom, and why. On Friday, the quick repair without a profile cost 20 ms more.
 
-**The everyday analogy:** a doctor checks you before giving medicine. Field data (numbers from real users) is like temperature readings from thousands of patients at home. The Profiler is like a scan in the clinic: it shows which part has the problem. But the analogy has a limit. Your laptop is much stronger than budget phones. So numbers from your laptop always look better than real life.
+**The everyday analogy:** a doctor checks you before giving medicine. Field data (numbers from real users) is like temperature readings from thousands of patients at home. The Profiler is like a scan in the clinic: it shows which part has the problem. But your laptop is not a typical patient. It is much stronger than budget phones. So numbers from your laptop always look better than real life.
 
 Karan's rule is: **profile, fix one thing, profile again.**
 
@@ -219,7 +219,7 @@ You collect field data with Google's `web-vitals` library and send it to your ow
 
 Each fix in this chapter targets one row. Batching shortens the first. Moving state down removes the second. Virtualisation makes the third smaller.
 
-> **Boundary check:** INP reports roughly the **worst** interaction of a visit. On very busy pages, it ignores some extreme ones. So one slow tap can decide the score for the whole visit. And field data says *that* users have a problem, never *why*. You still need a lab profile to find the cause.
+> **Boundary check:** INP reports roughly the **worst** interaction of a visit. On very busy pages, it ignores some extreme ones. So one slow tap can decide the score for the whole visit. For example, Geeta taps 40 times. 39 taps are quick, and one takes 2.3 seconds. Her score is about 2.3 seconds. And field data says *that* users have a problem, never *why*. You still need a lab profile to find the cause.
 
 **Edge cases and exceptions:**
 
@@ -259,7 +259,7 @@ flowchart TB
 >
 > The Mega Drop had all three.
 
-**The everyday analogy:** a restaurant manager shouts "table 4 wants water!". Then *every* waiter goes to each of their tables to check the orders. Most find no change, but they all walked. `memo` is a waiter who reads the order note first: "same as last time, so I stay here." But the analogy has a limit. Only the waiters under that manager walk. A re-render goes **down** the tree from the place where state changed. It never goes up or sideways.
+**The everyday analogy:** a restaurant manager shouts "table 4 wants water!". Then *every* waiter goes to each of their tables to check the orders. Most find no change, but they all walked. `memo` is a waiter who reads the order note first: "same as last time, so I stay here." But only the waiters under that manager walk. A re-render goes **down** the tree from the place where state changed. It never goes up or sideways.
 
 **A real-life worked example: the viewer count update.** The Drop page header shows "1.1M watching". The number is in `DropPage` state and changes every 2 seconds. Each change does this:
 
@@ -289,7 +289,7 @@ You have to do one of these. Skip it with `memo`, or let the compiler cache the 
 
 **In plain English:** these three tools let React use the last result again, if nothing important has changed.
 
-**The everyday analogy:** a box of leftover food with a label. If the label lists the same ingredients as today, you heat the food and do not cook. But you must read the label every time, and the boxes fill the fridge. The analogy has a limit. React does not ask "the same ingredients?". It asks "the very same object?". So props that look the same can still fail the check.
+**The everyday analogy:** a box of leftover food with a label. If the label lists the same ingredients as today, you heat the food and do not cook. But you must read the label every time, and the boxes fill the fridge. And React is stricter than you are. It does not ask "the same ingredients?". It asks "the very same object?". So props that look the same can still fail the check.
 
 All three are **caches** (stored results). They use a little memory and one comparison to skip work.
 
@@ -366,7 +366,7 @@ In these cases they only add cost:
 > - you get bugs from old values;
 > - the app can even get *slower*.
 >
-> Rohan's 710 ms proved it.
+> The 710 ms on that Friday proved it.
 
 > **Boundary check:** these hooks help speed, but they promise nothing. react.dev says React may delete a cached value (for example during development edits). So your code must still be correct if the calculation runs again. Never use `useMemo` to make something happen exactly once.
 
@@ -382,7 +382,7 @@ In these cases they only add cost:
 
 **In plain English:** the compiler adds the caching for you when you build the app. You stop writing `useMemo` and `useCallback` by hand.
 
-**The everyday analogy:** think of a very careful colleague who reads every component. They add exactly the right `useMemo`, `useCallback` and `memo`-like caching, with correct dependency lists, and never get bored. But the analogy has a limit. This colleague never asks questions. If they do not fully understand some code, they leave it alone and say nothing.
+**The everyday analogy:** think of a very careful colleague who reads every component. They add exactly the right `useMemo`, `useCallback` and `memo`-like caching, with correct dependency lists, and never get bored. But this colleague never asks questions. If they do not fully understand some code, they leave it alone and say nothing.
 
 What you write:
 
@@ -448,7 +448,11 @@ When a component breaks a rule, the compiler **skips that component** (this is c
 
 `eslint-plugin-react-hooks` **v6** includes the compiler's rules in its `recommended` preset (flat config: `reactHooks.configs.flat.recommended`). A lint preset is a ready set of code checks. You no longer need the separate `eslint-plugin-react-compiler`.
 
-The rules find problems such as changing props, reading refs during render and calling `setState` during render. Turn the preset on **before** the compiler. Fix what it finds, then turn on the compiler.
+"If the compiler skips my component, does it tell me?" asks Rohan.
+
+"No," says Karan. "But this preset does."
+
+The rules find problems such as changing props, reading refs during render and calling `setState` during render. For example, a component sorts the product list that it got from its parent, and changes a list that isn't its own. Turn the preset on **before** the compiler. Fix what it finds, then turn on the compiler.
 
 #### The escape hatch and incremental adoption
 
@@ -461,7 +465,7 @@ The rules find problems such as changing props, reading refs during render and c
 > **Watch out!** The compiler removes work that is *not needed*. It cannot remove work that is *needed*. It also cannot fix a bad design.
 
 - **5,000 rows in the DOM.** Even if every row is cached, 5,000 DOM nodes still use memory and layout time. You need virtualisation.
-- **Slow algorithms.** An O(n²) filter (time grows with the square of the list size) is still O(n²) when it does run.
+- **Slow algorithms.** An O(n²) filter (time grows with the square of the list size) is still O(n²) when it does run. For example, twice as many products take four times as long.
 - **Very large bundles and network waterfalls** (requests that wait for each other). These are not about re-renders.
 - **A context that changes 20 times a second** still re-renders every component that reads it.
 - **Code that breaks the Rules of React.** The compiler skips it, so it stays slow.
@@ -471,7 +475,11 @@ The rules find problems such as changing props, reading refs during render and c
 - **A key press** still re-renders `LiveChat`. But the list of 5,000 rows depends only on `messages`. So the compiler returns the cached list, and every row is skipped.
 - **A new batch of messages** is different. `messages` really changed, so the whole `map` runs again. Each row gets a new inline arrow, and all 5,000 rows render again.
 
-The compiler caches by inputs. It cannot skip work when the inputs changed. That is why the team still added the stable `reportMessage` and virtualisation.
+"So we still need the other fixes?" asks Meera.
+
+"Yes," says Karan. "The compiler skips work when nothing has changed. When 60 messages arrive, something really has."
+
+That is why the team still added the stable `reportMessage` and virtualisation.
 
 > **Boundary check:** the compiler works at build time, and only on your code. It does not change libraries in `node_modules`. It cannot make a hook stable if that hook returns a new object on every render. When it skips code, it says nothing unless the lint preset is on.
 
@@ -574,7 +582,7 @@ Picture a chef with an order rail.
 - **Old React (synchronous rendering).** The chef starts to prepare 480 plates and cannot stop. A customer asking for a glass of water must wait until every plate is done. That is the 1.9-second freeze.
 - **Concurrent React.** The chef prepares the plates in small groups. Between groups, he looks at the counter. A water request (a key press or a tap) is served first. If the big order *changes* halfway ("make it size 7 *and* under ₹5,000"), he throws away the half-done group. He starts the new order and does not finish plates that nobody wants.
 
-The analogy has a limit. The chef can only look up **between** plates. If one plate takes ten minutes, nobody gets water. The same limit applies to one very large function (see Watch out below).
+The chef can only look up **between** plates. If one plate takes ten minutes, nobody gets water. The same limit applies to one very large function (see Watch out below).
 
 #### How Fiber makes this possible
 
@@ -697,7 +705,7 @@ Raju's phone shows about 12 chat messages at a time. The app rendered 5,000. **V
 
 **In plain English:** a long list only needs real rows where someone can see them. The rest can be empty space of the right height.
 
-**The everyday analogy:** think of a train window. The track is many kilometres long, but you see only a few metres. The analogy has a limit. The track you passed is still there. In a virtual list, rows that scroll away are destroyed, with any state inside them.
+**The everyday analogy:** think of a train window. The track is many kilometres long, but you see only a few metres. The track you passed is still there, though. In a virtual list, rows that scroll away are destroyed, with any state inside them.
 
 ```text
 State: 5,000 messages        DOM: about 30 nodes
@@ -751,14 +759,14 @@ stateDiagram-v2
 >
 > For lists that are long but not very large, first try the CSS property `content-visibility: auto` (with `contain-intrinsic-size`). The browser then skips layout and paint for parts that are off screen. React still renders every component. Check that your users' browsers support it.
 
-**A real-life worked example: the number of DOM nodes.** Raju's phone shows about 14 messages. With `overscan: 8`, the virtualiser creates about 30 rows.
+**A real-life worked example: the number of DOM nodes.** Raju's phone shows about 12 messages. With `overscan: 8`, the virtualiser creates about 30 rows.
 
 - Before: 5,000 rows of roughly 5 DOM nodes each, about 25,000 nodes.
 - After: about 150 nodes.
 
 A new batch of messages re-renders 30 components, not 5,000, however long the list is.
 
-> **Boundary check:** with virtualisation, the cost depends on the screen size, not the list length. It does nothing for the **data**. The 5,000 messages are still in memory, and filtering or sorting still uses all of them. So limit the list too, as the feed does.
+> **Boundary check:** with virtualisation, the cost depends on the screen size, not the list length. For example, 500 messages and 5,000 messages both cost about 30 rows. It does nothing for the **data**. The 5,000 messages are still in memory, and filtering or sorting still uses all of them. So limit the list too, as the feed does.
 
 **Edge cases and exceptions:**
 
@@ -789,7 +797,13 @@ const CheckoutPage = lazy(() => import("./features/checkout/CheckoutPage"));
 
 **Preloading** removes the wait. The import function returns a promise, and modules are cached. So you can start the download **before** the click: on hover, on focus, on `pointerdown` (finger or mouse pressed), or when the browser is free. When Raju lifts his finger from "Buy now", the checkout chunk is usually already there.
 
-First split by **route** (page address); [Chapter 9](#react-routing) covers this. Then split **large widgets that are rarely used**: charts, text editors, emoji pickers, video editors. Do not split very small components, because each chunk is a network request.
+First split by **route** (page address); [Chapter 9](#react-routing) covers this. Then split **large widgets that are rarely used**: charts, text editors, emoji pickers, video editors.
+
+"Then let's split everything," says Rohan. "Each button gets its own file."
+
+"And Geeta's phone asks for each file over the network," says Karan. "One request for one button?"
+
+So do not split very small components.
 
 > **Legacy vs modern:** `React.lazy` has existed since React 16.6. The new thing is that you need it much less in Next.js. Server Components ([Chapter 12](#react-server-components)) send **zero** JavaScript to the browser for server-only parts. That is the biggest gain of all.
 
@@ -806,7 +820,7 @@ First split by **route** (page address); [Chapter 9](#react-routing) covers this
 
 **In plain English:** `<Activity>` hides part of the screen but keeps its state. It stops its effects until the part is shown again.
 
-**The everyday analogy:** during Act 2, a theatre does not destroy the Act 1 stage set. It moves the set to the side and turns off its lights. It is ready to use again, but nobody is acting on it. The analogy has a limit too: the set still takes space, and hidden parts still use memory.
+**The everyday analogy:** during Act 2, a theatre does not destroy the Act 1 stage set. It moves the set to the side and turns off its lights. It is ready to use again, but nobody is acting on it. But the set still takes space, and hidden parts still use memory.
 
 The Drop page has tabs: **Chat**, **Products** and **About**. Before React 19.2 you had two bad options:
 
@@ -902,7 +916,7 @@ Run your production build through a bundle visualiser. It draws a map of every m
 
 #### A performance budget
 
-A **budget** is a set of speed limits as numbers. The build fails if you break them. These are PulseStream's (illustrative; choose your own from your field data):
+A **budget** is a set of speed limits as numbers. The build fails if you break them. For example, the page has 165 kB, and somebody adds a date library of 20 kB. The build stops, and you talk about it before the release, not after it. These are PulseStream's (illustrative; choose your own from your field data):
 
 | Budget | Limit | Enforced by |
 |---|---|---|
@@ -914,9 +928,15 @@ A **budget** is a set of speed limits as numbers. The build fails if you break t
 
 ## Trade-offs and anti-patterns
 
-Every speed technique has a cost. This section shows when each one is worth it.
+Every speed technique has a cost. You pay it, or the next developer, or the phone.
 
 ### Each technique at a glance
+
+"Eleven rows," says Rajesh. "Can't we simply do them all?"
+
+"On Friday, we did all of rows three and four," says Karan. "That was the 710."
+
+So read the column "When NOT to use" first.
 
 | Technique | Why | When to use | When NOT to use | Pros | Cons |
 |---|---|---|---|---|---|
@@ -934,7 +954,7 @@ Every speed technique has a cost. This section shows when each one is worth it.
 
 ### Common mistakes
 
-1. **Changing code without a profile.** Rohan added `memo` everywhere and made INP worse.
+1. **Changing code without a profile.** Rohan added `memo` everywhere, as many of us would, and INP got worse.
 2. **Profiling a development build and trusting the exact numbers.** Compare before and after, then confirm with field data.
 3. **`memo` with an inline function or object prop.** The cache is never used.
 4. **Memoising cheap things.** `useMemo(() => price * qty, [price, qty])` costs more than it saves.
@@ -972,6 +992,10 @@ React chose to "re-render and compare", which keeps components as plain function
 >
 > Write `memo`, `useMemo` and `useCallback` by hand only where a profile proves it helps.
 
+"Why is the compiler last?" asks Rohan. "It's the least work."
+
+"Because it can't move your state," says Karan. "If the draft lives in the wrong place, every key press still starts in `LiveChat`."
+
 ```mermaid
 flowchart TB
   S["Something feels slow"] --> M["Measure: Profiler,<br/>Performance panel, field INP"]
@@ -1000,7 +1024,7 @@ At 40 ms, `filterOrders` does not need a worker yet; memoise it. Profile again a
 
 ## The production code
 
-This section shows the fixes in the order the team released them. They begin with measuring and end with limits checked in CI.
+The team released the fixes in this order. The first one makes nothing faster. It only measures.
 
 > [!TIP]
 > Profile a production build before you spend much time on a fix. Development builds are slower in ways users never see.
@@ -1319,6 +1343,10 @@ Karan's Profiler numbers, step by step (illustrative, development build, 4× CPU
 
 > **Aha!** The biggest gain (642 ms → 1 ms per key press) came from moving one `useState` down. It used no memoisation at all.
 
+"So was my `memo` wrong?" asks Rohan.
+
+"No, it was early," says Karan. "Now `reportMessage` is stable, and your `memo` saves 554 ms for each batch."
+
 ### 5. The virtualised chat list
 
 **`src/features/live-chat/ChatMessageList.tsx`**
@@ -1446,6 +1474,12 @@ export function LiveChat({ dropId }: LiveChatProps) {
 ```
 
 ### 6. The product grid: urgent chips, deferred results
+
+"Geeta taps Size 7. What must happen first?" asks Simran.
+
+"The chip must light up," says Karan. "The 480 cards can come a moment later."
+
+Look for these two moments in the code: one is urgent, and one can wait.
 
 **`src/features/drop-shop/types.ts`**
 
@@ -1997,6 +2031,10 @@ export function useSalesBuckets(orders: readonly OrderEvent[], bucketMs: number)
 
 ### Production guardrails
 
+"Which box do people forget?" asks Suresh.
+
+"The second one," says Karan. "Without a profile before and after, a fix is only a hope."
+
 - [ ] **Field data first.** Collect INP, LCP and CLS from real users, split by page and device type, with alerts at the 75th percentile.
 - [ ] **No speed change without a before-and-after profile** (a screenshot of the Profiler or Performance panel) in the description.
 - [ ] **Profile with the CPU slowed 4× to 6×** on a build like production. Test on one real budget Android phone.
@@ -2013,7 +2051,7 @@ export function useSalesBuckets(orders: readonly OrderEvent[], bucketMs: number)
 
 ## War stories
 
-These stories show that a speed change can also change behaviour. Test what users see, not only the numbers.
+A speed change can also change behaviour. Test what users see, not only the numbers.
 
 > **Production war story:** **The video that kept playing sound.** The team added `<Activity>` to the Drop page. Weeks later, users reported: "I can hear Priya's video while I read the About tab." The ClipKit player ([Chapter 4](#react-refs)) was inside a hidden Activity. CSS `display: none` hid the `<video>` element, but nothing told it to pause. The player's effect only *created* the player and never cleaned up. Rohan added a cleanup that calls `player.pause()`. Hidden Activities clean up their effects. So the video now pauses when hidden and can continue when visible. Lesson: hiding is not stopping. Effects need a real cleanup.
 
@@ -2023,7 +2061,11 @@ These stories show that a speed change can also change behaviour. Test what user
 
 ## Interview corner
 
-These questions are popular for senior roles. Practise explaining the reason behind each tool.
+"The page is slow. What do you do?" asks the interviewer.
+
+"I ask three things first," you say. "Which page, which phone, and which tap?"
+
+Practise the reason behind each tool, not only its name.
 
 **Q: Why does a component re-render? Is "its props changed" one of the reasons?**
 There are three reasons: its own state changed, its parent re-rendered, or a context it reads changed. "Props changed" is not a separate reason. Props change only because the parent rendered. The child renders even with the same props, unless `memo` or the compiler lets React skip it. More in [Tier 2](#react-interview-tier2).

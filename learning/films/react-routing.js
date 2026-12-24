@@ -1,32 +1,38 @@
 LabFilm.kit("react-routing", `
 # react-routing | 🔖 | The book without / a bookmark
 @title 📖 🔖
-- You read a thick book. You close it for a moment. And now every page looks the same. Where were you? {hop 2}
+- You read a thick book, and you close it for a moment. Where were you? {hop 2}
+@map a 🔗 The link > b 📊 Table ; c 🔎 Filters > b
+- This link opens a table of videos. It says nothing else. {a>b videos}
+- Drops only, best sales first: that's not in the link. {hot c} {c>b Drops only}
+- So press Back, and it's gone. {cut c>b} {no c}
+@scene office | Mohan, product manager ; Priya, creator
+- A note hangs on Mohan's screen: filters gone. {num 31 | marks on one note}
+Mohan: I've sent you my table. Look at the first row! {look mohan}
+Priya: Your link shows me last month's shorts. Which numbers are real? {sign 🤨 Which numbers are real?}
+- Both are. But they look at two different tables. {shake mohan priya}
 @stall
-r: A manager looked for her videos in PulseBoard. She chose Drops only, sorted by revenue. {sign 🎛️ Drops only, by revenue}
-r: She opened one video, and pressed Back. Everything was gone. The fourth time that morning. {sign 😩 Filters gone, 4 times}
-j: She could write her filters down!
-p: If I send you to a shop, do I say only the city? Or also the street? {table 🏙️📍}
-@map a 👩 Manager > b 🔗 Address > c 📊 Table
-- The address only said: videos. The filters lived inside the page, and the page forgot them. {b>c videos} {no b}
-- So write the filters into the web address, too. {a>b Drops, revenue} {ok b}
-- The page reads the address, and shows the same table again. {b>c Drops, revenue} {ok c}
-@place 1 | ⬅️ Back | +🔄 Load again | +📤 Send a link
-- Now the button Back works. {ok 1}
-- She can load the page again, and nothing is lost. {show 2} {ok 2}
-- And she sends the link to a friend. Both see the same numbers. {show 3} {ok 3} {bubble 3 Same table!}
-@decide What belongs in the web address? | 🔗
-- Now you. The page has filters, a half-written note and an open menu. What do you put into the address?
-A* The filters = Good choice! They say what somebody is looking at, and you'd like to share that.
-B Everything = Then the address gets long, and it shows a private note. A is better: only the filters.
-C Nothing, keep it short = Then Back forgets everything again. A is better: put the filters in.
-@compare 🔗 It helps | 🧾 It costs
-- The address remembers for you, and Back simply works. {left Back works} {left Links show the same}
-- But anybody can type into it. So check it, and have a good normal value. {right Check what's in it} {right Have a normal value}
-- And hiding a page is no lock. The server decides. {rule If you'd share the view, | put it in the address.}
-@lesson 🔖 | Filters belong in the address. | Check what people type there. | A bookmark for every page
-r: What you'd like to share belongs in the address.
-j: And I check it, because anybody can type there.
+p: I send you to my cousin's shop. Do I only say: Pune? {table 🏙️📍}
+r: No. The street too, and the door.
+@place 1 | ⬅️ Back | +🔄 Load again | +📤 Send
+- So the filters go into the link. Now Back finds them again. {ok 1}
+- You can load the page again, or send it to a friend. {show 2 3} {ok 2 3}
+@time 18:05 💻 A demo | +At once 👀 Numbers | +700 ms 🚪 Sign in
+- But a link can open too much. In Mumbai, creators try the dashboard on one laptop. {hot 1}
+- One opens the earnings. The numbers belong to somebody else. {show 2} {sign 👀 Not my numbers!}
+- Then the door closes. And somebody has filmed it. {show 3} {sign 🎥 Filmed}
+@decide When do you check who is there? | 🚪
+- Now you. Only the owner may see this page. When do you check?
+A When the page is drawn = That was Mumbai. The door closed, but the numbers were out. C is better: check first.
+B Never, just hide the link = But anybody can type an address. C is better: check first.
+C* Before anything is drawn = Good choice! First the check, then the page. And the server checks again.
+@scene office | Mohan, product manager ; Priya, creator
+Priya: Drops only, best sales first. The same table! {sign 📊 The same table}
+Mohan: Then I can take my note down. {hop mohan}
+- 31 marks go into the paper bin. {rule Would you share the view? | Put it in the link.}
+@lesson 🔖 | The link remembers the view. | Check first, then draw. | A bookmark for every page
+r: What you'd like to share belongs in the link.
+j: And I check who is there before I draw anything.
 p: My bookmark is an old bus ticket. I never lose my page, only my bus! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- On the page, you decide what belongs in a link, and what never does.
 `);

@@ -1,32 +1,37 @@
 LabFilm.kit("react-interview-tier2", `
 # react-interview-tier2 | ✉️ | The slow letter / came last
 @title ✉️ 🐌
-- You send two letters. The second answer comes first. The first one comes last. Which one do you believe? {hop 2}
-@stall
-r: Raju searched on a page of PulseStream. He typed "an", and then "anushka". {sign 🔎 an ... anushka}
-r: He saw the right results. A moment later, wrong ones took their place. {sign 😕 Right, then wrong}
-j: So the server made a mistake!
-p: Two customers order. The second dish is ready first. Must I give it to the wrong table? {table 🍲🥗}
+- You send two letters. Which answer comes back first? Make a guess. {hop 2}
 @map a 🔎 Search box > b 🗄️ Server > c 📱 Screen
-- The search for "an" finds very many things. It takes 900 milliseconds. {a>b an} {num 900 | milliseconds for an}
-- The search for "anushka" takes only 200. It's quicker, so it arrives first. {a>b anushka} {b>c anushka}
-- Then the old answer arrives, and the screen simply takes it. {b>c an} {no c}
-@place 1 | ✉️ Old answer | +📬 New answer | +🗑️ Not needed
-- Both answers are correct. But one belongs to an old question. {bubble 1 an}
-- So when a new question starts, we mark the old one. {show 2} {bubble 2 anushka}
-- If its answer still comes, we don't look at it. {show 3} {no 1} {ok 2} {hot 3}
+- Raju types two letters, and the first question leaves. {a>b pr}
+- He types the whole name. The second question leaves. {a>b priya}
+- The second answer is back first. The screen is right! {b>c priya} {ok c}
+- And then comes the slow one. {b>c pr} {no c}
+@scene home night | Raju, viewer ; Geeta, viewer
+Geeta: There! That's Priya's new bag. {sign 👜 priya}
+Raju: Yes! Wait. Now it's something else. {sign 👟🧢🧦 pr}
+Geeta: Did you touch anything?
+- Nobody did. The phone lies on the table. {table 📱} {look raju}
+@bars Milliseconds until the answer | priya = 200 = 200 | +pr = 900 = 900
+- The full name finds few things, so it's quick. {hot 1}
+- Two letters find very many. That answer needs 900. {show 2} {hot 2}
+@stall
+p: My uncle invited me to his wedding. The letter took a year. {table ✉️}
+j: And did you go?
+p: I went with flowers. They already had a baby! {sign 💐👶}
 @decide "Old results appear. What do you do?" | 🎤
-- Now you. The interviewer asks you this. What do you answer?
-A* Ignore answers to old questions = Good choice! The order doesn't matter any more. Only the newest question counts.
-B Make the server faster = It helps a little, but the order can still change. A is better: ignore old answers.
-C Wait a bit before asking = Good for the server, but a slow answer can still come last. A is better: ignore it.
-@compare ✍️ By hand | 📚 With a library
-- By hand, it's a few lines. But you need them at every place. {left Only a few lines} {left Easy to forget}
-- A data library keeps each answer under its question. That's one more tool to learn. {right Answer fits question} {right One more tool}
-- Say this in the interview, and say why. {rule Answers can come in any order. | Only the newest question counts.}
-@lesson ✉️ | Answers can overtake each other. | Ignore the answer to an old question. | Read the date on the letter
+- Now you. The interviewer shows you this screen. What's your answer?
+A* Ignore the old answer = Good choice! The order doesn't matter now. Only the newest question counts.
+B Make the server faster = It helps a little, but the order can still change. A is better: ignore the old answer.
+C Wait before you ask = Fewer questions, but an old answer can still come last. A is better: ignore it.
+@scene office | Vivek, interviewer ; Pooja, candidate
+Pooja: When a new question starts, I cancel the old one. {sign 🗑️ pr}
+Vivek: And if its answer comes anyway?
+Pooja: Then I don't look at it.
+- Vivek types very fast. The bag stays. {table 👜} {rule Answers come in any order. | Only the newest question counts.}
+@lesson ✉️ | Answers can overtake each other. | Ignore the one to an old question. | Read the date on the letter
 r: Answers can overtake each other. That's normal.
 j: So I ignore the answer to an old question.
-p: My uncle's letter took a year. He invited me to a wedding. Now they have a baby! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: And I read the date first. Then I buy flowers, or a small hat! {hop thing}
+- On the page, guess what the screen shows. Then read why it shows something else.
 `);

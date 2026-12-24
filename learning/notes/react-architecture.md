@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Seven frontend teams, an app stuck on Create React App and a React 19 upgrade to plan. Covers Conway's law, pnpm workspaces with Turborepo or Nx, feature-sliced boundaries, micro-frontends and when not to use them, and running CRA to Vite, classes to hooks, Pages to App Router, React 18 to 19 and React Compiler migrations as a planned programme, not all at once.
 ---
 
-When many teams share a frontend, the hardest problems are about people and ownership. This chapter shows how to organise the code so teams can work without blocking each other. It also shows how to move a live app in safe steps.
+One hoodie, three screens, three prices: ₹1,299.50, ₹1,300 and ₹1,299. A creator's manager asks a fair question: "Which one did you charge?" After this chapter, you can organise the code of many teams so that they don't block or surprise each other. You can also move a live app to new tools in small, safe steps.
 
 ## Learning objectives
 
@@ -51,7 +51,7 @@ Then you will **migrate** (move) a live product in small safe steps. You go from
 
 ## The crisis
 
-This section shows slow builds and releases that break because of other teams' changes. The numbers make the problem clear.
+Four surprises before lunch. Each one lands on the desk of somebody who didn't cause it.
 
 **Year 4. Monday, 09:05.**
 
@@ -94,7 +94,7 @@ The real price is 129,950 paise. The Drop page shows it exactly. PulseBoard roun
 **11:15.** A security fix for a Markdown library takes **nine days** to reach all five repos. PulseBoard's admin area is last. Moderators and creators' staff use it for payouts, refunds and comment moderation. It is a separate app, and it is the worst one:
 
 - It uses **Create React App**, which was officially deprecated (no longer recommended) on 14 February 2025.
-- It has **212 class components**, **14 string refs**, **9** `UNSAFE_componentWillReceiveProps` methods and **legacy context** in the moderation queue.
+- It has **184 class components**, **14 string refs**, **9** `UNSAFE_componentWillReceiveProps` methods and **legacy context** in the moderation queue.
 - It starts with `ReactDOM.render`, so React 18 runs it in legacy (old) mode, with no concurrent features.
 - The dev server takes **94 seconds** to start from nothing. A production build takes **11 min 20 s**.
 
@@ -124,7 +124,7 @@ You write the plan on the whiteboard:
 
 ## How it works in plain English
 
-This section covers how teams and code shape each other. Then it moves to monorepos, boundaries, micro-frontends and several kinds of migration.
+It starts with people, not with folders. The tools and the migrations come after that.
 
 **Think of it like this:** repairing a busy road. You close one lane at a time, so people can still travel. A safe migration works the same way.
 
@@ -135,7 +135,7 @@ This section covers how teams and code shape each other. Then it moves to monore
 
 **In plain English:** the shape of software copies how teams talk to each other. Where two teams never talk, the code gets a weak join or a gap.
 
-**Everyday example:** a big wedding run by three committees: food, decoration and music. Where two committees never meet, you find a stage that nobody lit. The example is not perfect. Committees end after the wedding. Teams and code keep changing each other for years.
+**Everyday example:** a big wedding run by three committees: food, decoration and music. Where two committees never meet, you find a stage that nobody lit. But committees end after the wedding. Teams and code keep changing each other for years.
 
 In 1968, Melvin Conway saw that the design of a system tends to copy how people in the organisation communicate. Frontends feel this most, because every team ends up **on the same screen**. The Drop page has Discovery's player and follow button, Live and Chat's chat, and Drops and Checkout's buy button.
 
@@ -162,6 +162,10 @@ flowchart LR
   DS -.->|"facilitating"| S
 ```
 
+"So we need a new team chart?" asks Mohan.
+
+"The chart alone changes nothing," says Karan. "Who reviews a change on the Drop page today? Everybody can. So nobody feels responsible."
+
 The **inverse Conway manoeuvre** uses the law the other way round. First decide the design you want. Then give ownership to teams to match it. For a frontend, this means:
 
 - teams own **folders**, recorded in `CODEOWNERS`;
@@ -183,7 +187,7 @@ The **inverse Conway manoeuvre** uses the law the other way round. First decide 
 
 **In plain English:** many apps live in one Git repository. They share code without publishing it. This says nothing about how they are deployed.
 
-**Everyday example:** a block of flats. There is one building (the repo) with many flats (apps), and each flat has its own front door (deploy). A monolith is one house with one door. The example is not perfect. The flats share water pipes, so a bad change in a shared package floods everyone.
+**Everyday example:** a block of flats. There is one building (the repo) with many flats (apps), and each flat has its own front door (deploy). A monolith is one house with one door. But the flats share water pipes, so a bad change in a shared package floods everyone.
 
 A **monorepo** is a decision about the *repository* (many projects, one Git repo). A **monolith** is a decision about *deployment* (everything ships as one unit). PulseStream's goal is **a monorepo with a few apps, and each app is a modular monolith inside** (one deploy, with clearly separated parts).
 
@@ -199,7 +203,7 @@ With **Catalogs** (pnpm 9.5+), you set a version once in `pnpm-workspace.yaml`, 
 
 **A real example: the Markdown fix, again.** Before: nine days and five PRs. After: one PR updates the lockfile, the task graph tests every app that uses it, and it merges the same afternoon (illustrative). Strict `node_modules` also breaks the admin build on day one. The admin imported `lodash`, which worked only because `react-scripts` happened to install it. One line adds it to the list.
 
-> **Limits:** a monorepo cannot hide folders from anyone who can clone it. Without boundaries and a task graph, it is just the problems of five repos in one place.
+> **Limits:** a monorepo cannot hide folders from anyone who can clone it. For example, a freelancer who comes for one small page also gets the payout code. Without boundaries and a task graph, it is just the problems of five repos in one place.
 
 **Special cases:**
 
@@ -229,7 +233,7 @@ pulsestream-frontend/
 
 **In plain English:** a task runner knows what depends on what. It remembers finished work and skips any task whose inputs have not changed.
 
-**Everyday example:** a kitchen fridge where every box has a label with the recipe and the ingredients used. If the label is the same, you do not need to cook again. The example is not perfect. If an ingredient is missing from the label, you serve yesterday's food, as the env var problem below shows.
+**Everyday example:** a kitchen fridge where every box has a label with the recipe and the ingredients used. If the label is the same, you do not need to cook again. But if an ingredient is missing from the label, you serve yesterday's food, as the env var problem below shows.
 
 Without a task runner, a monorepo still builds and tests everything every time. **Turborepo** and **Nx** fix this in three ways.
 
@@ -308,7 +312,7 @@ Nx offers Nx Cloud and self-hosted options. These products change often, so **ch
 
 **In plain English:** shared code lives in one package with one owner. Inside an app, the folders show which business area the code serves and how general it is.
 
-**Everyday example:** city planning. Water and power are underground for everyone, with homes and shops above. No shop runs a pipe into its neighbour's back room. The example is not perfect. Code moves between areas often, for example when a feature that three pages need moves down a layer.
+**Everyday example:** city planning. Water and power are underground for everyone, with homes and shops above. No shop runs a pipe into its neighbour's back room. But code moves more easily than houses. For example, a feature that three pages need moves down a layer.
 
 **Shared internal packages** fix the six `formatPrice` functions and the four design-system versions. Each package has **one owner team**:
 
@@ -369,9 +373,13 @@ When search results also need Follow, nothing moves. The search widget imports `
 
 **In plain English:** a boundary is a rule about who may import what. It counts only when the build fails if someone breaks it.
 
-**Everyday example:** the staff-only doors in a hotel. Guests use the front desk (`index.ts`). A card lock, not a polite sign, keeps them out of the kitchen. The example is not perfect. An `eslint-disable` comment holds the door open, so an owner must review each one.
+**Everyday example:** the staff-only doors in a hotel. Guests use the front desk (`index.ts`). A card lock, not a polite sign, keeps them out of the kitchen. But an `eslint-disable` comment holds the door open, so an owner must review each one.
 
-Folder rules are only suggestions until a tool enforces them:
+"But we have that rule already," says Rohan. "It's on the wiki."
+
+"And how often did we break it last month?" asks Karan.
+
+Nobody knows, and that is the answer. Folder rules are only suggestions until a tool enforces them:
 
 1. **No deep imports into packages** (imports that reach into inner files). The `exports` field in `package.json` lists exactly what may be imported. Node, Vite, Next.js and TypeScript (with `moduleResolution: "Bundler"`) all refuse paths that are not listed.
 2. **No deep imports into slices.** ESLint's built-in `no-restricted-imports` rule blocks patterns like `@/features/*/model/*`. A plugin such as `eslint-plugin-boundaries` can describe all the rules between layers.
@@ -392,7 +400,7 @@ Folder rules are only suggestions until a tool enforces them:
 
 **In plain English:** different teams release parts of one screen separately. The browser puts the parts together while the app runs.
 
-**Everyday example:** a food court. Each stall has its own kitchen and hours (separate deploys), but trays, payment counters and seats are shared. Two payment counters for one meal is like two Reacts. The example is not perfect. Diners expect stalls to be different. Your users expect one product.
+**Everyday example:** a food court. Each stall has its own kitchen and hours (separate deploys), but trays, payment counters and seats are shared. Two payment counters for one meal is like two Reacts. Diners expect stalls to be different. Your users expect one product.
 
 A **micro-frontend** design splits one app that users see into pieces. The pieces are **deployed separately** and **put together at runtime**. Usually a "shell" (the host app) loads "remotes" owned by different teams.
 
@@ -465,7 +473,7 @@ The Drop widget passes all three. It runs on *creators' own websites*. PulseStre
 | Small contract? | No: sign-in, navigation, filters | Yes: one `drop-id` |
 | An owner for the shell? | Nobody named | Web Platform |
 
-> **Limits:** separate deploys do not mean separate changes: a change to the contract still needs both sides. Joining at runtime also turns build errors into production errors.
+> **Limits:** separate deploys do not mean separate changes: a change to the contract still needs both sides. For example, if the widget renames an event, the page that listens to it must change too. Joining at runtime also turns build errors into production errors.
 
 **Special cases:**
 
@@ -484,7 +492,7 @@ The Drop widget passes all three. It runs on *creators' own websites*. PulseStre
 
 The **big-bang rewrite** (rewrite everything, then switch in one day) does the opposite. It freezes the old app while the business keeps moving, and it puts all the risk on one day.
 
-The example is not perfect. A fig has no plan. A migration needs a date to delete the old system, or "two systems for a while" becomes forever.
+But a fig has no plan. A migration needs a date to delete the old system, or "two systems for a while" becomes forever.
 
 For the admin area, the strangler works by **sending each path at the edge** to one app or the other. Each moved route goes into PulseBoard itself. In this way, Creator Console becomes one Vite app:
 
@@ -511,20 +519,20 @@ Both apps use the same domain, cookies and session. Moving from one to the other
 
 | Metric | Start | Target |
 |---|---|---|
-| Class components in the admin area | 212 | 1 (the error boundary) |
+| Class components in the admin area | 184 | 1 (the error boundary) |
 | Admin dev-server start from nothing / production build | 94 s / 11 min 20 s | under 5 s / under 1 min |
 | Median PR CI time | 41 min | under 12 min |
 | `@pulse/ui` versions in production / copies of `formatPrice` | 4 / 6 | 1 / 1 |
 | Safety measures: JS error rate, INP at p75, checkout conversion (share of visitors who buy) | today's values | no worse |
 
-> **Limits:** a strangler needs a dividing line that the router can see, usually a path. A page that mixes old and new widgets has none, so you replace it component by component. Data kept in memory (an unsaved form) is lost when you cross the line.
+> **Limits:** a strangler needs a dividing line that the router can see, usually a path. A page that mixes old and new widgets has none, so you replace it component by component. Data kept in memory is lost when you cross the line. For example, a moderator's half-written note is gone after the full page load.
 
 **Special cases:**
 
 - **Cookie paths.** A cookie set with `Path=/admin/moderation` is not visible to `/admin/payouts`. Agree on names and paths before the first part.
 - **One routing list.** Keep the "paths that have moved" in one place, so the edge and both apps agree.
 
-> **Small challenge:** The admin allow-list has 212 class files. Rohan's PR converts three and adds one new class in a new folder. What does CI do?
+> **Small challenge:** The admin allow-list has 184 class files. Rohan's PR converts three and adds one new class in a new folder. What does CI do?
 
 <details><summary>Answer</summary>
 
@@ -536,7 +544,7 @@ CI fails, because the new file is not on the allow-list. After he changes it to 
 
 **In plain English:** CRA locked all the build tools inside one package. Moving to Vite means you take control of them again, mostly by renaming.
 
-**Everyday example:** you replace a sealed all-in-one water heater with parts that a plumber can repair. The example is not perfect. The old heater did jobs that nobody wrote down (env prefixes, SVG imports, a dev proxy). You find them only when they are missing.
+**Everyday example:** you replace a sealed all-in-one water heater with parts that a plumber can repair. But the old heater did jobs that nobody wrote down (env prefixes, SVG imports, a dev proxy). You find them only when they are missing.
 
 **Create React App** hid webpack, Babel, Jest and ESLint behind `react-scripts`. This was nice in 2017, but a trap by year 4: you cannot upgrade one tool when all versions are fixed together. React's docs now recommend a framework, or a build tool such as **Vite**, Parcel or Rsbuild.
 
@@ -576,9 +584,9 @@ In development, Vite serves native ES modules (the browser's own `import`). It b
 
 **In plain English:** a class groups code by *when* it runs. Hooks group code by *what* it does.
 
-**Everyday example:** a school timetable is arranged by time slot, but a textbook is arranged by subject. Hooks are the textbook: everything about "check the queue" is in one chapter. The example is not perfect.
+**Everyday example:** a school timetable is arranged by time slot, but a textbook is arranged by subject. Hooks are the textbook: everything about "check the queue" is in one chapter.
 
-In development, Strict Mode runs each effect's setup, cleanup and setup again. So an effect that cannot run twice is a bug.
+A lesson is given only once, though. In development, Strict Mode runs each effect's setup, cleanup and setup again. So an effect that cannot run twice is a bug.
 
 Class components still work in React 19, so nobody forces you to rewrite them. You move to hooks because:
 
@@ -613,7 +621,7 @@ The new way of thinking: a class asks "**when** should this run?". An effect ask
 | 0.9 s | B's queue shows | B's queue shows |
 | 3.0 s | A **overwrites** it under B's name | Nothing: A was cancelled |
 
-> **Limits:** convert only the classes that you are changing anyway, or that block an upgrade. It is cheaper to leave a stable class that nobody changes.
+> **Limits:** convert only the classes that you are changing anyway, or that block an upgrade. It is cheaper to leave a stable class that nobody changes. For example, a help page that is still correct can stay a class for years.
 
 **Special cases:**
 
@@ -624,7 +632,7 @@ The new way of thinking: a class asks "**when** should this run?". An effect ask
 
 **In plain English:** both routers run side by side, so you move one page at a time.
 
-**Everyday example:** a shop moves into the next building one department at a time. To walk between them, you must go outside, which is a full page load. The example is not perfect. A route can live in only one building.
+**Everyday example:** a shop moves into the next building one department at a time. To walk between them, you must go outside, which is a full page load. But a route can live in only one building.
 
 Discovery's small creator sign-up site (`apps/creators-site`) still uses the Next.js **Pages Router**. PulseStream Web left it behind in [Chapter 12](#react-server-components). Both routers can live in one app, so you move **route by route**:
 
@@ -637,7 +645,11 @@ Discovery's small creator sign-up site (`apps/creators-site`) still uses the Nex
 | `next/router` | `next/navigation` (`useRouter`, `usePathname`, `useSearchParams`) |
 | `pages/api/*` | Route Handlers (`route.ts`), or Server Actions for mutations |
 
-Add the root layout first. Then move **leaf pages** (pages at the end of a path) with the least shared state. A route lives in only one router at a time.
+"Let's start with the application form," says Rohan. "It's the most important page."
+
+"That's why it comes last," says Vivek. "First the root layout. Then an easy page, like the FAQ. If something goes wrong there, no creator loses a form."
+
+Such pages at the end of a path, with little shared state, are called **leaf pages**. A route lives in only one router at a time.
 
 Moving between routers is a full page load, so move closely linked pages together. Put `"use client"` as low as you can, only on interactive parts.
 
@@ -659,7 +671,7 @@ Moving between routers is a full page load, so move closely linked pages togethe
 
 **In plain English:** React 18.3 warns about every API that React 19 removes. So you fix the warnings, then upgrade.
 
-**Everyday example:** warning lights in a car. Version 18.3 lights up every part that the next model removes. The example is not perfect. Some changes have no light, such as where render errors are reported.
+**Everyday example:** warning lights in a car. Version 18.3 lights up every part that the next model removes. But some changes have no light, such as where render errors are reported.
 
 React 19 removed APIs that had been deprecated for a long time. The React team published a **React 19 Upgrade Guide**. They also released React 18.3, which warns about exactly those APIs:
 
@@ -720,7 +732,7 @@ No. React 19 stopped throwing render errors again to `window.onerror`, which is 
 
 **In plain English:** the compiler writes the `memo` and `useMemo` calls that you would write. It does this only where it can prove that the code follows React's rules.
 
-**Everyday example:** a kitchen helper who prepares portions for every recipe written in the standard way. The helper silently skips a recipe that says "use whatever is in the next bowl". The example is not perfect. Only the lint rules tell you which recipes were skipped.
+**Everyday example:** a kitchen helper who prepares portions for every recipe written in the standard way. The helper silently skips a recipe that says "use whatever is in the next bowl". Only the lint rules tell you which recipes were skipped.
 
 **React Compiler 1.0** (stable since October 2025) memoises (saves and reuses results) automatically at build time. The code must follow the **Rules of React**: render is pure, you do not change props or state directly, and hooks are never inside conditions.
 
@@ -743,10 +755,13 @@ No. React 19 stopped throwing render errors again to `window.onerror`, which is 
 
 ## Trade-offs and anti-patterns
 
-Each structure brings benefits and costs. This section compares them so you can choose with care.
+Nothing in these tables is free. For each choice, ask who pays: the developer, the team or the user.
 
 ### Monorepo with a task graph
 
+"Everything in one repository," says Mohan. "Isn't that the old monolith again?"
+
+"One building, many front doors," says Manoj. "The sign-up site still releases on its own day. But there is only one `formatPrice` for everybody."
 | | |
 |---|---|
 | **Why** | One true copy of shared code, one change across packages in one step, one lockfile and CI that runs only what changed |
@@ -757,6 +772,9 @@ Each structure brings benefits and costs. This section compares them so you can 
 
 ### Turborepo vs Nx
 
+"Which one is better?" asks Rohan.
+
+"What do you want to look after?" asks Karan. "Turborepo is one small file, and we bring our own lint rules. Nx brings the rules with it, and more to set up."
 | | Turborepo | Nx |
 |---|---|---|
 | Model | A fast task runner for your workspaces | Task runner plus a map of projects, code generators and plugins |
@@ -784,6 +802,9 @@ The cost table and the three-question test in section 6 are the trade-off analys
 
 ### Migration strategies
 
+"We have one quarter," says Rajesh. "Why not build it new and switch on one day?"
+
+"Because until that day, nobody sees anything," says Meera. "And on that day, everybody sees every mistake at once."
 | Strategy | Pros | Cons |
 |---|---|---|
 | Big-bang rewrite | One clean codebase at the end | No new features meanwhile, the target keeps moving, all risk on one day, often given up |
@@ -816,7 +837,7 @@ Not a monorepo: it cannot hide folders from anyone who clones it. Publish compil
 
 ## The production code
 
-This section shows the repository layout, the rules and the migration steps in code.
+Here is the plan from the whiteboard as files: one repository, rules that a tool checks, and small steps.
 
 > [!CAUTION]
 > List every input of a cached task, including environment values. If you miss one, the cache can return the wrong build.
@@ -988,7 +1009,7 @@ export default defineConfig([
 ]);
 ```
 
-In the admin area, the ratchet uses a generated list of the 212 old class files. CI only lets this list get shorter.
+In the admin area, the ratchet uses a generated list of the 184 old class files. CI only lets this list get shorter.
 
 ### Micro-frontends: the two shapes PulseStream considered
 
@@ -1404,6 +1425,7 @@ In Next.js 16, `reactCompiler: true` in `next.config.ts` turns it on everywhere 
 
 ### Production guardrails
 
+Test the guardrails, too. For example, Swati adds a second React version to a test branch and waits for CI to say no. A check that has never said no is only a hope.
 - [ ] One lockfile and one catalog React. CI fails if one app gets two React versions.
 - [ ] Every shared package has an `exports` map, React as a peer dependency and one owner in `CODEOWNERS`.
 - [ ] Lint enforces public entry points, the direction of layers and no new classes, with an allow-list that only gets shorter.
@@ -1415,7 +1437,7 @@ In Next.js 16, `reactCompiler: true` in `next.config.ts` turns it on everywhere 
 
 ## War stories
 
-These stories show how a shared setup can fail in surprising ways. They also show why small migration steps work.
+A line that is missing, a cache that is too helpful, and a new app that never opens. Two of them also have a happy version at PulseStream.
 
 > **Production war story:** *The two Reacts.* (A well-known public pattern.) A team removes `react` from its federated remote's `shared` config to stop a build error. In production, hooks throw "Invalid hook call", and the shell's theme never reaches the remote. Fix: one copy of React and of context libraries, and a CI step that loads each remote inside the real shell.
 
@@ -1454,7 +1476,7 @@ timeline
 
 ## Interview corner
 
-These questions are for lead and architect roles. State the trade-off in your answer.
+"It depends" is only half an answer. "It depends on whether the team needs its own release day" is a whole one. In lead and architect interviews, always say the trade-off.
 
 **Q: A team wants micro-frontends. How do you decide?**
 A: Ask which problem they want to solve. Slow CI and teams that break each other are monorepo problems (task graph, remote cache, boundaries, `CODEOWNERS`). Joining at runtime is only for a separate area of the screen with its own release pace and a very small contract, and always with one React. More in [Tier 3](#react-interview-tier3).

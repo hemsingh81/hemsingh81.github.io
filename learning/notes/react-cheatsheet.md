@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Legacy to modern React in one table, every core React 19.3 API in one line, seven decision trees, the rules of React, folder blueprints, checklists and the commands you'll actually use.
 ---
 
-This page helps you find an answer fast while you write or review React code. Use it to look things up, then follow the chapter links when you want to understand why.
+A pull request is open. Below it, somebody asks: "Is this still how we do it?" You've read the answer once, but you can't remember where. Here you find it in a few seconds, and next to it a link to the chapter that says why.
 
 ## Learning objectives
 
@@ -27,6 +27,10 @@ New here? Read [the PulseStream frontend story](#react-story) first. Short of ti
 ## Legacy to modern in one table
 
 Most React code that you take over is older than the code you will write. Legacy means old-style. Karan remembers this table when he reviews a pull request (a proposed code change).
+
+"It works," writes Rohan under one comment. "Why should I change it?"
+
+"Find it on the left, and read the third column," answers Karan. "If that reason helps your file today, change it. If not, leave it."
 
 | Legacy | Modern (December 2026) | Why it's better | Ch |
 |---|---|---|---|
@@ -80,7 +84,7 @@ Most React code that you take over is older than the code you will write. Legacy
 
 ## Core APIs in one line each
 
-Each line below is one API and what it is for. Where to import from:
+Almost everybody imports from the wrong package once and then searches for ten minutes. So first, where to import from:
 
 - Hooks and components from `"react"`.
 - `createRoot` and `hydrateRoot` from `"react-dom/client"`.
@@ -218,7 +222,7 @@ import "server-only";                    // build error if a Client Component im
 
 ## Decision trees
 
-Each diagram asks a few questions and ends with a choice. Start at the top and follow your answers.
+Each diagram asks a few questions and ends with a choice. Start at the top and follow your answers. For example, Mohan wants to send somebody a link to his filtered sales table. That one wish already decides where the filter lives: in the URL.
 
 ### Where should this state live?
 
@@ -359,6 +363,9 @@ React can only work correctly if your code follows these rules. Read them once, 
 
 ### The Rules of Hooks
 
+"It's only one hook inside one `if`," says Rohan.
+
+"React doesn't know your hooks by name. It counts them," says Karan. "Skip the first one, and the second one gets the wrong value."
 1. **Call hooks only at the top level** of a component or custom hook. Not inside conditions, loops, nested functions, event handlers or `try`/`catch` blocks, and not after an early `return`. React knows each hook by its **call order**. If you skip one, every later hook reads the wrong slot.
 2. **Call hooks only from React function components or custom hooks.** Not from plain functions, class components or the callbacks that you pass to `useMemo` or `useEffect`.
 3. **Start custom hook names with `use…`.** The lint tool and the compiler depend on the name.
@@ -393,6 +400,11 @@ flowchart TB
 
 ## Rules of thumb
 
+"32 rules!" says Rohan. "Which one do I learn first?"
+
+"Number 3," says Karan. "I write it in reviews more often than any other."
+
+For example, the number of comments is the length of the list. If you store it a second time, one day the two numbers disagree.
 1. **Describe the screen for a state. Never edit DOM that React owns.** ([Ch 1](#react-how-it-works))
 2. **Take keys from your data** (`comment.id`). Never use the array index in a list where you can reorder, insert or delete. ([Ch 1](#react-how-it-works))
 3. **If you can calculate it, do not store it.** ([Ch 3](#react-state))
@@ -428,7 +440,7 @@ flowchart TB
 
 ## Folder structure blueprint
 
-These three layouts show where files can go, for a small app, a Next.js app and many teams.
+You have a new file, and you don't know where it goes. Below are three answers: for a small app, for a Next.js app and for many teams.
 
 Organise folders by **feature**, not by file type. Each feature shows a small public API through its `index.ts`. Lint rules stop other features from using its inside files ([Chapter 17](#react-architecture)).
 
@@ -502,7 +514,7 @@ pulsestream-frontend/
 ├─ apps/
 │  ├─ web/                        PulseStream Web (Next.js)
 │  ├─ board/                      PulseBoard (Vite SPA)
-│  └─ board-admin-legacy/         the old CRA admin, migrating to Vite
+│  └─ admin/                      the old CRA admin, migrating to Vite
 ├─ packages/
 │  ├─ ui/                         design system: tokens and components
 │  ├─ api-client/                 typed fetch wrapper and Zod schemas
@@ -519,7 +531,11 @@ pulsestream-frontend/
 
 ## Performance checklist
 
-Work down this list when a screen feels slow.
+"I've put `memo` around everything," says Rohan. "The list is still slow."
+
+"And what did the Profiler show?" asks Karan.
+
+That question is the first point for a reason. Work down this list when a screen feels slow, and stop when it's fast enough.
 
 - **Measure first.** Profile a **production** build with the React DevTools Profiler and Chrome's Performance Tracks. Check INP and LCP from real users in Application Insights. ([Ch 11](#react-performance), [Ch 16](#react-azure-deploy))
 - **Know why it rendered.** Did state change, did the parent render, or did context change? Fix the cause before you use `memo`.
@@ -538,7 +554,7 @@ Work down this list when a screen feels slow.
 
 ## Security checklist
 
-Check this list before you release code that handles user data.
+Check this list before you release code that handles user data. Harmless things count, too. For example, a creator's shop link is only one line of text, and it still needs the third point.
 
 - **Let JSX escape text** (show it as text, not code). Never build HTML strings from user input. ([Ch 15](#react-security))
 - **Clean** any HTML that you must render with DOMPurify. It is better to render Markdown to React elements.
@@ -556,7 +572,7 @@ Check this list before you release code that handles user data.
 
 ## Accessibility checklist
 
-Use this list to check that people can use your screen in different ways.
+Simran starts every check in the same way: she unplugs the mouse. "If I can't buy the hoodie now, somebody else can't buy it either." Then she works down this list.
 
 - **Use semantic (meaningful) HTML first:** `button`, `a`, `label`, `nav`, `main`, headings in order. ([Ch 13](#react-a11y-design-system))
 - **Every input has a label**; use `useId` to connect labels, hints and errors.
@@ -622,6 +638,7 @@ az containerapp up --name pulsestream-web --source .       # build and deploy a 
 
 ## React 19.3 at a glance
 
+"Did that come with 19.0 or with 19.2?" The question stops a review for five minutes, because everybody is almost sure. For example, `useOptimistic` came with 19.0, and `<Activity>` came with 19.2.
 | Release | Date | What it brought | Ch |
 |---|---|---|---|
 | **19.0** | December 2024 | Actions, `useActionState`, `useFormStatus`, `useOptimistic`, `<form action>`; `use()`; ref as a prop and ref cleanups; `<Context>` as provider; document metadata; stylesheet precedence; `preload`, `preinit`, `preconnect`; better hydration diffs; `useDeferredValue` initial value; stable Server Components and Server Functions | [10](#react-forms), [12](#react-server-components) |

@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: PulseStream goes global in Spanish, Japanese and Hindi and fails its accessibility audit. The team learns semantic HTML and ARIA, focus and live regions, headless libraries, design tokens with Tailwind v4, one shared Button, and i18n with ICU messages and the Intl APIs.
 ---
 
-Some people use a keyboard only, a screen reader or a different language. If your app ignores them, they cannot use it. This chapter shows how to build one shared set of parts that works for more people.
+Simran unplugs the mouse in the big meeting room. "And now," she says, "I'd like to buy a hoodie." The room goes quiet. After this chapter, you can build one shared set of parts that all your customers can use. It works with a keyboard, with a screen reader, in bright sun and in another language.
 
 ## Learning objectives
 
@@ -53,7 +53,7 @@ This chapter:
 
 ## The crisis
 
-This section describes a short deadline for a global launch and an accessibility check. Both problems have to be solved together.
+The plan fits on one slide. On Monday, a report arrives that fits on no slide.
 
 **Year 3, two weeks after PulseStream Web moved to Next.js** ([Chapter 12](#react-server-components)).
 
@@ -98,7 +98,7 @@ Seven weeks is 35 working days. On Monday morning, that sounds like a lot.
 
 ## How it works in plain English
 
-This section starts with who needs accessibility and what a screen reader sees. Then it covers keyboard use, design tokens, themes, languages and testing.
+Start with four customers who want the same hoodie. After that, every rule here has a customer behind it.
 
 > [!IMPORTANT]
 > ARIA tells assistive tools what something is. It does not make it work with a keyboard.
@@ -107,11 +107,11 @@ This section starts with who needs accessibility and what a screen reader sees. 
 
 **In plain English:** accessibility means people can use the product, whatever their body, senses, device or situation.
 
-**The everyday analogy:** a ramp at a station is built for wheelchairs. Then people with prams, suitcases and hurt ankles use it all day. Where the analogy is not true: you can see a ramp. A missing keyboard handler is invisible to everyone who uses a mouse. That is why audits find hundreds of them.
+**The everyday analogy:** a ramp at a station is built for wheelchairs. Then people with prams, suitcases and hurt ankles use it all day. You can see a ramp. But a missing keyboard handler is invisible to everyone who uses a mouse. That is why audits find hundreds of them.
 
 **People.** The World Health Organization estimates that about 1.3 billion people (about 1 in 6) live with a significant disability. Many more have limits from their *situation*. For example, Geeta uses a cheap phone in bright sun with text zoomed to 200%.
 
-**Business.** Each person who cannot use the size picker is a lost sale.
+**Business.** Each person who cannot use the size picker is a lost sale. For example, the tester in Madrid had already found the hoodie. Only the size was missing.
 
 **Law**, in general terms:
 
@@ -143,6 +143,10 @@ WCAG 2.2 added rules that affect React apps directly. They are **Focus Not Obscu
 
 > **Boundary check:** AA is the lowest level to aim for. It does not prove the app is easy to use. A page can pass and still need forty Tab presses to reach Buy. An audit only shows one moment, unless tests protect the result.
 
+"So when we have AA, we're finished?" asks Rajesh.
+
+"We're finished when the customer has the hoodie," says Simran.
+
 ### 2. The accessibility tree: what assistive technology actually sees
 
 **In plain English:** a screen reader never sees your pixels. It gets a simpler description that the browser writes: what each thing is, its name and its state.
@@ -166,7 +170,7 @@ Each item in that tree has four things:
 | **State** | What condition is it in? | `disabled`, `checked`, `aria-expanded`, `aria-selected` |
 | **Value** | What does it hold? | An input's value, a slider's position |
 
-**The everyday analogy:** the DOM is a building. The accessibility tree is the building plan read aloud over the phone. If the plan says "room" for every door, nobody finds the exit. Where the analogy is not true: NVDA, VoiceOver and TalkBack (three screen readers) each read the plan in their own words and order.
+**The everyday analogy:** the DOM is a building. The accessibility tree is the building plan read aloud over the phone. If the plan says "room" for every door, nobody finds the exit. And NVDA, VoiceOver and TalkBack (three screen readers) each read the plan in their own words and order.
 
 **A real-life worked example: how the size picker sounds.**
 
@@ -188,7 +192,7 @@ React does not make anything accessible by itself. It only creates DOM. JSX pass
 
 **In plain English:** HTML already has buttons, links and choices that work with a keyboard. Use them. ARIA is only a label for when no built-in element fits.
 
-**The everyday analogy:** a door painted on a wall. ARIA puts a sign saying "DOOR" on the painting. Nobody can walk through it. Where the analogy is not true: with JavaScript you can make a real door, but then you must look after it forever.
+**The everyday analogy:** a door painted on a wall. ARIA puts a sign saying "DOOR" on the painting. Nobody can walk through it. With JavaScript you can make a real door, but then you must look after it forever.
 
 Compare the two size pickers:
 
@@ -260,7 +264,7 @@ The page scrolls and nothing is bought. The `onClick` of a `div` runs only for m
 
 **In plain English:** focus is where keyboard input goes. When the page changes for the user, your code must move focus on purpose.
 
-**The everyday analogy:** the "you are here" dot on a shopping mall map. Sending focus to `body` after a modal is like a lift that always takes you back to the front door. Where the analogy is not true: a screen reader user cannot look around. They must listen again from the top.
+**The everyday analogy:** the "you are here" dot on a shopping mall map. Sending focus to `body` after a modal is like a lift that always takes you back to the front door. And the way back is long, because a screen reader user cannot look around. They must listen again from the top.
 
 **Tab order is the DOM order.**
 
@@ -304,7 +308,7 @@ The other way is **`aria-activedescendant`**. The real focus stays on one elemen
 | Tab six times | Moves into the page behind | Goes round inside the modal |
 | Escape, then close | Nothing happens, then focus is on `body` (23 Tabs to get back) | It closes; focus is on "Checkout" |
 
-> **Boundary check:** keep focus inside only for **modal** windows. Popovers, toasts (short pop-up messages) and chat panels must let Tab leave. "Give focus back" assumes the opening button still exists.
+> **Boundary check:** keep focus inside only for **modal** windows. Popovers, toasts (short pop-up messages) and chat panels must let Tab leave. For example, somebody who types in the chat must be able to Tab on to the Buy button. "Give focus back" assumes the opening button still exists.
 
 **Edge cases and exceptions:**
 
@@ -315,7 +319,7 @@ The other way is **`aria-activedescendant`**. The real focus stays on one elemen
 
 **In plain English:** screen reader users hear only what they are on. To have something else spoken, you must mark an area "read this when it changes".
 
-**The everyday analogy:** a station speaker announces a change of platform, not every train that passes. "Stand back" interrupts at once. Where the analogy is not true: each screen reader puts messages in order in its own way.
+**The everyday analogy:** a station speaker announces a change of platform, not every train that passes. "Stand back" interrupts at once. But each screen reader puts messages in order in its own way.
 
 A screen reader reads the focused item. It also reads changes inside a **live region**. This is an element that it watches and reads aloud when the content changes.
 
@@ -327,7 +331,7 @@ A screen reader reads the focused item. It also reads changes inside a **live re
 Live regions need three rules:
 
 1. **The region must already be in the DOM, empty, before the message arrives.** A region that appears together with its text is often not read.
-2. **Announce what matters, not every change.** Never make a viewer count live. Announce limits ("Only 10 left") and values that have stopped changing.
+2. **Announce what matters, not every change.** Never make a viewer count live. Announce limits ("Only 10 left") and values that have stopped changing. For example, one more viewer is not news. "Sold out" is.
 3. **Debounce (wait until changes stop).** During a flash tier, the price can change several times a second. Announce where it stops.
 
 ```mermaid
@@ -374,9 +378,15 @@ Nothing, and this is correct. The second change runs the cleanup, which cancels 
 
 **In plain English:** a label finds its input by an id. The id made on the server must match the one in the browser. `useId` makes sure of this.
 
-**The everyday analogy:** coat tickets are numbered by your place in the line. Two counters that count the same line print the same number. `Math.random()` is like drawing a lottery number. Where the analogy is not true: the line is the component tree. So a part that renders only on the server changes the number of everyone after it.
+**The everyday analogy:** coat tickets are numbered by your place in the line. Two counters that count the same line print the same number. `Math.random()` is like drawing a lottery number. Here, the line is the component tree. So a part that renders only on the server changes the number of everyone after it.
 
-Every input needs a `label` linked with `htmlFor`. Errors are linked with `aria-describedby`. These ids must be **unique on the page and the same on server and client**, or hydration breaks. `Math.random()` gives a different value on each side. `useId` builds the id from the component's place in the tree, so both sides agree.
+Every input needs a `label` linked with `htmlFor`. Errors are linked with `aria-describedby`. These ids must be **unique on the page and the same on server and client**, or hydration breaks.
+
+"I use `Math.random()`, and it works on my laptop," says Rohan.
+
+"It works on each side," says Karan. "But the server draws one number, and the browser draws another."
+
+`useId` builds the id from the component's place in the tree, so both sides agree.
 
 ```tsx
 // Inside the design system's TextField
@@ -401,7 +411,7 @@ Call `useId` once in each component and add endings to it. Do not try to underst
 
 **In plain English:** the app must work for people who get dizzy, see faint text badly, zoom to 200% or tap on a moving bus.
 
-**The everyday analogy:** road signs have strong colours, are big enough to read while driving and never flash for fun. Where the analogy is not true: a sign has one size. Your page must work at every zoom level, in light and dark themes.
+**The everyday analogy:** road signs have strong colours, are big enough to read while driving and never flash for fun. But a sign has one size. Your page must work at every zoom level, in light and dark themes.
 
 - **Reduced motion.** Respect `prefers-reduced-motion`. Tailwind's `motion-safe:` and `motion-reduce:` make this one word. This includes page animations from the stable `<ViewTransition>` in React 19.3.
 - **Contrast** (difference between text and background). WCAG AA needs **4.5:1** for normal text, **3:1** for large text and **3:1** for UI parts such as borders and focus rings. Check every colour pair once, in the design system.
@@ -423,7 +433,7 @@ Call `useId` once in each component and add endings to it. Do not try to underst
 
 **In plain English:** you use someone else's tested keyboard, focus and screen reader code, and add your own styles.
 
-**The everyday analogy:** a **headless** library gives you behaviour and ARIA with no styles. It is like getting the engine of a car, and you build the body. Where the analogy is not true: a body that blocks the mirrors (no focus ring, faint text) makes the car unsafe, however good the engine is.
+**The everyday analogy:** a **headless** library gives you behaviour and ARIA with no styles. It is like getting the engine of a car, and you build the body. But a body that blocks the mirrors (no focus ring, faint text) makes the car unsafe, however good the engine is.
 
 | Library | What it is | Notes |
 |---|---|---|
@@ -459,7 +469,7 @@ PulseStream decided this:
 
 **In plain English:** a search box with suggestions. You keep typing in the box while the arrow keys move a highlight.
 
-**The everyday analogy:** you keep talking to a hotel helper (focus stays in the input) while they point at a name on a board (`aria-activedescendant`). Where the analogy is not true: on touch screens, screen reader users swipe straight to the board. So options must also work when touched.
+**The everyday analogy:** you keep talking to a hotel helper (focus stays in the input) while they point at a name on a board (`aria-activedescendant`). But on touch screens, screen reader users swipe straight to the board. So options must also work when touched.
 
 A combobox is a text input with a popup list. The real DOM focus never leaves the input:
 
@@ -504,7 +514,11 @@ The production section has a full version built by hand, so you can see every co
 
 **In plain English:** a design system is a shared kit that every team builds from (tokens, components, rules). Each decision is made only once.
 
-**The everyday analogy:** a restaurant chain has one central kitchen. Each branch chooses its dishes, but not how to make the sauce. Where the analogy is not true: a new sauce reaches every branch tomorrow. A renamed prop reaches a team only when it upgrades.
+**The everyday analogy:** a restaurant chain has one central kitchen. Each branch chooses its dishes, but not how to make the sauce. A new sauce reaches every branch tomorrow. A renamed prop reaches a team only when it upgrades.
+
+"Does anybody really see the difference between three purples?" asks Rajesh.
+
+"Maybe not," says Simran. "But today we repair every button three times."
 
 A design system has layers. Each layer may use only the layers below it:
 
@@ -525,7 +539,7 @@ flowchart TB
   C --> P --> PG
 ```
 
-- **Primitive tokens** are raw values (`--pulse-600`) that components never use directly. **Semantic tokens** give a value a job (`--accent`, `--ink`, `--surface`). Dark mode and future brands change only this layer.
+- **Primitive tokens** are raw values (`--pulse-600`) that components never use directly. **Semantic tokens** give a value a job (`--accent`, `--ink`, `--surface`). Dark mode and future brands change only this layer. For example, Simran changes `--accent` once, and every primary button follows.
 - **Tailwind v4's `@theme`** turns semantic tokens into utility classes: `--color-accent` becomes `bg-accent` and `outline-accent`. They stay CSS variables while the app runs, so themes change without rendering React again.
 - **Variants** (`primary`, `ghost`, `danger`) are in one typed list. You can write it by hand or use a helper such as `cva` (class-variance-authority). Product code chooses a variant name, never a colour.
 - **Polymorphism** (one component, different elements). One Button renders a `button` for actions and an `a` for links. A discriminated union (a type that depends on `href`) controls this. [Chapter 2](#react-components) compares the generic `as` prop and the Radix-style `asChild`.
@@ -556,9 +570,13 @@ Both `bg-accent` (the primary variant) and `bg-danger` apply. CSS uses the rule 
 
 **In plain English:** dark mode gives new values to the same colour names. So you switch with one attribute and React does nothing.
 
-**The everyday analogy:** in a theatre, workers change the colour filters on the lights. Nobody paints the set again. Where the analogy is not true: if the server does not know the choice, the first screen is wrong.
+**The everyday analogy:** in a theatre, workers change the colour filters on the lights. Nobody paints the set again. But if the server does not know the choice, the first screen is wrong.
 
-Do not re-render the tree through React context to change colours. Put **semantic tokens in CSS variables**:
+"Does React draw the whole page again when I choose dark?" asks Rohan.
+
+"It doesn't have to," says Karan. "One attribute changes, and the browser does the rest."
+
+So do not re-render the tree through React context to change colours. Put **semantic tokens in CSS variables**:
 
 - Each token is defined once with the CSS `light-dark()` function. It picks a value from the element's `color-scheme` (supported in current major browsers; check the browsers you support). `[data-theme="dark"]` forces `color-scheme: dark`. With no attribute, it follows the operating system.
 - If the user chose a theme, there are two options. The server reads a cookie and sets `data-theme` on `html`, so the first screen is right (this makes the layout dynamic). Or a tiny blocking script in `head` sets it, with `suppressHydrationWarning` on `html`.
@@ -572,13 +590,13 @@ Do not re-render the tree through React context to change colours. Put **semanti
 
 **In plain English:** no sentence, number, date or price is written into the code. So a new language is a new file, not a new program.
 
-**The everyday analogy:** you change a recipe for another country. You change cups to grams, not only the words. An ICU message is a recipe card with labelled empty spaces. Where the analogy is not true: your spaces are filled while the app runs, with no cook to think about it.
+**The everyday analogy:** you change a recipe for another country. You change cups to grams, not only the words. An ICU message is a recipe card with labelled empty spaces. But here, the spaces are filled while the app runs, with no cook to think about it.
 
 - **i18n** (internationalisation) makes the code *able* to speak many languages.
 - **l10n** (localisation) is the actual translations and formats.
 - Locales are written as BCP 47 tags (a standard code), such as `es-MX`, `ja-JP` and `hi-IN`.
 
-**Never join sentences from pieces.** Word order, plurals and grammatical gender differ between languages. Use **ICU MessageFormat**. FormatJS supports it, and i18next supports it through a plugin:
+**Never join sentences from pieces.** Word order, plurals and grammatical gender differ between languages. For example, the cart badge said "1 items". English needs two forms there, and Japanese needs only one. Use **ICU MessageFormat**. FormatJS supports it, and i18next supports it through a plugin:
 
 ```
 {count, plural, =0 {Your cart is empty} one {# item in your cart} other {# items in your cart}}
@@ -678,7 +696,7 @@ flowchart LR
 
 **In plain English:** tools find mechanical faults (a missing label). Only people find faults that need judgement (is this message useful?).
 
-**The everyday analogy:** a car safety check: a machine checks the brakes, and a person drives around the street. Where the analogy is not true: your page changes every day, so the machine runs on every pull request.
+**The everyday analogy:** a car safety check: a machine checks the brakes, and a person drives around the street. But your page changes every day, so the machine runs on every pull request.
 
 Automatic tools find only some of the real problems. So PulseStream tests in layers:
 
@@ -716,9 +734,13 @@ The `one` part, because Hindi's CLDR `one` category covers both 0 and 1. Raju se
 
 ## Trade-offs and anti-patterns
 
-This section compares built-in elements, custom widgets and ready-made libraries. It also lists common mistakes.
+The cheapest control is the one that you do not build. So read the first table from the top.
 
 ### Native element vs custom widget vs headless library
+
+"I'd like to build our own menu," says Rohan. "How long can that take?"
+
+"Read the last row, the last cell," says Simran.
 
 | Option | Why | When to use | When NOT to use | Pros | Cons |
 |---|---|---|---|---|---|
@@ -750,6 +772,10 @@ With `cva`, the same list becomes `cva(base, { variants, defaultVariants })`. `V
 
 PulseStream Web chose **FormatJS**. The translation company works in ICU, and `createIntl` fits Server Components. PulseBoard kept its i18next setup, with ICU texts through the plugin.
 
+"Two libraries?" asks Meera. "Is that on purpose?"
+
+"Yes," says Karan. "The translators see the same kind of text in both. Only the code around it is different."
+
 > **Legacy vs modern:** Old design systems wrapped every component in `forwardRef`. In React 19, `ref` is a normal prop, so the Button below just passes it on. `defaultProps` no longer works on function components; use default values in the parameters. Wrapper functions like `injectIntl` and `withTranslation()` became hooks (`useIntl`, `useTranslation`). Focus logic in a class component's `componentDidUpdate` became a ref and an effect.
 
 **Other frameworks.** The Angular track's CDK (component kit) has `FocusTrap`, `LiveAnnouncer` and classes for keyboard focus movement. Angular's built-in i18n builds one bundle for each locale. Vue apps usually use vue-i18n.
@@ -775,7 +801,7 @@ Choose React Aria. It knows the locale, works with the keyboard and handles time
 
 ## The production code
 
-This section shows the shared package that came out of the work. Follow how one colour travels from a token to a button.
+Three Buttons went into these seven weeks, and one came out. Follow one colour on its way from a token to that button.
 
 > [!TIP]
 > Do not build a sentence by joining translated pieces. Word order differs between languages, so translate whole messages.
@@ -1579,6 +1605,10 @@ describe("Combobox", () => {
 
 ### Production guardrails
 
+"Nine boxes," says Mohan. "Which one will always need a person?"
+
+"The last one," says Simran. "Somebody has to listen."
+
 - [ ] No `onClick` on a `div` (lint rule). Every interactive element has a `:focus-visible` style.
 - [ ] Modals give focus back to the button that opened them. Page changes move focus to the `h1` and update the title.
 - [ ] One polite and one urgent live region at the root. Counters are never live. Messages are debounced.
@@ -1591,7 +1621,7 @@ describe("Combobox", () => {
 
 ## War stories
 
-These stories show accessibility problems that tools and teams missed. Each one has a plain fix.
+In all three stories, somebody wanted to help. Look at what the customer heard or typed, not at what the team meant.
 
 > **Production war story: the overlay that fixed nothing.** This happens in many companies. A company adds a one-line accessibility overlay and announces that it now follows the rules. Complaints keep coming, because an overlay cannot add keyboard support to a `div` dropdown. The fix is always the same plain work: semantic HTML, labels and focus, tested with real screen readers and similar tools.
 
@@ -1601,7 +1631,11 @@ These stories show accessibility problems that tools and teams missed. Each one 
 
 ## Interview corner
 
-These questions connect design, code and people. Answer with a short example.
+"Our checker finds zero errors," says the interviewer. "So the page is accessible?"
+
+"No rule that a tool can check is broken," you say. "Now I'd unplug the mouse."
+
+Answer the next questions with a short example, too.
 
 **Q: What is the first rule of ARIA, and what does it mean in a React codebase?**
 If a built-in element has the meaning and behaviour you need, use it. ARIA changes what screen readers say. It never changes how the element behaves. So `role="button"` still needs focus and key handling. In React, use `button` for actions, `a` for links, and headless libraries for complex controls. More in [Tier 1](#react-interview-tier1).

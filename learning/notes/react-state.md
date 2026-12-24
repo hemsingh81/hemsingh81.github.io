@@ -5,7 +5,7 @@ date: 2026-12-01
 summary: Why tapping "+" three times added one hoodie, why push never reached the screen, and how nine booleans became one state machine — snapshots, batching, the update queue, immutability and Immer, where state lives, derived state, resetting with key, and useReducer with discriminated unions.
 ---
 
-State is the data that your component remembers. Many React bugs come from treating it like a normal variable. This chapter shows how state really behaves, so your counters, carts and forms stay correct.
+Raju taps "+" three times, fast. Then he waits, with his thumb in the air. The number on the screen is 2. After this chapter, you can explain where the other taps went, and build counters, carts and forms that stay correct.
 
 ## Learning objectives
 
@@ -50,7 +50,7 @@ You also learn where state lives, what should never be state, and how to reset i
 
 ## The crisis
 
-This section shows what broke during PulseStream's biggest Drop so far. A simple "+" button did not count correctly. Keep that button in mind while you read.
+Three things break in the first seven minutes. They look like three different bugs, on three different screens. Do you see what they share?
 
 **Month 3. A Friday evening. About 10,000 users.**
 
@@ -111,7 +111,7 @@ Bug 3, checkout, had nine `useState` booleans (`isLoading`, `isSubmitting`, `isS
 
 ## How it works in plain English
 
-This section explains what state is and what happens when you set it. Then it shows how to shape state, where to put it and when to use a reducer.
+First you find out what state really is, and what happens when you set it. Then come the harder questions. Which shape? Which place? And when does one function decide everything?
 
 > [!IMPORTANT]
 > Setting state does not change the variable in your current code. It asks React for a new render with a new value.
@@ -124,7 +124,7 @@ Think of each render as a **photo**. When React renders your component, it calls
 
 A handler created during render #1 sees the state of render #1 for ever, even if it runs 300 ms later. Calling `setQty` does not edit the photo. It asks React to take a **new** photo with a new value.
 
-The example is not perfect. A photo is a copy, but objects inside a snapshot are **shared**. If you change one, you change it in every snapshot that holds it. That causes the ghost cart in section 6.
+But a photo is a real copy, and objects inside a snapshot are **shared**. If you change one, you change it in every snapshot that holds it. That causes the ghost cart in section 6.
 
 Here is the smallest form of the bug, a "+3 bundle" button:
 
@@ -199,6 +199,8 @@ This means two things:
 1. **Hooks must run in the same order on every render**, never inside conditions or loops (the rules of hooks, [Chapter 6](#react-custom-hooks)).
 2. **State belongs to a place in the tree**, not to the component's code. Show a component in two places and you get two memories. Remove it and its memory is lost. Section 11 uses this to reset state on purpose.
 
+For example, two steppers stand on one page. The hoodie can be at 3 while the jacket is still at 1. It's the same code, but there are two slots.
+
 **An everyday example:** a theatre coat room that returns items only by ticket number, in order. If you do not hand in your coat one night (a hook inside an `if`), you get your bag where the coat should be.
 
 **A worked example.** In code review the week after the Drop, Karan looks at Rohan's new sold-out screen. It puts `if (drop.stockLeft === 0) return <SoldOut />;` **above** `useState(size)`. Karan asks what happens when stock reaches zero during a Drop. There is one hook fewer than in the last render. So React throws "Rendered fewer hooks than expected", and the panel crashes for every viewer. Rohan moved the early return below the hooks. The `react-hooks` ESLint rule now catches this mistake.
@@ -223,11 +225,11 @@ flowchart TB
   G -.->|"after paint"| H["Effects run"]
 ```
 
-React's docs call these **trigger, render, commit**. Rendering must be **pure**: no DOM writes, no network calls, no changing existing objects. One fact matters here: **your handler finishes completely before the next render starts**. That is why `console.log(qty)` after a set call shows the old value.
+React's docs call these **trigger, render, commit**. Rendering must be **pure**: no DOM writes, no network calls, no changing existing objects. One fact matters here: **your handler finishes completely before the next render starts**. That is why `console.log(qty)` after a set call shows the old value. For example, `qty` is 2 and you call `setQty(3)`. The next line still prints 2.
 
-**An everyday example:** a restaurant. The waiter takes the order (trigger), the kitchen cooks the food for the table (render), and another worker puts all the plates down at once (commit). The example is not perfect.
+**An everyday example:** a restaurant. The waiter takes the order (trigger), the kitchen cooks the food for the table (render), and another worker puts all the plates down at once (commit).
 
-React may cook a dish, throw it away and cook it again (Strict Mode, an interrupted render). So the kitchen must do nothing that cannot be repeated.
+But React may cook a dish, throw it away and cook it again (Strict Mode, an interrupted render). So the kitchen must do nothing that cannot be repeated.
 
 When Raju taps "+" on the fixed stepper, the commit changes exactly two pieces of text, the number and the total. The video and chat are not touched.
 
@@ -452,6 +454,10 @@ const [cart, setCart] = useState(loadCartFromStorage);    // React calls it once
 const [cart, setCart] = useState(() => loadCart("web"));  // same, with arguments
 ```
 
+"React ignores the value after the first render," says Rohan. "So where's the harm in line 1?"
+
+"In the work," says Karan. "We read the storage again for every render, and then we throw the answer away."
+
 If you pass a function, it becomes an **initialiser** (a function that makes the first value). Keep it pure; Strict Mode calls it twice in development. One surprise: to **store** a function in state, wrap it (`useState(() => myFormatter)`), because React treats a plain function as an initialiser or updater.
 
 > **Limits:** "once" means once **per mount** (each time the component is created). A new `key` (section 11) creates it again and runs the initialiser again. With server rendering, `sessionStorage` does not exist. So `loadCart` returns an empty cart on the server and a full one in the browser. This is a hydration mismatch (server and browser HTML differ). After the move to Next.js ([Chapter 12](#react-server-components)), the app reads the cart after hydration.
@@ -460,7 +466,7 @@ If you pass a function, it becomes an **initialiser** (a function that makes the
 
 **An everyday example:** a shopping list in a shared flat. If every flatmate keeps their own list, someone buys milk three times. One list on the kitchen board fixes it. If you put the list in the building's entrance hall, every neighbour walks past it for no reason. That is state moved too high.
 
-**Colocate** (keep close). Keep state as near as possible to where it is used. The text of the coupon field belongs in the coupon component, not in `App`. Local state is easier to understand and renders less of the tree.
+**Colocate** (keep close). Keep state as near as possible to where it is used. For example, the text of the coupon field belongs in the coupon component, not in `App`. Local state is easier to understand and renders less of the tree.
 
 **Lift** (move up) when you must share. When siblings need the same value, move it to their **closest shared parent** and pass the value and a setter down. On the Drop page, the stepper changes `qty` and the price line shows `qty × price`:
 
@@ -493,7 +499,7 @@ That is the difference between **controlled** components (value from the parent)
 
 **An everyday example:** your bank balance is the sum of your payments in and out. A bank that also wrote the balance on a sticky note would one day show two numbers.
 
-The most common state bug after changing in place is **duplication**: storing something that you could calculate.
+The most common state bug after changing in place is **duplication**: storing something that you could calculate. For example, the cart has three lines, and next to it a second variable remembers the number 3.
 
 ```tsx
 // ❌ Two sources of truth, synced by an effect
@@ -508,7 +514,11 @@ const [cart, setCart] = useState(emptyCart);
 const itemCount = cart.lines.reduce((n, l) => n + l.qty, 0);
 ```
 
-The effect version renders **twice** for each change. First it shows the new cart with the **old** count, so wrong data appears for a moment. Then it renders again after the effect. The calculated version cannot be wrong.
+"The effect version is right in the end," says Rohan.
+
+"In the end, yes," says Karan. "But it renders **twice** for each change. First comes the new cart with the **old** count. And some viewer looks at the phone exactly then."
+
+The calculated version cannot be wrong.
 
 React's docs give five rules for how to shape state:
 
@@ -610,9 +620,9 @@ Rules:
 
 **In plain English:** buttons stop deciding which variables to change. They report what happened, and one pure function decides the next state.
 
-**An everyday example:** air traffic control. Pilots report "ready to land". The control tower sees every plane and decides who lands. The example is not perfect. A reducer cannot answer back. It only returns a state, so side effects stay in the handler.
+**An everyday example:** air traffic control. Pilots report "ready to land". The control tower sees every plane and decides who lands. But the tower can answer back, and a reducer can't. It only returns a state, so side effects stay in the handler.
 
-The real problem with nine booleans is not the number of variables. It is that **every event handler decides alone** which booleans to change. Forget one change in one path, and you get an impossible state.
+The real problem with nine booleans is not the number of variables. It is that **every event handler decides alone** which booleans to change. Forget one change in one path, and you get an impossible state. For example, the retry path forgot `setIsError(false)`. So the spinner turned next to a red "Payment failed".
 
 `useReducer` moves every "what happens next" decision into **one pure function**:
 
@@ -777,7 +787,11 @@ flowchart TB
 
 ### 16. How other frameworks think about state
 
-Here is the same "+3" handler in other frameworks:
+"So in Vue or Angular, my three taps would have counted?" asks Rohan.
+
+"Three simple lines give +3 there, yes," says Karan. "But read the second row too. It tells you who sees the new number, and when."
+
+Here is the same "+3" handler in four frameworks:
 
 | | React `useState` | Angular signals | Vue `ref` | Svelte 5 `$state` |
 |---|---|---|---|---|
@@ -795,9 +809,13 @@ If you have done [the Angular track](#ng-story), `signal.update(fn)` is like an 
 
 ## Trade-offs and anti-patterns
 
-This section sums up each idea, says when to use it and lists common mistakes. Use it when you have to choose.
+You know the ideas now. The harder part is to leave out the ones that you don't need.
 
 ### Concept by concept
+
+"Do I need all ten?" asks Rohan.
+
+"No. Start with `useState` and updaters," says Karan. "When something hurts, come back and read the column **When NOT to use** first."
 
 | Concept | Why | When to use | When NOT to use | Pros | Cons |
 |---|---|---|---|---|---|
@@ -813,6 +831,10 @@ This section sums up each idea, says when to use it and lists common mistakes. U
 | `useReducer` | Keep state changes in one place | Linked values, life cycles | One or two separate values | Easy to test; impossible states cannot be written | More code at the start |
 
 ### Common mistakes
+
+"Numbers 1, 2 and 5 are mine," says Rohan. "All in one sprint."
+
+"They were mine too," says Karan. "It took me a whole year."
 
 1. **`setX(x + 1)` in async code, timers or repeated calls.** Use `setX(prev => prev + 1)`.
 2. **Changing in place, then setting the same object** (`push`, `sort`, `obj.field = …`). Or copying one level and changing the next (`[...lines][0].qty++`). The change appears later as a ghost.
@@ -852,7 +874,7 @@ Ask these in order and stop at the first "yes":
 
 ## The production code
 
-This section applies the ideas to the shop part of PulseStream Web. You see a fixed quantity button, a cart, totals that are calculated and a checkout with clear steps.
+The same shop, one week later. The "+" button counts every tap, and nobody stores a total any more. Checkout is in one of four states, never in two.
 
 > [!TIP]
 > Before you add new state, ask if you can calculate the value from data you already have.
@@ -871,7 +893,11 @@ export function assertNever(value: never): never {
 
 The stepper is **controlled**: the parent owns `qty`. It takes the parent's set function, so it can add **updaters** to the queue. It keeps the value inside limits (clamps it) within the updater, so even many fast taps cannot go past the limits.
 
-The stock check moves to "Add to cart". This sends one request with the final quantity instead of one request per tap.
+The stock check moves to "Add to cart".
+
+"So three taps don't send me three requests any more?" asks Amit.
+
+"They send none," says Rohan. "Only Add to cart sends one, with the final number."
 
 **`src/features/drop/QuantityStepper.tsx`**
 
@@ -1414,6 +1440,8 @@ export function CheckoutPage({ cart, onOrderPlaced }: CheckoutPageProps) {
 
 ### Production guardrails
 
+Look at the box about payment twice. On that Friday, 11 orders were paid while the screen said "Payment failed".
+
 - [ ] Every update that depends on the last value uses an **updater** (`setX(prev => …)`).
 - [ ] State types are `Readonly` with `readonly` arrays, so `push`, `sort` and direct assignment do not compile.
 - [ ] Update logic lives in **pure functions** that return the **same object** when nothing changed. Test them with Vitest ([Chapter 14](#react-testing)). A pure reducer needs no DOM and no fake objects (mocks).
@@ -1427,7 +1455,7 @@ export function CheckoutPage({ cart, onOrderPlaced }: CheckoutPageProps) {
 
 ## War stories
 
-These stories show state bugs that are easy to miss in testing. Each one comes with its cause and fix.
+All three pass a quick test on a laptop. In each one, the screen shows something that was true a moment ago.
 
 > **Production war story: the ghost cart, part two.** In month 4, the team wrapped `CartBadge` in `memo`. A week later, the number froze again on one path. A new "quick add" button in the feed did `line.qty += 1`, then `setCart({ ...cart })`. The **cart** was a new object, so the header rendered again. But `lines` and the line itself were the same references, so the memoised badge skipped rendering. After the team added `adjustQty` and the `readonly` types, the compiler refused to build that change. Lesson: a **shallow** copy at the top does not make a **deep** change visible.
 
