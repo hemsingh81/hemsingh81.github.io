@@ -2,31 +2,37 @@ LabFilm.kit("fin-rebalancing-risk", `
 # fin-rebalancing-risk | 🚿 | Everybody showers / at seven
 @title 🏢 🚿 💧
 - At seven, the whole building takes a shower. And from every tap come three drops. {hop 3}
+@time Before ➖ Flat | +09:30 📉 One minute | +10:15 ➖ Flat again
+- Monday morning. The price of a share runs flat. {hot 1}
+- Then comes one red bar, like a cliff. {show 2} {shake 2}
+- Forty-five minutes later, it's almost as if nothing happened. {show 3}
+@scene office | Vikram, trading tech ; Anita, asset management
+- Tuesday, eleven o'clock. Vikram puts his coffee down. {table ☕📉}
+Anita: What happened to the market there?
+Vikram: That's not the market. {look vikram}
+Vikram: That's us. We're the cliff. {dark}
+@map a 👥 Accounts > b 📈 Market ; +c 👛 Deposits > b
+- Every customer has a promised mix. The rule said: put it right, everybody at 09:30. {hot a}
+- So 141,000 accounts sold the same thing in one minute. {a>b sell!} {no b}
+- And 41,000 of our own accounts were buying it! {show c} {c>b buy!}
 @stall
-r: We look after the savings of many people. Each one has a promised mix. {sign 🥧 Shares, bonds, cash}
-r: The mix moves a little every day. So once in three months we put it right.
-j: All on the same day? That's nice and tidy!
-r: At half past nine, 141,000 accounts sold the same thing. {sign 141,000 sell at 9:30}
-p: And the price fell, like the water in my building! {table 🚿📉}
-@map a 👥 Accounts > b 📈 Market ; a > +c 🔁 Swap inside
-- All sell in one minute, and the price falls. We did that to ourselves. {a>b sell!} {no b}
-- In the same minute, 41,000 other accounts of ours were buying it. {sign 41,000 were buying it!}
-- So first swap inside the house. This is called netting. {show c} {a>c swap} {ok c}
+p: In my building, everybody showers at seven. Nobody does anything wrong. {table 🚿💧}
+j: Then you need a bigger pipe!
+p: Or a neighbour who gets up at five.
 @decide Many accounts must sell | 🚿
-- Now you. The swap is done, and a big rest must still be sold. How?
-A All at once, then it's done = The price falls again, and your customers lose. C is better: small pieces.
-B Never sell at all = Then the promised mix is soon gone. C is better: small pieces.
-C* Small pieces, over the day = Good choice! The market hardly feels it, and the price stays calm.
-@place 1 | 📏 Too far off? | +🔁 Swap inside | +🧩 Small pieces
-- Now we look every day. Only accounts that are too far off do something. {hop 1}
-- They swap inside the house first. {show 2}
-- The rest goes out in small pieces, at mixed times. {show 3} {rule Only who needs it, | and never all at once.}
-@compare 🚿 All at seven | 🧩 Bit by bit
-- All together is simple, but the price falls for everybody. {left Simple} {left The price falls}
-- Bit by bit is calmer. But it takes the whole day, and somebody must watch it. {right A calm price} {right Takes the whole day}
+- Now you. Tomorrow, many accounts must sell again. How do you do it?
+A* Swap inside, then small pieces = Good choice! Your own buyers and sellers meet first. The rest goes out slowly.
+B All together, but at noon = Then the cliff is at noon. A is better: swap first, then small pieces.
+C Nobody sells any more = Then the promised mix is soon gone. A is better: swap first, then small pieces.
+@scene office | Vikram, trading tech ; Anita, asset management
+- Another Monday, 09:30. The line stays flat. {sign 09:30, and quiet}
+Anita: And we don't sell anything?
+Vikram: From ten, in small pieces. It takes until the afternoon. {table 🧩🧩🧩}
+Anita: And if the price falls while we wait?
+Vikram: Then that's the price of slow. {rule Only who needs it, | and never all at once.}
 @lesson 🚿 | Only who needs it. | Swap first, then small pieces. | Not everybody at seven!
 r: Move only the accounts that really need it.
 j: Swap inside first, then go out in small pieces.
 p: I shower at five now. Lots of water, but I'm very tired! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- On the page, you turn one account's drift into three orders.
 `);

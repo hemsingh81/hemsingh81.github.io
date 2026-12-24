@@ -1,31 +1,37 @@
 LabFilm.kit("fin-trading-anatomy", `
 # fin-trading-anatomy | 🏔️ | The echo / orders a soup too
 @title 🏔️ 🗣️ 🍲
-- In a mountain hut somebody shouts: one soup, please! The mountain shouts it too. How many soups come? {hop 1}
+- In a mountain hut, somebody shouts: one soup, please! And the mountain shouts it too. {hop 1}
+@scene control | Vikram, trading technology ; Kavita, architect
+- 09:40. The second day of trading. {sign 🟢🟢🟢🟢 All green}
+Vikram: Boring is good. Boring is what we built. {table ☕}
+Kavita: Then why don't you drink your coffee? {look vikram}
+@time 09:40 🟢 All green | +10:14 🔄 Restart | +10:19 🛑 Stop
+- At 10:14, one small part starts again. It has forgotten the whole morning. {show 2}
+- Five minutes later, everything is stopped. What happened in between? {show 3} {hot 3}
+@map a 🏢 Client > b 🚪 Our door > c 📒 Orders
+- That small part asked, very politely: please send me everything again. {b>a all again?}
+- And 46 old orders came back. {a>b 46 orders} {sign 📨 46 old orders}
+- Each one said: you may already have this. But our program didn't look. {b>c buy!} {hot c}
+@scene control | Vikram, trading technology ; Kavita, architect
+Vikram: Who is buying all this? {alarm}
+Kavita: Nobody. That's this morning, a second time. {num 31 | orders done twice}
+- Vikram presses the big button. Everything stops. {alarm off} {dark}
 @stall
-r: On our first trading day, one part of the system was restarted. {sign 🔄 10:14, a restart}
-r: It had forgotten the whole morning. So it asked: please send me everything again! {sign Send me everything again}
-j: That's polite. What's wrong with it?
-p: The cook hears the old orders, and he cooks everything again! {table 🍲🍲}
-@map a 🏢 Customer > b 🚪 Our door > c 📒 Order book
-- Right. The customer sent the morning again, and 46 old orders came with it. {a>b 46 orders} {sign 46 old orders}
-- Each one had a note: you may already have this. Nobody read it. {hot b}
-- So 31 orders were done a second time. {b>c again} {no c} {num 31 | orders done twice}
-@decide An order comes again | 📝
-- Now you. The same order comes a second time. What does the system do?
-A Do it, an order is an order = Then the customer has everything twice. B is better: look at the number.
-B* Look at its order number = Good choice! The number is already in the book, so nothing is done twice.
-C Never ask for anything again = Then a lost order stays lost. B is better: look at the number.
-@place 1 | 📨 Message | +🔢 Seen before? | +📒 Book it once
-- Repeats are normal. Lines break, and systems restart. {hop 1}
-- So every order has its own number, and every done trade too. {show 2} {bubble 2 I know you!}
-- Keep these numbers on a disk, so a restart doesn't forget them. {show 3} {rule Hear it twice, | but do it only once.}
-@compare 🔢 Message number | 📝 Order number
-- The message number only watches the line: did everything arrive? {left Watches the line}
-- The order number watches the money: did we do this already? You need both. {left Did all arrive?} {right Watches the money} {right Did we do it already?}
-@lesson 🏔️ | Messages come twice. | Look at the number first. | One soup for the echo
-r: Messages can come twice, and that's normal.
-j: Look at the number first, and do it only once.
-p: But the echo never pays. I know that kind of customer! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: The cook heard the echo too. He made two soups! {table 🍲🍲}
+j: So he must stop listening?
+@decide An order comes a second time | 📨
+- Now you. Perhaps it's an echo, perhaps it's new. What does the system do?
+A* Look up its number = Good choice! The number is already in the book, so nothing is done twice.
+B Do it, an order is an order = Then the client has everything twice. A is better: look up the number.
+C Never ask for anything again = Then a lost order stays lost. A is better: look up the number.
+@scene control | Vikram, trading technology ; Kavita, architect
+- Another restart. The old orders come again. {table ☕} {sign 📨 46 old orders}
+Vikram: I know you. And you. And you. {sign 🔢 46 known, 0 done twice}
+Kavita: So we keep every number, even through a restart?
+- That's the price. Vikram picks up his cup. {rule Hear it twice, | but do it only once.}
+@lesson 🏔️ | Messages can come twice. | Look at the number first. | One soup for the echo
+r: A message can come twice. Look at its number first.
+p: And the echo never pays. I know that kind of customer! {hop thing}
+- At 09:42, a price stopped and still said: Live. That one waits on the page.
 `);

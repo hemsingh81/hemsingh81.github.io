@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: One page to keep open in design reviews and interviews, with a 160-term glossary by pillar, money and rounding rules, the payment lifecycle, double-entry tables, the KYC and AML flow, identifier formats, corporate action adjustments, NAV, TWR, MWR and risk formulas with worked numbers, order types, FIX tables, the order state machine, settlement timelines and rules of thumb.
 ---
 
-This page is for looking things up, not for learning a topic from the start. Use it to check a word, a money rule, a formula or a date. Each section points to the chapter that explains why.
+A hundred divided by three is 33.33. Three times 33.33 is 99.99. Where is the last cent?
+
+The rule for it is on this page, next to the words, formulas, codes and dates that nobody can keep in their head. Come here when you need one answer in one minute. Each section points to the chapter that explains why.
 
 ## Learning objectives
 
@@ -18,7 +20,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-ApexWealth's engineers keep this page open all the time. It does not teach. The chapters teach. This page helps you **look things up**: a term, a rounding mode (rounding rule), the side of an entry, a FIX code, a settlement date. Every section links to the chapter that explains why.
+ApexWealth's engineers keep this page open all the time. The chapters teach. This page helps you **look things up**: a term, a rounding mode (rounding rule), the side of an entry, a FIX code, a settlement date. Every section links to the chapter that explains why.
 
 Four things answer most questions:
 
@@ -291,6 +293,8 @@ Taught in [Chapter 9](#fin-risk-settlement).
 
 Taught in [Chapter 2](#fin-ledger). These rules would have stopped Seema's **$14,000** gap.
 
+"Open this part before you save the first amount," Seema says. "Not on the evening when the books don't close."
+
 ### Never float
 
 `double` stores numbers in binary (only 0s and 1s). Most decimal fractions cannot be stored exactly in binary. In `double`, `0.1 + 0.2` gives `0.30000000000000004`. One record that is wrong by part of a cent does not matter. Millions of them do.
@@ -324,7 +328,7 @@ public readonly record struct Money(long Minor, string Currency)
 
 ### ISO 4217 minor units
 
-The exponent is the number of decimal places a currency has. Never assume it is two.
+The exponent is the number of decimal places a currency has. Never assume it is two. For example, the stored number `1500` is 1,500 yen, but only 15 dollars.
 
 | Exponent | Currencies (examples) | $ or ₹ style example |
 |---|---|---|
@@ -345,7 +349,7 @@ The list changes. Bulgaria moved to the euro on 1 January 2026, so BGN is now an
 | **ToNegativeInfinity** (floor) | 2.34 | 2.35 | −2.35 | Careful values for what you owe the customer |
 | **ToPositiveInfinity** (ceiling) | 2.35 | 2.36 | −2.34 | Careful values for fees and margin requirements |
 
-`Math.Round(decimal)` uses `ToEven` by default. If a contract, regulator or payment scheme names a rule, use that rule. Write it in code with its name.
+`Math.Round(decimal)` uses `ToEven` by default. For example, 2.345 becomes 2.34, but 2.355 becomes 2.36. If a contract, regulator or payment scheme names a rule, use that rule. Write it in code with its name.
 
 ```mermaid
 flowchart LR
@@ -388,6 +392,8 @@ The same rule splits a $0.10 rebate (money back) three ways as 4, 3 and 3 cents.
 ## The payment lifecycle
 
 Taught in [Chapter 1](#fin-payments).
+
+"Somebody calls and asks where the money is," Amit says. "Before I answer, I look here and find the stage."
 
 ### Stages by rail
 
@@ -452,7 +458,7 @@ stateDiagram-v2
   Lost --> [*]
 ```
 
-> **Watch out!** `Unknown` is a real state, not an error. A timeout (no answer in time) means you do not know if the money moved. ApexWealth charged customers twice because it retried a capture without the same idempotency key. UPI top-ups went missing because the app marked them "failed". To fix an `Unknown`, check the status. Never guess.
+> **Watch out!** `Unknown` is a real state, not an error. A timeout (no answer in time) means you do not know if the money moved. ApexWealth charged customers twice because it retried a capture without the same idempotency key. UPI top-ups went missing because the app marked them "failed". To fix an `Unknown`, check the status. Never guess. For example, a top-up of 100 dollars gets no answer. First ask the processor what happened to it, and only then decide.
 
 ### Where the fees go on a $100.00 card top-up
 
@@ -489,6 +495,8 @@ In India, government policy has mostly kept UPI payments from a person to a shop
 ## Double-entry cheat table
 
 Taught in [Chapter 2](#fin-ledger).
+
+"I come here when debit and credit feel the wrong way round," Amit says. "So, every time there's a wallet in it."
 
 ### Normal balances
 
@@ -688,6 +696,8 @@ Key dates:
 - **Record date:** fixes who gets it.
 - **Pay date:** delivers it.
 
+For example, somebody who buys one day before the ex-date gets the dividend. Somebody who buys on the ex-date doesn't.
+
 With T+1 settlement, the ex-date and record date of most US cash dividends are the same business day. Check the exchange's current rules for each action type.
 
 ## NAV, TWR and MWR
@@ -791,6 +801,8 @@ The 5 shares left keep their own lot's cost: $120 under FIFO and $100 under spec
 ## Risk metric formulas
 
 Taught in [Chapter 6](#fin-rebalancing-risk). All numbers are illustrative.
+
+"Look here before you put a risk number into a report," Prakash says. "I'll ask you how often it was wrong."
 
 | Metric | Formula | Worked example | What it tells you |
 |---|---|---|---|
@@ -899,7 +911,7 @@ You will see other tags every day. These are from the FIX 4.4 dictionary (check 
 
 ### ExecType (150) and OrdStatus (39)
 
-ExecType says **what just happened**. OrdStatus says **where the order is now**. A partial fill (only part is traded) is ExecType F (Trade) with OrdStatus 1 (PartiallyFilled).
+ExecType says **what just happened**. OrdStatus says **where the order is now**. A partial fill (only part is traded) is ExecType F (Trade) with OrdStatus 1 (PartiallyFilled). For example, 400 of 1,000 shares are bought: a trade has happened, and the order is still open.
 
 | Code | ExecType (150) | OrdStatus (39) |
 |---|---|---|
@@ -985,6 +997,8 @@ stateDiagram-v2
 ## Settlement timeline by market
 
 Taught in [Chapter 9](#fin-risk-settlement).
+
+T+1 means one business day after the trade. For example, a US share bought on Monday settles on Tuesday.
 
 | Market | Equities settle | Since or from | Notes |
 |---|---|---|---|

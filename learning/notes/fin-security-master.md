@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: What equities, bonds, funds, ETFs, options and futures really are, with worked numbers for coupons, yield to maturity, clean and dirty prices and accrued interest; why ISIN, CUSIP, FIGI, ticker plus MIC, LEI and CFI each fail on their own; how to build a security master with a golden record, bitemporal history and reconciled vendor feeds; FX snapshots and triangulation; and how splits, dividends, mergers, spin-offs and ticker changes flow through adjustment factors and an idempotent corporate-action processor in .NET 10 on Azure.
 ---
 
-Before you can trade or value anything, your system must know exactly what it is. The **security master** is the one trusted list that holds this information. When it's wrong, every system that uses it is wrong too.
+It's seven in the morning, and a phone throws confetti over somebody's savings. Up 900 percent, a record day! The customer asks the only good question: is this real? After this chapter, you can build the **security master**, the one trusted list of everything that your customers can own. And you can change that list without a surprise on anybody's phone.
 
 ## Learning objectives
 
@@ -57,8 +57,6 @@ Every security in this chapter is made up, including the identifiers. The identi
 | Idempotent | Safe to run twice with the same result |
 
 ## The financial crisis
-
-This section shows what happens when the list of securities is wrong. One missed change can make thousands of portfolios show false results.
 
 ### Year 2, month 2, Monday 07:05: the 900% morning
 
@@ -194,11 +192,11 @@ flowchart TB
 
 ## How the business actually works
 
-Here you learn what customers can own and how each thing is identified and priced. You also see how to handle currencies and company changes. A **corporate action** is a change a company makes, such as a stock split.
+In the app, everything a customer owns is one line with a number behind it. But a share, a bond and a fund don't behave alike. And a company can change the pieces overnight. Such a change is a **corporate action**, for example a stock split.
 
 ### Asset classes in plain English
 
-An **asset class** is a family of things you can own that behave alike. For a security master, each family has different fields, price rules and events.
+An **asset class** is a family of things you can own that behave alike. For a security master, each family has different fields, price rules and events. For example, a bond ends on a fixed day, and a share has no end date at all.
 
 **The everyday example:** a hospital's patient records. Every patient has a name, a date of birth and a record number. A pregnant patient also has a due date.
 
@@ -258,7 +256,7 @@ A **bond** is a loan you can buy and sell. The issuer borrows money. It promises
 
 **The everyday example:** a bond is an IOU (a written promise to pay) that you can sell to a stranger. Your friend borrowed $1,000 and promised $30 every six months, and the $1,000 back in 2031.
 
-If you need cash now, you sell the IOU. The buyer pays what that promise is worth today. Where this comparison fails: your friend usually cannot "call" (repay) the IOU early, but many bonds let the issuer do exactly that.
+If you need cash now, you sell the IOU. The buyer pays what that promise is worth today. But your friend usually cannot "call" (repay) the IOU early, and many bonds let the issuer do exactly that.
 
 Take the made-up **Kaveri Power 6.00% 2031**:
 
@@ -519,13 +517,19 @@ A person has a passport number, a national ID number, a phone number and a nickn
 | **LEI** | ISO 17442 | 20 chars: 4-char LOU prefix, entity part, 2 numeric check digits | The **legal entity** (issuer, fund, the other party) | Not a security identifier at all |
 | **CFI** | ISO 10962 | 6 letters; the first is the category | The **type** of instrument | A way to group, not an identifier |
 
+**Nisha:** "Then let's take the ISIN as our own key. It's a world standard, and nobody renames it on a Friday."
+
+**Pankaj:** "Nobody renames it. But after a reverse split, the company can get a new one."
+
+**Nisha:** "So the same Friday again, only with twelve characters."
+
 Some details that matter in code:
 
 - **There are two kinds of MIC**: an **operating MIC** for the exchange company and a **segment MIC** for one market inside it. Store which one you have.
 - **ISINs mean nothing** beyond the country prefix. Do not read anything else from them.
 - **FIGI's spec version** is shown differently on different OMG pages. So check the current docs before you depend on one version's behaviour.
 
-> **Boundary check:** even "permanent" identifiers change. Issuers often get a **new CUSIP, and so a new ISIN**, after a reverse split (several shares become one) or a restructuring. A merger ends the bought company's codes. That is why ISIN rows in the lookup table have valid dates too, like tickers.
+> **Boundary check:** even "permanent" identifiers change. Issuers often get a **new CUSIP, and so a new ISIN**, after a reverse split (several shares become one) or a restructuring. For example, a miner that joins 10 shares into 1 may come back on Monday with a new code. A merger ends the bought company's codes. That is why ISIN rows in the lookup table have valid dates too, like tickers.
 
 **Edge cases and exceptions:**
 
@@ -603,7 +607,7 @@ The **golden record** is the one trusted version of each security's details. It 
 | Corporate actions | **Both vendors, compared**, plus the exchange's notice | Manual entry with four-eyes approval |
 | Listing status and ticker | Exchange data | Vendor A |
 
-The survivorship rules (which source wins) are **per field and per asset class**. They are versioned data themselves, so you can explain why a field has its value.
+The survivorship rules (which source wins) are **per field and per asset class**. They are versioned data themselves, so you can explain why a field has its value. For example, if the vendors disagree about Kaveri Power's coupon, vendor B wins, because it reads the prospectus.
 
 ```mermaid
 sequenceDiagram
@@ -687,7 +691,7 @@ Every fact in a security master has **two** time lines:
 
 Think of a diary. The date at the top of the page is valid time: when things happened. The date you actually wrote the note is system time. If you write on Wednesday that you had a cold on Monday, the cold's valid time is Monday and its system time is Wednesday.
 
-Where this comparison fails: in a diary you would cross out a wrong note. In a bitemporal store you never cross anything out. You write a new note that says "correction", and both stay readable.
+But in a diary you would cross out a wrong note. In a bitemporal store you never cross anything out. You write a new note that says "correction", and both stay readable.
 
 Why both matter: on Tuesday, a regulator or customer asks, "why did you value the Kaveri bond at that price last Thursday?" To answer, you need what you **believed** last Thursday, not what you know now. To fix a report, you need what was **actually true** last Thursday. A **bitemporal** record keeps both.
 
@@ -744,7 +748,7 @@ A customer in India may hold US shares priced in USD, and a fund may hold bonds 
 
 **Snapshot time.** An FX rate changes every second. A portfolio valued at the US close (4:00 p.m. New York time) should use FX rates taken at the same moment.
 
-Do not use a morning rate, or a rate from another market's close. The security master stores the **FX source and snapshot time** with each rate. Each valuation names the snapshot it used.
+Do not use a morning rate, or a rate from another market's close. For example, a 4:00 p.m. share price and a breakfast dollar rate make a total that was never true. The security master stores the **FX source and snapshot time** with each rate. Each valuation names the snapshot it used.
 
 Chapter 5's NAV crisis is partly a wrong snapshot, so the full details are in [Chapter 5](#fin-portfolio-nav).
 
@@ -799,7 +803,7 @@ A **corporate action** (CA) is anything a company does that changes its securiti
 - A **spin-off** cuts off a corner and serves it as a new, separate pizza.
 - A **ticker change** just renames the pizza.
 
-Where this comparison fails: cutting a pizza never changes who gets a slice. With real CAs, **when** you held the shares decides if you get anything at all. So every event has dates that matter as much as its ratio.
+But cutting a pizza never changes who gets a slice. With real CAs, **when** you held the shares decides if you get anything at all. So every event has dates that matter as much as its ratio.
 
 There are three kinds of CA:
 
@@ -821,7 +825,7 @@ ApexWealth's robo-advisor handles mandatory events automatically. Choices (elect
 
 Tax rules differ by country and by the legal form of the event. So the "cost basis" (what you paid, for tax) column shows common treatment, not rules. Use the issuer's tax notice and check the current rules.
 
-> **Boundary check:** the table covers events with known terms. Issuers change terms, cancel events and sometimes fix ratios only later (a merger priced on an average over some days). Until the terms are final, the event stays **Announced**, and no later system may act on it.
+> **Boundary check:** the table covers events with known terms. Issuers change terms, cancel events and sometimes fix ratios only later (a merger priced on an average over some days). Until the terms are final, the event stays **Announced**, and no later system may act on it. For example, a merger ratio that is fixed next Friday can't be applied today.
 
 #### Worked examples
 
@@ -1017,12 +1021,18 @@ sequenceDiagram
 
 ## Boundaries, compliance and anti-patterns
 
-These are the rules for keeping security data safe, plus the main design choices and legal limits.
+Behind most of these rules stands a morning or a Friday from the story above.
 
 > [!CAUTION]
 > Never use a ticker as your primary key. Tickers change, get reused and differ between exchanges.
 
 ### Hard domain rules
+
+**Nisha:** "My favourite is rule 11. A split must not change value. If it does, I stop everything."
+
+**Pankaj:** "Even for one cent?"
+
+**Nisha:** "One cent is rounding. 52,056 dollars is confetti."
 
 1. **The internal `SecurityId` is permanent and never used again.** No outside identifier is a primary key.
 2. **A ticker means nothing without its MIC and a date.** Look up tickers only through the dated lookup table.
@@ -1040,6 +1050,14 @@ These are the rules for keeping security data safe, plus the main design choices
 14. **FX rates have a source and snapshot time**, and valuations name the snapshot they used.
 
 ### When to use which architecture
+
+**Rajesh:** "Two vendors means two bills. Do we really need both?"
+
+**Pankaj:** "If my only vendor is wrong, nothing on my screen turns red. If I have two, I see that they disagree."
+
+**Rajesh:** "And that's worth the second bill?"
+
+"For a prototype, no," you say. "For customers' money, yes. Start with corporate actions, because that's where a silent mistake costs most."
 
 | Decision | Choose A when… | Choose B when… |
 |---|---|---|
@@ -1059,7 +1077,7 @@ These are the rules for keeping security data safe, plus the main design choices
 
 ## Data model and state machine
 
-This section shows the tables and the life cycle of a corporate action. The life cycle stops an action from skipping a step.
+Look where the ticker went. It isn't in the main table any more. It has moved into a list of names, and every name there has dates.
 
 ```mermaid
 erDiagram
@@ -1221,7 +1239,7 @@ Without the key, NPKIND is multiplied by 10 again: 120 becomes 1,200. The value 
 
 ## C# and Azure implementation
 
-Now you see the design as .NET code on Azure. The two examples keep history correct and process corporate actions.
+Find the short arrow from the reference loader to the vendor reconciliation. On split day, that arrow didn't exist.
 
 ```mermaid
 flowchart LR
@@ -1366,7 +1384,15 @@ public static class Isin
 
 The processor is a **pure function** from (event, holding) to (new holding, ledger entries). The host code around it handles idempotency and ordering.
 
-**In plain English:** the rules know nothing about databases or messages. You give them an event and a holding. They give back the new holding and any cash entries. So each CA type can be tested in a few lines, using the numbers from this chapter as test cases.
+**In plain English:** the rules know nothing about databases or messages. You give them an event and a holding. They give back the new holding and any cash entries.
+
+**Nisha:** "So I can test a merger without two companies that merge?"
+
+"In a few lines," you say. "Take Godavari: 200 shares go in, 150 Narmada shares and 1,000 dollars come out. Every worked example in this chapter is a test."
+
+**Pankaj:** "And if it runs twice?"
+
+"The function doesn't know. That's the job of the code around it, further down."
 
 ```csharp
 public sealed record TaxLot(string LotId, decimal Quantity, long CostMinor, DateOnly AcquiredOn);
@@ -1504,6 +1530,12 @@ That is the "fail loudly" the crisis needed. Repeated deliveries do no harm beca
 
 ### Production checklist
 
+**Pankaj:** "Which box would have saved our Monday?"
+
+**Anita:** "The fifth. Two vendors, and a person who looks when they disagree."
+
+**Nisha:** "And the eighth. I like a rehearsal without an audience."
+
 - [ ] `SecurityId` is a surrogate key; no table uses a ticker, ISIN or CUSIP as a primary or foreign key.
 - [ ] Ticker lookups require a MIC and a date; ISIN, CUSIP and LEI check digits are checked when data comes in.
 - [ ] Every price row has listing, quote type, currency and unit; bonds store clean price and accrued interest separately.
@@ -1520,13 +1552,17 @@ That is the "fail loudly" the crisis needed. Repeated deliveries do no harm beca
 
 ## War stories
 
-These stories show how security data goes wrong. The first is about a warning that nobody saw.
+In none of these stories did a program crash. That's why they were hard to see.
 
 > **War story: the six-week warning nobody read.** NPKIND's split was announced six weeks before the ex-date and was in two vendors' files. The problem was not speed. A skipped record gave no error, and only one vendor was read. After the fix, the same kind of event shows up as a break within a day of announcement. The practice run the day before is the last defence, not the first.
 
 > **War story: pence and pounds.** A common failure in the industry: a feed sends a London price of 1,250 in pence. A system that assumes pounds values each share at £1,250 instead of £12.50, a 100× error. ApexWealth added `price_unit_multiplier` to every listing before it bought its first London-listed share. The cheapest bug is the one you remove while still designing.
 
 > **War story: the ticker that came back.** Eight months after VINDLG became VINDGL, a new company listed under the old ticker VINDLG. A system keyed by ticker would have linked the new company to 3,100 customers' old tax lots and performance history. In the new security master, VINDLG on that date leads to a brand-new `SecurityId`. The old one's history stays where it belongs.
+
+**Anita:** "VINDLG is back? Do I have to explain it to 3,100 customers again?"
+
+**Pankaj:** "No. It's an old name on a new company. Our number is different, so nobody's history moves."
 
 ## Interview corner
 

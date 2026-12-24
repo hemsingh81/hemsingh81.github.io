@@ -2117,6 +2117,7 @@ Sharing the red-team set would give an attack guide to anyone who sees the bank'
 **Interviewer follow-up:** *The UK changes its automated decision-making rules next year. How fast can you adapt?*
 
 **Answer:** As fast as the extra layer can change, if the design is right. The UK rule would map to specific controls (explanation, human review, notices) in the library. Changing a layer means: update the policy code, run the affected evidence queries again and get compliance approval. That is weeks of work, not a rebuild. That is why country differences are kept small and clear.
+
 ---
 
 ## Rapid-fire round

@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: Why "the payment succeeded" means four different things, how authorisation, capture, clearing and settlement differ, where every cent of a card fee goes, how 3-D Secure, network tokens, ACH, FedNow, Fedwire, SEPA Instant, Faster Payments and UPI actually work, what ISO 20022 messages carry, how chargebacks unfold, and how to build reconciliation, idempotent payment APIs, webhook handlers and an auth/capture state machine in .NET 10 on Azure.
 ---
 
-When a customer taps "pay", the money doesn't move straight away. This chapter shows what really happens, one step at a time. You need it to build payments that don't charge twice or lose money.
+"YOU TOOK MY RENT MONEY TWICE." The ticket arrives on a Monday morning, all in capital letters. The customer is right, but the app shows the payment only once. After this chapter, you can follow a payment from the tap to the bank, and build a "pay" button that's safe to press again.
 
 ## Learning objectives
 
@@ -71,7 +71,7 @@ Key facts to remember (as of December 2026):
 
 ## The financial crisis
 
-This section tells the story of what went wrong at ApexWealth. Each incident shows one gap in how the team thought about payments. Later sections close those gaps.
+The wallet has been live since Thursday. Now almost every day of the week brings another kind of unhappy customer.
 
 ### Year 1, week 2, Monday 08:10: "you charged me twice"
 
@@ -123,6 +123,10 @@ The acquirer's risk team emails **Rajesh**, the CEO. ApexWealth's dispute ratio 
 
 It is worse for top-ups that were already **spent**. A customer added $100, sent $100 to a friend, then disputed the $100 card charge. ApexWealth loses the $100 *and* the fee.
 
+"Why did they go to their bank and not to us?" Rajesh asks.
+
+"They did come to us," Pankaj says. "We gave them a ticket number. The bank gave them their money."
+
 ```mermaid
 timeline
   title Year 1, weeks 1 to 6, the payments crisis
@@ -151,7 +155,7 @@ pie title Week 2 support tickets by cause
 
 ### What the review found
 
-You join in week 3 as the principal FinTech architect. Rajesh asks you to lead the review. You start by saying: "Nobody here was careless. We built a payments system only for the normal case. The normal case is about 98% of traffic. This review is about the other 2%."
+In week 3, Rajesh asks you, the new principal FinTech architect, to lead the review. You start by saying: "Nobody here was careless. We built a payments system only for the normal case. The normal case is about 98% of traffic. This review is about the other 2%."
 
 | # | Finding | What it caused |
 |---|---|---|
@@ -186,7 +190,7 @@ You teach the rest of this chapter to the team in weeks 3 and 4, and they build 
 
 ## How the business actually works
 
-Here you learn how money moves, before you see any code. You start with the four steps of a card payment. Then you look at cards, bank rails, disputes, checking records and safe retries.
+No code yet, only money. First come the four steps of a card payment, then bank rails, disputes, checking records and safe retries.
 
 ### Four verbs: authorise, capture, clear, settle
 
@@ -207,7 +211,7 @@ That evening, the hotel's bank sends all of the day's captures to the card netwo
 
 The next day, the banks actually move the money through the network's settlement banks. They move only net amounts (the difference). The hotel's bank pays the hotel, minus fees. That is **settlement**: moving the money.
 
-The hotel example is not perfect. The hotel captures less than it authorised, because the bill goes down from $300 to $240. A wallet top-up is almost always captured in full.
+But the hotel authorised $300 and captures only $240. A wallet top-up is almost always captured in full.
 
 Also, a hotel cannot capture a hold that has expired after you left. ApexWealth cannot either, so the capture job runs within minutes, not days.
 
@@ -276,7 +280,7 @@ The way to undo a card payment depends on how far it has gone:
 | After clearing | **Refund** (a credit transaction) | The charge appears, then a separate credit days later | You usually still pay the first fee (check your contract) |
 | The customer's bank forces it | **Chargeback** | Customer gets money back. You must prove your case to get it back | The amount plus a dispute fee |
 
-A **refund** does not delete anything. It is a new transaction in the opposite direction, with its own clearing and settlement. [Chapter 2](#fin-ledger) builds the whole ledger on the same idea: "reverse, do not edit".
+A **refund** does not delete anything. It is a new transaction in the opposite direction, with its own clearing and settlement. For example, the statement shows $100.00 out, and days later $100.00 back: two lines, not an empty page. [Chapter 2](#fin-ledger) builds the whole ledger on the same idea: "reverse, do not edit".
 
 > **Boundary check:** a void releases the hold from your side. But the card bank decides **when** the customer sees the money again. Some banks do it in minutes. Some wait until the hold expires. Tell customers "your bank will release the hold", never "you'll see it in five minutes". Also, most contracts do not return the first fee on a refund. So refunding a repeated charge still costs you.
 
@@ -301,7 +305,7 @@ In the [state machine](#fin-payments/h-the-card-payment-state-machine), `Dispute
 
 **The everyday example:** an international letter. You give it to your local post office (the acquirer). It passes it to the international sorting centre (the network).
 
-The centre delivers it to the other person's post office (the issuer). That post office decides whether to accept it. The example is not perfect: the message (authorisation) takes one second, but the money does not travel with it.
+The centre delivers it to the other person's post office (the issuer). That post office decides whether to accept it. But a letter carries everything inside it. Here the message (authorisation) takes one second, and the money does not travel with it.
 
 The money comes days later, in large groups, by a different route.
 
@@ -348,7 +352,7 @@ So the app should show a helpful message ("your bank declined this; try another 
 
 </details>
 
-Here are the authorisation and capture of one $100 top-up, step by step:
+Follow one $100 top-up, and look at the key that each call carries:
 
 ```mermaid
 sequenceDiagram
@@ -376,7 +380,7 @@ sequenceDiagram
 
 *There are two separate calls with two separate idempotency keys. If the capture call times out, the retry sends `cap-7f3a` again. The gateway then returns the first result and does not capture twice.*
 
-This is what happens at night and the next morning:
+The customer is asleep when the rest happens:
 
 ```mermaid
 sequenceDiagram
@@ -405,7 +409,7 @@ sequenceDiagram
 
 **In plain English:** card payments are not free. Three groups take a part of every payment: the customer's bank, the card network and your payment provider. Each part is a percentage plus a fixed fee.
 
-**The everyday example:** selling a house through an agent. The buyer pays the full price. The agent, the lawyer and the land office each take their fee. You get what is left. The example is not perfect: you cannot negotiate the biggest fee, interchange, at all. The network sets it for the card bank.
+**The everyday example:** selling a house through an agent. The buyer pays the full price. The agent, the lawyer and the land office each take their fee. You get what is left. But you can talk to an agent about the price. The biggest card fee, interchange, you cannot negotiate at all: the network sets it for the card bank.
 
 When a customer adds $100 by credit card, ApexWealth does not get $100. The difference is the **merchant discount**: the total of everyone's fees. All the numbers below are **illustrative**. Real interchange depends on many things, such as:
 
@@ -482,7 +486,7 @@ On $100, the total was 2.7%. So many wallets set a minimum card top-up. For smal
 
 **The everyday example:** a hotel receptionist does not recognise a visitor. She calls the guest in room 412 to ask if they expect someone. Most of the time she knows the face and lets the visitor in without calling (frictionless, meaning no extra step).
 
-The example is not perfect: here the "receptionist" is the card bank, not ApexWealth. So ApexWealth cannot decide who gets the extra check. It can only send good data, which makes approval without a check more likely.
+But here the "receptionist" is the card bank, not ApexWealth. So ApexWealth cannot decide who gets the extra check. It can only send good data, which makes approval without a check more likely.
 
 In online card payments, the merchant cannot see the card or the person. **EMV 3-D Secure (3DS)** lets the **card bank** check the cardholder's identity during checkout, before authorisation. The latest **published** version is **EMV 3DS v2.3.1** (August 2022).
 
@@ -559,7 +563,7 @@ No. The customer is not saying it was fraud. They say they were charged twice, a
 
 **The everyday example:** a hotel key card. It opens one room, for one stay. Reception can cancel it and make a new one in seconds.
 
-The card number is like a master key that opens every door. The example is not perfect: a thief who controls a customer's account can still use the token at **your** checkout. So tokenisation protects card numbers, not accounts.
+The card number is like a master key that opens every door. But a thief who controls a customer's account can still use the token at **your** checkout. So tokenisation protects card numbers, not accounts.
 
 If you store the card number (the **PAN**), your systems must follow **PCI DSS** (they are "in scope"). **Network tokenisation** replaces the PAN with a **payment token** from a **Token Service Provider** (TSP), run by the network or card bank. The token:
 
@@ -575,7 +579,15 @@ If you store the card number (the **PAN**), your systems must follow **PCI DSS**
 | Your PCI scope | Full | Smaller | Smaller |
 | India rules | Not allowed for merchants since 30 Sep 2022 | Allowed as an interface to CoFT | Card-on-file tokenisation (CoFT) |
 
-In India, **only card banks and networks may store card data**. Merchants had to delete it by **30 September 2022**. ApexWealth's week-4 rule: **no PAN ever reaches its servers.** It uses hosted card fields (input boxes run by the gateway) and network tokens. It stores only the last four digits to show them.
+In India, **only card banks and networks may store card data**. Merchants had to delete it by **30 September 2022**. ApexWealth's week-4 rule: **no PAN ever reaches its servers.** It uses hosted card fields (input boxes run by the gateway) and network tokens.
+
+"Then how does a customer know which card they saved?" Amit asks.
+
+"By the last four digits," you say. "That's all we store."
+
+"And if somebody copies the table with the tokens?"
+
+"Then they have a list that works only with us, and only with a new one-time code."
 
 > **Boundary check:** tokens make PCI DSS scope smaller, but do not remove it. The page that loads the hosted card fields is still in scope, including the payment-page script requirements 6.4.3 and 11.6.1. Also, not every card bank supports network tokens yet. So for some cards you will use gateway tokens too.
 
@@ -597,10 +609,10 @@ In India, **only card banks and networks may store card data**. Merchants had to
 Cards work on top of the banking system. Under them, banks move money through **payment rails**: shared systems with rules, operators and settlement accounts, usually at the central bank. Two questions describe every rail:
 
 1. **Gross or net?** A **gross** rail settles each payment alone, in full, when it happens. A **net** rail collects many payments and settles only the difference between what each bank owes and is owed, at set times. Net needs less ready money (liquidity). Gross removes the risk that a bank fails between payment and settlement.
-2. **Push or pull?** In a **push** (credit transfer), the payer's bank sends money out. In a **pull** (direct debit), the receiver asks for money from the payer's account, with the payer's written permission (mandate). A pull can be returned. A push cannot, but it can go to the wrong person or to a criminal.
+2. **Push or pull?** In a **push** (credit transfer), the payer's bank sends money out. In a **pull** (direct debit), the receiver asks for money from the payer's account, with the payer's written permission (mandate). A pull can be returned. A push cannot, but it can go to the wrong person or to a criminal. For example, a top-up by ACH debit is a pull, and a UPI payment that the customer sends from their app is a push.
 
 An example: a net rail is like friends who write down what each one owes all week, then pay with one transfer each on Friday. A gross rail is paying cash for each order at once.
-The example is not perfect: on a real net rail, the central bank or rail operator protects the Friday payment with rules and collateral (security money). So one missing friend does not leave the others short.
+But friends have only trust. On a real net rail, the central bank or rail operator protects the Friday payment with rules and collateral (security money). So one missing friend does not leave the others short.
 
 #### ACH: batches, windows and returns
 
@@ -852,6 +864,10 @@ In both cases, never send the first request again as a new payment.
 
 #### The rails side by side
 
+"Which rail is the best?" Rajesh asks.
+
+"Read the column *Final?* first," you say. "It tells you who has the problem when something goes wrong: us, or the customer."
+
 | Rail | Push or pull | Speed to payee | Settlement | Final? | Hours | Limit (scheme) | Main wallet risk |
 |---|---|---|---|---|---|---|---|
 | Cards | Pull | Seconds to authorise. Money in T+1–T+2 | Net, via the network | No, chargebacks for months | 24/7 | Card and issuer limits | Chargebacks, customers falsely denying payments |
@@ -1055,6 +1071,10 @@ Reconciliation answers one question every day: **does what we think happened mat
 
 **Leg A** (check A) matches the ledger to the report **line by line**. **Leg B** matches the report's **net total** to the bank payment. Seema can say the ledger is right only when both match.
 
+"If the bank total is right, aren't we finished?" Rajesh asks.
+
+"No," Seema says. "The total tells me how much came. It doesn't tell me whose it is."
+
 ```mermaid
 flowchart LR
   subgraph src["Three sources"]
@@ -1110,9 +1130,13 @@ Leg B matches to the cent: the file's net amount equals the bank payment. Leg A 
 
 Check the sum: $150 + $100 + $190 − $90 − $270 = **$80.00**. This is exactly the gap between the two gross totals. A good recon explains every cent of the difference, by type.
 
+"Eighty dollars out of 1.2 million," Amit says. "Is that worth a morning?"
+
+"It isn't eighty dollars," Pankaj says. "It's eight payments. Three of them are money that we took twice."
+
 > **Watch out!** A recon that compares only **totals** can say "matched" when a $270 repeat and a $270 missing capture cancel each other. Always match **line by line** first, then compare totals.
 
-Breaks that are not solved go into a **suspense account**, each with an owner and an age. Nobody removes them silently. Seema sees, on the same day, any break older than 5 business days or over $10,000.
+Breaks that are not solved go into a **suspense account**, each with an owner and an age. Nobody removes them silently. For example, the $10.00 from the partial capture waits there, with a name next to it, until somebody has corrected the entry. Seema sees, on the same day, any break older than 5 business days or over $10,000.
 
 > **Boundary check:** reconciliation proves that two records **agree**, not that either one is right. If ApexWealth and the processor both record a capture that the customer never approved, recon matches perfectly. It also looks backwards: on Wednesday it tells you about Monday. Use it together with live checks, not instead of them.
 
@@ -1142,7 +1166,7 @@ The double charge in week 2 had one main cause: **the server could not tell a re
 
 It is like a lift button: if you press it five times, only one lift comes.
 
-The example is not perfect. A lift button does not care if you wanted a different floor. A payment key must notice that the second press asked for something different. That is why rule 2 saves a request hash.
+But a lift button does not care if you wanted a different floor. A payment key must notice that the second press asked for something different. That is why rule 2 saves a request hash.
 
 Rules for payment APIs:
 
@@ -1195,7 +1219,7 @@ Return an error, such as 422, saying the key was used again with a different req
 
 ## Boundaries, compliance and anti-patterns
 
-These are the rules a payment system must not break. You also see which design fits which situation, and where legal limits apply.
+Ten rules come first, then the design choices, then the legal limits.
 
 > [!IMPORTANT]
 > A payment can end in an "unknown" state, for example after a timeout. Find the answer by asking the provider. Never guess.
@@ -1213,7 +1237,13 @@ These are the rules a payment system must not break. You also see which design f
 9. **Amounts are integer minor units or exact decimal text** with an ISO 4217 code. Never floats.
 10. **No card number in your systems.**
 
+"Rule 4 is hard on honest customers," Rajesh says. "They paid. Why can't they take the money out?"
+
+"Think of week 6," Seema says. "Somebody added $100, sent it to a friend and disputed the charge. We paid that $100, and the fee."
+
 ### When to use which architecture
+
+Read the last column first. It says when a good choice becomes the wrong one.
 
 | Decision | Choose this | When | Avoid it when |
 |---|---|---|---|
@@ -1223,6 +1253,10 @@ These are the rules a payment system must not break. You also see which design f
 | PSP or direct acquiring (your own acquirer contract) | A PSP or gateway | Year 1: speed, smaller PCI scope, many payment methods | Very high volume, where interchange-plus prices and control of routing save money |
 | Status resolution | A separate resolver job with backoff and a deadline | UPI, ACH, any rail with pending states | Asking the customer to "try again" |
 | Recon engine | A batch matcher for files, plus a live matcher for early warnings | Daily files plus reports during the day | Spreadsheets after week 1 |
+
+"If webhooks are so quick, why do we also ask?" Amit says.
+
+"Because a webhook can get lost," you say. "And a lost message never tells you that it's lost."
 
 ### Regulatory and risk boundaries
 
@@ -1240,7 +1274,7 @@ This is not legal advice. Payment rules differ by country and change often. Chec
 - **Card networks:** dispute time limits, monitoring limits and surcharge rules come from current network rules, not from law.
 - **Safeguarding customer money** (keeping it separate and reconciled) is a condition of the licence in most countries. [Chapter 2](#fin-ledger) and [Chapter 3](#fin-compliance) cover it.
 
-Most of week 2 came from one bad design: a `status` column that held only `OK` or `FAILED`. Each rule above replaces a part of it.
+Most of week 2 came from one bad design: a `status` column that held only `OK` or `FAILED`. For example, "the bank has not answered" had to be one of the two, so it became `FAILED`. Each rule above replaces a part of it.
 
 > **Mini-challenge:** which hard rule does each one break?
 >
@@ -1258,13 +1292,15 @@ Most of week 2 came from one bad design: a `status` column that held only `OK` o
 
 ## Data model and state machine
 
-This section shows how to store a payment. A **state machine** is a fixed list of states and the allowed moves between them. It stops a payment from jumping to a state that makes no sense.
+A **state machine** is a fixed list of states and the allowed moves between them. It stops a payment from jumping to a state that makes no sense.
 
 ### The tables
 
 **In plain English:** keep three things separate: what you were asked to do, what happened, and what outside companies say happened. Only then can you compare them.
 
-The payment part of the system stores **what was asked**, **what happened** and **what the outside world says** in separate tables. Only one thing is changed in place: the payment's current state. It is a projection (a result calculated from) its events. [Chapter 2](#fin-ledger) uses the same idea for balances.
+For example, "capture $100.00" is what you were asked. "No answer after 10 seconds" is what happened. The line in the settlement file is what the outside world says.
+
+Only one thing is changed in place: the payment's current state. It is a projection (a result calculated from) its events. [Chapter 2](#fin-ledger) uses the same idea for balances.
 
 | Table | One row per | Rule |
 |---|---|---|
@@ -1334,6 +1370,8 @@ erDiagram
 
 ### The card payment state machine
 
+Look for the two states with "Unknown" in their name. In week 2, the system had no word for them.
+
 ```mermaid
 stateDiagram-v2
   [*] --> Created
@@ -1392,6 +1430,10 @@ Each state change that moves value records a **balanced journal entry**. [Chapte
 | Chargeback lost, wallet balance still held | Customer wallet: available | Bank: safeguarding USD | $100.00 |
 | | Chargeback fee expense | Bank: safeguarding USD | $15.00 |
 
+"Only $97.30 arrived," Amit says. "Why does the wallet still say $100.00?"
+
+"Because the customer gave $100.00," Seema says. "So that's what we owe them. The $2.70 is our cost."
+
 After settlement, the receivable (money owed to you) is exactly zero: $100.00 in, $97.30 + $2.70 out. A receivable that is not zero after settlement **is** a reconciliation break. That is why recon and the ledger use the same account names.
 
 > **Mini-challenge:** after settlement, the card settlement receivable for one top-up shows a **$0.30 credit** balance. The bank payment was $97.60. What went wrong?
@@ -1428,6 +1470,8 @@ flowchart LR
 ```
 
 *The API and the processor share one database, so state changes and outgoing messages are saved together. Redis never holds money data.*
+
+For example, the state `Captured` and the message about it are both saved, or neither is.
 
 Two Service Bus details matter:
 
@@ -1881,6 +1925,10 @@ In a real system:
 
 ### Production checklist
 
+"It works in the test system," Amit says. "Can I tick the boxes?"
+
+"In week 2, the test system never timed out," Pankaj says. "Make it time out first. Then tick them."
+
 - [ ] Every payment has a clear state machine with `AuthUnknown` and `CaptureUnknown` states. A change that is not allowed throws an error.
 - [ ] Every API that moves money takes an `Idempotency-Key`. Keys are unique on (scope, key), save a request hash and replay the saved response.
 - [ ] Every call to a gateway, bank or PSP carries a key built from your own IDs, the same on every retry.
@@ -1897,7 +1945,7 @@ In a real system:
 
 ## War stories
 
-These short stories are about payment failures. Each one ends with a lesson you can use.
+The first story is public and very big. The other two are small: a missing row and a button.
 
 > **War story:** *The ledger that did not match the bank.* In 2024, a middleware company for banking-as-a-service went bankrupt. Its record of end-customer balances did not match its partner banks' records. The trustee (person managing the bankruptcy) first estimated that **$85 million** was missing. The CFPB's 2025 court judgment, agreed by the parties, gives a gap of **$60–90 million**. Customers could not use their money for months. **Lesson:** a ledger that is not checked every day against the bank's records is only an opinion, not a record. (Source: CFPB, listed below.)
 
@@ -1907,9 +1955,7 @@ These short stories are about payment failures. Each one ends with a lesson you 
 
 ## Interview corner
 
-Use these short answers to practise explaining the chapter out loud. Try to answer each question yourself before you read the reply.
-
-These are short answers. The full answers, with diagrams and Chief Risk Officer follow-up questions, are in the [Tier 1](#fin-interview-tier1), [Tier 2](#fin-interview-tier2) and [Tier 3](#fin-interview-tier3) interview banks.
+Answer each question out loud before you read the reply. The full answers, with diagrams and Chief Risk Officer follow-up questions, are in the [Tier 1](#fin-interview-tier1), [Tier 2](#fin-interview-tier2) and [Tier 3](#fin-interview-tier3) interview banks.
 
 **Q1. What's the difference between authorisation, capture, clearing and settlement?**
 

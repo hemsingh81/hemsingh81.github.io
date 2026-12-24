@@ -2,31 +2,35 @@ LabFilm.kit("fin-story", `
 # fin-story | 🥛 | Two calendars, / one milkman
 @title 📅 🥛 📅
 - The milkman makes a mark for every litre. So does his customer. Why do both of them count? {hop 2}
+@scene office | Rajesh, CEO ; Seema, finance chief ; Amit, developer
+Rajesh: Pay, grow, trade. The same customer, the same money, three businesses! {sign 1 Pay, 2 Grow, 3 Trade}
+Amit: The wallet goes live on Thursday. {table 📱}
+- Three slides, and one question that nobody asks. {look seema}
+- Who checks our numbers? {dark}
+@map a 📱 Our wallets > +c ⚖️ Compare ; b 🏦 The bank > c
+- Our app has a book of the money. The bank has its own book. {hot a b}
+- Nobody puts the two side by side. {show c} {no c} {num 0 | people compare them}
 @stall
-r: ApexWealth is a young company. People keep their money in its app. {sign 📱 A wallet in the app}
-r: In month 2, Seema added up all the wallets. Then she looked at the bank. {sign 14,000 are missing}
-j: Somebody took it!
-r: Nobody did. Tiny parts of a cent were lost, again and again. {sign Tiny parts, lost every time}
-p: Didn't anybody compare? My milkman and I do it every month! {table 📅🥛}
-@map a 📱 Wallets > c ⚖️ Compare ; b 🏦 Bank > c
-- Our book says one sum. The bank has its own book. {a>c our sum} {b>c bank's sum}
-- Each book alone looks fine. Only side by side do you see the hole. {hot c} {no c}
-- In month 2 it was already big. On day 1 it was tiny. {sign Compare on day 1!}
-@decide When do we compare? | ⚖️
-- Now you. How often do you compare your book with the bank's?
-A* Every day = Good choice! The mistake is small, and you still know what happened.
-B When a customer complains = Nobody complains about a part of a cent. A is better: every day.
-C Never, our book is right = Every book believes that. A is better: every day.
-@place 1 | ✍️ Write it | +➕ Only add | +⚖️ Compare
-- Write every movement down exactly. {hop 1}
-- Never change an old line. Add a new one that puts it right. {show 2}
-- And every day, compare with somebody else's book. {show 3} {rule Your book is only right | when the other one agrees.}
-@compare 📅 Every day | 🗓️ Once a month
-- Every day is a bit of work, but the hole stays small. {left A bit of work} {left A small hole}
-- Once a month sounds easy. Then you search through thousands of lines. {right Sounds easy} {right A long search}
-@lesson 🥛 | Write exactly, only add. | Compare with others every day. | Two calendars, no quarrel
-r: Write exactly, and never change an old line.
-j: Compare with somebody else's book, every day.
+p: My milkman and I compare every evening! {table 📅🥛}
+j: Don't you trust him?
+p: I trust him. I don't trust my own pen. {sign Two calendars}
+@time Week 1 📱 Live | +Week 2 💳 Paid twice | +Month 2 🕳️ A gap
+- In week 1, our book looks fine. {hot 1}
+- In week 2, people are charged twice. The customers see it before we do. {show 2}
+- In month 2, 14,000 dollars don't fit. {show 3} {sign Now somebody looks}
+@decide How often do we compare? | ⚖️
+- Now you. Our book is here, and the bank's book is there. When do we compare them?
+A Never, our book is right = Every book believes that. C is better: every day.
+B When a customer complains = Then your customers find the mistakes for you. C is better: every day.
+C* Every day = Good choice! The gap is one day old, and you still know what happened.
+@scene office | Pankaj, operations ; Seema, finance chief
+Pankaj: One line is different from the bank's list. {table 📄📄}
+Seema: Only one? Since when? {look seema}
+Pankaj: Since yesterday. I look every morning, even on the boring ones. {sign Every morning}
+- It's work, every single day. {rule Your book is only right | when the other one agrees.}
+@lesson 🥛 | Write every movement down. | Compare with somebody else's book. | Two calendars, no quarrel
+r: Write every movement down, so that a mistake can be seen.
+j: Then compare with somebody else's book, every day.
 p: My milkman counts very well. Only his milk looks a bit like water! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+- On the page, nine crises wait for you, one for each chapter.
 `);

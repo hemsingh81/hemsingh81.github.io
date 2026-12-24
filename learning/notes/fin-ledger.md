@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How a $14,000 rounding gap and a $500 double-spend taught ApexWealth to keep money as balanced, append-only journal entries; debits, credits, normal balances and the chart of accounts in plain English; worked entries for top-ups, transfers, fees, refunds and FX; pending, held and available balances; integer minor units, decimal, ISO 4217 exponents, rounding modes and remainder allocation; concurrency and idempotent transfers; event-sourced vs relational ledgers; and a .NET 10 implementation on Azure SQL ledger tables, Azure confidential ledger and immutable Blob Storage.
 ---
 
-A **ledger** is a company's record of all its money movements. If it's wrong, customers can lose money and nobody can explain why. This chapter shows you how to build one you can trust.
+Two numbers stand next to each other on a screen. One comes from the app, the other from the bank. They should be the same, and only one can be right. After this chapter, you can build a **ledger**, a book of all money movements that can answer the question "which one, and why?"
 
 ## Learning objectives
 
@@ -61,7 +61,7 @@ Key facts to remember:
 
 ## The financial crisis
 
-This section tells how money went missing and was spent twice at ApexWealth. It also shows why nobody could explain it afterwards. These problems are the reason for every rule that follows.
+It starts with a simple sum at the end of the month. Every rule on this page comes from the week that follows.
 
 ### Year 1, month 2, close day 3: Seema's $14,000
 
@@ -138,6 +138,10 @@ This cashback example shows the problem of rounding at each step. A customer buy
 | Round once on the order total | round(3.45 × 0.015 = 0.05175) | **$0.05** |
 
 That is one cent per order. Across 6.6 million cashback calculations with different shopping baskets, the average error was about a tenth of a cent, always to the customer's benefit.
+
+"One cent," Amit says. "Nobody will ever call us about one cent."
+
+"That's the problem," Seema says. "If it were ten dollars, somebody would have called on the first day."
 
 > **Aha!** Random errors cancel each other. **One-sided** errors add up. If a gap grows steadily with the number of operations, it is a one-sided error, not bad luck.
 
@@ -229,7 +233,7 @@ The decision: rebuild the wallet on a **double-entry, append-only ledger** with 
 
 ## How the business actually works
 
-Here you learn how accountants record money, in small steps. You then see how to count money in code, and how to stop two requests from spending it twice.
+First comes the accountant's way of writing, in small steps. Then money in code, and the lock that stops two requests from spending it twice.
 
 ### Debits and credits in plain English
 
@@ -272,7 +276,7 @@ This is also why your own bank "credits" your account when you get paid. Your ac
 
 **The everyday example:** a coat desk at a wedding. Each coat taken in adds a coat to the rail (something held) and a ticket to a guest's pocket (something owed). At midnight, coats must equal tickets.
 
-If there is one ticket too many, somebody goes home cold. That is Seema's check, with coats instead of dollars. The example is not perfect: a missing coat has an owner.
+If there is one ticket too many, somebody goes home cold. That is Seema's check, with coats instead of dollars. But a missing coat has an owner.
 
 Money has no name on it. So a shortage belongs to nobody until a ledger lets you follow every movement.
 
@@ -320,7 +324,7 @@ Two design rules go with it:
 - **One account holds one currency.** "FX position USD" and "FX position INR" are separate accounts. A transaction balances **in each currency**, never across currencies.
 - **Account codes do not change.** Reports, recon and auditors depend on them. You add accounts; you do not renumber them.
 
-**In plain English:** the chart is a menu of places where money can be. A record to anything not on the menu is rejected. So "where did the money go?" is a simple search, not an investigation.
+**In plain English:** the chart is a menu of places where money can be. A record to anything not on the menu is rejected. For example, a developer who writes to an account called "other" gets an error, not a new account. So "where did the money go?" is a simple search, not an investigation.
 
 **The everyday example:** in a post office, there is a shelf with one labelled box for each street. Labels never change, so Tuesday's worker finds Monday's post where it was left. A new street gets a new box.
 
@@ -394,7 +398,7 @@ flowchart LR
 
 **The everyday example:** a cricket score book. The ball-by-ball list is the journal. The batting card for each player is the ledger.
 
-At breaks, the scorers check that runs by batters plus extra runs equal the team total: a trial balance. The example is not perfect: a ball touches one batter, but one journal transaction can touch four accounts in two currencies and must balance in **each**.
+At breaks, the scorers check that runs by batters plus extra runs equal the team total: a trial balance. But a ball touches one batter. One journal transaction can touch four accounts in two currencies, and it must balance in **each**.
 
 **A worked example.** A sends B $40.00 (T1), then takes out $200.00 with the $1.50 fee (T2), as in movements 3 and 4 below.
 
@@ -415,7 +419,7 @@ In the database it is one `ledger_entry` table, seen with `GROUP BY transaction_
 
 **In plain English:** every money feature is really a small recipe of debits and credits. Write each recipe once and test it. Then the ledger stays correct, however often the feature runs.
 
-These are the movements ApexWealth handles, each as one journal transaction. In each table, debits are in one column and credits in the other. The totals must match in each currency.
+Six recipes follow. In each table, debits are in one column and credits in the other. The totals must match in each currency.
 
 #### 1. Card top-up: $100.00, with a $2.70 fee absorbed
 
@@ -585,7 +589,7 @@ stateDiagram-v2
 
 **The everyday example:** hotel check-in. The receptionist blocks an amount on your card. Your spending limit goes down at once, but nothing is charged.
 
-When you leave, they take the minibar bill and free the rest. If you disappear, the block expires. The example is not perfect: the hotel's block is held by your card bank, outside the hotel's books.
+When you leave, they take the minibar bill and free the rest. If you disappear, the block expires. But your card bank holds the hotel's block, outside the hotel's books.
 
 ApexWealth's hold is in the same database as the balance. So the money check and the hold happen in one transaction. That is why it stops a double spend.
 
@@ -602,7 +606,11 @@ ApexWealth's hold is in the same database as the balance. So the money check and
 
 The rule has no exceptions: **never UPDATE and never DELETE journal transactions or entries.** The application must not do it. Support must not do it. A DBA (database administrator) fixing a bug must not do it.
 
-Why so strict? An edit destroys proof. If an entry can change, the ledger cannot show what was true yesterday.
+"It's one wrong digit," Pankaj says. "Can't support just correct it?"
+
+"Then the customer asks why the number is different today," Seema says. "What do we show them?"
+
+An edit destroys proof. If an entry can change, the ledger cannot show what was true yesterday.
 
 An auditor cannot trust it. A bug that damages one entry can silently damage history. A careful accountant with a pen crossed out a mistake and wrote the fix next to it. They never used white correction fluid.
 
@@ -625,7 +633,7 @@ Closed accounting periods follow the same idea. After a month is closed, you fix
 
 > **Watch out!** "Soft delete" (an `is_deleted` flag) is an edit in another form. So is a "status" column on an entry that can change from `posted` to `cancelled`. If any value on a recorded entry can change, the ledger can be changed.
 
-The pen-and-paper example is not perfect: crossed-out ink is still physically there. In a database, "append-only" is only a promise until something enforces it. So ApexWealth uses **append-only ledger tables** (the database rejects UPDATE and DELETE) and keeps digests outside the database.
+But on paper, the crossed-out ink is still there. In a database, "append-only" is only a promise until something enforces it. So ApexWealth uses **append-only ledger tables** (the database rejects UPDATE and DELETE) and keeps digests outside the database.
 
 ```mermaid
 flowchart LR
@@ -672,7 +680,7 @@ Either a bug changed the saved value without an entry, or someone edited it. Wit
 
 **The everyday example:** a bank passbook (small account book). Each line shows the balance so far. When the book is full, the new one starts with "balance brought forward".
 
-That is a **snapshot**. The example is not perfect: one clerk writes a passbook in a clear order, but a database has many writers. The number order is not always the order of saving (commit).
+That is a **snapshot**. But one clerk writes a passbook in a clear order, and a database has many writers. So the number order is not always the order of saving (commit).
 
 > **Boundary check:** you can trust a saved total only as much as the check that compares it with the entries. If someone turns off the nightly job, or only marks its alerts as seen and never solves them, the saved total slowly becomes the truth again.
 
@@ -687,7 +695,7 @@ That is a **snapshot**. The example is not perfect: one clerk writes a passbook 
 
 **The everyday example:** a shop's cash box holds only whole coins. When a bill comes to $10.004, the cashier applies the shop's rule once and prints a receipt in whole cents. `double` is a cashier who **weighs** the coins instead of counting them: nearly right for most customers, slightly wrong for some.
 
-The example is not perfect: a cash box has one currency. A ledger has yen, dollars and dinars, each with a different smallest coin.
+But a cash box has one currency. A ledger has yen, dollars and dinars, each with a different smallest coin.
 
 #### Why `double` fails
 
@@ -743,6 +751,10 @@ Sometimes an exact result has more decimal places than the currency allows. Then
 |---|---|---|---|
 | Half away from zero | 0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.10 | $0.55 | +$0.05 |
 | Half to even | 0.00, 0.02, 0.02, 0.04, 0.04, 0.06, 0.06, 0.08, 0.08, 0.10 | $0.50 | $0.00 |
+
+"Five cents too much," Amit says. "On ten tiny values."
+
+"And always in the same direction," Seema says. "We know how that ends."
 
 The "right" mode depends on the contract, the regulator and the product.
 
@@ -817,7 +829,7 @@ The $500 double spend was a **lost update**: two transactions read the same bala
 
 **The everyday example:** a library has one copy of a popular book. Two readers see "available" online, and one finds the shelf empty. A good library makes you reserve at the desk, where the librarian checks the shelf and writes your name in one step.
 
-The desk is the row lock. The people waiting behind you are the waiting requests. The example is not perfect: two readers may each hold one book and wait for the other's.
+The desk is the row lock. The people waiting behind you are the waiting requests. But two readers may each hold one book and wait for the other's.
 
 A library only gets annoyed. A database finds this **deadlock** and stops one of them. The ordering rule below prevents it.
 
@@ -827,6 +839,10 @@ A library only gets annoyed. A database finds this **deadlock** and stops one of
 | **Pessimistic row lock** | `SELECT ... WITH (UPDLOCK, ROWLOCK)` inside the transaction, then check and write | The second request waits, then sees the new balance. No retries | Waiting when busy. Deadlock risk if the lock order changes | **The transfer handler** |
 | **Atomic conditional update** | `UPDATE ... SET available = available - @amt WHERE id = @id AND available >= @amt`; zero rows means insufficient funds | One statement, one trip to the database | Hard when the decision needs more than one row or a set of rules | Simple debits on one account |
 | **SERIALIZABLE isolation** | The database behaves as if transactions ran one at a time | Strongest guarantee | Locks on ranges of rows, more waiting and deadlocks. Easy to overuse | Rarely, for small critical parts |
+
+"Why don't we take the strongest one everywhere?" Rajesh asks.
+
+"Because then too many people wait," you say. "For one transfer, we lock two rows, not the whole shop."
 
 ApexWealth's transfer handler uses the **pessimistic row lock**, with one rule that prevents deadlocks: **always lock accounts in ascending account-ID order** (lowest ID first). Suppose transfer X locks A then B, and transfer Y locks B then A. They can deadlock. If both lock the lower ID first, one simply waits for the other.
 
@@ -888,7 +904,7 @@ The key and the entries are saved together. So the money can never move without 
 
 **The everyday example:** registered post. You are not sure your parcel was sent, so you show the receipt. The clerk says "already sent" and does not charge again.
 
-A new parcel without a receipt is a second send, which is right, because you wanted a second one. The example is not perfect: in an app, the key must be created **before** the first try and survive retries and restarts. If not, the retry looks like a new parcel.
+A new parcel without a receipt is a second send, which is right, because you wanted a second one. But in an app, the key must be created **before** the first try and survive retries and restarts. If not, the retry looks like a new parcel.
 
 **A worked example** (IDs illustrative). A customer is on a train.
 
@@ -929,6 +945,10 @@ There are two serious ways to build the ledger storage.
 | Team experience | High | Lower; easy to get wrong in small ways |
 | Best use | The main money ledger | Processes around it: transfer lifecycle, disputes, KYC case history |
 
+"I like the column on the right," Amit says. "It never forgets anything."
+
+"Look at the second row," you say. "A pays and B receives. In one database, that's one step. With two streams, it can stop in the middle."
+
 ```mermaid
 quadrantChart
   title Ledger designs by audit strength and operational complexity
@@ -968,7 +988,7 @@ That half-finished state is the main cost.
 
 ## Boundaries, compliance and anti-patterns
 
-These are the rules a ledger must follow, and the choices you have when you design it. Each hard rule exists because money can be lost without it.
+Ten hard rules come first, then the design choices, then what a regulator wants to see.
 
 > [!IMPORTANT]
 > Never edit or delete a ledger entry. To fix a mistake, add a new entry that reverses it.
@@ -987,6 +1007,8 @@ These are the rules a ledger must follow, and the choices you have when you desi
 8. **Every ledger record has an idempotency key**, saved in the same transaction.
 9. **Customer liability accounts cannot go negative**, unless a credit product clearly allows it.
 10. **Every entry records who, why and when**: the person or system, reason code, recorded time and value date.
+
+Rule 10 looks like paperwork until somebody asks. For example, "support, wrong receiver, 14:20" explains a line in the book. "Fixed" explains nothing.
 
 > **Boundary check:** rule 9 has planned exceptions. A credit product allows a negative balance on purpose (`allow_negative = 1`, approved by risk). A chargeback on spent money can make a wallet negative, because the money is gone. Both are recorded honestly and marked. What is not allowed: a money check that lets a normal wallet go negative.
 
@@ -1007,6 +1029,8 @@ These are the rules a ledger must follow, and the choices you have when you desi
 </details>
 
 ### When to use which architecture
+
+The first two rows hold the money. For every other row, ask what you would lose without it.
 
 | Situation | Choose | Why |
 |---|---|---|
@@ -1036,7 +1060,7 @@ This is not legal, tax or accounting advice. Check the current rules with compli
 
 **The everyday example:** a lawyer's client account, kept strictly apart from the law firm's own money. "Borrowing" from it until Friday is not a way to manage cash. It breaks the rules, however fast you pay it back.
 
-> **Boundary check:** tamper **evidence** (proof of a change) is not tamper **prevention** (stopping a change). Digests show afterwards whether history changed, and only if they are kept where the attacker cannot reach them. If one administrator controls both the database and the digest store, the proof is worthless.
+> **Boundary check:** tamper **evidence** (proof of a change) is not tamper **prevention** (stopping a change). Digests show afterwards whether history changed, and only if they are kept where the attacker cannot reach them. For example, a change made at noon is found when the digests are checked at night, not at noon. If one administrator controls both the database and the digest store, the proof is worthless.
 
 **Edge cases and exceptions:**
 
@@ -1045,7 +1069,7 @@ This is not legal, tax or accounting advice. Check the current rules with compli
 
 ## Data model and state machine
 
-This section turns the accounting rules into database tables. It also shows the states a transfer can be in.
+Now the accounting rules become eight tables, and a transfer gets a fixed list of states.
 
 ### The tables
 
@@ -1164,7 +1188,7 @@ erDiagram
 
 **The everyday example:** a railway. The record of which trains really left is never changed: these are the entries. Departure boards are saved views, seat reservations are holds, "you already bought this ticket" is `transfer_request`, and the platform announcement is the outbox.
 
-The example is not perfect: a wrong board makes you miss a train. A wrong `account_balance` approves money that is not there, so it is changed in the same transaction as the entries.
+But a wrong board only makes you miss a train. A wrong `account_balance` approves money that is not there, so it is changed in the same transaction as the entries.
 
 **A worked example.** One $40.00 transfer with key `t-19ab` writes all of this in one commit:
 
@@ -1270,6 +1294,8 @@ flowchart LR
 ```
 
 *The money lives in one place. Redis, Service Bus and the read models are copies. The confidential ledger and the unchangeable exports prove that this one place was not changed.*
+
+For example, if Redis is empty for a minute, the app shows a balance more slowly. No transfer goes wrong, because the money check reads SQL.
 
 ### 1. `Currency` and `Money`
 
@@ -1655,7 +1681,7 @@ On retry, the event is sent **again**. This is the dual-write trap (two separate
 
 ### 4. The outbox relay
 
-The relay reads unsent `outbox_message` rows in order. It sends each one to a Service Bus topic with `MessageId` set to the journal transaction ID. So Service Bus duplicate detection drops a repeat inside its window (default 10 minutes, can be set up to 7 days).
+The relay reads unsent `outbox_message` rows in order. It sends each one to a Service Bus topic with `MessageId` set to the journal transaction ID. So Service Bus duplicate detection drops a repeat inside its window (default 10 minutes, can be set up to 7 days). For example, the relay sends T-9001, stops before it marks the row as sent, and sends T-9001 again.
 
 Receivers still keep an inbox, because duplicate detection works only on the sending side. The relay design (single leader, batching, ordering, marking rows sent) is in [the outbox chapter's relay section](#messaging-outbox/h-3-the-relay-a-single-leader-backgroundservice) and [the outbox table design](#messaging-outbox/h-1-design-the-outbox-table). It is not repeated here.
 
@@ -1781,6 +1807,10 @@ gantt
 
 ### Production checklist
 
+"And if a check fails at night?" Pankaj asks.
+
+"Then the alert goes to a person who has to solve it," you say. "Not to a list where somebody marks it as seen."
+
 - [ ] No `double` or `float` for money anywhere. A code analyser rule bans them in types that hold money, and `Math.Round` without a `MidpointRounding` argument fails the build.
 - [ ] Amounts stored as `bigint` minor units with an ISO 4217 code. Exponents loaded from the ISO 4217 list, and old codes rejected.
 - [ ] `JournalTransaction.Create` is the only way to build a ledger record, and it enforces balance in each currency.
@@ -1796,7 +1826,7 @@ gantt
 
 ## War stories
 
-These short stories show how ledgers can fail. Each one ends with a lesson.
+Before you read each lesson, guess which hard rule was missing.
 
 > **War story:** *The yen customer who got rich.* A payments team (not at ApexWealth) added Japanese yen to a system. It stored amounts as minor units but had `* 100` and `/ 100` written in many places. A ¥10,000 top-up was stored as `10000` and shown as ¥100.00. After a "fix" in one service, another service changed it back as ¥1,000,000. The ledger balanced perfectly inside each service, but each one was wrong by a factor of 100, in opposite directions. **Lesson:** the exponent belongs to the currency, in one place (`Currency.Factor` above), loaded from ISO 4217 data. Every `* 100` in code is a future incident.
 
@@ -1806,9 +1836,7 @@ These short stories show how ledgers can fail. Each one ends with a lesson.
 
 ## Interview corner
 
-Use these short answers to practise. Try to say your own answer first, then compare.
-
-These are short answers. The full answers, with follow-ups from Chief Risk Officer **Prakash**, are in the [Tier 1](#fin-interview-tier1), [Tier 2](#fin-interview-tier2) and [Tier 3](#fin-interview-tier3) interview banks.
+Say your own answer first, then compare. The full answers, with follow-ups from Chief Risk Officer **Prakash**, are in the [Tier 1](#fin-interview-tier1), [Tier 2](#fin-interview-tier2) and [Tier 3](#fin-interview-tier3) interview banks.
 
 **Q1. Why use double-entry for a simple wallet? Isn't a balance column enough?**
 

@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: What market, limit, stop, stop-limit, IOC, FOK, GTC and DAY orders really do on an order book, how to calculate spread, slippage and maker-taker fees, how a limit order book applies price-time priority step by step, why a matching engine must use one thread with a sequencer and a journal to be fair and replayable, how the LMAX Disruptor and .NET 10 code with no allocations keep response times steady, where Azure really fits, and a small, tested C# order book.
 ---
 
-A **matching engine** decides which buyer trades with which seller, and at what price. Customers must be able to trust that it's fair. This chapter shows the rules and how to keep them when the system is busy.
+Two customers want to sell 40 shares at the same price. One of them was first, by 22 millionths of a second, and he counted them. The other one got the trade.
+
+After this page, you can say who must be served first, and build an order book that can prove it.
 
 ## Learning objectives
 
@@ -57,7 +59,7 @@ The rest of this chapter is about keeping these promises *exactly*, every time, 
 
 ## The financial crisis
 
-This section starts with a complaint about timing. The investigation shows that the team couldn't prove what happened first.
+It starts with two screenshots and a question that nobody can answer at once.
 
 ### Year 3, month 3: the email with microseconds in it
 
@@ -69,7 +71,7 @@ ApexWealth launched two months ago, and trading volume has grown three times sin
 
 Each trade is at, or better than, the national best bid and offer (the best public prices). The engine now handles about 40% of retail (ordinary customer) orders.
 
-On a Thursday morning, **Rekha** forwards an email to **Vikram** with one line on top: "Is he right?"
+**Rekha** forwarded the email to **Vikram**, and her one line on top says: "Is he right?"
 
 The customer is an active trader who sells odd lots. He attached two screenshots from the order history in the app. The app shows acknowledgement times (when the system confirmed the order) to the microsecond:
 
@@ -131,7 +133,7 @@ You need one place that decides arrival order **before** anything is matched: a 
 
 ### The other two findings
 
-**Some orders were very slow.** The median (middle) order took 0.4 ms from gateway to acknowledgement. The 99th percentile (p99) took **40 ms**. One order in a thousand took over 180 ms. Profiling (measuring where time goes) showed that almost none of this was matching:
+**Some orders were very slow.** The median (middle) order took 0.4 ms from gateway to acknowledgement. The 99th percentile (p99) took **40 ms**. For example, of 1,000 orders, about 10 needed longer than 40 ms, and one of them over 180 ms. Profiling (measuring where time goes) showed that almost none of this was matching:
 
 ```mermaid
 pie title Where the 40 ms p99 went, CrossEngine v1, illustrative breakdown
@@ -186,7 +188,7 @@ Nobody, including Vikram, had written "deterministic (same input, same result) a
 
 ## How the business actually works
 
-Here you learn how buy and sell orders meet. You use one small **order book**, the list of waiting orders, to see order types, costs and fairness.
+One small **order book**, the list of waiting orders, is enough to see it all: order types, costs and fairness.
 
 ### The book we'll trade against
 
@@ -205,6 +207,10 @@ Every example in this chapter uses NPKIND's book from [Chapter 7](#fin-trading-a
 ### The bid-ask spread
 
 The **spread** is the price of trading immediately. If you want to buy *now*, you pay the ask. If you want to sell now, you get the bid. A person who buys and then sells at once loses the spread.
+
+"Four cents on NPKIND. Is that our fee?" asks Rajesh.
+
+"No, nobody here gets it," says Vikram. "It's the gap between the cheapest seller and the best buyer. If you buy 100 shares and sell them again at once, you lose 4 dollars."
 
 **Everyday example:** the money exchange counter at an airport. It buys your dollars at one rate and sells them at a higher rate. The gap is its fee for being there when you need it.
 
@@ -335,7 +341,13 @@ Take the market buy of 1,200 above, with an arrival mid of $41.22:
 
 **Everyday example:** the price quoted for moving house and the final bill. The quote expected one van. You needed two, and the second came from further away. The bigger the job compared with what is available nearby, the bigger the gap.
 
-Slippage grows with order size compared with depth. 100 shares would have cost only the half-spread ($2.00). The fund's 60,000-share order in Chapter 7 would have moved far up the book if sent all at once. That is exactly why the EMS (the tool that works large orders) cuts it into small pieces.
+Slippage grows with order size compared with depth.
+
+"100 shares cost $2.00 extra," says Rajesh. "So 1,200 shares cost twelve times as much. That's $24.00 then."
+
+"That's only the half-spread," says Vikram. "At the first price, just 300 shares are waiting. The other 900 come from higher up, and that costs $17.00 more."
+
+The fund's 60,000-share order in Chapter 7 would have moved far up the book if sent all at once. That is exactly why the EMS (the tool that works large orders) cuts it into small pieces.
 
 > **Boundary check:** arrival-mid slippage only measures orders that **filled**. A limit order that never filled shows no slippage, but the customer missed the trade. That is often the bigger cost, and the email in this chapter is exactly that. So report fill rates together with slippage. If not, waiting limit orders look free.
 
@@ -359,6 +371,10 @@ The order that was **already waiting** in the book offered liquidity (something 
 It is the **taker**. Many exchanges charge takers a fee per share and pay makers a rebate (money back). This rewards people for showing prices that others can trade with.
 
 **Everyday example:** a farmers' market. The seller who came at dawn and set out the food is the maker. The shopper who walks up and buys is the taker. The market charges the shopper a little and pays the seller a little. So there is always someone selling at a stall.
+
+"So the maker is the seller," says Rajesh.
+
+"Not always," says Vikram. "If your buy order waits in the book and a seller comes to it, you're the maker. Only one thing counts: who was already there?"
 
 Each venue sets its own fees. In the US, Regulation NMS Rule 610(c) limits access fees (the fee to trade against a shown price). Changes made in 2024 lower that limit and add a half-penny tick for some stocks.
 
@@ -424,7 +440,7 @@ flowchart LR
 
 *Price decides which line. Position in the line decides who goes first. Nothing else counts: not size, and not who the customer is.*
 
-The supermarket example is not exact in one way. In a shop you can leave one line and join a shorter one. In the book, changing your price moves you to a different line, **at the back**. Rule 7 below explains this.
+In a real shop, you can leave one line and join a shorter one. In the book, changing your price moves you to a different line, **at the back**. Rule 7 below explains this.
 
 #### Price-time priority, step by step
 
@@ -501,6 +517,10 @@ A stop order waits until the price reaches a **trigger price**. Then it becomes 
 - **Which price.** ApexWealth fires stops on the public market's combined last-sale price. It does not use trades inside its own crossing engine. A small odd-lot trade in a small internal book should not fire everyone's stops. Also, the price status must be **fresh** (see the staleness guard, the check for old data, in [Chapter 7](#fin-trading-anatomy)).
 - **When.** Each market trade that counts becomes a **sequenced input** to the engine, like an order. The engine checks stops while it processes that input. So the stop fires at a known point in the order of events. A replay fires the same stops at the same point.
 
+"But our own engine traded at that price a second ago," says Rajesh. "Why doesn't that count?"
+
+"Because two of our customers swapped three shares," says Vikram. "The market didn't move. Should everybody's stop fire for that?"
+
 ```mermaid
 sequenceDiagram
   participant MD as Market data handler
@@ -541,13 +561,13 @@ A stop-limit at, for example, $39.90 would have set a lowest price.
 
 ### Determinism: why one thread beats many
 
-A matching engine must be **deterministic**. With the same inputs in the same order, it must produce the same trades, every time, on any machine. This is not just good engineering.
+A matching engine must be **deterministic**. With the same inputs in the same order, it must produce the same trades, every time, on any machine. For example, if b5 bought 300 shares from a1 today, the replay must also give b5 those 300 from a1, and never from a2.
 
-It is the only way to prove fairness later, to rebuild the book after a crash. It also lets you run a hot standby (a live backup) that agrees with the main one.
+It is the only way to prove fairness later, and to rebuild the book after a crash. It also lets you run a hot standby (a live backup) that agrees with the main one.
 
 Three ideas make it work. Each is simpler than what CrossEngine v1 did.
 
-**In plain English:** write down every instruction in the exact order it arrived. Let the engine follow only that list. Then anyone can follow the same list later and must get the same trades. That is how you prove you were fair.
+**In plain English:** write down every instruction in the exact order it arrived. Let the engine follow only that list. Then anyone can follow the same list later and must get the same trades.
 
 **1. A sequencer decides the order of events.** Every input passes through one point, which gives it the next sequence number. Inputs are new orders, cancels, replaces, price events for stops and end of session.
 
@@ -559,7 +579,7 @@ The book in memory is only a copy. The journal is the truth. This is event sourc
 
 **3. One thread owns each book.** The matcher for NPKIND is one thread that processes NPKIND's inputs in sequence order. It needs no locks, because nothing else touches NPKIND's book.
 
-Different symbols can run on different threads or machines, because one stock's queue never affects another's. You grow by **sharding books** (splitting them across workers), never by sharing one book.
+Different symbols can run on different threads or machines, because one stock's queue never affects another's. For example, NPKIND gets one thread and Sahyadri Agritech gets another. You grow by **sharding books** (splitting them across workers), never by sharing one book.
 
 ```mermaid
 flowchart LR
@@ -608,9 +628,9 @@ Use the time that the sequencer put on the input that caused the fill. It is the
 
 **Everyday example:** a sushi restaurant with a moving belt. A fixed number of plates go round and round. The chef puts food on the next empty plate.
 
-Diners take plates in order. Nobody washes plates between courses, because the plates never leave the belt. The example is not exact in one way: on a real belt, a diner can take any plate.
+The plates never leave the belt, so nobody washes them between courses.
 
-In the Disruptor, every reader must take slots strictly in order, and that is what makes it fair.
+On a real belt, a diner can take any plate. In the Disruptor, every reader must take slots strictly in order, and that is what makes it fair.
 
 Around 2010 and 2011, the team at LMAX (a UK trading venue) described in public how it processed millions of orders a second. All its business logic ran on a **single thread** in Java. The centre of the design was a data structure they called the **Disruptor**. The same ideas work well in .NET.
 
@@ -654,7 +674,7 @@ So check NuGet for the current version. The licence is **Apache 2.0**. You do no
 
 One `System.Threading.Channels` channel per book, with a single reader, gives most of the fairness benefit with fewer moving parts. Use the Disruptor when you need the barriers and the last bit of speed.
 
-> **Boundary check:** the ring has a fixed size. When it is full, producers must wait or reject. So one slow consumer slows everyone. A two-millisecond disk delay in the journaler stops the matcher behind its barrier. That is the price of "journal before match". It is why the journal is on local NVMe (a very fast disk).
+> **Boundary check:** the ring has a fixed size. When it is full, producers must wait or reject. For example, if the slowest reader is 65,536 slots behind, there is no free slot for the next order. So one slow consumer slows everyone. A two-millisecond disk delay in the journaler stops the matcher behind its barrier. That is the price of "journal before match". It is why the journal is on local NVMe (a very fast disk).
 
 **Edge cases and exceptions:**
 
@@ -704,6 +724,10 @@ The change to 300 keeps its place. The change to 800 goes to the back. Making an
 | | Journal on a remote managed disk or database | Simplicity matters more than latency | A p99 target in the hundreds of microseconds |
 | Hosting | Dedicated VMs in a proximity placement group | ApexWealth's case | You compete on speed with colocated firms |
 
+"Which row is the fastest?" asks Rajesh.
+
+"Ask first which one is fair," says Vikram. "The locks looked fast too. Then we counted 1,212 orders in the wrong place."
+
 > **How to choose:** start from the fairness rule, not the speed target. One sequencer, one journal, one thread per book. That design is already fast enough for almost any internal venue. Use the Disruptor, pinned cores (a thread fixed to one processor core) and dedicated hosts only when measurements show you need them.
 
 ### Regulatory and risk boundaries
@@ -715,9 +739,13 @@ The change to 300 keeps its place. The change to 800 goes to the back. Making an
 - **Market access.** Pre-trade controls under SEC Rule 15c3-5 still apply to orders before they can trade, including orders inside an internal venue. [Chapter 9](#fin-risk-settlement) designs them.
 - **Records.** The journal is a record of every order and trade. Old journal files go to immutable (cannot be changed) Blob Storage with a locked retention policy.
 
+"I can read our published rules, but I can't read C#," says Rekha. "How do I know that they say the same?"
+
+"Read the tests with me," you say. "Each one is a small example with orders and shares. If a result surprises you, the rule or the code is wrong."
+
 ## Data model and state machine
 
-This section shows what the engine writes down and what it keeps in memory. The written record lets you replay a whole day.
+The engine writes down every input, and keeps the book itself only in memory. The written record lets you replay a whole day.
 
 ### The journal and its records
 
@@ -781,7 +809,7 @@ erDiagram
 
 *Only INPUT_COMMAND is the truth. Output events, snapshots and the book in memory can all be rebuilt from it.*
 
-Each input is a **fixed-layout 48-byte binary record**. It is the same idea as SBE (Simple Binary Encoding) from [Chapter 7](#fin-trading-anatomy). There is no parsing: the program just reads whole numbers at known positions.
+Each input is a **fixed-layout 48-byte binary record**. It is the same idea as SBE (Simple Binary Encoding) from [Chapter 7](#fin-trading-anatomy). There is no parsing: the program just reads whole numbers at known positions. For example, the price always starts at byte 32, so nobody has to search for it.
 
 | Offset | Bytes | Field |
 |---|---|---|
@@ -841,7 +869,7 @@ classDiagram
 
 *Three arrays and one dictionary, all created once. Each level's queue is a linked list (each item points to the next and previous) built inside the node pool, using slot numbers.*
 
-How fast each operation is:
+The work should not grow with the book. For example, a cancel takes the same short time with 3 waiting orders or with 3,000:
 
 | Operation | How | Cost |
 |---|---|---|
@@ -1457,7 +1485,13 @@ The numbers are **illustrative**, from ApexWealth's own tests. Yours will be dif
 | Publish acknowledgement | 1,500 µs | 20 µs | Preformatted binary, sent from a ring |
 | **Total** | **about 40,000 µs** | **about 200 µs, target under 500 µs** | |
 
-The table teaches two lessons. First, matching was never the problem: it is 5 µs out of 200. Second, the biggest new cost is copying to the standby. It is a choice made on purpose, because it lets a crash happen without losing an acknowledged order.
+"5 µs for the matching?" asks Rajesh. "All this work, for that one small line?"
+
+"The matching was never the problem," says Vikram. "Look for the biggest number in the new column. Copying to the standby takes 100 µs, and we chose that."
+
+"Then let's leave it out."
+
+"We could," you say. "But then one crash can lose an order that we have already confirmed."
 
 > **Boundary check:** you cannot add p99 values together. The slowest 1% of journal writes and the slowest 1% of copies rarely hit the same order. So the sum of the step p99s is higher than the real end-to-end p99. For the same reason, the v1 column does not add up to its 40 ms total. There are also garbage-collection pauses that belong to no step. Set a budget for each step, but send alerts on the **measured end-to-end** p99 and p99.9.
 
@@ -1477,7 +1511,11 @@ Professional trading firms that compete on speed put their servers **inside the 
 
 No public cloud region offers this, and Microsoft publishes no reference design for trading platforms. Do not claim anything different in an interview or a design review.
 
-ApexWealth does not need that. Its crossing engine matches **ApexWealth's own customers** with each other, at prices tied to the public NBBO. It is not racing anyone to a queue at an exchange. It needs **consistency**: a steady p99, fairness, and recovery without losing acknowledged orders.
+"So Azure is too slow for us?" asks Rajesh.
+
+"For a race, yes," says Vikram. "But who are we racing? Our customers trade with each other, at the public price."
+
+ApexWealth's crossing engine matches **its own customers**, at prices tied to the public NBBO. So it needs **consistency**: a steady p99, fairness, and recovery without losing acknowledged orders.
 
 This is what it uses. Sizes, features and advice change, so check the current docs:
 
@@ -1530,6 +1568,10 @@ See [Leader election with a Blob lease, plus an epoch for fencing](#sd-coordinat
 
 ### Production checklist
 
+"Which of these points would have saved us the 1,212?" asks Prakash.
+
+"The first one would have prevented them," you say. "And with the priority checker, we would have seen them after the first night."
+
 - [ ] Each book has exactly one sequencer and one matcher thread. There are no locks on the matching path.
 - [ ] Inputs are journaled and copied before matching. Acknowledgements are sent only after that.
 - [ ] The matcher reads no clock, no random numbers and no outside services. Prices are whole numbers of ticks.
@@ -1545,7 +1587,7 @@ See [Leader election with a Blob lease, plus an epoch for fencing](#sd-coordinat
 
 ## War stories
 
-These stories show how a matching system can be unfair, unrepeatable or slow.
+Read each story up to the word **Lesson**, stop, and say the lesson yourself. Then compare.
 
 > **War story:** *The stops that sold at the lowest price.* In the US Flash Crash of 6 May 2010, a large automatic sell programme traded E-mini futures. It sold a fixed share of the market volume and ignored price and time. Buyers quickly disappeared. Prices in many shares fell very fast and came back within minutes. CME's Stop Logic feature paused E-mini trading for 5 seconds at 2:45:28 p.m. Many prices lasted only moments. Any stop order fired in that time became a market order and sold to whatever buyers were left. **Lesson:** a stop order tells the system to sell to whoever is there at the worst moment. Fire stops on fresh combined prices, publish the rule, and consider making stop-limit the default for retail stops. (Source: joint CFTC-SEC staff report, 30 September 2010.)
 
@@ -1555,7 +1597,11 @@ These stories show how a matching system can be unfair, unrepeatable or slow.
 
 ## Interview corner
 
-Practise these answers slowly. A clear reason matters more than a fast reply.
+"One thread is faster, because nobody waits for a lock," says a candidate.
+
+"True," says Vikram. "And why is it also fairer?"
+
+Most people prepare only the first half of Q1. Practise the second half too, slowly and aloud. A clear reason matters more than a fast reply.
 
 **Q1. Why is a single-threaded matching engine faster and fairer than a multi-threaded one?**
 

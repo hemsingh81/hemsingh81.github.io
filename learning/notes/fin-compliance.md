@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How a FinTech proves it knows its customers and watches their money, from KYC tiers, onboarding states and beneficial owners to AML monitoring, alert triage, SAR and STR filing, sanctions screening with fuzzy matching, velocity checks and fraud scores, PCI DSS v4.0.1 scope reduction, RBI card-on-file tokenisation, WORM audit logs on immutable Blob Storage, Azure confidential ledger and Azure SQL ledger, retention, explainable decisions and the EU AMLA, with C# for a KYC state machine, a rule engine and a hash-chained audit event.
 ---
 
-A company that moves money must know who its customers are and watch for crime. It must also be able to prove every decision later. This chapter shows how to build those checks into your software.
+Some emails are read twice before anybody moves. This one has a polite subject line, and the coffee next to it goes cold. After this chapter, you can build the checks on customers and their money into your software. And years later, you can still prove why each decision was made.
 
 ## Learning objectives
 
@@ -81,8 +81,6 @@ This chapter is not legal advice. Some limits or deadlines below do not come fro
 | Fail closed | When something is wrong, block instead of allow |
 
 ## The financial crisis
-
-This section starts with a letter that puts ApexWealth under pressure. The findings show that the problem was the design of the system, not lazy staff.
 
 ### Year 1, month 6, Monday 09:00: the letter
 
@@ -219,7 +217,7 @@ The timeout path. A small limit for pending customers is a product choice. The p
 
 ## How the business actually works
 
-Here you meet each control in turn: identity checks, money monitoring, banned lists, fraud checks, card data, audit logs and data retention. Each one answers a different question about a customer or a payment.
+Behind every control stands a simple question. Who is this customer? Where does the money go? Does the law forbid us to deal with them? Is somebody stealing right now? And can we prove all of it later?
 
 ### Why a FinTech inherits a bank's duties
 
@@ -227,17 +225,23 @@ Here you meet each control in turn: identity checks, money monitoring, banned li
 
 By law, banks must know their customers, watch for money laundering, screen for sanctions and keep records. A FinTech may put its app in front of a bank's account. Those duties do not go away.
 
-The contract **passes them on** to the FinTech. The bank is still responsible to its regulator. So it writes your controls into the programme agreement (the contract) and audits them.
+**Rajesh:** "We don't even have a licence. So why do we get a bank's homework?"
+
+**Rekha:** "Because the contract **passes it on**. The bank is still responsible to its regulator. So it writes our controls into the programme agreement, and then it audits them."
+
+**Rajesh:** "And if I don't like its rules?"
+
+**Rekha:** "Then we look for another bank. And every account moves with us."
 
 Think of a franchise. The brand (the bank's licence) belongs to the franchisor (the brand owner). You run the shop. If your shop sells something it should not, the franchisor loses its licence. So it inspects your kitchen.
 
-Where this comparison fails: a shop owner can often change franchisors with a few months' notice and keep cooking. ApexWealth's customers' money sits **at** the bank. Changing banks means moving every account, by a deadline the bank sets.
+But a shop owner can often change franchisors with a few months' notice and keep cooking. ApexWealth's customers' money sits **at** the bank. Changing banks means moving every account, by a deadline the bank sets.
 
 This means three things for the architecture:
 
 1. **Your records are the bank's evidence.** When the examiner asks the bank for every check run on customer 81,224, the bank asks you.
 2. **Your ledger must reconcile to the bank's.** The pooled account holds the total; your ledger says who owns each slice ([Chapter 2](#fin-ledger)).
-3. **The bank can switch you off.** Treat its risk team as a customer of your architecture.
+3. **The bank can switch you off.** Treat its risk team as a customer of your architecture. For example, it should get one customer's check history in minutes, not after three emails.
 
 > **Boundary check:** the contract passes on the **work**, not the **liability** (legal responsibility). If ApexWealth's controls fail, the bank faces its regulator, and ApexWealth faces the bank. It also works the other way. The bank can set controls stricter than any law, and you must follow those too. Design to the contract, not only to the law.
 
@@ -254,7 +258,7 @@ This means three things for the architecture:
 - It asks where you are going and why (due diligence).
 - The airline keeps watching the passenger list in case your name later appears on a no-fly list (ongoing monitoring).
 
-Where this comparison fails: the airport checks you once per trip. KYC never ends. A customer checked in month 1 can become high-risk in month 7.
+But the airport checks you once per trip, and KYC never ends. A customer checked in month 1 can become high-risk in month 7.
 
 **KYC** has four parts:
 
@@ -318,7 +322,7 @@ This table hides two design points.
 
 #### Onboarding states: "we don't know yet" is a state
 
-**In plain English:** most systems have "yes" and "no". A KYC system also needs "not sure yet". Money must not move while the answer is "not sure".
+**In plain English:** most systems have "yes" and "no". A KYC system also needs "not sure yet". For example, a check vendor that doesn't answer has told you nothing about the person. Money must not move while the answer is "not sure".
 
 Finding 1 happened because the code had no state for "the vendor didn't answer". Every KYC system needs these states, and every money movement must check them:
 
@@ -402,9 +406,7 @@ sequenceDiagram
 
 **The everyday example:** Russian dolls (dolls inside dolls). The company is the outer doll. Open it and you find a holding company (a company that owns other companies).
 
-Open that and you find people. You are not finished until you reach a doll that does not open. Where this comparison fails: a business can sit inside several dolls at once.
-
-So you must follow every path and add them up.
+Open that and you find people. You are not finished until you reach a doll that does not open. But a business can sit inside several dolls at once. So you must follow every path and add them up.
 
 A business cannot show a selfie. **KYB** checks the company and then finds the humans who own or control it. These humans are the **beneficial owners** (often called UBOs, ultimate beneficial owners).
 
@@ -592,9 +594,7 @@ This fixes the real problem in finding 2. The problem was not too many alerts. I
 
 **The everyday example:** a recipe and an experienced chef. The recipe (a rule) is written down, repeatable and easy to check. The chef (a model) notices a bad smell before any recipe mentions it.
 
-A good kitchen uses both. It never lets the chef skip the allergy check because "it smelled fine". Where this comparison fails: a chef can tell you why.
-
-A model can only tell you through the reason codes you build into it.
+A good kitchen uses both. It never lets the chef skip the allergy check because "it smelled fine". But a chef can tell you why. A model can only tell you through the reason codes you build into it.
 
 ```mermaid
 quadrantChart
@@ -617,7 +617,7 @@ quadrantChart
 
 > **Watch out!** Changing a rule to get fewer false positives is a compliance decision, not an engineering one. Every limit change needs a written test and the MLRO's approval. For example: "we replayed 90 days; the new threshold would have missed 0 of 14 alerts that became SARs". Without this, the examiner will ask: "you raised the threshold the month your queue was full, didn't you?"
 
-> **Boundary check:** a model trained on your past SARs learns what your analysts already caught, including what they missed. It helps to rank. It does not find the unknown. Any model that affects decisions about customers needs checking (validation), watching for drift (slow change in quality) and documents an examiner can read.
+> **Boundary check:** a model trained on your past SARs learns what your analysts already caught, and it repeats what they missed. For example, if nobody ever reported a mule account, the model won't put mules at the top. It helps to rank. It does not find the unknown. Any model that affects decisions about customers needs checking (validation), watching for drift (slow change in quality) and documents an examiner can read.
 
 #### Alert triage: a queue with clocks
 
@@ -648,7 +648,7 @@ Prakash sees queue size, age and missed deadlines (SLA breaches) every day.
 
 Ranking alone gets the dangerous alerts reviewed seven times sooner. Extra people make it four times faster again. In both plans, a human reads every alert before it is closed.
 
-> **Boundary check:** deadline clocks show that you lack people. They do not fix it. If alerts arrive faster than analysts close them, every deadline is missed in the end. Compare new alerts and closed alerts every week. Improve noisy rules (with a replay test and MLRO approval) before the list grows.
+> **Boundary check:** deadline clocks show that you lack people. They do not fix it. If alerts arrive faster than analysts close them, every deadline is missed in the end. For example, with 100 new alerts a day and one analyst who closes 60, the list grows by 40 every day. Compare new alerts and closed alerts every week. Improve noisy rules (with a replay test and MLRO approval) before the list grows.
 
 **Edge cases and exceptions:**
 
@@ -890,11 +890,9 @@ That is why you test the band limits on past data before release. Write down the
 
 ### PCI DSS scope reduction: never touch the card number
 
-**The everyday example:** a jeweller's courier (delivery person) who never opens the box. If you never touch the diamonds, nobody can blame you for a missing one, and you do not need a safe. Where this comparison fails: you still hand over the box.
+**The everyday example:** a jeweller's courier (delivery person) who never opens the box. If you never touch the diamonds, nobody can blame you for a missing one, and you do not need a safe. But you still hand over the box. So the hand-over point (the page that holds the card fields) must be protected too.
 
-So the hand-over point (the page that holds the card fields) must be protected too.
-
-**PCI DSS** is the card industry's security standard. Its scope is every system that **stores, processes or transmits** cardholder data, plus every system that can affect their security. A smaller scope makes PCI much cheaper. To make it smaller, make sure card numbers never reach your systems.
+**PCI DSS** is the card industry's security standard. Its scope is every system that **stores, processes or transmits** cardholder data, plus every system that can affect their security. A smaller scope makes PCI much cheaper. For example, the card numbers in finding 3 pulled in every analyst laptop that had run a search. To make the scope smaller, make sure card numbers never reach your systems.
 
 The facts for 2026:
 
@@ -1071,7 +1069,7 @@ flowchart LR
 
 *Editing event 1042 changes its hash, so event 1043's "prev hash" no longer matches. Even if someone recalculates the chain to hide it, it will not match the anchor in the confidential ledger.*
 
-> **Boundary check:** a hash chain proves that what you have is what was written. It does not prove that what was written was true. It also only protects events **up to the last anchor**. Anything written in the five minutes since can still be changed without anyone seeing. Use a shorter anchor interval for the most important records.
+> **Boundary check:** a hash chain proves that what you have is what was written. It does not prove that what was written was true. For example, if an analyst types a wrong birthday, the chain keeps the wrong birthday safe for years. It also only protects events **up to the last anchor**. Anything written in the five minutes since can still be changed without anyone seeing. Use a shorter anchor interval for the most important records.
 
 **Edge cases and exceptions:**
 
@@ -1085,7 +1083,7 @@ flowchart LR
 
 Events 1 to 1042 still link correctly, so a check that only follows the links passes. The check that the chain reaches the anchored head fails. `Verify` returns 1043, the first missing number.
 
-The table is an append-only ledger table, so the deletion would also be blocked or show up as a digest mismatch. This is a second layer of safety.
+The events also sit in an append-only ledger table, so the deletion would be blocked or show up as a digest mismatch. This is a second layer of safety.
 
 </details>
 
@@ -1134,7 +1132,7 @@ ApexWealth uses all three:
 
 **The everyday example:** a hospital records room. The law says patient notes stay for a long, fixed time. The visitor book is shredded every month.
 
-Some things, like a patient's bank PIN, should never have been written down. Where this comparison fails: a hospital keeps paper in one room. Your data is in databases, logs, backups and analytics copies. Each copy needs the same clock.
+Some things, like a patient's bank PIN, should never have been written down. But a hospital keeps paper in one room. Your data is in databases, logs, backups and analytics copies. Each copy needs the same clock.
 
 Retention (how long you keep data) has rules in both directions:
 
@@ -1252,7 +1250,9 @@ The EU AI Act dates are in [The EU AI Act timeline, with the hedge](#ea-data-ai/
 
 ### The EU AMLA: one rulebook and a new supervisor
 
-ApexWealth works in the US and India. But partner banks compare their controls with EU rules. And any EU customers would bring the EU rules in directly.
+**Seema:** "We work in the US and India. Why is there a page about Europe in my folder?"
+
+**Rekha:** "Because our partner banks compare our controls with the EU rules. And with our first EU customer, the EU rules apply to us directly."
 
 The EU's AML package was published in the Official Journal (the EU's law gazette) on **19 June 2024**, in three parts:
 
@@ -1276,7 +1276,7 @@ timeline
 
 > **Boundary check:** one rulebook does not mean one regulator for everyone. National bodies still supervise most firms. Only selected large cross-border firms move under AMLA's direct supervision. National FIUs and their report formats stay.
 
-For an architect, the AMLR means **one KYC design for every EU country** instead of 27 versions. Details such as ownership limits are in the AMLR and in technical standards still being written. So check the current text. Secondary sources say direct supervision starts from 1 January 2028.
+For an architect, the AMLR means **one KYC design for every EU country** instead of 27 versions. For example, a customer in Lisbon and a customer in Vienna can go through the same KYC states. Details such as ownership limits are in the AMLR and in technical standards still being written. So check the current text. Secondary sources say direct supervision starts from 1 January 2028.
 
 ## Boundaries, compliance and anti-patterns
 
@@ -1313,6 +1313,12 @@ These are the rules that don't bend, and the choices you still have. You also se
 
 ### When to use which architecture
 
+**Amit:** "The vendor was the one who didn't answer. Shouldn't we build the identity check ourselves?"
+
+"No, buying that part was right," you say. "Reading a passport is their job. What to do when they're silent is ours. So we build the states around them."
+
+"And if we're not sure about the other rows?" Amit asks. Then read the reason, not the product name. It says how fast you must know, and who must believe you.
+
 | Decision | Choose A when… | Choose B when… |
 |---|---|---|
 | **Build vs buy** the KYC vendor | Buy: always, for document and liveness checks | Build only the orchestration and state machine around vendors |
@@ -1342,6 +1348,10 @@ quadrantChart
 
 ### Regulatory and risk boundaries
 
+**Rajesh:** "Can't we take the stricter rule in every row and use it for both countries?"
+
+**Rekha:** "For card numbers, yes. We store none, and both sides are happy. For the reports, no. Who files, and where, depends on the country and on our licence there."
+
 | Area | US | India | EU, for reference |
 |---|---|---|---|
 | Who files suspicious reports | Usually the partner bank, fed by you; or you, if you're a registered MSB | Reporting entity to FIU-IND, under PMLA rules | Obliged entity to the national FIU; AMLR from 10 July 2027 |
@@ -1357,7 +1367,7 @@ Say three things aloud in design reviews:
 
 ## Data model and state machine
 
-This section shows what to store for each decision. The idea is that you can later show which evidence and which rule version produced it.
+One day somebody points at a single decision and asks: why? On that day it's too late to start collecting.
 
 **In plain English:** every decision has a row. Every row says which evidence and which version produced it. Nothing important is overwritten.
 
@@ -1507,7 +1517,7 @@ The app shows the **available** balance, which is $2,350.00 lower. It may show t
 
 ## C# and Azure implementation
 
-Now you see the controls as code and infrastructure on Azure. The examples cover KYC states, rules, a tamper-evident log and storage that can't be overwritten.
+Look at the two dotted lines that leave the database. They are the reason why an auditor doesn't have to trust ApexWealth's own word.
 
 ```mermaid
 flowchart LR
@@ -1805,7 +1815,7 @@ public static class AuditChain
 }
 ```
 
-The table is an append-only ledger table (outline only; check the current docs):
+The last line is the important one: it forbids UPDATE and DELETE (outline only; check the current docs):
 
 ```sql
 CREATE TABLE audit.AuditEvent
@@ -1853,6 +1863,14 @@ resource worm 'Microsoft.Storage/storageAccounts/blobServices/containers/immutab
 
 ### Production checklist
 
+**Amit:** "That's a long list. Which box do I tick first?"
+
+**Rekha:** "The first one. My 12,000 accounts came in through that door."
+
+**Amit:** "And when may I tick it?"
+
+**Prakash:** "When you can show me. Not when you can tell me."
+
 - [ ] No path from `Verifying` to `Verified` without every check result. Vendor timeouts go to `ManualReview`.
 - [ ] `CanMove` is the only gate for moving money, and it reads ledger totals for limits.
 - [ ] Every alert has an owner, a due time and an escalation; queue age is on Prakash's daily dashboard.
@@ -1869,7 +1887,7 @@ resource worm 'Microsoft.Storage/storageAccounts/blobServices/containers/immutab
 
 ## War stories
 
-These short stories show how controls fail quietly. A job can report success and still do nothing useful.
+Read the first one if you have a job that runs every night and has never complained.
 
 > **War story: the loader that succeeded at doing nothing.** Finding 5 is a very common failure of batch (timed) jobs. Success meant "the process ended without error", not "the list is current". A better parser was not the fix. The fix was a definition of success that included the result ("the active list is newer than the limit"). The system also had to stop risky activity when that was not true.
 
@@ -1879,7 +1897,7 @@ These short stories show how controls fail quietly. A job can report success and
 
 ## Interview corner
 
-Practise explaining these controls in simple words. Say your own answer before you read each reply.
+Prakash plays the examiner. "Don't tell me which product you bought," he says. "Tell me what happens when it fails." Say your own answer aloud before you read each reply.
 
 **Q: A vendor timeout during KYC. What should the system do?**
 Send the case to manual review and never approve it. "Unknown" is a state. Retrying is fine. But the account stays in a state where money cannot move, or only at the lowest tier the partner bank has agreed. More sign-up questions are in [Tier 1](#fin-interview-tier1).

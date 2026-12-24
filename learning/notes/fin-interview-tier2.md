@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: Twenty-two practical FinTech and capital markets design questions, from wallet double-spend, holds, idempotent payment APIs, unknown payment outcomes and multi-currency ledgers to tax lots, adjusted returns, the bitemporal security master, the NAV pipeline, TWR vs MWR, rebalancing, wash sales, pre-trade compliance, OMS vs EMS vs SOR, FIX sessions, PossDup, partial fills, cancel/replace, stale market data and sanctions screening at large volume, each with an ApexWealth answer and Chief Risk Officer follow-ups.
 ---
 
-These interview questions go deeper into the systems behind money and trading. They cover balances, safe retries, fund valuation, rebalancing, FIX and screening. Each one asks you to design or explain, not only define.
+A customer and Anita, the head of asset management, look at the same fund on the same evening. The customer's app says +12% for the year. Anita's factsheet says +7%. Both are right.
+
+After these 22 questions, you can explain such a case, and design wallets, funds and order systems that stay correct when two things happen at once.
 
 ## Learning objectives
 
@@ -19,7 +21,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This is part 2 of the Finance Domain interview bank: **Q17–Q38**. [Tier 1](#fin-interview-tier1) asked "do you know the language of money?" Tier 2 asks the harder question: **can you build a system that moves money and trades securities without losing either?** These questions test concurrency (things happening at the same time), duplicates, late data and regulation. They show whether senior engineers have handled these in real systems, or have only read about them.
+This is part 2 of the Finance Domain interview bank: **Q17–Q38**. [Tier 1](#fin-interview-tier1) asked "do you know the language of money?" Tier 2 asks the harder question: **can you build a system that moves money and trades securities without losing either?** These questions test concurrency (things happening at the same time), duplicates, late data and regulation.
 
 The questions cover:
 
@@ -44,6 +46,8 @@ This page is not investment, tax or legal advice. Tax rules differ by country an
 | **Domain precision** | You know the difference between ledger and available balance, TWR and MWR, ClOrdID and OrderID. |
 | **Platform depth** | You know the Azure SQL, Service Bus and Event Hubs features that help, and say "check" for things that change. |
 | **Proportionality** | You do not use event sourcing or a custom matching engine when a conditional update is enough. |
+
+For example, "a hold ends when its order ends" is an invariant. "The job that ends it didn't run last night" is how it breaks.
 
 ### The answer framework
 
@@ -93,6 +97,16 @@ Keep the [Finance glossary and cheat sheet](#fin-cheatsheet) open. For the story
 ---
 
 ## Wallets and ledgers
+
+**Prakash:** "A customer's payment timed out. What do you tell them?"
+
+**The candidate:** "That it failed, and that they can pay again."
+
+**Prakash:** "And if their bank has already taken the money?"
+
+**The candidate:** "Then they pay twice, because of my message. So I say that we're still checking, and I ask about the first payment."
+
+The first answer sounds sure. The second one says what nobody knows yet, and that makes it better.
 
 ### Q17. A wallet holds $500. Two $400 transfers arrive at the same moment. How do you stop the customer spending the money twice?
 
@@ -268,7 +282,7 @@ The dangerous failure is the opposite: releasing the hold **before** the fill is
 
 **Full answer:**
 
-A lift button: pressing it ten times calls the lift once. The key is the button. The server remembers that it was pressed.
+A lift button: pressing it ten times calls the lift once. The key is the button. The server remembers that it was pressed. For example, a customer taps Pay, sees nothing and taps again. That's one wish to pay, so both taps must carry the same key.
 
 ```mermaid
 sequenceDiagram
@@ -371,7 +385,7 @@ sequenceDiagram
 | The wallet credit is safe to repeat, using the reference | A late "success" from two places adds money once |
 | The daily settlement file closes every remaining `Unknown` | The file is the final truth |
 
-The same pattern applies to card captures (Tier 1, Q4), ACH submissions and FIX orders. Every outside call that moves money or creates a duty needs an `Unknown` state and a way to resolve it.
+The same pattern applies to card captures (Tier 1, Q4), ACH submissions and FIX orders. Every outside call that moves money or creates a duty needs an `Unknown` state and a way to resolve it. For example, a buy order goes out and the line drops. Nobody sends it again before the broker has answered.
 
 **What great candidates add:**
 - A **timeout budget**: ApexWealth's own HTTP timeout must be longer than the PSP's (payment service provider's) internal timeout. If not, ApexWealth stops waiting while the PSP is still working, and nobody receives the result.
@@ -525,6 +539,16 @@ That is exactly why the ledger team must not make this product decision.
 
 ---
 ## Portfolio accounting
+
+**The candidate:** "The dividend was wrong, so we overwrite it with the right one."
+
+**Prakash:** "Good. And when a customer asks what we showed them last month?"
+
+**The candidate:** "Then I can only show today's number."
+
+**Prakash:** "They have a screenshot. You don't."
+
+A thin answer ends with the right number. A good one can also bring back the old number, and say why it changed.
 
 ### Q23. A customer bought the same stock three times and now sells part of it. Walk me through tax lots under FIFO, LIFO, highest-cost, specific identification and average cost.
 
@@ -898,6 +922,12 @@ The work splits easily by customer, so it can run in parallel. Store daily value
 ---
 ## Portfolio construction
 
+**The candidate:** "We tested all three services, and each one is correct."
+
+**Prakash:** "I believe you. And what do they do together, on the same morning?"
+
+**The candidate:** "Nobody has looked at that yet."
+
 ### Q28. What is portfolio drift, and how should a robo-advisor decide when to rebalance?
 
 > **The idea:** Markets move, so a portfolio slowly stops matching its target. Trading costs money, so you need a rule for when the gap is big enough.
@@ -1201,6 +1231,12 @@ Then the check is a lookup that takes microseconds. Run the full rules only for 
 ---
 ## Trading platforms
 
+**The candidate:** "The OMS manages orders, and the EMS manages execution."
+
+**Prakash:** "That's what the letters stand for. Now half an order is filled, and the EMS crashes. Who knows what the customer owns?"
+
+**The candidate:** "The OMS knows every fill that was booked. For the rest, the EMS must ask the brokers when it's back."
+
 ### Q32. What is the difference between an OMS, an EMS and a smart order router?
 
 > **The idea:** Think of three questions: what does the customer want, how should it be done, and where should it go? The OMS, EMS and router answer one each.
@@ -1234,7 +1270,7 @@ A **parent** order of 10,000 LUMORA in the OMS becomes many **child** orders in 
 
 **ApexWealth's year 3 launch crisis.** Vikram's team built one "trading service" that did both jobs. Its execution part retried a timed-out child order. This created an order that the OMS did not know about, and that order's partial fills were never booked.
 
-Splitting the roles gave each a clear invariant: the OMS position is the sum of booked fills, and every child order belongs to a known parent. [Chapter 7](#fin-trading-anatomy) tells the story.
+Splitting the roles gave each a clear invariant: the OMS position is the sum of booked fills, and every child order belongs to a known parent. For example, 40 pieces of 250 went out and 39 are booked. Then the position is 9,750 shares, and somebody asks the broker about the last piece. [Chapter 7](#fin-trading-anatomy) tells the story.
 
 **What great candidates add:**
 - In the US, routing must respect the **Order Protection Rule** (Reg NMS Rule 611). The SEC proposed removing it in June 2026, but it is still in force. Best-execution duties such as FINRA Rule 5310 also shape the SOR's logic. Check the current status.
@@ -1608,6 +1644,12 @@ Limit orders can still be accepted, because the customer has set their own price
 
 ## Compliance at scale
 
+**The candidate:** "We screen every customer when they join."
+
+**Prakash:** "And a name that came onto the list this morning?"
+
+**The candidate:** "That person may have joined last year. So the list decides when we screen again, not the customer."
+
 ### Q38. How do you run sanctions screening at scale without missing a match or drowning in false positives?
 
 > **The idea:** Names are spelt in many ways, so exact matching misses people. You also have to check again each time the lists change.
@@ -1646,7 +1688,7 @@ flowchart LR
 
 **The numbers, as an example.** ApexWealth had **400,000** accounts at the audit and plans for millions. When a list update adds 150 entries, a delta rescreen of all customers against only those 150 takes minutes with an index of name parts.
 
-A full rescreen still runs from time to time, and after any change to the matching method.
+A full rescreen still runs from time to time, and after any change to the matching method. For example, once the method learns a second spelling of a name, every old "no match" is an old answer.
 
 | Design point | Detail |
 |---|---|
@@ -1682,6 +1724,8 @@ No money is returned or moved without compliance approval. Every step is recorde
 
 ## Rapid-fire round
 
+Cover the right column and answer in one breath. Prakash's next question is always: "Fine. And why?"
+
 | Question | One-line answer |
 |---|---|
 | Fix for a read-check-write double-spend? | A conditional update that checks the balance in the same statement. |
@@ -1704,7 +1748,7 @@ No money is returned or moved without compliance approval. Every step is recorde
 
 ## Where to go next
 
-- [Tier 1](#fin-interview-tier1): debits and credits, decimal money, minor units, card lifecycle, ACH vs card vs UPI and chargebacks. Also reconciliation, NAV, TWR, order types, time-in-force and spreads. Also identifiers, corporate actions, T+1, KYC and AML.
+- [Tier 1](#fin-interview-tier1): debits and credits, decimal money, minor units, card lifecycle, ACH vs card vs UPI and chargebacks.
 - [Tier 3](#fin-interview-tier3): matching engines, risk latency, reconciliation at scale and settlement failures, including the LUMORA earnings-gap scenario.
 - [Finance glossary and cheat sheet](#fin-cheatsheet) and [the ApexWealth & Trade story](#fin-story).
 - Chapters: [payment rails](#fin-payments), [double-entry ledgers](#fin-ledger), [risk, fraud, KYC and AML](#fin-compliance) and [security master](#fin-security-master). Also [portfolio accounting and NAV](#fin-portfolio-nav), [rebalancing and risk](#fin-rebalancing-risk) and [trading platform anatomy](#fin-trading-anatomy). Also [matching engines](#fin-matching-engine) and [pre-trade risk and settlement](#fin-risk-settlement).

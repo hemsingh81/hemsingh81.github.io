@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: How a fund keeps positions, cash and tax lots straight, strikes a NAV at the valuation point with the right prices, FX and accruals, enforces cut-off times and forward pricing, protects investors with swing pricing and NAV-error remediation, and reports performance with time-weighted and money-weighted returns, worked through the late, wrong NAV and the +12% vs +7% confusion at ApexWealth & Trade.
 ---
 
-A fund must tell every investor what one unit is worth, and that number must be right. This chapter shows how the price is calculated and how returns are measured. It also shows what to do when a number is wrong.
+The price of a fund has been live for fifty minutes, and people are buying at it. All night, no job reported an error. Then an email of two lines arrives.
+
+After this page, you can calculate the price of one fund unit, and explain two returns that don't agree. You can also say what must happen when a published number is wrong.
 
 ## Learning objectives
 
@@ -80,7 +82,7 @@ This chapter is not investment, tax or legal advice. Tax rules differ by country
 
 ## The financial crisis
 
-This section tells how ApexWealth published wrong and confusing numbers. A late price, two different returns and broken lot records each teach one lesson.
+Read it as Seema does on that Friday morning: with one short email, and no alert.
 
 ### Year 2, month 5, Thursday 16:00: the valuation point
 
@@ -115,8 +117,8 @@ timeline
     09.00 : FX step falls back to the live rate, USD INR 85.70
     09.25 : NAV of 10.7598 strikes, fee accrual missing, no check fails
     09.40 : NAV published to platforms, app and website
-    10.30 : The independent administrator's shadow NAV says 10.7000
-    11.15 : Seema declares a NAV error and freezes dealing for the fund
+    10.30 : The independent administrator's shadow NAV says 10.7000, Seema freezes dealing
+    11.15 : Seema declares a NAV error for the fund
 ```
 
 *Each step did what its code said. The FX job retried, then used a fallback (backup) rate. The accrual job had failed silently weeks earlier. The cut-off check compared dates in the wrong time zone. Nothing in the pipeline compared the inputs with the valuation point.*
@@ -208,7 +210,11 @@ The lot module closed **the whole second lot**. It reported:
 
 *The position was right and the lots were wrong. Nobody compared them.*
 
-A contractor wrote this code early in year 2. The tests only had sales that sold whole lots. So neither the types nor the tests could catch it. The fix in this chapter splits the lot and keeps the cost exact to the cent.
+"How long has it been like this?" Seema asks.
+
+"Since early in year 2," Pankaj says. "And every test was green."
+
+The tests only had sales that sold whole lots. So neither the types nor the tests could catch it. The fix in this chapter splits the lot and keeps the cost exact to the cent.
 
 ### What the review found
 
@@ -238,11 +244,9 @@ flowchart LR
 
 *Six causes, six controls. None needed new technology. All needed the business rules written into the code.*
 
-The rest of this chapter teaches the rules first, in everyday words with real numbers. Then it turns each into a table, a state machine and C#.
-
 ## How the business actually works
 
-Here you follow how a fund is priced, from the shared pot to the final number. You also learn what a **tax lot** is: a record of shares bought at one time and price.
+It starts with forty neighbours and one kitchen, and it ends with a price that thousands of people trade at. On the way you meet the **tax lot**: a record of shares bought at one time and price.
 
 ### A fund is a shared pot: units, NAV and the valuation point
 
@@ -276,7 +280,7 @@ Trading at the right price never moves value between investors. Trading at the *
 
 **Edge cases and exceptions:**
 
-- **Several share classes, one pot.** A retail class and an institutional class with different fees share the same holdings. They build up different fee debts. So each class has its own net assets, units and NAV. Add class costs to each class. Never divide the whole fund by total units.
+- **Several share classes, one pot.** A retail class and an institutional class with different fees share the same holdings. They build up different fee debts. So each class has its own net assets, units and NAV. Add class costs to each class. Never divide the whole fund by total units. For example, two classes both start at 10.00. After a year of different fees, one of them is worth a little less, and one shared price would be wrong for both.
 - **Distributions.** When a fund pays a dividend, the NAV per unit drops by that amount on the ex-date. A chart that shows the drop as a loss is wrong. Performance must add the payment back (TWR does).
 - **Unit precision.** Units are usually kept to three, four or six decimal places. How you round issued units is a policy choice. Any leftover stays in the fund, so write the rule down and apply it once.
 
@@ -288,7 +292,7 @@ Trading at the right price never moves value between investors. Trading at the *
 
 Completion, when the money moves and you get the keys, is Friday. Trade date is the exchange of contracts. Settlement date is completion.
 
-Where this comparison fails: a fund's "completion" is one business day away and happens thousands of times a day. So the gap is tracked in receivable and payable accounts (money owed to you and by you), not in a lawyer's file.
+But a fund's "completion" is one business day away, and it happens thousands of times a day. So the gap is tracked in receivable and payable accounts (money owed to you and by you), not in a lawyer's file.
 
 When the fund buys 1,000 shares on Monday, it owns them economically from Monday. Their price changes affect it from that moment. But shares and cash only change hands on the **settlement date**: **T+1** (one day after trading) in the US since 28 May 2024, and T+1 in India too. So a position has two views:
 
@@ -305,7 +309,9 @@ The gap between them is kept as **receivables and payables**. Here is one purcha
 | Monday 16:00, NAV struck | 1,000 | 0 | $1,000,000.00 | $24,100.00 |
 | Tuesday, settlement | 1,000 | 1,000 | $975,900.00 | $0.00 |
 
-On Monday's NAV the fund counts the shares **and** the money it still owes. If it counted the shares but forgot the debt, the NAV would be $24,100 too high. If it counted neither, its holdings would be wrong for a day.
+"No cash has moved on Monday," Anita says. "So do the 1,000 shares count in Monday's NAV?"
+
+"They do, and so does the money that we still owe," Pankaj says. "Count the shares and forget the debt, and the fund looks $24,100 too rich. Forget both, and your holdings are wrong for a day."
 
 Fund accounting is trade-date accounting. The event is recorded when it happens. Settlement only moves an amount from "payable" to "paid".
 
@@ -359,7 +365,7 @@ So the fund counts the same value twice. Use trade-date positions **and** trade-
 
 **The everyday example:** a fridge with three cartons of milk bought on different days. FIFO drinks the oldest first; LIFO the newest. Specific identification lets you pick any carton, if you say which **before** you pour.
 
-Where this comparison fails: milk cartons are really different objects. Shares are identical, so the "carton" exists only as a record. If the record is wrong, nobody can look in the fridge to check.
+But milk cartons are really different objects. Shares are identical, so the "carton" exists only as a record. If the record is wrong, nobody can look in the fridge to check.
 
 A **tax lot** is one purchase: a date, a quantity and a total cost. If you buy one share three times at three prices, you have three lots. When you sell part, "how much did I gain?" depends on **which lots you are treated as having sold**. That choice is the **lot relief method**.
 
@@ -415,7 +421,7 @@ Total paid: 250 shares for $5,600.00, an average of $22.40.
 | S2, 60 shares | 60 × $22.40 | $1,344 | $1,440 | **+$96** |
 | Left | 70 × $22.40 | basis $1,568 | value $1,820 | unrealised **+$252** |
 
-Now the summary. It is the most important table in this section:
+Now all four together. Read the last column first:
 
 | Method | Realised S1 | Realised S2 | Total realised | Unrealised | **Realised + unrealised** |
 |---|---|---|---|---|---|
@@ -501,7 +507,7 @@ Calculating a NAV is a pipeline (a chain of steps) with a deadline. At ApexWealt
 
 **The everyday example:** a school class photo. The photographer counts heads, checks nobody is missing, then takes one picture with one click. You cannot add the child who was ill using yesterday's picture and call it Thursday's class.
 
-Where this comparison fails: a photographer can take the photo again. A published NAV has already been traded on, so doing it again is a regulated correction.
+A photographer can take the photo again. But a published NAV has already been traded on, so doing it again is a regulated correction.
 
 ```mermaid
 gantt
@@ -528,7 +534,7 @@ gantt
 
 *The deadline is 18:00, but the checks finish by 17:45. Spare time in the plan is a control, not waste.*
 
-> **Boundary check:** a valuation run makes sure inputs are **consistent**, not that they are **right**. If the vendor's closing price is wrong, the run will freeze the wrong number. That is why the check against yesterday and the shadow NAV still come after the calculation. The run is also only as fair as the prices. A holding may not have traded, or its market may have closed hours before big news. Then the "closing price" can be out of date. That is where **fair value pricing** (estimating a fair current price) comes in.
+> **Boundary check:** a valuation run makes sure inputs are **consistent**, not that they are **right**. If the vendor's closing price is wrong, the run will freeze the wrong number. For example, Sitara Foods arrives at 1,540 rupees instead of 1,450, with the right time on it. The run takes it without a complaint. That is why the check against yesterday and the shadow NAV still come after the calculation. The run is also only as fair as the prices. A holding may not have traded, or its market may have closed hours before big news. Then the "closing price" can be out of date. That is where **fair value pricing** (estimating a fair current price) comes in.
 
 **Edge cases and exceptions:**
 
@@ -585,7 +591,7 @@ The FX rate must still be Thursday's 16:00 fix, because the currency market was 
 
 #### 3. Accruals and expenses
 
-An **accrual** is income earned or a cost incurred but not yet paid. The fund records it every day, so each day's NAV carries its fair share. Without accruals, the NAV would jump on the day a fee is paid. Investors who left the day before would avoid their share of the cost.
+An **accrual** is income earned or a cost incurred but not yet paid. The fund records it every day, so each day's NAV carries its fair share. Without accruals, the NAV would jump on the day a fee is paid. Investors who left the day before would avoid their share of the cost. For example, somebody who sells on day 29 would pay nothing of a fee that is paid on day 30.
 
 | Accrual | Type | Daily amount | Accrued so far | Effect on NAV |
 |---|---|---|---|---|
@@ -640,7 +646,7 @@ pie title Apex Balanced Growth Fund gross assets on day 120
 
 **Rounding.** Keep every line at full `decimal` precision. Round the fund total to cents once. Round the per-unit figure once, to the number of places and with the rounding rule the fund's documents state.
 
-Apex publishes four decimal places, rounding half away from zero (illustrative; many US funds publish two places, so check your fund's documents). If you round each line first and add later, small differences keep appearing.
+Apex publishes four decimal places, rounding half away from zero (illustrative; many US funds publish two places, so check your fund's documents). If you round each line first and add later, small differences keep appearing. For example, three lines of 0.004 dollars make 0.012, and that's one cent. Round each line first, and you have nothing.
 
 That is the lesson of the $14,000 in [Chapter 2](#fin-ledger).
 
@@ -735,9 +741,9 @@ That is a legal and audit decision, not a small design change.
 
 **In plain English:** when a lot of money leaves or arrives, the fund has to trade, and trading costs money. Swing pricing makes the people who cause the trades pay that cost, not everyone else.
 
-**The everyday example:** friends share a taxi home from a wedding. If one asks for a 20-minute detour, it is fair that they pay for the extra miles, not the others. Where this comparison fails: the taxi meter is exact.
+**The everyday example:** friends share a taxi home from a wedding. If one asks for a 20-minute detour, it is fair that they pay for the extra miles, not the others. The taxi meter is exact.
 
-The fund's trading cost is an **estimate** set in advance. On a bad market day the real cost can be several times bigger.
+But the fund's trading cost is an **estimate** set in advance. On a bad market day the real cost can be several times bigger.
 
 When a big investor leaves a fund, the fund must sell securities to pay them. Selling costs money: the bid-ask spread (gap between buying and selling price), commissions, taxes and market impact (your own sale pushing the price).
 
@@ -780,7 +786,7 @@ flowchart TB
 
 *The swing decision is part of the NAV run and goes into the same audit record. A pricing committee reviews the factors. Engineers do not tune them.*
 
-> **Boundary check:** partial swing protects remaining investors only above the threshold. Below it, they still pay the cost. A large investor who knows the threshold can split a withdrawal over days to stay under it. Swing pricing also does not help when the fund cannot sell at all. That is a liquidity problem, handled with tools such as redemption gates (limits on withdrawals) where the rules allow.
+> **Boundary check:** partial swing protects remaining investors only above the threshold. Below it, they still pay the cost. A large investor who knows the threshold can split a withdrawal over days to stay under it. For example, 1.6 million dollars on one day is 3.74% of this fund. Half of it on each of two days is only 1.87%. Swing pricing also does not help when the fund cannot sell at all. That is a liquidity problem, handled with tools such as redemption gates (limits on withdrawals) where the rules allow.
 
 **Edge cases and exceptions:**
 
@@ -814,7 +820,7 @@ A NAV will sometimes be wrong. What matters is what you do next. Most fund polic
 - Below it, you correct the books from now on.
 - At or above it, you must also **compensate** investors who traded at the wrong price. You usually report the error to the fund's board, trustee or depositary (the bodies that watch over the fund), and sometimes the regulator.
 
-Thresholds of about **0.5% for share funds** are common, with lower ones for bond and money market funds. The numbers vary by country and fund. The table below is illustrative, so check your fund's policy and the current rules.
+Thresholds of about **0.5% for share funds** are common, with lower ones for bond and money market funds. The numbers vary by country and fund. These ones are illustrative, so check your fund's policy and the current rules.
 
 | Fund type (illustrative policy) | Threshold |
 |---|---|
@@ -881,7 +887,7 @@ Two questions, two measures:
 
 Your own average speed depends on where you got on. Get on for the fast part after the ghats (mountain section), and you average more than the train did over the whole trip. Get on for the slow climb up the ghats, and you average less.
 
-Where this comparison fails: passengers do not slow a train. But big money moving in or out of a fund can affect it, through trading costs (see swing pricing above).
+Passengers do not slow a train. But big money moving in or out of a fund can affect it, through trading costs (see swing pricing above).
 
 - **"How good is the manager?"** The manager does not control when you add or take out money, so the measure must ignore it. That is the **time-weighted return (TWR)**.
 - **"How did my money do?"** Your timing is part of your experience. That is the **money-weighted return (MWR)**, usually calculated as an **internal rate of return (IRR)**.
@@ -961,7 +967,7 @@ flowchart TB
 
 **In plain English:** GIPS is a voluntary rulebook. It stops investment firms from showing only their best results to win new clients.
 
-**The everyday example:** a cricket club that advertises its batting record must show every innings, not only the big scores. It must group them fairly: short matches with short matches, long with long. Where this comparison fails: GIPS is a choice.
+**The everyday example:** a cricket club that advertises its batting record must show every innings, not only the big scores. It must group them fairly: short matches with short matches, long with long. But GIPS is a choice.
 
 A firm that does not claim it follows GIPS is not bound by it, though advertising rules may still catch picking only the best.
 
@@ -1005,7 +1011,11 @@ The rules that affect your systems most:
 | Valuation around external cash flows tightened in the 2020 edition | Value portfolios on the day of each money movement; daily valuation does this automatically (check the standard for the exact wording) |
 | Gross and net of fees | Keep fee accruals as separate ledger lines so you can calculate both |
 
-For an engineer, the point is that **returns are a controlled calculation with inputs, versions and an audit trail**, not a small screen element.
+"It's one number on a screen," a product manager says. "Why does it need a version?"
+
+"Because one day somebody asks me how we got it," Rekha says.
+
+So **returns are a controlled calculation with inputs, versions and an audit trail**, not a small screen element.
 
 > **Boundary check:** GIPS controls how a firm shows composite and pooled-fund performance to possible clients. It does not decide tax or regulatory reports for single accounts. A claim to follow it covers the whole firm: one team cannot comply while another does not.
 
@@ -1030,9 +1040,9 @@ If ApexWealth claims GIPS compliance, the banner would also break the standard. 
 
 **The everyday example:** a marathon runner with a pacer (a runner who keeps a set speed). Active return is how far ahead of the pacer you finish. Tracking error is how much the gap changes along the way.
 
-A steady 20 metres is low tracking error. Swinging from 200 metres ahead to 100 behind is high, even if you finish level. Where this comparison fails: the pacer's speed is fixed.
+A steady 20 metres is low tracking error. Swinging from 200 metres ahead to 100 behind is high, even if you finish level. A pacer keeps one speed.
 
-A benchmark has its own rules (rebalancing, dividends, FX timing) that the fund must copy before the gap means anything.
+But a benchmark has its own rules (rebalancing, dividends, FX timing) that the fund must copy before the gap means anything.
 
 A **benchmark** answers "what if you had just bought the market?". The Apex Balanced Growth Fund uses a mix, rebalanced (reset to these shares) monthly. It is **45% S&P 500, 20% NIFTY 50 (in USD) and 35% a broad US investment-grade bond index** (illustrative).
 
@@ -1085,7 +1095,7 @@ A perfectly steady win usually means something constant, such as a fee, dividend
 
 ## Boundaries, compliance and anti-patterns
 
-These are the rules a fund system must keep, and the design choices around them.
+On that Thursday in month 5, rules 1, 2 and 4 of this list were missing.
 
 > [!IMPORTANT]
 > Every input to a NAV must belong to the same valuation point. If one doesn't, the run must stop.
@@ -1108,6 +1118,14 @@ The NAV, lot and performance systems must enforce these rules in code, not only 
 12. **Tax values are settings with a start date,** owned by the tax team, not fixed values owned by engineers.
 
 ### When to use which architecture
+
+"We have one fund," Rajesh says. "Why do two firms do the same sum every evening?"
+
+"Because on that Friday, every job on our side was green," Seema says. "The second sum found the mistake."
+
+"Then why did the wrong price go out at all?"
+
+"It came after we had published," you say. "Next time it comes before."
 
 | Decision | Option A | Option B | Choose A when | Choose B when |
 |---|---|---|---|---|
@@ -1153,7 +1171,7 @@ Live estimates are fine as information, if clearly labelled. Dealing stays on th
 
 ## Data model and state machine
 
-This section shows the tables, the accounting entries and two state machines. One controls the daily valuation run, and one controls a customer's order.
+Two state machines keep watch here. One controls the daily valuation run, and one controls a customer's order.
 
 ### Tables
 
@@ -1378,7 +1396,7 @@ stateDiagram-v2
 
 ## C# and Azure implementation
 
-Now you see the design as code on Azure. The examples pick the dealing date, match tax lots, calculate the NAV and measure returns.
+Four pieces of code do the work: they pick the dealing date, match tax lots, calculate the NAV and measure returns.
 
 ### The shape on Azure
 
@@ -1789,6 +1807,8 @@ Design points:
 
 ### 4. Returns: TWR, Modified Dietz and IRR
 
+Look at the signs first. Money in is a plus in one record and a minus in the other.
+
 ```csharp
 namespace Apex.Performance;
 
@@ -1891,7 +1911,7 @@ The code says so, rather than returning a confident wrong number.
 
 ## War stories
 
-These stories show how a fund's numbers can go wrong. Look for the check or habit that failed each time.
+After each story, ask which check would have caught it one day earlier.
 
 > **War story:** *The rate that arrived at 16:00:04.* After the crisis, the FX tolerance was set to zero seconds. The next day the vendor's 16:00 rate arrived stamped 16:00:04, and the run stopped. Seema approved an override, then another. By Friday overrides were normal, which is worse than no control. **Lesson:** a tolerance is a policy value agreed with the valuation committee. Five minutes, written in the policy, ended the overrides.
 
@@ -1938,6 +1958,10 @@ Above it:
 - fix the root cause.
 
 Publish the correction as a new NAV record that replaces the old one. Below the threshold: correct from now on and record why.
+
+"And an investor who has closed the account since then?" Prakash asks next.
+
+"They get their money too," you say. "That's why we keep the original trade records, and not only today's balances."
 
 ## Check your understanding
 

@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: The premise, cast, crisis map and three-pillar platform behind a story-driven finance domain masterclass covering payments and ledgers, asset management and trading, plus a map of every sibling-track link, reading paths and a 60-term vocabulary.
 ---
 
-This page introduces the finance track and the company used in every chapter. Read it first. It shows you the story, the people, the problems and the order to read them in.
+Monday, 09:10. Three slides: pay, grow, trade. Everybody looks at the plans, and nobody asks the plain question: where is a customer's true balance written down? You're new here, so you'll have to ask it. After this page, you know the company, its people and its problems, and you can choose your own way through the chapters.
 
 ## Learning objectives
 
@@ -63,7 +63,7 @@ When you finish, you will be able to:
 
 ## Year 1: three slides, a wallet and a missing $14,000
 
-This story shows how a new wallet got into money trouble in two months. It ends with rules that the whole track builds on.
+The wallet goes live on a Thursday. Here are its first two months.
 
 ### Monday, week 1, 09:10: the founder's three slides
 
@@ -130,7 +130,7 @@ There were three causes:
 - Cashback (money given back to the customer) was rounded at every step instead of once ($6,600).
 - USD-to-INR transfers were calculated in `double` (an inexact number type) and rounded on each half ($3,300).
 
-Each operation was wrong by less than a cent. After 8,110,000 operations, the error was $14,000.
+Each operation was wrong by one cent or less. After 8,110,000 operations, the error was $14,000.
 
 Amit feels very bad. You stop him before he says sorry a second time. "The type system allowed it. The code review did not catch it. There was no ledger to show it. You were only the last person to touch it. You are not the cause."
 
@@ -150,11 +150,15 @@ You bring these people into one room: Rajesh, Seema, Amit and Pankaj. Also Vikra
 
 Rekha adds a sixth rule in the corner: **If you can't prove it, it didn't happen.** Prakash joins as Chief Risk Officer in month 4. He later adds the seventh: **When money or risk is unknown, fail closed** (stop and do not allow it).
 
+Pankaj reads rule 4 twice. "Every day?"
+
+"Every day," Seema says. "After one day, the gap is small. After two months, it was $14,000."
+
 > **Aha!** Every year-1 problem was a *bookkeeping* (record keeping) failure, not a coding failure. The processor did exactly what it was asked, twice. The `double` sums did exactly what IEEE 754 (the computer number standard) says. The missing part was a way to record money so that every mistake can be seen. That way is double-entry bookkeeping. Traders in Venice used it five centuries before C#.
 
 ## The premise
 
-Here you meet ApexWealth and see why one story covers all three areas. You also learn what this track doesn't teach.
+A wallet, a fund and a trading platform sound like three companies. Here they're one, and the same customer can use all three.
 
 ### What ApexWealth & Trade is
 
@@ -165,6 +169,10 @@ Here you meet ApexWealth and see why one story covers all three areas. You also 
 | **Year 3 · Trade** | Direct trading for retail and institutional clients, including fractional shares | Routed through brokers to venues such as Nasdaq and NYSE | Routed through brokers to venues such as NSE | Trading platforms |
 
 The year-3 platform has one unusual feature: an **internal crossing engine**. One customer buys 0.4 of a share. Another sells 0.4 of the same share. They trade with each other inside ApexWealth, and pay no exchange fees. All other orders are sent outside.
+
+"Who wants 0.4 of a share?" Pankaj asks.
+
+"For example, a customer who doesn't want to pay for a whole share," Vikram says. "They buy a part of it. Our engine looks for somebody who sells the same part."
 
 ApexWealth's scale, all illustrative:
 
@@ -199,9 +207,7 @@ So the **ledger** from [Chapter 2](#fin-ledger) is the backbone (central part) o
 
 ## Meet the cast
 
-These are the people you'll meet in the chapters. Each one has a fixed job, so you know who is speaking and why.
-
-Each person has one fixed role on every page of this track. An MLRO is the officer who reports money laundering.
+Each person has one fixed role on every page of this track, so you always know who is speaking and why. An MLRO is the officer who reports money laundering.
 
 | Who | Role | Where they shine |
 |---|---|---|
@@ -230,9 +236,7 @@ People outside ApexWealth are named by role only:
 
 ## The crisis map
 
-This table is your map. It links each chapter to a problem and to the ideas you must learn to fix it.
-
-Every chapter starts with a money problem. Money is lost or copied, a wrong number is published, or a regulator (government checker) asks a question nobody can answer.
+Every chapter starts with a money problem. Money is lost or copied, a wrong number is published, or a regulator (government checker) asks a question nobody can answer. Read the third column first, and look for a problem that you know from your own work.
 
 | Ch | Stage | The crisis | What it forces you to learn |
 |---|---|---|---|
@@ -266,7 +270,7 @@ timeline
     Month 6 : LUMORA gaps 18 percent : Fat finger : LULD halt : T+1 fails
 ```
 
-Prakash keeps a risk register (a list of risks) from the day he joins. In year 1, month 4, he places every known issue on a chart. One side shows how often it may happen. The other shows how much money it costs. Everything in the top-right is fixed before the next stage starts.
+Prakash keeps a risk register (a list of risks) from the day he joins. In year 1, month 4, he places every known issue on a chart. One side shows how often it may happen. The other shows how much money it costs. Everything in the top-right is fixed before the next stage starts. For example, the balance column that anyone can change is there: it causes trouble often, and the trouble is expensive.
 
 ```mermaid
 quadrantChart
@@ -300,7 +304,7 @@ The easiest way to understand a money system is to follow the money. Here you wa
 > [!IMPORTANT]
 > Money can be copied, lost or delayed each time it moves from one system to another. The chapters study those moves.
 
-The fastest way to understand the platform is to follow money through it. Here is one US customer over three years. Every step is recorded in the same ledger. A receivable is money someone owes to you. A payable is money you owe to someone.
+Here is one US customer over three years. Every step is recorded in the same ledger. A receivable is money someone owes to you. A payable is money you owe to someone.
 
 | Step | What happens | Ledger effect |
 |---|---|---|
@@ -360,8 +364,6 @@ stateDiagram-v2
 > **Aha!** "Available", "held", "invested" and "pending settlement" are not four columns on one account. They are four ledger accounts. Moving money between them is a normal journal entry. This one idea from [Chapter 2](#fin-ledger) lets the same ledger serve the wallet, the funds and the trading platform.
 
 ## The platform before and after
-
-These pictures compare the system with and without the fixes. They are ApexWealth's own teaching designs, not an official Microsoft reference design.
 
 Here is ApexWealth before each stage's problem and after the fix. Every warning sign in a "before" picture becomes a chapter. Microsoft does not publish an official reference design for a trading platform, and this track does not claim one. These designs are ApexWealth's own, built from general Azure parts.
 
@@ -460,6 +462,10 @@ flowchart TB
 | Positions without tax lots. Only one return figure | One lot per purchase. TWR for the fund and MWR for the customer, both labelled | [Ch 5](#fin-portfolio-nav) |
 | All rebalancing orders sent when the market opens. VaR never tested | Orders are netted (buys and sells cancel out) and spread through the day. Wash-sale and concentration checks happen before trading. Risk models are tested on past data | [Ch 6](#fin-rebalancing-risk) |
 
+"Two returns for one fund?" Rajesh asks. "Customers will think that one of them is wrong."
+
+"Both are right," Anita says. "TWR says how the fund did. MWR says how this customer did, and that depends on the day they added money."
+
 ### Pillar 3: Trading platforms
 
 At the year-3 launch, the OMS and order routing were one service. The crossing engine used one lock for each order book. This is the design by year 3, month 9:
@@ -500,9 +506,13 @@ flowchart LR
 | Market orders have no price limit. No limits on size or total value | Before any order leaves, check buying power with a price collar, size and value limits and halt status. SEC Rule 15c3-5 requires this of broker-dealers with market access | [Ch 9](#fin-risk-settlement) |
 | Allocations (splitting a trade between accounts) and affirmations done by hand | Both are done on the trade date, so T+1 does not fail because of late paperwork | [Ch 9](#fin-risk-settlement) |
 
+"We have the price," Rajesh says. "Why do we hide it?"
+
+"Because it's 4.1 seconds old," Vikram says. "It looks like a price, but it's only a memory of one."
+
 ### The data model that ties the pillars together
 
-All three pillars share one backbone: accounts and balanced journal entries. Instruments (things you can trade), positions and orders connect to it.
+All three pillars share one backbone: accounts and balanced journal entries. Instruments (things you can trade), positions and orders connect to it. For example, a card top-up, a fund purchase and a share trade all end as lines in the same journal.
 
 ```mermaid
 erDiagram
@@ -560,7 +570,11 @@ erDiagram
   }
 ```
 
-Notice what is missing: there is no `balance` column anywhere. A balance is a query over `ENTRY_LINE`. It is cached for speed, but the cache is never the true record. Also, `INSTRUMENT` has no ticker. Tickers are in `INSTRUMENT_IDENTIFIER` with a start date, next to ISINs and FIGIs.
+Amit looks for one word in the picture. "Where's the balance?"
+
+"There is no such column," you say. "You add up the lines."
+
+So a balance is a query over `ENTRY_LINE`. It is cached for speed, but the cache is never the true record. Also, `INSTRUMENT` has no ticker. Tickers are in `INSTRUMENT_IDENTIFIER` with a start date, next to ISINs and FIGIs.
 
 By year 3, ApexWealth earns money from all three pillars. This tells Prakash where an outage (system down) costs the most:
 
@@ -574,9 +588,7 @@ pie title ApexWealth revenue mix in year 3, illustrative
 
 ## The 5-step loop
 
-Every chapter follows the same five steps. Once you know them, you can find your way on any page.
-
-Every chapter uses the same five steps, in the same order:
+Every chapter follows the same five steps, in the same order. Once you know them, you can find your way on any page.
 
 ```mermaid
 flowchart LR
@@ -597,6 +609,10 @@ flowchart LR
 | **4** | Data model and state machine | How do I store it so it stays correct? Tables, ledger entries, an `erDiagram` and a `stateDiagram-v2`. |
 | **5** | C# and Azure implementation | How do I build it? .NET 10 with `decimal` and minor units, records that cannot change, state machines with repeatable results, and idempotency. On Azure SQL Database ledger tables or PostgreSQL, Service Bus or Event Hubs, Azure Managed Redis, Azure confidential ledger or immutable Blob Storage, and Key Vault. |
 
+"I only want the code," Amit says. "Can I start at step 5?"
+
+"You can," you say. "Go back to step 1 when you find a line and don't know why it's there."
+
 Each chapter ends with a production checklist, war stories, an interview corner, key takeaways and sources. The callout boxes mean the same thing across the track:
 
 - **🔗 Deep dive** links to a sibling track.
@@ -608,8 +624,6 @@ Each chapter ends with a production checklist, war stories, an interview corner,
 The ApexWealth incidents are illustrative. The rails, standards, regulations and Azure services are real as of December 2026.
 
 ## The cross-link map
-
-Some engineering topics are taught in other tracks. This section shows you where to go for them.
 
 This track explains the money. For the engineering, it links to what other tracks already teach. When a chapter uses isolation levels, the outbox or managed identity, it gives a short summary and a link like this:
 
@@ -641,7 +655,7 @@ flowchart LR
 
 ### Data and databases
 
-The Databases track is being written at the same time as this one. These links go to its pages.
+These links go to the Databases track and to System Design.
 
 | Topic | Where it's taught | What this track adds |
 |---|---|---|
@@ -689,11 +703,11 @@ The Databases track is being written at the same time as this one. These links g
 | **Private endpoints and BCDR** (disaster recovery) | [Azure Infrastructure Ch 4 · Private endpoints](#az-private-endpoints-dns); [Ch 7 · RPO and RTO](#az-bcdr/h-rpo-and-rto-two-numbers-that-design-everything) | No public endpoint on ledger, KYC or order databases. Why a ledger's RPO (data you can lose) must be zero ([Ch 2](#fin-ledger), [Ch 3](#fin-compliance)) |
 | **Data governance** (rules for owning data) | [EA Ch 8 · Master and reference data](#ea-data-ai/h-master-and-reference-data-the-customer-with-six-definitions); [Classification and lineage](#ea-data-ai/h-classification-and-lineage-labels-and-the-family-tree) | The security master is the best example of reference data. Lineage (the path of data) from vendor price to published NAV ([Ch 4](#fin-security-master), [Ch 5](#fin-portfolio-nav)) |
 
-The [Observability and SRE track](#sre-story) covers delay monitoring, alerts on reconciliation breaks and on-call work. Until it is ready, each chapter's production checklist names the signals to watch.
+The [Observability and SRE track](#sre-story) covers delay monitoring, alerts on reconciliation breaks and on-call work. Each chapter's production checklist also names the signals to watch.
 
 ## Master table of contents
 
-This table lists every page in the track with one line about each.
+Nine chapters, three interview banks and one cheat sheet. Chapters 1 to 3 belong to year 1, chapters 4 to 6 to year 2, and chapters 7 to 9 to year 3.
 
 | # | Page | One line |
 |---|---|---|
@@ -740,7 +754,7 @@ mindmap
 
 ## Choose your reading path
 
-You don't have to read in number order. Pick the row that matches your job.
+You don't have to read in number order. Pick the row that matches your job. For example, if you build a wallet, take the first row, and leave the matching engine for later.
 
 ```mermaid
 flowchart TB
@@ -873,8 +887,6 @@ More than sixty terms that you will meet in week 1. The [cheat sheet](#fin-cheat
 
 ## A promise before you begin
 
-This section says honestly what the story will and won't do.
-
 This track will not hide the finance behind the code. If you cannot explain a design to Seema in words, you do not understand it yet. It also will not pretend that ApexWealth gets everything right:
 
 - Anita's first NAV pipeline publishes on time, but the number is wrong.
@@ -887,6 +899,8 @@ The goal is not to memorise FIX tags (field numbers). The goal is to look at any
 - Who records it?
 - What happens if it happens twice?
 - Whose books must agree?
+
+For example, take the capture in week 2. $100.00 moved, and then it moved again. The wallet recorded it once, and nobody compared the books.
 
 **Next:** [Chapter 1 · How money actually moves: payment rails, clearing and settlement](#fin-payments)
 

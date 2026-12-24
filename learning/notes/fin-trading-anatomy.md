@@ -5,7 +5,7 @@ date: 2026-12-02
 summary: How an order really travels from a phone or a fund manager's screen to an exchange and back, why the order management system and the execution management system must stay separate, how market data is layered, conflated and checked for staleness, how FIX sessions, sequence numbers, resends and execution reports work, and how to build an idempotent order aggregate, a QuickFIX/n execution-report handler, a staleness guard and an Event Hubs tick pipeline in .NET 10.
 ---
 
-A trading app shows one **Buy** button, but several systems work behind it. Each system has one job. This chapter shows what each one does, so they don't quietly do each other's work.
+Next to the price, there's a small green dot. It says "Live", and right now that isn't true. After this chapter, you know every system behind the **Buy** button and the one job that each of them has. You can follow an order to its last share, and you can say how old a price is before somebody trusts it.
 
 ## Learning objectives
 
@@ -64,15 +64,13 @@ Key facts to remember:
 
 ## The financial crisis
 
-This section follows a launch week that went wrong. Old prices, a replayed morning, mixed-up order states and lost fills each show one weak point.
-
 ### Year 3, month 1: launch week
 
 In year 3, ApexWealth & Trade launches trading. It offers US shares in the app, with fractional shares ("buy $50 of NorthPeak"). It offers Indian shares through a broker partner, and FIX connections for institutional (professional) clients. The first of these is ApexWealth's own **Apex Balanced Growth Fund**.
 
 **Vikram**, head of trading technology, has prepared for eleven months. Load tests passed at five times the expected volume. Every broker's certification script (a test: "send this order, expect this reply") passed. On Monday, **Rajesh** buys the first share himself.
 
-Tuesday is the day it all goes wrong, in four different ways, before lunch.
+Tuesday is the day it all goes wrong, in four different ways. Three of them come before lunch.
 
 At 09:40 on Tuesday, Vikram stands behind the trading desk with a coffee he has not touched. Four dashboards are all green. Order volume is twice Monday's. The app's price tiles keep changing quickly, like an airport departures board. "Boring is good," he tells you. "Boring is what we built for."
 
@@ -95,6 +93,8 @@ The data comes back at 09:42:11. In those 4.1 seconds, 112 retail (ordinary) cus
 | Screen showed ask $41.20 | Real ask was moving through $41.60 to $42.10 |
 | Bought $1,000 "worth", expecting 24.27 shares | Received 23.84 shares at $41.95 |
 | Expected cost of 100 shares: $4,120.00 | Actual cost: $4,195.00, $75.00 more |
+
+One of the 112 customers writes to support: "I pressed Buy at 41.20. Why did I pay 41.95?"
 
 The exchange handled every order correctly. The price was real. What was wrong was the **picture** ApexWealth showed on screen. The pre-trade price check was also wrong: it compared each order with the same old $41.20 and saw nothing strange.
 
@@ -137,7 +137,7 @@ At 11:30 **Anita**'s team sends a rebalancing order for the fund: buy **60,000 N
 
 One trading service, **TradeCore**, holds the fund's order *and* cuts it into child orders, all in one table with one status column. When the first 2,000-share child fills at 11:34, a database join on a shared reference updates the parent's row too.
 
-Anita's screen says **Filled**. At 11:52 a broker rejects another child, and the parent says **Rejected**. Anita's trader reasonably sends the order again, while the algorithm keeps working on the first one.
+Anita's screen says **Filled**. "Sixty thousand shares in four minutes?" says Anita. "That was easy." At 11:52 a broker rejects another child, and the parent says **Rejected**. Anita's trader reasonably sends the order again, while the algorithm keeps working on the first one.
 
 By the end of the day the fund has bought **104,000 NPKIND** instead of 60,000. This also breaks the fund's limit on one company from [Chapter 6](#fin-rebalancing-risk).
 
@@ -156,6 +156,8 @@ pie title The 1,140 position breaks on launch Tuesday, by cause
 *Almost 90% of the breaks came from one bug: the execution report handler only recorded a trade when the order became fully filled.*
 
 The handler looked at **OrdStatus** and recorded the whole quantity when it became **Filled**. An order that filled 300 of 1,000 shares and was then cancelled ended as **Canceled**, so its 300 shares were never recorded. Another 52 fills arrived while a cancel was still on its way, and were thrown away.
+
+"Nobody stole these shares," says Pankaj. "We just never wrote them down."
 
 ### The incident review
 
@@ -192,7 +194,7 @@ Vikram says what needs to be said first: "The contractor who built the gateway d
 
 ## How the business actually works
 
-Here you meet the systems and see how an order moves between them. You also learn about market data and **FIX**, a standard message language for trading.
+From outside, it's one button. Behind it, an order goes from hand to hand, and every hand can lose it or take it twice. **FIX** is the standard message language that these hands speak.
 
 ### Two kinds of customer, two kinds of flow
 
@@ -200,7 +202,7 @@ Here you meet the systems and see how an order moves between them. You also lear
 
 What matters is that it arrives complete and cheaply, not that it leaves this second. Build one road for both, and either the taxis are slow or the freight train comes off the road.
 
-Start with who sends orders, because it decides almost everything else.
+Start with who sends orders, because it decides almost everything else. For example, five seconds are long for a person with a phone. For a fund that buys until 16:00, they're nothing.
 
 - A **retail** order comes from a person using the app. It is small, often a market order, sometimes fractional, and expects an answer in under a second.
 - An **institutional** order comes from a professional investor, such as a fund or pension scheme. It is large, usually a limit order or an algorithm, and may take hours. A good average price matters much more than speed.
@@ -256,7 +258,7 @@ Here is the full restaurant comparison.
 - The **runner** (SOR) knows which supplier has the freshest ingredients today at the best price.
 - The **suppliers** are venues. Some sell only to trade accounts, which is what brokers are.
 
-Where this comparison fails: in a restaurant, a burnt dish is just cooked again. In trading, a child order that is rejected or half done has already changed the world, because some shares really traded. The kitchen cannot start clean. It can only report exactly what happened.
+But in a restaurant, a burnt dish is just cooked again. In trading, a child order that is rejected or half done has already changed the world, because some shares really traded. The kitchen cannot start clean. It can only report exactly what happened.
 
 | System | Owns | Answers the question | State it keeps | Who looks at it |
 |---|---|---|---|---|
@@ -304,7 +306,7 @@ flowchart LR
 
 **Retail orders also go through the EMS**, though most have only one child. Every order is treated the same way (one parent, one or more children). So there is exactly one piece of code that records fills, and institutional orders test it heavily every day.
 
-> **Boundary check:** separating OMS and EMS stops one system overwriting the other's state. It does not stop a person sending again an order the OMS still shows as working. For that, the OMS must show the parent's true progress (CumQty filled so far, LeavesQty still open, children working). It must also warn about a very similar order for the same account and instrument.
+> **Boundary check:** separating OMS and EMS stops one system overwriting the other's state. It does not stop a person sending again an order the OMS still shows as working. For that, the OMS must show the parent's true progress (CumQty filled so far, LeavesQty still open, children working). It must also warn about a very similar order for the same account and instrument. For example, a second order for 60,000 NPKIND on the same day should make the screen ask: again?
 
 **Edge cases and exceptions:**
 
@@ -401,7 +403,11 @@ sequenceDiagram
 - **The 202 that never arrived** (the "Accepted" reply). If the app times out before seeing it, it retries with the same idempotency key, k-7f3a. It gets P-1001's current state back, not a second order.
 - **A limit buy filled below the limit.** That is normal and good for the customer; the hold (reserved money) for the difference is released. A fill **above** a buy limit is a broker error. Record it, flag it and raise it with the broker.
 
-The money at each step, for that one order:
+**Pankaj:** "The customer taps, sees nothing and taps again. Do we have two orders now?"
+
+**Vikram:** "No. The app sends the same key, so we answer with the first order."
+
+Here is the money at each step, for that one order:
 
 | Step | Amount | Where it lives |
 |---|---|---|
@@ -423,7 +429,15 @@ The ledger entries on trade date, simplified (the full list of accounts is in [C
 
 Fractional shares cannot go to an exchange. So ApexWealth runs an **internal crossing engine** (its own matching system). There, one customer's fractional or odd-lot order can meet another's, and any rest is filled from ApexWealth's own stock.
 
-It never sets its own price. It matches **at or inside the national best bid and offer** (NBBO, the best buy and sell prices across all exchanges). That is why an old NBBO is so dangerous there.
+**Rekha:** "So we're a little exchange now, and we make our own prices?"
+
+**Vikram:** "No. We never make a price. We only borrow the market's."
+
+**Rekha:** "And if the borrowed price is old?"
+
+**Vikram:** "Then on every match, one of our customers pays too much. So the engine has to stop."
+
+The engine matches **at or inside the national best bid and offer** (NBBO, the best buy and sell prices across all exchanges). That is why an old NBBO is so dangerous there.
 
 Whether such a system falls under Regulation ATS (rules for alternative trading systems) is a legal question; check the current rules for your own. [Chapter 8](#fin-matching-engine) explains it.
 
@@ -445,7 +459,7 @@ On 0.4 shares that is under a cent each, but it is never worse than the market. 
 
 ### Market data: the prices everyone reads
 
-Every system above reads prices: to show them, check buying power, route, match and set collars (price limits). If prices are old, every one of those decisions is wrong, and none of them raises an error.
+Every system above reads prices: to show them, check buying power, route, match and set collars (price limits). If prices are old, every one of those decisions is wrong, and none of them raises an error. For example, the price check at 09:42 compared an old price with itself and was happy.
 
 #### The order book, at three levels of detail
 
@@ -483,7 +497,7 @@ Spread and mid, step by step:
 
 > **Aha!** L1 tells you the price of the *next* share. L2 tells you the price of the *next thousand*. A retail customer buying 10 shares needs only L1. The fund buying 60,000 needs more.
 
-> **Boundary check:** the shown book is not the whole market. Venues allow hidden and reserve orders (only partly shown), and other venues have their own books. So at some prices there is more than you see. At others, shown size disappears as you send orders to it. Depth is an estimate of cost, never a quote.
+> **Boundary check:** the shown book is not the whole market. Venues allow hidden and reserve orders (only partly shown), and other venues have their own books. So at some prices there is more than you see. At others, shown size disappears as you send orders to it. For example, the 1,000 shares at $41.27 are one single order, and its owner can take it back at any moment. Depth is an estimate of cost, never a quote.
 
 > **Mini-challenge:** a customer sends a market order to buy **600** NPKIND into the book above, and nothing else changes. What do they pay on average?
 
@@ -981,12 +995,20 @@ ApexWealth's broker links stay on tag=value FIX 4.4. The time to read the text i
 
 ## Boundaries, compliance and anti-patterns
 
-These are the rules a trading platform must keep, and the design choices around them.
+Most of these rules would have made launch Tuesday a boring day. Vikram would have finished his coffee.
 
 > [!IMPORTANT]
 > Record a trade from the fill message and ignore duplicates by its ExecID. The order status is only for screens.
 
 ### Hard domain rules
+
+**Prakash:** "Thirteen rules. Which one do people break first?"
+
+**Vikram:** "Number 2. A fill comes in after a cancel. It looks wrong, so somebody throws it away."
+
+**Prakash:** "And then?"
+
+**Vikram:** "Then the broker says that our customer owns shares, and we say no. And the broker is right."
 
 1. **Positions move only on fills.** ExecType F records a trade using LastQty and LastPx; G (TradeCorrect) and H (TradeCancel) change one. OrdStatus never moves a position.
 2. **A fill is a fact, whatever you think the order's state is.** Fills during PendingCancel or PendingReplace are normal. A fill after you believe the order is cancelled is a venue or broker error: record it, flag it and call the broker. Never throw it away.
@@ -1042,7 +1064,7 @@ Service Bus sessions keyed by order ID give first-in, first-out per order, locki
 
 ## Data model and state machine
 
-This section shows the tables and the states an order can be in. A clear state machine stops impossible changes.
+Look at the keys of two tables: the one for fills, and the one for orders from clients. The second key would have stopped the replay of 10:14.
 
 ### The tables
 
@@ -1124,6 +1146,8 @@ erDiagram
 Notes on the model:
 
 - `instrument_id` is the security master's ID from [Chapter 4](#fin-security-master), never the ticker.
+- `EXECUTION` is an **append-only ledger table** in Azure SQL Database. The database digest proves no row was changed.
+- `ORDER_EVENT` is the history Rekha reads when a customer asks "what happened to my order?". Making it the main source of truth is event sourcing; the trade-offs are in [Event Sourcing](#dp-cqrs-event-sourcing/h-pattern-event-sourcing).
 
 > **Mini-challenge:** a reviewer suggests using only `exec_id` as the primary key of `EXECUTION`, because "ExecIDs are unique". What can go wrong?
 
@@ -1132,10 +1156,12 @@ Notes on the model:
 An ExecID is unique only within the broker that made it. Two brokers can both send "E-88". With a key on `exec_id` alone, the second broker's real fill would be dropped as a duplicate: a missing position, with no warning. The key must be broker plus ExecID.
 
 </details>
-- `EXECUTION` is an **append-only ledger table** in Azure SQL Database. The database digest proves no row was changed.
-- `ORDER_EVENT` is the history Rekha reads when a customer asks "what happened to my order?". Making it the main source of truth is event sourcing; the trade-offs are in [Event Sourcing](#dp-cqrs-event-sourcing/h-pattern-event-sourcing).
 
 ### The order state machine
+
+**Seema:** "The customer pressed Cancel. Why doesn't the order just go to Cancelled?"
+
+**Vikram:** "Because the market may be faster. Until the broker says yes, a fill can still come in."
 
 ```mermaid
 stateDiagram-v2
@@ -1174,11 +1200,11 @@ Two design choices make this state machine safe:
 - **The part of the state driven by fills is calculated, not stored.** New, PartiallyFilled and Filled come from comparing CumQty with OrderQty. Only the waiting and final states are set by events. A bug cannot leave an order "Filled" with 300 of 1,000 shares done.
 - **Allowed moves are a table, checked on every event.** An event may not be allowed in the current state (a second ExecType 0, a Replaced with no waiting replace). Such an event goes to a review queue. It does not silently change anything.
 
-> **Boundary check:** the state machine is ApexWealth's view of the order, built from messages that can arrive late, twice or out of order. It is not the venue's truth. When the two differ, the venue wins, and the drop copy is how you find out.
+> **Boundary check:** the state machine is ApexWealth's view of the order, built from messages that can arrive late, twice or out of order. For example, it can still say "working" when the venue has already filled everything. It is not the venue's truth. When the two differ, the venue wins, and the drop copy is how you find out.
 
 ## C# and Azure implementation
 
-Now you see the design as .NET code on Azure. The examples cover orders, FIX reports, old-price protection and price streaming.
+Example 2 stops the replay of 10:14, and example 4 is for the silent feed at 09:42.
 
 All code targets **.NET 10 (LTS)**. Library APIs are an outline only. Check the current docs.
 
@@ -1509,6 +1535,8 @@ SSLEnable=Y
 
 ### 4. The market data staleness guard
 
+Read `Evaluate` from top to bottom. It asks if the feed is alive before it asks if the share is just quiet.
+
 ```csharp
 public enum PriceStatus : byte { Fresh, Quiet, Delayed, Stale, Halted, Closed, Unknown }
 
@@ -1572,12 +1600,6 @@ public sealed class StalenessGuard(TimeProvider clock, ISessionCalendar calendar
 
 The order entry rule, and a test that replays 09:42 with a fake clock:
 
-**Edge cases and exceptions:**
-
-- **Unknown symbols.** A symbol with no quote yet returns `Unknown`, which `CheckPrice` treats like stale for market orders. That is on purpose: do not trust a first quote before the feed has shown it is alive.
-- **Memory.** `_latest` keeps one quote per symbol for ever. For a few thousand symbols that is tiny. For millions of options, remove symbols nobody has asked for.
-- **Policy per session.** `policies[session.Kind]` raises an error if a session type has no policy. That is the right failure: a missing overnight limit should stop the release in tests, not quietly use normal-hours values.
-
 ```csharp
 public static OrderDecision CheckPrice(PriceView v, OrderType type) =>
     type == OrderType.Market && v.Status is not (PriceStatus.Fresh or PriceStatus.Quiet)
@@ -1600,6 +1622,12 @@ public void Market_order_is_blocked_when_the_feed_goes_silent()
     Assert.False(CheckPrice(view, OrderType.Market).Accepted);
 }
 ```
+
+**Edge cases and exceptions:**
+
+- **Unknown symbols.** A symbol with no quote yet returns `Unknown`, which `CheckPrice` treats like stale for market orders. That is on purpose: do not trust a first quote before the feed has shown it is alive.
+- **Memory.** `_latest` keeps one quote per symbol for ever. For a few thousand symbols that is tiny. For millions of options, remove symbols nobody has asked for.
+- **Policy per session.** `policies[session.Kind]` raises an error if a session type has no policy. That is the right failure: a missing overnight limit should stop the release in tests, not quietly use normal-hours values.
 
 `FakeTimeProvider` comes from `Microsoft.Extensions.TimeProvider.Testing`. The date in the test is any date.
 
@@ -1674,6 +1702,14 @@ Everything signs in with managed identity. Password-style (local) sign-in is tur
 
 ### Production checklist
 
+**Rekha:** "The kill switch is the last line. Is it the least important one?"
+
+**Vikram:** "No. On that Tuesday it saved us 15 orders. But we pressed it five minutes after the restart."
+
+**Rekha:** "And why do we test it every month?"
+
+**Vikram:** "Because a switch that nobody has ever pressed is only decoration."
+
 - [ ] OMS and EMS are separate services with separate stores; the EMS never writes parent state.
 - [ ] Positions are recorded only from ExecType F (and adjusted by G and H), using LastQty and LastPx.
 - [ ] `execution` has a primary key on broker plus ExecID; `inbound_client_order` on SenderCompID, ClOrdID and trade date.
@@ -1689,15 +1725,19 @@ Everything signs in with managed identity. Password-style (local) sign-in is tur
 
 ## War stories
 
-These stories show how trading systems get out of control. Notice how little time it can take.
+Look at the clock in the first story, and at the calendar in the second.
 
 > **War story:** *Forty-five minutes.* On 1 August 2012, Knight Capital's order router was trying to fill 212 customer orders. In the first 45 minutes after the market opened, it sent more than 4 million orders to the market. It traded more than 397 million shares and lost more than $460 million. In October 2013 the SEC brought its first Market Access Rule case about it, with a $12 million fine. **Lesson:** a router that does not compare what it sent with what it was asked to do will keep going. You must have parent-child quantity checks, and a kill switch someone can actually reach. (Source: SEC press release 2013-222.)
 
-> **War story:** *The Monday morning reset.* A firm and its broker both reset sequence numbers to 1 every Sunday night. Then the broker moved to weekly sessions and forgot to tell anyone. On Monday the firm logged on with 1, but the broker expected 18,002. The broker's engine sent a ResendRequest. The firm could not answer it, because it had already cleared its store. The session kept trying to log on, again and again, through the market open. **Lesson:** session timetables and reset policy are part of the contract with each partner. With 23/5 now live, check every one of them again.
+> **War story:** *The Monday morning reset.* A firm and its broker both reset sequence numbers to 1 every Sunday night. Then the broker moved to weekly sessions and forgot to tell anyone. On Monday the firm logged on with 1, but the broker expected 18,002. A number that is too low, without PossDupFlag, is the serious case from the table above. So the broker's engine logged the firm out. The firm's engine tried to log on again and again, right through the market open. **Lesson:** session timetables and reset policy are part of the contract with each partner. With 23/5 now live, check every one of them again.
+
+**Rajesh:** "Forty-five minutes. Could that happen to us?"
+
+**Vikram:** "It did, only smaller. We had 46 orders instead of 4 million. That's why the switch is one click away now."
 
 ## Interview corner
 
-Practise explaining each system's job in one or two sentences. Then compare with these answers.
+Prakash always has one more question: "And if that fails too?" So say your answer aloud together with its second half. Then compare.
 
 **Q1. What's the difference between an OMS and an EMS, and why keep them apart?**
 

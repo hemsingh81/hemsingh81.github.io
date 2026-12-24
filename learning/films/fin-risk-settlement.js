@@ -1,32 +1,38 @@
 LabFilm.kit("fin-risk-settlement", `
 # fin-risk-settlement | 🧅 | Buy onions / at any price!
 @title 🧅 🛒 😱
-- Gopal sends his nephew to the market: buy onions, at any price! That was a mistake. {hop 2}
+- Gopal sends his nephew to the market: buy onions, at any price! {hop 2}
+@scene control | Sandeep, desk head ; Rohan, junior trader
+Sandeep: 94,000 shares. 99,000. Stop it! {sign 📈 99,000 shares} {alarm}
+Rohan: I'm trying! There's no button for all of it.
+- The price has jumped. And who else is buying this share? {alarm off} {dark}
+@scene home | Geeta, school teacher
+- Six minutes earlier, a teacher taps Buy, "at market". {table 📱} {sign 👆 Buy at market}
+Geeta: 190 shares, 50 dollars each. I have 10,000. That's enough.
+- Then trading stops for 5 minutes. The app thinks that her order is finished. {sign ⏸️ 5 minutes}
+- Your money is free, it says. So she spends it. {sign ✅ Your money is free}
+- And then the last 130 shares arrive, at the new price. {num −7,490.20 | dollars in her account}
+Geeta: How can I have less than nothing? {clear} {look geeta}
 @stall
-p: He came back with a full truck. And I only wanted a bag! {table 🧅🚚}
-r: The same thing happened to us. Somebody wanted 1,000 shares. {sign 📝 1,000 shares}
-r: But a switch on the screen still said: thousands. {sign 😱 1,000,000 shares}
-j: And no computer asked: are you sure?
-@map a 🧑‍💻 Trader > b 🖥️ Our system > c 🏛️ Market
-- The order went through our system without a stop. {a>b 1,000,000} {b>c 1,000,000}
-- And in the market, a trade is a promise. You can't take it back. {no b} {hot c} {sign Done is done}
-- So the check must stand before the door, not behind it. {cool c} {hot b} {sign 🚧 Check before the door}
-@decide The next order comes | 📝
-- Now you. How do you protect the next order?
-A Tell people to be careful = Everybody is tired one day. B is better: limits before the door.
-B* Limits before the order leaves = Good choice! A wrong order stops here, and nothing has happened yet.
-C Look at it in the evening = By then everything is bought. B is better: limits before the door.
-@place 1 | 🛑 Stop button | +⚖️ Most pieces | +🏷️ Worst price
-- First there is one button that stops everything. {hop 1}
-- Then a limit: how many pieces at most? {show 2} {bubble 2 Too many!}
-- And how much may one cost at most? {show 3}
-- These checks cost a tiny bit of time, for every order. {rule Say how many and how much, | before the order leaves.}
-@compare 🚧 Too tight | 🕳️ Too wide
-- If the limits are too tight, good orders are stopped too. {left Good orders stop} {left People get angry}
-- If they're too wide, they stop nothing. Our old limit was too wide. {right Nothing is stopped} {right Our old limit}
-@lesson 🧅 | Done is done. | Limits before the door. | Never "at any price"
+p: My nephew came back with a full truck! {table 🧅🚚}
+j: But he only did what you said.
+p: Yes. The mistake was in my sentence.
+@decide The next tap on Buy | 👆
+- Now you. The next customer taps Buy, "at market". How do you protect them?
+A Hold back a bit more money = How much more? The price jumped by 18%. B is better: write a highest price on the order.
+B* Set a highest price = Good choice! Now you know the worst case, before the order leaves.
+C Tell people to be careful = She was careful. She counted first. B is better: write a highest price on the order.
+@bars One share, in dollars | On her phone = 50.02 = 50.02 | +Her highest = 52.52 = 52.52 | +After the jump = 58.40 = 58.40
+- The phone says 50.02. That's a hope, not a promise. {hot 1}
+- So the order carries a highest price, and the app holds back that much. {show 2}
+- At 58.40, the order simply waits. And her money waits with it. {show 3} {rule No order leaves | without a worst price.}
+@scene home | Geeta, school teacher
+- Another day, another jump. {table 📱} {sign ⏳ Waiting at 52.52}
+Geeta: So I get no shares today? What a pity. {look geeta}
+Geeta: But nobody owes anybody anything. Good night! {hop geeta}
+@lesson 🧅 | Done is done. | A worst price on every order. | Never "at any price"
 r: You can't take back a trade that is done.
-j: So say how many and how much, before it leaves.
-p: Would you like some onions? I have them until next summer! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+j: So write down the worst price, before the order leaves.
+p: Onions, anybody? I have them until next summer! {hop thing}
+- On the page, this Thursday goes on until nine in the evening, and you're still needed.
 `);

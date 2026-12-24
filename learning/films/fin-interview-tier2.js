@@ -1,32 +1,37 @@
 LabFilm.kit("fin-interview-tier2", `
 # fin-interview-tier2 | 🐷 | One piggy bank, / two wishes
-@title 👧 🐷 👦
-- A sister and a brother look into one piggy bank. Both see enough. Both go shopping. {hop 2}
-@stall
-r: One customer had 500 in his wallet. He pressed: send 400. {sign 👛 500}
-r: He pressed it on his phone, and again on his tablet. {sign 📱 400 + 📲 400}
-j: The second one must fail. We check the money first!
-r: We did. Both were sent. {sign 800 sent, from 500}
-p: They looked together, and then they took. Of course! {table 🐷👀}
-@map a 📱 Phone > c 👛 Wallet ; b 📲 Tablet > c
-- The phone asks: is there enough? Yes, 500. {a>c enough?} {ok a}
-- Only 6 milliseconds later, the tablet asks too. It also sees 500. {b>c enough?} {ok b}
-- Now both take 400. The check was right, but it was already old. {hot c} {sign The check was too old}
-@decide Two hands, one wallet | 🐷
-- Now you. Two requests come at the same moment. How do you stop the second one?
-A Check the money twice = Both can look twice and still see 500. C is better: check and take together.
-B Make the server faster = Then they only meet a little less often. C is better: check and take together.
-C* Check and take in one step = Good choice! The second one comes, sees 100, and gets a no.
-@place 1 | 🔒 One step | +✅ First | +❌ Second
-- Looking and taking are now one step. Nobody can come between. {hop 1}
-- The first one gets 400. {show 2} {bubble 2 100 left}
-- The second one must wait a moment. Then it hears no. {show 3} {rule Check and take | in one single step.}
-@compare 🐢 It costs | 🛡️ It protects
-- For one wallet, requests now wait in a line. {left One after the other} {left A short wait}
-- But other wallets don't wait, and nobody spends money that isn't there. {right Others don't wait} {right No money from nothing}
-@lesson 🐷 | A look is soon old. | Check and take in one step. | One hand at a time
-r: What you saw a moment ago can be old.
+@title 👵 🐷 🧔
+- Two people look at the same thing, at the same moment. Both are right. And still, it goes wrong. {hop 2}
+@scene home | Radha, grandmother ; Sonu, grandson
+Radha: There are 500 in our piggy bank. {table 🐷} {sign 🐷 500}
+Sonu: I looked too. 500! I'll take 400 for a cricket bat.
+Radha: But I've just promised 400 for my dance class! {look radha}
+- They looked together. And now there are two promises, and one pig. {shake sonu}
+@scene office | Seema, CFO ; Amit, backend developer
+- At ApexWealth, the pig is a wallet. One customer, a phone and a tablet. {table 📱📲}
+Amit: The phone asked: is there enough? Yes. The tablet asked too. Yes.
+Seema: There were 500, and 800 went out. {sign Had 500, sent 800}
+Seema: So whose money did we send? {dark}
+@time 0 ms 📱 Phone looks | +6 ms 📲 Tablet looks | +Then 📤 Both send
+- Look at the clock. The phone looks, and it sees 500. {hot 1}
+- 6 milliseconds later, the tablet looks. Still 500, because nobody has taken anything yet. {show 2} {hot 2}
+- Both checks were right. But both were already old. {show 3} {no 3}
+@decide Two requests, one wallet | 👛
+- Now you. How do you stop the second one?
+A Check the money twice = Both can look twice, and still see 500. B is better: check and take together.
+B* Check and take in one step = Good choice! The second one comes, finds 100, and hears a no.
+C Make the servers faster = Then they meet less often, but they still meet. B is better: check and take together.
+@place 1 | 🔒 One step | +✅ First | +✋ Second
+- Now looking and taking are one step. Nobody can come between. {hop 1}
+- The first one takes 400. {show 2} {bubble 2 100 left}
+- The second one waits a moment, and then it hears: not enough. {show 3} {rule Check and take | in one single step.}
+@scene home | Radha, grandmother ; Sonu, grandson
+Radha: New rule. Who looks, holds the pig. {table 🐷}
+Sonu: And the other one waits? {look sonu}
+Radha: Yes. That's the price. But nobody promises money that's gone. {sign Look and take. Then you}
+@lesson 🐷 | A look is soon old. | Check and take in one step. | One pig, one pair of hands
+r: What you saw a moment ago can already be old.
 j: So check and take in one step.
-p: In my house, only my wife opens the piggy bank. That works too! {hop thing}
-- That's the idea in two minutes. The details are on the page.
+p: In my house, my wife holds the pig. I only hear the no! {hop thing}
+- On the page, Prakash asks what happens at 5,000 transfers a second.
 `);

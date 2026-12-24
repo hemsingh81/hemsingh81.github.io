@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: Sixteen basic FinTech and capital markets questions, from debits and credits, decimal money and minor units to card authorisation and settlement, ACH vs card vs UPI, chargebacks, reconciliation, NAV, time-weighted return, order types, time-in-force, the bid-ask spread, ISIN vs ticker, corporate actions, T+1 and KYC vs AML, each with an ApexWealth answer and Chief Risk Officer follow-ups.
 ---
 
-These are the basic interview questions for the finance track. They cover ledgers, payments, fund values, order types and securities. Try to answer each one aloud before you read the answer.
+A customer gives a company 100 dollars to keep. There is more in the drawer now, but is the company richer? And whose money is it?
+
+After this page, you can answer sixteen questions like this one, with a number and with the thing that goes wrong. Try each one aloud before you read the answer.
 
 ## Learning objectives
 
@@ -19,9 +21,7 @@ After reading this page, you'll be able to:
 
 ## In short
 
-This is part 1 of the Finance Domain interview bank: **Q1–Q16**. It tests whether you know the language of money before you design systems that move it. Every question here sounds simple.
-
-Most candidates still get at least one of them badly wrong. The wrong answer is often the one that later costs a company real money.
+This is part 1 of the Finance Domain interview bank: **Q1–Q16**. It tests whether you know the language of money before you design systems that move it. Most candidates get at least one of them badly wrong. The wrong answer is often the one that later costs a company real money.
 
 The questions cover:
 
@@ -100,6 +100,16 @@ Keep the [Finance glossary and cheat sheet](#fin-cheatsheet) open. For the story
 ---
 
 ## Ledgers and money
+
+"A customer adds $100 to her wallet," says Prakash. "What changes for us?"
+
+"We have $100 more in the bank," says the candidate.
+
+"True. And what else?"
+
+"We also owe her $100 more."
+
+The first answer is true, but it shows only one side. Look for the second side in every question about money.
 
 ### Q1. Explain debits and credits to an engineer who has never studied accounting.
 
@@ -342,7 +352,7 @@ public readonly record struct Money(long Minor, string Currency)
 }
 ```
 
-The number of decimals comes from the currency table, never from a fixed value. The `checked` keyword makes an overflow (number too big) throw an error instead of silently wrapping round. The currency check turns "added dollars to rupees" into a crash instead of a wrong balance.
+The number of decimals comes from the currency table, never from a fixed value. For example, a stored 1234 is 12.34 in dollars, but 1,234 in yen. The `checked` keyword makes an overflow (number too big) throw an error instead of silently wrapping round. The currency check turns "added dollars to rupees" into a crash instead of a wrong balance.
 
 **Where the number of decimals lives.** Do not write it into the code. Keep a currency reference table loaded from the ISO 4217 list. SIX publishes and changes this list; for example, Bulgaria moved to the euro on 1 January 2026.
 
@@ -375,13 +385,23 @@ That makes the books not match and leads to a dispute. (The Indian grouping "10,
 
 **Interviewer / Chief Risk Officer follow-up:** *"Why not store everything in USD so reports are simple?"*
 
-**Answer:** Because ApexWealth owes Indian customers rupees, not dollars. If you convert when you store, you fix one exchange rate for ever. Then balances move away from what customers are owed when the rate changes.
+**Answer:** Because ApexWealth owes Indian customers rupees, not dollars. If you convert when you store, you fix one exchange rate for ever. Then balances move away from what customers are owed when the rate changes. For example, somebody who put in ₹5,000 wants ₹5,000 back, whatever the dollar did.
 
 Store each amount in its **transaction currency**. Convert for reports at a stated rate and time, and record both. The [multi-currency question](#fin-interview-tier2) in Tier 2 shows the entries.
 
 ---
 
 ## Payments
+
+"What does a hotel do with your card at check-in?" asks Prakash.
+
+"It takes the money," says a candidate.
+
+"And if you leave a day earlier?"
+
+"Then it takes less. So at check-in, it only reserves the money."
+
+A thin answer names the step. A good one also says where the money is at that moment.
 
 ### Q4. What is the difference between authorisation, capture, clearing and settlement in a card payment?
 
@@ -455,7 +475,7 @@ stateDiagram-v2
   Expired --> [*]
 ```
 
-**Void vs refund.** Before capture you **void** (release the hold). No money moved, and there is usually no fee. After capture you **refund**, which is a new money movement in the other direction. Engineers who refund instead of void pay fees twice and confuse customers with two lines on their statement.
+**Void vs refund.** Before capture you **void** (release the hold). No money moved, and there is usually no fee. After capture you **refund**, which is a new money movement in the other direction. For example, a customer cancels after one minute. With a void, the hold simply disappears. Engineers who refund instead of void pay fees twice and confuse customers with two lines on their statement.
 
 > 🔗 **Deep dive:** the Services track explains how idempotency keys make retries safe in [How an idempotency key works](#services-resilience/h-how-an-idempotency-key-works). [Chapter 1](#fin-payments) goes through the full card lifecycle at ApexWealth.
 
@@ -734,7 +754,7 @@ If tomorrow's file does not contain them, they become an **old** break and someo
 
 **Answer:** Three numbers for each payment type. They are the **count and value of open breaks**, the **age of the oldest break**, and the **auto-match rate** (the share matched by software). Value shows the money at risk.
 
-Age shows whether the team is keeping up. A falling auto-match rate is an early warning that a processor changed its file format or our code changed its IDs. I would add a firm alert if any break above a set value, for example $10,000 (illustrative), is more than one business day old.
+Age shows whether the team is keeping up. A falling auto-match rate is an early warning that a processor changed its file format or our code changed its IDs. For example, yesterday software matched 99 payments of 100, and today only 80. I would add a firm alert if any break above a set value, for example $10,000 (illustrative), is more than one business day old.
 
 **Interviewer / Chief Risk Officer follow-up:** *"If the ledger and the bank disagree, which one is right?"*
 
@@ -745,6 +765,14 @@ A break means you investigate both: the bank can make errors and reverse them, a
 ---
 
 ## Asset management
+
+"What the fund owns, minus what it owes, divided by the units," says a candidate.
+
+"Correct," says Prakash. "And if we forget one fee for a month?"
+
+"Then our price is too high. Everybody who buys in that month pays too much."
+
+A strong answer adds who loses if one number is wrong.
 
 ### Q8. What is NAV, and how is it calculated?
 
@@ -849,7 +877,7 @@ Think of judging a runner. If someone else decides when the runner carries a hea
 
 TWR = (0.95 × 1.126316) − 1 = **+7.00%**, the same as the NAV's move, $10.70 ÷ $10.00 − 1.
 
-The fund lost 5% and then gained 12.63%. That is +7.00%, however much the customer added. But her own experience was better, because most of her money went in at the low point, just before the good half.
+The fund lost 5% and then gained 12.63%. That is +7.00%, however much the customer added. For example, somebody else who adds nothing on day 60 sees the same +7.00%. But her own experience was better, because most of her money went in at the low point, just before the good half.
 
 She put in $17,600 and ended with $19,260, a gain of $1,660. Her personal result is the **money-weighted return (MWR)**: about **12.03%** by Modified Dietz (a simple estimate: $1,660 ÷ ($10,000 + $7,600 × 60/120)).
 
@@ -894,6 +922,14 @@ Their money-weighted result is low because less of their money was invested in t
 
 ## Trading
 
+"A stop at $45 sells my shares at exactly that price," says a candidate.
+
+"And if nobody wants to pay that much?" asks Prakash.
+
+"Then they're sold for less. So the stop promises a start, not a price."
+
+For each order type, say what it promises, and what it doesn't.
+
 ### Q10. Explain market, limit, stop and stop-limit orders.
 
 > **The idea:** Each order type trades certainty of filling against certainty of price. A stop order also waits for a trigger before it starts.
@@ -936,7 +972,7 @@ stateDiagram-v2
 
 **Where the engineering problem is.** The definition is easy. The hard part is **what triggers a stop**. Is it the last trade, the bid or the ask?
 
-On which venue? And is the price fresh? In year 3, ApexWealth's stop orders fired on **old** prices from a market data feed that had stopped updating.
+On which venue? And is the price fresh? In year 3, ApexWealth's stop orders fired on **old** prices. The engine looked at a saved copy of the last price, and only twice a second.
 
 That is the crisis in [Chapter 8](#fin-matching-engine). A stop engine must know the age and source of every price it reacts to.
 
@@ -1112,6 +1148,14 @@ It is honest, and it reduces complaints when a large market order fills above th
 ---
 
 ## Security master and post-trade
+
+"How does your system find a share?" asks Prakash.
+
+"By its ticker," says a candidate.
+
+"And on the morning when the company gets a new name?"
+
+"Then I need an ID that is ours and never changes. The ticker is only a label with a start and an end date."
 
 ### Q13. What is the difference between an ISIN and a ticker, and what should be the primary key for a security?
 
@@ -1354,6 +1398,10 @@ The fix is to move these to processing during the day, driven by events, with al
 
 ## Compliance
 
+"We've checked the customer's ID, and it's real," says Prakash. "Are we finished?"
+
+"With the first half," says a candidate. "We know who it is. We don't know yet what they'll do with the money."
+
 ### Q16. What is the difference between KYC and AML?
 
 > **The idea:** KYC asks who the customer is. AML watches what the customer does with money.
@@ -1446,6 +1494,8 @@ The limit must be enforced in the ledger and payment services, not only hidden i
 ---
 
 ## Rapid-fire round
+
+Cover the right column with your hand. Say your answer first, then look.
 
 | Question | One-line answer |
 |---|---|

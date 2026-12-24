@@ -5,7 +5,9 @@ date: 2026-12-02
 summary: Eighteen principal-level FinTech and capital markets scenarios, from deterministic matching engines and 50-microsecond pre-trade risk to ledgers handling 50,000 transfers a second, NAV deadlines, T+1 fails, the EU and UK cutover, WORM audit trails, kill switches and Knight Capital, each answered with ApexWealth & Trade numbers, diagrams, red flags and Chief Risk Officer follow-ups.
 ---
 
-These are the hard design questions for the finance track. They cover matching engines, risk speed, large ledgers, settlement, audit and kill switches. Practise explaining your design step by step, and say what you'd trade away.
+The repair is done. Now prove it: to the CFO, to an auditor, and to a customer who couldn't pay their bill this afternoon. What would you show them?
+
+All 18 questions here have such a second half. After this page, you can design for the worst day, show afterwards what really happened, and say what you'd trade away.
 
 ## Learning objectives
 
@@ -27,7 +29,7 @@ At ApexWealth & Trade that is **Prakash**, and he asks most of the follow-ups be
 
 Every answer uses **ApexWealth & Trade**, the FinTech from this track. It works in the US and India. It has a wallet and payments app (year 1), and a robo-advisor with its own funds (year 2).
 
-In year 3 it added a trading platform for retail and institutional clients, with an internal crossing engine for fractional and odd-lot orders (year 3). Its earlier crises were:
+In year 3 it added a trading platform for retail and institutional clients, with an internal crossing engine for fractional and odd-lot orders. Its earlier crises were:
 - the **$14,000** rounding difference;
 - the **$500** wallet balance spent twice;
 - the missed **NorthPeak Industries (NPKIND)** 10-for-1 split across **50,000** portfolios;
@@ -72,7 +74,7 @@ flowchart TB
   F --> G["7 · Evidence<br/>audit trail, replay, what the regulator sees"]
 ```
 
-> **Aha!** Step 2 is where principals stand out. These are invariants (rules that must always hold): "debits equal credits", "no account goes below zero without an approved credit line", "every order has exactly one final state". Another is "price-time priority holds". Name yours before you draw any box. Then you can judge every later choice against it.
+> **Aha!** Step 2 is where principals stand out. These are invariants (rules that must always hold): "debits equal credits", "no account goes below zero without an approved credit line", "every order has exactly one final state". Another is "price-time priority holds". Name yours before you draw any box. Then you can judge every later choice against it. For example, "every order has exactly one final state" already tells you what to do after a timeout: ask the exchange, don't guess.
 
 ### How these answers are scored
 
@@ -83,12 +85,32 @@ Interviewers at this level usually look for four things:
 3. **Handling the unknown:** when the network, the exchange or the payment provider goes silent, does your design know what it knows?
 4. **Communication:** could both Seema (CFO) and a junior developer follow you?
 
+Practise the fourth point out loud:
+
+**The candidate:** "It's a single-threaded, deterministic state machine."
+
+**Prakash:** "Say it again, for Seema."
+
+**The candidate:** "The same orders in the same sequence always give the same trades. So we can show her any day again."
+
 Each question below has a **Short answer**, a **Full answer** with ApexWealth numbers and diagrams, **What great candidates add** and **Red flags**. It ends with two or three **Interviewer / Chief Risk Officer follow-ups**. The chapters behind them are [Chapter 8, matching engine internals](#fin-matching-engine) and [Chapter 9, pre-trade risk and settlement](#fin-risk-settlement).
 
 The money questions build on [Chapter 2, the ledger](#fin-ledger) and the fund questions on [Chapter 5, NAV](#fin-portfolio-nav).
 
 ---
 ## Part 1 · Matching and latency
+
+**The candidate:** "I'd make the engine faster first, with more threads."
+
+**Prakash:** "Two customers both say that they were first. Who's right?"
+
+**The candidate:** "With many threads, I couldn't tell you."
+
+**Prakash:** "So what comes before the speed?"
+
+**The candidate:** "One number for every order, before anybody works on it."
+
+A good answer in this part can still say, a year later, who was first.
 
 ### Q39. Design ApexWealth's crossing engine so that any day can be replayed exactly, and a server failure loses no acknowledged order. Use a primary, a secondary and a sequencer.
 
@@ -679,9 +701,18 @@ It may be a real quote, a delayed one shown without a warning label, or a displa
 **Interviewer / Chief Risk Officer follow-up:** *Exchange fees for real-time data are per user. Finance says the bill is too high. What can architecture do?*
 
 **Answer:** Make the rights match the real use. Show delayed data on screens that do not need real-time data. Switch to real-time when the user opens an order screen, if the venue's terms allow it. Count real-time users from the edge's rights log, so that idle sessions are not billed. The policy belongs to Seema and Rekha; the design makes it possible.
+
 ---
 
 ## Part 2 · Money correctness
+
+**The candidate:** "50,000 transfers a second? I'd add servers until it fits."
+
+**Prakash:** "Almost every transfer also touches our fee account. Where do your new servers stand?"
+
+**The candidate:** "In a queue, all in front of the same account."
+
+**Prakash:** "Then tell me about that account."
 
 ### Q44. The ledger must post 50,000 transfers a second at peak. A handful of accounts (fees, settlement, the omnibus) touch almost every transfer. Design it.
 
@@ -1009,7 +1040,7 @@ Two cases need different fixes:
 | The **projection** (calculated balances); entries are correct | Rebuild the projection from entries and swap it in | Nothing in the books was wrong; only the view was |
 | The **entries** themselves (for example a fee posted twice) | Post a **correcting entry** for each affected transfer: Dr Revenue fees, Cr Customer wallet, reason code, incident ID | The books must show both the error and its correction |
 
-The numbers: 12,400 accounts × about 9 entries since the last snapshot ≈ 112,000 entries to replay, which takes seconds. The slow part is the **comparison**. The double fee explained 12,398 accounts. A separate, older bug explained 2, and these went to the breaks queue and were not "fixed" silently.
+The numbers: 12,400 accounts × about 9 entries since the last snapshot ≈ 112,000 entries to replay, which takes seconds. The slow part is the **comparison**. For example, an account that shows $1.00 too little is explained when it paid one fee of $1.00 in those three hours. The double fee explained 12,398 accounts. A separate, older bug explained 2, and these went to the breaks queue and were not "fixed" silently.
 
 **Proving the data is sound.** The entries are in an **Azure SQL Database append-only ledger table**, with automatic digest storage in Blob Storage that cannot be changed. The check calculates the hashes again and fails on any mismatch, so the auditors can see that no entry changed.
 
@@ -1031,14 +1062,23 @@ Then there is a separate check that Seema signs. The total wallet balances in th
 
 **Answer:** The digests tell us which blocks of entries are sound, and up to which point. After that, we rebuild the damaged period from separate records: the outbox and event log, provider and bank settlement files, and card network files.
 
-Every rebuilt entry is marked as rebuilt, with its evidence, and reconciled against the bank, with Seema and the auditors involved. That pain is exactly why entries are append-only and have digests.
+Every rebuilt entry is marked as rebuilt, with its evidence, and reconciled against the bank, with Seema and the auditors involved. For example, the evidence can be one line in the bank's file. All this work is exactly why entries are append-only and have digests.
 
 **Interviewer / Chief Risk Officer follow-up:** *How do you stop the same bug class from shipping again?*
 
-**Answer:** A property-based test (a test with many random inputs) on every pull request that changes fee or projection code. It posts random transfers and checks that a projection rebuilt from entries equals the one updated step by step. Also a canary (a small trial) that compares old and new projections on copied live traffic before switching over ([automated rollback](#services-deployments/h-automated-rollback-let-the-robots-pull-the-brake)). And the check during the day. The developer who released v41 did nothing unusual; the pipeline had no test that could catch it, and that is what we fixed.
+**Answer:** A property-based test (a test with many random inputs) on every pull request that changes fee or projection code. It posts random transfers and checks that a projection rebuilt from entries equals the one updated step by step. For example, ten random transfers with fees must give the same balance both ways. Also a canary (a small trial) that compares old and new projections on copied live traffic before switching over ([automated rollback](#services-deployments/h-automated-rollback-let-the-robots-pull-the-brake)). And the check during the day. The developer who released v41 did nothing unusual; the pipeline had no test that could catch it, and that is what we fixed.
+
 ---
 
 ## Part 3 · Asset management at scale
+
+**The candidate:** "The sums for 500 funds are quick. I only need enough machines."
+
+**Prakash:** "It's evening, and one price hasn't arrived. What do your machines do?"
+
+**The candidate:** "One fund waits. The other 499 go on."
+
+**Prakash:** "Draw me that."
 
 ### Q48. ApexWealth now runs 500 funds. Every NAV must be calculated, checked and published before the distribution cut-off. Design the NAV pipeline.
 
@@ -1329,9 +1369,20 @@ Filling accounts one after another would give some customers all day 1 prices an
 **Interviewer / Chief Risk Officer follow-up:** *Why not just route all 1.4 million account orders to the market as fractional orders and let the broker handle it?*
 
 **Answer:** Because the broker would then see 1.4 million very small orders in the same direction, and has no duty to net them for us. We would pay for the price effect, and the message load would hit our market access limits. Also, our pre-trade risk would check 1.4 million orders, not a few blocks. Netting and crossing first is cheaper for customers and safer for the firm. Sharing back to accounts is our job, and our ledger records it.
+
 ---
 
 ## Part 4 · Settlement and regulation
+
+**The candidate:** "For the worst case, we have a kill switch."
+
+**Prakash:** "When did somebody last test it?"
+
+**The candidate:** "I don't know."
+
+**Prakash:** "Then we have a button, and a hope."
+
+A good answer adds who uses it, when it was last tested, and what proof it leaves.
 
 ### Q51. Institutional trades are failing to settle on T+1 because allocations and affirmations arrive late. Design fail management.
 
@@ -1471,7 +1522,13 @@ timeline
 | Monday 11 Oct 2027 | T+1 | **Tuesday 12 Oct** |
 | Tuesday 12 Oct 2027 | T+1 | Wednesday 13 Oct |
 
-On Tuesday 12 October, two trade dates settle together. Funding, having the securities ready and operations staff all need planning for it.
+On Tuesday 12 October, two trade dates settle together.
+
+**Pankaj:** "But the new rule starts on Monday. Isn't Monday our hard day?"
+
+**The candidate:** "On Monday, only Thursday's trades settle. On Tuesday, Friday's and Monday's come together."
+
+**Pankaj:** "Two days of money and shares, all at once. Then Tuesday needs the funding and my people."
 
 ```mermaid
 gantt
@@ -1513,7 +1570,7 @@ gantt
 
 **Answer:** Work that crosses borders. A client who sells UK shares (T+2) to buy EU shares (T+1) has a one-day money gap. Shares listed in two places may settle on different cycles at each venue.
 
-Because the cycle is a setting for each market, the system copes. The risk is in operations, so Pankaj needs both runbooks and the treasury team covers the gap. Rekha watches the UK law and tells us which setting to turn on.
+Because the cycle is a setting for each market, the system copes. For example, the EU row changes on 11 October 2027, and the UK row simply stays at T+2. The risk is in operations, so Pankaj needs both runbooks and the treasury team covers the gap. Rekha watches the UK law and tells us which setting to turn on.
 
 **Interviewer / Chief Risk Officer follow-up:** *Why not just switch everything to T+1 early to be safe?*
 
@@ -1863,9 +1920,12 @@ The crossing engine's journal is copied to the second region, so no acknowledged
 **Interviewer / Chief Risk Officer follow-up:** *What would make you change your answer and move the engine to colocation?*
 
 **Answer:** Evidence: market making, a venue where participants compete on speed, or analysis of execution quality showing that delay loses better prices. Then the part that needs the lowest delay moves into colocation, everything else stays in Azure, and private links join them. The design already allows it.
+
 ---
 
 ## Rapid-fire round
+
+One breath for each answer. Then comes: "And how would you show me that?"
 
 | Question | One-line answer |
 |---|---|
